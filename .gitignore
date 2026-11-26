@@ -1,0 +1,14 @@
+# Rust build artifacts
+**/target/
+
+# Trunk / Web build artifacts
+**/dist/
+**/.trunk/
+
+# Local OS-specific Cargo configuration
+.cargo/config.toml
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/*.code-workspace
