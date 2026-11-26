@@ -1,0 +1,48 @@
+import { Button, LineEdit } from "std-widgets.slint";
+
+export component MainWindow inherits Window {
+    title: "Ciao-GUI";
+    preferred-width: 440px;
+    preferred-height: 300px;
+
+    in-out property <string> name;
+    in-out property <string> greeting;
+    callback greet(string);
+
+    VerticalLayout {
+        padding: 28px;
+        spacing: 14px;
+        alignment: center;
+        cross-axis-alignment: center;
+
+        Text {
+            text: "Ciao-GUI";
+            font-size: 28px;
+            font-weight: 700;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: "Inserisci il tuo nome";
+            horizontal-alignment: center;
+        }
+
+        LineEdit {
+            width: 100%;
+            text <=> root.name;
+            placeholder-text: "Il tuo nome";
+        }
+
+        Button {
+            text: "Saluta";
+            clicked => {
+                root.greet(root.name);
+            }
+        }
+
+        Text {
+            text: root.greeting;
+            horizontal-alignment: center;
+        }
+    }
+}
