@@ -15,3 +15,6 @@ Thumbs.db
 
 # Progetto Xcode generato
 apps/native/ios/Ciao-GUI.xcodeproj/
+
+# Metadati AppleDouble generati da macOS
+._*
