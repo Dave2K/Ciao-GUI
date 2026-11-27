@@ -24,7 +24,7 @@ slint = { version = "=1.19.1", default-features = false, features = ["backend-wi
 slint = { version = "=1.19.1", default-features = false, features = ["backend-android-activity-06", "renderer-software"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
+slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-software"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
