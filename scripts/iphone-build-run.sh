@@ -14,7 +14,7 @@ BUNDLE_ID="com.dave2k.ciaogui"
 
 # Sorgenti nel repository condiviso; build, target Cargo e DerivedData sul disco locale macOS.
 WORK_DIR="$HOME/source/macos/Ciao-GUI"
-CARGO_TARGET_DIR="$WORK_DIR/target"
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$WORK_DIR/target}"
 DERIVED_DATA_DIR="$WORK_DIR/ios-derived"
 LOG_DIR="$WORK_DIR/logs"
 PACKAGE_DIR="$WORK_DIR/packages"
