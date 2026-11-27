@@ -13,10 +13,14 @@
         ],
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "C:\\Users\\Davide\\source\\windows\\Ciao-GUI"
+          "CARGO_TARGET_DIR": "${env:USERPROFILE}\\source\\windows\\Ciao-GUI"
         }
       },
       "cwd": "${workspaceFolder}",
+      "preRunCommands": [
+        "breakpoint set --file \"${workspaceFolder}\\\\apps\\\\native\\\\src\\\\lib.rs\" --line 8",
+        "breakpoint set --file \"${workspaceFolder}\\\\apps\\\\native\\\\src\\\\lib.rs\" --line 9"
+      ],
       "sourceLanguages": [
         "rust"
       ],
