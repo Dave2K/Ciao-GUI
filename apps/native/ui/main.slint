@@ -3,7 +3,7 @@ import { Button, LineEdit } from "std-widgets.slint";
 export component MainWindow inherits Window {
     title: "Ciao-GUI";
     preferred-width: 440px;
-    preferred-height: 300px;
+    preferred-height: 470px;
 
     in-out property <string> name;
     in-out property <string> greeting;
@@ -14,6 +14,14 @@ export component MainWindow inherits Window {
         spacing: 14px;
         alignment: center;
         cross-axis-alignment: center;
+
+        Image {
+            source: @image-url("assets/MIA FOTO CON OCCHIO GRANDE.jpg");
+            width: 220px;
+            height: 150px;
+            image-fit: contain;
+            accessible-label: "Foto di presentazione";
+        }
 
         Text {
             text: "Ciao-GUI";
