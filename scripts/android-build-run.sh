@@ -3,7 +3,6 @@
 # Chiede se usare un emulatore oppure un dispositivo fisico.
 # Eseguire da qualsiasi directory: bash scripts/android-build-run.sh
 
-set -u
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
