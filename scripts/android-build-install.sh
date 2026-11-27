@@ -89,7 +89,7 @@ main() {
 
     # Icona adattiva Android 8+: disegno centrato nella safe zone e sfondo crema.
     mkdir -p "$ANDROID_RES/mipmap-anydpi-v26" "$ANDROID_RES/drawable-nodpi" "$ANDROID_RES/values"
-    "$IMAGE_TOOL" "$ICON" -resize "285x285^" -gravity center -extent 285x285 -background "#fffdf7" -gravity center -extent 432x432 "$ANDROID_RES/drawable-nodpi/ic_launcher_foreground.png"
+    "$IMAGE_TOOL" "$ICON" -resize "432x432^" -gravity center -extent 432x432 "$ANDROID_RES/drawable-nodpi/ic_launcher_foreground.png"
 
     echo "========== COMPILAZIONE APK =========="
     if ! (cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib); then
