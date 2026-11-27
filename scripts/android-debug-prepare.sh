@@ -18,6 +18,8 @@ TARGET="x86_64-linux-android"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
 LOG_DIR="$HOME/.android"
 SERVER_LOG="$LOG_DIR/ciao-gui-lldb-server.log"
+DEBUG_SUPPORT_DIR="$CARGO_TARGET_DIR/android-debug-support"
+DEBUG_EXECUTABLE="$DEBUG_SUPPORT_DIR/app_process64"
 LOCAL_SO="$CARGO_TARGET_DIR/$TARGET/debug/libciao_gui_native.so"
 
 [ "$(uname -s)" = "Linux" ] || fail "Il debug Android configurato richiede Kubuntu/Linux."
@@ -57,7 +59,14 @@ if [ ! -f "$LOCAL_SO" ]; then
     cp "$SYMBOL_SO" "$LOCAL_SO"
 fi
 
-mkdir -p "$LOG_DIR"
+mkdir -p "$LOG_DIR" "$DEBUG_SUPPORT_DIR"
+REMOTE_APP_PROCESS="/system/bin/app_process64"
+if ! "$ADB" -s "$SERIAL" shell test -f "$REMOTE_APP_PROCESS" >/dev/null 2>&1; then
+    REMOTE_APP_PROCESS="/system/bin/app_process"
+fi
+"$ADB" -s "$SERIAL" pull "$REMOTE_APP_PROCESS" "$DEBUG_EXECUTABLE" >/dev/null ||
+    fail "Impossibile recuperare l'eseguibile Android $REMOTE_APP_PROCESS per LLDB."
+
 "$ADB" -s "$SERIAL" forward --remove tcp:5039 >/dev/null 2>&1 || true
 "$ADB" -s "$SERIAL" shell am force-stop "$APP_ID" >/dev/null 2>&1 || true
 "$ADB" -s "$SERIAL" install -r "$APK" || fail "Installazione APK non riuscita."
@@ -119,4 +128,5 @@ done
 
 "$ADB" -s "$SERIAL" forward tcp:5039 "localfilesystem:$APP_DATA_DIR/debug_socket"
 printf '\nAndroid Debug pronto: %s (PID %s)\n' "$SERIAL" "$APP_PID"
-printf 'Simboli locali: %s\n' "$LOCAL_SO"
+printf 'Eseguibile Android: %s\n' "$DEBUG_EXECUTABLE"
+printf 'Simboli Rust: %s\n' "$LOCAL_SO"
