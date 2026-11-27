@@ -4,7 +4,7 @@
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-CARGO_TARGET_DIR="$HOME/source/linux/Ciao-GUI"
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
 
 fail() {
     printf '\nERRORE: %s\n' "$*" >&2
