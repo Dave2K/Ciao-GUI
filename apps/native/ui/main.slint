@@ -11,9 +11,6 @@ export component MainWindow inherits Window {
 
     // Toccare lo sfondo rimuove il focus dal campo e chiude la tastiera.
     TouchArea {
-        width: parent.width;
-        height: parent.height;
-
         clicked => {
             name_input.clear-focus();
         }
