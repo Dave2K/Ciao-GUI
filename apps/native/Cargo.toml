@@ -17,6 +17,9 @@ ciao-core = { path = "../../crates/ciao-core" }
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
 
 
+[target.'cfg(target_os = "linux")'.dependencies]
+slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
+
 [target.'cfg(target_os = "android")'.dependencies]
 slint = { version = "=1.19.1", default-features = false, features = ["backend-android-activity-06", "renderer-software"] }
 
