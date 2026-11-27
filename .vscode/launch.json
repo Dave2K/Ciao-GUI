@@ -44,7 +44,10 @@
       "sourceLanguages": [
         "rust"
       ],
-      "terminal": "integrated"
+      "terminal": "integrated",
+      "preRunCommands": [
+        "type category disable Rust"
+      ]
     },
     {
       "name": "Ciao-GUI (macOS desktop)",
@@ -65,7 +68,10 @@
       "sourceLanguages": [
         "rust"
       ],
-      "terminal": "integrated"
+      "terminal": "integrated",
+      "preRunCommands": [
+        "type category disable Rust"
+      ]
     },
     {
       "name": "Ciao-GUI (Android emulator — Kubuntu)",
@@ -83,6 +89,9 @@
       ],
       "sourceLanguages": [
         "rust"
+      ],
+      "preRunCommands": [
+        "type category disable Rust"
       ]
     },
     {
@@ -96,6 +105,9 @@
       "iosInstallApp": true,
       "sourceLanguages": [
         "rust"
+      ],
+      "preRunCommands": [
+        "type category disable Rust"
       ]
     },
     {
@@ -109,6 +121,9 @@
       "iosInstallApp": true,
       "sourceLanguages": [
         "rust"
+      ],
+      "preRunCommands": [
+        "type category disable Rust"
       ]
     }
   ]
