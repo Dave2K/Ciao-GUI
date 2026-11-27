@@ -92,6 +92,7 @@ PY
 
     if [ -n "${IOS_SIMULATOR_UDID:-}" ]; then
         SIMULATOR_UDID="$IOS_SIMULATOR_UDID"
+        SIMULATOR_NAME="$SIMULATOR_UDID"
         return
     fi
 
@@ -289,7 +290,7 @@ run_device() {
     fi
 
     local ipa
-    ipa="$(create_ipa)"
+    ipa="$(create_ipa)" || fail "Creazione dell'IPA non riuscita."
     open -a Xcode "$PROJECT" >/dev/null 2>&1 || true
     cat <<EOF2
 
