@@ -98,7 +98,7 @@
       "name": "Ciao-GUI (iOS)",
       "type": "lldb",
       "request": "launch",
-      "preLaunchTask": "Ciao-GUI: build iOS Debug (simulator + device)",
+      "preLaunchTask": "Ciao-GUI: build selected iOS Debug target",
       "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-${command:ios-debug.targetSdk}/Ciao-GUI.app",
       "iosBundleId": "com.dave2k.ciaogui",
       "iosTarget": "select",
