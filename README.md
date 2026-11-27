@@ -153,28 +153,34 @@ Installare una volta il programma di packaging:
 cargo install --locked cargo-apk2
 ```
 
-### Compilare e installare
+### Compilare, installare e avviare Android
 
-Dalla cartella `apps/native`:
+Dalla cartella principale del repository, usare lo script del progetto:
 
 ```sh
-export CARGO_TARGET_DIR="$HOME/source/linux/Ciao-GUI"
-cargo apk2 run --target x86_64-linux-android --lib
+bash scripts/android-build-install.sh
 ```
 
-Il comando compila, installa e avvia l'applicazione sull'emulatore. Per uno smartphone Android ARM64, usare il target `aarch64-linux-android`.
+Lo script:
+1. verifica SDK, NDK, JDK 17, target Rust e presenza della foto dell'interfaccia;
+2. compila l'APK con `cargo apk2 build --target x86_64-linux-android --lib`;
+3. controlla lo smartphone virtuale `Medium_Phone_API_37.0` e attende che Android abbia completato l'avvio;
+4. installa o aggiorna l'APK;
+5. richiama `scripts/android-run.sh` per riattivare lo schermo e aprire Ciao-GUI.
 
-### Avviare lo smartphone virtuale e Ciao-GUI
+Gli artefatti Cargo vengono salvati fuori dal repository in `~/source/linux/Ciao-GUI`. Non occorre copiare ogni volta comandi lunghi nel terminale.
 
-Dopo la prima installazione, non serve ripetere la compilazione per riaprire l'app. Dalla cartella principale del repository eseguire:
+### Riaprire l'app senza ricompilare
+
+Quando l'APK è già installato e non ci sono nuove modifiche da compilare, dalla cartella principale eseguire:
 
 ```sh
 bash scripts/android-run.sh
 ```
 
-Lo script avvia l'AVD `Medium_Phone_API_37.0` se non è già attivo, attende che Android abbia completato il boot, riattiva lo schermo e porta Ciao-GUI in primo piano. Non reinstalla né ricompila l'applicazione.
+Questo script avvia lo smartphone virtuale se necessario, attende il completamento dell'avvio di Android, riattiva lo schermo e porta Ciao-GUI in primo piano. Non compila e non reinstalla l'applicazione.
 
-Gli artefatti Cargo devono rimanere fuori dal repository, impostando `CARGO_TARGET_DIR` su una directory locale del sistema host.
+Per compilare per un dispositivo Android ARM64, modificare il target nello script da `x86_64-linux-android` a `aarch64-linux-android` e utilizzare un dispositivo ARM64.
 
 ### iOS
 
