@@ -25,6 +25,7 @@ slint-build = "=1.19.1"
 [package.metadata.android]
 package = "com.dave2k.ciaogui"
 use_aapt2 = true
+resources = "android-res"
 
 [package.metadata.android.sdk]
 min_sdk_version = 26
@@ -32,6 +33,7 @@ target_sdk_version = 37
 
 [package.metadata.android.application]
 label = "Ciao-GUI"
+icon = "@mipmap/ic_launcher"
 
 [[package.metadata.android.application.activity]]
 name = "android.app.NativeActivity"
