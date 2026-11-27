@@ -47,29 +47,29 @@ Gli script possono essere eseguiti dalla root del repository oppure indicando il
 
 | Piattaforma | Comando |
 |---|---|
-| Linux desktop | \`bash scripts/linux-build-run.sh\` |
-| macOS desktop | \`bash scripts/macos-build-run.sh\` |
-| Windows desktop | \`.\scripts\windows-build-run.ps1\` da PowerShell |
-| iPhone/iPad | \`bash scripts/iphone-build-run.sh\` |
-| Android | \`bash scripts/android-build-run.sh\` |
+| Linux desktop | `bash scripts/linux-build-run.sh` |
+| macOS desktop | `bash scripts/macos-build-run.sh` |
+| Windows desktop | `.\scripts\windows-build-run.ps1` da PowerShell |
+| iPhone/iPad | `bash scripts/iphone-build-run.sh` |
+| Android | `bash scripts/android-build-run.sh` |
 
 Gli script per **iPhone/iPad** e **Android** chiedono se utilizzare un simulatore/emulatore oppure un dispositivo reale. Se sono collegati più dispositivi, consentono di scegliere quello da utilizzare.
 
 ### Avvio con F5 in VS Code (Linux)
 
-Il repository include anche una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (\`rust-analyzer\`, \`Slint\` e \`CodeLLDB\`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
+Il repository include anche una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (`rust-analyzer`, `Slint` e `CodeLLDB`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
 
-F5 avvia \`cargo run -p ciao-gui-native\` con il debugger LLDB e mantiene i breakpoint Rust. Per l'avvio ordinario è preferibile usare lo script \`linux-build-run.sh\`.
+F5 avvia `cargo run -p ciao-gui-native` con il debugger LLDB e mantiene i breakpoint Rust. Per l'avvio ordinario è preferibile usare lo script `linux-build-run.sh`.
 
 ### Anteprima grafica in VS Code
 
-L'estensione **Slint for Visual Studio Code** offre una Live Preview dei file \`.slint\`: mentre si modifica l'interfaccia, l'anteprima si aggiorna automaticamente, senza dover ricompilare e riavviare l'applicazione.
+L'estensione **Slint for Visual Studio Code** offre una Live Preview dei file `.slint`: mentre si modifica l'interfaccia, l'anteprima si aggiorna automaticamente, senza dover ricompilare e riavviare l'applicazione.
 
 Per usarla:
 
 1. Aprire il progetto in VS Code.
-2. Aprire il file \`apps/native/ui/main.slint\`.
-3. Aprire la Command Palette (\`Ctrl+Shift+P\` su Windows/Linux, \`Cmd+Shift+P\` su macOS).
+2. Aprire il file `apps/native/ui/main.slint`.
+3. Aprire la Command Palette (`Ctrl+Shift+P` su Windows/Linux, `Cmd+Shift+P` su macOS).
 4. Eseguire il comando **Slint: Show Preview**.
 
 L'estensione fornisce anche evidenziazione della sintassi, completamento e diagnostica per i file Slint.
@@ -121,52 +121,52 @@ I test verificano il saluto, la rimozione degli spazi superflui e il comportamen
 
 ### Linux, macOS e Windows
 
-Gli script desktop compilano ed eseguono direttamente \`ciao-gui-native\`:
+Gli script desktop compilano ed eseguono direttamente `ciao-gui-native`:
 
-- Linux: \`scripts/linux-build-run.sh\`
-- macOS: \`scripts/macos-build-run.sh\`
-- Windows: \`scripts/windows-build-run.ps1\`
+- Linux: `scripts/linux-build-run.sh`
+- macOS: `scripts/macos-build-run.sh`
+- Windows: `scripts/windows-build-run.ps1`
 
 È necessario avere Rust e Cargo installati e configurati per la piattaforma.
 
 ### Android
 
-La versione Android usa \`NativeActivity\` e \`cargo-apk2\`; non richiede un progetto Gradle separato per il client Rust.
+La versione Android usa `NativeActivity` e `cargo-apk2`; non richiede un progetto Gradle separato per il client Rust.
 
 Requisiti:
 
-- Android SDK e Platform Tools (\`adb\`);
+- Android SDK e Platform Tools (`adb`);
 - Android NDK r30 o superiore;
 - JDK 17;
 - ImageMagick;
-- \`cargo-apk2\` (\`cargo install --locked cargo-apk2 --version 1.5.0\`);
+- `cargo-apk2` (`cargo install --locked cargo-apk2 --version 1.5.0`);
 - target Rust corrispondente all'ABI del dispositivo.
 
-Lo script \`scripts/android-build-run.sh\` chiede se avviare un emulatore o utilizzare un dispositivo fisico via USB. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa \`Medium_Phone_API_37.0\`.
+Lo script `scripts/android-build-run.sh` chiede se avviare un emulatore o utilizzare un dispositivo fisico via USB. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
 
-Le variabili \`ANDROID_HOME\`, \`ANDROID_NDK_ROOT\`, \`JAVA_HOME\`, \`ANDROID_AVD_NAME\` e \`ANDROID_BUILD_TOOLS_VERSION\` permettono di personalizzare i percorsi e l'AVD. \`ANDROID_RUN_TARGET=emulator\` oppure \`ANDROID_RUN_TARGET=device\` evita la domanda iniziale.
+Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD. `ANDROID_RUN_TARGET=emulator` oppure `ANDROID_RUN_TARGET=device` evita la domanda iniziale.
 
 ### iPhone e iPad
 
 La versione iOS utilizza Xcode, XcodeGen e il sistema di firma Apple per i dispositivi fisici.
 
-Lo script \`scripts/iphone-build-run.sh\` chiede se compilare e avviare un simulatore iOS oppure un iPhone/iPad reale. Nel primo caso usa \`simctl\`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
+Lo script `scripts/iphone-build-run.sh` chiede se compilare e avviare un simulatore iOS oppure un iPhone/iPad reale. Nel primo caso usa `simctl`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
 
-Il progetto Xcode già generato non viene rigenerato automaticamente: così si conserva la configurazione locale di firma. Se il progetto non esiste ancora, lo script lo genera da \`apps/native/ios/project.yml\`.
+Il progetto Xcode già generato non viene rigenerato automaticamente: così si conserva la configurazione locale di firma. Se il progetto non esiste ancora, lo script lo genera da `apps/native/ios/project.yml`.
 
-È possibile specificare direttamente il simulatore con \`IOS_SIMULATOR_UDID\` o il dispositivo con \`IOS_DEVICE_NAME\`. La configurazione della firma può essere indicata con \`IOS_DEVELOPMENT_TEAM\`.
+È possibile specificare direttamente il simulatore con `IOS_SIMULATOR_UDID` o il dispositivo con `IOS_DEVICE_NAME`. La configurazione della firma può essere indicata con `IOS_DEVELOPMENT_TEAM`.
 
 ### Destinazione degli artefatti
 
 I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e Xcode rimangono in directory locali, separate per sistema:
 
-- **Linux e Android:** \`~/source/linux/Ciao-GUI\`
-- **macOS e iOS:** \`~/source/macos/Ciao-GUI\`
-- **Windows:** \`%USERPROFILE%\\source\\windows\\Ciao-GUI\`
+- **Linux e Android:** `~/source/linux/Ciao-GUI`
+- **macOS e iOS:** `~/source/macos/Ciao-GUI`
+- **Windows:** `%USERPROFILE%\\source\\windows\\Ciao-GUI`
 
-La variabile \`CARGO_TARGET_DIR\` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
+La variabile `CARGO_TARGET_DIR` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
 
-La piattaforma Web sarà aggiunta successivamente con uno script dedicato \`web-build-run\`. Gli output Web generati (\`apps/web/dist/\`) non devono essere inclusi nel repository.
+La piattaforma Web sarà aggiunta successivamente con uno script dedicato `web-build-run`. Gli output Web generati (`apps/web/dist/`) non devono essere inclusi nel repository.
 
 ## Estensioni VS Code consigliate
 
