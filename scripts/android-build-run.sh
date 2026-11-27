@@ -1,0 +1,222 @@
+#!/usr/bin/env bash
+# Compila, installa e avvia Ciao-GUI su Android.
+# Chiede se usare un emulatore oppure un dispositivo fisico.
+# Eseguire da qualsiasi directory: bash scripts/android-build-run.sh
+
+set -u
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+APP_ID="com.dave2k.ciaogui"
+APP_COMPONENT="$APP_ID/android.app.NativeActivity"
+
+SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
+NDK_VERSION="${ANDROID_NDK_VERSION:-30.0.16248370}"
+NDK="${ANDROID_NDK_ROOT:-$SDK/ndk/$NDK_VERSION}"
+JDK="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
+BUILD_TOOLS_VERSION="${ANDROID_BUILD_TOOLS_VERSION:-36.0.0}"
+AVD_NAME="${ANDROID_AVD_NAME:-Medium_Phone_API_37.0}"
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
+ADB="$SDK/platform-tools/adb"
+EMULATOR="$SDK/emulator/emulator"
+LOG_FILE="$HOME/.android/Ciao-GUI-emulator.log"
+
+PHOTO="$REPO_DIR/apps/native/ui/assets/MIA FOTO CON OCCHIO GRANDE.jpg"
+ICON="$REPO_DIR/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
+ANDROID_RES="$REPO_DIR/apps/native/android-res"
+
+DESTINATION=""
+DEVICE=""
+ABI=""
+TARGET=""
+APK=""
+
+fail() {
+    printf '\nERRORE: %s\n' "$*" >&2
+    exit 1
+}
+
+choose_destination() {
+    if [ -n "${ANDROID_RUN_TARGET:-}" ]; then
+        DESTINATION="$ANDROID_RUN_TARGET"
+    else
+        echo "========== DESTINAZIONE ANDROID =========="
+        echo "  1) Emulatore Android"
+        echo "  2) Dispositivo Android reale (USB)"
+        printf "Scelta [1-2]: "
+        read -r answer
+        case "$answer" in
+            1) DESTINATION="emulator" ;;
+            2) DESTINATION="device" ;;
+            *) fail "Scelta non valida." ;;
+        esac
+    fi
+
+    case "$DESTINATION" in
+        emulator|device) ;;
+        *) fail "ANDROID_RUN_TARGET deve essere 'emulator' oppure 'device'." ;;
+    esac
+}
+
+select_physical_device() {
+    "$ADB" start-server >/dev/null 2>&1 || fail "Impossibile avviare ADB."
+    local devices=()
+    while IFS= read -r serial; do
+        [ -n "$serial" ] && devices+=("$serial")
+    done < <("$ADB" devices | awk 'NR > 1 && $2 == "device" && $1 !~ /^emulator-/ {print $1}')
+
+    [ "${#devices[@]}" -gt 0 ] || {
+        "$ADB" devices -l
+        fail "Nessun dispositivo Android autorizzato. Collegare il dispositivo via USB e autorizzare il debug USB."
+    }
+
+    if [ "${#devices[@]}" -eq 1 ]; then
+        DEVICE="${devices[0]}"
+    else
+        echo "Dispositivi Android collegati:"
+        local i
+        for ((i=0; i<${#devices[@]}; i++)); do
+            printf "  %d) %s\n" "$((i+1))" "${devices[$i]}"
+        done
+        printf "Seleziona il dispositivo [1-%d]: " "${#devices[@]}"
+        read -r answer
+        [[ "$answer" =~ ^[0-9]+$ ]] || fail "Selezione non valida."
+        (( answer >= 1 && answer <= ${#devices[@]} )) || fail "Selezione fuori intervallo."
+        DEVICE="${devices[$((answer-1))]}"
+    fi
+}
+
+start_emulator() {
+    [ -x "$EMULATOR" ] || fail "Emulatore Android non trovato: $EMULATOR"
+    "$EMULATOR" -list-avds | grep -Fxq "$AVD_NAME" || {
+        echo "AVD disponibili:"
+        "$EMULATOR" -list-avds
+        fail "AVD '$AVD_NAME' non trovato. Impostare ANDROID_AVD_NAME con un AVD esistente."
+    }
+
+    "$ADB" start-server >/dev/null 2>&1 || fail "Impossibile avviare ADB."
+    DEVICE="$("$ADB" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
+
+    if [ -z "$DEVICE" ]; then
+        mkdir -p "$HOME/.android"
+        echo "Avvio emulatore: $AVD_NAME"
+        nohup "$EMULATOR" -avd "$AVD_NAME" >"$LOG_FILE" 2>&1 </dev/null &
+    else
+        echo "Emulatore già attivo: $DEVICE"
+    fi
+
+    echo "Attendo l'avvio completo di Android..."
+    local boot=""
+    local i
+    for ((i=1; i<=180; i++)); do
+        DEVICE="$("$ADB" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
+        if [ -n "$DEVICE" ]; then
+            boot="$("$ADB" -s "$DEVICE" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [ "$boot" = "1" ] && break
+        fi
+        if (( i % 5 == 0 )); then
+            printf '  attesa avvio Android: %d/180\n' "$i"
+        fi
+        sleep 2
+    done
+
+    [ "$boot" = "1" ] || {
+        [ ! -f "$LOG_FILE" ] || tail -n 50 "$LOG_FILE"
+        fail "Android non ha completato l'avvio."
+    }
+}
+
+target_from_abi() {
+    case "$1" in
+        arm64-v8a) TARGET="aarch64-linux-android" ;;
+        x86_64) TARGET="x86_64-linux-android" ;;
+        armeabi-v7a) TARGET="armv7-linux-androideabi" ;;
+        x86) TARGET="i686-linux-android" ;;
+        *) fail "ABI Android non supportata: $1" ;;
+    esac
+}
+
+choose_destination
+
+echo
+echo "========== CONTROLLO AMBIENTE ANDROID =========="
+[ -x "$ADB" ] || fail "adb non trovato: $ADB. Verificare ANDROID_HOME."
+[ -x "$JDK/bin/java" ] || fail "JDK 17 non trovato: $JDK."
+[ -d "$NDK" ] || fail "Android NDK non trovato: $NDK."
+[ -d "$SDK/build-tools/$BUILD_TOOLS_VERSION" ] || fail "Android Build Tools $BUILD_TOOLS_VERSION non trovati."
+command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
+command -v cargo-apk2 >/dev/null 2>&1 || fail "cargo-apk2 non installato. Installarlo con: cargo install --locked cargo-apk2 --version 1.5.0."
+command -v rustup >/dev/null 2>&1 || fail "rustup non trovato."
+[ -f "$PHOTO" ] || fail "Foto dell'interfaccia non trovata: $PHOTO."
+[ -f "$ICON" ] || fail "Icona dell'app non trovata: $ICON."
+
+if command -v magick >/dev/null 2>&1; then
+    IMAGE_TOOL="magick"
+elif command -v convert >/dev/null 2>&1; then
+    IMAGE_TOOL="convert"
+else
+    fail "ImageMagick non trovato. Installarlo con: sudo apt install imagemagick."
+fi
+
+export ANDROID_HOME="$SDK"
+export ANDROID_NDK_ROOT="$NDK"
+export JAVA_HOME="$JDK"
+export CARGO_TARGET_DIR
+export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$SDK/platform-tools:$SDK/emulator:$SDK/build-tools/$BUILD_TOOLS_VERSION:$PATH"
+mkdir -p "$CARGO_TARGET_DIR" "$HOME/.android" || fail "Impossibile creare le cartelle di lavoro."
+
+if [ "$DESTINATION" = "emulator" ]; then
+    start_emulator
+else
+    select_physical_device
+fi
+
+ABI="$("$ADB" -s "$DEVICE" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
+[ -n "$ABI" ] || fail "Impossibile rilevare l'ABI del dispositivo $DEVICE."
+target_from_abi "$ABI"
+rustup target list --installed | grep -Fxq "$TARGET" ||
+    fail "Target Rust mancante: eseguire rustup target add $TARGET."
+
+echo "Destinazione: $DESTINATION"
+echo "Dispositivo:  $DEVICE"
+echo "ABI Android:  $ABI"
+echo "Target Rust:  $TARGET"
+echo "NDK:          $ANDROID_NDK_ROOT"
+echo "JDK:          $JAVA_HOME"
+echo "Artefatti:    $CARGO_TARGET_DIR"
+
+echo
+echo "========== GENERAZIONE ICONE ANDROID =========="
+for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+    read -r density pixels <<< "$spec"
+    mkdir -p "$ANDROID_RES/mipmap-$density"
+    "$IMAGE_TOOL" "$ICON" -resize "${pixels}x${pixels}^" -gravity center -extent "${pixels}x${pixels}" "$ANDROID_RES/mipmap-$density/ic_launcher.png" ||
+        fail "Generazione icona $density non riuscita."
+done
+mkdir -p "$ANDROID_RES/mipmap-anydpi-v26" "$ANDROID_RES/drawable-nodpi" "$ANDROID_RES/values"
+"$IMAGE_TOOL" "$ICON" -resize "432x432^" -gravity center -extent 432x432 "$ANDROID_RES/drawable-nodpi/ic_launcher_foreground.png" ||
+    fail "Generazione icona adattiva non riuscita."
+
+echo
+echo "========== COMPILAZIONE APK =========="
+if ! (cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib); then
+    fail "Compilazione Android non riuscita."
+fi
+
+APK="$(find "$CARGO_TARGET_DIR/$TARGET" -type f -path '*/apk/*.apk' -name 'ciao-gui-native.apk' -print -quit 2>/dev/null)"
+if [ -z "$APK" ]; then
+    APK="$(find "$CARGO_TARGET_DIR" -type f -path '*/apk/*.apk' -name 'ciao-gui-native.apk' -print -quit 2>/dev/null)"
+fi
+[ -n "$APK" ] && [ -f "$APK" ] || fail "APK non trovato sotto $CARGO_TARGET_DIR."
+echo "APK creato: $APK"
+
+echo
+echo "========== INSTALLAZIONE E AVVIO =========="
+"$ADB" -s "$DEVICE" shell am force-stop "$APP_ID" >/dev/null 2>&1 || true
+"$ADB" -s "$DEVICE" install -r "$APK" || fail "Installazione dell'APK non riuscita."
+"$ADB" -s "$DEVICE" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
+"$ADB" -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+"$ADB" -s "$DEVICE" shell am start -W -n "$APP_COMPONENT" || fail "Avvio di Ciao-GUI non riuscito."
+
+echo
+echo "Ciao-GUI avviata su $DEVICE."
