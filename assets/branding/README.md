@@ -1,5 +1,7 @@
-# Branding Ciao-GUI
+# Icona dell'applicazione
 
-Inserire qui l'immagine originale condivisa tra interfaccia e icone:
+Questa cartella contiene l'immagine destinata all'icona dell'app Ciao-GUI.
 
-- `ciao-gui.png`
+- `ciao-gui.png`: PNG quadrato originale del robot, da cui ricavare le icone specifiche per Android, Linux, Windows e macOS.
+
+L'immagine mostrata dentro la finestra dell'applicazione è un file distinto e va collocata in `apps/native/ui/assets/`.
