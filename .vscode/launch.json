@@ -95,35 +95,16 @@
       ]
     },
     {
-      "name": "Ciao-GUI (iOS Simulator)",
+      "name": "Ciao-GUI (iOS)",
       "type": "lldb",
       "request": "launch",
-      "preLaunchTask": "Ciao-GUI: build iOS Simulator Debug",
-      "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-iphonesimulator/Ciao-GUI.app",
+      "preLaunchTask": "Ciao-GUI: build iOS Debug (simulator + device)",
+      "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-${command:ios-debug.targetSdk}/Ciao-GUI.app",
       "iosBundleId": "com.dave2k.ciaogui",
       "iosTarget": "select",
       "iosInstallApp": true,
       "sourceLanguages": [
         "rust"
-      ],
-      "preRunCommands": [
-        "type category disable Rust"
-      ]
-    },
-    {
-      "name": "Ciao-GUI (iPhone/iPad reale)",
-      "type": "lldb",
-      "request": "launch",
-      "preLaunchTask": "Ciao-GUI: build iPhone/iPad Debug",
-      "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-iphoneos/Ciao-GUI.app",
-      "iosBundleId": "com.dave2k.ciaogui",
-      "iosTarget": "select",
-      "iosInstallApp": true,
-      "sourceLanguages": [
-        "rust"
-      ],
-      "preRunCommands": [
-        "type category disable Rust"
       ]
     }
   ]
