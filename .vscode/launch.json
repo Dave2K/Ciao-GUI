@@ -17,6 +17,9 @@
         }
       },
       "cwd": "${workspaceFolder}",
+      "initCommands": [
+        "type category disable Rust"
+      ],
       "preRunCommands": [
         "breakpoint set --file \"${workspaceFolder}\\apps\\native\\src\\lib.rs\" --line 9",
         "breakpoint set --file \"${workspaceFolder}\\apps\\native\\src\\lib.rs\" --line 10"
