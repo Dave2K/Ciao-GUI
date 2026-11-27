@@ -47,7 +47,13 @@ if [ -z "$APK" ]; then
     APK="$(find "$CARGO_TARGET_DIR" -type f -path '*/apk/*.apk' -name 'ciao-gui-native.apk' -print -quit 2>/dev/null || true)"
 fi
 [ -n "$APK" ] && [ -f "$APK" ] || fail "APK Debug non trovato sotto $CARGO_TARGET_DIR."
-[ -f "$LOCAL_SO" ] || fail "Libreria Rust con simboli non trovata: $LOCAL_SO."
+if [ ! -f "$LOCAL_SO" ]; then
+    SYMBOL_SO="$(find "$CARGO_TARGET_DIR/$TARGET/debug" -type f -name 'libciao_gui_native*.so' -print -quit 2>/dev/null || true)"
+    [ -n "$SYMBOL_SO" ] && [ -f "$SYMBOL_SO" ] ||
+        fail "Libreria Rust con simboli non trovata sotto $CARGO_TARGET_DIR/$TARGET/debug."
+    mkdir -p "$(dirname "$LOCAL_SO")"
+    cp "$SYMBOL_SO" "$LOCAL_SO"
+fi
 
 mkdir -p "$LOG_DIR"
 "$ADB" -s "$SERIAL" forward --remove tcp:5039 >/dev/null 2>&1 || true
@@ -85,7 +91,7 @@ LLDB_SERVER="$(find "$NDK/toolchains/llvm/prebuilt/linux-x86_64" -type f \
 # Keep the adb shell client alive in the background while lldb-server serves
 # the app process. CodeLLDB connects to the forwarded local TCP port.
 nohup "$ADB" -s "$SERIAL" shell run-as "$APP_ID" \
-    "$APP_DATA_DIR/lldb-server" gdbserver "unix://$APP_DATA_DIR/debug_socket" \
+    "$APP_DATA_DIR/lldb-server" gdbserver "+debug_socket" \
     --attach "$APP_PID" >"$SERVER_LOG" 2>&1 </dev/null &
 SERVER_CLIENT_PID=$!
 
