@@ -118,12 +118,51 @@ Anche gli output Web generati (`apps/web/dist/`) non devono essere inclusi nel r
 
 ## Android e iOS
 
-La stessa applicazione Slint costituisce la base per le versioni mobili. La preparazione dei progetti, la compilazione, l'esecuzione sui dispositivi e la creazione dei pacchetti mobili saranno configurate in una fase successiva.
+La stessa applicazione Slint costituisce la base per le versioni mobili. La configurazione Android usa `NativeActivity` e `cargo-apk2`: non richiede un progetto Gradle separato per il nostro client Rust.
 
-In generale:
+### Requisiti Android
 
-- **Android:** richiede Android SDK, NDK e il target Rust Android appropriato.
-- **iOS:** richiede Xcode, i target Rust iOS e la configurazione di packaging e firma.
+- Android SDK e Platform Tools (`adb`).
+- Android NDK r30 o superiore.
+- Java JDK (è utilizzabile quello incluso in Android Studio).
+- Target Rust corrispondente all'architettura scelta.
+
+Per il nostro emulatore x86_64 sono già previsti i target `x86_64-linux-android` e, per i dispositivi ARM64, `aarch64-linux-android`.
+
+Impostare le variabili d'ambiente (adattare il percorso del NDK alla versione installata):
+
+```sh
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/30.0.16248370"
+export JAVA_HOME="/opt/android-studio/jbr"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+```
+
+Installare il programma di packaging:
+
+```sh
+cargo install --locked cargo-apk2
+```
+
+Avviare l'emulatore Android da Android Studio oppure da terminale. Per il dispositivo x86_64 configurato su Kubuntu:
+
+```sh
+"$ANDROID_HOME/emulator/emulator" -avd Medium_Phone_API_37.0
+```
+
+Dalla cartella `apps/native`, costruire, installare e avviare l'applicazione sull'emulatore:
+
+```sh
+cargo apk2 run --target x86_64-linux-android --lib
+```
+
+Per uno smartphone Android ARM64, usare il target `aarch64-linux-android`.
+
+Gli artefatti Cargo devono rimanere fuori dal repository, impostando `CARGO_TARGET_DIR` su una directory locale del sistema host.
+
+### iOS
+
+La versione iOS utilizzerà la stessa interfaccia Slint e la stessa logica Rust. La preparazione dei target Rust iOS, del packaging e della firma sarà configurata successivamente con Xcode sul Mac.
 
 ## Estensioni VS Code consigliate
 
