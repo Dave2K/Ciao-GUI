@@ -8,8 +8,10 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 
 $RepoDir = Split-Path -Parent $PSScriptRoot
 $WorkDir = Join-Path $env:USERPROFILE "source\windows\Ciao-GUI"
-New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
-$env:CARGO_TARGET_DIR = $WorkDir
+if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
+    $env:CARGO_TARGET_DIR = $WorkDir
+}
+New-Item -ItemType Directory -Path $env:CARGO_TARGET_DIR -Force | Out-Null
 
 Write-Host "========== CIAO-GUI WINDOWS DESKTOP =========="
 Write-Host "Repository: $RepoDir"
