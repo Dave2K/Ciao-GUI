@@ -23,6 +23,22 @@ fi
 
 EXECUTABLES=()
 
+# Build only the simulator architecture supported natively by this Mac.
+# Xcode can advertise both arm64 and x86_64 even inside an Intel VM;
+# trying aarch64-apple-ios-sim there fails unless that Rust target is installed.
+if [ "$PLATFORM_NAME" = "iphonesimulator" ]; then
+    HOST_ARCH="$(uname -m)"
+    case "$HOST_ARCH" in
+        arm64) ARCHS="arm64" ;;
+        x86_64) ARCHS="x86_64" ;;
+        *)
+            echo "ERRORE: architettura host non supportata per iOS Simulator: $HOST_ARCH"
+            exit 1
+            ;;
+    esac
+    echo "Architettura host macOS: $HOST_ARCH; architettura simulatore selezionata: $ARCHS"
+fi
+
 for ARCH in $ARCHS; do
     case "$ARCH" in
         x86_64)
@@ -66,10 +82,16 @@ done
 OUTPUT="$TARGET_BUILD_DIR/$EXECUTABLE_PATH"
 mkdir -p "$(dirname "$OUTPUT")" || exit 1
 
-lipo -create -output "$OUTPUT" "${EXECUTABLES[@]}"
-if [ "$?" -ne 0 ]; then
-    echo "ERRORE: creazione eseguibile per Xcode fallita"
-    exit 1
+if [ "${#EXECUTABLES[@]}" -eq 1 ]; then
+    cp "${EXECUTABLES[0]}" "$OUTPUT" || {
+        echo "ERRORE: copia dell'eseguibile per Xcode fallita"
+        exit 1
+    }
+else
+    lipo -create -output "$OUTPUT" "${EXECUTABLES[@]}" || {
+        echo "ERRORE: creazione eseguibile universale per Xcode fallita"
+        exit 1
+    }
 fi
 
 echo "Eseguibile iOS creato: $OUTPUT"
