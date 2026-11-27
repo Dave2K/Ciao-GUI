@@ -105,6 +105,9 @@
       "iosInstallApp": true,
       "sourceLanguages": [
         "rust"
+      ],
+      "preRunCommands": [
+        "type category disable Rust"
       ]
     }
   ]
