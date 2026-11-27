@@ -3,7 +3,6 @@
 # Chiede se usare il simulatore Xcode oppure un iPhone/iPad reale.
 # Eseguire da qualsiasi directory: bash scripts/iphone-build-run.sh
 
-set -u
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
