@@ -12,3 +12,6 @@
 .DS_Store
 Thumbs.db
 .vscode/*.code-workspace
+
+# Progetto Xcode generato
+apps/native/ios/Ciao-GUI.xcodeproj/

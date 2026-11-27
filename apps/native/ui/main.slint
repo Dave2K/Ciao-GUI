@@ -39,6 +39,10 @@ export component MainWindow inherits Window {
             width: 100%;
             text <=> root.name;
             placeholder-text: "Il tuo nome";
+
+            accepted(text) => {
+                self.clear-focus();
+            }
         }
 
         Button {
