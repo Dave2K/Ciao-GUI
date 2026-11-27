@@ -41,29 +41,35 @@ Ciao-GUI/
 
 ## Sviluppo dell'applicazione nativa con Slint
 
-Dalla cartella principale del repository, la versione desktop può essere compilata e avviata con:
+L'interfaccia nativa è condivisa tra Linux, macOS, Windows, Android e iOS. Per ogni sistema operativo il repository fornisce un unico script con convenzione **build-run**: verifica l'ambiente, compila e avvia l'applicazione.
 
-```sh
-cargo run -p ciao-gui-native
-```
+Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory.
+
+| Piattaforma | Comando |
+|---|---|
+| Linux desktop | \`bash scripts/linux-build-run.sh\` |
+| macOS desktop | \`bash scripts/macos-build-run.sh\` |
+| Windows desktop | \`.\scripts\windows-build-run.ps1\` da PowerShell |
+| iPhone/iPad | \`bash scripts/iphone-build-run.sh\` |
+| Android | \`bash scripts/android-build-run.sh\` |
+
+Gli script per **iPhone/iPad** e **Android** chiedono se utilizzare un simulatore/emulatore oppure un dispositivo reale. Se sono collegati più dispositivi, consentono di scegliere quello da utilizzare.
 
 ### Avvio con F5 in VS Code (Linux)
 
-Il repository include una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (`rust-analyzer`, `Slint` e `CodeLLDB`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
+Il repository include anche una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (\`rust-analyzer\`, \`Slint\` e \`CodeLLDB\`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
 
-F5 esegue `cargo run -p ciao-gui-native`: compila il programma se necessario e avvia la finestra, con supporto ai breakpoint Rust. Gli artefatti sono salvati in `~/source/linux/Ciao-GUI`.
-
-Questa configurazione F5 riguarda la versione desktop Linux. Per compilare, installare e avviare l'app Android si continua a usare `cargo apk2 run` come descritto nella sezione Android.
+F5 avvia \`cargo run -p ciao-gui-native\` con il debugger LLDB e mantiene i breakpoint Rust. Per l'avvio ordinario è preferibile usare lo script \`linux-build-run.sh\`.
 
 ### Anteprima grafica in VS Code
 
-L'estensione **Slint for Visual Studio Code** offre una Live Preview dei file `.slint`: mentre si modifica l'interfaccia, l'anteprima si aggiorna automaticamente, senza dover ricompilare e riavviare l'applicazione.
+L'estensione **Slint for Visual Studio Code** offre una Live Preview dei file \`.slint\`: mentre si modifica l'interfaccia, l'anteprima si aggiorna automaticamente, senza dover ricompilare e riavviare l'applicazione.
 
 Per usarla:
 
 1. Aprire il progetto in VS Code.
-2. Aprire il file `apps/native/ui/main.slint`.
-3. Aprire la Command Palette (`Ctrl+Shift+P` su Windows/Linux, `Cmd+Shift+P` su macOS).
+2. Aprire il file \`apps/native/ui/main.slint\`.
+3. Aprire la Command Palette (\`Ctrl+Shift+P\` su Windows/Linux, \`Cmd+Shift+P\` su macOS).
 4. Eseguire il comando **Slint: Show Preview**.
 
 L'estensione fornisce anche evidenziazione della sintassi, completamento e diagnostica per i file Slint.
@@ -111,80 +117,56 @@ cargo test -p ciao-core
 
 I test verificano il saluto, la rimozione degli spazi superflui e il comportamento quando il nome non è stato inserito.
 
-## Separazione delle compilazioni per sistema operativo
+## Script build-run e requisiti delle piattaforme
 
-I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo devono essere salvati fuori dal repository, in una cartella locale del sistema che effettua la compilazione.
+### Linux, macOS e Windows
 
-Destinazioni previste:
+Gli script desktop compilano ed eseguono direttamente \`ciao-gui-native\`:
 
-- **Linux:** `~/source/linux/Ciao-GUI`
-- **Windows:** `%USERPROFILE%\source\windows\Ciao-GUI`
-- **macOS:** `~/source/macos/Ciao-GUI`
+- Linux: \`scripts/linux-build-run.sh\`
+- macOS: \`scripts/macos-build-run.sh\`
+- Windows: \`scripts/windows-build-run.ps1\`
 
-La variabile d'ambiente `CARGO_TARGET_DIR` permette di impostare la directory degli artefatti. La configurazione specifica di ciascun sistema deve rimanere locale e non essere aggiunta al repository.
+È necessario avere Rust e Cargo installati e configurati per la piattaforma.
 
-Anche gli output Web generati (`apps/web/dist/`) non devono essere inclusi nel repository.
+### Android
 
-## Android e iOS
+La versione Android usa \`NativeActivity\` e \`cargo-apk2\`; non richiede un progetto Gradle separato per il client Rust.
 
-La stessa applicazione Slint costituisce la base per le versioni mobili. La configurazione Android usa `NativeActivity` e `cargo-apk2`: non richiede un progetto Gradle separato per il nostro client Rust.
+Requisiti:
 
-### Requisiti Android
+- Android SDK e Platform Tools (\`adb\`);
+- Android NDK r30 o superiore;
+- JDK 17;
+- ImageMagick;
+- \`cargo-apk2\` (\`cargo install --locked cargo-apk2 --version 1.5.0\`);
+- target Rust corrispondente all'ABI del dispositivo.
 
-- Android SDK e Platform Tools (`adb`).
-- Android NDK r30 o superiore.
-- JDK 17 per la conversione DEX con la versione di D8 inclusa nel Build Tools installato.
-- Target Rust corrispondente all'architettura scelta.
+Lo script \`scripts/android-build-run.sh\` chiede se avviare un emulatore o utilizzare un dispositivo fisico via USB. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa \`Medium_Phone_API_37.0\`.
 
-Per il nostro emulatore x86_64 sono già previsti i target `x86_64-linux-android` e, per i dispositivi ARM64, `aarch64-linux-android`.
+Le variabili \`ANDROID_HOME\`, \`ANDROID_NDK_ROOT\`, \`JAVA_HOME\`, \`ANDROID_AVD_NAME\` e \`ANDROID_BUILD_TOOLS_VERSION\` permettono di personalizzare i percorsi e l'AVD. \`ANDROID_RUN_TARGET=emulator\` oppure \`ANDROID_RUN_TARGET=device\` evita la domanda iniziale.
 
-Configurare l'ambiente (adattare il percorso del NDK alla versione installata):
+### iPhone e iPad
 
-```sh
-export ANDROID_HOME="$HOME/Android/Sdk"
-export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/30.0.16248370"
-export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
-```
+La versione iOS utilizza Xcode, XcodeGen e il sistema di firma Apple per i dispositivi fisici.
 
-Installare una volta il programma di packaging:
+Lo script \`scripts/iphone-build-run.sh\` chiede se compilare e avviare un simulatore iOS oppure un iPhone/iPad reale. Nel primo caso usa \`simctl\`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
 
-```sh
-cargo install --locked cargo-apk2
-```
+Il progetto Xcode già generato non viene rigenerato automaticamente: così si conserva la configurazione locale di firma. Se il progetto non esiste ancora, lo script lo genera da \`apps/native/ios/project.yml\`.
 
-### Compilare, installare e avviare Android
+È possibile specificare direttamente il simulatore con \`IOS_SIMULATOR_UDID\` o il dispositivo con \`IOS_DEVICE_NAME\`. La configurazione della firma può essere indicata con \`IOS_DEVELOPMENT_TEAM\`.
 
-Dalla cartella principale del repository, usare lo script del progetto:
+### Destinazione degli artefatti
 
-```sh
-bash scripts/android-build-install.sh
-```
+I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e Xcode rimangono in directory locali, separate per sistema:
 
-Lo script:
-1. verifica SDK, NDK, JDK 17, target Rust e presenza della foto dell'interfaccia;
-2. compila l'APK con `cargo apk2 build --target x86_64-linux-android --lib`;
-3. controlla lo smartphone virtuale `Medium_Phone_API_37.0` e attende che Android abbia completato l'avvio;
-4. installa o aggiorna l'APK;
-5. richiama `scripts/android-run.sh` per riattivare lo schermo e aprire Ciao-GUI.
+- **Linux e Android:** \`~/source/linux/Ciao-GUI\`
+- **macOS e iOS:** \`~/source/macos/Ciao-GUI\`
+- **Windows:** \`%USERPROFILE%\\source\\windows\\Ciao-GUI\`
 
-Gli artefatti Cargo vengono salvati fuori dal repository in `~/source/linux/Ciao-GUI`. Non occorre copiare ogni volta comandi lunghi nel terminale.
+La variabile \`CARGO_TARGET_DIR\` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
 
-### Riaprire l'app senza ricompilare
-
-Quando l'APK è già installato e non ci sono nuove modifiche da compilare, dalla cartella principale eseguire:
-
-```sh
-bash scripts/android-run.sh
-```
-
-Questo script avvia lo smartphone virtuale se necessario, attende il completamento dell'avvio di Android, riattiva lo schermo e porta Ciao-GUI in primo piano. Non compila e non reinstalla l'applicazione.
-
-Per compilare per un dispositivo Android ARM64, modificare il target nello script da `x86_64-linux-android` a `aarch64-linux-android` e utilizzare un dispositivo ARM64.
-
-### iOS
-
-La versione iOS utilizzerà la stessa interfaccia Slint e la stessa logica Rust. La preparazione dei target Rust iOS, del packaging e della firma sarà configurata successivamente con Xcode sul Mac.
+La piattaforma Web sarà aggiunta successivamente con uno script dedicato \`web-build-run\`. Gli output Web generati (\`apps/web/dist/\`) non devono essere inclusi nel repository.
 
 ## Estensioni VS Code consigliate
 
