@@ -45,6 +45,69 @@
         "rust"
       ],
       "terminal": "integrated"
+    },
+    {
+      "name": "Ciao-GUI (macOS desktop)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "run",
+          "-p",
+          "ciao-gui-native"
+        ],
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${env:HOME}/source/macos/Ciao-GUI"
+        }
+      },
+      "cwd": "${workspaceFolder}",
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "integrated"
+    },
+    {
+      "name": "Ciao-GUI (Android emulator — Kubuntu)",
+      "type": "lldb",
+      "request": "attach",
+      "preLaunchTask": "Ciao-GUI: prepare Android emulator Debug",
+      "cwd": "${workspaceFolder}",
+      "targetCreateCommands": [
+        "target create ${env:HOME}/source/linux/Ciao-GUI/x86_64-linux-android/debug/libciao_gui_native.so"
+      ],
+      "processCreateCommands": [
+        "gdb-remote 127.0.0.1:5039"
+      ],
+      "sourceLanguages": [
+        "rust"
+      ]
+    },
+    {
+      "name": "Ciao-GUI (iOS Simulator)",
+      "type": "lldb",
+      "request": "launch",
+      "preLaunchTask": "Ciao-GUI: build iOS Simulator Debug",
+      "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-iphonesimulator/Ciao-GUI.app",
+      "iosBundleId": "com.dave2k.ciaogui",
+      "iosTarget": "select",
+      "iosInstallApp": true,
+      "sourceLanguages": [
+        "rust"
+      ]
+    },
+    {
+      "name": "Ciao-GUI (iPhone/iPad reale)",
+      "type": "lldb",
+      "request": "launch",
+      "preLaunchTask": "Ciao-GUI: build iPhone/iPad Debug",
+      "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-iphoneos/Ciao-GUI.app",
+      "iosBundleId": "com.dave2k.ciaogui",
+      "iosTarget": "select",
+      "iosInstallApp": true,
+      "sourceLanguages": [
+        "rust"
+      ]
     }
   ]
 }
