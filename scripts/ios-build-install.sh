@@ -10,7 +10,7 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/apps/native/ios"
 PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
 SCHEME="Ciao-GUI"
-CONFIGURATION="\${IOS_CONFIGURATION:-Debug}"
+CONFIGURATION="${IOS_CONFIGURATION:-Debug}"
 BUNDLE_ID="com.dave2k.ciaogui"
 
 # Gli artefatti rimangono sul disco locale della VM macOS, mai in QEMU_SOURCE.
@@ -67,7 +67,7 @@ printf '%s\n' "$IDENTITIES" | grep -q 'Apple Development:' ||
 
 SETTINGS="$(xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration "$CONFIGURATION" -destination 'generic/platform=iOS' -showBuildSettings 2>/dev/null)" ||
     fail "Lettura impostazioni Xcode non riuscita."
-TEAM_ID="\${IOS_DEVELOPMENT_TEAM:-$(printf '%s\n' "$SETTINGS" | awk -F ' = ' '/^[[:space:]]*DEVELOPMENT_TEAM = / {gsub(/[[:space:]]/, "", $2); if ($2 != "") {print $2; exit}}')}"
+TEAM_ID="${IOS_DEVELOPMENT_TEAM:-$(printf '%s\n' "$SETTINGS" | awk -F ' = ' '/^[[:space:]]*DEVELOPMENT_TEAM = / {gsub(/[[:space:]]/, "", $2); if ($2 != "") {print $2; exit}}')}"
 [[ -n "$TEAM_ID" ]] || {
     open -a Xcode "$PROJECT" >/dev/null 2>&1 || true
     fail "DEVELOPMENT_TEAM non configurato in Xcode > Signing & Capabilities."
@@ -116,7 +116,7 @@ echo "IPA pronto: $IPA_PATH"
 
 echo
 echo "========== RILEVAMENTO IPHONE =========="
-DEVICE_NAME="\${IOS_DEVICE_NAME:-}"
+DEVICE_NAME="${IOS_DEVICE_NAME:-}"
 XCDEVICE_JSON="$LOG_DIR/xcdevice-list.json"
 if xcrun xcdevice list >"$XCDEVICE_JSON" 2>/dev/null && [[ -z "$DEVICE_NAME" ]]; then
     DEVICE_NAME="$(python3 - "$XCDEVICE_JSON" <<'PY'
