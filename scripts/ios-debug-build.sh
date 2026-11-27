@@ -4,10 +4,11 @@ set -Eeuo pipefail
 
 fail() { printf '\nERRORE: %s\n' "$*" >&2; exit 1; }
 
-MODE="${1:-both}"
+MODE="${1:-iphonesimulator}"
 case "$MODE" in
-    simulator|device|both) ;;
-    *) fail "Uso: $0 [simulator|device|both]" ;;
+    simulator|iphonesimulator) MODE="iphonesimulator" ;;
+    device|iphoneos) MODE="iphoneos" ;;
+    *) fail "Target non valido: $MODE. Valori accettati: iphonesimulator oppure iphoneos." ;;
 esac
 
 [ "$(uname -s)" = "Darwin" ] || fail "Il debug iOS richiede macOS con Xcode."
@@ -85,12 +86,8 @@ build_device() {
 }
 
 case "$MODE" in
-    simulator) build_simulator ;;
-    device) build_device ;;
-    both)
-        build_simulator
-        build_device
-        ;;
+    iphonesimulator) build_simulator ;;
+    iphoneos) build_device ;;
 esac
 
 echo
