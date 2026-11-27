@@ -14,7 +14,7 @@ ADB="$SDK/platform-tools/adb"
 EMULATOR="$SDK/emulator/emulator"
 LOG_FILE="$HOME/.android/Ciao-GUI-emulator.log"
 PHOTO="$REPO_DIR/apps/native/ui/assets/MIA FOTO CON OCCHIO GRANDE.jpg"
-ICON="$REPO_DIR/assets/branding/Logo Ciao-GUI con robot che saluta.png"
+ICON="$REPO_DIR/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
 ANDROID_RES="$REPO_DIR/apps/native/android-res"
 
 fail() {

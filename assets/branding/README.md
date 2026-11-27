@@ -4,7 +4,7 @@ Questa cartella contiene l'immagine destinata all'icona dell'app Ciao-GUI.
 
 Il file icona originale si chiamerà esattamente:
 
-`Logo Ciao-GUI con robot che saluta.png`
+`Robot italiano sorridente in primo piano ritagliato.png`
 
 Da questo PNG quadrato ricaveremo le icone specifiche per Android, Linux, Windows e macOS.
 
