@@ -2,6 +2,10 @@
 
 Questa cartella contiene le immagini raster mostrate nella finestra Slint.
 
+L'immagine scelta per la schermata principale si chiamerà esattamente:
+
+`Logo Ciao-GUI con robot che saluta.png`
+
 Formati supportati senza funzionalità Cargo aggiuntive:
 - PNG
 - JPEG/JPG
