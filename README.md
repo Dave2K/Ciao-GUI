@@ -25,6 +25,7 @@ Se il campo è vuoto o contiene soltanto spazi, viene mostrato l'invito a inseri
 Ciao-GUI/
 ├── Cargo.toml
 ├── README.md
+├── scripts/             # Script di supporto per l'ambiente di sviluppo
 ├── crates/
 │   └── ciao-core/       # Logica Rust condivisa e relativi test
 └── apps/
@@ -124,39 +125,46 @@ La stessa applicazione Slint costituisce la base per le versioni mobili. La conf
 
 - Android SDK e Platform Tools (`adb`).
 - Android NDK r30 o superiore.
-- Java JDK (è utilizzabile quello incluso in Android Studio).
+- JDK 17 per la conversione DEX con la versione di D8 inclusa nel Build Tools installato.
 - Target Rust corrispondente all'architettura scelta.
 
 Per il nostro emulatore x86_64 sono già previsti i target `x86_64-linux-android` e, per i dispositivi ARM64, `aarch64-linux-android`.
 
-Impostare le variabili d'ambiente (adattare il percorso del NDK alla versione installata):
+Configurare l'ambiente (adattare il percorso del NDK alla versione installata):
 
 ```sh
 export ANDROID_HOME="$HOME/Android/Sdk"
 export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/30.0.16248370"
-export JAVA_HOME="/opt/android-studio/jbr"
-export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 ```
 
-Installare il programma di packaging:
+Installare una volta il programma di packaging:
 
 ```sh
 cargo install --locked cargo-apk2
 ```
 
-Avviare l'emulatore Android da Android Studio oppure da terminale. Per il dispositivo x86_64 configurato su Kubuntu:
+### Compilare e installare
+
+Dalla cartella `apps/native`:
 
 ```sh
-"$ANDROID_HOME/emulator/emulator" -avd Medium_Phone_API_37.0
-```
-
-Dalla cartella `apps/native`, costruire, installare e avviare l'applicazione sull'emulatore:
-
-```sh
+export CARGO_TARGET_DIR="$HOME/source/linux/Ciao-GUI"
 cargo apk2 run --target x86_64-linux-android --lib
 ```
 
-Per uno smartphone Android ARM64, usare il target `aarch64-linux-android`.
+Il comando compila, installa e avvia l'applicazione sull'emulatore. Per uno smartphone Android ARM64, usare il target `aarch64-linux-android`.
+
+### Avviare lo smartphone virtuale e Ciao-GUI
+
+Dopo la prima installazione, non serve ripetere la compilazione per riaprire l'app. Dalla cartella principale del repository eseguire:
+
+```sh
+bash scripts/android-run.sh
+```
+
+Lo script avvia l'AVD `Medium_Phone_API_37.0` se non è già attivo, attende che Android abbia completato il boot, riattiva lo schermo e porta Ciao-GUI in primo piano. Non reinstalla né ricompila l'applicazione.
 
 Gli artefatti Cargo devono rimanere fuori dal repository, impostando `CARGO_TARGET_DIR` su una directory locale del sistema host.
 
