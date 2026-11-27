@@ -55,8 +55,8 @@ else
     echo "Progetto Xcode già generato: non lo rigenero per conservare la firma locale."
 fi
 [[ -d "$PROJECT" ]] || fail "Generazione progetto Xcode non riuscita."
-xcodebuild -list -project "$PROJECT" -scheme "$SCHEME" >/dev/null 2>&1 ||
-    fail "Scheme Xcode Ciao-GUI non valido."
+xcodebuild -list -project "$PROJECT" >/dev/null 2>&1 ||
+    fail "Progetto Xcode non valido o non leggibile."
 
 echo
 echo "========== CERTIFICATO E TEAM =========="
