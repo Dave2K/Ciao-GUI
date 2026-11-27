@@ -98,9 +98,13 @@ start_emulator() {
     DEVICE="$("$ADB" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
 
     if [ -z "$DEVICE" ]; then
-        mkdir -p "$HOME/.android"
-        echo "Avvio emulatore: $AVD_NAME"
-        nohup "$EMULATOR" -avd "$AVD_NAME" >"$LOG_FILE" 2>&1 </dev/null &
+        if pgrep -f "emulator.*-avd.*$AVD_NAME" >/dev/null 2>&1; then
+            echo "Emulatore in avvio: $AVD_NAME"
+        else
+            mkdir -p "$HOME/.android"
+            echo "Avvio emulatore: $AVD_NAME"
+            nohup "$EMULATOR" -avd "$AVD_NAME" >"$LOG_FILE" 2>&1 </dev/null &
+        fi
     else
         echo "Emulatore già attivo: $DEVICE"
     fi
