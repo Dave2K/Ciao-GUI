@@ -190,17 +190,44 @@ echo "NDK:          $ANDROID_NDK_ROOT"
 echo "JDK:          $JAVA_HOME"
 echo "Artefatti:    $CARGO_TARGET_DIR"
 
+# Genera in un file temporaneo e sostituisce la risorsa solo se il contenuto è cambiato.
+# In questo modo una normale build non sporca il working tree di Git/VS Code.
+generate_icon() {
+    local output="$1"
+    shift
+    local temporary
+
+    temporary="$(mktemp "${output}.XXXXXX")" || fail "Impossibile creare un file temporaneo per $output."
+    if ! "$IMAGE_TOOL" "$ICON" "$@" "PNG:$temporary"; then
+        rm -f -- "$temporary"
+        fail "Generazione icona non riuscita: $output."
+    fi
+
+    if [ -f "$output" ] && cmp -s "$temporary" "$output"; then
+        rm -f -- "$temporary"
+    else
+        chmod 644 "$temporary" || {
+            rm -f -- "$temporary"
+            fail "Impossibile impostare i permessi di $output."
+        }
+        mv -f -- "$temporary" "$output" || {
+            rm -f -- "$temporary"
+            fail "Impossibile aggiornare $output."
+        }
+    fi
+}
+
 echo
 echo "========== GENERAZIONE ICONE ANDROID =========="
 for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
     read -r density pixels <<< "$spec"
     mkdir -p "$ANDROID_RES/mipmap-$density"
-    "$IMAGE_TOOL" "$ICON" -resize "${pixels}x${pixels}^" -gravity center -extent "${pixels}x${pixels}" "$ANDROID_RES/mipmap-$density/ic_launcher.png" ||
-        fail "Generazione icona $density non riuscita."
+    generate_icon "$ANDROID_RES/mipmap-$density/ic_launcher.png" \
+        -resize "${pixels}x${pixels}^" -gravity center -extent "${pixels}x${pixels}"
 done
 mkdir -p "$ANDROID_RES/mipmap-anydpi-v26" "$ANDROID_RES/drawable-nodpi" "$ANDROID_RES/values"
-"$IMAGE_TOOL" "$ICON" -resize "432x432^" -gravity center -extent 432x432 "$ANDROID_RES/drawable-nodpi/ic_launcher_foreground.png" ||
-    fail "Generazione icona adattiva non riuscita."
+generate_icon "$ANDROID_RES/drawable-nodpi/ic_launcher_foreground.png" \
+    -resize "432x432^" -gravity center -extent 432x432
 
 echo
 echo "========== COMPILAZIONE APK =========="
