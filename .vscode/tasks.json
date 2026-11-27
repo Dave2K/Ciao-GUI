@@ -14,25 +14,12 @@
       "problemMatcher": []
     },
     {
-      "label": "Ciao-GUI: build iOS Simulator Debug",
+      "label": "Ciao-GUI: build iOS Debug (simulator + device)",
       "type": "shell",
       "command": "bash",
       "args": [
         "${workspaceFolder}/scripts/ios-debug-build.sh",
-        "simulator"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Ciao-GUI: build iPhone/iPad Debug",
-      "type": "shell",
-      "command": "bash",
-      "args": [
-        "${workspaceFolder}/scripts/ios-debug-build.sh",
-        "device"
+        "both"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
