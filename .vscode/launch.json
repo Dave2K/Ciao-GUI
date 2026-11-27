@@ -74,7 +74,9 @@
       "preLaunchTask": "Ciao-GUI: prepare Android emulator Debug",
       "cwd": "${workspaceFolder}",
       "targetCreateCommands": [
-        "target create ${env:HOME}/source/linux/Ciao-GUI/x86_64-linux-android/debug/libciao_gui_native.so"
+        "target create ${env:HOME}/source/linux/Ciao-GUI/android-debug-support/app_process64",
+        "settings append target.exec-search-paths ${env:HOME}/source/linux/Ciao-GUI/x86_64-linux-android/debug",
+        "target modules add ${env:HOME}/source/linux/Ciao-GUI/x86_64-linux-android/debug/libciao_gui_native.so"
       ],
       "processCreateCommands": [
         "gdb-remote 127.0.0.1:5039"
