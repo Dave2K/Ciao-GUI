@@ -2,6 +2,27 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Ciao-GUI (Windows desktop)",
+      "type": "lldb",
+      "request": "launch",
+      "cargo": {
+        "args": [
+          "run",
+          "-p",
+          "ciao-gui-native"
+        ],
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "C:\\Users\\Davide\\source\\windows\\Ciao-GUI"
+        }
+      },
+      "cwd": "${workspaceFolder}",
+      "sourceLanguages": [
+        "rust"
+      ],
+      "terminal": "integrated"
+    },
+    {
       "name": "Ciao-GUI (Linux desktop)",
       "type": "lldb",
       "request": "launch",
