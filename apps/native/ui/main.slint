@@ -9,6 +9,16 @@ export component MainWindow inherits Window {
     in-out property <string> greeting;
     callback greet(string);
 
+    // Toccare lo sfondo rimuove il focus dal campo e chiude la tastiera.
+    TouchArea {
+        width: parent.width;
+        height: parent.height;
+
+        clicked => {
+            name_input.clear-focus();
+        }
+    }
+
     VerticalLayout {
         padding: 28px;
         spacing: 14px;
@@ -35,12 +45,13 @@ export component MainWindow inherits Window {
             horizontal-alignment: center;
         }
 
-        LineEdit {
+        name_input := LineEdit {
             width: 100%;
             text <=> root.name;
             placeholder-text: "Il tuo nome";
 
             accepted(text) => {
+                root.greet(text);
                 self.clear-focus();
             }
         }
@@ -48,6 +59,7 @@ export component MainWindow inherits Window {
         Button {
             text: "Saluta";
             clicked => {
+                name_input.clear-focus();
                 root.greet(root.name);
             }
         }
