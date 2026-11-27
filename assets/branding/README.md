@@ -2,6 +2,10 @@
 
 Questa cartella contiene l'immagine destinata all'icona dell'app Ciao-GUI.
 
-- `ciao-gui.png`: PNG quadrato originale del robot, da cui ricavare le icone specifiche per Android, Linux, Windows e macOS.
+Il file icona originale si chiamerà esattamente:
 
-L'immagine mostrata dentro la finestra dell'applicazione è un file distinto e va collocata in `apps/native/ui/assets/`.
+`Logo Ciao-GUI con robot che saluta.png`
+
+Da questo PNG quadrato ricaveremo le icone specifiche per Android, Linux, Windows e macOS.
+
+La foto visualizzata nella finestra dell'applicazione è un file distinto e si trova in `apps/native/ui/assets/`.
