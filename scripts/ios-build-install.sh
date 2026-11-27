@@ -98,7 +98,7 @@ fi
 APP="$DERIVED_DATA_DIR/Build/Products/$CONFIGURATION-iphoneos/Ciao-GUI.app"
 [[ -d "$APP" && -f "$APP/Ciao-GUI" ]] || fail "Bundle Ciao-GUI.app non trovato: $APP"
 file "$APP/Ciao-GUI"
-lipo -verify_arch arm64 "$APP/Ciao-GUI" || fail "Binario senza architettura arm64."
+lipo "$APP/Ciao-GUI" -verify_arch arm64 || fail "Binario senza architettura arm64."
 APP_BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")
 [[ "$APP_BUNDLE_ID" == "$BUNDLE_ID" ]] || fail "Bundle ID inatteso: $APP_BUNDLE_ID."
 codesign --verify --deep --strict "$APP" || fail "Firma dell'app non valida."
