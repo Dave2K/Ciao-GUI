@@ -23,6 +23,8 @@ LOCAL_SO="$CARGO_TARGET_DIR/$TARGET/debug/libciao_gui_native.so"
 [ "$(uname -s)" = "Linux" ] || fail "Il debug Android configurato richiede Kubuntu/Linux."
 [ -x "$ADB" ] || fail "adb non trovato: $ADB."
 [ -x "$JDK/bin/java" ] || fail "JDK 17 non trovato: $JDK."
+JAVA_SPEC_VERSION="$("$JDK/bin/java" -XshowSettings:properties -version 2>&1 | awk -F'= ' '/java.specification.version =/ {print $2; exit}')"
+[ "$JAVA_SPEC_VERSION" = "17" ] || fail "È richiesto JDK 17, ma '$JDK' usa Java ${JAVA_SPEC_VERSION:-sconosciuta}."
 [ -d "$NDK" ] || fail "Android NDK non trovato: $NDK."
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
 command -v cargo-apk2 >/dev/null 2>&1 || fail "cargo-apk2 non installato."
@@ -39,7 +41,7 @@ ABI="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
 [ "$ABI" = "x86_64" ] || fail "Questa configurazione richiede l'emulatore x86_64; ABI rilevata: $ABI."
 
 printf '%s\n' "========== BUILD ANDROID DEBUG =========="
-(cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib) ||
+(cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib --device "$SERIAL") ||
     fail "Build APK Android non riuscita."
 
 APK="$(find "$CARGO_TARGET_DIR/$TARGET" -type f -path '*/apk/*.apk' -name 'ciao-gui-native.apk' -print -quit 2>/dev/null || true)"
@@ -76,6 +78,9 @@ APP_DATA_DIR="$("$ADB" -s "$SERIAL" shell run-as "$APP_ID" pwd 2>/dev/null | tr 
 LLDB_SERVER="$(find "$NDK/toolchains/llvm/prebuilt/linux-x86_64" -type f \
     \( -path '*/lib64/clang/*/lib/linux/x86_64/lldb-server' -o -path '*/lib/clang/*/lib/linux/x86_64/lldb-server' \) \
     -print 2>/dev/null | sort -V | tail -n 1)"
+if [ -z "$LLDB_SERVER" ]; then
+    LLDB_SERVER="$(find "$NDK" -type f -name lldb-server -print 2>/dev/null | head -n 1)"
+fi
 [ -n "$LLDB_SERVER" ] && [ -f "$LLDB_SERVER" ] ||
     fail "lldb-server x86_64 non trovato nell'NDK: $NDK."
 
