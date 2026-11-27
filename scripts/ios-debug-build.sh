@@ -11,6 +11,7 @@ case "$MODE" in
 esac
 
 [ "$(uname -s)" = "Darwin" ] || fail "Il debug iOS richiede macOS con Xcode."
+export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 for tool in xcodebuild cargo; do
     command -v "$tool" >/dev/null 2>&1 || fail "$tool non trovato."
 done
