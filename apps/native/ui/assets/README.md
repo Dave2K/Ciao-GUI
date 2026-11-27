@@ -1,15 +1,11 @@
-# Immagini dell'interfaccia
+# Immagine dell'interfaccia
 
 Questa cartella contiene le immagini raster mostrate nella finestra Slint.
 
-L'immagine scelta per la schermata principale si chiamerà esattamente:
+La foto scelta per l'interfaccia si chiamerà esattamente:
 
-`Logo Ciao-GUI con robot che saluta.png`
+`MIA FOTO CON OCCHIO GRANDE.jpg`
 
-Formati supportati senza funzionalità Cargo aggiuntive:
-- PNG
-- JPEG/JPG
+Il formato JPEG è adatto a fotografie e non richiede conversione in PNG.
 
-Usare PNG per trasparenza o grafica senza perdita; JPEG per fotografie.
-
-L'immagine dell'interfaccia è distinta dall'icona dell'app, che si trova in `assets/branding/`.
+L'icona dell'applicazione è un file distinto e si trova in `assets/branding/`, con il nome `Logo Ciao-GUI con robot che saluta.png`.
