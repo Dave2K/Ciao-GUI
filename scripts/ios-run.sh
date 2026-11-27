@@ -10,7 +10,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT="$REPO_DIR/apps/native/ios/Ciao-GUI.xcodeproj"
 BUNDLE_ID="com.dave2k.ciaogui"
-DEVICE_NAME="\${IOS_DEVICE_NAME:-}"
+DEVICE_NAME="${IOS_DEVICE_NAME:-}"
 WORK_DIR="$HOME/source/macos/Ciao-GUI"
 LOG_DIR="$WORK_DIR/logs"
 
