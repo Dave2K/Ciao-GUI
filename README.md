@@ -41,11 +41,19 @@ Ciao-GUI/
 
 ## Sviluppo dell'applicazione nativa con Slint
 
-Dalla cartella principale del repository:
+Dalla cartella principale del repository, la versione desktop può essere compilata e avviata con:
 
 ```sh
 cargo run -p ciao-gui-native
 ```
+
+### Avvio con F5 in VS Code (Linux)
+
+Il repository include una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (`rust-analyzer`, `Slint` e `CodeLLDB`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
+
+F5 esegue `cargo run -p ciao-gui-native`: compila il programma se necessario e avvia la finestra, con supporto ai breakpoint Rust. Gli artefatti sono salvati in `~/source/linux/Ciao-GUI`.
+
+Questa configurazione F5 riguarda la versione desktop Linux. Per compilare, installare e avviare l'app Android si continua a usare `cargo apk2 run` come descritto nella sezione Android.
 
 ### Anteprima grafica in VS Code
 
