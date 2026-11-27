@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Build a Debug app bundle for the selected iOS debugging target.
+# Build iOS Debug bundles for simulator and device, ready for VS Code target selection.
 set -Eeuo pipefail
 
 fail() { printf '\nERRORE: %s\n' "$*" >&2; exit 1; }
 
-MODE="${1:-}"
+MODE="\${1:-both}"
 case "$MODE" in
-    simulator|device) ;;
-    *) fail "Uso: $0 simulator|device" ;;
+    simulator|device|both) ;;
+    *) fail "Uso: $0 [simulator|device|both]" ;;
 esac
 
 [ "$(uname -s)" = "Darwin" ] || fail "Il debug iOS richiede macOS con Xcode."
@@ -29,50 +29,69 @@ DERIVED_DATA_DIR="$WORK_DIR/ios-derived"
 mkdir -p "$CARGO_TARGET_DIR" "$DERIVED_DATA_DIR"
 export CARGO_TARGET_DIR
 
-case "$MODE" in
-    simulator)
-        echo "========== BUILD DEBUG IPHONE SIMULATOR =========="
-        xcodebuild \
-            -project "$PROJECT" \
-            -scheme "$SCHEME" \
-            -configuration Debug \
-            -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath "$DERIVED_DATA_DIR" \
-            CODE_SIGNING_ALLOWED=NO \
-            build
-        APP="$DERIVED_DATA_DIR/Build/Products/Debug-iphonesimulator/Ciao-GUI.app"
-        ;;
-    device)
-        echo "========== BUILD DEBUG IPHONE/IPAD =========="
-        TEAM_ID="${IOS_DEVELOPMENT_TEAM:-}"
-        if [ -z "$TEAM_ID" ]; then
-            SETTINGS="$(xcodebuild \
-                -project "$PROJECT" \
-                -scheme "$SCHEME" \
-                -configuration Debug \
-                -destination 'generic/platform=iOS' \
-                -showBuildSettings 2>/dev/null)" ||
-                fail "Impossibile leggere le impostazioni Xcode."
-            TEAM_ID="$(printf '%s\n' "$SETTINGS" | awk -F ' = ' '/^[[:space:]]*DEVELOPMENT_TEAM = / {gsub(/[[:space:]]/, "", $2); if ($2 != "") {print $2; exit}}')"
-        fi
-        [ -n "$TEAM_ID" ] || fail "DEVELOPMENT_TEAM non configurato in Xcode."
+build_simulator() {
+    echo
+    echo "========== BUILD DEBUG IOS SIMULATOR =========="
+    xcodebuild \
+        -project "$PROJECT" \
+        -scheme "$SCHEME" \
+        -configuration Debug \
+        -sdk iphonesimulator \
+        -destination 'generic/platform=iOS Simulator' \
+        -derivedDataPath "$DERIVED_DATA_DIR" \
+        CODE_SIGNING_ALLOWED=NO \
+        build
 
-        xcodebuild \
+    local app="$DERIVED_DATA_DIR/Build/Products/Debug-iphonesimulator/Ciao-GUI.app"
+    [ -d "$app" ] || fail "Bundle Debug del simulatore non creato: $app."
+    echo "Bundle simulatore pronto: $app"
+}
+
+build_device() {
+    local team_id="\${IOS_DEVELOPMENT_TEAM:-}"
+    if [ -z "$team_id" ]; then
+        local settings
+        settings="$(xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
             -configuration Debug \
-            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -derivedDataPath "$DERIVED_DATA_DIR" \
-            -allowProvisioningUpdates \
-            DEVELOPMENT_TEAM="$TEAM_ID" \
-            CODE_SIGN_STYLE=Automatic \
-            'CODE_SIGN_IDENTITY=Apple Development' \
-            build
-        APP="$DERIVED_DATA_DIR/Build/Products/Debug-iphoneos/Ciao-GUI.app"
+            -showBuildSettings 2>/dev/null)" ||
+            fail "Impossibile leggere le impostazioni Xcode."
+        team_id="$(printf '%s\n' "$settings" | awk -F ' = ' '/^[[:space:]]*DEVELOPMENT_TEAM = / {gsub(/[[:space:]]/, "", $2); if ($2 != "") {print $2; exit}}')"
+    fi
+    [ -n "$team_id" ] || fail "DEVELOPMENT_TEAM non configurato in Xcode."
+
+    echo
+    echo "========== BUILD DEBUG IPHONE/IPAD REALE =========="
+    xcodebuild \
+        -project "$PROJECT" \
+        -scheme "$SCHEME" \
+        -configuration Debug \
+        -sdk iphoneos \
+        -destination 'generic/platform=iOS' \
+        -derivedDataPath "$DERIVED_DATA_DIR" \
+        -allowProvisioningUpdates \
+        DEVELOPMENT_TEAM="$team_id" \
+        CODE_SIGN_STYLE=Automatic \
+        'CODE_SIGN_IDENTITY=Apple Development' \
+        build
+
+    local app="$DERIVED_DATA_DIR/Build/Products/Debug-iphoneos/Ciao-GUI.app"
+    [ -d "$app" ] || fail "Bundle Debug per iPhone/iPad non creato: $app."
+    codesign --verify --deep --strict "$app" ||
+        fail "Firma del bundle iOS non valida: $app."
+    echo "Bundle dispositivo pronto: $app"
+}
+
+case "$MODE" in
+    simulator) build_simulator ;;
+    device) build_device ;;
+    both)
+        build_simulator
+        build_device
         ;;
 esac
 
-[ -d "$APP" ] || fail "Bundle Debug non creato: $APP."
-printf '\nBundle pronto per VS Code: %s\n' "$APP"
+echo
+echo "Build iOS Debug completate. Ora VS Code può selezionare simulatore o dispositivo."
