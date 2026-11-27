@@ -14,12 +14,12 @@
       "problemMatcher": []
     },
     {
-      "label": "Ciao-GUI: build iOS Debug (simulator + device)",
+      "label": "Ciao-GUI: build selected iOS Debug target",
       "type": "shell",
       "command": "bash",
       "args": [
         "${workspaceFolder}/scripts/ios-debug-build.sh",
-        "both"
+        "${command:ios-debug.targetSdk}"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
