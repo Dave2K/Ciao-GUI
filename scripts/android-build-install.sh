@@ -14,6 +14,8 @@ ADB="$SDK/platform-tools/adb"
 EMULATOR="$SDK/emulator/emulator"
 LOG_FILE="$HOME/.android/Ciao-GUI-emulator.log"
 PHOTO="$REPO_DIR/apps/native/ui/assets/MIA FOTO CON OCCHIO GRANDE.jpg"
+ICON="$REPO_DIR/assets/branding/Logo Ciao-GUI con robot che saluta.png"
+ANDROID_RES="$REPO_DIR/apps/native/android-res"
 
 fail() {
     printf '\nERRORE: %s\n' "$*" >&2
@@ -51,6 +53,18 @@ main() {
         fail "Foto dell'interfaccia non trovata: $PHOTO"
         return 1
     fi
+    if [[ ! -f "$ICON" ]]; then
+        fail "Icona dell'app non trovata: $ICON"
+        return 1
+    fi
+    if command -v magick >/dev/null 2>&1; then
+        IMAGE_TOOL="magick"
+    elif command -v convert >/dev/null 2>&1; then
+        IMAGE_TOOL="convert"
+    else
+        fail "ImageMagick non trovato. Installarlo una volta con: sudo apt install imagemagick"
+        return 1
+    fi
 
     export ANDROID_HOME="$SDK"
     export ANDROID_NDK_ROOT="$NDK"
@@ -66,6 +80,13 @@ main() {
     echo "Artefatti: $CARGO_TARGET_DIR"
 
     echo
+    echo "========== GENERAZIONE ICONE ANDROID =========="
+    for spec in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+        read -r density pixels <<< "$spec"
+        mkdir -p "$ANDROID_RES/mipmap-$density"
+        "$IMAGE_TOOL" "$ICON" -resize "${pixels}x${pixels}" "$ANDROID_RES/mipmap-$density/ic_launcher.png"
+    done
+
     echo "========== COMPILAZIONE APK =========="
     if ! (cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib); then
         fail "Compilazione Android non riuscita."
