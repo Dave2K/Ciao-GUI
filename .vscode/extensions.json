@@ -1,6 +1,7 @@
 {
   "recommendations": [
     "rust-lang.rust-analyzer",
-    "Slint.slint"
+    "Slint.slint",
+    "vadimcn.vscode-lldb"
   ]
 }
