@@ -4,7 +4,7 @@ set -Eeuo pipefail
 
 fail() { printf '\nERRORE: %s\n' "$*" >&2; exit 1; }
 
-MODE="\${1:-both}"
+MODE="${1:-both}"
 case "$MODE" in
     simulator|device|both) ;;
     *) fail "Uso: $0 [simulator|device|both]" ;;
@@ -48,7 +48,7 @@ build_simulator() {
 }
 
 build_device() {
-    local team_id="\${IOS_DEVELOPMENT_TEAM:-}"
+    local team_id="${IOS_DEVELOPMENT_TEAM:-}"
     if [ -z "$team_id" ]; then
         local settings
         settings="$(xcodebuild \
