@@ -49,7 +49,7 @@ Gli script possono essere eseguiti dalla root del repository oppure indicando il
 |---|---|
 | Linux desktop | `bash scripts/linux-build-run.sh` |
 | macOS desktop | `bash scripts/macos-build-run.sh` |
-| Windows desktop | `.\scripts\windows-build-run.ps1` da PowerShell |
+| Windows desktop | `powershell -ExecutionPolicy Bypass -File scripts/windows-build-run.ps1` |
 | iPhone/iPad | `bash scripts/iphone-build-run.sh` |
 | Android | `bash scripts/android-build-run.sh` |
 
