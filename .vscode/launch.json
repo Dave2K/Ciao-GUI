@@ -58,7 +58,7 @@
         ],
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${env:HOME}/source/macos/Ciao-GUI"
+          "CARGO_TARGET_DIR": "${env:HOME}/source/macos/Ciao-GUI/target"
         }
       },
       "cwd": "${workspaceFolder}",
