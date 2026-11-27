@@ -162,7 +162,7 @@ I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e X
 
 - **Linux e Android:** `~/source/linux/Ciao-GUI`
 - **macOS e iOS:** `~/source/macos/Ciao-GUI`
-- **Windows:** `%USERPROFILE%\\source\\windows\\Ciao-GUI`
+- **Windows:** `%USERPROFILE%\source\windows\Ciao-GUI`
 
 La variabile `CARGO_TARGET_DIR` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
 
