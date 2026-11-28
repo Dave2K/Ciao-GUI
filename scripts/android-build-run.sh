@@ -280,7 +280,7 @@ sleep 1
     fail "Avvio di Ciao-GUI non riuscito. Log Android: $LOGCAT_FILE."
 
 sleep 3
-APP_PID="$("$ADB" -s "$DEVICE" shell pidof "$APP_ID" 2>/dev/null | tr -d '\\r' | awk '{print $1}')"
+APP_PID="$("$ADB" -s "$DEVICE" shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
 stop_logcat
 
 if [ -z "$APP_PID" ]; then
@@ -288,7 +288,10 @@ if [ -z "$APP_PID" ]; then
     echo "ERRORE: Ciao-GUI si è chiusa durante l'avvio."
     echo "Diagnostica automatica Android (logcat): $LOGCAT_FILE"
     echo "----- Errori Android pertinenti -----"
-    if ! grep -Ei 'Ciao-GUI|ciao_gui|AndroidRuntime|FATAL EXCEPTION|Fatal signal|SIGABRT|SIGSEGV|SIGBUS|linker|dlopen|cannot locate symbol|NativeActivity|libc:' "$LOGCAT_FILE" | tail -n 100; then
+    CRASH_LINES="$(grep -Ei 'Ciao-GUI|ciao_gui|AndroidRuntime|FATAL EXCEPTION|Fatal signal|SIGABRT|SIGSEGV|SIGBUS|linker|dlopen|cannot locate symbol|NativeActivity|libc:' "$LOGCAT_FILE" | tail -n 100 || true)"
+    if [ -n "$CRASH_LINES" ]; then
+        printf '%s\n' "$CRASH_LINES"
+    else
         tail -n 100 "$LOGCAT_FILE"
     fi
     fail "L'app non è rimasta in esecuzione. Il log completo è stato salvato in $LOGCAT_FILE."
