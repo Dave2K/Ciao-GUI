@@ -46,7 +46,7 @@ choose_build_mode() {
         2) BUILD_MODE="release" ;;
         *) fail "Scelta non valida." ;;
     esac
-    printf "Modalità selezionata: %s\\n" "$BUILD_MODE"
+    printf 'Modalità selezionata: %s\n' "$BUILD_MODE"
 }
 choose_destination() {
     echo "========== DESTINAZIONE ANDROID =========="
