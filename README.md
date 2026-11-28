@@ -92,14 +92,13 @@ Installare Trunk:
 cargo install trunk
 ```
 
-Avviare il server di sviluppo:
+Eseguire lo script dedicato:
 
 ```sh
-cd apps/web
-trunk serve --open
+bash scripts/web-build-run.sh
 ```
 
-Per generare la versione Web da pubblicare, eseguire `bash scripts/web-build-run.sh` e selezionare **Release** nel menu. In Debug viene avviato `trunk serve --open`.
+Compare il menu **1) Debug** / **2) Release**. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
 
 I file statici generati vengono scritti in `apps/web/dist/`.
 
@@ -138,7 +137,7 @@ Requisiti:
 - `cargo-apk2` (`cargo install --locked cargo-apk2 --version 1.5.0`);
 - target Rust corrispondente all'ABI del dispositivo.
 
-Lo script `scripts/android-build-run.sh` chiede prima se compilare in Debug o Release e poi se avviare un emulatore o utilizzare un dispositivo fisico via USB. Installa e avvia l'APK della modalità selezionata. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
+Lo script `scripts/android-build-run.sh` chiede prima se compilare in Debug o Release e poi se avviare un emulatore o utilizzare un dispositivo fisico via USB. Installa l'APK prodotto nella modalità selezionata, senza confonderlo con un APK di una build precedente. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
 
 Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD. `ANDROID_RUN_TARGET=emulator` oppure `ANDROID_RUN_TARGET=device` evita la domanda iniziale.
 
