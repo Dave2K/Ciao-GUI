@@ -31,6 +31,10 @@ mkdir -p "$CARGO_TARGET_DIR" "$DERIVED_DATA_DIR"
 export CARGO_TARGET_DIR
 
 build_simulator() {
+    local app="$DERIVED_DATA_DIR/Build/Products/Debug-iphonesimulator/Ciao-GUI.app"
+    echo "Forzo la ricompilazione Rust per simulatore rimuovendo l'eseguibile precedente: $app/Ciao-GUI"
+    rm -f "$app/Ciao-GUI"
+
     echo
     echo "========== BUILD DEBUG IOS SIMULATOR =========="
     xcodebuild \
@@ -43,12 +47,15 @@ build_simulator() {
         CODE_SIGNING_ALLOWED=NO \
         build
 
-    local app="$DERIVED_DATA_DIR/Build/Products/Debug-iphonesimulator/Ciao-GUI.app"
     [ -d "$app" ] || fail "Bundle Debug del simulatore non creato: $app."
     echo "Bundle simulatore pronto: $app"
 }
 
 build_device() {
+    local app="$DERIVED_DATA_DIR/Build/Products/Debug-iphoneos/Ciao-GUI.app"
+    echo "Forzo la ricompilazione Rust per iPhone/iPad rimuovendo l'eseguibile precedente: $app/Ciao-GUI"
+    rm -f "$app/Ciao-GUI"
+
     local team_id="${IOS_DEVELOPMENT_TEAM:-}"
     if [ -z "$team_id" ]; then
         local settings
@@ -78,7 +85,6 @@ build_device() {
         'CODE_SIGN_IDENTITY=Apple Development' \
         build
 
-    local app="$DERIVED_DATA_DIR/Build/Products/Debug-iphoneos/Ciao-GUI.app"
     [ -d "$app" ] || fail "Bundle Debug per iPhone/iPad non creato: $app."
     codesign --verify --deep --strict "$app" ||
         fail "Firma del bundle iOS non valida: $app."
