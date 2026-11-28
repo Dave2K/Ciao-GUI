@@ -91,6 +91,7 @@
         "rust"
       ],
       "preRunCommands": [
+        "settings set plugin.jit-loader.gdb.enable off",
         "type category disable Rust"
       ]
     },
