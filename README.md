@@ -59,7 +59,7 @@ Gli script per **iPhone/iPad** e **Android** chiedono se utilizzare un simulator
 
 Il repository include anche una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (`rust-analyzer`, `Slint` e `CodeLLDB`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
 
-F5 avvia `cargo run -p ciao-gui-native` con il debugger LLDB e mantiene i breakpoint Rust. Per l'avvio ordinario è preferibile usare lo script `linux-build-run.sh`.
+F5 compila prima il binario Linux Debug con simboli completi e poi lo avvia direttamente con CodeLLDB, mantenendo i breakpoint Rust. Per l'avvio ordinario è preferibile usare lo script `linux-build-run.sh`.
 
 ### Anteprima grafica in VS Code
 
