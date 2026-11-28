@@ -177,28 +177,35 @@ fi
 "$ADB" -s "$SERIAL" forward tcp:5039 tcp:5039 ||
     fail "Port forwarding ADB tcp:5039 non riuscito."
 
+# Bind to the device loopback interface. Wildcard binds can be rejected
+# by SELinux in an Android app sandbox, especially on Google Play images.
 nohup "$ADB" -s "$SERIAL" shell run-as "$APP_ID" \
-    "$REMOTE_LLDB_SERVER" gdbserver "*:5039" --attach "$APP_PID" \
+    "$REMOTE_LLDB_SERVER" gdbserver ":5039" --attach "$APP_PID" \
     >"$SERVER_LOG" 2>&1 </dev/null &
 SERVER_CLIENT_PID=$!
 
+# Do not declare the preparation successful merely because the adb shell
+# process exists: wait until lldb-server really exposes its TCP listener.
 SERVER_READY=0
 for _ in $(seq 1 40); do
-    SERVER_PID="$("$ADB" -s "$SERIAL" shell pidof lldb-server 2>/dev/null | tr -d '\r' || true)"
-    if [ -n "$SERVER_PID" ]; then
+    LISTENERS="$("$ADB" -s "$SERIAL" shell ss -ltn 2>/dev/null || true)"
+    if printf '%s\n' "$LISTENERS" | grep -Eq '[:.]5039[[:space:]]'; then
         SERVER_READY=1
         break
     fi
     if ! kill -0 "$SERVER_CLIENT_PID" 2>/dev/null; then
         cat "$SERVER_LOG" >&2 || true
-        fail "Il processo lldb-server è terminato prima di mettersi in ascolto."
+        fail "lldb-server è terminato prima di aprire la porta TCP 5039."
     fi
     sleep 0.25
 done
 [ "$SERVER_READY" = "1" ] || {
     cat "$SERVER_LOG" >&2 || true
-    "$ADB" -s "$SERIAL" shell ps -A | grep -i lldb || true
-    fail "lldb-server non risulta in esecuzione sull'emulatore."
+    printf '\nListener TCP Android rilevati:\n' >&2
+    "$ADB" -s "$SERIAL" shell ss -ltn >&2 || true
+    printf '\nProcessi LLDB rilevati:\n' >&2
+    "$ADB" -s "$SERIAL" shell ps -A | grep -i lldb >&2 || true
+    fail "lldb-server non ha aperto TCP 5039. Su immagini Google Play SELinux può vietare i listener avviati dall'app: usare un AVD Google APIs."
 }
 
 printf '\nAndroid Debug pronto: %s (PID %s)\n' "$SERIAL" "$APP_PID"
