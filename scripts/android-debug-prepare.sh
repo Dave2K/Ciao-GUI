@@ -150,6 +150,9 @@ done
 APP_DATA_DIR="$("$ADB" -s "$SERIAL" shell run-as "$APP_ID" pwd 2>/dev/null | tr -d '\r')"
 [[ "$APP_DATA_DIR" == /data/* ]] || fail "Impossibile rilevare la cartella privata dell'app."
 
+# Unique path avoids Android ETXTBSY when an earlier lldb-server still maps its binary.
+REMOTE_LLDB_SERVER="$APP_DATA_DIR/lldb-server-$APP_PID-$$"
+
 LLDB_SERVER="$(find "$NDK/toolchains/llvm/prebuilt/linux-x86_64" -type f \
     \( -path '*/lib64/clang/*/lib/linux/x86_64/lldb-server' -o -path '*/lib/clang/*/lib/linux/x86_64/lldb-server' \) \
     -print 2>/dev/null | sort -V | tail -n 1)"
@@ -164,8 +167,8 @@ fi
 "$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod a+x "$APP_DATA_DIR"
 "$ADB" -s "$SERIAL" push "$LLDB_SERVER" /data/local/tmp/ciao-gui-lldb-server >/dev/null
 "$ADB" -s "$SERIAL" shell \
-    "cat /data/local/tmp/ciao-gui-lldb-server | run-as $APP_ID sh -c 'cat > $APP_DATA_DIR/lldb-server'"
-"$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod 700 "$APP_DATA_DIR/lldb-server"
+    "cat /data/local/tmp/ciao-gui-lldb-server | run-as $APP_ID sh -c 'cat > $REMOTE_LLDB_SERVER'"
+"$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod 700 "$REMOTE_LLDB_SERVER"
 "$ADB" -s "$SERIAL" shell run-as "$APP_ID" rm -f "$APP_DATA_DIR/debug_socket"
 
 # Run lldb-server in gdbserver mode on the TCP port used by CodeLLDB.
@@ -175,7 +178,7 @@ fi
     fail "Port forwarding ADB tcp:5039 non riuscito."
 
 nohup "$ADB" -s "$SERIAL" shell run-as "$APP_ID" \
-    "$APP_DATA_DIR/lldb-server" gdbserver "*:5039" --attach "$APP_PID" \
+    "$REMOTE_LLDB_SERVER" gdbserver "*:5039" --attach "$APP_PID" \
     >"$SERVER_LOG" 2>&1 </dev/null &
 SERVER_CLIENT_PID=$!
 
