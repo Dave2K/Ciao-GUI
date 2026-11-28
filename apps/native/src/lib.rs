@@ -4,9 +4,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let window = MainWindow::new()?;
     let window_weak = window.as_weak();
 
-    window.on_greet(move |name| {
+    window.on_greet(move |name, source| {
         if let Some(window) = window_weak.upgrade() {
-            window.set_debug_status("DIAGNOSTICA: CALLBACK greet RICEVUTO".into());
+            window.set_debug_status(format!("BREAKPOINT GREET: {source}").into());
             let message = ciao_core::greeting(name.as_str());
             window.set_greeting(message.into());
         }
