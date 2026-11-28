@@ -36,60 +36,28 @@ fail() {
 }
 
 choose_build_mode() {
-    local selected=0 key
-
     echo "========== MODALITÀ DI COMPILAZIONE =========="
-    echo "Usa ↑/↓ per scegliere e Invio per confermare."
-
-    while true; do
-        if [ "$selected" -eq 0 ]; then
-            printf '\r\033[2K  \033[7m> Debug\033[0m\n'
-            printf '\r\033[2K    Release\n'
-        else
-            printf '\r\033[2K    Debug\n'
-            printf '\r\033[2K  \033[7m> Release\033[0m\n'
-        fi
-
-        IFS= read -rsn1 key || fail "Impossibile leggere la selezione dal terminale."
-        if [[ "$key" == $'\033' ]]; then
-            IFS= read -rsn2 key || true
-            case "$key" in
-                '[A') selected=0 ;;
-                '[B') selected=1 ;;
-            esac
-            printf '\033[2A'
-        elif [[ -z "$key" ]]; then
-            break
-        fi
-    done
-
-    if [ "$selected" -eq 0 ]; then
-        BUILD_MODE="debug"
-    else
-        BUILD_MODE="release"
-    fi
-    printf '\nModalità selezionata: %s\n' "$BUILD_MODE"
+    echo "  1) Debug"
+    echo "  2) Release"
+    printf "Scelta [1-2]: "
+    read -r answer
+    case "$answer" in
+        1) BUILD_MODE="debug" ;;
+        2) BUILD_MODE="release" ;;
+        *) fail "Scelta non valida." ;;
+    esac
+    printf "Modalità selezionata: %s\\n" "$BUILD_MODE"
 }
-
 choose_destination() {
-    if [ -n "${ANDROID_RUN_TARGET:-}" ]; then
-        DESTINATION="$ANDROID_RUN_TARGET"
-    else
-        echo "========== DESTINAZIONE ANDROID =========="
-        echo "  1) Emulatore Android"
-        echo "  2) Dispositivo Android reale (USB)"
-        printf "Scelta [1-2]: "
-        read -r answer
-        case "$answer" in
-            1) DESTINATION="emulator" ;;
-            2) DESTINATION="device" ;;
-            *) fail "Scelta non valida." ;;
-        esac
-    fi
-
-    case "$DESTINATION" in
-        emulator|device) ;;
-        *) fail "ANDROID_RUN_TARGET deve essere 'emulator' oppure 'device'." ;;
+    echo "========== DESTINAZIONE ANDROID =========="
+    echo "  1) Emulatore Android"
+    echo "  2) Dispositivo Android reale (USB)"
+    printf "Scelta [1-2]: "
+    read -r answer
+    case "$answer" in
+        1) DESTINATION="emulator" ;;
+        2) DESTINATION="device" ;;
+        *) fail "Scelta non valida." ;;
     esac
 }
 
