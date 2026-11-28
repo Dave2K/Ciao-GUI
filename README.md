@@ -43,7 +43,7 @@ Ciao-GUI/
 
 L'interfaccia nativa è condivisa tra Linux, macOS, Windows, Android e iOS. Per ogni sistema operativo il repository fornisce un unico script con convenzione **build-run**: verifica l'ambiente, compila e avvia l'applicazione.
 
-Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory.
+Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. Tutti gli script nativi supportano `BUILD_MODE=debug` (predefinito) oppure `BUILD_MODE=release`. Per esempio: `BUILD_MODE=release bash scripts/linux-build-run.sh`.
 
 | Piattaforma | Comando |
 |---|---|
@@ -99,11 +99,7 @@ cd apps/web
 trunk serve --open
 ```
 
-Per generare la versione Web da pubblicare:
-
-```sh
-trunk build --release
-```
+Per generare la versione Web da pubblicare: `BUILD_MODE=release bash scripts/web-build-run.sh`. Lo script usa `trunk serve --open` in Debug e `trunk build --release` in Release.
 
 I file statici generati vengono scritti in `apps/web/dist/`.
 
@@ -121,7 +117,7 @@ I test verificano il saluto, la rimozione degli spazi superflui e il comportamen
 
 ### Linux, macOS e Windows
 
-Gli script desktop compilano ed eseguono direttamente `ciao-gui-native`:
+Gli script desktop compilano ed eseguono direttamente `ciao-gui-native`. Con `BUILD_MODE=release` usano `cargo run --release`; senza la variabile mantengono Debug:
 
 - Linux: `scripts/linux-build-run.sh`
 - macOS: `scripts/macos-build-run.sh`
@@ -142,7 +138,7 @@ Requisiti:
 - `cargo-apk2` (`cargo install --locked cargo-apk2 --version 1.5.0`);
 - target Rust corrispondente all'ABI del dispositivo.
 
-Lo script `scripts/android-build-run.sh` chiede se avviare un emulatore o utilizzare un dispositivo fisico via USB. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
+Lo script `scripts/android-build-run.sh` chiede se avviare un emulatore o utilizzare un dispositivo fisico via USB. Con `BUILD_MODE=release` genera e installa l'APK Release; altrimenti mantiene Debug. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
 
 Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD. `ANDROID_RUN_TARGET=emulator` oppure `ANDROID_RUN_TARGET=device` evita la domanda iniziale.
 
@@ -150,7 +146,7 @@ Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME`
 
 La versione iOS utilizza Xcode, XcodeGen e il sistema di firma Apple per i dispositivi fisici.
 
-Lo script `scripts/iphone-build-run.sh` chiede se compilare e avviare un simulatore iOS oppure un iPhone/iPad reale. Nel primo caso usa `simctl`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
+Lo script `scripts/iphone-build-run.sh` chiede se compilare e avviare un simulatore iOS oppure un iPhone/iPad reale. `BUILD_MODE=release` seleziona la configurazione Release di Xcode; `IOS_CONFIGURATION=Debug|Release` permette di forzare la configurazione. Nel primo caso usa `simctl`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
 
 Il progetto Xcode già generato non viene rigenerato automaticamente: così si conserva la configurazione locale di firma. Se il progetto non esiste ancora, lo script lo genera da `apps/native/ios/project.yml`.
 
@@ -166,7 +162,7 @@ I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e X
 
 La variabile `CARGO_TARGET_DIR` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
 
-La piattaforma Web sarà aggiunta successivamente con uno script dedicato `web-build-run`. Gli output Web generati (`apps/web/dist/`) non devono essere inclusi nel repository.
+Gli output Web generati (`apps/web/dist/`) non devono essere inclusi nel repository.
 
 ## Estensioni VS Code consigliate
 
