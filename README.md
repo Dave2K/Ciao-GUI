@@ -43,7 +43,7 @@ Ciao-GUI/
 
 L'interfaccia nativa è condivisa tra Linux, macOS, Windows, Android e iOS. Per ogni sistema operativo il repository fornisce un unico script con convenzione **build-run**: verifica l'ambiente, compila e avvia l'applicazione.
 
-Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. All'avvio compare un menu per scegliere **Debug** oppure **Release**: basta selezionare `1` o `2`.
+Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. All'avvio compare un menu: usa le frecce **↑/↓** per evidenziare **Debug** o **Release**, poi premi **Invio**. Non devi digitare comandi o numeri.
 
 | Piattaforma | Comando |
 |---|---|
@@ -98,7 +98,7 @@ Eseguire lo script dedicato:
 bash scripts/web-build-run.sh
 ```
 
-Compare il menu **1) Debug** / **2) Release**. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
+Compare lo stesso menu: scegli **Debug** o **Release** con le frecce e conferma con **Invio**. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
 
 I file statici generati vengono scritti in `apps/web/dist/`.
 
