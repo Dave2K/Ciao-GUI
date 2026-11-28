@@ -22,7 +22,7 @@ choose_build_mode() {
         2) BUILD_MODE="release" ;;
         *) fail "Scelta non valida." ;;
     esac
-    printf "Modalità selezionata: %s\\n" "$BUILD_MODE"
+    printf 'Modalità selezionata: %s\n' "$BUILD_MODE"
 }
 [ "$(uname -s)" = "Darwin" ] || fail "Questo script deve essere eseguito su macOS."
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
