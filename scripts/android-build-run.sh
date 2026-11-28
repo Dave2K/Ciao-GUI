@@ -19,6 +19,7 @@ CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
 ADB="$SDK/platform-tools/adb"
 EMULATOR="$SDK/emulator/emulator"
 LOG_FILE="$HOME/.android/Ciao-GUI-emulator.log"
+BUILD_MODE="${BUILD_MODE:-debug}"
 
 PHOTO="$REPO_DIR/apps/native/ui/assets/MIA FOTO CON OCCHIO GRANDE.jpg"
 ICON="$REPO_DIR/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
@@ -139,6 +140,8 @@ target_from_abi() {
     esac
 }
 
+case "$BUILD_MODE" in debug|release) ;; *) fail "BUILD_MODE deve essere debug oppure release." ;; esac
+
 choose_destination
 
 echo
@@ -186,6 +189,7 @@ echo "Destinazione: $DESTINATION"
 echo "Dispositivo:  $DEVICE"
 echo "ABI Android:  $ABI"
 echo "Target Rust:  $TARGET"
+echo "Modalità:     $BUILD_MODE"
 echo "NDK:          $ANDROID_NDK_ROOT"
 echo "JDK:          $JAVA_HOME"
 echo "Artefatti:    $CARGO_TARGET_DIR"
@@ -231,7 +235,9 @@ generate_icon "$ANDROID_RES/drawable-nodpi/ic_launcher_foreground.png" \
 
 echo
 echo "========== COMPILAZIONE APK =========="
-if ! (cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib); then
+APK_BUILD_ARGS=(build --target "$TARGET" --lib)
+[ "$BUILD_MODE" = "release" ] && APK_BUILD_ARGS+=(--release)
+if ! (cd "$REPO_DIR/apps/native" && cargo apk2 "${APK_BUILD_ARGS[@]}"); then
     fail "Compilazione Android non riuscita."
 fi
 
