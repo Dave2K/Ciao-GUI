@@ -286,7 +286,7 @@ sleep 1
 "$ADB" -s "$DEVICE" shell am start -W -n "$APP_COMPONENT" ||
     fail "Avvio di Ciao-GUI non riuscito. Log Android: $LOGCAT_FILE."
 
-sleep 3
+sleep 5
 APP_PID="$("$ADB" -s "$DEVICE" shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
 stop_logcat
 
