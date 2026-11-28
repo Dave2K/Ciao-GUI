@@ -4,7 +4,6 @@
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-BUILD_MODE="${BUILD_MODE:-debug}"
 CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
 
 fail() {
@@ -12,9 +11,22 @@ fail() {
     exit 1
 }
 
+choose_build_mode() {
+    echo "========== MODALITÀ DI COMPILAZIONE =========="
+    echo "  1) Debug"
+    echo "  2) Release"
+    printf "Scelta [1-2]: "
+    read -r answer
+    case "$answer" in
+        1) BUILD_MODE="debug" ;;
+        2) BUILD_MODE="release" ;;
+        *) fail "Scelta non valida." ;;
+    esac
+}
+
 [ "$(uname -s)" = "Linux" ] || fail "Questo script deve essere eseguito su Linux."
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
-case "$BUILD_MODE" in debug|release) ;; *) fail "BUILD_MODE deve essere debug oppure release." ;; esac
+choose_build_mode
 mkdir -p "$CARGO_TARGET_DIR" || fail "Impossibile creare $CARGO_TARGET_DIR."
 
 export CARGO_TARGET_DIR
