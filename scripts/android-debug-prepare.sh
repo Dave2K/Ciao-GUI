@@ -156,7 +156,7 @@ APP_DATA_DIR="$("$ADB" -s "$SERIAL" shell run-as "$APP_ID" pwd 2>/dev/null | tr 
 "$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod a+x "$APP_DATA_DIR"
 
 # A unique filename avoids Android ETXTBSY if an older server is still mapped.
-REMOTE_LLDB_SERVER="$APP_DATA_DIR/lib/lldb-server-$APP_PID-$"
+REMOTE_LLDB_SERVER="$APP_DATA_DIR/lib/lldb-server-$APP_PID"
 
 LLVM_HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 LLVM_VERSION="$(head -n 1 "$LLVM_HOST/AndroidVersion.txt" 2>/dev/null || true)"
