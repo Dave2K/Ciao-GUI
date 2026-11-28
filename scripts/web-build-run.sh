@@ -4,11 +4,10 @@
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-BUILD_MODE="${BUILD_MODE:-debug}"
 
 fail() { printf "\nERRORE: %s\n" "$*" >&2; exit 1; }
 
-[ "$BUILD_MODE" = "debug" ] || [ "$BUILD_MODE" = "release" ] || fail "BUILD_MODE deve essere debug oppure release."
+choose_build_mode
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
 command -v trunk >/dev/null 2>&1 || fail "Trunk non trovato. Installarlo con: cargo install trunk."
 
