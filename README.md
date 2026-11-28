@@ -43,7 +43,7 @@ Ciao-GUI/
 
 L'interfaccia nativa è condivisa tra Linux, macOS, Windows, Android e iOS. Per ogni sistema operativo il repository fornisce un unico script con convenzione **build-run**: verifica l'ambiente, compila e avvia l'applicazione.
 
-Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. All'avvio compare un menu: usa le frecce **↑/↓** per evidenziare **Debug** o **Release**, poi premi **Invio**. Non devi digitare comandi o numeri.
+Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. Tutti i menu usano la stessa modalità: inserisci il numero dell'opzione e premi **Invio**. Per la compilazione: `1) Debug`, `2) Release`.
 
 | Piattaforma | Comando |
 |---|---|
@@ -98,7 +98,7 @@ Eseguire lo script dedicato:
 bash scripts/web-build-run.sh
 ```
 
-Compare lo stesso menu: scegli **Debug** o **Release** con le frecce e conferma con **Invio**. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
+Compare lo stesso menu numerico: `1) Debug`, `2) Release`. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
 
 I file statici generati vengono scritti in `apps/web/dist/`.
 
@@ -137,15 +137,15 @@ Requisiti:
 - `cargo-apk2` (`cargo install --locked cargo-apk2 --version 1.5.0`);
 - target Rust corrispondente all'ABI del dispositivo.
 
-Lo script `scripts/android-build-run.sh` chiede prima se compilare in Debug o Release e poi se avviare un emulatore o utilizzare un dispositivo fisico via USB. Installa l'APK prodotto nella modalità selezionata, senza confonderlo con un APK di una build precedente. Per l'installazione locale, la Release usa per impostazione predefinita `~/.android/debug.keystore`; per distribuire l'app occorre configurare un keystore Release dedicato tramite `CARGO_APK_RELEASE_KEYSTORE` e `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
+Lo script `scripts/android-build-run.sh` chiede prima la modalità (`1) Debug`, `2) Release`) e poi la destinazione (`1) Emulatore`, `2) Dispositivo USB`). Installa l'APK prodotto nella modalità selezionata, senza confonderlo con un APK di una build precedente. Per l'installazione locale, la Release usa per impostazione predefinita `~/.android/debug.keystore`; per distribuire l'app occorre configurare un keystore Release dedicato tramite `CARGO_APK_RELEASE_KEYSTORE` e `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
 
-Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD. `ANDROID_RUN_TARGET=emulator` oppure `ANDROID_RUN_TARGET=device` evita la domanda iniziale.
+Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD.
 
 ### iPhone e iPad
 
 La versione iOS utilizza Xcode, XcodeGen e il sistema di firma Apple per i dispositivi fisici.
 
-Lo script `scripts/iphone-build-run.sh` chiede prima se compilare in Debug o Release e poi se avviare un simulatore iOS oppure un iPhone/iPad reale. La scelta imposta la configurazione corrispondente di Xcode. Nel primo caso usa `simctl`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
+Lo script `scripts/iphone-build-run.sh` chiede con menu numerici la modalità (`1) Debug`, `2) Release`) e poi la destinazione (`1) Simulatore`, `2) iPhone/iPad reale`). La scelta imposta la configurazione corrispondente di Xcode. Nel primo caso usa `simctl`; nel secondo firma la build con il certificato Apple Development configurato in Xcode e prova a installarla/avviarla tramite CoreDevice. Se il dispositivo non è gestibile da CoreDevice, prepara un IPA e indica l'installazione manuale da Xcode.
 
 Il progetto Xcode già generato non viene rigenerato automaticamente: così si conserva la configurazione locale di firma. Se il progetto non esiste ancora, lo script lo genera da `apps/native/ios/project.yml`.
 
