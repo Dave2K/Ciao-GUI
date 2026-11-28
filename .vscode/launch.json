@@ -34,12 +34,17 @@
         "rust"
       ],
       "terminal": "integrated",
-      "program": "${env:HOME}/source/linux/Ciao-GUI/debug/ciao-gui-native",
       "preLaunchTask": "Ciao-GUI: build Linux desktop Debug",
       "env": {
         "CARGO_TARGET_DIR": "${env:HOME}/source/linux/Ciao-GUI",
         "RUST_BACKTRACE": "1"
-      }
+      },
+      "targetCreateCommands": [
+        "target create \"${env:HOME}/source/linux/Ciao-GUI/debug/ciao-gui-native\"",
+        "command script import \"${workspaceFolder}/scripts/codelldb_source_map.py\"",
+        "ciao-gui-source-map \"${workspaceFolder}\""
+      ],
+      "breakpointMode": "path"
     },
     {
       "name": "Ciao-GUI (macOS desktop)",
