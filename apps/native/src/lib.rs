@@ -30,7 +30,7 @@ fn log_android_error(message: &str) {
     use std::ffi::CString;
 
     let tag = CString::new("Ciao-GUI").expect("static log tag");
-    let message = CString::new(message.replace('\\0', "�"))
+    let message = CString::new(message.replace('\0', "�"))
         .unwrap_or_else(|_| CString::new("Errore Android non rappresentabile").expect("static message"));
 
     // Android's native log is collected by logcat and survives stderr redirection.
