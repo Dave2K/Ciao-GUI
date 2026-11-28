@@ -8,7 +8,7 @@ export component MainWindow inherits Window {
     in-out property <string> name;
     in-out property <string> greeting;
     in-out property <string> debug_status: "DIAGNOSTICA: in attesa";
-    callback greet(string);
+    callback greet(string, string);
 
     VerticalLayout {
         padding: 28px;
@@ -42,8 +42,7 @@ export component MainWindow inherits Window {
             placeholder-text: "Il tuo nome";
 
             accepted(text) => {
-                root.debug_status = "DIAGNOSTICA: INVIO RICEVUTO";
-                root.greet(text);
+                root.greet(text, "INVIO");
                 self.clear-focus();
             }
         }
@@ -51,9 +50,8 @@ export component MainWindow inherits Window {
         Button {
             text: "Saluta";
             clicked => {
-                root.debug_status = "DIAGNOSTICA: PULSANTE SALUTA PREMUTO";
                 name_input.clear-focus();
-                root.greet(root.name);
+                root.greet(root.name, "PULSANTE");
             }
         }
 
