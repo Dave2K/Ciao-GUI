@@ -288,22 +288,35 @@ sleep 1
 
 sleep 5
 APP_PID="$("$ADB" -s "$DEVICE" shell pidof "$APP_ID" 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+RESUMED_ACTIVITY="$("$ADB" -s "$DEVICE" shell dumpsys activity activities 2>/dev/null |
+    grep -E 'topResumedActivity|mResumedActivity' | grep -F "$APP_ID" | head -n 1 || true)"
 stop_logcat
 
-if [ -z "$APP_PID" ]; then
+if [ -z "$APP_PID" ] || [ -z "$RESUMED_ACTIVITY" ]; then
     echo
-    echo "ERRORE: Ciao-GUI si è chiusa durante l'avvio."
+    if [ -z "$APP_PID" ]; then
+        echo "ERRORE: il processo Ciao-GUI è terminato durante l'avvio."
+    else
+        echo "ERRORE: il processo Ciao-GUI esiste, ma la sua Activity non è in primo piano."
+    fi
     echo "Diagnostica automatica Android (logcat): $LOGCAT_FILE"
     echo "----- Errori Android pertinenti -----"
-    CRASH_LINES="$(grep -Ei 'Ciao-GUI|ciao_gui|AndroidRuntime|FATAL EXCEPTION|Fatal signal|SIGABRT|SIGSEGV|SIGBUS|linker|dlopen|cannot locate symbol|NativeActivity|libc:' "$LOGCAT_FILE" | tail -n 100 || true)"
+    CRASH_LINES="$(grep -Ei 'Ciao-GUI|ciao_gui|AndroidRuntime|RustStdoutStderr|FATAL EXCEPTION|Fatal signal|SIGABRT|SIGSEGV|SIGBUS|linker|dlopen|cannot locate symbol|NativeActivity|libc:|DynCodeLoading|SecurityException|InMemoryDexClassLoader|DexClassLoader|AppBindFlags|Process .* exited' "$LOGCAT_FILE" | tail -n 120 || true)"
     if [ -n "$CRASH_LINES" ]; then
         printf '%s\n' "$CRASH_LINES"
     else
-        tail -n 100 "$LOGCAT_FILE"
+        tail -n 120 "$LOGCAT_FILE"
     fi
-    fail "L'app non è rimasta in esecuzione. Il log completo è stato salvato in $LOGCAT_FILE."
+    echo
+    echo "----- Stato Activity Android -----"
+    "$ADB" -s "$DEVICE" shell dumpsys activity activities 2>&1 |
+        grep -E 'topResumedActivity|mResumedActivity|mCurrentFocus|ResumedActivity' | tail -n 20 || true
+    echo
+    echo "----- Storico delle uscite del processo -----"
+    "$ADB" -s "$DEVICE" shell dumpsys activity exit-info "$APP_ID" 2>&1 | tail -n 80 || true
+    fail "L'app non è rimasta in primo piano. Il log completo è stato salvato in $LOGCAT_FILE."
 fi
 
 echo
-echo "Ciao-GUI avviata e ancora in esecuzione su $DEVICE (PID $APP_PID)."
+echo "Ciao-GUI avviata e in primo piano su $DEVICE (PID $APP_PID)."
 echo "Log Android: $LOGCAT_FILE."
