@@ -6,6 +6,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     window.on_greet(move |name| {
         if let Some(window) = window_weak.upgrade() {
+            window.set_debug_status("DIAGNOSTICA: CALLBACK greet RICEVUTO".into());
             let message = ciao_core::greeting(name.as_str());
             window.set_greeting(message.into());
         }
