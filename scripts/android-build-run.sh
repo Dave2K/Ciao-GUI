@@ -282,9 +282,9 @@ if ! (cd "$REPO_DIR/apps/native" && cargo apk2 "${APK_BUILD_ARGS[@]}"); then
     fail "Compilazione Android non riuscita."
 fi
 
-APK_DIR="$CARGO_TARGET_DIR/$TARGET/$BUILD_MODE"
-APK="$(find "$APK_DIR" -type f -path '*/apk/*.apk' -name 'ciao-gui-native.apk' -print -quit 2>/dev/null)"
-[ -n "$APK" ] && [ -f "$APK" ] || fail "APK $BUILD_MODE non trovato in $APK_DIR."
+APK_DIR="$CARGO_TARGET_DIR/$BUILD_MODE/apk"
+APK="$APK_DIR/ciao-gui-native.apk"
+[ -f "$APK" ] || fail "APK $BUILD_MODE non trovato: $APK."
 echo "APK creato: $APK"
 
 echo
