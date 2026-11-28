@@ -114,10 +114,19 @@ APP_DATA_DIR="$("$ADB" -s "$SERIAL" shell run-as "$APP_ID" pwd 2>/dev/null | tr 
 
 REMOTE_LLDB_SERVER="$APP_DATA_DIR/lib/lldb-server-$APP_PID"
 LLVM_HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
-LLVM_VERSION="$(head -n 1 "$LLVM_HOST/AndroidVersion.txt" 2>/dev/null || true)"
-[ -n "$LLVM_VERSION" ] || fail "Impossibile leggere la versione LLVM da $LLVM_HOST/AndroidVersion.txt."
-LLDB_SERVER="$LLVM_HOST/lib64/clang/$LLVM_VERSION/lib/linux/x86_64/lldb-server"
-[ -f "$LLDB_SERVER" ] || fail "lldb-server x86_64 non trovato: $LLDB_SERVER."
+LLDB_SERVER=""
+# NDK r25 usa lib64/clang; da r26 in poi usa lib/clang.
+# Cerca il binario nella struttura effettivamente presente nell'NDK installato.
+for LLVM_LIB_DIR in lib64 lib; do
+    for CANDIDATE in "$LLVM_HOST/$LLVM_LIB_DIR"/clang/*/lib/linux/x86_64/lldb-server; do
+        [ -f "$CANDIDATE" ] || continue
+        LLDB_SERVER="$CANDIDATE"
+        break 2
+    done
+done
+[ -n "$LLDB_SERVER" ] ||
+    fail "lldb-server x86_64 non trovato sotto $LLVM_HOST (provate lib64/clang e lib/clang)."
+printf 'lldb-server NDK: %s\n' "$LLDB_SERVER"
 
 "$ADB" -s "$SERIAL" push "$LLDB_SERVER" /data/local/tmp/ciao-gui-lldb-server >/dev/null ||
     fail "Push di lldb-server sul dispositivo non riuscito."
