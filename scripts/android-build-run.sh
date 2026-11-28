@@ -207,6 +207,13 @@ export CARGO_TARGET_DIR
 export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$SDK/platform-tools:$SDK/emulator:$SDK/build-tools/$BUILD_TOOLS_VERSION:$PATH"
 mkdir -p "$CARGO_TARGET_DIR" "$HOME/.android" || fail "Impossibile creare le cartelle di lavoro."
 
+if [ "$BUILD_MODE" = "release" ]; then
+    export CARGO_APK_RELEASE_KEYSTORE="${CARGO_APK_RELEASE_KEYSTORE:-$HOME/.android/debug.keystore}"
+    export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="${CARGO_APK_RELEASE_KEYSTORE_PASSWORD:-android}"
+    [ -f "$CARGO_APK_RELEASE_KEYSTORE" ] ||
+        fail "Keystore per Android Release non trovato: $CARGO_APK_RELEASE_KEYSTORE. Esegui prima una build Debug oppure configura CARGO_APK_RELEASE_KEYSTORE."
+fi
+
 if [ "$DESTINATION" = "emulator" ]; then
     start_emulator
 else
