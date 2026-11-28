@@ -49,8 +49,10 @@ while read -r CONNECTED_DEVICE DEVICE_STATE; do
     OLD_LLDB_PIDS="$(
         {
             "$ADB" -s "$CONNECTED_DEVICE" shell pidof lldb-server 2>/dev/null || true
+            # Android ps reports the executable basename (lldb-server-<app-pid>)
+            # as the second field in PID,ARGS output.
             "$ADB" -s "$CONNECTED_DEVICE" shell ps -A -o PID,ARGS -w 2>/dev/null |
-                awk -v marker="$APP_ID/lib/lldb-server-" 'index($0, marker) {print $1}'
+                awk '$2 ~ /^lldb-server(-[0-9]+)?$/ {print $1}'
         } | tr -d '\r' | tr ' ' '\n' | awk '/^[0-9]+$/ && !seen[$0]++'
     )"
     for OLD_PID in $OLD_LLDB_PIDS; do
