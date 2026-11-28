@@ -19,7 +19,6 @@ CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
 ADB="$SDK/platform-tools/adb"
 EMULATOR="$SDK/emulator/emulator"
 LOG_FILE="$HOME/.android/Ciao-GUI-emulator.log"
-BUILD_MODE="${BUILD_MODE:-debug}"
 
 PHOTO="$REPO_DIR/apps/native/ui/assets/MIA FOTO CON OCCHIO GRANDE.jpg"
 ICON="$REPO_DIR/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
@@ -34,6 +33,19 @@ APK=""
 fail() {
     printf '\nERRORE: %s\n' "$*" >&2
     exit 1
+}
+
+choose_build_mode() {
+    echo "========== MODALITÀ DI COMPILAZIONE =========="
+    echo "  1) Debug"
+    echo "  2) Release"
+    printf "Scelta [1-2]: "
+    read -r answer
+    case "$answer" in
+        1) BUILD_MODE="debug" ;;
+        2) BUILD_MODE="release" ;;
+        *) fail "Scelta non valida." ;;
+    esac
 }
 
 choose_destination() {
@@ -140,8 +152,7 @@ target_from_abi() {
     esac
 }
 
-case "$BUILD_MODE" in debug|release) ;; *) fail "BUILD_MODE deve essere debug oppure release." ;; esac
-
+choose_build_mode
 choose_destination
 
 echo
