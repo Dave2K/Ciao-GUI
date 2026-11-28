@@ -9,14 +9,6 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/apps/native/ios"
 PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
 SCHEME="Ciao-GUI"
-BUILD_MODE="${BUILD_MODE:-debug}"
-case "$BUILD_MODE" in
-    debug) DEFAULT_IOS_CONFIGURATION="Debug" ;;
-    release) DEFAULT_IOS_CONFIGURATION="Release" ;;
-    *) printf "\nERRORE: BUILD_MODE deve essere debug oppure release.\n" >&2; exit 1 ;;
-esac
-CONFIGURATION="${IOS_CONFIGURATION:-$DEFAULT_IOS_CONFIGURATION}"
-case "$CONFIGURATION" in Debug|Release) ;; *) printf "\nERRORE: IOS_CONFIGURATION deve essere Debug oppure Release.\n" >&2; exit 1 ;; esac
 BUNDLE_ID="com.dave2k.ciaogui"
 
 # Sorgenti nel repository condiviso; build, target Cargo e DerivedData sul disco locale macOS.
@@ -30,6 +22,26 @@ fail() {
     printf '\nERRORE: %s\n' "$*" >&2
     exit 1
 }
+
+choose_build_mode() {
+    echo "========== MODALITÀ DI COMPILAZIONE =========="
+    echo "  1) Debug"
+    echo "  2) Release"
+    printf "Scelta [1-2]: "
+    read -r answer
+    case "$answer" in
+        1) BUILD_MODE="debug" ;;
+        2) BUILD_MODE="release" ;;
+        *) fail "Scelta non valida." ;;
+    esac
+}
+
+choose_build_mode
+if [ "$BUILD_MODE" = "release" ]; then
+    CONFIGURATION="Release"
+else
+    CONFIGURATION="Debug"
+fi
 
 [ "$(uname -s)" = "Darwin" ] || fail "Questo script deve essere eseguito su macOS."
 for tool in xcodebuild xcrun cargo rustup python3; do
