@@ -264,7 +264,8 @@ echo "========== INSTALLAZIONE E AVVIO =========="
 
 # Registra automaticamente logcat per riconoscere una chiusura/crash durante l'avvio.
 LOGCAT_FILE="$HOME/.android/Ciao-GUI-android-$BUILD_MODE-$(date +%Y%m%d-%H%M%S).log"
-"$ADB" -s "$DEVICE" logcat -v threadtime >"$LOGCAT_FILE" 2>&1 &
+LOGCAT_START="$(date '+%m-%d %H:%M:%S.000')"
+"$ADB" -s "$DEVICE" logcat -T "$LOGCAT_START" -v threadtime >"$LOGCAT_FILE" 2>&1 &
 LOGCAT_PID=$!
 stop_logcat() {
     if [ -n "${LOGCAT_PID:-}" ]; then
