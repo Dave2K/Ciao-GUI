@@ -7,14 +7,31 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host "========== MODALITÀ DI COMPILAZIONE =========="
-Write-Host "  1) Debug"
-Write-Host "  2) Release"
-$BuildChoice = Read-Host "Scelta [1-2]"
-switch ($BuildChoice) {
-    "1" { $BuildMode = "debug" }
-    "2" { $BuildMode = "release" }
-    default { throw "Scelta non valida. Selezionare 1 oppure 2." }
+Write-Host "Usa freccia su/giù per scegliere e Invio per confermare."
+$BuildChoices = @("Debug", "Release")
+$SelectedBuildChoice = 0
+$MenuTop = [Console]::CursorTop
+while ($true) {
+    [Console]::SetCursorPosition(0, $MenuTop)
+    for ($i = 0; $i -lt $BuildChoices.Count; $i++) {
+        if ($i -eq $SelectedBuildChoice) {
+            $line = "> " + $BuildChoices[$i]
+        } else {
+            $line = "  " + $BuildChoices[$i]
+        }
+        [Console]::WriteLine(("{0,-24}" -f $line))
+    }
+
+    $key = [Console]::ReadKey($true)
+    switch ($key.Key) {
+        "UpArrow"   { $SelectedBuildChoice = 0 }
+        "DownArrow" { $SelectedBuildChoice = 1 }
+        "Enter"     { break }
+    }
+    if ($key.Key -eq "Enter") { break }
 }
+$BuildMode = if ($SelectedBuildChoice -eq 0) { "debug" } else { "release" }
+Write-Host "Modalità selezionata: $BuildMode"
 $RepoDir = Split-Path -Parent $PSScriptRoot
 $WorkDir = Join-Path $env:USERPROFILE "source\windows\Ciao-GUI"
 if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
