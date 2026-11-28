@@ -43,7 +43,8 @@ fn log_android_error(message: &str) {
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
     std::panic::set_hook(Box::new(|panic_info| {
-        log_android_error(&format!("PANIC Rust: {panic_info}"));
+        let backtrace = std::backtrace::Backtrace::force_capture();
+        log_android_error(&format!("PANIC Rust: {panic_info}\\n{backtrace}"));
     }));
 
     if let Err(error) = slint::android::init(app) {
