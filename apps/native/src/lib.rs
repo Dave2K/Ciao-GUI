@@ -16,8 +16,42 @@ pub fn run() -> Result<(), slint::PlatformError> {
 }
 
 #[cfg(target_os = "android")]
+#[link(name = "log")]
+unsafe extern "C" {
+    fn __android_log_write(
+        priority: i32,
+        tag: *const std::ffi::c_char,
+        text: *const std::ffi::c_char,
+    ) -> i32;
+}
+
+#[cfg(target_os = "android")]
+fn log_android_error(message: &str) {
+    use std::ffi::CString;
+
+    let tag = CString::new("Ciao-GUI").expect("static log tag");
+    let message = CString::new(message.replace('\\0', "�"))
+        .unwrap_or_else(|_| CString::new("Errore Android non rappresentabile").expect("static message"));
+
+    // Android's native log is collected by logcat and survives stderr redirection.
+    unsafe {
+        __android_log_write(6, tag.as_ptr(), message.as_ptr());
+    }
+}
+
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
-    slint::android::init(app).expect("Could not initialize Slint on Android");
-    run().expect("Could not run Ciao-GUI on Android");
+    std::panic::set_hook(Box::new(|panic_info| {
+        log_android_error(&format!("PANIC Rust: {panic_info}"));
+    }));
+
+    if let Err(error) = slint::android::init(app) {
+        log_android_error(&format!("Inizializzazione Slint fallita: {error}"));
+        return;
+    }
+
+    if let Err(error) = run() {
+        log_android_error(&format!("Avvio Ciao-GUI fallito: {error}"));
+    }
 }
