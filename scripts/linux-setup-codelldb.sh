@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+SCRIPT_DIR="$(cd -- "$(dirname -- "$BASH_SOURCE")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 
 if [[ ! -r /etc/os-release ]]; then
     echo "Errore: impossibile identificare la distribuzione Linux." >&2
@@ -10,9 +10,9 @@ if [[ ! -r /etc/os-release ]]; then
 fi
 # shellcheck disable=SC1091
 source /etc/os-release
-if [[ "${ID:-}" != "ubuntu" || "${VERSION_CODENAME:-}" != "resolute" ]]; then
+if [[ "$ID" != "ubuntu" || "$VERSION_CODENAME" != "resolute" ]]; then
     echo "Errore: questo setup è predisposto per Ubuntu/Kubuntu 26.04 (resolute)." >&2
-    echo "Sistema rilevato: ${PRETTY_NAME:-sconosciuto} (${VERSION_CODENAME:-codename assente})." >&2
+    echo "Sistema rilevato: $PRETTY_NAME ($VERSION_CODENAME)." >&2
     exit 1
 fi
 
@@ -44,7 +44,7 @@ fi
 gpg --dearmor --yes --output "$TMP_DIR/apt-llvm.gpg" "$TMP_DIR/llvm-snapshot.gpg.key"
 sudo install -d -m 0755 /etc/apt/keyrings
 sudo install -m 0644 "$TMP_DIR/apt-llvm.gpg" "$KEYRING"
-printf '%s\n' "deb [signed-by=${KEYRING}] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main" > "$TMP_DIR/llvm-23.list"
+printf '%s\n' "deb [signed-by=$KEYRING] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main" > "$TMP_DIR/llvm-23.list"
 sudo install -m 0644 "$TMP_DIR/llvm-23.list" "$SOURCE_FILE"
 
 sudo apt-get update
@@ -72,16 +72,16 @@ import sys
 settings_path = pathlib.Path(sys.argv[1])
 server_path = sys.argv[2]
 text = settings_path.read_text(encoding="utf-8") if settings_path.exists() else "{}\n"
-pattern = re.compile(r'(?m)^([ \\t]*"lldb\\.server"\\s*:\\s*)("(?:\\\\.|[^"\\\\])*")')
+pattern = re.compile(r'(?m)^([ \t]*"lldb\.server"\s*:\s*)("(?:\\.|[^"\\])*")')
 replacement = lambda match: match.group(1) + json.dumps(server_path)
 text, count = pattern.subn(replacement, text, count=1)
 if count == 0:
-    if re.search(r'(?m)^\\s*"lldb\\.server"\\s*:', text):
+    if re.search(r'(?m)^\s*"lldb\.server"\s*:', text):
         raise SystemExit("La voce lldb.server esiste ma non ha un valore stringa riconoscibile; settings.json non modificato.")
     brace = text.find("{")
     if brace < 0:
         raise SystemExit("settings.json non contiene un oggetto JSON; file non modificato.")
-    text = text[: brace + 1] + '\\n    "lldb.server": ' + json.dumps(server_path) + "," + text[brace + 1 :]
+    text = text[: brace + 1] + '\n    "lldb.server": ' + json.dumps(server_path) + "," + text[brace + 1 :]
 if not text.endswith("\n"):
     text += "\n"
 settings_path.write_text(text, encoding="utf-8")
