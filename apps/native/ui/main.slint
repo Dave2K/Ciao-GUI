@@ -41,6 +41,7 @@ export component MainWindow inherits Window {
             placeholder-text: "Il tuo nome";
 
             accepted(text) => {
+                debug("EVENTO UI: LineEdit.accepted (Invio)");
                 root.greet(text);
                 self.clear-focus();
             }
@@ -49,6 +50,7 @@ export component MainWindow inherits Window {
         Button {
             text: "Saluta";
             clicked => {
+                debug("EVENTO UI: Button.clicked (Saluta)");
                 name_input.clear-focus();
                 root.greet(root.name);
             }
