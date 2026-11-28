@@ -41,25 +41,41 @@ mkdir -p "$LOG_DIR" "$DEBUG_SUPPORT_DIR"
 # Detach it BEFORE android-build-run.sh force-stops/reinstalls/relaunches the app.
 "$ADB" start-server >/dev/null 2>&1 || fail "Impossibile avviare ADB."
 
-RUNNING_EMULATOR="$("$ADB" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
-if [ -n "$RUNNING_EMULATOR" ]; then
-    OLD_LLDB_PIDS="$("$ADB" -s "$RUNNING_EMULATOR" shell pidof lldb-server 2>/dev/null | tr -d '\\r' || true)"
+# Clear stale LLDB servers on every connected Android target before deployment.
+while read -r CONNECTED_DEVICE DEVICE_STATE; do
+    [ "$DEVICE_STATE" = "device" ] || continue
+    OLD_LLDB_PIDS="$("$ADB" -s "$CONNECTED_DEVICE" shell pidof lldb-server 2>/dev/null | tr -d '\r' || true)"
     for OLD_PID in $OLD_LLDB_PIDS; do
-        echo "Chiudo il precedente lldb-server (PID $OLD_PID) su $RUNNING_EMULATOR"
-        "$ADB" -s "$RUNNING_EMULATOR" shell run-as "$APP_ID" kill -TERM "$OLD_PID" ||
-            fail "Impossibile terminare il precedente lldb-server PID $OLD_PID."
+        echo "Chiudo il precedente lldb-server (PID $OLD_PID) su $CONNECTED_DEVICE"
+        "$ADB" -s "$CONNECTED_DEVICE" shell run-as "$APP_ID" kill -TERM "$OLD_PID" ||
+            fail "Impossibile terminare il precedente lldb-server PID $OLD_PID su $CONNECTED_DEVICE."
     done
-    "$ADB" -s "$RUNNING_EMULATOR" forward --remove tcp:5039 >/dev/null 2>&1 || true
+    "$ADB" -s "$CONNECTED_DEVICE" forward --remove tcp:5039 >/dev/null 2>&1 || true
+done < <("$ADB" devices | awk 'NR > 1 {print $1, $2}')
+
+# Usa android-build-run.sh senza forzare la destinazione: deve comparire
+# la sua scelta originale tra emulatore e dispositivo USB.
+RUN_LOG="$(mktemp "$LOG_DIR/android-build-run-debug.XXXXXX.log")"
+if env -u ANDROID_RUN_TARGET bash "$SCRIPT_DIR/android-build-run.sh" 2>&1 | tee "$RUN_LOG"; then
+    :
+else
+    fail "android-build-run.sh non è riuscito. Log: $RUN_LOG"
 fi
 
-# Per questa prova usiamo proprio il flusso già collaudato:
-# scelta emulatore, controllo ambiente, build, generazione icone,
-# installazione, risveglio e avvio dell'app.
-ANDROID_RUN_TARGET=emulator bash "$SCRIPT_DIR/android-build-run.sh" ||
-    fail "android-build-run.sh non è riuscito."
+DESTINATION="$(sed -n 's/^Destinazione:[[:space:]]*//p' "$RUN_LOG" | tail -n 1)"
+SERIAL="$(sed -n 's/^Dispositivo:[[:space:]]*//p' "$RUN_LOG" | tail -n 1)"
+BUILT_TARGET="$(sed -n 's/^Target Rust:[[:space:]]*//p' "$RUN_LOG" | tail -n 1)"
+[ -n "$DESTINATION" ] && [ -n "$SERIAL" ] && [ -n "$BUILT_TARGET" ] ||
+    fail "Non riesco a leggere destinazione e dispositivo scelti da android-build-run.sh. Log: $RUN_LOG"
 
-SERIAL="$("$ADB" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
-[ -n "$SERIAL" ] || fail "android-build-run.sh è terminato ma non trovo un emulatore ADB attivo."
+if [ "$DESTINATION" != "emulator" ]; then
+    fail "Installazione e avvio sul dispositivo reale riusciti ($SERIAL), ma questa configurazione CodeLLDB è predisposta solo per l'emulatore Android x86_64. Per il debug scegli 'Emulatore Android'."
+fi
+
+TARGET="$BUILT_TARGET"
+[ "$TARGET" = "x86_64-linux-android" ] ||
+    fail "Il debug CodeLLDB attuale richiede x86_64; il target selezionato è $TARGET."
+
 ABI="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r')"
 [ "$ABI" = "x86_64" ] || fail "Il debug richiede ABI x86_64; rilevata: ${ABI:-sconosciuta}."
 
