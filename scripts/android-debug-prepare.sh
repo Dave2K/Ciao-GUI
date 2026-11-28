@@ -209,8 +209,14 @@ fi
 
 # Keep the adb shell client alive in the background while lldb-server serves
 # the app process. CodeLLDB connects to the forwarded local TCP port.
+# LLDB's gdbserver mode requires a unix:// socket URL. The +socket
+# form belongs to the GDB server protocol and does not create an LLDB socket.
+"$ADB" -s "$SERIAL" forward --remove tcp:5039 >/dev/null 2>&1 || true
+"$ADB" -s "$SERIAL" forward tcp:5039 "localfilesystem:$APP_DATA_DIR/debug_socket" ||
+    fail "Port forwarding ADB verso il socket LLDB non riuscito."
+
 nohup "$ADB" -s "$SERIAL" shell run-as "$APP_ID" \
-    "$APP_DATA_DIR/lldb-server" gdbserver "+debug_socket" \
+    "$APP_DATA_DIR/lldb-server" gdbserver "unix://$APP_DATA_DIR/debug_socket" \
     --attach "$APP_PID" >"$SERVER_LOG" 2>&1 </dev/null &
 SERVER_CLIENT_PID=$!
 
@@ -231,7 +237,6 @@ done
     fail "Socket LLDB Android non creato."
 }
 
-"$ADB" -s "$SERIAL" forward tcp:5039 "localfilesystem:$APP_DATA_DIR/debug_socket"
 printf '\nAndroid Debug pronto: %s (PID %s)\n' "$SERIAL" "$APP_PID"
 printf 'Eseguibile Android: %s\n' "$DEBUG_EXECUTABLE"
 printf 'Simboli Rust: %s\n' "$LOCAL_SO"
