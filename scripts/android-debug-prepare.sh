@@ -42,9 +42,17 @@ mkdir -p "$LOG_DIR" "$DEBUG_SUPPORT_DIR"
 "$ADB" start-server >/dev/null 2>&1 || fail "Impossibile avviare ADB."
 
 # Clear stale LLDB servers on every connected Android target before deployment.
+# Older runs used a PID-suffixed executable name (lldb-server-<PID>), so
+# pidof lldb-server alone cannot find those processes.
 while read -r CONNECTED_DEVICE DEVICE_STATE; do
     [ "$DEVICE_STATE" = "device" ] || continue
-    OLD_LLDB_PIDS="$("$ADB" -s "$CONNECTED_DEVICE" shell pidof lldb-server 2>/dev/null | tr -d '\r' || true)"
+    OLD_LLDB_PIDS="$(
+        {
+            "$ADB" -s "$CONNECTED_DEVICE" shell pidof lldb-server 2>/dev/null || true
+            "$ADB" -s "$CONNECTED_DEVICE" shell ps -A -o PID,ARGS -w 2>/dev/null |
+                awk -v marker="$APP_ID/lib/lldb-server-" 'index($0, marker) {print $1}'
+        } | tr -d '\r' | tr ' ' '\n' | awk '/^[0-9]+$/ && !seen[$0]++'
+    )"
     for OLD_PID in $OLD_LLDB_PIDS; do
         echo "Chiudo il precedente lldb-server (PID $OLD_PID) su $CONNECTED_DEVICE"
         "$ADB" -s "$CONNECTED_DEVICE" shell run-as "$APP_ID" kill -TERM "$OLD_PID" ||
