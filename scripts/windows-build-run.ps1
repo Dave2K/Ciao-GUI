@@ -6,8 +6,15 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
     throw "Cargo non trovato. Installare Rust per Windows prima di continuare."
 }
 
-$BuildMode = if ([string]::IsNullOrWhiteSpace($env:BUILD_MODE)) { "debug" } else { $env:BUILD_MODE.ToLowerInvariant() }
-if ($BuildMode -notin @("debug", "release")) { throw "BUILD_MODE deve essere debug oppure release." }
+Write-Host "========== MODALITÀ DI COMPILAZIONE =========="
+Write-Host "  1) Debug"
+Write-Host "  2) Release"
+$BuildChoice = Read-Host "Scelta [1-2]"
+switch ($BuildChoice) {
+    "1" { $BuildMode = "debug" }
+    "2" { $BuildMode = "release" }
+    default { throw "Scelta non valida. Selezionare 1 oppure 2." }
+}
 $RepoDir = Split-Path -Parent $PSScriptRoot
 $WorkDir = Join-Path $env:USERPROFILE "source\windows\Ciao-GUI"
 if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
