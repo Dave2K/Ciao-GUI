@@ -37,6 +37,21 @@ export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$SDK/platform-tools:$PATH"
 
 mkdir -p "$LOG_DIR" "$DEBUG_SUPPORT_DIR"
 
+# A previous CodeLLDB session can leave lldb-server attached to the app.
+# Detach it BEFORE android-build-run.sh force-stops/reinstalls/relaunches the app.
+"$ADB" start-server >/dev/null 2>&1 || fail "Impossibile avviare ADB."
+
+RUNNING_EMULATOR="$("$ADB" devices | awk '$1 ~ /^emulator-[0-9]+$/ && $2 == "device" {print $1; exit}')"
+if [ -n "$RUNNING_EMULATOR" ]; then
+    OLD_LLDB_PIDS="$("$ADB" -s "$RUNNING_EMULATOR" shell pidof lldb-server 2>/dev/null | tr -d '\\r' || true)"
+    for OLD_PID in $OLD_LLDB_PIDS; do
+        echo "Chiudo il precedente lldb-server (PID $OLD_PID) su $RUNNING_EMULATOR"
+        "$ADB" -s "$RUNNING_EMULATOR" shell run-as "$APP_ID" kill -TERM "$OLD_PID" ||
+            fail "Impossibile terminare il precedente lldb-server PID $OLD_PID."
+    done
+    "$ADB" -s "$RUNNING_EMULATOR" forward --remove tcp:5039 >/dev/null 2>&1 || true
+fi
+
 # Per questa prova usiamo proprio il flusso già collaudato:
 # scelta emulatore, controllo ambiente, build, generazione icone,
 # installazione, risveglio e avvio dell'app.
