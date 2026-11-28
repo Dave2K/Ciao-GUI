@@ -168,34 +168,34 @@ fi
 "$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod 700 "$APP_DATA_DIR/lldb-server"
 "$ADB" -s "$SERIAL" shell run-as "$APP_ID" rm -f "$APP_DATA_DIR/debug_socket"
 
-# Keep the adb shell client alive in the background while lldb-server serves
-# the app process. CodeLLDB connects to the forwarded local TCP port.
-# LLDB's gdbserver mode requires a unix:// socket URL. The +socket
-# form belongs to the GDB server protocol and does not create an LLDB socket.
+# Run lldb-server in gdbserver mode on the TCP port used by CodeLLDB.
+# The APK must declare android.permission.INTERNET for this app-context listener.
 "$ADB" -s "$SERIAL" forward --remove tcp:5039 >/dev/null 2>&1 || true
-"$ADB" -s "$SERIAL" forward tcp:5039 "localfilesystem:$APP_DATA_DIR/debug_socket" ||
-    fail "Port forwarding ADB verso il socket LLDB non riuscito."
+"$ADB" -s "$SERIAL" forward tcp:5039 tcp:5039 ||
+    fail "Port forwarding ADB tcp:5039 non riuscito."
 
 nohup "$ADB" -s "$SERIAL" shell run-as "$APP_ID" \
-    "$APP_DATA_DIR/lldb-server" gdbserver "unix://$APP_DATA_DIR/debug_socket" \
-    --attach "$APP_PID" >"$SERVER_LOG" 2>&1 </dev/null &
+    "$APP_DATA_DIR/lldb-server" gdbserver "*:5039" --attach "$APP_PID" \
+    >"$SERVER_LOG" 2>&1 </dev/null &
 SERVER_CLIENT_PID=$!
 
-SOCKET_READY=0
+SERVER_READY=0
 for _ in $(seq 1 40); do
-    if "$ADB" -s "$SERIAL" shell run-as "$APP_ID" test -S "$APP_DATA_DIR/debug_socket" >/dev/null 2>&1; then
-        SOCKET_READY=1
+    SERVER_PID="$("$ADB" -s "$SERIAL" shell pidof lldb-server 2>/dev/null | tr -d '\r' || true)"
+    if [ -n "$SERVER_PID" ]; then
+        SERVER_READY=1
         break
     fi
     if ! kill -0 "$SERVER_CLIENT_PID" 2>/dev/null; then
         cat "$SERVER_LOG" >&2 || true
-        fail "lldb-server è terminato prima di creare il socket."
+        fail "Il processo lldb-server è terminato prima di mettersi in ascolto."
     fi
     sleep 0.25
 done
-[ "$SOCKET_READY" = "1" ] || {
+[ "$SERVER_READY" = "1" ] || {
     cat "$SERVER_LOG" >&2 || true
-    fail "Socket LLDB Android non creato."
+    "$ADB" -s "$SERIAL" shell ps -A | grep -i lldb || true
+    fail "lldb-server non risulta in esecuzione sull'emulatore."
 }
 
 printf '\nAndroid Debug pronto: %s (PID %s)\n' "$SERIAL" "$APP_PID"
