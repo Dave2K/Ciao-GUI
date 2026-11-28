@@ -22,7 +22,7 @@ choose_build_mode() {
         2) BUILD_MODE="release" ;;
         *) fail "Scelta non valida." ;;
     esac
-    printf "Modalità selezionata: %s\\n" "$BUILD_MODE"
+    printf 'Modalità selezionata: %s\n' "$BUILD_MODE"
 }
 [ "$(uname -s)" = "Linux" ] || fail "Questo script deve essere eseguito su Linux."
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
