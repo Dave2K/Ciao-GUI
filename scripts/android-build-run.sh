@@ -261,7 +261,39 @@ echo "========== INSTALLAZIONE E AVVIO =========="
 "$ADB" -s "$DEVICE" install -r "$APK" || fail "Installazione dell'APK non riuscita."
 "$ADB" -s "$DEVICE" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1 || true
 "$ADB" -s "$DEVICE" shell wm dismiss-keyguard >/dev/null 2>&1 || true
-"$ADB" -s "$DEVICE" shell am start -W -n "$APP_COMPONENT" || fail "Avvio di Ciao-GUI non riuscito."
+
+# Registra automaticamente logcat per riconoscere una chiusura/crash durante l'avvio.
+LOGCAT_FILE="$HOME/.android/Ciao-GUI-android-$BUILD_MODE-$(date +%Y%m%d-%H%M%S).log"
+"$ADB" -s "$DEVICE" logcat -v threadtime >"$LOGCAT_FILE" 2>&1 &
+LOGCAT_PID=$!
+stop_logcat() {
+    if [ -n "${LOGCAT_PID:-}" ]; then
+        kill "$LOGCAT_PID" >/dev/null 2>&1 || true
+        wait "$LOGCAT_PID" 2>/dev/null || true
+        LOGCAT_PID=""
+    fi
+}
+trap stop_logcat EXIT
+sleep 1
+
+"$ADB" -s "$DEVICE" shell am start -W -n "$APP_COMPONENT" ||
+    fail "Avvio di Ciao-GUI non riuscito. Log Android: $LOGCAT_FILE."
+
+sleep 3
+APP_PID="$("$ADB" -s "$DEVICE" shell pidof "$APP_ID" 2>/dev/null | tr -d '\\r' | awk '{print $1}')"
+stop_logcat
+
+if [ -z "$APP_PID" ]; then
+    echo
+    echo "ERRORE: Ciao-GUI si è chiusa durante l'avvio."
+    echo "Diagnostica automatica Android (logcat): $LOGCAT_FILE"
+    echo "----- Errori Android pertinenti -----"
+    if ! grep -Ei 'Ciao-GUI|ciao_gui|AndroidRuntime|FATAL EXCEPTION|Fatal signal|SIGABRT|SIGSEGV|SIGBUS|linker|dlopen|cannot locate symbol|NativeActivity|libc:' "$LOGCAT_FILE" | tail -n 100; then
+        tail -n 100 "$LOGCAT_FILE"
+    fi
+    fail "L'app non è rimasta in esecuzione. Il log completo è stato salvato in $LOGCAT_FILE."
+fi
 
 echo
-echo "Ciao-GUI avviata su $DEVICE."
+echo "Ciao-GUI avviata e ancora in esecuzione su $DEVICE (PID $APP_PID)."
+echo "Log Android: $LOGCAT_FILE."
