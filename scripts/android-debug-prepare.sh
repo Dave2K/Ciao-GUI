@@ -11,9 +11,7 @@ NDK_VERSION="${ANDROID_NDK_VERSION:-30.0.16248370}"
 NDK="${ANDROID_NDK_ROOT:-$SDK/ndk/$NDK_VERSION}"
 JDK="${ANDROID_JDK_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 ADB="$SDK/platform-tools/adb"
-SERIAL="${ANDROID_DEBUG_DEVICE:-emulator-5554}"
-EMULATOR="$SDK/emulator/emulator"
-EMULATOR_LOG="$HOME/.android/ciao-gui-emulator.log"
+SERIAL="${ANDROID_DEBUG_DEVICE:-}"
 APP_ID="com.dave2k.ciaogui"
 APP_COMPONENT="$APP_ID/android.app.NativeActivity"
 TARGET="x86_64-linux-android"
@@ -39,133 +37,66 @@ export JAVA_HOME="$JDK"
 export CARGO_TARGET_DIR
 export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$SDK/platform-tools:$PATH"
 
-start_or_select_emulator() {
+select_running_emulator() {
     local state
-    state="$("$ADB" -s "$SERIAL" get-state 2>/dev/null | tr -d '\r' || true)"
+    local candidate
+    local candidate_abi
 
-    if [ "$state" != "device" ]; then
-        # Reuse an already running x86_64 emulator instead of starting another one.
-        if [ -z "${ANDROID_DEBUG_DEVICE:-}" ]; then
-            while read -r candidate status; do
-                [[ "$candidate" == emulator-* && "$status" == "device" ]] || continue
-                local candidate_abi
-                candidate_abi="$("$ADB" -s "$candidate" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r' || true)"
-                if [ "$candidate_abi" = "x86_64" ]; then
-                    SERIAL="$candidate"
-                    state="device"
-                    printf 'Riutilizzo emulatore Android già attivo: %s\n' "$SERIAL"
-                    break
-                fi
-            done < <("$ADB" devices | awk 'NR > 1 {print $1, $2}')
-        fi
-
-        if [ "$state" != "device" ]; then
-            [ -x "$EMULATOR" ] || fail "Android Emulator non trovato: $EMULATOR."
-            local avd_list
-            avd_list="$("$EMULATOR" -list-avds 2>/dev/null)" ||
-                fail "Impossibile leggere gli AVD installati."
-            [ -n "$avd_list" ] || fail "Nessun AVD installato. Creare un emulatore Android x86_64 in Android Studio Device Manager."
-
-            local selected_avd="${ANDROID_DEBUG_AVD:-}"
-            if [ -n "$selected_avd" ]; then
-                printf '%s\n' "$avd_list" | grep -Fxq "$selected_avd" ||
-                    fail "AVD richiesto non trovato: $selected_avd."
-            else
-                local avd_home="${ANDROID_AVD_HOME:-${ANDROID_USER_HOME:-$HOME/.android}/avd}"
-                while IFS= read -r candidate_avd; do
-                    [ -n "$candidate_avd" ] || continue
-
-                    # Resolve the AVD directory from its .ini descriptor first;
-                    # the AVD may live outside the default ~/.android/avd folder.
-                    local config="$avd_home/$candidate_avd.avd/config.ini"
-                    local avd_ini="$avd_home/$candidate_avd.ini"
-                    if [ -f "$avd_ini" ]; then
-                        local avd_path
-                        avd_path="$(sed -n 's/^path=//p' "$avd_ini" | head -n 1)"
-                        [ -n "$avd_path" ] && config="$avd_path/config.ini"
-                    fi
-
-                    if [ -f "$config" ] && awk -F= '
-                        /^[[:space:]]*(abi.type|hw.cpu.arch|image.sysdir.[0-9]+)[[:space:]]*=/ {
-                            value=$0
-                            sub(/^[^=]*=/, "", value)
-                            gsub(/[[:space:]]/, "", value)
-                            if (value == "x86_64" || value ~ /x86_64/) found=1
-                        }
-                        END { exit !found }
-                    ' "$config"; then
-                        selected_avd="$candidate_avd"
-                        break
-                    fi
-                done <<< "$avd_list"
-
-                # If metadata is unavailable, try the first installed AVD.
-                # Its real ABI is checked after Android finishes booting.
-                if [ -z "$selected_avd" ]; then
-                    selected_avd="$(printf '%s\n' "$avd_list" | sed -n '1p')"
-                    printf 'Architettura non rilevabile dai metadati AVD; verifico quella reale dopo l’avvio di: %s\n' "$selected_avd"
-                fi
+    if [ -n "${ANDROID_DEBUG_DEVICE:-}" ]; then
+        SERIAL="$ANDROID_DEBUG_DEVICE"
+        [[ "$SERIAL" == emulator-* ]] ||
+            fail "ANDROID_DEBUG_DEVICE deve indicare un emulatore, ad esempio emulator-5554."
+        state="$("$ADB" -s "$SERIAL" get-state 2>/dev/null | tr -d '\r' || true)"
+        [ "$state" = "device" ] || {
+            printf 'Dispositivi ADB rilevati:\n'
+            "$ADB" devices -l || true
+            fail "L'emulatore richiesto ($SERIAL) non è attivo o non è disponibile in ADB."
+        }
+        candidate_abi="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r' || true)"
+        [ "$candidate_abi" = "x86_64" ] ||
+            fail "L'emulatore $SERIAL usa ABI '${candidate_abi:-sconosciuta}', ma è richiesto x86_64."
+    else
+        SERIAL=""
+        while read -r candidate state; do
+            [[ "$candidate" == emulator-* && "$state" == "device" ]] || continue
+            candidate_abi="$("$ADB" -s "$candidate" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r' || true)"
+            if [ "$candidate_abi" = "x86_64" ]; then
+                SERIAL="$candidate"
+                break
             fi
-            [ -n "$selected_avd" ] ||
-                fail "Nessun AVD installato. Creare un emulatore Android oppure impostare ANDROID_DEBUG_AVD con il nome dell'AVD corretto."
+        done < <("$ADB" devices | awk 'NR > 1 {print $1, $2}')
 
-            # Use the requested serial when explicitly configured; otherwise
-            # choose the first unused standard emulator port.
-            local port=""
-            if [ -n "${ANDROID_DEBUG_DEVICE:-}" ]; then
-                [[ "$SERIAL" =~ ^emulator-([0-9]+)$ ]] ||
-                    fail "ANDROID_DEBUG_DEVICE deve identificare un emulatore, ad esempio emulator-5554."
-                port="${BASH_REMATCH[1]}"
-                if "$ADB" devices | awk 'NR > 1 {print $1}' | grep -Fxq "$SERIAL"; then
-                    fail "Il dispositivo $SERIAL è già registrato da adb ma non è disponibile."
-                fi
-            else
-                for candidate_port in 5554 5556 5558 5560 5562 5564 5566 5568 5570; do
-                    if ! "$ADB" devices | awk 'NR > 1 {print $1}' | grep -Fxq "emulator-$candidate_port"; then
-                        port="$candidate_port"
-                        SERIAL="emulator-$port"
-                        break
-                    fi
-                done
-            fi
-            [ -n "$port" ] || fail "Nessuna porta disponibile per avviare l'emulatore."
-
-            mkdir -p "$HOME/.android"
-            printf 'Avvio automatico AVD: %s (%s)\n' "$selected_avd" "$SERIAL"
-            printf 'Log avvio emulatore: %s\n' "$EMULATOR_LOG"
-            nohup "$EMULATOR" -avd "$selected_avd" -port "$port" -no-boot-anim \
-                >"$EMULATOR_LOG" 2>&1 </dev/null &
-
-            local ready=0
-            for _ in $(seq 1 240); do
-                state="$("$ADB" -s "$SERIAL" get-state 2>/dev/null | tr -d '\r' || true)"
-                if [ "$state" = "device" ]; then
-                    ready=1
-                    break
-                fi
-                sleep 1
-            done
-            if [ "$ready" != "1" ]; then
-                tail -n 50 "$EMULATOR_LOG" >&2 || true
-                fail "L'emulatore $SERIAL non è diventato disponibile. Log: $EMULATOR_LOG."
-            fi
+        if [ -z "$SERIAL" ]; then
+            printf 'Dispositivi ADB rilevati:\n'
+            "$ADB" devices -l || true
+            fail "Nessun emulatore x86_64 attivo trovato. Avviare Medium_Phone_API_37.0 da Android Studio e riprovare."
         fi
     fi
 
-    # Wait until Android has completed booting, not just until adb detects it.
+    printf 'Emulatore x86_64 rilevato e attivo: %s\n' "$SERIAL"
+
+    # Wait for the selected, already-running emulator to finish booting.
     local boot_completed=""
     for _ in $(seq 1 180); do
+        state="$("$ADB" -s "$SERIAL" get-state 2>/dev/null | tr -d '\r' || true)"
+        [ "$state" = "device" ] || break
         boot_completed="$("$ADB" -s "$SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
         [ "$boot_completed" = "1" ] && break
         sleep 1
     done
+
+    [ "$state" = "device" ] ||
+        fail "L'emulatore $SERIAL si è disconnesso da ADB durante l'avvio."
     [ "$boot_completed" = "1" ] ||
-        fail "Android non ha completato l'avvio su $SERIAL."
+        fail "L'emulatore $SERIAL è collegato ma Android non ha completato l'avvio."
+
+    ABI="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r' || true)"
+    [ "$ABI" = "x86_64" ] ||
+        fail "Dopo l'avvio, l'emulatore $SERIAL riporta ABI '${ABI:-sconosciuta}' invece di x86_64."
 }
 
-start_or_select_emulator
-ABI="$("$ADB" -s "$SERIAL" shell getprop ro.product.cpu.abi | tr -d '\r')"
-[ "$ABI" = "x86_64" ] || fail "Questa configurazione richiede l'emulatore x86_64; ABI rilevata: $ABI."
+
+select_running_emulator
 
 printf '%s\n' "========== BUILD ANDROID DEBUG =========="
 (cd "$REPO_DIR/apps/native" && cargo apk2 build --target "$TARGET" --lib --device "$SERIAL") ||
