@@ -4,7 +4,7 @@
     {
       "label": "Ciao-GUI: build Linux desktop Debug",
       "type": "process",
-      "command": "cargo",
+      "command": "${env:HOME}/.cargo/bin/cargo",
       "args": [
         "build",
         "--package",
