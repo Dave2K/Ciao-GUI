@@ -7,6 +7,19 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 
 fail() { printf "\nERRORE: %s\n" "$*" >&2; exit 1; }
 
+choose_build_mode() {
+    echo "========== MODALITÀ DI COMPILAZIONE =========="
+    echo "  1) Debug"
+    echo "  2) Release"
+    printf "Scelta [1-2]: "
+    read -r answer
+    case "$answer" in
+        1) BUILD_MODE="debug" ;;
+        2) BUILD_MODE="release" ;;
+        *) fail "Scelta non valida." ;;
+    esac
+}
+
 choose_build_mode
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
 command -v trunk >/dev/null 2>&1 || fail "Trunk non trovato. Installarlo con: cargo install trunk."
