@@ -90,8 +90,17 @@
       "sourceLanguages": [
         "rust"
       ],
+      "initCommands": [
+        "settings set plugin.jit-loader.gdb.enable off"
+      ],
       "preRunCommands": [
         "type category disable Rust"
+      ],
+      "postRunCommands": [
+        "process handle SIGSTOP -s false -p false -n false",
+        "process handle SIGBUS -s false -p true -n false",
+        "process handle SIGSEGV -s false -p true -n false",
+        "process continue"
       ]
     },
     {
