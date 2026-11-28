@@ -66,7 +66,7 @@ done < <("$ADB" devices | awk 'NR > 1 {print $1, $2}')
 # Usa android-build-run.sh senza forzare la destinazione: deve comparire
 # la sua scelta originale tra emulatore e dispositivo USB.
 RUN_LOG="$(mktemp "$LOG_DIR/android-build-run-debug.XXXXXX.log")"
-if env -u ANDROID_RUN_TARGET bash "$SCRIPT_DIR/android-build-run.sh" 2>&1 | tee "$RUN_LOG"; then
+if env -u ANDROID_RUN_TARGET CIAO_GUI_BUILD_MODE=debug bash "$SCRIPT_DIR/android-build-run.sh" 2>&1 | tee "$RUN_LOG"; then
     :
 else
     fail "android-build-run.sh non è riuscito. Log: $RUN_LOG"
