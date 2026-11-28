@@ -51,3 +51,4 @@ targets:
           /bin/bash "$SRCROOT/build_for_ios_with_cargo.bash" ciao-gui-native
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)
+        basedOnDependencyAnalysis: false
