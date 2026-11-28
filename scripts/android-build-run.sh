@@ -36,6 +36,12 @@ fail() {
 }
 
 choose_build_mode() {
+    if [ "${CIAO_GUI_BUILD_MODE:-}" = "debug" ] || [ "${CIAO_GUI_BUILD_MODE:-}" = "release" ]; then
+        BUILD_MODE="$CIAO_GUI_BUILD_MODE"
+        echo "Modalità impostata dal flusso di sviluppo: $BUILD_MODE"
+        return
+    fi
+
     echo "========== MODALITÀ DI COMPILAZIONE =========="
     echo "  1) Debug"
     echo "  2) Release"
