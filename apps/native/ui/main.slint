@@ -9,13 +9,6 @@ export component MainWindow inherits Window {
     in-out property <string> greeting;
     callback greet(string);
 
-    // Toccare lo sfondo rimuove il focus dal campo e chiude la tastiera.
-    TouchArea {
-        clicked => {
-            name_input.clear-focus();
-        }
-    }
-
     VerticalLayout {
         padding: 28px;
         spacing: 14px;
