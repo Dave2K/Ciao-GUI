@@ -71,13 +71,26 @@ start_or_select_emulator() {
                 printf '%s\n' "$avd_list" | grep -Fxq "$selected_avd" ||
                     fail "AVD richiesto non trovato: $selected_avd."
             else
+                local avd_home="${ANDROID_AVD_HOME:-${ANDROID_USER_HOME:-$HOME/.android}/avd}"
                 while IFS= read -r candidate_avd; do
                     [ -n "$candidate_avd" ] || continue
-                    local config="$HOME/.android/avd/$candidate_avd.avd/config.ini"
+
+                    # Resolve the AVD directory from its .ini descriptor first;
+                    # the AVD may live outside the default ~/.android/avd folder.
+                    local config="$avd_home/$candidate_avd.avd/config.ini"
+                    local avd_ini="$avd_home/$candidate_avd.ini"
+                    if [ -f "$avd_ini" ]; then
+                        local avd_path
+                        avd_path="$(sed -n 's/^path=//p' "$avd_ini" | head -n 1)"
+                        [ -n "$avd_path" ] && config="$avd_path/config.ini"
+                    fi
+
                     if [ -f "$config" ] && awk -F= '
-                        /^[[:space:]]*(abi.type|hw.cpu.arch)[[:space:]]*=/ {
-                            gsub(/[[:space:]]/, "", $2)
-                            if ($2 == "x86_64") found=1
+                        /^[[:space:]]*(abi.type|hw.cpu.arch|image.sysdir.[0-9]+)[[:space:]]*=/ {
+                            value=$0
+                            sub(/^[^=]*=/, "", value)
+                            gsub(/[[:space:]]/, "", value)
+                            if (value == "x86_64" || value ~ /x86_64/) found=1
                         }
                         END { exit !found }
                     ' "$config"; then
@@ -85,9 +98,16 @@ start_or_select_emulator() {
                         break
                     fi
                 done <<< "$avd_list"
+
+                # If metadata is unavailable, try the first installed AVD.
+                # Its real ABI is checked after Android finishes booting.
+                if [ -z "$selected_avd" ]; then
+                    selected_avd="$(printf '%s\n' "$avd_list" | sed -n '1p')"
+                    printf 'Architettura non rilevabile dai metadati AVD; verifico quella reale dopo l’avvio di: %s\n' "$selected_avd"
+                fi
             fi
             [ -n "$selected_avd" ] ||
-                fail "Nessun AVD x86_64 trovato. Creare un emulatore x86_64 oppure impostare ANDROID_DEBUG_AVD con il nome dell'AVD corretto."
+                fail "Nessun AVD installato. Creare un emulatore Android oppure impostare ANDROID_DEBUG_AVD con il nome dell'AVD corretto."
 
             # Use the requested serial when explicitly configured; otherwise
             # choose the first unused standard emulator port.
