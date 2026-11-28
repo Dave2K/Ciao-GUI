@@ -150,62 +150,61 @@ done
 APP_DATA_DIR="$("$ADB" -s "$SERIAL" shell run-as "$APP_ID" pwd 2>/dev/null | tr -d '\r')"
 [[ "$APP_DATA_DIR" == /data/* ]] || fail "Impossibile rilevare la cartella privata dell'app."
 
-# Unique path avoids Android ETXTBSY when an earlier lldb-server still maps its binary.
-REMOTE_LLDB_SERVER="$APP_DATA_DIR/lldb-server-$APP_PID-$$"
-
-LLDB_SERVER="$(find "$NDK/toolchains/llvm/prebuilt/linux-x86_64" -type f \
-    \( -path '*/lib64/clang/*/lib/linux/x86_64/lldb-server' -o -path '*/lib/clang/*/lib/linux/x86_64/lldb-server' \) \
-    -print 2>/dev/null | sort -V | tail -n 1)"
-if [ -z "$LLDB_SERVER" ]; then
-    LLDB_SERVER="$(find "$NDK" -type f -name lldb-server -print 2>/dev/null | head -n 1)"
-fi
-[ -n "$LLDB_SERVER" ] && [ -f "$LLDB_SERVER" ] ||
-    fail "lldb-server x86_64 non trovato nell'NDK: $NDK."
-
-# Android prevents execution from /data/local/tmp. Copy the server into the
-# debuggable app's private directory and execute it through run-as.
+# Match the official NDK ndk-gdb.py layout: app-private lib directory.
+"$ADB" -s "$SERIAL" shell run-as "$APP_ID" mkdir -p "$APP_DATA_DIR/lib"
+# ADB's localfilesystem forwarding must be able to traverse the app data directory.
 "$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod a+x "$APP_DATA_DIR"
+
+# A unique filename avoids Android ETXTBSY if an older server is still mapped.
+REMOTE_LLDB_SERVER="$APP_DATA_DIR/lib/lldb-server-$APP_PID-$"
+
+LLVM_HOST="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+LLVM_VERSION="$(head -n 1 "$LLVM_HOST/AndroidVersion.txt" 2>/dev/null || true)"
+[ -n "$LLVM_VERSION" ] || fail "Impossibile leggere la versione LLVM da $LLVM_HOST/AndroidVersion.txt."
+LLDB_SERVER="$LLVM_HOST/lib64/clang/$LLVM_VERSION/lib/linux/x86_64/lldb-server"
+[ -f "$LLDB_SERVER" ] ||
+    fail "lldb-server x86_64 non trovato nel percorso NDK ufficiale: $LLDB_SERVER."
+
+# Follow the NDK ndk-gdb.py LLDB workflow:
+# 1. copy lldb-server into the app's private lib directory,
+# 2. expose its unix domain socket through adb localfilesystem forwarding,
+# 3. attach to the already-running native app process.
 "$ADB" -s "$SERIAL" push "$LLDB_SERVER" /data/local/tmp/ciao-gui-lldb-server >/dev/null
 "$ADB" -s "$SERIAL" shell \
-    "cat /data/local/tmp/ciao-gui-lldb-server | run-as $APP_ID sh -c 'cat > $REMOTE_LLDB_SERVER'"
-"$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod 700 "$REMOTE_LLDB_SERVER"
-"$ADB" -s "$SERIAL" shell run-as "$APP_ID" rm -f "$APP_DATA_DIR/debug_socket"
+    "cat /data/local/tmp/ciao-gui-lldb-server | run-as $APP_ID sh -c 'cat > $REMOTE_LLDB_SERVER'" ||
+    fail "Copia di lldb-server nella cartella privata dell'app non riuscita."
+"$ADB" -s "$SERIAL" shell run-as "$APP_ID" chmod 700 "$REMOTE_LLDB_SERVER" ||
+    fail "Impossibile rendere eseguibile lldb-server."
 
-# Run lldb-server in gdbserver mode on the TCP port used by CodeLLDB.
-# The APK must declare android.permission.INTERNET for this app-context listener.
+DEBUG_SOCKET="$APP_DATA_DIR/debug_socket"
+"$ADB" -s "$SERIAL" shell run-as "$APP_ID" rm -f "$DEBUG_SOCKET"
 "$ADB" -s "$SERIAL" forward --remove tcp:5039 >/dev/null 2>&1 || true
-"$ADB" -s "$SERIAL" forward tcp:5039 tcp:5039 ||
-    fail "Port forwarding ADB tcp:5039 non riuscito."
+"$ADB" -s "$SERIAL" forward tcp:5039 "localfilesystem:$DEBUG_SOCKET" ||
+    fail "Port forwarding ADB verso il socket LLDB non riuscito."
 
-# Bind to the device loopback interface. Wildcard binds can be rejected
-# by SELinux in an Android app sandbox, especially on Google Play images.
+# Start lldb-server using the same Unix-socket form as the official NDK helper.
 nohup "$ADB" -s "$SERIAL" shell run-as "$APP_ID" \
-    "$REMOTE_LLDB_SERVER" gdbserver ":5039" --attach "$APP_PID" \
+    "$REMOTE_LLDB_SERVER" gdbserver "unix://$DEBUG_SOCKET" --attach "$APP_PID" \
     >"$SERVER_LOG" 2>&1 </dev/null &
 SERVER_CLIENT_PID=$!
 
-# Do not declare the preparation successful merely because the adb shell
-# process exists: wait until lldb-server really exposes its TCP listener.
-SERVER_READY=0
-for _ in $(seq 1 40); do
-    LISTENERS="$("$ADB" -s "$SERIAL" shell ss -ltn 2>/dev/null || true)"
-    if printf '%s\n' "$LISTENERS" | grep -Eq '[:.]5039[[:space:]]'; then
-        SERVER_READY=1
+SOCKET_READY=0
+for _ in $(seq 1 80); do
+    if "$ADB" -s "$SERIAL" shell run-as "$APP_ID" test -S "$DEBUG_SOCKET" >/dev/null 2>&1; then
+        SOCKET_READY=1
         break
     fi
     if ! kill -0 "$SERVER_CLIENT_PID" 2>/dev/null; then
         cat "$SERVER_LOG" >&2 || true
-        fail "lldb-server è terminato prima di aprire la porta TCP 5039."
+        fail "lldb-server è terminato prima di creare il socket Unix."
     fi
     sleep 0.25
 done
-[ "$SERVER_READY" = "1" ] || {
+[ "$SOCKET_READY" = "1" ] || {
     cat "$SERVER_LOG" >&2 || true
-    printf '\nListener TCP Android rilevati:\n' >&2
-    "$ADB" -s "$SERIAL" shell ss -ltn >&2 || true
-    printf '\nProcessi LLDB rilevati:\n' >&2
-    "$ADB" -s "$SERIAL" shell ps -A | grep -i lldb >&2 || true
-    fail "lldb-server non ha aperto TCP 5039. Su immagini Google Play SELinux può vietare i listener avviati dall'app: usare un AVD Google APIs."
+    printf '\nSocket LLDB rilevato: ' >&2
+    "$ADB" -s "$SERIAL" shell run-as "$APP_ID" ls -l "$DEBUG_SOCKET" >&2 || true
+    fail "Socket Unix LLDB Android non creato."
 }
 
 printf '\nAndroid Debug pronto: %s (PID %s)\n' "$SERIAL" "$APP_PID"
