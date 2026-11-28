@@ -137,7 +137,7 @@ Requisiti:
 - `cargo-apk2` (`cargo install --locked cargo-apk2 --version 1.5.0`);
 - target Rust corrispondente all'ABI del dispositivo.
 
-Lo script `scripts/android-build-run.sh` chiede prima la modalità (`1) Debug`, `2) Release`) e poi la destinazione (`1) Emulatore`, `2) Dispositivo USB`). Installa l'APK prodotto nella modalità selezionata, senza confonderlo con un APK di una build precedente. Per l'installazione locale, la Release usa per impostazione predefinita `~/.android/debug.keystore`; per distribuire l'app occorre configurare un keystore Release dedicato tramite `CARGO_APK_RELEASE_KEYSTORE` e `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
+Lo script `scripts/android-build-run.sh` chiede prima la modalità (`1) Debug`, `2) Release`) e poi la destinazione (`1) Emulatore`, `2) Dispositivo USB`). Installa l'APK prodotto nella modalità selezionata, senza confonderlo con un APK di una build precedente. Dopo l'avvio controlla che l'Activity resti in primo piano e, in caso contrario, mostra automaticamente logcat e lo storico delle uscite Android. Per l'installazione locale, la Release usa per impostazione predefinita `~/.android/debug.keystore`; per distribuire l'app occorre configurare un keystore Release dedicato tramite `CARGO_APK_RELEASE_KEYSTORE` e `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
 
 Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD.
 
