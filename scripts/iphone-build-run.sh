@@ -9,7 +9,14 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/apps/native/ios"
 PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
 SCHEME="Ciao-GUI"
-CONFIGURATION="${IOS_CONFIGURATION:-Debug}"
+BUILD_MODE="${BUILD_MODE:-debug}"
+case "$BUILD_MODE" in
+    debug) DEFAULT_IOS_CONFIGURATION="Debug" ;;
+    release) DEFAULT_IOS_CONFIGURATION="Release" ;;
+    *) printf "\nERRORE: BUILD_MODE deve essere debug oppure release.\n" >&2; exit 1 ;;
+esac
+CONFIGURATION="${IOS_CONFIGURATION:-$DEFAULT_IOS_CONFIGURATION}"
+case "$CONFIGURATION" in Debug|Release) ;; *) printf "\nERRORE: IOS_CONFIGURATION deve essere Debug oppure Release.\n" >&2; exit 1 ;; esac
 BUNDLE_ID="com.dave2k.ciaogui"
 
 # Sorgenti nel repository condiviso; build, target Cargo e DerivedData sul disco locale macOS.
@@ -306,6 +313,7 @@ EOF2
 echo
 echo "========== CIAO-GUI IOS =========="
 echo "Repository: $REPO_DIR"
+echo "Modalità:   $CONFIGURATION"
 echo "Artefatti:  $WORK_DIR"
 
 if [ "$MODE" = "simulator" ]; then
