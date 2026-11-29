@@ -13,42 +13,9 @@
         "ciao-gui-native"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux",
-          "CARGO_PROFILE_DEV_DEBUG": "2",
-          "CARGO_PROFILE_DEV_STRIP": "none",
-          "CARGO_PROFILE_DEV_OPT_LEVEL": "0"
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ]
-    },
-    {
-      "label": "Ciao-GUI: prepare Android emulator Debug",
-      "type": "shell",
-      "command": "bash",
-      "args": [
-        "${workspaceFolder}/scripts/android-debug-prepare.sh"
-      ],
-      "options": {
         "cwd": "${workspaceFolder}"
       },
-      "problemMatcher": []
-    },
-    {
-      "label": "Ciao-GUI: build selected iOS Debug target",
-      "type": "shell",
-      "command": "bash",
-      "args": [
-        "${workspaceFolder}/scripts/ios-debug-build.sh",
-        "${command:ios-debug.targetSdk}"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "problemMatcher": []
+      "problemMatcher": ["$rustc"]
     }
   ]
 }
