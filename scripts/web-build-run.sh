@@ -27,6 +27,7 @@ command -v trunk >/dev/null 2>&1 || fail "Trunk non trovato. Installarlo con: ca
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/$(basename -- "$REPO_DIR")-build"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux}"
 WEB_DIST_DIR="$BUILD_ROOT/linux/web-dist"
+export TRUNK_BUILD_DIST="$WEB_DIST_DIR"
 mkdir -p "$CARGO_TARGET_DIR" "$WEB_DIST_DIR" || fail "Impossibile creare le cartelle di build."
 cd "$REPO_DIR/apps/web" || fail "Impossibile accedere ad apps/web."
 
@@ -35,7 +36,7 @@ echo "Modalità:  $BUILD_MODE"
 echo "Artefatti Cargo: $CARGO_TARGET_DIR"
 echo "Output Web:      $WEB_DIST_DIR"
 if [ "$BUILD_MODE" = "release" ]; then
-    trunk build --release --dist "$WEB_DIST_DIR"
+    trunk build --release
 else
-    trunk serve --open --dist "$WEB_DIST_DIR"
+    trunk serve --open
 fi
