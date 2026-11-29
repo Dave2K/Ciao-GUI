@@ -49,23 +49,32 @@ Gli script possono essere eseguiti dalla root del repository oppure indicando il
 |---|---|
 | Linux desktop | `bash scripts/linux-build-run.sh` |
 | macOS desktop | `bash scripts/macos-build-run.sh` |
-| Windows desktop | `powershell -ExecutionPolicy Bypass -File scripts/windows-build-run.ps1` |
+| Windows desktop | `pwsh -NoProfile -File .\\scripts\\windows-build-run.ps1` |
 | iPhone/iPad | `bash scripts/iphone-build-run.sh` |
 | Android | `bash scripts/android-build-run.sh` |
 
 Gli script per **iPhone/iPad** e **Android** chiedono se utilizzare un simulatore/emulatore oppure un dispositivo reale. Se sono collegati più dispositivi, consentono di scegliere quello da utilizzare.
 
+### Preparazione delle directory di build
+
+I sorgenti restano nel repository condiviso; le compilazioni vengono scritte nella cartella sorella `Ciao-GUI-build`, suddivisa per sistema operativo. Prima del primo utilizzo di Cargo/rust-analyzer su Windows o macOS, eseguire una volta lo script corrispondente:
+
+- Linux e macOS: `bash scripts/prepare-build.sh`
+- Windows: `pwsh -NoProfile -File .\\scripts\\prepare-build.ps1`
+
+Gli script creano la struttura `Ciao-GUI-build/{linux,windows,macos}` e generano `.cargo/config.toml` locale con il percorso della piattaforma corrente. Il file `.cargo/config.toml` è escluso da Git: contiene un percorso specifico della macchina e non viene condiviso tra le VM.
+
+Su Linux, `scripts/linux-setup-codelldb.sh` richiama automaticamente `prepare-build.sh`, quindi non occorre eseguirlo separatamente prima della configurazione del debugger.
+
 ### Avvio con F5 in VS Code (Linux)
 
-Prima del primo avvio del debugger su Ubuntu/Kubuntu 26.04 o 26.10, eseguire una sola volta:
+Prima del primo avvio del debugger su Ubuntu/Kubuntu 26.04 o 26.10, eseguire:
 
 ```sh
 bash scripts/linux-setup-codelldb.sh
 ```
 
-Lo script configura anche `.cargo/config.toml` locale per indirizzare le compilazioni Cargo predefinite di Linux desktop (incluso rust-analyzer e i comandi `cargo` lanciati direttamente) in `~/source/linux/Ciao-GUI`, evitando che la cartella `target` cresca dentro il repository condiviso. Se trova una vecchia `target` nella root del repository, la sposta senza cancellarla in `~/source/linux/Ciao-GUI-target-archivio-...` (area dedicata agli artefatti Linux di questo progetto) tramite rinomina sullo stesso filesystem. Il file `.cargo/config.toml` è escluso da Git perché contiene il percorso locale della macchina.
-
-Lo script installa inoltre `lldb-server` 23 dal repository ufficiale LLVM, verifica l'impronta della chiave di firma e imposta il server nella configurazione locale di questo workspace VS Code. Per Ubuntu 26.10, poiché apt.llvm.org non pubblica ancora un feed Stonking, usa il feed Resolute (26.04) esclusivamente per LLDB 23; APT non è autorizzato a rimuovere pacchetti e lo script si ferma se `/etc/lldb/lldbinit` è già gestito da un altro pacchetto. La configurazione locale viene esclusa da Git: non modifica i file condivisi e non interferisce con Windows o macOS. Questa soluzione aggira una regressione segnalata nel server LLDB 22, per la quale il processo può restare bloccato dopo la ripresa del debugger: https://github.com/vadimcn/codelldb/issues/1424. Al termine, ricaricare la finestra di VS Code e usare F5.
+Lo script configura Cargo per usare `../Ciao-GUI-build/linux`, installa `lldb-server` 23 dal repository ufficiale LLVM, verifica l'impronta della chiave di firma e imposta il server nella configurazione locale di questo workspace VS Code. Se trova ancora una vecchia cartella `target` nella root del repository, si ferma e chiede di rimuoverla: non la sposta né la cancella automaticamente. Per Ubuntu 26.10, poiché apt.llvm.org non pubblica ancora un feed Stonking, usa il feed Resolute (26.04) esclusivamente per LLDB 23; APT non è autorizzato a rimuovere pacchetti e lo script si ferma se `/etc/lldb/lldbinit` è già gestito da un altro pacchetto. La configurazione locale viene esclusa da Git: non modifica i file condivisi e non interferisce con Windows o macOS. Questa soluzione aggira una regressione segnalata nel server LLDB 22, per la quale il processo può restare bloccato dopo la ripresa del debugger: https://github.com/vadimcn/codelldb/issues/1424. Al termine, ricaricare la finestra di VS Code e usare F5.
 
 ### Anteprima grafica in VS Code
 
@@ -106,7 +115,7 @@ bash scripts/web-build-run.sh
 
 Compare lo stesso menu numerico: `1) Debug`, `2) Release`. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
 
-I file statici generati vengono scritti in `apps/web/dist/`.
+I file statici generati vengono scritti in `Ciao-GUI-build/linux/web-dist/`, fuori dal repository condiviso.
 
 ## Test della logica condivisa
 
@@ -122,13 +131,13 @@ I test verificano il saluto, la rimozione degli spazi superflui e il comportamen
 
 ### Linux, macOS e Windows
 
-Gli script desktop chiedono la modalità nel menu: Debug usa `cargo run`, Release usa `cargo run --release`:
+Gli script desktop chiedono la modalità nel menu: Debug usa `cargo run`, Release usa `cargo run --release`. Gli output vengono salvati nella directory della piattaforma, senza creare `target/` nel repository:
 
 - Linux: `scripts/linux-build-run.sh`
 - macOS: `scripts/macos-build-run.sh`
 - Windows: `scripts/windows-build-run.ps1`
 
-È necessario avere Rust e Cargo installati e configurati per la piattaforma.
+È necessario avere Rust e Cargo installati e configurati per la piattaforma. Su Windows è richiesto PowerShell 7.6 o superiore (`pwsh`); Windows PowerShell 5.1 non è supportato dagli script del progetto. Installazione con WinGet:\n\n```powershell\nwinget install --id Microsoft.PowerShell --source winget\n```\n\nPowerShell 7 viene installato accanto a Windows PowerShell 5.1. In VS Code selezionare PowerShell 7 come profilo predefinito del terminale integrato.
 
 ### Android
 
@@ -159,15 +168,24 @@ Il progetto Xcode già generato non viene rigenerato automaticamente: così si c
 
 ### Destinazione degli artefatti
 
-I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e Xcode rimangono in directory locali, separate per piattaforma:
+La struttura è la stessa su tutte le VM, accanto al repository:
 
-- **Linux desktop:** `~/source/linux/Ciao-GUI`\n- **Android:** `~/source/android/Ciao-GUI`
-- **macOS e iOS:** `~/source/macos/Ciao-GUI`
-- **Windows:** `%USERPROFILE%\source\windows\Ciao-GUI`
+```text
+My_Workspace/repos/
+├── Ciao-GUI/
+└── Ciao-GUI-build/
+    ├── linux/
+    ├── windows/
+    └── macos/
+```
+
+- **Linux desktop e Android:** `Ciao-GUI-build/linux/`
+- **Windows desktop:** `Ciao-GUI-build/windows/`
+- **macOS desktop e iOS:** `Ciao-GUI-build/macos/`
+
+Cargo organizza all'interno di ciascuna directory gli artefatti per target Rust e profilo (`debug` e `release`). Gli script Android riutilizzano la directory Linux; gli script iOS riutilizzano quella macOS. DerivedData, log e pacchetti Xcode restano sotto `Ciao-GUI-build/macos/`. L'output Web di Trunk è `Ciao-GUI-build/linux/web-dist/`.
 
 La variabile `CARGO_TARGET_DIR` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
-
-Gli output Web generati (`apps/web/dist/`) non devono essere inclusi nel repository.
 
 ## Estensioni VS Code consigliate
 
