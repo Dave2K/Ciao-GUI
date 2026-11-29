@@ -17,7 +17,8 @@ switch ($BuildChoice) {
 }
 Write-Host "Modalità selezionata: $BuildMode"
 $RepoDir = Split-Path -Parent $PSScriptRoot
-$WorkDir = Join-Path $env:USERPROFILE "source\windows\Ciao-GUI"
+$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) ((Split-Path -Leaf $RepoDir) + "-build")
+$WorkDir = Join-Path $BuildRoot "windows"
 if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
     $env:CARGO_TARGET_DIR = $WorkDir
 }
