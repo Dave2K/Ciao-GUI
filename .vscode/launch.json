@@ -40,7 +40,7 @@
         "RUST_BACKTRACE": "1"
       },
       "targetCreateCommands": [
-        "target create \"${env:HOME}/source/linux/Ciao-GUI/debug/ciao-gui-native\"",
+        "target create \"${workspaceFolder}/../Ciao-GUI-build/linux/debug/ciao-gui-native\"",
         "command script import \"${workspaceFolder}/scripts/codelldb_source_map.py\"",
         "ciao-gui-source-map \"${workspaceFolder}\""
       ],
@@ -77,9 +77,9 @@
       "preLaunchTask": "Ciao-GUI: prepare Android emulator Debug",
       "cwd": "${workspaceFolder}",
       "targetCreateCommands": [
-        "target create ${env:HOME}/source/linux/Ciao-GUI/android-debug-support/app_process64",
-        "settings append target.exec-search-paths ${env:HOME}/source/linux/Ciao-GUI/x86_64-linux-android/debug",
-        "target modules add ${env:HOME}/source/linux/Ciao-GUI/x86_64-linux-android/debug/libciao_gui_native.so"
+        "target create ${workspaceFolder}/../Ciao-GUI-build/linux/android-debug-support/app_process64",
+        "settings append target.exec-search-paths ${workspaceFolder}/../Ciao-GUI-build/linux/x86_64-linux-android/debug",
+        "target modules add ${workspaceFolder}/../Ciao-GUI-build/linux/x86_64-linux-android/debug/libciao_gui_native.so"
       ],
       "processCreateCommands": [
         "gdb-remote 127.0.0.1:5039"
