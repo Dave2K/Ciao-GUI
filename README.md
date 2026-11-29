@@ -49,7 +49,7 @@ Gli script possono essere eseguiti dalla root del repository oppure indicando il
 |---|---|
 | Linux desktop | `bash scripts/linux-build-run.sh` |
 | macOS desktop | `bash scripts/macos-build-run.sh` |
-| Windows desktop | `pwsh -NoProfile -File .\\scripts\\windows-build-run.ps1` |
+| Windows desktop | `pwsh -NoProfile -File .\scripts\windows-build-run.ps1` |
 | iPhone/iPad | `bash scripts/iphone-build-run.sh` |
 | Android | `bash scripts/android-build-run.sh` |
 
@@ -60,7 +60,7 @@ Gli script per **iPhone/iPad** e **Android** chiedono se utilizzare un simulator
 I sorgenti restano nel repository condiviso; le compilazioni vengono scritte nella cartella sorella `Ciao-GUI-build`, suddivisa per sistema operativo. Prima del primo utilizzo di Cargo/rust-analyzer su Windows o macOS, eseguire una volta lo script corrispondente:
 
 - Linux e macOS: `bash scripts/prepare-build.sh`
-- Windows: `pwsh -NoProfile -File .\\scripts\\prepare-build.ps1`
+- Windows: `pwsh -NoProfile -File .\scripts\prepare-build.ps1`
 
 Gli script creano la struttura `Ciao-GUI-build/{linux,windows,macos}` e generano `.cargo/config.toml` locale con il percorso della piattaforma corrente. Il file `.cargo/config.toml` è escluso da Git: contiene un percorso specifico della macchina e non viene condiviso tra le VM.
 
