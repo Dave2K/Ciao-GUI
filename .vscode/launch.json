@@ -13,7 +13,7 @@
         ],
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${env:USERPROFILE}\\source\\windows\\Ciao-GUI"
+          "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
         }
       },
       "cwd": "${workspaceFolder}",
@@ -36,7 +36,7 @@
       "terminal": "integrated",
       "preLaunchTask": "Ciao-GUI: build Linux desktop Debug",
       "env": {
-        "CARGO_TARGET_DIR": "${env:HOME}/source/linux/Ciao-GUI",
+        "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux",
         "RUST_BACKTRACE": "1"
       },
       "targetCreateCommands": [
@@ -58,7 +58,7 @@
         ],
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${env:HOME}/source/macos/Ciao-GUI/target"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
         }
       },
       "cwd": "${workspaceFolder}",
@@ -105,7 +105,7 @@
       "type": "lldb",
       "request": "launch",
       "preLaunchTask": "Ciao-GUI: build selected iOS Debug target",
-      "program": "${env:HOME}/source/macos/Ciao-GUI/ios-derived/Build/Products/Debug-${command:ios-debug.targetSdk}/Ciao-GUI.app",
+      "program": "${workspaceFolder}/../Ciao-GUI-build/macos/ios-derived/Build/Products/Debug-${command:ios-debug.targetSdk}/Ciao-GUI.app",
       "iosBundleId": "com.dave2k.ciaogui",
       "iosTarget": "select",
       "iosInstallApp": true,
