@@ -47,8 +47,6 @@ sudo -v
 
 # Configura Cargo e prepara la directory di build condivisa per Linux.
 bash "$SCRIPT_DIR/prepare-build.sh"
-BUILD_ROOT="$(dirname -- "$REPO_ROOT")/$(basename -- "$REPO_ROOT")-build"
-ARTIFACTS_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux}"
 if [[ -d "$REPO_ROOT/target" ]]; then
     echo "Errore: esiste ancora $REPO_ROOT/target." >&2
     echo "Rimuovi la vecchia cartella target dal repository e rilancia lo script." >&2
