@@ -103,7 +103,7 @@ if [[ -d "$OLD_TARGET" && ! -L "$OLD_TARGET" ]]; then
     REPO_DEVICE="$(stat -c '%d' "$REPO_ROOT")"
     ARCHIVE_DEVICE="$(stat -c '%d' "$ARCHIVE_PARENT")"
     if [[ "$REPO_DEVICE" != "$ARCHIVE_DEVICE" ]]; then
-        echo "Attenzione: target esiste ma source/build è su un filesystem diverso." >&2
+        echo "Attenzione: target esiste ma ~/source/linux è su un filesystem diverso." >&2
         echo "Non l'ho spostata per evitare di copiare oltre 11 GB. Target-dir Cargo è comunque configurato." >&2
     else
         TARGET_SIZE="$(du -sh "$OLD_TARGET" | cut -f1)"
