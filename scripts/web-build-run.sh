@@ -24,15 +24,18 @@ choose_build_mode
 command -v cargo >/dev/null 2>&1 || fail "Cargo non trovato."
 command -v trunk >/dev/null 2>&1 || fail "Trunk non trovato. Installarlo con: cargo install trunk."
 
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
-mkdir -p "$CARGO_TARGET_DIR" || fail "Impossibile creare $CARGO_TARGET_DIR."
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/$(basename -- "$REPO_DIR")-build"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux}"
+WEB_DIST_DIR="$BUILD_ROOT/linux/web-dist"
+mkdir -p "$CARGO_TARGET_DIR" "$WEB_DIST_DIR" || fail "Impossibile creare le cartelle di build."
 cd "$REPO_DIR/apps/web" || fail "Impossibile accedere ad apps/web."
 
 echo "========== CIAO-GUI WEB =========="
 echo "Modalità:  $BUILD_MODE"
-echo "Artefatti: $CARGO_TARGET_DIR"
+echo "Artefatti Cargo: $CARGO_TARGET_DIR"
+echo "Output Web:      $WEB_DIST_DIR"
 if [ "$BUILD_MODE" = "release" ]; then
-    trunk build --release
+    trunk build --release --dist "$WEB_DIST_DIR"
 else
-    trunk serve --open
+    trunk serve --open --dist "$WEB_DIST_DIR"
 fi
