@@ -63,11 +63,9 @@ Prima del primo avvio del debugger su Kubuntu 26.04, eseguire una sola volta:
 bash scripts/linux-setup-codelldb.sh
 ```
 
-Lo script installa `lldb-server` 23 dal repository ufficiale LLVM, verifica l'impronta della chiave di firma e imposta il server nella configurazione locale di questo workspace VS Code. La configurazione locale viene esclusa da Git: non modifica i file condivisi e non interferisce con Windows o macOS. Questa soluzione aggira una regressione segnalata nel server LLDB 22, per la quale il processo può restare bloccato dopo la ripresa del debugger: https://github.com/vadimcn/codelldb/issues/1424. Al termine, ricaricare la finestra di VS Code e usare F5.
+Lo script configura anche `.cargo/config.toml` locale per indirizzare **tutte** le compilazioni Cargo (incluso rust-analyzer e i comandi `cargo` lanciati direttamente) in `~/source/linux/Ciao-GUI`, evitando che la cartella `target` cresca dentro il repository condiviso. Se trova una vecchia `target` nella root del repository, la sposta senza cancellarla in `~/source/build/Ciao-GUI-target-archivio-...` tramite rinomina sullo stesso filesystem. Il file `.cargo/config.toml` è escluso da Git perché contiene il percorso locale della macchina.
 
-Il repository include anche una configurazione di debug per la versione desktop Linux. Installare le estensioni consigliate (`rust-analyzer`, `Slint` e `CodeLLDB`), aprire il progetto in VS Code e premere **F5** scegliendo **Ciao-GUI (Linux desktop)**.
-
-F5 compila prima il binario Linux Debug con simboli completi e poi lo avvia direttamente con CodeLLDB. Prima di registrare i breakpoint, la configurazione risolve automaticamente eventuali collegamenti simbolici nel percorso del workspace e configura la mappatura dei sorgenti Rust. Per l'avvio ordinario è preferibile usare lo script `linux-build-run.sh`.
+Lo script installa inoltre `lldb-server` 23 dal repository ufficiale LLVM, verifica l'impronta della chiave di firma e imposta il server nella configurazione locale di questo workspace VS Code. La configurazione locale viene esclusa da Git: non modifica i file condivisi e non interferisce con Windows o macOS. Questa soluzione aggira una regressione segnalata nel server LLDB 22, per la quale il processo può restare bloccato dopo la ripresa del debugger: https://github.com/vadimcn/codelldb/issues/1424. Al termine, ricaricare la finestra di VS Code e usare F5.
 
 ### Anteprima grafica in VS Code
 
