@@ -7,7 +7,8 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 cd "$REPO_ROOT" || exit 1
 
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/source/macos/Ciao-GUI/target}"
+BUILD_ROOT="$(dirname -- "$REPO_ROOT")/$(basename -- "$REPO_ROOT")-build"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/macos}"
 mkdir -p "$CARGO_TARGET_DIR" || exit 1
 
 BINARY="$1"
