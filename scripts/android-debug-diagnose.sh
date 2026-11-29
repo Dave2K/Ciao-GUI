@@ -3,13 +3,16 @@
 # Non modifica l'emulatore: legge processi, log, socket e port forwarding.
 set -uo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/$(basename -- "$REPO_DIR")-build"
 APP_ID="com.dave2k.ciaogui"
 SDK="${ANDROID_HOME:-$HOME/Android/Sdk}"
 ADB="$SDK/platform-tools/adb"
 NDK="${ANDROID_NDK_ROOT:-$SDK/ndk/${ANDROID_NDK_VERSION:-30.0.16248370}}"
 LOG_DIR="$HOME/.android"
 SERVER_LOG="$LOG_DIR/ciao-gui-lldb-server.log"
-ARTIFACTS_DIR="${CARGO_TARGET_DIR:-$HOME/source/android/Ciao-GUI}"
+ARTIFACTS_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux}"
 DEBUG_EXECUTABLE="$ARTIFACTS_DIR/android-debug-support/app_process64"
 LOCAL_SO="$ARTIFACTS_DIR/x86_64-linux-android/debug/libciao_gui_native.so"
 
