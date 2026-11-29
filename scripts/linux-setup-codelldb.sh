@@ -25,6 +25,75 @@ command -v sudo >/dev/null 2>&1 || { echo "Errore: sudo non è disponibile." >&2
 command -v python3 >/dev/null 2>&1 || { echo "Errore: python3 non è disponibile." >&2; exit 1; }
 sudo -v
 
+# Keep every Cargo invocation (including rust-analyzer and direct cargo commands)
+# outside the shared source checkout.
+ARTIFACTS_DIR="$HOME/source/linux/Ciao-GUI"
+CARGO_CONFIG_DIR="$REPO_ROOT/.cargo"
+CARGO_CONFIG="$CARGO_CONFIG_DIR/config.toml"
+mkdir -p "$ARTIFACTS_DIR" "$CARGO_CONFIG_DIR"
+
+python3 - "$CARGO_CONFIG" "$ARTIFACTS_DIR" <<'PY'
+import json
+import pathlib
+import re
+import sys
+
+config_path = pathlib.Path(sys.argv[1])
+target_dir = sys.argv[2]
+text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
+lines = text.splitlines()
+build_header = re.compile(r"^\s*\[build\]\s*(?:#.*)?$")
+section_header = re.compile(r"^\s*\[[^]]+\]\s*(?:#.*)?$")
+build_index = next((i for i, line in enumerate(lines) if build_header.match(line)), None)
+
+if build_index is None:
+    if text and not text.endswith("\n"):
+        lines.append("")
+    lines.extend(["[build]", "target-dir = " + json.dumps(target_dir)])
+else:
+    section_end = next(
+        (i for i in range(build_index + 1, len(lines)) if section_header.match(lines[i])),
+        len(lines),
+    )
+    target_line = re.compile(r"^\s*target-dir\s*=")
+    existing = next(
+        (i for i in range(build_index + 1, section_end) if target_line.match(lines[i])),
+        None,
+    )
+    replacement = "target-dir = " + json.dumps(target_dir)
+    if existing is None:
+        lines.insert(build_index + 1, replacement)
+    else:
+        lines[existing] = replacement
+
+config_path.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+PY
+
+# Preserve the old, oversized default target directory outside the repository.
+# A same-filesystem rename avoids copying its data or requiring another 11 GB.
+OLD_TARGET="$REPO_ROOT/target"
+if [[ -d "$OLD_TARGET" && ! -L "$OLD_TARGET" ]]; then
+    if pgrep -u "$UID" -x cargo >/dev/null 2>&1; then
+        echo "Errore: c'è un processo cargo attivo. Chiudi prima le compilazioni e rilancia lo script." >&2
+        exit 1
+    fi
+
+    ARCHIVE_PARENT="$HOME/source/build"
+    mkdir -p "$ARCHIVE_PARENT"
+    REPO_DEVICE="$(stat -c '%d' "$REPO_ROOT")"
+    ARCHIVE_DEVICE="$(stat -c '%d' "$ARCHIVE_PARENT")"
+    if [[ "$REPO_DEVICE" != "$ARCHIVE_DEVICE" ]]; then
+        echo "Attenzione: target esiste ma source/build è su un filesystem diverso." >&2
+        echo "Non l'ho spostata per evitare di copiare oltre 11 GB. Target-dir Cargo è comunque configurato." >&2
+    else
+        TARGET_SIZE="$(du -sh "$OLD_TARGET" | cut -f1)"
+        ARCHIVE_PATH="$ARCHIVE_PARENT/Ciao-GUI-target-archivio-$(date +%Y%m%d-%H%M%S)"
+        mv -- "$OLD_TARGET" "$ARCHIVE_PATH"
+        echo "Cartella target preesistente ($TARGET_SIZE) spostata senza cancellarla in:"
+        echo "$ARCHIVE_PATH"
+    fi
+fi
+
 KEY_FINGERPRINT="6084F3CF814B57C1CF12EFD515CF4D18AF4F7421"
 KEYRING="/etc/apt/keyrings/apt-llvm.gpg"
 SOURCE_FILE="/etc/apt/sources.list.d/llvm-23.list"
