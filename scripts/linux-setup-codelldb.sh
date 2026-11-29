@@ -78,7 +78,7 @@ if [[ -d "$OLD_TARGET" && ! -L "$OLD_TARGET" ]]; then
         exit 1
     fi
 
-    ARCHIVE_PARENT="$HOME/source/build"
+    ARCHIVE_PARENT="$HOME/source/linux"
     mkdir -p "$ARCHIVE_PARENT"
     REPO_DEVICE="$(stat -c '%d' "$REPO_ROOT")"
     ARCHIVE_DEVICE="$(stat -c '%d' "$ARCHIVE_PARENT")"
