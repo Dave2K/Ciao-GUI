@@ -2,119 +2,18 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Ciao-GUI (Windows desktop)",
+      "name": "Ciao-GUI Linux desktop (Debug)",
       "type": "lldb",
       "request": "launch",
-      "cargo": {
-        "args": [
-          "run",
-          "-p",
-          "ciao-gui-native"
-        ],
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
-        }
-      },
+      "program": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop/debug/ciao-gui-native",
+      "args": [],
       "cwd": "${workspaceFolder}",
-      "preRunCommands": [
-        "type category disable Rust"
-      ],
-      "sourceLanguages": [
-        "rust"
-      ],
-      "terminal": "integrated"
-    },
-    {
-      "name": "Ciao-GUI (Linux desktop)",
-      "type": "lldb",
-      "request": "launch",
-      "cwd": "${workspaceFolder}",
-      "sourceLanguages": [
-        "rust"
-      ],
-      "terminal": "integrated",
       "preLaunchTask": "Ciao-GUI: build Linux desktop Debug",
-      "env": {
-        "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux",
-        "RUST_BACKTRACE": "1"
-      },
-      "targetCreateCommands": [
-        "target create \"${workspaceFolder}/../Ciao-GUI-build/linux/debug/ciao-gui-native\"",
-        "command script import \"${workspaceFolder}/scripts/codelldb_source_map.py\"",
-        "ciao-gui-source-map \"${workspaceFolder}\""
-      ],
-      "breakpointMode": "path"
-    },
-    {
-      "name": "Ciao-GUI (macOS desktop)",
-      "type": "lldb",
-      "request": "launch",
-      "cargo": {
-        "args": [
-          "run",
-          "-p",
-          "ciao-gui-native"
-        ],
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
-        }
-      },
-      "cwd": "${workspaceFolder}",
-      "sourceLanguages": [
-        "rust"
-      ],
       "terminal": "integrated",
-      "preRunCommands": [
-        "type category disable Rust"
-      ]
-    },
-    {
-      "name": "Ciao-GUI (Android emulator — Kubuntu)",
-      "type": "lldb",
-      "request": "attach",
-      "preLaunchTask": "Ciao-GUI: prepare Android emulator Debug",
-      "cwd": "${workspaceFolder}",
-      "targetCreateCommands": [
-        "target create ${workspaceFolder}/../Ciao-GUI-build/linux/android-debug-support/app_process64",
-        "settings append target.exec-search-paths ${workspaceFolder}/../Ciao-GUI-build/linux/x86_64-linux-android/debug",
-        "target modules add ${workspaceFolder}/../Ciao-GUI-build/linux/x86_64-linux-android/debug/libciao_gui_native.so"
-      ],
-      "processCreateCommands": [
-        "gdb-remote 127.0.0.1:5039"
-      ],
-      "sourceLanguages": [
-        "rust"
-      ],
-      "initCommands": [
-        "settings set plugin.jit-loader.gdb.enable off"
-      ],
-      "preRunCommands": [
-        "type category disable Rust"
-      ],
-      "postRunCommands": [
-        "process handle SIGSTOP -s false -p false -n false",
-        "process handle SIGBUS -s false -p true -n false",
-        "process handle SIGSEGV -s false -p true -n false",
-        "process continue"
-      ]
-    },
-    {
-      "name": "Ciao-GUI (iOS)",
-      "type": "lldb",
-      "request": "launch",
-      "preLaunchTask": "Ciao-GUI: build selected iOS Debug target",
-      "program": "${workspaceFolder}/../Ciao-GUI-build/macos/ios-derived/Build/Products/Debug-${command:ios-debug.targetSdk}/Ciao-GUI.app",
-      "iosBundleId": "com.dave2k.ciaogui",
-      "iosTarget": "select",
-      "iosInstallApp": true,
-      "sourceLanguages": [
-        "rust"
-      ],
-      "preRunCommands": [
-        "type category disable Rust"
-      ]
+      "sourceLanguages": ["rust"],
+      "env": {
+        "RUST_BACKTRACE": "1"
+      }
     }
   ]
 }
