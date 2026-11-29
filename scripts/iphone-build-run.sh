@@ -11,9 +11,10 @@ PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
 SCHEME="Ciao-GUI"
 BUNDLE_ID="com.dave2k.ciaogui"
 
-# Sorgenti nel repository condiviso; build, target Cargo e DerivedData sul disco locale macOS.
-WORK_DIR="$HOME/source/macos/Ciao-GUI"
-CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$WORK_DIR/target}"
+# Sorgenti nel repository condiviso; artefatti Cargo e Xcode nella directory macOS dedicata.
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/$(basename -- "$REPO_DIR")-build"
+WORK_DIR="$BUILD_ROOT/macos"
+CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$WORK_DIR}"
 DERIVED_DATA_DIR="$WORK_DIR/ios-derived"
 LOG_DIR="$WORK_DIR/logs"
 PACKAGE_DIR="$WORK_DIR/packages"
