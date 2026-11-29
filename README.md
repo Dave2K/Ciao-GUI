@@ -63,7 +63,7 @@ Prima del primo avvio del debugger su Ubuntu/Kubuntu 26.04 o 26.10, eseguire una
 bash scripts/linux-setup-codelldb.sh
 ```
 
-Lo script configura anche `.cargo/config.toml` locale per indirizzare **tutte** le compilazioni Cargo (incluso rust-analyzer e i comandi `cargo` lanciati direttamente) in `~/source/linux/Ciao-GUI`, evitando che la cartella `target` cresca dentro il repository condiviso. Se trova una vecchia `target` nella root del repository, la sposta senza cancellarla in `~/source/linux/Ciao-GUI-target-archivio-...` (area dedicata agli artefatti Linux di questo progetto) tramite rinomina sullo stesso filesystem. Il file `.cargo/config.toml` è escluso da Git perché contiene il percorso locale della macchina.
+Lo script configura anche `.cargo/config.toml` locale per indirizzare le compilazioni Cargo predefinite di Linux desktop (incluso rust-analyzer e i comandi `cargo` lanciati direttamente) in `~/source/linux/Ciao-GUI`, evitando che la cartella `target` cresca dentro il repository condiviso. Se trova una vecchia `target` nella root del repository, la sposta senza cancellarla in `~/source/linux/Ciao-GUI-target-archivio-...` (area dedicata agli artefatti Linux di questo progetto) tramite rinomina sullo stesso filesystem. Il file `.cargo/config.toml` è escluso da Git perché contiene il percorso locale della macchina.
 
 Lo script installa inoltre `lldb-server` 23 dal repository ufficiale LLVM, verifica l'impronta della chiave di firma e imposta il server nella configurazione locale di questo workspace VS Code. Per Ubuntu 26.10, poiché apt.llvm.org non pubblica ancora un feed Stonking, usa il feed Resolute (26.04) esclusivamente per LLDB 23; APT non è autorizzato a rimuovere pacchetti e lo script si ferma se `/etc/lldb/lldbinit` è già gestito da un altro pacchetto. La configurazione locale viene esclusa da Git: non modifica i file condivisi e non interferisce con Windows o macOS. Questa soluzione aggira una regressione segnalata nel server LLDB 22, per la quale il processo può restare bloccato dopo la ripresa del debugger: https://github.com/vadimcn/codelldb/issues/1424. Al termine, ricaricare la finestra di VS Code e usare F5.
 
@@ -159,9 +159,9 @@ Il progetto Xcode già generato non viene rigenerato automaticamente: così si c
 
 ### Destinazione degli artefatti
 
-I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e Xcode rimangono in directory locali, separate per sistema:
+I sorgenti restano nel repository condiviso. Gli artefatti generati da Cargo e Xcode rimangono in directory locali, separate per piattaforma:
 
-- **Linux e Android:** `~/source/linux/Ciao-GUI`
+- **Linux desktop:** `~/source/linux/Ciao-GUI`\n- **Android:** `~/source/android/Ciao-GUI`
 - **macOS e iOS:** `~/source/macos/Ciao-GUI`
 - **Windows:** `%USERPROFILE%\source\windows\Ciao-GUI`
 
