@@ -1,3 +1,4 @@
+#requires -Version 7.6
 # Compila e avvia Ciao-GUI per Windows.
 # Eseguire da PowerShell: .\scripts\windows-build-run.ps1
 
