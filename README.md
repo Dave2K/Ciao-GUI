@@ -137,7 +137,13 @@ Gli script desktop chiedono la modalità nel menu: Debug usa `cargo run`, Releas
 - macOS: `scripts/macos-build-run.sh`
 - Windows: `scripts/windows-build-run.ps1`
 
-È necessario avere Rust e Cargo installati e configurati per la piattaforma. Su Windows è richiesto PowerShell 7.6 o superiore (`pwsh`); Windows PowerShell 5.1 non è supportato dagli script del progetto. Installazione con WinGet:\n\n```powershell\nwinget install --id Microsoft.PowerShell --source winget\n```\n\nPowerShell 7 viene installato accanto a Windows PowerShell 5.1. In VS Code selezionare PowerShell 7 come profilo predefinito del terminale integrato.
+È necessario avere Rust e Cargo installati e configurati per la piattaforma. Su Windows è richiesto PowerShell 7.6 o superiore (`pwsh`); Windows PowerShell 5.1 non è supportato dagli script del progetto. Installazione con WinGet:
+
+```powershell
+winget install --id Microsoft.PowerShell --source winget
+```
+
+PowerShell 7 viene installato accanto a Windows PowerShell 5.1. In VS Code selezionare PowerShell 7 come profilo predefinito del terminale integrato.
 
 ### Android
 
