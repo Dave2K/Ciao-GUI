@@ -9,7 +9,7 @@ ADB="$SDK/platform-tools/adb"
 NDK="${ANDROID_NDK_ROOT:-$SDK/ndk/${ANDROID_NDK_VERSION:-30.0.16248370}}"
 LOG_DIR="$HOME/.android"
 SERVER_LOG="$LOG_DIR/ciao-gui-lldb-server.log"
-ARTIFACTS_DIR="${CARGO_TARGET_DIR:-$HOME/source/linux/Ciao-GUI}"
+ARTIFACTS_DIR="${CARGO_TARGET_DIR:-$HOME/source/android/Ciao-GUI}"
 DEBUG_EXECUTABLE="$ARTIFACTS_DIR/android-debug-support/app_process64"
 LOCAL_SO="$ARTIFACTS_DIR/x86_64-linux-android/debug/libciao_gui_native.so"
 
