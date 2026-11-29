@@ -10,11 +10,31 @@ if [[ ! -r /etc/os-release ]]; then
 fi
 # shellcheck disable=SC1091
 source /etc/os-release
-if [[ "$ID" != "ubuntu" || "$VERSION_CODENAME" != "resolute" ]]; then
-    echo "Errore: questo setup è predisposto per Ubuntu/Kubuntu 26.04 (resolute)." >&2
-    echo "Sistema rilevato: $PRETTY_NAME ($VERSION_CODENAME)." >&2
+if [[ "$ID" != "ubuntu" ]]; then
+    echo "Errore: questo setup richiede una distribuzione Ubuntu o derivata." >&2
+    echo "Sistema rilevato: $PRETTY_NAME ($ID)." >&2
     exit 1
 fi
+
+# apt.llvm.org currently publishes Ubuntu packages for Resolute (26.04),
+# but has not yet published a Stonking (26.10) suite. Stonking is newer;
+# use the latest published Ubuntu feed only for the isolated LLDB 23 packages.
+case "$VERSION_CODENAME" in
+    resolute)
+        LLVM_REPO_CODENAME="resolute"
+        ;;
+    stonking)
+        LLVM_REPO_CODENAME="resolute"
+        echo "Ubuntu 26.10 (stonking): apt.llvm.org non pubblica ancora un feed dedicato."
+        echo "Userò il feed LLVM 23 di Ubuntu 26.04 solo per installare LLDB 23."
+        echo "L'installazione verrà bloccata se APT richiede rimozioni o downgrade."
+        ;;
+    *)
+        echo "Errore: nessun feed LLVM 23 verificato per $PRETTY_NAME ($VERSION_CODENAME)." >&2
+        echo "Non verrà modificata la configurazione dei repository." >&2
+        exit 1
+        ;;
+esac
 
 case "$(dpkg --print-architecture)" in
     amd64) ;;
@@ -113,11 +133,22 @@ fi
 gpg --dearmor --yes --output "$TMP_DIR/apt-llvm.gpg" "$TMP_DIR/llvm-snapshot.gpg.key"
 sudo install -d -m 0755 /etc/apt/keyrings
 sudo install -m 0644 "$TMP_DIR/apt-llvm.gpg" "$KEYRING"
-printf '%s\n' "deb [signed-by=$KEYRING] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main" > "$TMP_DIR/llvm-23.list"
+printf '%s\n' "deb [signed-by=$KEYRING] https://apt.llvm.org/$LLVM_REPO_CODENAME/ llvm-toolchain-$LLVM_REPO_CODENAME-23 main" > "$TMP_DIR/llvm-23.list"
 sudo install -m 0644 "$TMP_DIR/llvm-23.list" "$SOURCE_FILE"
 
 sudo apt-get update
-sudo apt-get install -y lldb-23
+
+# Avoid the known package-file collision between apt.llvm.org liblldb-22
+# and liblldb-23 over /etc/lldb/lldbinit.
+if dpkg-query -S /etc/lldb/lldbinit >/dev/null 2>&1; then
+    echo "Errore: /etc/lldb/lldbinit è già gestito da un pacchetto installato." >&2
+    dpkg-query -S /etc/lldb/lldbinit >&2 || true
+    echo "Non installo LLDB 23 per non sovrascrivere file di un altro pacchetto." >&2
+    exit 1
+fi
+
+# No removals, no downgrades, and no broad LLVM metapackages.
+sudo apt-get --no-remove install -y lldb-23
 
 LLDB_SERVER="/usr/lib/llvm-23/bin/lldb-server"
 if [[ ! -x "$LLDB_SERVER" ]]; then
