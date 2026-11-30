@@ -2,7 +2,7 @@
   "recommendations": [
     "rust-lang.rust-analyzer",
     "Slint.slint",
-    "vadimcn.vscode-lldb",
+    "ms-vscode.cpptools",
     "nisargjhaveri.ios-debug"
   ]
 }
