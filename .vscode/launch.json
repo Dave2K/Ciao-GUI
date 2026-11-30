@@ -2,19 +2,30 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Ciao-GUI Linux desktop (Debug)",
-      "type": "lldb",
+      "name": "Ciao-GUI Linux desktop (GDB Debug)",
+      "type": "cppdbg",
       "request": "launch",
       "program": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop/debug/ciao-gui-native",
       "args": [],
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Ciao-GUI: build Linux desktop Debug",
-      "terminal": "integrated",
-      // Temporaneamente disabilitato: i formatter Rust di LLDB possono causare blocchi e consumo eccessivo di memoria.
-      // "sourceLanguages": ["rust"],
-      "env": {
-        "RUST_BACKTRACE": "1"
-      }
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "environment": [
+        {
+          "name": "RUST_BACKTRACE",
+          "value": "1"
+        }
+      ],
+      "setupCommands": [
+        {
+          "description": "Abilita il pretty-printing supportato da GDB",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
     }
   ]
 }
