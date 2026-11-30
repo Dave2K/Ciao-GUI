@@ -27,6 +27,7 @@ echo "=================================================="
 require_command cargo
 require_command rustup
 require_command java
+require_command javac
 require_command keytool
 
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
@@ -44,9 +45,24 @@ export NDK_HOME="$ANDROID_NDK_ROOT"
 export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
 [[ -d "$ANDROID_NDK_ROOT" ]] || fail "Android NDK non trovato: $ANDROID_NDK_ROOT"
 
-JAVA_BIN="$(readlink -f "$(command -v java)")"
-JAVA_HOME_DETECTED="$(dirname "$(dirname "$JAVA_BIN")")"
-export JAVA_HOME="${JAVA_HOME:-$JAVA_HOME_DETECTED}"
+# D8/R8 usato da cargo-apk2 non supporta ancora classi Java 25.
+# Per il packaging Android selezioniamo un JDK 17 completo (java + javac).
+if [[ -n "${ANDROID_JAVA_HOME:-}" ]]; then
+    JAVA_HOME_CANDIDATE="$ANDROID_JAVA_HOME"
+else
+    JAVAC_BIN="$(readlink -f "$(command -v javac)")"
+    JAVA_HOME_CANDIDATE="$(dirname "$(dirname "$JAVAC_BIN")")"
+fi
+
+[[ -x "$JAVA_HOME_CANDIDATE/bin/java" && -x "$JAVA_HOME_CANDIDATE/bin/javac" ]] || \
+    fail "JDK Android non valido in $JAVA_HOME_CANDIDATE: servono java e javac. Imposta ANDROID_JAVA_HOME."
+
+JAVA_VERSION="$("$JAVA_HOME_CANDIDATE/bin/java" -version 2>&1 | awk -F '[".]' '/version/ {print $2; exit}')"
+JAVAC_VERSION="$("$JAVA_HOME_CANDIDATE/bin/javac" -version 2>&1 | awk '{print $2}' | cut -d. -f1)"
+[[ "$JAVA_VERSION" == "17" && "$JAVAC_VERSION" == "17" ]] || \
+    fail "Per questa build serve JDK 17 (java e javac). Rilevati: java $JAVA_VERSION, javac $JAVAC_VERSION. Installa OpenJDK 17 oppure imposta ANDROID_JAVA_HOME."
+
+export JAVA_HOME="$JAVA_HOME_CANDIDATE"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.cargo/bin:$PATH"
 
 require_command adb
@@ -123,7 +139,7 @@ echo "ABI Android: $ANDROID_ABI"
 echo "Target Rust: $RUST_TARGET"
 echo "SDK: $ANDROID_HOME"
 echo "NDK: $ANDROID_NDK_ROOT"
-echo "JDK: $JAVA_HOME"
+echo "JDK Android: $JAVA_HOME (Java 17)"
 echo "Output: $CARGO_TARGET_DIR"
 
 if ! rustup target list --installed | grep -Fxq "$RUST_TARGET"; then
