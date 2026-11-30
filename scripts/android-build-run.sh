@@ -28,7 +28,6 @@ require_command cargo
 require_command rustup
 require_command java
 require_command keytool
-require_command python3
 
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
