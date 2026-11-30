@@ -168,6 +168,7 @@ if [[ -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
 fi
 
 mkdir -p "$CARGO_TARGET_DIR"
+# Rimuove l'intera cartella APK per evitare residui di compilazioni precedenti.
 rm -rf "$CARGO_TARGET_DIR/release/apk"
 
 cd "$REPO_DIR"
@@ -176,9 +177,9 @@ echo "==> Compilazione APK Android Release"
 cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET" --release
 
 APK_DIR="$CARGO_TARGET_DIR/release/apk"
-mapfile -t APK_FILES < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print 2>/dev/null | sort)
-(("${#APK_FILES[@]}" == 1)) || fail "Atteso un solo APK in $APK_DIR; trovati: ${#APK_FILES[@]}."
-APK_PATH="${APK_FILES[0]}"
+# cargo-apk2 genera anche l'APK -unaligned: installiamo quello allineato e firmato.
+APK_PATH="$APK_DIR/ciao-gui-native.apk"
+[[ -s "$APK_PATH" ]] || fail "APK finale allineato e firmato non trovato: $APK_PATH"
 
 echo
 echo "==> Installazione su $DEVICE_ID"
