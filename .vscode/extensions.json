@@ -3,6 +3,6 @@
     "rust-lang.rust-analyzer",
     "Slint.slint",
     "ms-vscode.cpptools",
-    "nisargjhaveri.ios-debug"
+    "vadimcn.vscode-lldb"
   ]
 }
