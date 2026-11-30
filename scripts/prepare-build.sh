@@ -14,7 +14,7 @@ case "$(uname -s)" in
     *) echo "Sistema non supportato: $(uname -s)" >&2; exit 1 ;;
 esac
 
-BUILD_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/$PLATFORM}"
+BUILD_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/$PLATFORM/desktop}"
 mkdir -p "$BUILD_ROOT/linux" "$BUILD_ROOT/windows" "$BUILD_ROOT/macos" "$BUILD_DIR"
 
 CONFIG_DIR="$REPO_DIR/.cargo"
