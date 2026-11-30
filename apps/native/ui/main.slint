@@ -1,6 +1,9 @@
 import { Button, ComboBox, LineEdit } from "std-widgets.slint";
 
 export component MainWindow inherits Window {
+    // Il campo nome è il focus iniziale quando la finestra viene attivata.
+    forward-focus: name_input;
+
     title: "Ciao-GUI";
     preferred-width: 440px;
     preferred-height: 520px;
@@ -33,6 +36,13 @@ export component MainWindow inherits Window {
             current-index: 0;
             selected(value) => {
                 root.current_page = value;
+                // Quando si cambia interfaccia, porta subito il cursore
+                // nel campo di testo della schermata appena selezionata.
+                if (value == "Ciao") {
+                    name_input.focus();
+                } else {
+                    guess_input_field.focus();
+                }
             }
         }
 
@@ -61,15 +71,15 @@ export component MainWindow inherits Window {
 
                 accepted(text) => {
                     root.greet(text, "INVIO");
-                    self.clear-focus();
+                    self.focus();
                 }
             }
 
             Button {
                 text: "Saluta";
                 clicked => {
-                    name_input.clear-focus();
                     root.greet(root.name, "PULSANTE");
+                    name_input.focus();
                 }
             }
 
@@ -104,15 +114,15 @@ export component MainWindow inherits Window {
 
                 accepted(text) => {
                     root.submit_guess(text);
-                    self.clear-focus();
+                    self.focus();
                 }
             }
 
             Button {
                 text: "Prova";
                 clicked => {
-                    guess_input_field.clear-focus();
                     root.submit_guess(root.guess_input);
+                    guess_input_field.focus();
                 }
             }
 
