@@ -213,11 +213,12 @@ My_Workspace/repos/
     └── macos/
 ```
 
-- **Linux desktop e Android:** `Ciao-GUI-build/linux/`
+- **Linux desktop:** `Ciao-GUI-build/linux/`
+- **Android:** `~/source/_build_targets/Ciao-GUI/android/`
 - **Windows desktop:** `Ciao-GUI-build/windows/`
 - **macOS desktop e iOS:** `Ciao-GUI-build/macos/`
 
-Cargo organizza all'interno di ciascuna directory gli artefatti per target Rust e profilo (`debug` e `release`). Gli script Android riutilizzano la directory Linux; gli script iOS riutilizzano quella macOS. DerivedData, log e pacchetti Xcode restano sotto `Ciao-GUI-build/macos/`. L'output Web di Trunk è `Ciao-GUI-build/linux/web-dist/`.
+Cargo organizza all'interno di ciascuna directory gli artefatti per target Rust e profilo (`debug` e `release`). Android usa una radice separata in `_build_targets`, come richiesto per tenere distinti i prodotti di compilazione dai sorgenti; il percorso è personalizzabile con `CIAO_BUILD_ROOT` o `CARGO_TARGET_DIR`. Gli script iOS riutilizzano la directory macOS. DerivedData, log e pacchetti Xcode restano sotto `Ciao-GUI-build/macos/`. L'output Web di Trunk è `Ciao-GUI-build/linux/web-dist/`.
 
 La variabile `CARGO_TARGET_DIR` può essere usata per personalizzare la directory degli artefatti. Non aggiungere al repository le cartelle di build locali.
 
