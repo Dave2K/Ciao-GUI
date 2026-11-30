@@ -10,7 +10,6 @@
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Ciao-GUI: build Linux desktop Debug",
       "terminal": "integrated",
-      "sourceLanguages": ["rust"],
       "env": {
         "RUST_BACKTRACE": "1"
       }
