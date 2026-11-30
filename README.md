@@ -1,6 +1,6 @@
 # Ciao-GUI
 
-Una semplice applicazione Rust che chiede il nome dell'utente e mostra un messaggio di saluto.
+Un'applicazione Rust con due schermate selezionabili: **Ciao**, che chiede il nome e mostra un saluto, e **Indovina un numero**, un gioco a tentativi.
 
 Il progetto sperimenta un'architettura con **logica applicativa condivisa in Rust** e due interfacce grafiche specializzate:
 
@@ -55,7 +55,7 @@ Ciao-GUI/
 
 L'interfaccia nativa è condivisa tra Linux, macOS, Windows, Android e iOS. Per ogni sistema operativo il repository fornisce un unico script con convenzione **build-run**: verifica l'ambiente, compila e avvia l'applicazione.
 
-Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. Tutti i menu usano la stessa modalità: inserisci il numero dell'opzione e premi **Invio**. Per la compilazione: `1) Debug`, `2) Release`.
+Gli script possono essere eseguiti dalla root del repository oppure indicando il loro percorso da un'altra directory. Per ora la compilazione usa direttamente la modalità Release, senza menu Debug/Release.
 
 | Piattaforma | Comando |
 |---|---|
@@ -143,7 +143,7 @@ I test verificano il saluto, la rimozione degli spazi superflui e il comportamen
 
 ### Linux, macOS e Windows
 
-Gli script desktop chiedono la modalità nel menu: Debug usa `cargo run`, Release usa `cargo run --release`. Gli output vengono salvati nella directory della piattaforma, senza creare `target/` nel repository:
+Lo script Linux compila direttamente la Release con `cargo build --release` e avvia l'eseguibile risultante. Gli script per gli altri sistemi verranno uniformati progressivamente alla stessa convenzione. Gli output vengono salvati nella directory della piattaforma, senza creare `target/` nel repository:
 
 - Linux: `scripts/linux-build-run.sh`
 - macOS: `scripts/macos-build-run.sh`
