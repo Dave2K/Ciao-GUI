@@ -1,5 +1,116 @@
 import { Button, ComboBox, LineEdit } from "std-widgets.slint";
 
+component CiaoPage inherits VerticalLayout {
+    in-out property <string> name;
+    in property <string> greeting;
+    callback greet(string, string);
+
+    forward-focus: name_input;
+
+    padding: 0px;
+    spacing: 14px;
+    alignment: center;
+    cross-axis-alignment: center;
+
+    init => {
+        // La pagina è stata appena creata: inoltra il focus al campo nome.
+        self.focus();
+    }
+
+    Image {
+        source: @image-url("assets/MIA FOTO CON OCCHIO GRANDE.jpg");
+        width: 220px;
+        height: 150px;
+        image-fit: contain;
+        accessible-label: "Foto di presentazione";
+    }
+
+    Text {
+        text: "Inserisci il tuo nome";
+        horizontal-alignment: center;
+    }
+
+    name_input := LineEdit {
+        width: 100%;
+        text <=> root.name;
+        placeholder-text: "Il tuo nome";
+
+        accepted(text) => {
+            root.greet(text, "INVIO");
+            self.focus();
+        }
+    }
+
+    Button {
+        text: "Saluta";
+        clicked => {
+            root.greet(root.name, "PULSANTE");
+            name_input.focus();
+        }
+    }
+
+    Text {
+        text: root.greeting;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
+component GuessPage inherits VerticalLayout {
+    in-out property <string> guess_input;
+    in property <string> game_message;
+    callback submit_guess(string);
+
+    forward-focus: guess_input_field;
+
+    padding: 0px;
+    spacing: 14px;
+    alignment: center;
+    cross-axis-alignment: center;
+
+    init => {
+        // La pagina è stata appena creata: inoltra il focus al campo ipotesi.
+        self.focus();
+    }
+
+    Text {
+        text: "Indovina il numero!";
+        font-size: 22px;
+        font-weight: 700;
+        horizontal-alignment: center;
+    }
+
+    Text {
+        text: "Ho pensato a un numero da 1 a 100.";
+        horizontal-alignment: center;
+    }
+
+    guess_input_field := LineEdit {
+        width: 100%;
+        text <=> root.guess_input;
+        placeholder-text: "La tua ipotesi";
+
+        accepted(text) => {
+            root.submit_guess(text);
+            self.focus();
+        }
+    }
+
+    Button {
+        text: "Prova";
+        clicked => {
+            root.submit_guess(root.guess_input);
+            guess_input_field.focus();
+        }
+    }
+
+    Text {
+        text: root.game_message;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
 export component MainWindow inherits Window {
     title: "Ciao-GUI";
     preferred-width: 440px;
@@ -36,90 +147,19 @@ export component MainWindow inherits Window {
             }
         }
 
-        if root.current_page == "Ciao": VerticalLayout {
-            spacing: 14px;
-            alignment: center;
-            cross-axis-alignment: center;
-
-            Image {
-                source: @image-url("assets/MIA FOTO CON OCCHIO GRANDE.jpg");
-                width: 220px;
-                height: 150px;
-                image-fit: contain;
-                accessible-label: "Foto di presentazione";
-            }
-
-            Text {
-                text: "Inserisci il tuo nome";
-                horizontal-alignment: center;
-            }
-
-            name_input := LineEdit {
-                width: 100%;
-                text <=> root.name;
-                placeholder-text: "Il tuo nome";
-
-                accepted(text) => {
-                    root.greet(text, "INVIO");
-                    self.focus();
-                }
-            }
-
-            Button {
-                text: "Saluta";
-                clicked => {
-                    root.greet(root.name, "PULSANTE");
-                    name_input.focus();
-                }
-            }
-
-            Text {
-                text: root.greeting;
-                horizontal-alignment: center;
-                wrap: word-wrap;
+        if root.current_page == "Ciao": CiaoPage {
+            name <=> root.name;
+            greeting: root.greeting;
+            greet(text, source) => {
+                root.greet(text, source);
             }
         }
 
-        if root.current_page == "Indovina un numero": VerticalLayout {
-            spacing: 14px;
-            alignment: center;
-            cross-axis-alignment: center;
-
-            Text {
-                text: "Indovina il numero!";
-                font-size: 22px;
-                font-weight: 700;
-                horizontal-alignment: center;
-            }
-
-            Text {
-                text: "Ho pensato a un numero da 1 a 100.";
-                horizontal-alignment: center;
-            }
-
-            guess_input_field := LineEdit {
-                width: 100%;
-                text <=> root.guess_input;
-                placeholder-text: "La tua ipotesi";
-
-                accepted(text) => {
-                    root.submit_guess(text);
-                    self.focus();
-                }
-            }
-
-            Button {
-                text: "Prova";
-                clicked => {
-                    root.submit_guess(root.guess_input);
-                    guess_input_field.focus();
-                }
-            }
-
-            Text {
-                text: root.game_message;
-                horizontal-alignment: center;
-                wrap: word-wrap;
+        if root.current_page == "Indovina un numero": GuessPage {
+            guess_input <=> root.guess_input;
+            game_message: root.game_message;
+            submit_guess(value) => {
+                root.submit_guess(value);
             }
         }
 
