@@ -10,7 +10,8 @@
       "cwd": "${workspaceFolder}",
       "preLaunchTask": "Ciao-GUI: build Linux desktop Debug",
       "terminal": "integrated",
-      "sourceLanguages": ["rust"],
+      // Temporaneamente disabilitato: i formatter Rust di LLDB possono causare blocchi e consumo eccessivo di memoria.
+      // "sourceLanguages": ["rust"],
       "env": {
         "RUST_BACKTRACE": "1"
       }
