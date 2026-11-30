@@ -7,7 +7,7 @@ $ProjectName = Split-Path -Leaf $RepoDir
 $RepoParent = Split-Path -Parent $RepoDir
 $BuildRoot = Join-Path $RepoParent "$ProjectName-build"
 $BuildDir = if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
-    Join-Path $BuildRoot 'windows'
+    Join-Path (Join-Path $BuildRoot 'windows') 'desktop'
 } else {
     $env:CARGO_TARGET_DIR
 }
