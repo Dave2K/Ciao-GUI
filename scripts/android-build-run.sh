@@ -1,0 +1,178 @@
+#!/usr/bin/env bash
+# Compila Ciao-GUI Android in Release, installa l'APK e avvia l'app.
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+PROJECT_NAME="$(basename -- "$REPO_DIR")"
+BUILD_ROOT="${CIAO_BUILD_ROOT:-$HOME/source/_build_targets/$PROJECT_NAME}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/android}"
+PACKAGE_ID="com.dave2k.ciaogui"
+ACTIVITY="android.app.NativeActivity"
+DEFAULT_AVD="Medium_Phone_API_37.0"
+
+fail() {
+    echo "ERRORE: $*" >&2
+    exit 1
+}
+
+require_command() {
+    command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non trovato."
+}
+
+echo "=================================================="
+echo " Ciao-GUI | Android Release build-run"
+echo "=================================================="
+
+require_command cargo
+require_command rustup
+require_command java
+require_command keytool
+require_command python3
+
+export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+[[ -d "$ANDROID_HOME" ]] || fail "Android SDK non trovato: $ANDROID_HOME"
+
+if [[ -z "${ANDROID_NDK_ROOT:-}" && -z "${NDK_HOME:-}" ]]; then
+    NDK_CANDIDATE="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)"
+    [[ -n "$NDK_CANDIDATE" ]] || fail "Android NDK non trovato in $ANDROID_HOME/ndk."
+    export ANDROID_NDK_ROOT="$NDK_CANDIDATE"
+else
+    export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$NDK_HOME}"
+fi
+export NDK_HOME="$ANDROID_NDK_ROOT"
+[[ -d "$ANDROID_NDK_ROOT" ]] || fail "Android NDK non trovato: $ANDROID_NDK_ROOT"
+
+JAVA_BIN="$(readlink -f "$(command -v java)")"
+JAVA_HOME_DETECTED="$(dirname "$(dirname "$JAVA_BIN")")"
+export JAVA_HOME="${JAVA_HOME:-$JAVA_HOME_DETECTED}"
+export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.cargo/bin:$PATH"
+
+require_command adb
+require_command emulator
+
+if ! cargo apk2 --help >/dev/null 2>&1; then
+    fail "cargo-apk2 non è installato. Installalo con: cargo install --locked cargo-apk2 --version 1.5.0"
+fi
+
+echo
+echo "Destinazione:"
+echo "  1) Emulatore Android"
+echo "  2) Dispositivo USB"
+read -r -p "Seleziona [1/2]: " DEVICE_KIND
+
+case "$DEVICE_KIND" in
+    1)
+        mapfile -t DEVICES < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
+        if (("${#DEVICES[@]}" == 0)); then
+            AVD_NAME="${ANDROID_AVD_NAME:-$DEFAULT_AVD}"
+            echo "Avvio emulatore: $AVD_NAME"
+            emulator -avd "$AVD_NAME" >/dev/null 2>&1 &
+            EMULATOR_PID=$!
+            adb wait-for-device
+            for _ in {1..120}; do
+                BOOT_STATE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+                [[ "$BOOT_STATE" == "1" ]] && break
+                sleep 2
+            done
+            [[ "${BOOT_STATE:-}" == "1" ]] || fail "L'emulatore non ha completato l'avvio."
+            mapfile -t DEVICES < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
+        fi
+        ;;
+    2)
+        mapfile -t DEVICES < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 !~ /^emulator-/ {print $1}')
+        ;;
+    *)
+        fail "Scelta non valida."
+        ;;
+esac
+
+(("${#DEVICES[@]}" > 0)) || fail "Nessun dispositivo disponibile tramite ADB. Controlla adb devices e l'autorizzazione USB."
+
+if (("${#DEVICES[@]}" == 1)); then
+    DEVICE_ID="${DEVICES[0]}"
+else
+    echo
+    echo "Dispositivi disponibili:"
+    for i in "${!DEVICES[@]}"; do
+        printf '  %d) %s\n' "$((i + 1))" "${DEVICES[$i]}"
+    done
+    read -r -p "Seleziona il dispositivo: " DEVICE_CHOICE
+    [[ "$DEVICE_CHOICE" =~ ^[0-9]+$ ]] || fail "Selezione non valida."
+    (( DEVICE_CHOICE >= 1 && DEVICE_CHOICE <= ${#DEVICES[@]} )) || fail "Selezione fuori intervallo."
+    DEVICE_ID="${DEVICES[$((DEVICE_CHOICE - 1))]}"
+fi
+
+adb -s "$DEVICE_ID" wait-for-device
+ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
+[[ -n "$ABI_LIST" ]] || ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abi | tr -d '\r')"
+ANDROID_ABI="${ABI_LIST%%,*}"
+
+case "$ANDROID_ABI" in
+    arm64-v8a) RUST_TARGET="aarch64-linux-android" ;;
+    armeabi-v7a) RUST_TARGET="armv7-linux-androideabi" ;;
+    x86_64) RUST_TARGET="x86_64-linux-android" ;;
+    x86) RUST_TARGET="i686-linux-android" ;;
+    *) fail "ABI Android non supportata: $ANDROID_ABI (ABI rilevate: $ABI_LIST)" ;;
+esac
+
+echo
+echo "Dispositivo: $DEVICE_ID"
+echo "ABI Android: $ANDROID_ABI"
+echo "Target Rust: $RUST_TARGET"
+echo "SDK: $ANDROID_HOME"
+echo "NDK: $ANDROID_NDK_ROOT"
+echo "JDK: $JAVA_HOME"
+echo "Output: $CARGO_TARGET_DIR"
+
+if ! rustup target list --installed | grep -Fxq "$RUST_TARGET"; then
+    echo
+    echo "==> Installazione target Rust $RUST_TARGET"
+    rustup target add "$RUST_TARGET"
+fi
+
+# Per la build Release locale usiamo una chiave di sviluppo dedicata,
+# senza richiedere o inserire nel repository credenziali di distribuzione.
+if [[ -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
+    DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
+    mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
+    if [[ ! -f "$DEBUG_KEYSTORE" ]]; then
+        echo
+        echo "==> Creazione keystore locale per la firma di sviluppo"
+        keytool -genkeypair -v \
+            -keystore "$DEBUG_KEYSTORE" \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+    fi
+    export CARGO_APK_RELEASE_KEYSTORE="$DEBUG_KEYSTORE"
+    export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="${CARGO_APK_RELEASE_KEYSTORE_PASSWORD:-android}"
+fi
+
+mkdir -p "$CARGO_TARGET_DIR"
+rm -rf "$CARGO_TARGET_DIR/release/apk"
+
+cd "$REPO_DIR"
+echo
+echo "==> Compilazione APK Android Release"
+cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET" --release
+
+APK_DIR="$CARGO_TARGET_DIR/release/apk"
+mapfile -t APK_FILES < <(find "$APK_DIR" -maxdepth 1 -type f -name '*.apk' -print 2>/dev/null | sort)
+(("${#APK_FILES[@]}" == 1)) || fail "Atteso un solo APK in $APK_DIR; trovati: ${#APK_FILES[@]}."
+APK_PATH="${APK_FILES[0]}"
+
+echo
+echo "==> Installazione su $DEVICE_ID"
+adb -s "$DEVICE_ID" install -r "$APK_PATH"
+
+echo
+echo "==> Avvio Ciao-GUI"
+adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID"
+adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/$ACTIVITY"
+
+echo
+echo "Build Release completata e applicazione avviata."
+echo "APK: $APK_PATH"
