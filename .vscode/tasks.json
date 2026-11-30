@@ -13,7 +13,29 @@
         "ciao-gui-native"
       ],
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop"
+        }
+      },
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "Ciao-GUI: build macOS desktop Debug",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--package",
+        "ciao-gui-native",
+        "--bin",
+        "ciao-gui-native"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/desktop"
+        }
       },
       "problemMatcher": ["$rustc"]
     }
