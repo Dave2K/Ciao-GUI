@@ -1,5 +1,9 @@
 pub mod logging;
 
+use std::cmp::Ordering;
+
+use rand::Rng;
+
 slint::include_modules!();
 
 pub fn run() -> Result<(), slint::PlatformError> {
@@ -35,6 +39,50 @@ pub fn run() -> Result<(), slint::PlatformError> {
             logging::warn(format_args!(
                 "Evento GREET ignorato: la finestra non è più disponibile"
             ));
+        }
+    });
+
+    let guess_window_weak = window.as_weak();
+    let mut secret_number = rand::thread_rng().gen_range(1..=100);
+    let mut attempts = 0_u32;
+
+    window.on_submit_guess(move |guess| {
+        let parsed_guess = match guess.trim().parse::<u32>() {
+            Ok(number) if (1..=100).contains(&number) => number,
+            Ok(_) => {
+                if let Some(window) = guess_window_weak.upgrade() {
+                    window.set_game_message("Inserisci un numero compreso tra 1 e 100.".into());
+                }
+                return;
+            }
+            Err(_) => {
+                if let Some(window) = guess_window_weak.upgrade() {
+                    window.set_game_message("Inserisci un numero valido.".into());
+                }
+                return;
+            }
+        };
+
+        attempts += 1;
+
+        let message = match parsed_guess.cmp(&secret_number) {
+            Ordering::Less => "Troppo piccolo!".to_string(),
+            Ordering::Greater => "Troppo grande!".to_string(),
+            Ordering::Equal => {
+                let completed_attempts = attempts;
+                secret_number = rand::thread_rng().gen_range(1..=100);
+                attempts = 0;
+                format!(
+                    "Hai indovinato in {completed_attempts} tentativi! Nuova partita: ho scelto un altro numero."
+                )
+            }
+        };
+
+        if let Some(window) = guess_window_weak.upgrade() {
+            window.set_game_message(message.into());
+            if parsed_guess == secret_number {
+                window.set_guess_input("".into());
+            }
         }
     });
 
@@ -79,7 +127,7 @@ fn log_android_error(message: &str) {
 fn android_main(app: slint::android::AndroidApp) {
     std::panic::set_hook(Box::new(|panic_info| {
         let backtrace = std::backtrace::Backtrace::force_capture();
-        log_android_error(&format!("PANIC Rust: {panic_info}\\n{backtrace}"));
+        log_android_error(&format!("PANIC Rust: {panic_info}\n{backtrace}"));
     }));
 
     if let Err(error) = slint::android::init(app) {
