@@ -168,13 +168,27 @@ Requisiti:
 - Android SDK e Platform Tools (`adb`);
 - Android NDK r30 o superiore;
 - JDK 17;
-- ImageMagick;
 - `cargo-apk2` (`cargo install --locked cargo-apk2 --version 1.5.0`);
 - target Rust corrispondente all'ABI del dispositivo.
 
-Lo script `scripts/android-build-run.sh` chiede prima la modalità (`1) Debug`, `2) Release`) e poi la destinazione (`1) Emulatore`, `2) Dispositivo USB`). Installa l'APK prodotto nella modalità selezionata, senza confonderlo con un APK di una build precedente. Dopo l'avvio controlla che l'Activity resti in primo piano e, in caso contrario, mostra automaticamente logcat e lo storico delle uscite Android. Per l'installazione locale, la Release usa per impostazione predefinita `~/.android/debug.keystore`; per distribuire l'app occorre configurare un keystore Release dedicato tramite `CARGO_APK_RELEASE_KEYSTORE` e `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`. Rileva l'ABI e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Per l'emulatore predefinito usa `Medium_Phone_API_37.0`.
+Eseguire lo script:
 
-Le variabili `ANDROID_HOME`, `ANDROID_NDK_ROOT`, `JAVA_HOME`, `ANDROID_AVD_NAME` e `ANDROID_BUILD_TOOLS_VERSION` permettono di personalizzare i percorsi e l'AVD.
+```sh
+bash scripts/android-build-run.sh
+```
+
+Lo script compila esclusivamente in **Release**, chiede se utilizzare un emulatore oppure un dispositivo USB, rileva l'ABI Android e seleziona il target Rust corrispondente (ARM64, x86_64, ARMv7 o x86). Se non trova un emulatore già avviato, avvia quello indicato da `ANDROID_AVD_NAME` oppure, in assenza della variabile, `Medium_Phone_API_37.0`. Installa l'APK appena compilato e avvia l'Activity dell'app.
+
+Per la firma locale Release usa `~/.android/debug.keystore`; se non esiste, lo script lo genera con la chiave di sviluppo standard. È possibile indicare un keystore diverso tramite `CARGO_APK_RELEASE_KEYSTORE` e `CARGO_APK_RELEASE_KEYSTORE_PASSWORD`. Questa firma è destinata ai test locali: per distribuire l'app occorre usare una chiave Release dedicata e conservarne le credenziali fuori dal repository.
+
+Percorsi personalizzabili:
+
+- `ANDROID_HOME` / `ANDROID_SDK_ROOT`: Android SDK (predefinito `~/Android/Sdk`);
+- `ANDROID_NDK_ROOT` / `NDK_HOME`: Android NDK;
+- `JAVA_HOME`: JDK;
+- `ANDROID_AVD_NAME`: nome dell'emulatore da avviare;
+- `CIAO_BUILD_ROOT`: directory radice degli artefatti (predefinita `~/source/_build_targets/Ciao-GUI`);
+- `CARGO_TARGET_DIR`: directory Cargo Android (predefinita `$CIAO_BUILD_ROOT/android`).
 
 ### iPhone e iPad
 
