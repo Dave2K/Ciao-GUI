@@ -42,6 +42,7 @@ else
     export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$NDK_HOME}"
 fi
 export NDK_HOME="$ANDROID_NDK_ROOT"
+export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
 [[ -d "$ANDROID_NDK_ROOT" ]] || fail "Android NDK non trovato: $ANDROID_NDK_ROOT"
 
 JAVA_BIN="$(readlink -f "$(command -v java)")"
