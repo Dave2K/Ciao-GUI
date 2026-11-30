@@ -65,6 +65,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
         attempts += 1;
 
+        let won = parsed_guess == secret_number;
         let message = match parsed_guess.cmp(&secret_number) {
             Ordering::Less => "Troppo piccolo!".to_string(),
             Ordering::Greater => "Troppo grande!".to_string(),
@@ -80,9 +81,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
         if let Some(window) = guess_window_weak.upgrade() {
             window.set_game_message(message.into());
-            if parsed_guess == secret_number {
-                window.set_guess_input("".into());
-            }
+            window.set_guess_input("".into());
         }
     });
 
