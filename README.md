@@ -9,7 +9,7 @@ Il progetto sperimenta un'architettura con **logica applicativa condivisa in Rus
 
 ## Funzionalità
 
-L'interfaccia propone un campo in cui inserire il nome e un pulsante **Saluta**. Premendolo, viene mostrato il messaggio:
+La schermata predefinita **Ciao** propone un campo in cui inserire il nome e un pulsante **Saluta**. Premendolo, viene mostrato il messaggio:
 
 ```text
 Ciao Davide!
@@ -18,6 +18,8 @@ Ciao Davide!
 La funzione che genera il messaggio è implementata una sola volta nel crate condiviso `ciao-core`. Le interfacce Slint e Leptos la richiamano entrambe.
 
 Se il campo è vuoto o contiene soltanto spazi, viene mostrato l'invito a inserire il nome.
+
+Dal menu a discesa si può passare a **Indovina un numero**: il programma sceglie un numero casuale da 1 a 100, indica se il tentativo è troppo piccolo o troppo grande e avvia automaticamente una nuova partita dopo ogni vittoria.
 
 ## Log diagnostici dell'applicazione nativa
 
@@ -125,7 +127,7 @@ Eseguire lo script dedicato:
 bash scripts/web-build-run.sh
 ```
 
-Compare lo stesso menu numerico: `1) Debug`, `2) Release`. Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`.
+Lo script Web mantiene per ora il menu Debug/Release: Debug avvia `trunk serve --open`; Release genera i file ottimizzati con `trunk build --release`. La semplificazione alla sola Release verrà applicata anche a questo script quando passeremo al target Web.
 
 I file statici generati vengono scritti in `Ciao-GUI-build/linux/web-dist/`, fuori dal repository condiviso.
 
