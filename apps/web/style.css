@@ -1,4 +1,5 @@
 :root {
+  /* Variabili visive globali: colori e caratteri di base della pagina. */
   color-scheme: light;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #172033;
@@ -16,6 +17,7 @@ body {
 }
 
 .app {
+  /* Centra la scheda nella finestra e aggiunge spazio sui bordi. */
   display: grid;
   min-height: 100vh;
   place-items: center;
@@ -23,6 +25,7 @@ body {
 }
 
 .card {
+  /* Contenitore principale della demo Web. */
   width: min(100%, 440px);
   padding: 36px;
   border: 1px solid #e1e7f0;
@@ -44,6 +47,7 @@ h1 {
 }
 
 form {
+  /* Dispone label, campo e pulsante in una colonna con spazi regolari. */
   display: grid;
   gap: 12px;
 }
@@ -89,6 +93,7 @@ button:focus-visible {
 }
 
 .greeting {
+  /* Area di stato riservata alla risposta di ciao_core::greeting. */
   min-height: 1.5em;
   margin: 22px 0 0;
   color: #1d4ed8;

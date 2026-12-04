@@ -13,6 +13,7 @@ $BuildDir = if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
 }
 $BuildDir = [IO.Path]::GetFullPath($BuildDir)
 
+# Crea le cartelle di appoggio per i tre sistemi desktop e la destinazione scelta.
 foreach ($Platform in @('linux', 'windows', 'macos')) {
     New-Item -ItemType Directory -Path (Join-Path $BuildRoot $Platform) -Force | Out-Null
 }
@@ -29,6 +30,7 @@ if (Test-Path -LiteralPath $ConfigPath) {
     }
 }
 
+# Individua o crea la sezione [build] mantenendo intatto il resto del file TOML.
 $BuildHeader = -1
 for ($i = 0; $i -lt $Lines.Count; $i++) {
     if ($Lines[$i] -match '^\s*\[build\]\s*(?:#.*)?$') {

@@ -1,5 +1,7 @@
 [workspace]
+# Un unico workspace permette di condividere versione, dipendenze compilate e comandi Cargo.
 resolver = "2"
+# I pacchetti sono separati per responsabilità: logica comune, app nativa e app Web.
 members = [
     "crates/ciao-core",
     "apps/native",
@@ -7,6 +9,7 @@ members = [
 ]
 
 [workspace.package]
+# Questi valori sono ereditati dai package tramite `version.workspace = true` ecc.
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"

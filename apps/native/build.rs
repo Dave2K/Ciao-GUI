@@ -1,6 +1,46 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
 fn main() {
-    // Passing the project directory makes slint-build load
-    // slint-project.json, including the configured language edition.
-    slint_build::compile(".")
-        .expect("Could not compile the Slint user interface");
+    // Incorpora nel binario il momento in cui Cargo compila il crate nativo.
+    println!("cargo:rustc-env=CIAO_GUI_BUILD_TIMESTAMP={}", build_timestamp_utc());
+
+    // Compila il progetto Slint prima di compilare il codice Rust.
+    // Passare la cartella, invece del singolo file .slint, permette a slint-build
+    // di leggere slint-project.json e usare l'edizione Slint configurata lì.
+    slint_build::compile(".").expect("Impossibile compilare l'interfaccia Slint");
+}
+
+/// Restituisce la data UTC senza dipendere da comandi o librerie specifiche del sistema.
+fn build_timestamp_utc() -> String {
+    let seconds = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let days = (seconds / 86_400) as i64;
+    let seconds_in_day = seconds % 86_400;
+
+    // Conversione del giorno Unix in data gregoriana (algoritmo civile).
+    let shifted_days = days + 719_468;
+    let era = if shifted_days >= 0 {
+        shifted_days
+    } else {
+        shifted_days - 146_096
+    } / 146_097;
+    let day_of_era = shifted_days - era * 146_097;
+    let year_of_era = (day_of_era - day_of_era / 1_460 + day_of_era / 36_524
+        - day_of_era / 146_096)
+        / 365;
+    let mut year = year_of_era + era * 400;
+    let day_of_year = day_of_era
+        - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let month_part = (5 * day_of_year + 2) / 153;
+    let day = day_of_year - (153 * month_part + 2) / 5 + 1;
+    let month = month_part + if month_part < 10 { 3 } else { -9 };
+    year += if month <= 2 { 1 } else { 0 };
+
+    let hour = seconds_in_day / 3_600;
+    let minute = (seconds_in_day % 3_600) / 60;
+    let second = seconds_in_day % 60;
+
+    format!("{year:04}-{month:02}-{day:02} {hour:02}:{minute:02}:{second:02} UTC")
 }

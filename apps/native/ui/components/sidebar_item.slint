@@ -1,0 +1,36 @@
+// Singola voce della barra laterale.
+// La schermata principale passa il testo, lo stato selezionato e riceve il
+// callback quando la persona attiva la voce.
+export component SidebarItem inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected;
+    callback chosen();
+
+    width: 100%;
+    height: 42px;
+    border-radius: 8px;
+
+    // Il blu evidenzia la schermata corrente; le altre voci restano sul fondo scuro.
+    background: root.selected ? #2563eb : #172033;
+
+    Text {
+        x: 12px;
+        width: parent.width - 24px;
+        height: parent.height;
+        text: root.label;
+        color: #f8fafc;
+        font-size: 15px;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+
+    // L'area cliccabile copre tutta la voce, non solo il testo.
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => {
+            root.chosen();
+        }
+    }
+}

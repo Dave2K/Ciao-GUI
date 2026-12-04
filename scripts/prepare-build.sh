@@ -15,12 +15,15 @@ case "$(uname -s)" in
 esac
 
 BUILD_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/$PLATFORM/desktop}"
+# Cargo aggiunge poi una cartella `debug` o `release` sotto questo target-dir.
 mkdir -p "$BUILD_ROOT/linux" "$BUILD_ROOT/windows" "$BUILD_ROOT/macos" "$BUILD_DIR"
 
 CONFIG_DIR="$REPO_DIR/.cargo"
 CONFIG_FILE="$CONFIG_DIR/config.toml"
 mkdir -p "$CONFIG_DIR"
 
+# Aggiorna solo `build.target-dir` nella configurazione locale, conservando
+# le altre impostazioni Cargo che potrebbero già essere presenti.
 python3 - "$CONFIG_FILE" "$BUILD_DIR" <<'PY'
 import json
 import pathlib
@@ -33,6 +36,7 @@ text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
 lines = text.splitlines()
 build_header = re.compile(r"^\s*\[build\]\s*(?:#.*)?$")
 section_header = re.compile(r"^\s*\[[^]]+\]\s*(?:#.*)?$")
+# Trova la sezione [build]; se manca la crea senza cancellare le altre sezioni.
 build_index = next((i for i, line in enumerate(lines) if build_header.match(line)), None)
 
 if build_index is None:
@@ -40,6 +44,7 @@ if build_index is None:
         lines.append("")
     lines.extend(["[build]", "target-dir = " + json.dumps(target_dir)])
 else:
+    # La sezione termina all'intestazione TOML successiva.
     section_end = next(
         (i for i in range(build_index + 1, len(lines)) if section_header.match(lines[i])),
         len(lines),

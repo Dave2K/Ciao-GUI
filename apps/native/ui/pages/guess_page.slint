@@ -1,0 +1,131 @@
+import { Button } from "std-widgets.slint";
+import { DarkTextField } from "../components/dark_text_field.slint";
+
+// Schermata del gioco. Non contiene la logica per scegliere o confrontare il
+// numero: mostra lo stato ricevuto e invia le ipotesi al codice Rust.
+export component GuessPage inherits VerticalLayout {
+    in-out property <string> guess_input;
+    in property <string> game_message;
+    in property <int> dismiss_token;
+    in property <bool> use_custom_numeric_keypad;
+    in property <bool> auto_focus_input: false;
+    callback submit_guess(string);
+    callback delete_last_digit();
+
+    padding: 0px;
+    spacing: 14px;
+    alignment: center;
+    cross-axis-alignment: center;
+
+    public function dismiss_keyboard() {
+        guess_input_field.dismiss_keyboard();
+    }
+
+    public function append_digit(digit: string) {
+        if root.guess_input.character-count < 3 {
+            root.guess_input = root.guess_input + digit;
+        }
+    }
+
+    changed dismiss_token => {
+        guess_input_field.dismiss_keyboard();
+    }
+
+    init => {
+        if root.auto_focus_input {
+            guess_input_field.focus_input();
+        }
+    }
+
+    Text {
+        text: "Indovina il numero!";
+        font-size: 22px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        color: #f8fafc;
+    }
+
+    Text {
+        text: "Ho pensato a un numero da 1 a 100.";
+        horizontal-alignment: center;
+        color: #cbd5e1;
+    }
+
+    guess_input_field := DarkTextField {
+        width: 100%;
+        input-type: InputType.number;
+        read-only: root.use_custom_numeric_keypad;
+        text <=> root.guess_input;
+        placeholder-text: "La tua ipotesi";
+
+        // Invio dalla tastiera passa il valore ipotizzato al contenitore.
+        accepted(text) => {
+            root.submit_guess(text);
+            if root.auto_focus_input {
+                guess_input_field.focus_input();
+            } else {
+                guess_input_field.dismiss_keyboard();
+            }
+        }
+    }
+
+    if root.use_custom_numeric_keypad: VerticalLayout {
+        width: 100%;
+        spacing: 6px;
+        alignment: center;
+        cross-axis-alignment: center;
+
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: center;
+            Button { text: "1"; width: 72px; height: 42px; clicked => { root.append_digit("1"); } }
+            Button { text: "2"; width: 72px; height: 42px; clicked => { root.append_digit("2"); } }
+            Button { text: "3"; width: 72px; height: 42px; clicked => { root.append_digit("3"); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: center;
+            Button { text: "4"; width: 72px; height: 42px; clicked => { root.append_digit("4"); } }
+            Button { text: "5"; width: 72px; height: 42px; clicked => { root.append_digit("5"); } }
+            Button { text: "6"; width: 72px; height: 42px; clicked => { root.append_digit("6"); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: center;
+            Button { text: "7"; width: 72px; height: 42px; clicked => { root.append_digit("7"); } }
+            Button { text: "8"; width: 72px; height: 42px; clicked => { root.append_digit("8"); } }
+            Button { text: "9"; width: 72px; height: 42px; clicked => { root.append_digit("9"); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: center;
+            Button { text: "C"; width: 72px; height: 42px; clicked => { root.guess_input = ""; } }
+            Button { text: "0"; width: 72px; height: 42px; clicked => { root.append_digit("0"); } }
+            Button { text: "⌫"; width: 72px; height: 42px; clicked => { root.delete_last_digit(); } }
+        }
+    }
+
+    Button {
+        text: "Prova";
+        primary: true;
+        width: 100%;
+        clicked => {
+            root.submit_guess(root.guess_input);
+            if root.auto_focus_input {
+                guess_input_field.focus_input();
+            } else {
+                guess_input_field.dismiss_keyboard();
+            }
+        }
+    }
+
+    // Rust aggiorna game_message con gli esiti: troppo basso, troppo alto,
+    // valore non valido oppure numero indovinato.
+    Text {
+        text: root.game_message;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        color: #f8fafc;
+        font-weight: 700;
+    }
+}

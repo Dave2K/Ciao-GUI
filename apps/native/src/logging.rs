@@ -1,3 +1,7 @@
+//! Registrazione dei messaggi diagnostici su terminale e file.
+//!
+//! Il logger è volutamente piccolo: non richiede una configurazione esterna e
+//! mantiene lo stesso formato per log normali e panic.
 use std::{
     fmt,
     fs::{self, File, OpenOptions},
@@ -9,10 +13,11 @@ use std::{
 
 static LOG_FILE: OnceLock<Mutex<Option<File>>> = OnceLock::new();
 
-/// Initializes diagnostic logging to stderr and to one file per application run.
+/// Inizializza i log sul terminale e, se possibile, in un file nuovo per ogni avvio.
 ///
-/// The default file directory is a "logs" directory next to Cargo's debug/release
-/// output directory. Set CIAO_GUI_LOG_DIR to override it.
+/// Per impostazione predefinita i file finiscono in una cartella `logs` accanto
+/// agli artefatti Cargo. La variabile `CIAO_GUI_LOG_DIR` permette di scegliere
+/// una cartella diversa senza modificare il codice.
 pub fn init() {
     let (file, path, warning) = match open_log_file() {
         Ok((path, file)) => (Some(file), Some(path), None),
@@ -32,23 +37,30 @@ pub fn init() {
     }
 }
 
+/// Registra un evento normale, utile per seguire l'avvio e le azioni principali.
 pub fn info(message: fmt::Arguments<'_>) {
     write("INFO", message);
 }
 
+/// Registra un dettaglio usato durante lo sviluppo e la diagnosi.
 pub fn debug(message: fmt::Arguments<'_>) {
     write("DEBUG", message);
 }
 
+/// Registra un problema recuperabile che non interrompe l'applicazione.
 pub fn warn(message: fmt::Arguments<'_>) {
     write("WARN", message);
 }
 
+/// Registra un errore che può impedire il completamento dell'operazione.
 pub fn error(message: fmt::Arguments<'_>) {
     write("ERROR", message);
 }
 
-/// Records a panic and its captured backtrace in the same diagnostic log.
+/// Registra un panic e la traccia delle chiamate nel log diagnostico.
+///
+/// Un panic è un errore non recuperabile: il panic hook personalizzato conserva
+/// posizione e messaggio prima che il processo termini.
 pub fn install_panic_hook() {
     std::panic::set_hook(Box::new(|panic_info| {
         let location = panic_info
@@ -84,7 +96,9 @@ pub fn install_panic_hook() {
     }));
 }
 
+/// Costruisce la riga con orario e livello, poi la invia a stderr e al file.
 fn write(level: &str, message: fmt::Arguments<'_>) {
+    // Usiamo l'ora Unix: è semplice da ordinare e non dipende dal fuso orario.
     let elapsed = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
@@ -97,10 +111,12 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
         message
     );
 
+    // Ogni messaggio va sempre su stderr, anche se la creazione del file è fallita.
     let mut stderr = io::stderr().lock();
     let _ = stderr.write_all(line.as_bytes());
     let _ = stderr.flush();
 
+    // Il mutex impedisce scritture concorrenti sulla stessa istanza di File.
     if let Some(log_file) = LOG_FILE.get() {
         if let Ok(mut log_file) = log_file.lock() {
             if let Some(file) = log_file.as_mut() {
@@ -111,7 +127,10 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
     }
 }
 
+/// Determina la cartella dei log e crea un file esclusivo per questo avvio.
 fn open_log_file() -> io::Result<(PathBuf, File)> {
+    // Prima scelta: cartella passata dall'ambiente. In assenza della variabile,
+    // ricaviamo la cartella dell'eseguibile e risaliamo oltre `debug`/`release`.
     let log_directory = if let Some(directory) = std::env::var_os("CIAO_GUI_LOG_DIR") {
         PathBuf::from(directory)
     } else {
@@ -138,15 +157,13 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
 
     fs::create_dir_all(&log_directory)?;
 
+    // Millisecondi più PID rendono il nome distinto tra avvii ravvicinati.
     let timestamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis();
 
-    let path = log_directory.join(format!(
-        "ciao-gui-{timestamp}-{}.log",
-        std::process::id()
-    ));
+    let path = log_directory.join(format!("ciao-gui-{timestamp}-{}.log", std::process::id()));
 
     let file = OpenOptions::new()
         .write(true)

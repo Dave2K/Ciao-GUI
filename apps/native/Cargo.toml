@@ -1,4 +1,5 @@
 [package]
+# L'interfaccia Slint è compilata dal build script e inclusa nella libreria Rust.
 name = "ciao-gui-native"
 version.workspace = true
 edition.workspace = true
@@ -6,6 +7,7 @@ rust-version.workspace = true
 build = "build.rs"
 
 [lib]
+# `rlib` serve per collegarsi da Rust; `cdylib` serve al packaging Android/iOS.
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
@@ -13,27 +15,36 @@ name = "ciao-gui-native"
 path = "src/main.rs"
 
 [dependencies]
+# La logica di saluto viene riutilizzata dal crate condiviso.
 ciao-core = { path = "../../crates/ciao-core" }
+# Genera il numero segreto e le successive partite casuali.
 rand = "0.8"
+# Il backend grafico viene aggiunto nelle sezioni specifiche per sistema operativo.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
 
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# winit gestisce la finestra; femtovg disegna l'interfaccia su Linux.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
+# Android usa il ciclo attività nativo e il renderer software.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-android-activity-06", "renderer-software"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+# Windows usa winit e il renderer software.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-software"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# macOS usa winit e femtovg, come la configurazione Linux.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
 
 [target.'cfg(target_os = "ios")'.dependencies]
+# iOS usa winit con il renderer Skia.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-skia"] }
 
 [build-dependencies]
+# Compila i file `.slint` e genera i tipi Rust usati in src/lib.rs.
 slint-build = "=1.19.1"
 
 

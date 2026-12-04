@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Compila Ciao-GUI Android in Release, installa l'APK e avvia l'app.
+# Compila Ciao-GUI Android in Release o Debug, installa l'APK e avvia l'app.
 set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
+# Android mantiene una cartella target distinta dal desktop. È possibile
+# sostituirla impostando CARGO_TARGET_DIR o CIAO_BUILD_ROOT prima dell'avvio.
 BUILD_ROOT="${CIAO_BUILD_ROOT:-$HOME/source/_build_targets/$PROJECT_NAME}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/android}"
 PACKAGE_ID="com.dave2k.ciaogui"
@@ -21,8 +23,21 @@ require_command() {
 }
 
 echo "=================================================="
-echo " Ciao-GUI | Android Release build-run"
+echo " Ciao-GUI | Android build-run"
 echo "=================================================="
+
+echo
+# cargo-apk2 usa `debug/` per il profilo predefinito e `release/` con --release.
+echo "Profilo di esecuzione:"
+echo "  1) Release"
+echo "  2) Debug"
+read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
+
+case "${PROFILE_CHOICE:-1}" in
+    1) PROFILE_ARGS=(--release); PROFILE_NAME="Release"; PROFILE_DIR="release" ;;
+    2) PROFILE_ARGS=(); PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
+    *) fail "Scelta del profilo non valida." ;;
+esac
 
 require_command cargo
 require_command rustup
@@ -30,6 +45,8 @@ require_command java
 require_command javac
 require_command keytool
 
+# Trova SDK e NDK: possono essere forniti dall'ambiente o rilevati dai percorsi
+# convenzionali dell'Android SDK installato localmente.
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 export ANDROID_SDK_ROOT="$ANDROID_HOME"
 [[ -d "$ANDROID_HOME" ]] || fail "Android SDK non trovato: $ANDROID_HOME"
@@ -72,6 +89,7 @@ if ! cargo apk2 --help >/dev/null 2>&1; then
     fail "cargo-apk2 non è installato. Installalo con: cargo install --locked cargo-apk2 --version 1.5.0"
 fi
 
+# Dopo aver preparato gli strumenti, la persona sceglie emulatore o dispositivo.
 echo
 echo "Destinazione:"
 echo "  1) Emulatore Android"
@@ -80,7 +98,9 @@ read -r -p "Seleziona [1/2]: " DEVICE_KIND
 
 case "$DEVICE_KIND" in
     1)
-        mapfile -t DEVICES < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
+        DEVICES=()
+        while IFS= read -r DEVICE; do [[ -n "$DEVICE" ]] && DEVICES+=("$DEVICE"); done \
+            < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
         if (("${#DEVICES[@]}" == 0)); then
             AVD_NAME="${ANDROID_AVD_NAME:-$DEFAULT_AVD}"
             echo "Avvio emulatore: $AVD_NAME"
@@ -93,11 +113,15 @@ case "$DEVICE_KIND" in
                 sleep 2
             done
             [[ "${BOOT_STATE:-}" == "1" ]] || fail "L'emulatore non ha completato l'avvio."
-            mapfile -t DEVICES < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
+            DEVICES=()
+            while IFS= read -r DEVICE; do [[ -n "$DEVICE" ]] && DEVICES+=("$DEVICE"); done \
+                < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
         fi
         ;;
     2)
-        mapfile -t DEVICES < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 !~ /^emulator-/ {print $1}')
+        DEVICES=()
+        while IFS= read -r DEVICE; do [[ -n "$DEVICE" ]] && DEVICES+=("$DEVICE"); done \
+            < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 !~ /^emulator-/ {print $1}')
         ;;
     *)
         fail "Scelta non valida."
@@ -121,6 +145,7 @@ else
 fi
 
 adb -s "$DEVICE_ID" wait-for-device
+# L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
 [[ -n "$ABI_LIST" ]] || ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abi | tr -d '\r')"
 ANDROID_ABI="${ABI_LIST%%,*}"
@@ -142,6 +167,7 @@ echo "NDK: $ANDROID_NDK_ROOT"
 echo "JDK Android: $JAVA_HOME (Java 17)"
 echo "Output: $CARGO_TARGET_DIR"
 
+# Installa il target Rust mancante; non installa né modifica l'SDK Android.
 if ! rustup target list --installed | grep -Fxq "$RUST_TARGET"; then
     echo
     echo "==> Installazione target Rust $RUST_TARGET"
@@ -150,7 +176,7 @@ fi
 
 # Per la build Release locale usiamo una chiave di sviluppo dedicata,
 # senza richiedere o inserire nel repository credenziali di distribuzione.
-if [[ -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
+if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
     DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
     mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
     if [[ ! -f "$DEBUG_KEYSTORE" ]]; then
@@ -169,14 +195,14 @@ fi
 
 mkdir -p "$CARGO_TARGET_DIR"
 # Rimuove l'intera cartella APK per evitare residui di compilazioni precedenti.
-rm -rf "$CARGO_TARGET_DIR/release/apk"
+rm -rf "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 
 cd "$REPO_DIR"
 echo
-echo "==> Compilazione APK Android Release"
-cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET" --release
+echo "==> Compilazione APK Android $PROFILE_NAME"
+cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET" "${PROFILE_ARGS[@]}"
 
-APK_DIR="$CARGO_TARGET_DIR/release/apk"
+APK_DIR="$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 # cargo-apk2 genera anche l'APK -unaligned: installiamo quello allineato e firmato.
 APK_PATH="$APK_DIR/ciao-gui-native.apk"
 [[ -s "$APK_PATH" ]] || fail "APK finale allineato e firmato non trovato: $APK_PATH"
@@ -191,5 +217,5 @@ adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID"
 adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/$ACTIVITY"
 
 echo
-echo "Build Release completata e applicazione avviata."
+echo "Build $PROFILE_NAME completata e applicazione avviata."
 echo "APK: $APK_PATH"

@@ -1,3 +1,8 @@
+//! Avvio dell'interfaccia nativa e collegamento tra eventi Slint e codice Rust.
+//!
+//! Slint genera `MainWindow` durante la build. Qui Rust crea la finestra,
+//! registra le callback dichiarate nei file `.slint` e aggiorna le proprietà
+//! che l'interfaccia visualizza.
 pub mod logging;
 
 use std::cmp::Ordering;
@@ -6,18 +11,44 @@ use rand::Rng;
 
 slint::include_modules!();
 
+/// Crea la finestra, collega i flussi delle due schermate e avvia il ciclo eventi.
+///
+/// Il `Result` restituito da Slint consente al chiamante (`main.rs`) di distinguere
+/// una chiusura regolare da un errore del sistema grafico.
 pub fn run() -> Result<(), slint::PlatformError> {
     logging::info(format_args!("Inizializzazione della finestra principale"));
 
     let window = MainWindow::new().map_err(|error| {
-        logging::error(format_args!("Creazione della finestra Slint fallita: {error}"));
+        logging::error(format_args!(
+            "Creazione della finestra Slint fallita: {error}"
+        ));
         error
     })?;
 
     logging::info(format_args!("Finestra Slint creata"));
+    window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
+    window.set_use_custom_numeric_keypad(cfg!(target_os = "ios"));
+    window.set_auto_focus_ciao_input(cfg!(target_os = "macos"));
+    window.set_auto_focus_guess_input(cfg!(target_os = "macos"));
 
+    window.on_quit_app(|| {
+        // iOS mantiene attivo il processo host anche dopo l'uscita dal loop Slint.
+        // Per la voce esplicita "Esci" termina quindi il processo su questo target.
+        #[cfg(target_os = "ios")]
+        std::process::exit(0);
+
+        #[cfg(not(target_os = "ios"))]
+        if let Err(error) = slint::quit_event_loop() {
+            logging::error(format_args!("Chiusura dell'applicazione fallita: {error}"));
+        }
+    });
+
+    // Le callback sono conservate dalla finestra stessa. Catturare un riferimento
+    // debole evita che una callback mantenga viva la finestra creando un ciclo.
     let window_weak = window.as_weak();
 
+    // Questa callback corrisponde a `callback greet(...)` dichiarata in Slint.
+    // È eseguita sia quando si preme Invio sia quando si preme Saluta.
     window.on_greet(move |name, source| {
         logging::info(format_args!(
             "Evento GREET ricevuto | origine={source} | input_vuoto={} | caratteri={}",
@@ -26,8 +57,10 @@ pub fn run() -> Result<(), slint::PlatformError> {
         ));
 
         if let Some(window) = window_weak.upgrade() {
+            // Il testo diagnostico è mostrato solo nella schermata Ciao.
             window.set_debug_status(format!("BREAKPOINT GREET: {source}").into());
 
+            // La logica condivisa pulisce gli spazi e costruisce il saluto.
             let message = ciao_core::greeting(name.as_str());
 
             logging::debug(format_args!("Funzione ciao_core::greeting completata"));
@@ -42,11 +75,25 @@ pub fn run() -> Result<(), slint::PlatformError> {
         }
     });
 
+    // Lo stato della partita vive nella closure Rust: il numero segreto non viene
+    // esposto alla UI e il contatore sopravvive tra un tentativo e il successivo.
     let guess_window_weak = window.as_weak();
     let mut secret_number = rand::thread_rng().gen_range(1..=100);
     let mut attempts = 0_u32;
 
+    let erase_guess_window_weak = window.as_weak();
+    window.on_delete_guess_digit(move || {
+        if let Some(window) = erase_guess_window_weak.upgrade() {
+            let mut guess = window.get_guess_input().to_string();
+            guess.pop();
+            window.set_guess_input(guess.into());
+        }
+    });
+
+    // Riceve il testo dalla schermata, lo valida e aggiorna il messaggio visibile.
     window.on_submit_guess(move |guess| {
+        // Il campo è una stringa perché arriva dalla tastiera. Prima la convertiamo
+        // in u32, poi controlliamo che appartenga all'intervallo ammesso.
         let parsed_guess = match guess.trim().parse::<u32>() {
             Ok(number) if (1..=100).contains(&number) => number,
             Ok(_) => {
@@ -63,12 +110,21 @@ pub fn run() -> Result<(), slint::PlatformError> {
             }
         };
 
+        // I tentativi aumentano solo per numeri validi compresi tra 1 e 100.
         attempts += 1;
 
+        // Ordering distingue i tre possibili risultati del confronto: minore,
+        // maggiore o uguale al numero segreto.
         let message = match parsed_guess.cmp(&secret_number) {
-            Ordering::Less => "Troppo piccolo!".to_string(),
-            Ordering::Greater => "Troppo grande!".to_string(),
+            Ordering::Less => {
+                format!("Il numero {parsed_guess} è troppo basso. Prova con uno più alto.")
+            }
+            Ordering::Greater => {
+                format!("Il numero {parsed_guess} è troppo alto. Prova con uno più basso.")
+            }
             Ordering::Equal => {
+                // Salva il conteggio prima di azzerarlo e inizia subito una nuova
+                // partita con un numero casuale diverso dalla precedente, se capita.
                 let completed_attempts = attempts;
                 secret_number = rand::thread_rng().gen_range(1..=100);
                 attempts = 0;
@@ -78,6 +134,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
             }
         };
 
+        // Aggiorna la UI soltanto se la finestra esiste ancora. Il collegamento
+        // `game_message: root.game_message` in GuessPage mostra il nuovo testo.
         if let Some(window) = guess_window_weak.upgrade() {
             window.set_game_message(message.into());
             window.set_guess_input("".into());
@@ -90,7 +148,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     match &result {
         Ok(()) => logging::info(format_args!("Ciclo eventi Slint terminato regolarmente")),
-        Err(error) => logging::error(format_args!("Ciclo eventi Slint terminato con errore: {error}")),
+        Err(error) => logging::error(format_args!(
+            "Ciclo eventi Slint terminato con errore: {error}"
+        )),
     }
 
     result
@@ -111,10 +171,12 @@ fn log_android_error(message: &str) {
     use std::ffi::CString;
 
     let tag = CString::new("Ciao-GUI").expect("static log tag");
-    let message = CString::new(message.replace('\0', "�"))
-        .unwrap_or_else(|_| CString::new("Errore Android non rappresentabile").expect("static message"));
+    let message = CString::new(message.replace('\0', "�")).unwrap_or_else(|_| {
+        CString::new("Errore Android non rappresentabile").expect("static message")
+    });
 
-    // Android's native log is collected by logcat and survives stderr redirection.
+    // Il log nativo Android viene raccolto da logcat e resta disponibile anche
+    // quando il sistema redirige stderr.
     unsafe {
         __android_log_write(6, tag.as_ptr(), message.as_ptr());
     }

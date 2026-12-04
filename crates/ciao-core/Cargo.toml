@@ -1,4 +1,5 @@
 [package]
+# Crate senza interfaccia grafica: contiene regole utilizzabili da più app.
 name = "ciao-core"
 version.workspace = true
 edition.workspace = true

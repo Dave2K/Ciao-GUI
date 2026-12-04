@@ -6,34 +6,67 @@ Applicazione desktop scritta in Rust con interfaccia Slint. Il workspace separa 
 
 ```text
 Ciao-GUI/
-├── Cargo.toml
-├── Cargo.lock
+├── Cargo.toml                    # Workspace Cargo con tutti i pacchetti
 ├── crates/
-│   └── ciao-core/       # Logica condivisa e test
+│   └── ciao-core/src/lib.rs       # Funzioni Rust condivise e relativi test
 ├── apps/
-│   ├── native/          # Applicazione desktop Slint
-│   │   ├── build.rs
+│   ├── native/
+│   │   ├── build.rs                 # Compila i file Slint durante la build
 │   │   ├── src/
+│   │   │   ├── main.rs              # Avvio del programma nativo
+│   │   │   ├── lib.rs               # Eventi UI e logica Rust della partita
+│   │   │   └── logging.rs           # Log ed errori
 │   │   └── ui/
-│   └── web/             # Interfaccia Web Leptos
-├── scripts/             # Script di preparazione e supporto
-└── .vscode/             # Build task e debugger desktop
+│   │       ├── main.slint           # Finestra, navigazione e stato condiviso
+│   │       ├── components/          # Controlli Slint riutilizzabili
+│   │       └── pages/               # Una schermata per file
+│   └── web/                         # Applicazione Web Leptos
+├── scripts/                         # Script di avvio e preparazione per OS
+└── .vscode/                         # Task VS Code per build e avvio Release
 ```
+
+## Percorso consigliato per leggere il codice
+
+Per seguire un'operazione completa, parti dall'interfaccia e continua verso la logica:
+
+1. `apps/native/ui/main.slint` crea la finestra, conserva lo stato condiviso e decide quale schermata mostrare.
+2. `apps/native/ui/pages/ciao_page.slint` e `guess_page.slint` descrivono i contenuti e trasformano le azioni dell'utente in callback.
+3. `apps/native/src/lib.rs` registra le callback Slint e applica le regole del programma in Rust.
+4. `crates/ciao-core/src/lib.rs` contiene la funzione di saluto riutilizzata anche dall'applicazione Web.
+
+I componenti visivi riutilizzabili sono in `apps/native/ui/components/`: `dark_text_field.slint` disegna i campi di testo e `sidebar_item.slint` disegna le voci del menu.
+
+### Come funziona il collegamento Slint–Rust
+
+In Slint una proprietà `in` arriva dal componente genitore ed è usata in sola lettura; `in-out` può essere letta e aggiornata dal componente. L'operatore `<=>` collega due proprietà: quando cambia il testo nel campo, cambia anche la proprietà conservata in `MainWindow`.
+
+Le `callback` fanno il percorso opposto: la schermata le attiva, `MainWindow` le inoltra e Rust si registra con `window.on_greet(...)` o `window.on_submit_guess(...)`. Rust aggiorna poi proprietà come `greeting` e `game_message`, che Slint ridisegna automaticamente.
+
+Nel gioco il numero segreto e il conteggio dei tentativi sono variabili Rust catturate dalla closure di `on_submit_guess`. La schermata riceve solo il messaggio da mostrare: non conosce il numero segreto e non decide se l'ipotesi è alta o bassa.
+
+### Concetti Rust usati nel programma
+
+- **Workspace e crate:** `Cargo.toml` alla radice elenca i pacchetti; `ciao-core`, `ciao-gui-native` e `ciao-gui-web` sono crate distinti.
+- **Funzioni e prestiti:** `greeting(&str)` legge il nome senza prenderne possesso e restituisce una nuova `String`.
+- **Closure e `move`:** le callback conservano lo stato della partita tra un evento e l'altro.
+- **`Option` e handle deboli:** `window.as_weak().upgrade()` controlla se la finestra esiste ancora prima di aggiornarla.
+- **`Result`:** `run()` può terminare correttamente o restituire un errore del backend grafico.
+- **`match` ed `Ordering`:** il confronto del tentativo con il numero segreto produce i casi minore, maggiore e uguale.
+
+I commenti in italiano nei file sorgente spiegano i passaggi e il motivo delle scelte principali. Il README offre la mappa d'insieme; i commenti locali aiutano a capire ogni componente mentre lo si legge.
 
 ## Directory di compilazione
 
-I sorgenti restano nel repository. Tutti gli artefatti Cargo desktop vengono scritti nella cartella sorella `Ciao-GUI-build`, separati per sistema operativo e destinazione:
+Gli artefatti Cargo desktop vengono scritti nella cartella sorella `Ciao-GUI-build`, separati per sistema operativo e destinazione:
 
 ```text
 repos/
 ├── Ciao-GUI/
 └── Ciao-GUI-build/
-    ├── linux/
-    │   └── desktop/
-    ├── macos/
-    │   └── desktop/
-    └── windows/
-        └── desktop/
+    ├── linux/desktop/release/
+    ├── macos/desktop/release/
+    ├── windows/desktop/release/
+    └── web/wasm32-unknown-unknown/
 ```
 
 La directory effettiva usata da Cargo è configurata localmente in `.cargo/config.toml`. Questo file è escluso da Git perché contiene un percorso specifico della macchina virtuale o del computer.
@@ -45,43 +78,36 @@ Preparazione (una sola volta per ciascun ambiente):
 
 Gli script creano le directory e impostano `.cargo/config.toml` sulla cartella `<piattaforma>/desktop`. Se `CARGO_TARGET_DIR` è già definita nell'ambiente, viene rispettata.
 
-## Debug desktop in VS Code
+## Build desktop Release in VS Code
 
-Sono disponibili due configurazioni F5. Entrambe compilano in modalità Debug prima dell'avvio e mantengono gli artefatti separati per piattaforma.
+Le task desktop compilano e avviano l'applicazione solo in modalità Release. In VS Code usare **Terminale > Esegui attività** e scegliere:
 
-### Linux desktop
+- `Ciao-GUI: build desktop Release`
+- `Ciao-GUI: run desktop Release`
 
-Requisiti:
+La configurazione di avvio con GDB è stata rimossa. Le task VS Code restano impostate su Release e avviano l'app senza debugger. Gli script per sistema operativo permettono di scegliere anche il profilo Debug, che viene avviato senza debugger.
 
-- Rust e Cargo;
-- GDB (`gdb`);
-- estensione VS Code **C/C++** (`ms-vscode.cpptools`).
-
-In VS Code selezionare **Ciao-GUI Linux desktop (GDB Debug)** e premere F5. La task `Ciao-GUI: build Linux desktop Debug` esegue:
+Il binario Release viene scritto in `../Ciao-GUI-build/<piattaforma>/desktop/release/ciao-gui-native`. Da terminale si possono usare:
 
 ```sh
-cargo build --package ciao-gui-native --bin ciao-gui-native
+cargo build --release --package ciao-gui-native --bin ciao-gui-native
+cargo run --release --package ciao-gui-native --bin ciao-gui-native
 ```
 
-L'eseguibile viene generato in `../Ciao-GUI-build/linux/desktop/debug/`.
+## Script di avvio per sistema operativo
 
-### macOS desktop
+Ogni script `targetOS-run` propone la scelta tra Release e Debug (Release è la scelta predefinita):
 
-Requisiti:
+- Linux: `bash scripts/linuxOS-run.sh`
+- macOS: `bash scripts/macOS-run.sh`
+- Windows PowerShell: `pwsh -NoProfile -File .\scripts\windowsOS-run.ps1`
+- Android: `bash scripts/androidOS-run.sh`
+- iOS (simulatore o iPhone): `bash scripts/iOS-run.sh`
+- Web: `bash scripts/webOS-run.sh`
 
-- Xcode Command Line Tools;
-- Rust e Cargo;
-- estensione VS Code **CodeLLDB** (`vadimcn.vscode-lldb`).
-
-In VS Code selezionare **Ciao-GUI macOS desktop (CodeLLDB Debug)** e premere F5. La task `Ciao-GUI: build macOS desktop Debug` compila il binario nella directory `../Ciao-GUI-build/macos/desktop/debug/` e poi CodeLLDB avvia il debugger.
-
-### Windows desktop
-
-La directory di compilazione è predisposta dallo script `prepare-build.ps1`. La configurazione F5 per Windows verrà aggiunta quando sarà definito e verificato il debugger da usare su quell'ambiente.
+Gli script desktop compilano e avviano l'app con Cargo. Android installa e avvia l'APK sul dispositivo o emulatore scelto. iOS genera il progetto Xcode con XcodeGen, compila il profilo selezionato e installa l'app sul simulatore o sull'iPhone scelto. Lo script Web compila con Trunk e avvia il server locale sulla porta 8080. GDB e CodeLLDB non vengono avviati dagli script.
 
 ## Test della logica condivisa
-
-Dalla root del repository:
 
 ```sh
 cargo test -p ciao-core
@@ -89,4 +115,16 @@ cargo test -p ciao-core
 
 ## Android
 
-È presente lo script `scripts/android-build-run.sh` per la compilazione e l'installazione di prova su emulatore o dispositivo Android. Richiede Android SDK, Android NDK, JDK 17 e `cargo-apk2`. La configurazione Android è indipendente dalle directory Debug desktop.
+Lo script `scripts/androidOS-run.sh` richiede Android SDK, Android NDK, JDK 17 e `cargo-apk2`.
+
+## iOS
+
+Lo script `scripts/iOS-run.sh` richiede macOS, Xcode e Python 3. Permette di scegliere tra un simulatore e un iPhone fisico collegato. Rileva gli iPhone con `xcrun xcdevice list`, così include anche i dispositivi legacy che non compaiono come disponibili in `devicectl`. Per installare e avviare l'app su iOS 15 o 16 serve `ios-deploy` (`brew install ios-deploy`); da iOS 17 in poi usa `devicectl`. Se XcodeGen non è installato, aggiungilo con `brew install xcodegen`; serve per generare il progetto Xcode da `project.yml`. Se un progetto Xcode è già stato generato, lo script può riutilizzarlo anche senza XcodeGen.
+
+Per un iPhone reale, collegalo e sbloccalo. In Xcode apri **Window > Devices and Simulators**, seleziona l'iPhone e completa l'abbinamento e l'autorizzazione fino a quando il dispositivo risulta disponibile. Attiva Modalità sviluppatore solo se Xcode la richiede. Xcode deve avere un account Apple configurato; lo script usa il Team ID predefinito `2VLQ828PGJ` (modificabile con `DEVELOPMENT_TEAM`). Per iOS 15/16 riutilizza il provisioning profile già creato da Xcode GUI, se presente; per iOS 17 e successivi usa la firma automatica di Xcode. Durante la compilazione viene installato anche il target Rust `aarch64-apple-ios` se manca.
+
+Su Mac Intel il renderer iOS usa Skia. Se non è disponibile un binario Skia precompilato, Cargo lo compila dai sorgenti: in quel caso servono anche Clang, Python 3 e Ninja (`ninja --version` deve funzionare nel Terminale e nella fase di build Xcode).
+
+## Web
+
+Lo script `scripts/webOS-run.sh` richiede Trunk e il target Rust `wasm32-unknown-unknown`. Se mancano, installali con `cargo install trunk --locked` e `rustup target add wasm32-unknown-unknown`. Lo script chiede il profilo, avvia `trunk serve` e mantiene attiva la compilazione automatica; l'app è disponibile su `http://127.0.0.1:8080`. Trunk documenta il comando `serve` come server con compilazione e aggiornamento automatici nella [guida ufficiale](https://trunk-rs.github.io/trunk/guide/commands/).

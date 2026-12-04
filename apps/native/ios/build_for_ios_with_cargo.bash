@@ -1,4 +1,6 @@
 #!/bin/bash
+# Script di compilazione richiamato dalla fase postCompile del progetto Xcode.
+# Xcode fornisce configurazione, architetture e percorsi dell'app da completare.
 
 export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
@@ -8,7 +10,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
 BUILD_ROOT="$(dirname -- "$REPO_ROOT")/$(basename -- "$REPO_ROOT")-build"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/macos}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios-cargo}"
 mkdir -p "$CARGO_TARGET_DIR" || exit 1
 
 BINARY="$1"
@@ -17,16 +19,26 @@ if [ -z "$BINARY" ]; then
     exit 1
 fi
 
-CARGO_PROFILE_ARGS=()
-if [ "$CONFIGURATION" = "Release" ]; then
-    CARGO_PROFILE_ARGS+=(--release)
-fi
+case "${CONFIGURATION:-Release}" in
+    Release)
+        CARGO_PROFILE_ARGS=(--release)
+        PROFILE_DIR="release"
+        ;;
+    Debug)
+        CARGO_PROFILE_ARGS=()
+        PROFILE_DIR="debug"
+        ;;
+    *)
+        echo "ERRORE: configurazione Xcode non supportata: ${CONFIGURATION}" >&2
+        exit 1
+        ;;
+esac
 
 EXECUTABLES=()
 
-# Build only the simulator architecture supported natively by this Mac.
-# Xcode can advertise both arm64 and x86_64 even inside an Intel VM;
-# trying aarch64-apple-ios-sim there fails unless that Rust target is installed.
+# Per il simulatore usiamo l'architettura nativa del Mac ospite.
+# Xcode può elencare sia arm64 sia x86_64 anche dentro una VM Intel; provare
+# aarch64-apple-ios-sim su una VM Intel fallirebbe se il target non è installato.
 if [ "$PLATFORM_NAME" = "iphonesimulator" ]; then
     HOST_ARCH="$(uname -m)"
     case "$HOST_ARCH" in
@@ -40,6 +52,7 @@ if [ "$PLATFORM_NAME" = "iphonesimulator" ]; then
     echo "Architettura host macOS: $HOST_ARCH; architettura simulatore selezionata: $ARCHS"
 fi
 
+# Traduce le architetture Xcode nei target Rust e compila una libreria per ciascuna.
 for ARCH in $ARCHS; do
     case "$ARCH" in
         x86_64)
@@ -61,6 +74,21 @@ for ARCH in $ARCHS; do
 
     echo "Compilazione $BINARY per $CARGO_TARGET"
 
+    # Il target per iPhone reale (aarch64-apple-ios) è diverso da quello
+    # del simulatore e potrebbe non essere ancora presente nella toolchain.
+    if ! command -v rustup >/dev/null 2>&1; then
+        echo "ERRORE: rustup non trovato nel PATH di Xcode" >&2
+        exit 1
+    fi
+    if ! rustup target list --installed | grep -Fxq "$CARGO_TARGET"; then
+        echo "Target Rust $CARGO_TARGET assente: lo installo con rustup."
+        rustup target add "$CARGO_TARGET" || {
+            echo "ERRORE: installazione del target Rust $CARGO_TARGET fallita" >&2
+            exit 1
+        }
+    fi
+
+    # Il profilo viene scelto nello script iOS-run e arriva qui da Xcode.
     cargo build \
         "${CARGO_PROFILE_ARGS[@]}" \
         --manifest-path apps/native/Cargo.toml \
@@ -70,11 +98,6 @@ for ARCH in $ARCHS; do
     if [ "$?" -ne 0 ]; then
         echo "ERRORE: compilazione Cargo fallita"
         exit 1
-    fi
-
-    PROFILE_DIR="debug"
-    if [ "$CONFIGURATION" = "Release" ]; then
-        PROFILE_DIR="release"
     fi
 
     EXECUTABLES+=("$CARGO_TARGET_DIR/$CARGO_TARGET/$PROFILE_DIR/$BINARY")

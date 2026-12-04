@@ -1,7 +1,14 @@
-/// Builds the greeting shown by both the native and Web interfaces.
+//! Logica condivisa dalle interfacce native Slint e Web Leptos.
+//!
+//! Mantenere qui le regole comuni evita che le due interfacce si comportino in
+//! modo diverso per la stessa operazione.
+
+/// Costruisce il saluto mostrato dalle interfacce native e Web.
 ///
-/// Empty or whitespace-only names produce an instruction instead.
+/// Gli spazi iniziali e finali vengono rimossi. Se il nome è vuoto o contiene
+/// soltanto spazi, la funzione restituisce un'istruzione invece del saluto.
 pub fn greeting(name: &str) -> String {
+    // `trim` restituisce una vista ripulita senza modificare la stringa originale.
     let name = name.trim();
 
     if name.is_empty() {
@@ -15,18 +22,19 @@ pub fn greeting(name: &str) -> String {
 mod tests {
     use super::greeting;
 
+    // I test documentano i casi d'uso della funzione senza richiedere una finestra.
     #[test]
-    fn greets_the_supplied_name() {
+    fn saluta_con_il_nome_indicato() {
         assert_eq!(greeting("Davide"), "Ciao Davide!");
     }
 
     #[test]
-    fn trims_surrounding_whitespace() {
+    fn rimuove_gli_spazi_intorno_al_nome() {
         assert_eq!(greeting("  Davide  "), "Ciao Davide!");
     }
 
     #[test]
-    fn asks_for_a_name_when_input_is_empty() {
+    fn chiede_il_nome_se_l_input_contiene_solo_spazi() {
         assert_eq!(greeting("   "), "Inserisci il tuo nome.");
     }
 }

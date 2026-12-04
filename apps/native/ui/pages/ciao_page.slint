@@ -1,0 +1,83 @@
+import { Button } from "std-widgets.slint";
+import { DarkTextField } from "../components/dark_text_field.slint";
+
+// Schermata di saluto. Riceve e aggiorna il nome tramite una proprietà condivisa,
+// poi invia al contenitore l'evento di saluto tramite il callback greet.
+export component CiaoPage inherits VerticalLayout {
+    in-out property <string> name;
+    in property <string> greeting;
+    in property <int> dismiss_token;
+    in property <bool> auto_focus_input: false;
+    callback greet(string, string);
+
+    padding: 0px;
+    spacing: 14px;
+    alignment: center;
+    cross-axis-alignment: center;
+
+    public function dismiss_keyboard() {
+        name_input.dismiss_keyboard();
+    }
+
+    changed dismiss_token => {
+        name_input.dismiss_keyboard();
+    }
+
+    init => {
+        if root.auto_focus_input {
+            name_input.focus_input();
+        }
+    }
+
+    Image {
+        source: @image-url("../assets/MIA FOTO CON OCCHIO GRANDE.jpg");
+        width: 220px;
+        height: 150px;
+        image-fit: contain;
+        accessible-label: "Foto di presentazione";
+    }
+
+    Text {
+        text: "Inserisci il tuo nome";
+        horizontal-alignment: center;
+        color: #f8fafc;
+    }
+
+    name_input := DarkTextField {
+        width: 100%;
+        text <=> root.name;
+        placeholder-text: "Il tuo nome";
+
+        // Invio produce lo stesso risultato del pulsante, indicando l'origine.
+        accepted(text) => {
+            root.greet(text, "INVIO");
+            if root.auto_focus_input {
+                name_input.focus_input();
+            } else {
+                name_input.dismiss_keyboard();
+            }
+        }
+    }
+
+    Button {
+        text: "Saluta";
+        primary: true;
+        width: 100%;
+        clicked => {
+            root.greet(root.name, "PULSANTE");
+            if root.auto_focus_input {
+                name_input.focus_input();
+            } else {
+                name_input.dismiss_keyboard();
+            }
+        }
+    }
+
+    Text {
+        text: root.greeting;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        color: #60a5fa;
+        font-weight: 700;
+    }
+}

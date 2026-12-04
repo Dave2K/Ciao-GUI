@@ -1,174 +1,254 @@
-import { Button, ComboBox, LineEdit } from "std-widgets.slint";
+import { CiaoPage } from "pages/ciao_page.slint";
+import { GuessPage } from "pages/guess_page.slint";
+import { SidebarItem } from "components/sidebar_item.slint";
 
-component CiaoPage inherits VerticalLayout {
-    in-out property <string> name;
-    in property <string> greeting;
-    callback greet(string, string);
-
-    forward-focus: name_input;
-
-    padding: 0px;
-    spacing: 14px;
-    alignment: center;
-    cross-axis-alignment: center;
-
-    init => {
-        // La pagina è stata appena creata: inoltra il focus al campo nome.
-        self.focus();
-    }
-
-    Image {
-        source: @image-url("assets/MIA FOTO CON OCCHIO GRANDE.jpg");
-        width: 220px;
-        height: 150px;
-        image-fit: contain;
-        accessible-label: "Foto di presentazione";
-    }
-
-    Text {
-        text: "Inserisci il tuo nome";
-        horizontal-alignment: center;
-    }
-
-    name_input := LineEdit {
-        width: 100%;
-        text <=> root.name;
-        placeholder-text: "Il tuo nome";
-
-        accepted(text) => {
-            root.greet(text, "INVIO");
-            self.focus();
-        }
-    }
-
-    Button {
-        text: "Saluta";
-        clicked => {
-            root.greet(root.name, "PULSANTE");
-            name_input.focus();
-        }
-    }
-
-    Text {
-        text: root.greeting;
-        horizontal-alignment: center;
-        wrap: word-wrap;
-    }
-}
-
-component GuessPage inherits VerticalLayout {
-    in-out property <string> guess_input;
-    in property <string> game_message;
-    callback submit_guess(string);
-
-    forward-focus: guess_input_field;
-
-    padding: 0px;
-    spacing: 14px;
-    alignment: center;
-    cross-axis-alignment: center;
-
-    init => {
-        // La pagina è stata appena creata: inoltra il focus al campo ipotesi.
-        self.focus();
-    }
-
-    Text {
-        text: "Indovina il numero!";
-        font-size: 22px;
-        font-weight: 700;
-        horizontal-alignment: center;
-    }
-
-    Text {
-        text: "Ho pensato a un numero da 1 a 100.";
-        horizontal-alignment: center;
-    }
-
-    guess_input_field := LineEdit {
-        width: 100%;
-        text <=> root.guess_input;
-        placeholder-text: "La tua ipotesi";
-
-        accepted(text) => {
-            root.submit_guess(text);
-            self.focus();
-        }
-    }
-
-    Button {
-        text: "Prova";
-        clicked => {
-            root.submit_guess(root.guess_input);
-            guess_input_field.focus();
-        }
-    }
-
-    Text {
-        text: root.game_message;
-        horizontal-alignment: center;
-        wrap: word-wrap;
-    }
-}
-
+// Componente principale della finestra. Mantiene lo stato condiviso e collega
+// gli eventi delle schermate alle callback gestite in apps/native/src/lib.rs.
 export component MainWindow inherits Window {
     title: "Ciao-GUI";
-    preferred-width: 440px;
-    preferred-height: 520px;
+    preferred-width: 520px;
+    preferred-height: 560px;
 
+    // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
+    // Le proprietà in-out vengono lette e aggiornate dall'interfaccia e da Rust.
     in-out property <string> name;
     in-out property <string> greeting;
     in-out property <string> debug_status: "DIAGNOSTICA: in attesa";
+    in property <string> build_timestamp;
     in-out property <string> current_page: "Ciao";
+    in-out property <bool> sidebar_open: false;
+    in-out property <int> dismiss_keyboard_token: 0;
     in-out property <string> guess_input;
     in-out property <string> game_message: "Indovina un numero da 1 a 100.";
+    in property <bool> use_custom_numeric_keypad: false;
+    in property <bool> auto_focus_ciao_input: false;
+    in property <bool> auto_focus_guess_input: false;
+
+    // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
+    // mentre la loro implementazione è registrata in lib.rs.
     callback greet(string, string);
     callback submit_guess(string);
+    callback delete_guess_digit();
+    callback quit_app();
 
-    VerticalLayout {
-        padding: 28px;
-        spacing: 14px;
-        alignment: center;
-        cross-axis-alignment: center;
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #172033;
 
-        Text {
-            text: "Ciao-GUI";
-            font-size: 28px;
-            font-weight: 700;
-            horizontal-alignment: center;
-        }
-
-        ComboBox {
+        // Il piano trasparente prende solo i tocchi sullo sfondo e rimuove il
+        // focus dal campo attivo, facendo chiudere la tastiera virtuale.
+        TouchArea {
             width: 100%;
-            model: ["Ciao", "Indovina un numero"];
-            current-index: 0;
-            selected(value) => {
-                root.current_page = value;
+            height: 100%;
+            clicked => {
+                root.dismiss_keyboard_token += 1;
             }
         }
 
-        if root.current_page == "Ciao": CiaoPage {
-            name <=> root.name;
-            greeting: root.greeting;
-            greet(text, source) => {
-                root.greet(text, source);
+        // Questa colonna riempie la finestra e centra il contenuto anche quando
+        // il menu è aperto; il cassetto viene disegnato sopra, fuori dal layout.
+        VerticalLayout {
+            width: 100%;
+            height: 100%;
+            padding: 0px;
+            padding-top: 18px;
+            padding-bottom: 24px;
+            spacing: 14px;
+            alignment: center;
+            cross-axis-alignment: center;
+
+            // Tutta l'interfaccia sta in una colonna centrata: occupa la
+            // larghezza disponibile fino a 360 px e lascia margini interni.
+            VerticalLayout {
+                preferred-width: 100%;
+                max-width: 360px;
+                height: 100%;
+                padding-left: 16px;
+                padding-right: 16px;
+                spacing: 14px;
+                alignment: center;
+                cross-axis-alignment: center;
+
+                // La data aiuta a distinguere rapidamente le build installate.
+                if root.current_page == "Ciao": Text {
+                    width: 100%;
+                    text: "Build: " + root.build_timestamp;
+                    horizontal-alignment: center;
+                    color: #94a3b8;
+                    font-size: 11px;
+                }
+
+                // Il titolo appartiene solo alla schermata Ciao.
+                if root.current_page == "Ciao": Text {
+                    width: 100%;
+                    text: "Ciao-GUI";
+                    font-size: 25px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    color: #f8fafc;
+                }
+
+                // Mostra una schermata alla volta e le assegna tutta la larghezza
+                // della colonna, mantenendo centrati i controlli al suo interno.
+                if root.current_page == "Ciao": CiaoPage {
+                    width: 100%;
+                    name <=> root.name;
+                    greeting: root.greeting;
+                    dismiss_token: root.dismiss_keyboard_token;
+                    auto_focus_input: root.auto_focus_ciao_input;
+                    greet(text, source) => {
+                        root.greet(text, source);
+                    }
+                }
+
+                if root.current_page == "Indovina un numero": GuessPage {
+                    width: 100%;
+                    guess_input <=> root.guess_input;
+                    game_message: root.game_message;
+                    dismiss_token: root.dismiss_keyboard_token;
+                    use_custom_numeric_keypad: root.use_custom_numeric_keypad;
+                    auto_focus_input: root.auto_focus_guess_input;
+                    submit_guess(value) => {
+                        root.submit_guess(value);
+                    }
+                    delete_last_digit => {
+                        root.delete_guess_digit();
+                    }
+                }
+
+                // La diagnostica riguarda gli eventi di saluto e resta centrata
+                // sotto la schermata Ciao.
+                if root.current_page == "Ciao": Text {
+                    width: 100%;
+                    text: root.debug_status;
+                    horizontal-alignment: center;
+                    color: #fbbf24;
+                    font-size: 14px;
+                    font-weight: 600;
+                }
+
             }
         }
 
-        if root.current_page == "Indovina un numero": GuessPage {
-            guess_input <=> root.guess_input;
-            game_message: root.game_message;
-            submit_guess(value) => {
-                root.submit_guess(value);
+        // Velo scuro sovrapposto: chiude il cassetto al tocco fuori dal menu.
+        if root.sidebar_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            background: #00000080;
+
+            TouchArea {
+                width: 100%;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.sidebar_open = false;
+                    root.dismiss_keyboard_token += 1;
+                }
             }
         }
 
-        Text {
-            text: root.debug_status;
-            horizontal-alignment: center;
-            color: #d97706;
-            font-size: 14px;
-            font-weight: 600;
+        // Il cassetto è sovrapposto al contenuto, che così resta centrato e fermo.
+        if root.sidebar_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 190px;
+            height: 100%;
+            background: #172033;
+
+            VerticalLayout {
+                padding: 16px;
+                // Lascia spazio al pulsante hamburger sovrapposto in alto a sinistra.
+                padding-top: root.safe-area-insets.top + 72px;
+                padding-left: root.safe-area-insets.left + 12px;
+                padding-right: 12px;
+                spacing: 10px;
+                alignment: start;
+
+                Text {
+                    text: "NAVIGAZIONE";
+                    font-size: 12px;
+                    font-weight: 700;
+                    color: #cbd5e1;
+                }
+
+                SidebarItem {
+                    label: "Ciao";
+                    selected: root.current_page == "Ciao";
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.current_page = "Ciao";
+                        root.sidebar_open = false;
+                    }
+                }
+
+                SidebarItem {
+                    label: "Indovinello";
+                    selected: root.current_page == "Indovina un numero";
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.current_page = "Indovina un numero";
+                        root.sidebar_open = false;
+                    }
+                }
+
+                SidebarItem {
+                    label: "Esci";
+                    selected: false;
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.sidebar_open = false;
+                        root.quit_app();
+                    }
+                }
+            }
+        }
+
+        // Safe area evita la barra di stato dell'iPhone e mantiene il pulsante
+        // cliccabile anche quando il cassetto è aperto.
+        Rectangle {
+            x: root.safe-area-insets.left + 12px;
+            y: root.safe-area-insets.top + 12px;
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            background: #26364a;
+
+            // Le tre linee sono disegnate come rettangoli per avere la stessa
+            // icona su tutti i sistemi operativi e renderer Slint.
+            Rectangle {
+                x: 13px;
+                y: 14px;
+                width: 22px;
+                height: 2px;
+                background: #f8fafc;
+            }
+            Rectangle {
+                x: 13px;
+                y: 23px;
+                width: 22px;
+                height: 2px;
+                background: #f8fafc;
+            }
+            Rectangle {
+                x: 13px;
+                y: 32px;
+                width: 22px;
+                height: 2px;
+                background: #f8fafc;
+            }
+
+            TouchArea {
+                width: 100%;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.dismiss_keyboard_token += 1;
+                    root.sidebar_open = !root.sidebar_open;
+                }
+            }
         }
     }
 }

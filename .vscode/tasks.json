@@ -2,40 +2,36 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Ciao-GUI: build Linux desktop Debug",
+      "label": "Ciao-GUI: build desktop Release",
       "type": "process",
       "command": "cargo",
       "args": [
         "build",
+        "--release",
         "--package",
         "ciao-gui-native",
         "--bin",
         "ciao-gui-native"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "problemMatcher": ["$rustc"]
     },
     {
-      "label": "Ciao-GUI: build macOS desktop Debug",
+      "label": "Ciao-GUI: run desktop Release",
       "type": "process",
       "command": "cargo",
       "args": [
-        "build",
+        "run",
+        "--release",
         "--package",
         "ciao-gui-native",
         "--bin",
         "ciao-gui-native"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/desktop"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "problemMatcher": ["$rustc"]
     }

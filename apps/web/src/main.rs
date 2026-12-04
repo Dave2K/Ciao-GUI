@@ -1,7 +1,14 @@
+//! Interfaccia Web scritta con Leptos.
+//!
+//! La Web UI riusa `ciao_core::greeting`, così la regola per comporre il saluto
+//! è la stessa dell'applicazione nativa Slint.
 use leptos::prelude::*;
 
+/// Componente radice della pagina Web.
 #[component]
 fn App() -> impl IntoView {
+    // Un signal è uno stato reattivo: quando cambia, Leptos aggiorna le viste
+    // che lo leggono senza dover ridisegnare manualmente tutta la pagina.
     let (name, set_name) = signal(String::new());
     let (greeting, set_greeting) = signal(String::new());
 
@@ -14,6 +21,8 @@ fn App() -> impl IntoView {
                 </p>
 
                 <form on:submit=move |event: leptos::ev::SubmitEvent| {
+                    // Blocca la navigazione HTML predefinita e aggiorna il signal
+                    // con la risposta della funzione Rust condivisa.
                     event.prevent_default();
                     set_greeting.set(ciao_core::greeting(&name.get()));
                 }>
@@ -38,5 +47,6 @@ fn App() -> impl IntoView {
 }
 
 fn main() {
+    // Monta il componente App nel body del documento HTML.
     leptos::mount::mount_to_body(App);
 }
