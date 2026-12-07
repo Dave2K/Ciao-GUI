@@ -37,6 +37,7 @@ fn App() -> impl IntoView {
     let (todo_selected_task_id, set_todo_selected_task_id) = signal(String::new());
     // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
     let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
+    let (todo_import_confirm_open, set_todo_import_confirm_open) = signal(false);
     let (todo_status, set_todo_status) = signal("Apertura archivio locale…".to_owned());
     let todo_import_input = NodeRef::<html::Input>::new();
 
@@ -384,12 +385,6 @@ fn App() -> impl IntoView {
                                             .and_then(|input| input.files())
                                             .and_then(|files| files.get(0));
                                         let Some(file) = selected_file else { return; };
-                                        let confirmed = web_sys::window()
-                                            .and_then(|window| window.confirm_with_message(
-                                                "Importare questo archivio? I dati attuali del browser verranno sostituiti."
-                                            ).ok())
-                                            .unwrap_or(false);
-                                        if !confirmed { return; }
                                         let promise = file.text();
                                         spawn_local(async move {
                                             let result = match JsFuture::from(promise).await {
@@ -415,9 +410,7 @@ fn App() -> impl IntoView {
                                 <button
                                     class="todo-button"
                                     type="button"
-                                    on:click=move |_| {
-                                        if let Some(input) = todo_import_input.get() { input.click(); }
-                                    }
+                                    on:click=move |_| set_todo_import_confirm_open.set(true)
                                 aria-label="Importa archivio"
                                     title="Importa archivio"
                                 ><img class="todo-button-icon" src="assets/icons/import.svg" alt="" aria-hidden="true" /></button>
@@ -498,6 +491,35 @@ fn App() -> impl IntoView {
                                         set_todo_delete_request.set((String::new(), String::new()));
                                     }
                                 >"Elimina"</button>
+                            </div>
+                        </section>
+                    </div>
+                </Show>
+
+                <Show when=move || todo_import_confirm_open.get() fallback=|| ()>
+                    <div class="todo-confirm-overlay">
+                        <section
+                            class="todo-confirm-dialog"
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby="todo-import-confirm-title"
+                        >
+                            <h2 id="todo-import-confirm-title">"Conferma importazione"</h2>
+                            <p>"L'importazione sostituirà l'archivio locale. Vuoi continuare?"</p>
+                            <div class="todo-confirm-actions">
+                                <button
+                                    class="todo-confirm-cancel"
+                                    type="button"
+                                    on:click=move |_| set_todo_import_confirm_open.set(false)
+                                >"Annulla"</button>
+                                <button
+                                    class="todo-confirm-continue"
+                                    type="button"
+                                    on:click=move |_| {
+                                        set_todo_import_confirm_open.set(false);
+                                        if let Some(input) = todo_import_input.get() { input.click(); }
+                                    }
+                                >"Continua"</button>
                             </div>
                         </section>
                     </div>
