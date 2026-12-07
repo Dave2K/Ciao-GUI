@@ -5,9 +5,7 @@
 use leptos::{html, prelude::*};
 use ciao_core::TodoArchive;
 use rexie::{ObjectStore, Rexie, TransactionMode};
-use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::{spawn_local, JsFuture};
-use web_sys::HtmlInputElement;
 
 /// Componente radice della pagina Web.
 #[component]
@@ -296,8 +294,7 @@ fn App() -> impl IntoView {
                                                     each=move || group.tasks.clone()
                                                     key=|task| task.id.clone()
                                                     children=move |task| {
-                                                        let task_id = task.id.clone();
-                                                        let task_id_for_toggle = task.id.clone();
+                                                                        let task_id_for_toggle = task.id.clone();
                                                         let task_id_for_select = task.id.clone();
                                                         let task_group_for_toggle = group_id.clone();
                                                         let task_group_for_select = group_id.clone();

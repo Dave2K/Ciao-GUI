@@ -153,3 +153,20 @@ Su Mac Intel il renderer iOS usa Skia. Se non è disponibile un binario Skia pre
 ## Web
 
 Lo script `scripts/webOS-run.sh` richiede Trunk e il target Rust `wasm32-unknown-unknown`. Se mancano, installali con `cargo install trunk --locked` e `rustup target add wasm32-unknown-unknown`. Lo script chiede il profilo, avvia `trunk serve` e mantiene attiva la compilazione automatica; l'app è disponibile su `http://127.0.0.1:8080`. L'interfaccia Web riproduce le schermate desktop Ciao e Indovinello, compresi il menu laterale, la palette scura e la foto di presentazione. Trunk documenta il comando `serve` come server con compilazione e aggiornamento automatici nella [guida ufficiale](https://trunk-rs.github.io/trunk/guide/commands/).
+
+
+## Schermata To Do e archiviazione locale
+
+La schermata **To Do** è disponibile dal menu laterale nelle versioni native e Web. I gruppi contengono attività che possono essere completate o riaperte; le attività completate restano visibili e barrate.
+
+L'archivio viene salvato automaticamente e resta privato del singolo dispositivo:
+
+- **Linux:** directory dati locale dell'utente, normalmente `~/.local/share/ciao-gui/todo.json`.
+- **Windows:** directory dati locale dell'applicazione sotto `%LOCALAPPDATA%/Dave2K/Ciao-GUI/data/todo.json`.
+- **macOS:** directory dati dell'applicazione in `~/Library/Application Support`.
+- **Android e iOS:** directory privata dell'applicazione.
+- **Web:** IndexedDB del browser, separato per sito e browser.
+
+I pulsanti **Importa** ed **Esporta** trasferiscono l'archivio nel formato JSON versionato. L'importazione sostituisce l'archivio presente sul dispositivo dopo una richiesta di conferma; il file viene validato prima di essere salvato. Le versioni native utilizzano il selettore documenti del sistema operativo, anche su Android e iOS. La Web UI utilizza il selettore file del browser e scarica `todo.json`.
+
+I dati To Do non vengono salvati nel repository Git e non vengono sincronizzati automaticamente tra dispositivi.

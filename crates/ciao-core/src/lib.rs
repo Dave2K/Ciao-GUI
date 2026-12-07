@@ -1,6 +1,7 @@
 //! Logica condivisa dalle interfacce native Slint e Web Leptos.
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
@@ -10,12 +11,26 @@ pub fn greeting(name: &str) -> String {
 }
 
 pub const TODO_SCHEMA_VERSION: u32 = 1;
-static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 
 fn new_id() -> String {
-    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+    #[cfg(not(target_arch = "wasm32"))]
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+
+    // SystemTime::now non è implementato in wasm32-unknown-unknown.
+    #[cfg(target_arch = "wasm32")]
+    let timestamp = (js_sys::Date::now().max(0.0) as u128) * 1_000_000;
+
     let sequence = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-    format!("{timestamp:032x}-{sequence:016x}")
+    #[cfg(target_arch = "wasm32")]
+    let entropy = (js_sys::Math::random() * (u64::MAX as f64)) as u64;
+    #[cfg(not(target_arch = "wasm32"))]
+    let entropy = timestamp as u64;
+
+    format!("{timestamp:032x}-{sequence:08x}-{entropy:016x}")
 }
 
 /// Archivio completo delle attività locali di un dispositivo.

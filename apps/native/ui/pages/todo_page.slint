@@ -10,6 +10,8 @@ export struct TodoRow {
 }
 
 export component TodoPage inherits VerticalLayout {
+    property <bool> confirm_delete_open: false;
+    property <bool> confirm_import_open: false;
     in property <[TodoRow]> rows;
     in-out property <string> group_input;
     in-out property <string> task_input;
@@ -87,7 +89,7 @@ export component TodoPage inherits VerticalLayout {
 
     ListView {
         width: 100%;
-        height: 100%;
+        height: 190px;
         for row in root.rows: Rectangle {
             width: 100%;
             height: row.is_group ? 42px : 38px;
@@ -188,15 +190,72 @@ export component TodoPage inherits VerticalLayout {
             text: "Elimina";
             width: 100%;
             enabled: !root.selected_group_id.is-empty;
-            clicked => { root.delete_selection(root.selected_group_id, root.selected_task_id); }
+            clicked => { root.confirm_delete_open = true; }
         }
         Button {
             text: "Importa";
-            clicked => { root.import_clicked(); }
+            clicked => { root.confirm_import_open = true; }
         }
         Button {
             text: "Esporta";
             clicked => { root.export_clicked(); }
+        }
+    }
+
+
+    if root.confirm_delete_open: Rectangle {
+        width: 100%;
+        height: 92px;
+        border-radius: 8px;
+        background: #334155;
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+            Text {
+                width: 100%;
+                text: root.selected_task_id.is-empty
+                    ? "Eliminare il gruppo e tutte le attività?"
+                    : "Eliminare l'attività selezionata?";
+                color: #f8fafc;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                Button { text: "Annulla"; clicked => { root.confirm_delete_open = false; } }
+                Button {
+                    text: "Conferma";
+                    clicked => {
+                        root.confirm_delete_open = false;
+                        root.delete_selection(root.selected_group_id, root.selected_task_id);
+                    }
+                }
+            }
+        }
+    }
+
+    if root.confirm_import_open: Rectangle {
+        width: 100%;
+        height: 92px;
+        border-radius: 8px;
+        background: #334155;
+        VerticalLayout {
+            padding: 8px;
+            spacing: 6px;
+            Text {
+                width: 100%;
+                text: "L'importazione sostituisce l'archivio locale.";
+                color: #f8fafc;
+                horizontal-alignment: center;
+            }
+            HorizontalLayout {
+                Button { text: "Annulla"; clicked => { root.confirm_import_open = false; } }
+                Button {
+                    text: "Continua";
+                    clicked => {
+                        root.confirm_import_open = false;
+                        root.import_clicked();
+                    }
+                }
+            }
         }
     }
 

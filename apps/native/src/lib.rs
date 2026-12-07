@@ -11,7 +11,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use rand::Rng;
-use ciao_core::{TodoArchive, TodoGroup, TodoTask};
+use ciao_core::TodoArchive;
 use robius_directories::ProjectDirs;
 use robius_file_picker::FileDialog;
 
@@ -261,10 +261,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
             match result {
                 Ok(archive) => {
                     refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_group_id("".into());
                     window.set_todo_selected_task_id("".into());
-                    if !archive.groups.iter().any(|group| group.id == group_id.as_str()) {
-                        window.set_todo_selected_group_id("".into());
-                    }
                     window.set_todo_status("Elemento eliminato.".into());
                 }
                 Err(error) => window.set_todo_status(error.into()),
