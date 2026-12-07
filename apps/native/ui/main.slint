@@ -145,6 +145,8 @@ export component MainWindow inherits Window {
                     group_input <=> root.todo_group_input;
                     task_input <=> root.todo_task_input;
                     status: root.todo_status;
+                    dismiss_token: root.dismiss_keyboard_token;
+                    keyboard_visible: root.virtual-keyboard-size.height > 0px;
                     selected_group_id <=> root.todo_selected_group_id;
                     selected_task_id <=> root.todo_selected_task_id;
                     add_group(name) => { root.add_todo_group(name); }

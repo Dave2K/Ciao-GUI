@@ -16,6 +16,8 @@ export component TodoPage inherits VerticalLayout {
     in-out property <string> group_input;
     in-out property <string> task_input;
     in property <string> status;
+    in property <int> dismiss_token;
+    in property <bool> keyboard_visible: false;
     in-out property <string> selected_group_id;
     in-out property <string> selected_task_id;
 
@@ -28,6 +30,15 @@ export component TodoPage inherits VerticalLayout {
 
     padding: 0px;
     spacing: 8px;
+
+    public function dismiss_keyboard() {
+        group_field.dismiss_keyboard();
+        task_field.dismiss_keyboard();
+    }
+
+    changed dismiss_token => {
+        root.dismiss_keyboard();
+    }
     alignment: start;
     cross-axis-alignment: stretch;
 
@@ -40,7 +51,7 @@ export component TodoPage inherits VerticalLayout {
         width: 100%;
     }
 
-    Text {
+    if !root.keyboard_visible: Text {
         text: "Crea un gruppo e aggiungi le attività.";
         color: #cbd5e1;
         font-size: 12px;
@@ -89,7 +100,7 @@ export component TodoPage inherits VerticalLayout {
 
     ListView {
         width: 100%;
-        height: 190px;
+        height: root.keyboard_visible ? 56px : 190px;
         for row in root.rows: Rectangle {
             width: 100%;
             height: row.is_group ? 42px : 38px;
@@ -185,7 +196,7 @@ export component TodoPage inherits VerticalLayout {
         }
     }
 
-    HorizontalLayout {
+    if !root.keyboard_visible: HorizontalLayout {
         width: 100%;
         spacing: 6px;
         Button {
@@ -205,7 +216,7 @@ export component TodoPage inherits VerticalLayout {
     }
 
 
-    if root.confirm_delete_open: Rectangle {
+    if root.confirm_delete_open && !root.keyboard_visible: Rectangle {
         width: 100%;
         height: 92px;
         border-radius: 8px;
@@ -234,7 +245,7 @@ export component TodoPage inherits VerticalLayout {
         }
     }
 
-    if root.confirm_import_open: Rectangle {
+    if root.confirm_import_open && !root.keyboard_visible: Rectangle {
         width: 100%;
         height: 92px;
         border-radius: 8px;
@@ -261,7 +272,7 @@ export component TodoPage inherits VerticalLayout {
         }
     }
 
-    Text {
+    if !root.keyboard_visible: Text {
         width: 100%;
         text: root.status;
         color: #fbbf24;
