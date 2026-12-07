@@ -48,7 +48,7 @@ slint = { version = "=1.19.1", default-features = false, features = ["backend-wi
 [target.'cfg(target_os = "ios")'.dependencies]
 # UIKit rimuove la sessione dell'app dal selettore quando si sceglie Esci.
 objc2 = { version = "=0.6.5", default-features = false, features = ["std"] }
-objc2-ui-kit = { version = "=0.3.2", default-features = false, features = ["std", "UIApplication", "UIResponder", "UISceneSession", "UISceneOptions", "block2"] }
+objc2-ui-kit = { version = "=0.3.2", default-features = false, features = ["std", "UIApplication", "UIResponder", "UIScene", "UISceneSession", "UISceneOptions", "block2"] }
 # iOS usa winit con il renderer Skia.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-skia"] }
 
