@@ -60,8 +60,6 @@ export component MainWindow inherits Window {
         // Il piano trasparente prende solo i tocchi sullo sfondo e rimuove il
         // focus dal campo attivo, facendo chiudere la tastiera virtuale.
         TouchArea {
-            width: 100%;
-            height: 100%;
             clicked => {
                 root.dismiss_keyboard_token += 1;
             }
@@ -194,8 +192,6 @@ export component MainWindow inherits Window {
             background: #00000080;
 
             TouchArea {
-                width: 100%;
-                height: 100%;
                 mouse-cursor: pointer;
                 clicked => {
                     root.sidebar_open = false;
@@ -266,7 +262,6 @@ export component MainWindow inherits Window {
                 SidebarItem {
                     label: "Esci";
                     icon: @image-url("../../shared/assets/icons/log-out.svg");
-                    selected: false;
                     chosen => {
                         root.dismiss_keyboard_token += 1;
                         root.sidebar_open = false;
@@ -311,8 +306,6 @@ export component MainWindow inherits Window {
             }
 
             TouchArea {
-                width: 100%;
-                height: 100%;
                 mouse-cursor: pointer;
                 clicked => {
                     root.dismiss_keyboard_token += 1;
@@ -331,8 +324,6 @@ export component MainWindow inherits Window {
             background: #000000b8;
 
             TouchArea {
-                width: 100%;
-                height: 100%;
             }
 
             Rectangle {
@@ -391,8 +382,6 @@ export component MainWindow inherits Window {
                                 vertical-alignment: center;
                             }
                             TouchArea {
-                                width: 100%;
-                                height: 100%;
                                 mouse-cursor: pointer;
                                 clicked => { root.todo_confirm_delete_open = false; }
                             }
@@ -414,8 +403,6 @@ export component MainWindow inherits Window {
                                 vertical-alignment: center;
                             }
                             TouchArea {
-                                width: 100%;
-                                height: 100%;
                                 mouse-cursor: pointer;
                                 clicked => {
                                     root.todo_confirm_delete_open = false;
@@ -441,8 +428,6 @@ export component MainWindow inherits Window {
             background: #000000b8;
 
             TouchArea {
-                width: 100%;
-                height: 100%;
             }
 
             Rectangle {
@@ -499,8 +484,6 @@ export component MainWindow inherits Window {
                                 vertical-alignment: center;
                             }
                             TouchArea {
-                                width: 100%;
-                                height: 100%;
                                 mouse-cursor: pointer;
                                 clicked => { root.todo_confirm_import_open = false; }
                             }
@@ -522,8 +505,6 @@ export component MainWindow inherits Window {
                                 vertical-alignment: center;
                             }
                             TouchArea {
-                                width: 100%;
-                                height: 100%;
                                 mouse-cursor: pointer;
                                 clicked => {
                                     root.todo_confirm_import_open = false;
