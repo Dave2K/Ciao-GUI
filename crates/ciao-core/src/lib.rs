@@ -1,6 +1,6 @@
 //! Logica condivisa dalle interfacce native Slint e Web Leptos.
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};

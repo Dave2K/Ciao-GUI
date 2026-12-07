@@ -118,6 +118,18 @@ export component TodoPage inherits VerticalLayout {
                 }
             }
 
+            if !row.is_group: TouchArea {
+                x: 34px;
+                y: 0px;
+                width: parent.width - 42px;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.selected_group_id = row.group_id;
+                    root.selected_task_id = row.task_id;
+                }
+            }
+
             if !row.is_group: Rectangle {
                 x: 8px;
                 y: 8px;
@@ -169,17 +181,7 @@ export component TodoPage inherits VerticalLayout {
                 background: #94a3b8;
             }
 
-            if !row.is_group: TouchArea {
-                x: 34px;
-                y: 0px;
-                width: parent.width - 42px;
-                height: parent.height;
-                mouse-cursor: pointer;
-                clicked => {
-                    root.selected_group_id = row.group_id;
-                    root.selected_task_id = row.task_id;
-                }
-            }
+
         }
     }
 
