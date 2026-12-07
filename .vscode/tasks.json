@@ -135,9 +135,11 @@
       "type": "process",
       "command": "trunk",
       "args": [
+        "--config",
+        "Trunk.debug.toml",
         "serve"
       ],
-      "detail": "Avvia Trunk in modalità sviluppo su http://127.0.0.1:8080. La task resta attiva fino a Ctrl+C.",
+      "detail": "Avvia Trunk con index.debug.html e simboli DWARF su http://127.0.0.1:8080. La task resta attiva fino a Ctrl+C.",
       "options": {
         "cwd": "${workspaceFolder}/apps/web",
         "env": {
