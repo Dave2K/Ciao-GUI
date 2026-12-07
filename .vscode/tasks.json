@@ -328,9 +328,12 @@
       "args": [
         "scripts/iOS-run.sh"
       ],
-      "detail": "Disponibile su macOS. Seleziona Debug e il simulatore/iPhone: lo script prepara la build e apre Xcode per avviare LLDB.",
+      "detail": "Compila iOS in Debug e apre Xcode per avviare l'app con LLDB. Chiede soltanto il dispositivo o simulatore.",
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CIAO_IOS_PROFILE": "Debug"
+        }
       },
       "windows": {
         "command": "powershell.exe",
@@ -357,7 +360,7 @@
       "args": [
         "scripts/iOS-run.sh"
       ],
-      "detail": "Disponibile su macOS. Compila in Release e chiede di scegliere simulatore o iPhone collegato; su iPhone installa e avvia l'app.",
+      "detail": "Compila iOS in Release, installa e avvia l'app sul dispositivo o simulatore scelto.",
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
