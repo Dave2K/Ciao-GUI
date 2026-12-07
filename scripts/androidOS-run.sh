@@ -104,7 +104,8 @@ case "$DEVICE_KIND" in
         if (("${#DEVICES[@]}" == 0)); then
             AVD_NAME="${ANDROID_AVD_NAME:-$DEFAULT_AVD}"
             echo "Avvio emulatore: $AVD_NAME"
-            emulator -avd "$AVD_NAME" >/dev/null 2>&1 &
+            # Evita di ripristinare la vecchia app dalla snapshot Quick Boot.
+            emulator -avd "$AVD_NAME" -no-snapshot-load >/dev/null 2>&1 &
             EMULATOR_PID=$!
             adb wait-for-device
             for _ in {1..120}; do
@@ -145,6 +146,12 @@ else
 fi
 
 adb -s "$DEVICE_ID" wait-for-device
+
+# Chiude un'eventuale istanza ripristinata o già aperta prima della nuova compilazione.
+echo
+echo "==> Chiusura di eventuali istanze precedenti di Ciao-GUI"
+adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID"
+
 # L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
 [[ -n "$ABI_LIST" ]] || ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abi | tr -d '\r')"
@@ -218,8 +225,33 @@ adb -s "$DEVICE_ID" install -r "$APK_PATH"
 echo
 echo "==> Avvio Ciao-GUI"
 adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID"
-adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/$ACTIVITY"
+START_OUTPUT="$(adb -s "$DEVICE_ID" shell am start -W -n "$PACKAGE_ID/$ACTIVITY" 2>&1)" || \
+    fail "Comando di avvio Android non riuscito: $START_OUTPUT"
+printf '%s\n' "$START_OUTPUT"
+[[ "$START_OUTPUT" == *"Status: ok"* ]] || \
+    fail "Android non ha confermato l'avvio dell'attività $PACKAGE_ID/$ACTIVITY."
+
+
+# Verifica che il processo nativo rimanga attivo: am start da solo non rileva
+# un crash che avviene subito dopo l'apertura dell'attività.
+APP_RUNNING=0
+for _ in {1..10}; do
+    if [[ -n "$(adb -s "$DEVICE_ID" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r')" ]]; then
+        APP_RUNNING=1
+        break
+    fi
+    sleep 1
+done
+
+if (( APP_RUNNING == 0 )); then
+    echo >&2
+    echo "Log Android pertinenti all'avvio:" >&2
+    adb -s "$DEVICE_ID" logcat -d -t 300 | \
+        grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager" | \
+        tail -n 100 >&2 || true
+    fail "Ciao-GUI è stata avviata ma il processo non è rimasto attivo. Controlla i log riportati sopra."
+fi
 
 echo
-echo "Build $PROFILE_NAME completata e applicazione avviata."
+echo "Build $PROFILE_NAME completata: Ciao-GUI è installata e il processo è attivo."
 echo "APK: $APK_PATH"
