@@ -104,7 +104,10 @@ case "$DEVICE_KIND" in
         if (("${#DEVICES[@]}" == 0)); then
             AVD_NAME="${ANDROID_AVD_NAME:-$DEFAULT_AVD}"
             echo "Avvio emulatore: $AVD_NAME"
-            emulator -avd "$AVD_NAME" >/dev/null 2>&1 &
+            # Stacca l’emulatore dalla sessione della task VS Code: il processo deve
+            # restare attivo anche quando lo script termina. Quick Boot resta abilitato.
+            require_command setsid
+            setsid -f emulator -avd "$AVD_NAME" </dev/null >/dev/null 2>&1
             EMULATOR_PID=$!
             adb wait-for-device
             for _ in {1..120}; do
