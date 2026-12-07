@@ -94,11 +94,15 @@ Il percorso del binario viene adattato automaticamente al sistema operativo:
 
 Le build Debug e Release restano separate. Per Release usa **Terminale > Esegui attività** e scegli `Ciao-GUI: build desktop Release` oppure `Ciao-GUI: run desktop Release`: quest'ultima avvia l'app senza debugger. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
 
-### Web
+### Web: debug Rust/WebAssembly in Chrome
 
-Esegui la task `Ciao-GUI: serve Web Debug`. Avvia `trunk serve` in modalità sviluppo, mantiene attivo il server e rende disponibile l'applicazione su [http://127.0.0.1:8080](http://127.0.0.1:8080). Premi **Ctrl+C** nel terminale della task per fermarlo. Gli artefatti Cargo e l'output Trunk restano in `../Ciao-GUI-build/web`.
+Installa l'estensione VS Code **WebAssembly DWARF Debugging** (`ms-vscode.wasm-dwarf-debugging`), consigliata dal workspace. La configurazione `Ciao-GUI: Debug Web (Chrome + DWARF)` avvia automaticamente la task Trunk in background e apre Chrome su [http://127.0.0.1:8080](http://127.0.0.1:8080).
 
-Questa task avvia il target Web in modalità Debug; non configura CodeLLDB per WebAssembly. Per ispezionare il comportamento nel browser usa gli strumenti di sviluppo del browser.
+I simboli DWARF devono arrivare fino al modulo WebAssembly finale: per questo il tag Trunk in `apps/web/index.html` usa `data-keep-debug` e disabilita `wasm-opt` con `data-wasm-opt="0"`. Il debugger JavaScript integrato in VS Code si collega a Chrome; l'estensione DWARF gli permette di risalire dal codice WebAssembly alle righe Rust. Non usare CodeLLDB per questo target.
+
+Apri `apps/web/src/main.rs`, imposta un breakpoint dentro il gestore `on:submit` del form Ciao e avvia **Esegui e debug > Ciao-GUI: Debug Web (Chrome + DWARF)** con **F5**. Dopo il caricamento della pagina, inserisci un nome e premi **Saluta**: il gestore deve fermarsi sulla riga Rust. I breakpoint WebAssembly possono essere risolti in modo asincrono; se il primo arresto viene perso, ricarica la pagina o riavvia la sessione dopo che il modulo è stato caricato.
+
+La task Trunk rimane attiva in background; per arrestare il server usa **Terminale > Termina attività** oppure interrompi il terminale della task. Gli artefatti Cargo e l'output Trunk restano in `../Ciao-GUI-build/web`.
 
 ### Android
 
