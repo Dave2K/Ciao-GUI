@@ -64,9 +64,9 @@ repos/
 ├── Ciao-GUI/
 └── Ciao-GUI-build/
     ├── cargo/                 # destinazione predefinita per Cargo diretto
-    ├── linux/desktop/
-    ├── macos/desktop/
-    ├── windows/desktop/
+    ├── linux/
+    ├── macos/
+    ├── windows/
     ├── web/
     ├── android/
     └── ios/
@@ -74,7 +74,7 @@ repos/
         └── xcode/
 ```
 
-Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` sulla cartella specifica del sistema operativo. Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`).
+Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` direttamente nella cartella del sistema operativo (`linux`, `macos` o `windows`). Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`).
 
 Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazione predefinita per i comandi Cargo lanciati direttamente dalla root. Questa è una destinazione comune di ripiego: per mantenere separate anche le build desktop avviate manualmente, usa gli script di avvio, le attività VS Code oppure imposta esplicitamente `CARGO_TARGET_DIR` sulla cartella della piattaforma. Rust Analyzer usa la destinazione predefinita di Cargo, salvo una configurazione specifica dell'editor.
 
@@ -92,7 +92,7 @@ La configurazione di avvio con GDB è stata rimossa. Le task VS Code restano imp
 
 Per il normale lavoro usa gli script `targetOS-run` o le attività VS Code: entrambi inviano gli artefatti alle cartelle specifiche del sistema operativo senza configurazioni manuali. Anche i comandi Cargo lanciati direttamente dalla root del repository usano la cartella esterna predefinita.
 
-Il binario Release degli script e delle attività VS Code viene scritto in `../Ciao-GUI-build/<piattaforma>/desktop/release/ciao-gui-native`. I comandi Cargo diretti senza override usano `../Ciao-GUI-build/cargo`:
+Il binario Release degli script e delle attività VS Code viene scritto in `../Ciao-GUI-build/<piattaforma>/release/ciao-gui-native`. I comandi Cargo diretti senza override usano `../Ciao-GUI-build/cargo`:
 
 ```sh
 cargo build --release --package ciao-gui-native --bin ciao-gui-native

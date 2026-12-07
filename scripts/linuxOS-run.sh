@@ -13,7 +13,7 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build"
 # Cargo colloca poi il binario in `debug/` o `release/` dentro questa cartella.
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux/desktop}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux}"
 
 # La scelta vuota equivale a Release, così Invio accetta il valore predefinito.
 echo "Profilo di esecuzione:"

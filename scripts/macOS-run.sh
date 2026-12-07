@@ -13,7 +13,7 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build"
 # È possibile passare CARGO_TARGET_DIR dall'ambiente per cambiare destinazione.
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/macos/desktop}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/macos}"
 
 # Se non viene inserita una scelta, viene usata Release.
 echo "Profilo di esecuzione:"

@@ -11,7 +11,7 @@ $ProjectName = Split-Path -Leaf $RepoDir
 $BuildRoot = Join-Path (Split-Path -Parent $RepoDir) "$ProjectName-build"
 # Usa una destinazione condivisa per gli artefatti, salvo override dell'ambiente.
 if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
-    $env:CARGO_TARGET_DIR = Join-Path (Join-Path $BuildRoot 'windows') 'desktop'
+    $env:CARGO_TARGET_DIR = Join-Path $BuildRoot 'windows'
 }
 
 # Un Invio senza valore seleziona Release.

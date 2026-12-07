@@ -16,9 +16,9 @@ esac
 
 mkdir -p \
     "$BUILD_ROOT/cargo" \
-    "$BUILD_ROOT/linux/desktop" \
-    "$BUILD_ROOT/macos/desktop" \
-    "$BUILD_ROOT/windows/desktop" \
+    "$BUILD_ROOT/linux" \
+    "$BUILD_ROOT/macos" \
+    "$BUILD_ROOT/windows" \
     "$BUILD_ROOT/web" \
     "$BUILD_ROOT/android" \
     "$BUILD_ROOT/ios/cargo" \
@@ -30,7 +30,7 @@ fi
 
 echo "Cartelle di build pronte in: $BUILD_ROOT"
 echo "Cargo diretto (destinazione predefinita): $BUILD_ROOT/cargo"
-echo "Desktop $PLATFORM: $BUILD_ROOT/$PLATFORM/desktop"
+echo "Build $PLATFORM: $BUILD_ROOT/$PLATFORM"
 echo "Web: $BUILD_ROOT/web"
 echo "Android: $BUILD_ROOT/android"
 echo "iOS Cargo: $BUILD_ROOT/ios/cargo"
