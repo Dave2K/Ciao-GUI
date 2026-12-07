@@ -69,8 +69,8 @@ export component TodoPage inherits VerticalLayout {
             accepted(text) => { root.add_group(text); }
         }
         Button {
-            text: "Nuovo";
-            width: 82px;
+            text: "+";
+            width: 42px;
             clicked => { root.add_group(root.group_input); }
         }
     }
@@ -85,8 +85,8 @@ export component TodoPage inherits VerticalLayout {
             accepted(text) => { root.add_task(root.selected_group_id, text); }
         }
         Button {
-            text: "Aggiungi";
-            width: 82px;
+            text: "+";
+            width: 42px;
             enabled: !root.selected_group_id.is-empty;
             clicked => { root.add_task(root.selected_group_id, root.task_input); }
         }
@@ -112,7 +112,7 @@ export component TodoPage inherits VerticalLayout {
 
             if row.is_group: Text {
                 x: 10px;
-                width: parent.width - 20px;
+                width: parent.width - 52px;
                 height: parent.height;
                 text: row.label;
                 color: #93c5fd;
@@ -122,7 +122,7 @@ export component TodoPage inherits VerticalLayout {
             }
 
             if row.is_group: TouchArea {
-                width: 100%;
+                width: parent.width - 42px;
                 height: 100%;
                 mouse-cursor: pointer;
                 clicked => {
@@ -131,10 +131,23 @@ export component TodoPage inherits VerticalLayout {
                 }
             }
 
+            if row.is_group: TouchArea {
+                x: parent.width - 38px;
+                y: 0px;
+                width: 38px;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.selected_group_id = row.group_id;
+                    root.selected_task_id = "";
+                    root.confirm_delete_open = true;
+                }
+            }
+
             if !row.is_group: TouchArea {
                 x: 34px;
                 y: 0px;
-                width: parent.width - 42px;
+                width: parent.width - 76px;
                 height: parent.height;
                 mouse-cursor: pointer;
                 clicked => {
@@ -177,7 +190,7 @@ export component TodoPage inherits VerticalLayout {
             if !row.is_group: Text {
                 x: 38px;
                 y: 0px;
-                width: parent.width - 48px;
+                width: parent.width - 88px;
                 height: parent.height;
                 text: row.label;
                 color: row.completed ? #94a3b8 : #f8fafc;
@@ -189,9 +202,44 @@ export component TodoPage inherits VerticalLayout {
             if !row.is_group && row.completed: Rectangle {
                 x: 38px;
                 y: 19px;
-                width: parent.width - 58px;
+                width: parent.width - 98px;
                 height: 1px;
                 background: #94a3b8;
+            }
+
+            if !row.is_group: TouchArea {
+                x: parent.width - 38px;
+                y: 0px;
+                width: 38px;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.selected_group_id = row.group_id;
+                    root.selected_task_id = row.task_id;
+                    root.confirm_delete_open = true;
+                }
+            }
+
+            if !row.is_group: Text {
+                x: parent.width - 34px;
+                width: 30px;
+                height: parent.height;
+                text: "🗑";
+                color: #f87171;
+                font-size: 16px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            if row.is_group: Text {
+                x: parent.width - 34px;
+                width: 30px;
+                height: parent.height;
+                text: "🗑";
+                color: #f87171;
+                font-size: 16px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
             }
 
 
@@ -202,17 +250,13 @@ export component TodoPage inherits VerticalLayout {
         width: 100%;
         spacing: 6px;
         Button {
-            text: "Elimina";
-            width: 100%;
-            enabled: !root.selected_group_id.is-empty;
-            clicked => { root.confirm_delete_open = true; }
-        }
-        Button {
-            text: "Importa";
+            text: "⤵";
+            width: 52px;
             clicked => { root.confirm_import_open = true; }
         }
         Button {
-            text: "Esporta";
+            text: "⤴";
+            width: 52px;
             clicked => { root.export_clicked(); }
         }
     }
