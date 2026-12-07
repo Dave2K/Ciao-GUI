@@ -2,6 +2,49 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Ciao-GUI: build desktop Debug",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--package",
+        "ciao-gui-native",
+        "--bin",
+        "ciao-gui-native"
+      ],
+      "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ]
+    },
+    {
       "label": "Ciao-GUI: build desktop Release",
       "type": "process",
       "command": "cargo",
@@ -40,7 +83,9 @@
           }
         }
       },
-      "problemMatcher": ["$rustc"]
+      "problemMatcher": [
+        "$rustc"
+      ]
     },
     {
       "label": "Ciao-GUI: run desktop Release",
@@ -81,13 +126,128 @@
           }
         }
       },
-      "problemMatcher": ["$rustc"]
+      "problemMatcher": [
+        "$rustc"
+      ]
+    },
+    {
+      "label": "Ciao-GUI: serve Web Debug",
+      "type": "process",
+      "command": "trunk",
+      "args": [
+        "serve"
+      ],
+      "detail": "Avvia Trunk in modalità sviluppo su http://127.0.0.1:8080. La task resta attiva fino a Ctrl+C.",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/web",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
+          "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}\\apps\\web",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}\\..\\Ciao-GUI-build\\web\\dist"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}/apps/web",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}/apps/web",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
+    },
+    {
+      "label": "Ciao-GUI: Android (script interattivo)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/androidOS-run.sh"
+      ],
+      "detail": "Lo script chiede profilo e dispositivo. Per compilare Debug seleziona 2. Il debug nativo va poi collegato con gli strumenti Android/LLDB.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Write-Error 'Lo script Android del repository è Bash-only: eseguilo da Kubuntu o macOS.'"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
+    },
+    {
+      "label": "Ciao-GUI: iOS Debug (script + Xcode)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/iOS-run.sh"
+      ],
+      "detail": "Disponibile su macOS. Seleziona Debug e il simulatore/iPhone: lo script prepara la build e apre Xcode per avviare LLDB.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Write-Error 'Il debug iOS richiede macOS e Xcode.'"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
     },
     {
       "label": "Ciao-GUI: test ciao-core",
       "type": "process",
       "command": "cargo",
-      "args": ["test", "-p", "ciao-core"],
+      "args": [
+        "test",
+        "-p",
+        "ciao-core"
+      ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -115,7 +275,9 @@
           }
         }
       },
-      "problemMatcher": ["$rustc"]
+      "problemMatcher": [
+        "$rustc"
+      ]
     }
   ]
 }
