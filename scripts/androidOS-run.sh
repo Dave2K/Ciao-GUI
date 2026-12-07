@@ -200,12 +200,9 @@ if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; t
 fi
 
 mkdir -p "$CARGO_TARGET_DIR"
-# Rimuove l'intera cartella APK per evitare residui di compilazioni precedenti.
-rm -rf "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
-
 cd "$REPO_DIR"
 
-# Pulisce solo gli intermedi del packaging APK del profilo selezionato.
+# Rimuove solo gli intermedi del packaging APK del profilo selezionato.
 rm -rf -- "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 
 echo
