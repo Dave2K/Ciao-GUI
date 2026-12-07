@@ -305,7 +305,7 @@ export component TodoPage inherits VerticalLayout {
     }
 
 
- && !root.keyboard_visible: Rectangle {
+    if root.confirm_import_open && !root.keyboard_visible: Rectangle {
         width: 100%;
         height: 92px;
         border-radius: 8px;
