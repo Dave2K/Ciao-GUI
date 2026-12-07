@@ -20,7 +20,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "\\\\100.97.176.67\\My_Workspace\\repos\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
           }
         }
       },
@@ -63,7 +63,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "\\\\100.97.176.67\\My_Workspace\\repos\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
           }
         }
       },
@@ -106,7 +106,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "\\\\100.97.176.67\\My_Workspace\\repos\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
           }
         }
       },
@@ -149,7 +149,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "\\\\100.97.176.67\\My_Workspace\\repos\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
           }
         }
       },
@@ -194,7 +194,7 @@
         "options": {
           "cwd": "${workspaceFolder}\\apps\\web",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\web",
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows",
             "TRUNK_BUILD_DIST": "${workspaceFolder}\\..\\Ciao-GUI-build\\web\\dist"
           }
         }
@@ -252,7 +252,7 @@
         "options": {
           "cwd": "${workspaceFolder}\\apps\\web",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\web",
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows",
             "TRUNK_BUILD_DIST": "${workspaceFolder}\\..\\Ciao-GUI-build\\web\\dist"
           }
         }
@@ -396,7 +396,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "\\\\100.97.176.67\\My_Workspace\\repos\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
           }
         }
       },
