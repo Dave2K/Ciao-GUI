@@ -11,7 +11,6 @@ export struct TodoRow {
 
 export component TodoPage inherits VerticalLayout {
     in-out property <bool> confirm_delete_open: false;
-    property <bool> confirm_import_open: false;
     in property <[TodoRow]> rows;
     in-out property <string> group_input;
     in-out property <string> task_input;
@@ -283,7 +282,7 @@ export component TodoPage inherits VerticalLayout {
             }
             TouchArea {
                 width: 100%; height: 100%; mouse-cursor: pointer;
-                clicked => { root.confirm_import_open = true; }
+                clicked => { root.import_clicked(); }
             }
         }
         Rectangle {
@@ -304,33 +303,6 @@ export component TodoPage inherits VerticalLayout {
         }
     }
 
-
-    if root.confirm_import_open && !root.keyboard_visible: Rectangle {
-        width: 100%;
-        height: 92px;
-        border-radius: 8px;
-        background: #334155;
-        VerticalLayout {
-            padding: 8px;
-            spacing: 6px;
-            Text {
-                width: 100%;
-                text: "L'importazione sostituisce l'archivio locale.";
-                color: #f8fafc;
-                horizontal-alignment: center;
-            }
-            HorizontalLayout {
-                Button { text: "Annulla"; clicked => { root.confirm_import_open = false; } }
-                Button {
-                    text: "Continua";
-                    clicked => {
-                        root.confirm_import_open = false;
-                        root.import_clicked();
-                    }
-                }
-            }
-        }
-    }
 
     if !root.keyboard_visible: Text {
         width: 100%;
