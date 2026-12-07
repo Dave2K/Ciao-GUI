@@ -248,6 +248,38 @@
       }
     },
     {
+      "label": "Ciao-GUI: iOS Release (script)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/iOS-run.sh"
+      ],
+      "detail": "Disponibile su macOS. Compila in Release e chiede di scegliere simulatore o iPhone collegato; su iPhone installa e avvia l'app.",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CIAO_IOS_PROFILE": "Release"
+        }
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Write-Error 'La build iOS Release richiede macOS e Xcode.'"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
+    },
+    {
       "label": "Ciao-GUI: test ciao-core",
       "type": "process",
       "command": "cargo",

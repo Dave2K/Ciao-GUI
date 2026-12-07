@@ -27,16 +27,25 @@ require_command xcrun
 require_command python3
 require_command openssl
 
-# Lo stesso profilo viene usato sia da Xcode sia dal build helper di Cargo.
-echo "Profilo di esecuzione:"
-echo "  1) Release"
-echo "  2) Debug"
-read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
-case "${PROFILE_CHOICE:-1}" in
-    1) CONFIGURATION="Release" ;;
-    2) CONFIGURATION="Debug" ;;
-    *) fail "Scelta del profilo non valida." ;;
-esac
+# Una task dedicata può fissare il profilo tramite CIAO_IOS_PROFILE.
+# Senza variabile resta disponibile la scelta interattiva, usata anche dalla task Debug.
+if [[ -n "${CIAO_IOS_PROFILE:-}" ]]; then
+    case "$CIAO_IOS_PROFILE" in
+        Release|Debug) CONFIGURATION="$CIAO_IOS_PROFILE" ;;
+        *) fail "CIAO_IOS_PROFILE deve essere Release oppure Debug." ;;
+    esac
+    echo "Profilo imposto dalla task: $CONFIGURATION"
+else
+    echo "Profilo di esecuzione:"
+    echo "  1) Release"
+    echo "  2) Debug"
+    read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
+    case "${PROFILE_CHOICE:-1}" in
+        1) CONFIGURATION="Release" ;;
+        2) CONFIGURATION="Debug" ;;
+        *) fail "Scelta del profilo non valida." ;;
+    esac
+fi
 
 # Permette di scegliere tra il simulatore e un iPhone fisico collegato al Mac.
 echo
