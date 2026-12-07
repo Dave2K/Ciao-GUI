@@ -178,7 +178,8 @@
         "base": "$rustc",
         "background": {
           "activeOnStart": true,
-          "endsPattern": ".*server listening at.*"
+          "beginsPattern": "^.*$",
+          "endsPattern": ".*127\\.0\\.0\\.1:8080.*"
         }
       },
       "presentation": {
