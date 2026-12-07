@@ -104,8 +104,7 @@ case "$DEVICE_KIND" in
         if (("${#DEVICES[@]}" == 0)); then
             AVD_NAME="${ANDROID_AVD_NAME:-$DEFAULT_AVD}"
             echo "Avvio emulatore: $AVD_NAME"
-            # Evita di ripristinare la vecchia app dalla snapshot Quick Boot.
-            emulator -avd "$AVD_NAME" -no-snapshot-load >/dev/null 2>&1 &
+            emulator -avd "$AVD_NAME" >/dev/null 2>&1 &
             EMULATOR_PID=$!
             adb wait-for-device
             for _ in {1..120}; do
@@ -205,35 +204,25 @@ mkdir -p "$CARGO_TARGET_DIR"
 rm -rf "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 
 cd "$REPO_DIR"
+
+# Pulisce solo gli intermedi del packaging APK del profilo selezionato.
+rm -rf -- "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
+
 echo
-echo "==> Compilazione APK Android $PROFILE_NAME"
+echo "==> Compilazione, installazione e avvio Ciao-GUI Android ($PROFILE_NAME)"
+# cargo-apk2 run seleziona l'Activity con intent MAIN dal manifest,
+# installa l'APK appena creato e la avvia sul dispositivo scelto.
+adb -s "$DEVICE_ID" logcat -c
 if [[ "$PROFILE_NAME" == "Release" ]]; then
-    cargo apk2 build --release --package ciao-gui-native --lib --target "$RUST_TARGET"
+    cargo apk2 run --release --package ciao-gui-native --target "$RUST_TARGET" \
+        --device "$DEVICE_ID" --no-logcat
 else
-    cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET"
+    cargo apk2 run --package ciao-gui-native --target "$RUST_TARGET" \
+        --device "$DEVICE_ID" --no-logcat
 fi
 
-APK_DIR="$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
-# cargo-apk2 genera anche l'APK -unaligned: installiamo quello allineato e firmato.
-APK_PATH="$APK_DIR/ciao-gui-native.apk"
-[[ -s "$APK_PATH" ]] || fail "APK finale allineato e firmato non trovato: $APK_PATH"
-
-echo
-echo "==> Installazione su $DEVICE_ID"
-adb -s "$DEVICE_ID" install -r "$APK_PATH"
-
-echo
-echo "==> Avvio Ciao-GUI"
-adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID"
-START_OUTPUT="$(adb -s "$DEVICE_ID" shell am start -W -n "$PACKAGE_ID/$ACTIVITY" 2>&1)" || \
-    fail "Comando di avvio Android non riuscito: $START_OUTPUT"
-printf '%s\n' "$START_OUTPUT"
-[[ "$START_OUTPUT" == *"Status: ok"* ]] || \
-    fail "Android non ha confermato l'avvio dell'attività $PACKAGE_ID/$ACTIVITY."
-
-
-# Verifica che il processo nativo rimanga attivo: am start da solo non rileva
-# un crash che avviene subito dopo l'apertura dell'attività.
+# cargo-apk2 conferma l'installazione e l'avvio; verifichiamo che il processo
+# dell'app resti attivo e raccogliamo log utili se termina subito.
 APP_RUNNING=0
 for _ in {1..10}; do
     if [[ -n "$(adb -s "$DEVICE_ID" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r')" ]]; then
@@ -246,12 +235,11 @@ done
 if (( APP_RUNNING == 0 )); then
     echo >&2
     echo "Log Android pertinenti all'avvio:" >&2
-    adb -s "$DEVICE_ID" logcat -d -t 300 | \
-        grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager" | \
-        tail -n 100 >&2 || true
-    fail "Ciao-GUI è stata avviata ma il processo non è rimasto attivo. Controlla i log riportati sopra."
+    adb -s "$DEVICE_ID" logcat -d -t 500 | \
+        grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
+        tail -n 120 >&2 || true
+    fail "Ciao-GUI non è rimasta in esecuzione dopo cargo-apk2 run."
 fi
 
 echo
 echo "Build $PROFILE_NAME completata: Ciao-GUI è installata e il processo è attivo."
-echo "APK: $APK_PATH"
