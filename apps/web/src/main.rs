@@ -1,7 +1,7 @@
 //! Interfaccia Web in Leptos, allineata alle schermate native Slint.
 //!
-//! Il browser riusa la logica del saluto di `ciao_core` e presenta le stesse
-//! schermate Ciao e Indovinello, con menu laterale e tema scuro.
+//! Il browser riusa la logica di saluto e del gioco da `ciao_core` e presenta
+//! le schermate Ciao e Indovinello, con menu laterale e tema scuro.
 use leptos::{html, prelude::*};
 use ciao_core::{GuessGame, TodoArchive};
 use rexie::{ObjectStore, Rexie, TransactionMode};
