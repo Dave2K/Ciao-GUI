@@ -19,6 +19,15 @@
       "osx": {
         "program": "${workspaceFolder}/../Ciao-GUI-build/macos/debug/ciao-gui-native"
       }
+    },
+    {
+      "name": "Ciao-GUI: Debug Web (Chrome + DWARF)",
+      "type": "pwa-chrome",
+      "request": "launch",
+      "url": "http://127.0.0.1:8080",
+      "webRoot": "${workspaceFolder}/apps/web",
+      "preLaunchTask": "Ciao-GUI: serve Web Debug",
+      "enableDWARF": true
     }
   ]
 }
