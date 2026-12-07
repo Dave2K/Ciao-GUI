@@ -264,17 +264,6 @@ input {
   background: #2563eb;
 }
 
-.exit-notice {
-  position: absolute;
-  right: 12px;
-  bottom: 8px;
-  left: 12px;
-  margin: 0;
-  color: #cbd5e1;
-  font-size: 12px;
-  text-align: center;
-}
-
 @media (max-height: 560px) {
   .app-window,
   .page-content {
