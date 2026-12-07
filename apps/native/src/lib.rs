@@ -68,26 +68,11 @@ fn run_inner(
     window.set_auto_focus_guess_input(desktop_auto_focus);
 
     window.on_quit_app(move || {
-        // Su iOS chiediamo a UIKit di distruggere la sessione scena corrente.
-        // La scheda viene così rimossa dal selettore app senza terminare il processo a mano.
+        // Ripristina il comportamento precedente: su iOS la voce Esci
+        // termina direttamente il processo, perché il loop Winit non offre
+        // una chiusura applicativa equivalente a quella desktop.
         #[cfg(target_os = "ios")]
-        {
-            // Prima chiediamo a UIKit di dismissare la scena corrente e
-            // rimuoverla dal selettore app.
-            if let Err(error) = remove_ios_scene_from_app_switcher() {
-                logging::error(format_args!(
-                    "Rimozione della scena iOS dai recenti fallita: {error}"
-                ));
-            }
-
-            // Chiude sempre il loop Slint, anche se UIKit non ha potuto
-            // rimuovere la sessione. In precedenza questo passaggio mancava.
-            if let Err(error) = slint::quit_event_loop() {
-                logging::error(format_args!(
-                    "Chiusura del ciclo Slint su iOS fallita: {error}"
-                ));
-            }
-        }
+        std::process::exit(0);
 
         // Su Android la chiusura dell'Activity viene eseguita sul thread Java.
         // Il loop Slint viene fermato solo dopo aver richiesto la rimozione del task.
@@ -550,30 +535,7 @@ fn remove_ios_scene_from_app_switcher() -> Result<(), String> {
     let connected_scenes = application.connectedScenes();
     let scene = connected_scenes
         .anyObject()
-        .ok_or_else(|| "UIKit non ha restituito una scena attualmente collegata".to_owned())?;
-    let session = scene.session();
-
-    // UIKit chiude la scena attiva e rimuove la relativa scheda dal selettore app.
-    // Non fermiamo subito il loop Slint: UIKit deve completare la disconnessione.
-    application.requestSceneSessionDestruction_options_errorHandler(&session, None, None);
-    logging::info(format_args!(
-        "Richiesta a UIKit di distruggere la scena Ciao-GUI e rimuoverla dai recenti."
-    ));
-    Ok(())
-}
-
-#[cfg(target_os = "android")]
-fn finish_android_activity(app: slint::android::AndroidApp) {
-    use jni::{objects::JObject, refs::Global};
-
-    // Mantiene valido il riferimento AndroidApp fino all'esecuzione sul thread Java.
-    let app_for_java = app.clone();
-    app.run_on_java_main_thread(Box::new(move || {
-        let vm = unsafe { jni::JavaVM::from_raw(app_for_java.vm_as_ptr().cast()) };
-        let result = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
-            let activity_ptr = app_for_java.activity_as_ptr() as jni::sys::jobject;
-            // AndroidApp fornisce un riferimento globale non posseduto: non va eliminato.
-            let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
+        .ok_or_else(|| "UIKit non ha restituito una scena attualm          let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
             env.call_method(
                 activity.as_ref(),
                 jni::jni_str!("finishAndRemoveTask"),
