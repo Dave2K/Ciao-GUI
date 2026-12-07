@@ -173,13 +173,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let add_group_state = Arc::clone(&todo_archive);
     let add_group_window = window.as_weak();
     window.on_add_todo_group(move |name| {
-        let result = {
-            let mut archive = add_group_state.lock().expect("lock archivio To Do");
-            archive.add_group(name.as_str()).and_then(|id| {
-                save_todo_archive(&archive)?;
-                Ok((id, archive.clone()))
-            })
-        };
+        let result = update_todo_archive(&add_group_state, |archive| {
+            archive.add_group(name.as_str())
+        });
         if let Some(window) = add_group_window.upgrade() {
             match result {
                 Ok((id, archive)) => {
@@ -197,13 +193,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let add_task_state = Arc::clone(&todo_archive);
     let add_task_window = window.as_weak();
     window.on_add_todo_task(move |group_id, text| {
-        let result = {
-            let mut archive = add_task_state.lock().expect("lock archivio To Do");
-            archive.add_task(group_id.as_str(), text.as_str()).and_then(|id| {
-                save_todo_archive(&archive)?;
-                Ok((id, archive.clone()))
-            })
-        };
+        let result = update_todo_archive(&add_task_state, |archive| {
+            archive.add_task(group_id.as_str(), text.as_str())
+        });
         if let Some(window) = add_task_window.upgrade() {
             match result {
                 Ok((id, archive)) => {
@@ -220,13 +212,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let toggle_state = Arc::clone(&todo_archive);
     let toggle_window = window.as_weak();
     window.on_toggle_todo_task(move |group_id, task_id| {
-        let result = {
-            let mut archive = toggle_state.lock().expect("lock archivio To Do");
-            archive.toggle_task(group_id.as_str(), task_id.as_str()).and_then(|completed| {
-                save_todo_archive(&archive)?;
-                Ok((completed, archive.clone()))
-            })
-        };
+        let result = update_todo_archive(&toggle_state, |archive| {
+            archive.toggle_task(group_id.as_str(), task_id.as_str())
+        });
         if let Some(window) = toggle_window.upgrade() {
             match result {
                 Ok((completed, archive)) => {
@@ -245,21 +233,16 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let delete_state = Arc::clone(&todo_archive);
     let delete_window = window.as_weak();
     window.on_delete_todo_selection(move |group_id, task_id| {
-        let result = {
-            let mut archive = delete_state.lock().expect("lock archivio To Do");
-            let deletion = if task_id.is_empty() {
+        let result = update_todo_archive(&delete_state, |archive| {
+            if task_id.is_empty() {
                 archive.delete_group(group_id.as_str())
             } else {
                 archive.delete_task(group_id.as_str(), task_id.as_str())
-            };
-            deletion.and_then(|()| {
-                save_todo_archive(&archive)?;
-                Ok(archive.clone())
-            })
-        };
+            }
+        });
         if let Some(window) = delete_window.upgrade() {
             match result {
-                Ok(archive) => {
+                Ok(((), archive)) => {
                     refresh_todo_window(&window, &archive);
                     if task_id.is_empty() {
                         window.set_todo_selected_group_id("".into());
@@ -374,6 +357,30 @@ pub fn run() -> Result<(), slint::PlatformError> {
     result
 }
 
+
+
+/// Applica una modifica all'archivio e la salva prima di confermarla alla UI.
+/// Se la scrittura fallisce, ripristina la copia precedente in memoria.
+fn update_todo_archive<T>(
+    state: &Arc<Mutex<TodoArchive>>,
+    update: impl FnOnce(&mut TodoArchive) -> Result<T, String>,
+) -> Result<(T, TodoArchive), String> {
+    let mut archive = state
+        .lock()
+        .map_err(|_| "Archivio To Do bloccato da un errore interno.".to_owned())?;
+    let previous = archive.clone();
+
+    match update(&mut archive) {
+        Ok(value) => match save_todo_archive(&archive) {
+            Ok(()) => Ok((value, archive.clone())),
+            Err(error) => {
+                *archive = previous;
+                Err(error)
+            }
+        },
+        Err(error) => Err(error),
+    }
+}
 
 /// Individua il file dati privato dell'applicazione e crea la cartella se serve.
 fn todo_storage_path() -> Result<PathBuf, String> {
