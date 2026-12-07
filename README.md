@@ -31,8 +31,8 @@ Per seguire un'operazione completa, parti dall'interfaccia e continua verso la l
 
 1. `apps/native/ui/main.slint` crea la finestra, conserva lo stato condiviso e decide quale schermata mostrare.
 2. `apps/native/ui/pages/ciao_page.slint` e `guess_page.slint` descrivono i contenuti e trasformano le azioni dell'utente in callback.
-3. `apps/native/src/lib.rs` registra le callback Slint e applica le regole del programma in Rust.
-4. `crates/ciao-core/src/lib.rs` contiene la funzione di saluto e il modello dati To Do condiviso, serializzabile in JSON e coperto da test.
+3. `apps/native/src/lib.rs` registra le callback Slint e collega l'interfaccia nativa alla logica condivisa.
+4. `crates/ciao-core/src/lib.rs` contiene il saluto, le regole del gioco `GuessGame` e il modello To Do condiviso, con test unitari.
 
 I componenti visivi riutilizzabili sono in `apps/native/ui/components/`: `dark_text_field.slint` disegna i campi di testo e `sidebar_item.slint` disegna le voci del menu.
 
@@ -42,16 +42,16 @@ In Slint una proprietà `in` arriva dal componente genitore ed è usata in sola 
 
 Le `callback` fanno il percorso opposto: la schermata le attiva, `MainWindow` le inoltra e Rust si registra con `window.on_greet(...)` o `window.on_submit_guess(...)`. Rust aggiorna poi proprietà come `greeting` e `game_message`, che Slint ridisegna automaticamente.
 
-Nel gioco il numero segreto e il conteggio dei tentativi sono variabili Rust catturate dalla closure di `on_submit_guess`. La schermata riceve solo il messaggio da mostrare: non conosce il numero segreto e non decide se l'ipotesi è alta o bassa.
+Nel gioco Web e Native usano entrambe `GuessGame::submit_guess()` in `ciao-core`. Il crate condiviso valida l'input, confronta il numero, conta i tentativi e produce il messaggio; ogni interfaccia fornisce soltanto il generatore casuale e visualizza il risultato.
 
 ### Concetti Rust usati nel programma
 
 - **Workspace e crate:** `Cargo.toml` alla radice elenca i pacchetti; `ciao-core`, `ciao-gui-native` e `ciao-gui-web` sono crate distinti.
 - **Funzioni e prestiti:** `greeting(&str)` legge il nome senza prenderne possesso e restituisce una nuova `String`.
-- **Closure e `move`:** le callback conservano lo stato della partita tra un evento e l'altro.
+- **Closure e `move`:** le callback conservano lo stato necessario tra un evento e l'altro; `GuessGame` mantiene lo stato della partita nel crate condiviso.
 - **`Option` e handle deboli:** `window.as_weak().upgrade()` controlla se la finestra esiste ancora prima di aggiornarla.
 - **`Result`:** `run()` può terminare correttamente o restituire un errore del backend grafico.
-- **`match` ed `Ordering`:** il confronto del tentativo con il numero segreto produce i casi minore, maggiore e uguale.
+- **Enum e `match`:** `GuessOutcome` rappresenta input non valido, numero fuori intervallo, tentativo troppo alto o basso e vittoria.
 
 I commenti in italiano nei file sorgente spiegano i passaggi e il motivo delle scelte principali. Il README offre la mappa d'insieme; i commenti locali aiutano a capire ogni componente mentre lo si legge.
 
