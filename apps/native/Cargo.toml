@@ -32,6 +32,8 @@ slint = { version = "=1.19.1", default-features = false, features = ["std", "com
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
+# JNI chiude la NativeActivity quando l'utente seleziona Esci.
+jni = "=0.22.4"
 # Android usa il ciclo attività nativo e il renderer software.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-android-activity-06", "renderer-software"] }
 
