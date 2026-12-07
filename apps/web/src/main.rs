@@ -3,7 +3,7 @@
 //! Il browser riusa la logica del saluto di `ciao_core` e presenta le stesse
 //! schermate Ciao e Indovinello, con menu laterale e tema scuro.
 use leptos::{html, prelude::*};
-use ciao_core::TodoArchive;
+use ciao_core::{GuessGame, TodoArchive};
 use rexie::{ObjectStore, Rexie, TransactionMode};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 
@@ -16,11 +16,11 @@ fn App() -> impl IntoView {
     let (debug_status, set_debug_status) = signal("DIAGNOSTICA: in attesa".to_owned());
     let (greet_source, set_greet_source) = signal("INVIO".to_owned());
 
-    // Stato del gioco: il segreto viene scelto dal generatore casuale del browser.
+    // Le regole e lo stato della partita sono condivisi con tutte le interfacce.
+    // Il browser fornisce soltanto il generatore del numero casuale.
     let (guess_input, set_guess_input) = signal(String::new());
     let (game_message, set_game_message) = signal("Indovina un numero da 1 a 100.".to_owned());
-    let (secret_number, set_secret_number) = signal(random_number());
-    let (attempts, set_attempts) = signal(0_u32);
+    let (guess_game, set_guess_game) = signal(GuessGame::new(random_number()));
 
     // Stato della navigazione e del messaggio informativo per l'uscita dal browser.
     let (current_page, set_current_page) = signal("Ciao".to_owned());
@@ -127,33 +127,14 @@ fn App() -> impl IntoView {
 
                             <form class="form" on:submit=move |event: leptos::ev::SubmitEvent| {
                                 event.prevent_default();
-                                let parsed = guess_input.get().trim().parse::<u32>();
-                                let number = match parsed {
-                                    Ok(number) if (1..=100).contains(&number) => number,
-                                    Ok(_) => {
-                                        set_game_message.set("Inserisci un numero compreso tra 1 e 100.".to_owned());
-                                        return;
-                                    }
-                                    Err(_) => {
-                                        set_game_message.set("Inserisci un numero valido.".to_owned());
-                                        return;
-                                    }
-                                };
-
-                                let completed_attempts = attempts.get() + 1;
-                                set_attempts.set(completed_attempts);
-                                let message = if number < secret_number.get() {
-                                    format!("Il numero {number} è troppo basso. Prova con uno più alto.")
-                                } else if number > secret_number.get() {
-                                    format!("Il numero {number} è troppo alto. Prova con uno più basso.")
-                                } else {
-                                    set_secret_number.set(random_number());
-                                    set_attempts.set(0);
-                                    format!("Hai indovinato in {completed_attempts} tentativi! Nuova partita: ho scelto un altro numero.")
-                                };
-
-                                set_game_message.set(message);
-                                set_guess_input.set(String::new());
+                                let input = guess_input.get();
+                                let mut game = guess_game.get();
+                                let outcome = game.submit_guess(&input, random_number);
+                                set_guess_game.set(game);
+                                set_game_message.set(outcome.message());
+                                if outcome.should_clear_input() {
+                                    set_guess_input.set(String::new());
+                                }
                             }>
                                 <label for="guess">"La tua ipotesi"</label>
                                 <input
