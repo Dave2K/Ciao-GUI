@@ -272,7 +272,7 @@ fn App() -> impl IntoView {
                             <div class="todo-list" aria-label="Gruppi e attività">
                                 <For
                                     each=move || todo_archive.get().groups
-                                    key=|group| group.id.clone()
+                                    key=|group| format!("{}:{:?}", group.id, group.tasks)
                                     children=move |group| {
                                         let group_id = group.id.clone();
                                         let group_id_for_class = group.id.clone();
@@ -296,8 +296,10 @@ fn App() -> impl IntoView {
                                                     children=move |task| {
                                                                         let task_id_for_toggle = task.id.clone();
                                                         let task_id_for_select = task.id.clone();
+                                                        let task_id_for_class = task.id.clone();
                                                         let task_group_for_toggle = group_id.clone();
                                                         let task_group_for_select = group_id.clone();
+                                                        let task_group_for_class = group_id.clone();
                                                         let completed = task.completed;
                                                         view! {
                                                             <div class="todo-task">
@@ -324,6 +326,7 @@ fn App() -> impl IntoView {
                                                                 <button
                                                                     class="todo-task-label"
                                                                     class:completed=completed
+                                                                    class:selected=move || todo_selected_group_id.get() == task_group_for_class && todo_selected_task_id.get() == task_id_for_class
                                                                     type="button"
                                                                     on:click=move |_| {
                                                                         set_todo_selected_group_id.set(task_group_for_select.clone());
