@@ -108,7 +108,6 @@ case "$DEVICE_KIND" in
             # restare attivo anche quando lo script termina. Quick Boot resta abilitato.
             require_command setsid
             setsid -f emulator -avd "$AVD_NAME" </dev/null >/dev/null 2>&1
-            EMULATOR_PID=$!
             adb wait-for-device
             for _ in {1..120}; do
                 BOOT_STATE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
