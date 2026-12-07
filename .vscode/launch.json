@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Ciao-GUI: Debug desktop (CodeLLDB)",
+      "type": "lldb",
+      "request": "launch",
+      "preLaunchTask": "Ciao-GUI: build desktop Debug",
+      "program": "${workspaceFolder}/../Ciao-GUI-build/linux/debug/ciao-gui-native",
+      "cwd": "${workspaceFolder}",
+      "terminal": "integrated",
+      "sourceLanguages": [
+        "rust"
+      ],
+      "stopOnEntry": false,
+      "windows": {
+        "program": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows\\debug\\ciao-gui-native.exe"
+      },
+      "osx": {
+        "program": "${workspaceFolder}/../Ciao-GUI-build/macos/debug/ciao-gui-native"
+      }
+    }
+  ]
+}
