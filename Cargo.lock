@@ -661,7 +661,10 @@ dependencies = [
 [[package]]
 name = "ciao-core"
 version = "0.1.0"
-
+dependencies = [
+ "serde",
+ "serde_json",
+]
 [[package]]
 name = "ciao-gui-native"
 version = "0.1.0"

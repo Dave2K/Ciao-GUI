@@ -1,40 +1,117 @@
 //! Logica condivisa dalle interfacce native Slint e Web Leptos.
-//!
-//! Mantenere qui le regole comuni evita che le due interfacce si comportino in
-//! modo diverso per la stessa operazione.
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
+use serde::{Deserialize, Serialize};
 
-/// Costruisce il saluto mostrato dalle interfacce native e Web.
-///
-/// Gli spazi iniziali e finali vengono rimossi. Se il nome è vuoto o contiene
-/// soltanto spazi, la funzione restituisce un'istruzione invece del saluto.
 pub fn greeting(name: &str) -> String {
-    // `trim` restituisce una vista ripulita senza modificare la stringa originale.
     let name = name.trim();
+    if name.is_empty() { "Inserisci il tuo nome.".to_owned() } else { format!("Ciao {name}!") }
+}
 
-    if name.is_empty() {
-        "Inserisci il tuo nome.".to_owned()
-    } else {
-        format!("Ciao {name}!")
+pub const TODO_SCHEMA_VERSION: u32 = 1;
+static NEXT_ID: AtomicU64 = AtomicU64::new(1);
+
+fn new_id() -> String {
+    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+    let sequence = NEXT_ID.fetch_add(1, Ordering::Relaxed);
+    format!("{timestamp:032x}-{sequence:016x}")
+}
+
+/// Archivio completo delle attività locali di un dispositivo.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TodoArchive {
+    pub schema_version: u32,
+    pub groups: Vec<TodoGroup>,
+}
+impl Default for TodoArchive { fn default() -> Self { Self::new() } }
+impl TodoArchive {
+    pub fn new() -> Self { Self { schema_version: TODO_SCHEMA_VERSION, groups: Vec::new() } }
+    pub fn add_group(&mut self, name: &str) -> Result<String, String> {
+        let name = name.trim();
+        if name.is_empty() { return Err("Inserisci il nome del gruppo.".into()); }
+        let id = new_id();
+        self.groups.push(TodoGroup { id: id.clone(), name: name.into(), tasks: Vec::new() });
+        Ok(id)
+    }
+    pub fn add_task(&mut self, group_id: &str, text: &str) -> Result<String, String> {
+        let text = text.trim();
+        if text.is_empty() { return Err("Inserisci il testo dell'attività.".into()); }
+        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        let id = new_id();
+        group.tasks.push(TodoTask { id: id.clone(), text: text.into(), completed: false });
+        Ok(id)
+    }
+    pub fn toggle_task(&mut self, group_id: &str, task_id: &str) -> Result<bool, String> {
+        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        let task = group.tasks.iter_mut().find(|t| t.id == task_id).ok_or("L'attività selezionata non esiste.")?;
+        task.completed = !task.completed;
+        Ok(task.completed)
+    }
+    pub fn delete_task(&mut self, group_id: &str, task_id: &str) -> Result<(), String> {
+        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        let old_len = group.tasks.len();
+        group.tasks.retain(|t| t.id != task_id);
+        if group.tasks.len() == old_len { return Err("L'attività selezionata non esiste.".into()); }
+        Ok(())
+    }
+    pub fn delete_group(&mut self, group_id: &str) -> Result<(), String> {
+        let old_len = self.groups.len();
+        self.groups.retain(|g| g.id != group_id);
+        if self.groups.len() == old_len { return Err("Il gruppo selezionato non esiste.".into()); }
+        Ok(())
+    }
+    pub fn to_json(&self) -> Result<String, String> {
+        self.validate()?;
+        serde_json::to_string_pretty(self).map_err(|e| format!("Impossibile creare il JSON: {e}"))
+    }
+    pub fn from_json(json: &str) -> Result<Self, String> {
+        let archive: Self = serde_json::from_str(json).map_err(|e| format!("Il file JSON non è valido: {e}"))?;
+        archive.validate()?;
+        Ok(archive)
+    }
+    pub fn validate(&self) -> Result<(), String> {
+        if self.schema_version != TODO_SCHEMA_VERSION {
+            return Err(format!("Versione archivio non supportata: {}.", self.schema_version));
+        }
+        let mut ids = HashSet::new();
+        for group in &self.groups {
+            if group.id.trim().is_empty() || group.name.trim().is_empty() { return Err("Il file contiene un gruppo senza ID o nome.".into()); }
+            if !ids.insert(group.id.as_str()) { return Err("Il file contiene identificativi duplicati.".into()); }
+            for task in &group.tasks {
+                if task.id.trim().is_empty() || task.text.trim().is_empty() { return Err("Il file contiene un'attività senza ID o testo.".into()); }
+                if !ids.insert(task.id.as_str()) { return Err("Il file contiene identificativi duplicati.".into()); }
+            }
+        }
+        Ok(())
     }
 }
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TodoGroup { pub id: String, pub name: String, pub tasks: Vec<TodoTask> }
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TodoTask { pub id: String, pub text: String, pub completed: bool }
 
 #[cfg(test)]
 mod tests {
-    use super::greeting;
-
-    // I test documentano i casi d'uso della funzione senza richiedere una finestra.
-    #[test]
-    fn saluta_con_il_nome_indicato() {
-        assert_eq!(greeting("Davide"), "Ciao Davide!");
+    use super::{TodoArchive, greeting};
+    #[test] fn saluta_con_il_nome_indicato() { assert_eq!(greeting("Davide"), "Ciao Davide!"); }
+    #[test] fn rimuove_gli_spazi_intorno_al_nome() { assert_eq!(greeting("  Davide  "), "Ciao Davide!"); }
+    #[test] fn chiede_il_nome_se_l_input_contiene_solo_spazi() { assert_eq!(greeting("   "), "Inserisci il tuo nome."); }
+    #[test] fn crea_gruppi_attivita_e_inverte_lo_stato() {
+        let mut a=TodoArchive::new(); let g=a.add_group(" Spesa ").unwrap(); let t=a.add_task(&g," Latte ").unwrap();
+        assert_eq!(a.groups[0].name,"Spesa"); assert_eq!(a.groups[0].tasks[0].text,"Latte");
+        assert!(a.toggle_task(&g,&t).unwrap()); assert!(!a.toggle_task(&g,&t).unwrap());
     }
-
-    #[test]
-    fn rimuove_gli_spazi_intorno_al_nome() {
-        assert_eq!(greeting("  Davide  "), "Ciao Davide!");
+    #[test] fn json_roundtrip_conserva_completate() {
+        let mut a=TodoArchive::new(); let g=a.add_group("Spesa").unwrap(); let t=a.add_task(&g,"Pane").unwrap();
+        a.toggle_task(&g,&t).unwrap(); let b=TodoArchive::from_json(&a.to_json().unwrap()).unwrap();
+        assert_eq!(a,b); assert!(b.groups[0].tasks[0].completed);
     }
-
-    #[test]
-    fn chiede_il_nome_se_l_input_contiene_solo_spazi() {
-        assert_eq!(greeting("   "), "Inserisci il tuo nome.");
+    #[test] fn rifiuta_versioni_non_supportate() {
+        assert!(TodoArchive::from_json(r#"{"schema_version":99,"groups":[]}"#).unwrap_err().contains("non supportata"));
+    }
+    #[test] fn rifiuta_testi_vuoti() {
+        let mut a=TodoArchive::new(); assert!(a.add_group(" ").is_err()); let g=a.add_group("Lavoro").unwrap();
+        assert!(a.add_task(&g," ").is_err());
     }
 }

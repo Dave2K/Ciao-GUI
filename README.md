@@ -32,7 +32,7 @@ Per seguire un'operazione completa, parti dall'interfaccia e continua verso la l
 1. `apps/native/ui/main.slint` crea la finestra, conserva lo stato condiviso e decide quale schermata mostrare.
 2. `apps/native/ui/pages/ciao_page.slint` e `guess_page.slint` descrivono i contenuti e trasformano le azioni dell'utente in callback.
 3. `apps/native/src/lib.rs` registra le callback Slint e applica le regole del programma in Rust.
-4. `crates/ciao-core/src/lib.rs` contiene la funzione di saluto riutilizzata anche dall'applicazione Web.
+4. `crates/ciao-core/src/lib.rs` contiene la funzione di saluto e il modello dati To Do condiviso, serializzabile in JSON e coperto da test.
 
 I componenti visivi riutilizzabili sono in `apps/native/ui/components/`: `dark_text_field.slint` disegna i campi di testo e `sidebar_item.slint` disegna le voci del menu.
 
