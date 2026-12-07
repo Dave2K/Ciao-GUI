@@ -68,9 +68,8 @@ fn run_inner(
     window.set_auto_focus_guess_input(desktop_auto_focus);
 
     window.on_quit_app(move || {
-        // Ripristina il comportamento precedente: su iOS la voce Esci
-        // termina direttamente il processo, perché il loop Winit non offre
-        // una chiusura applicativa equivalente a quella desktop.
+        // Ripristina la chiusura immediata che era presente prima
+        // dell'introduzione del workaround UIKit.
         #[cfg(target_os = "ios")]
         std::process::exit(0);
 
@@ -524,18 +523,18 @@ fn log_android_error(message: &str) {
     }
 }
 
-#[cfg(target_os = "ios")]
-fn remove_ios_scene_from_app_switcher() -> Result<(), String> {
-    let main_thread = objc2::MainThreadMarker::new()
-        .ok_or_else(|| "il comando Esci non è sul thread principale UIKit".to_owned())?;
-    let application = objc2_ui_kit::UIApplication::sharedApplication(main_thread);
+#[cfg(target_os = "android")]
+fn finish_android_activity(app: slint::android::AndroidApp) {
+    use jni::{objects::JObject, refs::Global};
 
-    // openSessions comprende anche sessioni archiviate; connectedScenes contiene
-    // solo scene attualmente collegate. La nostra app supporta una sola scena.
-    let connected_scenes = application.connectedScenes();
-    let scene = connected_scenes
-        .anyObject()
-        .ok_or_else(|| "UIKit non ha restituito una scena attualm          let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
+    // Mantiene valido il riferimento AndroidApp fino all'esecuzione sul thread Java.
+    let app_for_java = app.clone();
+    app.run_on_java_main_thread(Box::new(move || {
+        let vm = unsafe { jni::JavaVM::from_raw(app_for_java.vm_as_ptr().cast()) };
+        let result = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            let activity_ptr = app_for_java.activity_as_ptr() as jni::sys::jobject;
+            // AndroidApp fornisce un riferimento globale non posseduto: non va eliminato.
+            let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
             env.call_method(
                 activity.as_ref(),
                 jni::jni_str!("finishAndRemoveTask"),
