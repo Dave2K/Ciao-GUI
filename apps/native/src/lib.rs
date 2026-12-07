@@ -528,7 +528,12 @@ fn finish_android_activity(app: slint::android::AndroidApp) {
             let activity_ptr = app_for_java.activity_as_ptr() as jni::sys::jobject;
             // AndroidApp fornisce un riferimento globale non posseduto: non va eliminato.
             let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
-            env.call_method(activity.as_ref(), "finishAndRemoveTask", "()V", &[])?;
+            env.call_method(
+                activity.as_ref(),
+                jni::jni_str!("finishAndRemoveTask"),
+                jni::jni_sig!(() -> void),
+                &[],
+            )?;
             Ok(())
         });
 
