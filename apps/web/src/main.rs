@@ -35,6 +35,8 @@ fn App() -> impl IntoView {
     let (todo_task_input, set_todo_task_input) = signal(String::new());
     let (todo_selected_group_id, set_todo_selected_group_id) = signal(String::new());
     let (todo_selected_task_id, set_todo_selected_task_id) = signal(String::new());
+    // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
+    let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
     let (todo_status, set_todo_status) = signal("Apertura archivio locale…".to_owned());
     let todo_import_input = NodeRef::<html::Input>::new();
 
@@ -300,21 +302,7 @@ fn App() -> impl IntoView {
                                                         aria-label="Elimina gruppo"
                                                         title="Elimina gruppo"
                                                         on:click=move |_| {
-                                                            let confirmed = web_sys::window()
-                                                                .and_then(|window| window.confirm_with_message(
-                                                                    "Eliminare il gruppo e tutte le sue attività?"
-                                                                ).ok())
-                                                                .unwrap_or(false);
-                                                            if !confirmed { return; }
-                                                            let mut archive = todo_archive.get();
-                                                            match archive.delete_group(&group_id_for_delete) {
-                                                                Ok(()) => {
-                                                                    set_todo_selected_group_id.set(String::new());
-                                                                    set_todo_selected_task_id.set(String::new());
-                                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                                }
-                                                                Err(error) => set_todo_status.set(error),
-                                                            }
+                                                            set_todo_delete_request.set((group_id_for_delete.clone(), String::new()));
                                                         }
                                                     ><img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" /></button>
                                                 </div>
@@ -369,23 +357,7 @@ fn App() -> impl IntoView {
                                                                     aria-label="Elimina attività"
                                                                     title="Elimina attività"
                                                                     on:click=move |_| {
-                                                                        let confirmed = web_sys::window()
-                                                                            .and_then(|window| window.confirm_with_message(
-                                                                                "Eliminare questa attività?"
-                                                                            ).ok())
-                                                                            .unwrap_or(false);
-                                                                        if !confirmed { return; }
-                                                                        let mut archive = todo_archive.get();
-                                                                        match archive.delete_task(&task_group_for_delete, &task_id_for_delete) {
-                                                                            Ok(()) => {
-                                                                                if todo_selected_group_id.get() == task_group_for_delete
-                                                                                    && todo_selected_task_id.get() == task_id_for_delete {
-                                                                                    set_todo_selected_task_id.set(String::new());
-                                                                                }
-                                                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                                            }
-                                                                            Err(error) => set_todo_status.set(error),
-                                                                        }
+                                                                        set_todo_delete_request.set((task_group_for_delete.clone(), task_id_for_delete.clone()));
                                                                     }
                                                                 ><img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" /></button>
                                                             </div>
@@ -472,6 +444,64 @@ fn App() -> impl IntoView {
                         <p class="exit-notice" role="status">{move || exit_notice.get()}</p>
                     </Show>
                 </div>
+
+                <Show when=move || !todo_delete_request.get().0.is_empty() fallback=|| ()>
+                    <div class="todo-confirm-overlay">
+                        <section
+                            class="todo-confirm-dialog"
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby="todo-confirm-title"
+                        >
+                            <h2 id="todo-confirm-title">"Conferma eliminazione"</h2>
+                            <p>
+                                {move || {
+                                    let (_, task_id) = todo_delete_request.get();
+                                    if task_id.is_empty() {
+                                        "Eliminare il gruppo e tutte le attività?".to_owned()
+                                    } else {
+                                        "Eliminare l'attività selezionata?".to_owned()
+                                    }
+                                }}
+                            </p>
+                            <div class="todo-confirm-actions">
+                                <button
+                                    class="todo-confirm-cancel"
+                                    type="button"
+                                    on:click=move |_| set_todo_delete_request.set((String::new(), String::new()))
+                                >"Annulla"</button>
+                                <button
+                                    class="todo-confirm-delete"
+                                    type="button"
+                                    on:click=move |_| {
+                                        let (group_id, task_id) = todo_delete_request.get();
+                                        if group_id.is_empty() { return; }
+                                        let mut archive = todo_archive.get();
+                                        let result = if task_id.is_empty() {
+                                            archive.delete_group(&group_id)
+                                        } else {
+                                            archive.delete_task(&group_id, &task_id)
+                                        };
+                                        match result {
+                                            Ok(()) => {
+                                                if task_id.is_empty() {
+                                                    set_todo_selected_group_id.set(String::new());
+                                                    set_todo_selected_task_id.set(String::new());
+                                                } else if todo_selected_group_id.get() == group_id
+                                                    && todo_selected_task_id.get() == task_id {
+                                                    set_todo_selected_task_id.set(String::new());
+                                                }
+                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                            }
+                                            Err(error) => set_todo_status.set(error),
+                                        }
+                                        set_todo_delete_request.set((String::new(), String::new()));
+                                    }
+                                >"Elimina"</button>
+                            </div>
+                        </section>
+                    </div>
+                </Show>
 
                 // Pulsante hamburger fisso: il pannello laterale si sovrappone
                 // alla schermata senza spostarne il contenuto.

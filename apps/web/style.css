@@ -532,3 +532,67 @@ input {
 .todo-icon-button { transition: background-color 120ms ease, transform 120ms ease; }
 .todo-icon-button:hover { transform: scale(1.05); }
 .todo-action-icon { display: block; width: 18px; height: 18px; object-fit: contain; }
+
+
+/* Dialogo modale di conferma eliminazione, centrato sopra tutta la finestra. */
+.todo-confirm-overlay {
+  position: absolute;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(3 8 18 / 76%);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.todo-confirm-dialog {
+  width: min(100%, 360px);
+  padding: 22px;
+  border: 1px solid #64748b;
+  border-radius: 16px;
+  background: #1e293b;
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+  text-align: center;
+}
+
+.todo-confirm-dialog h2 {
+  margin: 0 0 10px;
+  color: #f8fafc;
+  font-size: 18px;
+  line-height: 1.3;
+}
+
+.todo-confirm-dialog p {
+  margin: 0;
+  color: #cbd5e1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.todo-confirm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.todo-confirm-actions button {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  border-radius: 9px;
+  color: #ffffff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.todo-confirm-cancel { background: #334155; }
+.todo-confirm-delete { background: #b91c1c; }
+
+.todo-confirm-actions button:focus-visible {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}

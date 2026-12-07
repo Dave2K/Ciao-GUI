@@ -31,6 +31,7 @@ export component MainWindow inherits Window {
     in-out property <string> todo_status;
     in-out property <string> todo_selected_group_id;
     in-out property <string> todo_selected_task_id;
+    in-out property <bool> todo_confirm_delete_open: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -149,6 +150,7 @@ export component MainWindow inherits Window {
                     keyboard_visible: root.virtual-keyboard-size.height > 0px;
                     selected_group_id <=> root.todo_selected_group_id;
                     selected_task_id <=> root.todo_selected_task_id;
+                    confirm_delete_open <=> root.todo_confirm_delete_open;
                     add_group(name) => { root.add_todo_group(name); }
                     add_task(group_id, text) => { root.add_todo_task(group_id, text); }
                     toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
@@ -303,6 +305,117 @@ export component MainWindow inherits Window {
                 clicked => {
                     root.dismiss_keyboard_token += 1;
                     root.sidebar_open = !root.sidebar_open;
+                }
+            }
+        }
+
+        // Modale di conferma: oscura tutta la finestra e blocca i tocchi sottostanti.
+        if root.todo_confirm_delete_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            z: 100;
+            background: #000000b8;
+
+            TouchArea {
+                width: 100%;
+                height: 100%;
+            }
+
+            Rectangle {
+                width: parent.width - 40px;
+                max-width: 360px;
+                height: 176px;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: #64748b;
+                background: #1e293b;
+                z: 1;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    alignment: center;
+                    cross-axis-alignment: stretch;
+
+                    Text {
+                        width: 100%;
+                        text: "Conferma eliminazione";
+                        color: #f8fafc;
+                        font-size: 18px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: root.todo_selected_task_id.is-empty
+                            ? "Eliminare il gruppo e tutte le attività?"
+                            : "Eliminare l'attività selezionata?";
+                        color: #cbd5e1;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        width: 100%;
+                        height: 42px;
+                        spacing: 10px;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 42px;
+                            border-radius: 9px;
+                            background: #334155;
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "Annulla";
+                                color: #f8fafc;
+                                font-size: 14px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                width: 100%;
+                                height: 100%;
+                                mouse-cursor: pointer;
+                                clicked => { root.todo_confirm_delete_open = false; }
+                            }
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 42px;
+                            border-radius: 9px;
+                            background: #b91c1c;
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "Conferma";
+                                color: #ffffff;
+                                font-size: 14px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                width: 100%;
+                                height: 100%;
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.todo_confirm_delete_open = false;
+                                    root.delete_todo_selection(
+                                        root.todo_selected_group_id,
+                                        root.todo_selected_task_id
+                                    );
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
