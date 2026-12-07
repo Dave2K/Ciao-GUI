@@ -37,8 +37,6 @@ export component SidebarItem inherits Rectangle {
 
     // L'area cliccabile copre tutta la voce, non solo il testo.
     TouchArea {
-        width: 100%;
-        height: 100%;
         mouse-cursor: pointer;
         clicked => {
             root.chosen();
