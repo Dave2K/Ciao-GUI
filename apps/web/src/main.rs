@@ -3,6 +3,11 @@
 //! Il browser riusa la logica del saluto di `ciao_core` e presenta le stesse
 //! schermate Ciao e Indovinello, con menu laterale e tema scuro.
 use leptos::{html, prelude::*};
+use ciao_core::TodoArchive;
+use rexie::{ObjectStore, Rexie, TransactionMode};
+use wasm_bindgen::JsCast;
+use wasm_bindgen_futures::{spawn_local, JsFuture};
+use web_sys::HtmlInputElement;
 
 /// Componente radice della pagina Web.
 #[component]
@@ -25,6 +30,26 @@ fn App() -> impl IntoView {
     let (ciao_focus_request, set_ciao_focus_request) = signal(0_u32);
     let (exit_notice, set_exit_notice) = signal(String::new());
     let name_input = NodeRef::<html::Input>::new();
+
+    // Ogni browser mantiene un archivio IndexedDB indipendente dall'installazione nativa.
+    let (todo_archive, set_todo_archive) = signal(TodoArchive::new());
+    let (todo_group_input, set_todo_group_input) = signal(String::new());
+    let (todo_task_input, set_todo_task_input) = signal(String::new());
+    let (todo_selected_group_id, set_todo_selected_group_id) = signal(String::new());
+    let (todo_selected_task_id, set_todo_selected_task_id) = signal(String::new());
+    let (todo_status, set_todo_status) = signal("Apertura archivio locale…".to_owned());
+    let todo_import_input = NodeRef::<html::Input>::new();
+
+    // Carica i dati locali all'avvio senza attendere il caricamento della UI.
+    spawn_local(async move {
+        match load_todo_archive().await {
+            Ok(archive) => {
+                set_todo_archive.set(archive);
+                set_todo_status.set("Archivio locale pronto.".to_owned());
+            }
+            Err(error) => set_todo_status.set(format!("Archivio locale non disponibile: {error}")),
+        }
+    });
 
     // L'effetto viene eseguito all'apertura e ogni volta che si sceglie Ciao
     // dal menu, anche se la schermata era già selezionata.
@@ -150,6 +175,275 @@ fn App() -> impl IntoView {
                         </section>
                     </Show>
 
+                    <Show when=move || current_page.get() == "To Do" fallback=|| ()>
+                        <section class="page todo-page" aria-labelledby="todo-title">
+                            <h1 id="todo-title">"To Do"</h1>
+                            <p class="instruction">"Le attività vengono salvate automaticamente in questo browser."</p>
+
+                            <div class="todo-input-row">
+                                <input
+                                    class="todo-input"
+                                    type="text"
+                                    placeholder="Nome del gruppo"
+                                    autocomplete="off"
+                                    bind:value=(todo_group_input, set_todo_group_input)
+                                    on:keydown=move |event: web_sys::KeyboardEvent| {
+                                        if event.key() == "Enter" {
+                                            event.prevent_default();
+                                            let mut archive = todo_archive.get();
+                                            match archive.add_group(&todo_group_input.get()) {
+                                                Ok(id) => {
+                                                    set_todo_selected_group_id.set(id);
+                                                    set_todo_selected_task_id.set(String::new());
+                                                    set_todo_group_input.set(String::new());
+                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                }
+                                                Err(error) => set_todo_status.set(error),
+                                            }
+                                        }
+                                    }
+                                />
+                                <button
+                                    class="todo-button"
+                                    type="button"
+                                    on:click=move |_| {
+                                        let mut archive = todo_archive.get();
+                                        match archive.add_group(&todo_group_input.get()) {
+                                            Ok(id) => {
+                                                set_todo_selected_group_id.set(id);
+                                                set_todo_selected_task_id.set(String::new());
+                                                set_todo_group_input.set(String::new());
+                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                            }
+                                            Err(error) => set_todo_status.set(error),
+                                        }
+                                    }
+                                >"Nuovo"</button>
+                            </div>
+
+                            <div class="todo-input-row">
+                                <input
+                                    class="todo-input"
+                                    type="text"
+                                    placeholder="Nuova attività"
+                                    autocomplete="off"
+                                    bind:value=(todo_task_input, set_todo_task_input)
+                                    on:keydown=move |event: web_sys::KeyboardEvent| {
+                                        if event.key() == "Enter" {
+                                            event.prevent_default();
+                                            let group_id = todo_selected_group_id.get();
+                                            if group_id.is_empty() {
+                                                set_todo_status.set("Seleziona prima un gruppo.".to_owned());
+                                                return;
+                                            }
+                                            let mut archive = todo_archive.get();
+                                            match archive.add_task(&group_id, &todo_task_input.get()) {
+                                                Ok(id) => {
+                                                    set_todo_selected_task_id.set(id);
+                                                    set_todo_task_input.set(String::new());
+                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                }
+                                                Err(error) => set_todo_status.set(error),
+                                            }
+                                        }
+                                    }
+                                />
+                                <button
+                                    class="todo-button"
+                                    type="button"
+                                    disabled=move || todo_selected_group_id.get().is_empty()
+                                    on:click=move |_| {
+                                        let group_id = todo_selected_group_id.get();
+                                        if group_id.is_empty() {
+                                            set_todo_status.set("Seleziona prima un gruppo.".to_owned());
+                                            return;
+                                        }
+                                        let mut archive = todo_archive.get();
+                                        match archive.add_task(&group_id, &todo_task_input.get()) {
+                                            Ok(id) => {
+                                                set_todo_selected_task_id.set(id);
+                                                set_todo_task_input.set(String::new());
+                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                            }
+                                            Err(error) => set_todo_status.set(error),
+                                        }
+                                    }
+                                >"Aggiungi"</button>
+                            </div>
+
+                            <div class="todo-list" aria-label="Gruppi e attività">
+                                <For
+                                    each=move || todo_archive.get().groups
+                                    key=|group| group.id.clone()
+                                    children=move |group| {
+                                        let group_id = group.id.clone();
+                                        let group_id_for_class = group.id.clone();
+                                        let group_id_for_click = group.id.clone();
+                                        view! {
+                                            <section class="todo-group">
+                                                <button
+                                                    class="todo-group-heading"
+                                                    class:active=move || todo_selected_group_id.get() == group_id_for_class
+                                                    type="button"
+                                                    on:click=move |_| {
+                                                        set_todo_selected_group_id.set(group_id_for_click.clone());
+                                                        set_todo_selected_task_id.set(String::new());
+                                                    }
+                                                >
+                                                    {group.name.clone()}
+                                                </button>
+                                                <For
+                                                    each=move || group.tasks.clone()
+                                                    key=|task| task.id.clone()
+                                                    children=move |task| {
+                                                        let task_id = task.id.clone();
+                                                        let task_id_for_toggle = task.id.clone();
+                                                        let task_id_for_select = task.id.clone();
+                                                        let task_group_for_toggle = group_id.clone();
+                                                        let task_group_for_select = group_id.clone();
+                                                        let completed = task.completed;
+                                                        view! {
+                                                            <div class="todo-task">
+                                                                <button
+                                                                    class="todo-check"
+                                                                    class:checked=completed
+                                                                    type="button"
+                                                                    aria-pressed=if completed { "true" } else { "false" }
+                                                                    aria-label=if completed { "Riapri attività" } else { "Completa attività" }
+                                                                    on:click=move |_| {
+                                                                        let mut archive = todo_archive.get();
+                                                                        match archive.toggle_task(&task_group_for_toggle, &task_id_for_toggle) {
+                                                                            Ok(_) => {
+                                                                                set_todo_selected_group_id.set(task_group_for_toggle.clone());
+                                                                                set_todo_selected_task_id.set(task_id_for_toggle.clone());
+                                                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                                            }
+                                                                            Err(error) => set_todo_status.set(error),
+                                                                        }
+                                                                    }
+                                                                >
+                                                                    {if completed { "✓" } else { "" }}
+                                                                </button>
+                                                                <button
+                                                                    class="todo-task-label"
+                                                                    class:completed=completed
+                                                                    type="button"
+                                                                    on:click=move |_| {
+                                                                        set_todo_selected_group_id.set(task_group_for_select.clone());
+                                                                        set_todo_selected_task_id.set(task_id_for_select.clone());
+                                                                    }
+                                                                >{task.text.clone()}</button>
+                                                            </div>
+                                                        }
+                                                    }
+                                                />
+                                            </section>
+                                        }
+                                    }
+                                />
+                                <Show when=move || todo_archive.get().groups.is_empty() fallback=|| ()>
+                                    <p class="todo-empty">"Non ci sono ancora gruppi. Creane uno, ad esempio Spesa."</p>
+                                </Show>
+                            </div>
+
+                            <div class="todo-actions">
+                                <button
+                                    class="todo-button danger"
+                                    type="button"
+                                    disabled=move || todo_selected_group_id.get().is_empty()
+                                    on:click=move |_| {
+                                        let group_id = todo_selected_group_id.get();
+                                        let task_id = todo_selected_task_id.get();
+                                        let prompt = if task_id.is_empty() {
+                                            "Eliminare il gruppo e tutte le sue attività?"
+                                        } else {
+                                            "Eliminare l'attività selezionata?"
+                                        };
+                                        let confirmed = web_sys::window()
+                                            .and_then(|window| window.confirm_with_message(prompt).ok())
+                                            .unwrap_or(false);
+                                        if !confirmed { return; }
+                                        let mut archive = todo_archive.get();
+                                        let result = if task_id.is_empty() {
+                                            archive.delete_group(&group_id)
+                                        } else {
+                                            archive.delete_task(&group_id, &task_id)
+                                        };
+                                        match result {
+                                            Ok(()) => {
+                                                set_todo_selected_task_id.set(String::new());
+                                                if task_id.is_empty() {
+                                                    set_todo_selected_group_id.set(String::new());
+                                                }
+                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                            }
+                                            Err(error) => set_todo_status.set(error),
+                                        }
+                                    }
+                                >"Elimina"</button>
+
+                                <input
+                                    node_ref=todo_import_input
+                                    class="todo-file-input"
+                                    type="file"
+                                    accept=".json,application/json"
+                                    on:change=move |_| {
+                                        let selected_file = todo_import_input.get()
+                                            .and_then(|input| input.files())
+                                            .and_then(|files| files.get(0));
+                                        let Some(file) = selected_file else { return; };
+                                        let confirmed = web_sys::window()
+                                            .and_then(|window| window.confirm_with_message(
+                                                "Importare questo archivio? I dati attuali del browser verranno sostituiti."
+                                            ).ok())
+                                            .unwrap_or(false);
+                                        if !confirmed { return; }
+                                        let promise = file.text();
+                                        spawn_local(async move {
+                                            let result = match JsFuture::from(promise).await {
+                                                Ok(value) => value.as_string()
+                                                    .ok_or_else(|| "Il file non contiene testo.".to_owned())
+                                                    .and_then(|json| TodoArchive::from_json(&json)),
+                                                Err(error) => Err(format!("Lettura del file fallita: {error:?}")),
+                                            };
+                                            match result {
+                                                Ok(archive) => {
+                                                    set_todo_selected_group_id.set(String::new());
+                                                    set_todo_selected_task_id.set(String::new());
+                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                }
+                                                Err(error) => set_todo_status.set(error),
+                                            }
+                                        });
+                                        if let Some(input) = todo_import_input.get() {
+                                            input.set_value("");
+                                        }
+                                    }
+                                />
+                                <button
+                                    class="todo-button"
+                                    type="button"
+                                    on:click=move |_| {
+                                        if let Some(input) = todo_import_input.get() { input.click(); }
+                                    }
+                                >"Importa"</button>
+
+                                <a
+                                    class="todo-button"
+                                    href=move || {
+                                        let json = todo_archive.get().to_json().unwrap_or_default();
+                                        let encoded = js_sys::encode_uri_component(&json).as_string().unwrap_or_default();
+                                        format!("data:application/json;charset=utf-8,{encoded}")
+                                    }
+                                    download="todo.json"
+                                >"Esporta"</a>
+                            </div>
+                            <p class="todo-status" role="status" aria-live="polite">
+                                {move || todo_status.get()}
+                            </p>
+                        </section>
+                    </Show>
+
                     <Show when=move || !exit_notice.get().is_empty() fallback=|| ()>
                         <p class="exit-notice" role="status">{move || exit_notice.get()}</p>
                     </Show>
@@ -198,6 +492,15 @@ fn App() -> impl IntoView {
                             }
                         >"Indovinello"</button>
                         <button
+                            class:active=move || current_page.get() == "To Do"
+                            class="sidebar-item"
+                            type="button"
+                            on:click=move |_| {
+                                set_current_page.set("To Do".to_owned());
+                                set_sidebar_open.set(false);
+                            }
+                        >"To Do"</button>
+                        <button
                             class="sidebar-item"
                             type="button"
                             on:click=move |_| {
@@ -210,6 +513,82 @@ fn App() -> impl IntoView {
             </section>
         </main>
     }
+}
+
+
+/// Apre il database IndexedDB privato di questa origine browser.
+async fn open_todo_database() -> Result<Rexie, String> {
+    Rexie::builder("ciao-gui-local")
+        .version(1)
+        .add_object_store(ObjectStore::new("todo"))
+        .build()
+        .await
+        .map_err(|error| format!("apertura IndexedDB fallita: {error}"))
+}
+
+/// Legge l'archivio corrente dal database del browser.
+async fn load_todo_archive() -> Result<TodoArchive, String> {
+    let database = open_todo_database().await?;
+    let transaction = database
+        .transaction(&["todo"], TransactionMode::ReadOnly)
+        .map_err(|error| format!("transazione IndexedDB fallita: {error}"))?;
+    let store = transaction
+        .store("todo")
+        .map_err(|error| format!("archivio IndexedDB non disponibile: {error}"))?;
+    let value = store
+        .get(wasm_bindgen::JsValue::from_str("current"))
+        .await
+        .map_err(|error| format!("lettura IndexedDB fallita: {error}"))?;
+    transaction
+        .done()
+        .await
+        .map_err(|error| format!("chiusura lettura IndexedDB fallita: {error}"))?;
+    database.close();
+
+    match value {
+        Some(value) => serde_wasm_bindgen::from_value(value)
+            .map_err(|error| format!("archivio IndexedDB non valido: {error}")),
+        None => Ok(TodoArchive::new()),
+    }
+}
+
+/// Salva l'intero archivio dopo ogni modifica.
+async fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
+    let database = open_todo_database().await?;
+    let transaction = database
+        .transaction(&["todo"], TransactionMode::ReadWrite)
+        .map_err(|error| format!("transazione IndexedDB fallita: {error}"))?;
+    let store = transaction
+        .store("todo")
+        .map_err(|error| format!("archivio IndexedDB non disponibile: {error}"))?;
+    let value = serde_wasm_bindgen::to_value(archive)
+        .map_err(|error| format!("conversione archivio fallita: {error}"))?;
+    store
+        .put(&value, Some(&wasm_bindgen::JsValue::from_str("current")))
+        .await
+        .map_err(|error| format!("scrittura IndexedDB fallita: {error}"))?;
+    transaction
+        .done()
+        .await
+        .map_err(|error| format!("salvataggio IndexedDB fallito: {error}"))?;
+    database.close();
+    Ok(())
+}
+
+/// Aggiorna subito la UI e persiste in modo asincrono.
+fn persist_todo_archive(
+    archive: TodoArchive,
+    set_archive: WriteSignal<TodoArchive>,
+    set_status: WriteSignal<String>,
+) {
+    set_archive.set(archive.clone());
+    set_status.set("Salvataggio locale…".to_owned());
+    spawn_local(async move {
+        match save_todo_archive(&archive).await {
+            Ok(()) => set_status.set("Modifiche salvate in questo browser.".to_owned()),
+            Err(error) => set_status.set(format!("Salvataggio non riuscito: {error}")),
+        }
+    });
 }
 
 /// Restituisce un intero casuale compreso tra 1 e 100 usando il browser.
