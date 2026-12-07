@@ -5,6 +5,92 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
+/// Risultato normalizzato di un tentativo nel gioco "Indovina un numero".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuessOutcome {
+    InvalidInput,
+    OutOfRange,
+    TooLow { guess: u32 },
+    TooHigh { guess: u32 },
+    Correct { attempts: u32 },
+}
+
+impl GuessOutcome {
+    /// Messaggio mostrato dalle interfacce Web e Native.
+    pub fn message(self) -> String {
+        match self {
+            Self::InvalidInput => "Inserisci un numero valido.".to_owned(),
+            Self::OutOfRange => "Inserisci un numero compreso tra 1 e 100.".to_owned(),
+            Self::TooLow { guess } => {
+                format!("Il numero {guess} è troppo basso. Prova con uno più alto.")
+            }
+            Self::TooHigh { guess } => {
+                format!("Il numero {guess} è troppo alto. Prova con uno più basso.")
+            }
+            Self::Correct { attempts } => format!(
+                "Hai indovinato in {attempts} tentativi! Nuova partita: ho scelto un altro numero."
+            ),
+        }
+    }
+
+    /// Indica se l'interfaccia deve svuotare il campo dopo il tentativo.
+    pub const fn should_clear_input(self) -> bool {
+        matches!(self, Self::TooLow { .. } | Self::TooHigh { .. } | Self::Correct { .. })
+    }
+}
+
+/// Stato e regole condivise del gioco "Indovina un numero".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GuessGame {
+    secret_number: u32,
+    attempts: u32,
+}
+
+impl GuessGame {
+    /// Crea una partita usando un numero segreto compreso tra 1 e 100.
+    pub fn new(secret_number: u32) -> Self {
+        debug_assert!((1..=100).contains(&secret_number));
+        Self { secret_number, attempts: 0 }
+    }
+
+    /// Valuta un tentativo e sceglie un nuovo segreto solo quando la partita è vinta.
+    ///
+    /// La funzione fornita genera il numero della partita successiva; viene invocata
+    /// soltanto in caso di risposta corretta, così ogni piattaforma può usare il
+    /// proprio generatore casuale senza duplicare le regole del gioco.
+    pub fn submit_guess(
+        &mut self,
+        input: &str,
+        next_secret_number: impl FnOnce() -> u32,
+    ) -> GuessOutcome {
+        let guess = match input.trim().parse::<u32>() {
+            Ok(number) if (1..=100).contains(&number) => number,
+            Ok(_) => return GuessOutcome::OutOfRange,
+            Err(_) => return GuessOutcome::InvalidInput,
+        };
+
+        self.attempts += 1;
+
+        if guess < self.secret_number {
+            GuessOutcome::TooLow { guess }
+        } else if guess > self.secret_number {
+            GuessOutcome::TooHigh { guess }
+        } else {
+            let completed_attempts = self.attempts;
+            let next_secret = next_secret_number();
+            debug_assert!((1..=100).contains(&next_secret));
+            self.secret_number = next_secret;
+            self.attempts = 0;
+            GuessOutcome::Correct { attempts: completed_attempts }
+        }
+    }
+
+    /// Numero di tentativi validi effettuati nella partita corrente.
+    pub const fn attempts(&self) -> u32 {
+        self.attempts
+    }
+}
+
 pub fn greeting(name: &str) -> String {
     let name = name.trim();
     if name.is_empty() { "Inserisci il tuo nome.".to_owned() } else { format!("Ciao {name}!") }
@@ -108,7 +194,55 @@ pub struct TodoTask { pub id: String, pub text: String, pub completed: bool }
 
 #[cfg(test)]
 mod tests {
-    use super::{TodoArchive, greeting};
+    use super::{GuessGame, GuessOutcome, TodoArchive, greeting};
+    #[test]
+    fn guess_valida_input_e_intervallo_senza_contare_tentativi_non_validi() {
+        let mut game = GuessGame::new(50);
+        assert_eq!(game.submit_guess("abc", || 25), GuessOutcome::InvalidInput);
+        assert_eq!(game.submit_guess("0", || 25), GuessOutcome::OutOfRange);
+        assert_eq!(game.submit_guess("101", || 25), GuessOutcome::OutOfRange);
+        assert_eq!(game.attempts(), 0);
+    }
+
+    #[test]
+    fn guess_condivide_esiti_e_conteggio_dei_tentativi() {
+        let mut game = GuessGame::new(50);
+        let low = game.submit_guess("20", || 25);
+        assert_eq!(low, GuessOutcome::TooLow { guess: 20 });
+        assert_eq!(low.message(), "Il numero 20 è troppo basso. Prova con uno più alto.");
+        assert!(low.should_clear_input());
+        assert_eq!(game.attempts(), 1);
+
+        let high = game.submit_guess("80", || 25);
+        assert_eq!(high, GuessOutcome::TooHigh { guess: 80 });
+        assert_eq!(high.message(), "Il numero 80 è troppo alto. Prova con uno più basso.");
+        assert_eq!(game.attempts(), 2);
+    }
+
+    #[test]
+    fn guess_vinto_avvia_una_nuova_partita_e_azzera_i_tentativi() {
+        let mut game = GuessGame::new(42);
+        assert_eq!(
+            game.submit_guess("40", || 17),
+            GuessOutcome::TooLow { guess: 40 }
+        );
+
+        let won = game.submit_guess("42", || 17);
+        assert_eq!(won, GuessOutcome::Correct { attempts: 2 });
+        assert_eq!(
+            won.message(),
+            "Hai indovinato in 2 tentativi! Nuova partita: ho scelto un altro numero."
+        );
+        assert!(won.should_clear_input());
+        assert_eq!(game.attempts(), 0);
+
+        assert_eq!(
+            game.submit_guess("17", || 88),
+            GuessOutcome::Correct { attempts: 1 }
+        );
+        assert_eq!(game.attempts(), 0);
+    }
+
     #[test] fn saluta_con_il_nome_indicato() { assert_eq!(greeting("Davide"), "Ciao Davide!"); }
     #[test] fn rimuove_gli_spazi_intorno_al_nome() { assert_eq!(greeting("  Davide  "), "Ciao Davide!"); }
     #[test] fn chiede_il_nome_se_l_input_contiene_solo_spazi() { assert_eq!(greeting("   "), "Inserisci il tuo nome."); }
