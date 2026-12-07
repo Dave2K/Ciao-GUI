@@ -22,6 +22,20 @@ slint::include_modules!();
 /// Il `Result` restituito da Slint consente al chiamante (`main.rs`) di distinguere
 /// una chiusura regolare da un errore del sistema grafico.
 pub fn run() -> Result<(), slint::PlatformError> {
+    run_inner(
+        #[cfg(target_os = "android")]
+        None,
+    )
+}
+
+#[cfg(target_os = "android")]
+fn run_android(app: slint::android::AndroidApp) -> Result<(), slint::PlatformError> {
+    run_inner(Some(app))
+}
+
+fn run_inner(
+    #[cfg(target_os = "android")] android_app: Option<slint::android::AndroidApp>,
+) -> Result<(), slint::PlatformError> {
     logging::info(format_args!("Inizializzazione della finestra principale"));
 
     let window = MainWindow::new().map_err(|error| {
@@ -33,6 +47,13 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     logging::info(format_args!("Finestra Slint creata"));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
+    let build_profile = if cfg!(debug_assertions) {
+        "DEBUG"
+    } else {
+        "RELEASE"
+    };
+    window.set_build_profile(build_profile.into());
+    logging::info(format_args!("Profilo compilazione: {build_profile}"));
     // iPhone e Android usano lo stesso tastierino integrato nella schermata
     // Indovinello; sui desktop resta disponibile la tastiera del sistema.
     window.set_use_custom_numeric_keypad(cfg!(any(target_os = "ios", target_os = "android")));
@@ -46,11 +67,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
     ));
     window.set_auto_focus_guess_input(desktop_auto_focus);
 
-    window.on_quit_app(|| {
+    window.on_quit_app(move || {
         // iOS mantiene attivo il processo host anche dopo l'uscita dal loop Slint.
         // Per la voce esplicita "Esci" termina quindi il processo su questo target.
         #[cfg(target_os = "ios")]
         std::process::exit(0);
+
+        // Su Android bisogna chiudere anche la NativeActivity, non soltanto il
+        // ciclo eventi Slint, altrimenti la scheda resta nel selettore delle app.
+        #[cfg(target_os = "android")]
+        if let Some(app) = android_app.clone() {
+            finish_android_activity(app);
+        }
 
         #[cfg(not(target_os = "ios"))]
         if let Err(error) = slint::quit_event_loop() {
@@ -490,6 +518,27 @@ fn log_android_error(message: &str) {
 }
 
 #[cfg(target_os = "android")]
+fn finish_android_activity(app: slint::android::AndroidApp) {
+    use jni::{objects::JObject, refs::Global};
+
+    let app_for_java = app.clone();
+    app.run_on_java_main_thread(Box::new(move || {
+        let vm = unsafe { jni::JavaVM::from_raw(app_for_java.vm_as_ptr().cast()) };
+        let result = vm.attach_current_thread(|env| -> jni::errors::Result<()> {
+            let activity_ptr = app_for_java.activity_as_ptr() as jni::sys::jobject;
+            // AndroidApp fornisce un riferimento globale non posseduto: non va eliminato.
+            let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
+            env.call_method(activity.as_ref(), "finishAndRemoveTask", "()V", &[])?;
+            Ok(())
+        });
+
+        if let Err(error) = result {
+            log_android_error(&format!("Chiusura Activity Android fallita: {error}"));
+        }
+    }));
+}
+
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
     std::panic::set_hook(Box::new(|panic_info| {
@@ -497,12 +546,12 @@ fn android_main(app: slint::android::AndroidApp) {
         log_android_error(&format!("PANIC Rust: {panic_info}\n{backtrace}"));
     }));
 
-    if let Err(error) = slint::android::init(app) {
+    if let Err(error) = slint::android::init(app.clone()) {
         log_android_error(&format!("Inizializzazione Slint fallita: {error}"));
         return;
     }
 
-    if let Err(error) = run() {
+    if let Err(error) = run_android(app) {
         log_android_error(&format!("Avvio Ciao-GUI fallito: {error}"));
     }
 }
