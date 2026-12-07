@@ -194,8 +194,8 @@
         "options": {
           "cwd": "${workspaceFolder}\\apps\\web",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}\\..\\Ciao-GUI-build\\web\\dist"
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web\\\\dist"
           }
         }
       },
@@ -252,8 +252,8 @@
         "options": {
           "cwd": "${workspaceFolder}\\apps\\web",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}\\..\\Ciao-GUI-build\\web\\dist"
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web\\\\dist"
           }
         }
       },
