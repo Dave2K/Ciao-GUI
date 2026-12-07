@@ -68,8 +68,8 @@ fn run_inner(
     window.set_auto_focus_guess_input(desktop_auto_focus);
 
     window.on_quit_app(move || {
-        // iOS mantiene attivo il processo host anche dopo l'uscita dal loop Slint.
-        // Per la voce esplicita "Esci" termina quindi il processo su questo target.
+        // Su iOS chiediamo a UIKit di distruggere la sessione scena corrente.
+        // La scheda viene così rimossa dal selettore app senza terminare il processo a mano.
         #[cfg(target_os = "ios")]
         {
             // iOS mantiene le sessioni archiviate nel selettore anche dopo la
