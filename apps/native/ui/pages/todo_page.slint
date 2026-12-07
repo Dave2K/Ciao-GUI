@@ -106,7 +106,9 @@ export component TodoPage inherits VerticalLayout {
             height: row.is_group ? 42px : 38px;
             background: row.is_group
                 ? (root.selected_group_id == row.group_id ? #334155 : #26364a)
-                : #172033;
+                : (root.selected_group_id == row.group_id && root.selected_task_id == row.task_id
+                    ? #334155
+                    : #172033);
 
             if row.is_group: Text {
                 x: 10px;
