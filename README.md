@@ -80,19 +80,37 @@ Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazio
 
 Gli script `prepare-build.sh` e `prepare-build.ps1` creano in anticipo l'intera struttura. Non è obbligatorio eseguirli: gli strumenti creano le cartelle necessarie durante la compilazione. Gli script di avvio rispettano un eventuale `CARGO_TARGET_DIR` già definito nell'ambiente; per Android è possibile cambiare anche la radice con `CIAO_BUILD_ROOT`.
 
-## Build desktop Release in VS Code
+## Build e debug con VS Code
 
-Le task desktop compilano e avviano l'applicazione solo in modalità Release. Impostano `CARGO_TARGET_DIR` sulla cartella esterna corretta per Windows, macOS o Linux. Rust Analyzer segue la destinazione predefinita configurata in `.cargo/config.toml`. In VS Code usare **Terminale > Esegui attività** e scegliere:
+### Desktop: debug con CodeLLDB
 
-- `Ciao-GUI: build desktop Release`
-- `Ciao-GUI: run desktop Release`
-- `Ciao-GUI: test ciao-core`
+La configurazione **Ciao-GUI: Debug desktop (CodeLLDB)** è condivisa da Linux, Windows e macOS. Apri **Esegui e debug**, selezionala e premi **F5**. VS Code esegue prima la task `Ciao-GUI: build desktop Debug`, poi avvia il binario con CodeLLDB e i simboli Rust.
 
-La configurazione di avvio con GDB è stata rimossa. Le task VS Code restano impostate su Release e avviano l'app senza debugger. Gli script per sistema operativo permettono di scegliere anche il profilo Debug, che viene avviato senza debugger.
+Il percorso del binario viene adattato automaticamente al sistema operativo:
 
-Per il normale lavoro usa gli script `targetOS-run` o le attività VS Code: entrambi inviano gli artefatti alle cartelle specifiche del sistema operativo senza configurazioni manuali. Anche i comandi Cargo lanciati direttamente dalla root del repository usano la cartella esterna predefinita.
+- Linux: `../Ciao-GUI-build/linux/debug/ciao-gui-native`
+- Windows: `../Ciao-GUI-build/windows/debug/ciao-gui-native.exe`
+- macOS: `../Ciao-GUI-build/macos/debug/ciao-gui-native`
 
-Il binario Release degli script e delle attività VS Code viene scritto in `../Ciao-GUI-build/<piattaforma>/release/ciao-gui-native`. I comandi Cargo diretti senza override usano `../Ciao-GUI-build/cargo`:
+Le build Debug e Release restano separate. Per Release usa **Terminale > Esegui attività** e scegli `Ciao-GUI: build desktop Release` oppure `Ciao-GUI: run desktop Release`: quest'ultima avvia l'app senza debugger. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
+
+### Web
+
+Esegui la task `Ciao-GUI: serve Web Debug`. Avvia `trunk serve` in modalità sviluppo, mantiene attivo il server e rende disponibile l'applicazione su [http://127.0.0.1:8080](http://127.0.0.1:8080). Premi **Ctrl+C** nel terminale della task per fermarlo. Gli artefatti Cargo e l'output Trunk restano in `../Ciao-GUI-build/web`.
+
+Questa task avvia il target Web in modalità Debug; non configura CodeLLDB per WebAssembly. Per ispezionare il comportamento nel browser usa gli strumenti di sviluppo del browser.
+
+### Android
+
+Esegui `Ciao-GUI: Android (script interattivo)` su Kubuntu o macOS. Quando lo script chiede il profilo, scegli **2) Debug**, poi seleziona emulatore o dispositivo. Lo script compila, installa e avvia l'APK Debug. La task non collega automaticamente un debugger VS Code al processo Android: per il debug nativo usa gli strumenti LLDB dell'ambiente Android.
+
+Lo script Android attuale è Bash; su Windows la task segnala che va eseguita da Kubuntu o macOS.
+
+### iOS
+
+Su macOS esegui `Ciao-GUI: iOS Debug (script + Xcode)`. Seleziona **2) Debug** e poi simulatore o iPhone. Lo script prepara la build Debug e apre il progetto Xcode; avvia l'app da Xcode con lo scheme `Ciao-GUI` per usare LLDB e i breakpoint Rust. Il debug iOS resta quindi gestito da Xcode, non da CodeLLDB in VS Code.
+
+Tutte le task che compilano impostano `CARGO_TARGET_DIR` sulla cartella esterna del target, così Windows, macOS, Linux, Web, Android e iOS non condividono accidentalmente gli stessi artefatti. I comandi Cargo lanciati direttamente dalla root continuano invece a usare la destinazione predefinita `../Ciao-GUI-build/cargo`:
 
 ```sh
 cargo build --release --package ciao-gui-native --bin ciao-gui-native
