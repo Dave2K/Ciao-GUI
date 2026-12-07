@@ -32,6 +32,7 @@ export component MainWindow inherits Window {
     in-out property <string> todo_selected_group_id;
     in-out property <string> todo_selected_task_id;
     in-out property <bool> todo_confirm_delete_open: false;
+    in-out property <bool> todo_confirm_import_open: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -155,7 +156,7 @@ export component MainWindow inherits Window {
                     add_task(group_id, text) => { root.add_todo_task(group_id, text); }
                     toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
                     delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
-                    import_clicked => { root.import_todo(); }
+                    import_clicked => { root.todo_confirm_import_open = true; }
                     export_clicked => { root.export_todo(); }
                 }
 
@@ -411,6 +412,111 @@ export component MainWindow inherits Window {
                                         root.todo_selected_group_id,
                                         root.todo_selected_task_id
                                     );
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        
+        // Modale di conferma importazione: stesso overlay e centratura dell'eliminazione.
+        if root.todo_confirm_import_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 100%;
+            height: 100%;
+            z: 100;
+            background: #000000b8;
+
+            TouchArea {
+                width: 100%;
+                height: 100%;
+            }
+
+            Rectangle {
+                width: Math.min(parent.width - 40px, 360px);
+                height: 176px;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: #64748b;
+                background: #1e293b;
+                z: 1;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    alignment: center;
+                    cross-axis-alignment: stretch;
+
+                    Text {
+                        width: 100%;
+                        text: "Conferma importazione";
+                        color: #f8fafc;
+                        font-size: 18px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "L'importazione sostituirà l'archivio locale. Vuoi continuare?";
+                        color: #cbd5e1;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    HorizontalLayout {
+                        width: 100%;
+                        height: 42px;
+                        spacing: 10px;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 42px;
+                            border-radius: 9px;
+                            background: #334155;
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "Annulla";
+                                color: #f8fafc;
+                                font-size: 14px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                width: 100%;
+                                height: 100%;
+                                mouse-cursor: pointer;
+                                clicked => { root.todo_confirm_import_open = false; }
+                            }
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 42px;
+                            border-radius: 9px;
+                            background: #2563eb;
+                            Text {
+                                width: 100%;
+                                height: 100%;
+                                text: "Continua";
+                                color: #ffffff;
+                                font-size: 14px;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                width: 100%;
+                                height: 100%;
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.todo_confirm_import_open = false;
+                                    root.import_todo();
                                 }
                             }
                         }
