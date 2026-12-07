@@ -6,8 +6,14 @@
 pub mod logging;
 
 use std::cmp::Ordering;
+use std::fs;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use rand::Rng;
+use ciao_core::{TodoArchive, TodoGroup, TodoTask};
+use robius_directories::ProjectDirs;
+use robius_file_picker::FileDialog;
 
 slint::include_modules!();
 
@@ -151,6 +157,208 @@ pub fn run() -> Result<(), slint::PlatformError> {
         }
     });
 
+
+    // Archivio locale: una copia privata per ogni installazione del programma.
+    // Il percorso segue le directory dati standard di Linux, Windows, macOS,
+    // Android e iOS; sul Web viene usato IndexedDB nell'app dedicata.
+    let todo_archive = Arc::new(Mutex::new(load_todo_archive()));
+    {
+        let archive = todo_archive.lock().expect("lock archivio To Do");
+        refresh_todo_window(&window, &archive);
+        if let Err(error) = todo_storage_path() {
+            window.set_todo_status(format!("Archivio locale non disponibile: {error}").into());
+        }
+    }
+
+    let add_group_state = Arc::clone(&todo_archive);
+    let add_group_window = window.as_weak();
+    window.on_add_todo_group(move |name| {
+        let result = {
+            let mut archive = add_group_state.lock().expect("lock archivio To Do");
+            archive.add_group(name.as_str()).and_then(|id| {
+                save_todo_archive(&archive)?;
+                Ok((id, archive.clone()))
+            })
+        };
+        if let Some(window) = add_group_window.upgrade() {
+            match result {
+                Ok((id, archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_group_id(id.into());
+                    window.set_todo_selected_task_id("".into());
+                    window.set_todo_group_input("".into());
+                    window.set_todo_status("Gruppo creato e salvato.".into());
+                }
+                Err(error) => window.set_todo_status(error.into()),
+            }
+        }
+    });
+
+    let add_task_state = Arc::clone(&todo_archive);
+    let add_task_window = window.as_weak();
+    window.on_add_todo_task(move |group_id, text| {
+        let result = {
+            let mut archive = add_task_state.lock().expect("lock archivio To Do");
+            archive.add_task(group_id.as_str(), text.as_str()).and_then(|id| {
+                save_todo_archive(&archive)?;
+                Ok((id, archive.clone()))
+            })
+        };
+        if let Some(window) = add_task_window.upgrade() {
+            match result {
+                Ok((id, archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_task_id(id.into());
+                    window.set_todo_task_input("".into());
+                    window.set_todo_status("Attività aggiunta e salvata.".into());
+                }
+                Err(error) => window.set_todo_status(error.into()),
+            }
+        }
+    });
+
+    let toggle_state = Arc::clone(&todo_archive);
+    let toggle_window = window.as_weak();
+    window.on_toggle_todo_task(move |group_id, task_id| {
+        let result = {
+            let mut archive = toggle_state.lock().expect("lock archivio To Do");
+            archive.toggle_task(group_id.as_str(), task_id.as_str()).and_then(|completed| {
+                save_todo_archive(&archive)?;
+                Ok((completed, archive.clone()))
+            })
+        };
+        if let Some(window) = toggle_window.upgrade() {
+            match result {
+                Ok((completed, archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_group_id(group_id);
+                    window.set_todo_selected_task_id(task_id);
+                    window.set_todo_status(
+                        if completed { "Attività completata." } else { "Attività riaperta." }.into()
+                    );
+                }
+                Err(error) => window.set_todo_status(error.into()),
+            }
+        }
+    });
+
+    let delete_state = Arc::clone(&todo_archive);
+    let delete_window = window.as_weak();
+    window.on_delete_todo_selection(move |group_id, task_id| {
+        let result = {
+            let mut archive = delete_state.lock().expect("lock archivio To Do");
+            let deletion = if task_id.is_empty() {
+                archive.delete_group(group_id.as_str())
+            } else {
+                archive.delete_task(group_id.as_str(), task_id.as_str())
+            };
+            deletion.and_then(|()| {
+                save_todo_archive(&archive)?;
+                Ok(archive.clone())
+            })
+        };
+        if let Some(window) = delete_window.upgrade() {
+            match result {
+                Ok(archive) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_task_id("".into());
+                    if !archive.groups.iter().any(|group| group.id == group_id.as_str()) {
+                        window.set_todo_selected_group_id("".into());
+                    }
+                    window.set_todo_status("Elemento eliminato.".into());
+                }
+                Err(error) => window.set_todo_status(error.into()),
+            }
+        }
+    });
+
+    // Il selettore di sistema apre e salva JSON anche su Android e iOS.
+    // Le callback del selettore arrivano da un thread secondario: gli aggiornamenti
+    // della finestra vengono riportati al thread Slint tramite upgrade_in_event_loop.
+    let import_state = Arc::clone(&todo_archive);
+    let import_window = window.as_weak();
+    window.on_import_todo(move || {
+        let state = Arc::clone(&import_state);
+        let weak = import_window.clone();
+        let picker = FileDialog::new()
+            .add_filter("Archivio To Do JSON", &["json"])
+            .pick_file(move |result| {
+                let imported = result
+                    .map_err(|error| error.to_string())
+                    .and_then(|file| file.ok_or_else(|| "Importazione annullata.".to_owned()))
+                    .and_then(|file| {
+                        let local = file.into_local_file().map_err(|error| error.to_string())?;
+                        let json = fs::read_to_string(local.path())
+                            .map_err(|error| format!("Lettura del file fallita: {error}"))?;
+                        TodoArchive::from_json(&json)
+                    });
+
+                let _ = weak.upgrade_in_event_loop(move |window| {
+                    match imported {
+                        Ok(archive) => {
+                            let save_result = {
+                                let mut current = state.lock().expect("lock archivio To Do");
+                                *current = archive.clone();
+                                save_todo_archive(&current)
+                            };
+                            match save_result {
+                                Ok(()) => {
+                                    refresh_todo_window(&window, &archive);
+                                    window.set_todo_selected_group_id("".into());
+                                    window.set_todo_selected_task_id("".into());
+                                    window.set_todo_status("Archivio importato e salvato.".into());
+                                }
+                                Err(error) => window.set_todo_status(error.into()),
+                            }
+                        }
+                        Err(error) => window.set_todo_status(error.into()),
+                    }
+                });
+            });
+        if let Err(error) = picker {
+            if let Some(window) = import_window.upgrade() {
+                window.set_todo_status(format!("Apertura del selettore fallita: {error}").into());
+            }
+        }
+    });
+
+    let export_state = Arc::clone(&todo_archive);
+    let export_window = window.as_weak();
+    window.on_export_todo(move || {
+        let json = {
+            let archive = export_state.lock().expect("lock archivio To Do");
+            archive.to_json()
+        };
+        let json = match json {
+            Ok(json) => json,
+            Err(error) => {
+                if let Some(window) = export_window.upgrade() {
+                    window.set_todo_status(error.into());
+                }
+                return;
+            }
+        };
+        let weak = export_window.clone();
+        let picker = FileDialog::new()
+            .set_file_name("todo.json")
+            .set_mime_type("application/json")
+            .save_data(json.into_bytes(), move |result| {
+                let message = match result {
+                    Ok(Some(_)) => "Archivio esportato.".to_owned(),
+                    Ok(None) => "Esportazione annullata.".to_owned(),
+                    Err(error) => format!("Esportazione fallita: {error}"),
+                };
+                let _ = weak.upgrade_in_event_loop(move |window| {
+                    window.set_todo_status(message.into());
+                });
+            });
+        if let Err(error) = picker {
+            if let Some(window) = export_window.upgrade() {
+                window.set_todo_status(format!("Salvataggio del file fallito: {error}").into());
+            }
+        }
+    });
+
     logging::info(format_args!("Avvio del ciclo eventi Slint"));
 
     let result = window.run();
@@ -163,6 +371,88 @@ pub fn run() -> Result<(), slint::PlatformError> {
     }
 
     result
+}
+
+
+/// Individua il file dati privato dell'applicazione e crea la cartella se serve.
+fn todo_storage_path() -> Result<PathBuf, String> {
+    let project = ProjectDirs::from("com", "Dave2K", "Ciao-GUI")
+        .ok_or_else(|| "directory dati dell'app non individuabile".to_owned())?;
+    let directory = project.data_local_dir();
+    fs::create_dir_all(directory)
+        .map_err(|error| format!("creazione cartella dati fallita: {error}"))?;
+    Ok(directory.join("todo.json"))
+}
+
+/// Carica l'archivio all'avvio; un file malformato non viene sovrascritto.
+fn load_todo_archive() -> TodoArchive {
+    let path = match todo_storage_path() {
+        Ok(path) => path,
+        Err(error) => {
+            logging::error(format_args!("Percorso To Do non disponibile: {error}"));
+            return TodoArchive::new();
+        }
+    };
+    if !path.exists() {
+        return TodoArchive::new();
+    }
+    match fs::read_to_string(&path)
+        .map_err(|error| error.to_string())
+        .and_then(|json| TodoArchive::from_json(&json))
+    {
+        Ok(archive) => archive,
+        Err(error) => {
+            logging::error(format_args!("Archivio To Do non leggibile ({}): {error}", path.display()));
+            TodoArchive::new()
+        }
+    }
+}
+
+/// Salva su file temporaneo prima di sostituire l'archivio precedente.
+fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
+    let path = todo_storage_path()?;
+    let json = archive.to_json()?;
+    let temporary = path.with_extension("json.tmp");
+    fs::write(&temporary, json)
+        .map_err(|error| format!("scrittura temporanea fallita: {error}"))?;
+    match fs::rename(&temporary, &path) {
+        Ok(()) => Ok(()),
+        Err(first_error) => {
+            // Windows non sostituisce un file già esistente con rename.
+            if path.exists() {
+                fs::remove_file(&path)
+                    .map_err(|error| format!("sostituzione dell'archivio fallita: {error}"))?;
+                fs::rename(&temporary, &path)
+                    .map_err(|error| format!("salvataggio dell'archivio fallito: {error}"))
+            } else {
+                Err(format!("salvataggio dell'archivio fallito: {first_error}"))
+            }
+        }
+    }
+}
+
+/// Converte il modello condiviso nel modello piatto mostrato dal ListView Slint.
+fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
+    let mut rows = Vec::new();
+    for group in &archive.groups {
+        rows.push(TodoRow {
+            group_id: group.id.clone().into(),
+            task_id: "".into(),
+            label: format!("▾  {}", group.name).into(),
+            is_group: true,
+            completed: false,
+        });
+        for task in &group.tasks {
+            rows.push(TodoRow {
+                group_id: group.id.clone().into(),
+                task_id: task.id.clone().into(),
+                label: task.text.clone().into(),
+                is_group: false,
+                completed: task.completed,
+            });
+        }
+    }
+    window.set_todo_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
 }
 
 #[cfg(target_os = "android")]
