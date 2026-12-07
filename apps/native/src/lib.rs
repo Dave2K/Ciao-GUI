@@ -5,13 +5,12 @@
 //! che l'interfaccia visualizza.
 pub mod logging;
 
-use std::cmp::Ordering;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use rand::Rng;
-use ciao_core::TodoArchive;
+use ciao_core::{GuessGame, TodoArchive};
 use robius_directories::ProjectDirs;
 use robius_file_picker::FileDialog;
 
@@ -124,11 +123,10 @@ fn run_inner(
         }
     });
 
-    // Lo stato della partita vive nella closure Rust: il numero segreto non viene
-    // esposto alla UI e il contatore sopravvive tra un tentativo e il successivo.
+    // Lo stato e le regole della partita sono condivisi con la Web UI.
+    // La piattaforma nativa fornisce soltanto il generatore casuale.
     let guess_window_weak = window.as_weak();
-    let mut secret_number = rand::thread_rng().gen_range(1..=100);
-    let mut attempts = 0_u32;
+    let mut guess_game = GuessGame::new(rand::thread_rng().gen_range(1..=100));
 
     let erase_guess_window_weak = window.as_weak();
     window.on_delete_guess_digit(move || {
@@ -139,55 +137,19 @@ fn run_inner(
         }
     });
 
-    // Riceve il testo dalla schermata, lo valida e aggiorna il messaggio visibile.
     window.on_submit_guess(move |guess| {
-        // Il campo è una stringa perché arriva dalla tastiera. Prima la convertiamo
-        // in u32, poi controlliamo che appartenga all'intervallo ammesso.
-        let parsed_guess = match guess.trim().parse::<u32>() {
-            Ok(number) if (1..=100).contains(&number) => number,
-            Ok(_) => {
-                if let Some(window) = guess_window_weak.upgrade() {
-                    window.set_game_message("Inserisci un numero compreso tra 1 e 100.".into());
-                }
-                return;
-            }
-            Err(_) => {
-                if let Some(window) = guess_window_weak.upgrade() {
-                    window.set_game_message("Inserisci un numero valido.".into());
-                }
-                return;
-            }
-        };
+        let outcome = guess_game.submit_guess(
+            guess.as_str(),
+            || rand::thread_rng().gen_range(1..=100),
+        );
+        let message = outcome.message();
+        let clear_input = outcome.should_clear_input();
 
-        // I tentativi aumentano solo per numeri validi compresi tra 1 e 100.
-        attempts += 1;
-
-        // Ordering distingue i tre possibili risultati del confronto: minore,
-        // maggiore o uguale al numero segreto.
-        let message = match parsed_guess.cmp(&secret_number) {
-            Ordering::Less => {
-                format!("Il numero {parsed_guess} è troppo basso. Prova con uno più alto.")
-            }
-            Ordering::Greater => {
-                format!("Il numero {parsed_guess} è troppo alto. Prova con uno più basso.")
-            }
-            Ordering::Equal => {
-                // Salva il conteggio prima di azzerarlo e inizia subito una nuova
-                // partita con un numero casuale diverso dalla precedente, se capita.
-                let completed_attempts = attempts;
-                secret_number = rand::thread_rng().gen_range(1..=100);
-                attempts = 0;
-                format!(
-                    "Hai indovinato in {completed_attempts} tentativi! Nuova partita: ho scelto un altro numero."
-                )
-            }
-        };
-
-        // Aggiorna la UI soltanto se la finestra esiste ancora. Il collegamento
-        // `game_message: root.game_message` in GuessPage mostra il nuovo testo.
         if let Some(window) = guess_window_weak.upgrade() {
             window.set_game_message(message.into());
-            window.set_guess_input("".into());
+            if clear_input {
+                window.set_guess_input("".into());
+            }
         }
     });
 
