@@ -261,7 +261,12 @@ pub fn run() -> Result<(), slint::PlatformError> {
             match result {
                 Ok(archive) => {
                     refresh_todo_window(&window, &archive);
-                    window.set_todo_selected_group_id("".into());
+                    if task_id.is_empty() {
+                        window.set_todo_selected_group_id("".into());
+                    } else {
+                        // Mantiene selezionato il gruppo dopo l'eliminazione di una sola attività.
+                        window.set_todo_selected_group_id(group_id);
+                    }
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_status("Elemento eliminato.".into());
                 }
@@ -294,13 +299,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 let _ = weak.upgrade_in_event_loop(move |window| {
                     match imported {
                         Ok(archive) => {
-                            let save_result = {
-                                let mut current = state.lock().expect("lock archivio To Do");
-                                *current = archive.clone();
-                                save_todo_archive(&current)
-                            };
-                            match save_result {
+                            // Persisti prima di sostituire lo stato in memoria:
+                            // un errore di I/O non deve lasciare dati diversi tra UI e disco.
+                            match save_todo_archive(&archive) {
                                 Ok(()) => {
+                                    *state.lock().expect("lock archivio To Do") = archive.clone();
                                     refresh_todo_window(&window, &archive);
                                     window.set_todo_selected_group_id("".into());
                                     window.set_todo_selected_task_id("".into());
