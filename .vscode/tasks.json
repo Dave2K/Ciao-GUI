@@ -20,7 +20,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "${env:USERPROFILE}\\Ciao-GUI-build\\windows"
           }
         }
       },
@@ -63,7 +63,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "${env:USERPROFILE}\\Ciao-GUI-build\\windows"
           }
         }
       },
@@ -106,7 +106,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "${env:USERPROFILE}\\Ciao-GUI-build\\windows"
           }
         }
       },
@@ -149,7 +149,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "${env:USERPROFILE}\\Ciao-GUI-build\\windows"
           }
         }
       },
@@ -396,7 +396,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "${env:USERPROFILE}\\Ciao-GUI-build\\windows"
           }
         }
       },
