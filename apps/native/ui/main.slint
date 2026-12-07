@@ -16,6 +16,7 @@ export component MainWindow inherits Window {
     in-out property <string> greeting;
     in-out property <string> debug_status: "DIAGNOSTICA: in attesa";
     in property <string> build_timestamp;
+    in property <string> build_profile;
     in-out property <string> current_page: "Ciao";
     in-out property <bool> sidebar_open: false;
     in-out property <int> ciao_focus_request: 0;
@@ -93,7 +94,7 @@ export component MainWindow inherits Window {
                 // La data aiuta a distinguere rapidamente le build installate.
                 if root.current_page == "Ciao": Text {
                     width: 100%;
-                    text: "Build: " + root.build_timestamp;
+                    text: root.build_profile + " | Build: " + root.build_timestamp;
                     horizontal-alignment: center;
                     color: #94a3b8;
                     font-size: 11px;
