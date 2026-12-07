@@ -19,6 +19,10 @@ path = "src/main.rs"
 ciao-core = { path = "../../crates/ciao-core" }
 # Genera il numero segreto e le successive partite casuali.
 rand = "0.8"
+# Directory dati standard di ogni sistema, incluso Android/iOS.
+robius-directories = "=6.0.1"
+# Selettore documenti nativo su desktop e dispositivi mobili.
+robius-file-picker = "=0.3.1"
 # Il backend grafico viene aggiunto nelle sezioni specifiche per sistema operativo.
 slint = { version = "=1.19.1", default-features = false, features = ["std", "compat-1-2"] }
 

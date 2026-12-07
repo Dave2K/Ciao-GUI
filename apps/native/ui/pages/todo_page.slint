@@ -1,0 +1,211 @@
+import { Button, ListView } from "std-widgets.slint";
+import { DarkTextField } from "../components/dark_text_field.slint";
+
+export struct TodoRow {
+    group_id: string,
+    task_id: string,
+    label: string,
+    is_group: bool,
+    completed: bool,
+}
+
+export component TodoPage inherits VerticalLayout {
+    in property <[TodoRow]> rows;
+    in-out property <string> group_input;
+    in-out property <string> task_input;
+    in property <string> status;
+    in-out property <string> selected_group_id;
+    in-out property <string> selected_task_id;
+
+    callback add_group(string);
+    callback add_task(string, string);
+    callback toggle_task(string, string);
+    callback delete_selection(string, string);
+    callback import_clicked();
+    callback export_clicked();
+
+    padding: 0px;
+    spacing: 8px;
+    alignment: start;
+    cross-axis-alignment: stretch;
+
+    Text {
+        text: "To Do";
+        font-size: 24px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        color: #f8fafc;
+        width: 100%;
+    }
+
+    Text {
+        text: "Crea un gruppo e aggiungi le attività.";
+        color: #cbd5e1;
+        font-size: 12px;
+        horizontal-alignment: center;
+        width: 100%;
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        spacing: 6px;
+        group_field := DarkTextField {
+            width: 100%;
+            text <=> root.group_input;
+            placeholder-text: "Nuovo gruppo";
+            accepted(text) => { root.add_group(text); }
+        }
+        Button {
+            text: "Nuovo";
+            width: 82px;
+            clicked => { root.add_group(root.group_input); }
+        }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        spacing: 6px;
+        task_field := DarkTextField {
+            width: 100%;
+            text <=> root.task_input;
+            placeholder-text: "Nuova attività";
+            accepted(text) => { root.add_task(root.selected_group_id, text); }
+        }
+        Button {
+            text: "Aggiungi";
+            width: 82px;
+            enabled: !root.selected_group_id.is-empty;
+            clicked => { root.add_task(root.selected_group_id, root.task_input); }
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 1px;
+        background: #334155;
+    }
+
+    ListView {
+        width: 100%;
+        height: 100%;
+        for row in root.rows: Rectangle {
+            width: 100%;
+            height: row.is_group ? 42px : 38px;
+            background: row.is_group
+                ? (root.selected_group_id == row.group_id ? #334155 : #26364a)
+                : #172033;
+
+            if row.is_group: Text {
+                x: 10px;
+                width: parent.width - 20px;
+                height: parent.height;
+                text: row.label;
+                color: #93c5fd;
+                font-size: 15px;
+                font-weight: 700;
+                vertical-alignment: center;
+            }
+
+            if row.is_group: TouchArea {
+                width: 100%;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.selected_group_id = row.group_id;
+                    root.selected_task_id = "";
+                }
+            }
+
+            if !row.is_group: Rectangle {
+                x: 8px;
+                y: 8px;
+                width: 22px;
+                height: 22px;
+                border-radius: 5px;
+                border-width: 1px;
+                border-color: row.completed ? #60a5fa : #94a3b8;
+                background: row.completed ? #2563eb : #26364a;
+                Text {
+                    width: 100%;
+                    height: 100%;
+                    text: row.completed ? "✓" : "";
+                    color: #ffffff;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    font-size: 15px;
+                    font-weight: 700;
+                }
+                TouchArea {
+                    width: 100%;
+                    height: 100%;
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.selected_group_id = row.group_id;
+                        root.selected_task_id = row.task_id;
+                        root.toggle_task(row.group_id, row.task_id);
+                    }
+                }
+            }
+
+            if !row.is_group: Text {
+                x: 38px;
+                y: 0px;
+                width: parent.width - 48px;
+                height: parent.height;
+                text: row.label;
+                color: row.completed ? #94a3b8 : #f8fafc;
+                font-size: 14px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            if !row.is_group && row.completed: Rectangle {
+                x: 38px;
+                y: 19px;
+                width: parent.width - 58px;
+                height: 1px;
+                background: #94a3b8;
+            }
+
+            if !row.is_group: TouchArea {
+                x: 34px;
+                y: 0px;
+                width: parent.width - 42px;
+                height: parent.height;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.selected_group_id = row.group_id;
+                    root.selected_task_id = row.task_id;
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        width: 100%;
+        spacing: 6px;
+        Button {
+            text: "Elimina";
+            width: 100%;
+            enabled: !root.selected_group_id.is-empty;
+            clicked => { root.delete_selection(root.selected_group_id, root.selected_task_id); }
+        }
+        Button {
+            text: "Importa";
+            clicked => { root.import_clicked(); }
+        }
+        Button {
+            text: "Esporta";
+            clicked => { root.export_clicked(); }
+        }
+    }
+
+    Text {
+        width: 100%;
+        text: root.status;
+        color: #fbbf24;
+        font-size: 11px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}

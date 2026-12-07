@@ -1,5 +1,6 @@
 import { CiaoPage } from "pages/ciao_page.slint";
 import { GuessPage } from "pages/guess_page.slint";
+import { TodoPage, TodoRow } from "pages/todo_page.slint";
 import { SidebarItem } from "components/sidebar_item.slint";
 
 // Componente principale della finestra. Mantiene lo stato condiviso e collega
@@ -24,6 +25,12 @@ export component MainWindow inherits Window {
     in property <bool> use_custom_numeric_keypad: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
+    in property <[TodoRow]> todo_rows: [];
+    in-out property <string> todo_group_input;
+    in-out property <string> todo_task_input;
+    in-out property <string> todo_status;
+    in-out property <string> todo_selected_group_id;
+    in-out property <string> todo_selected_task_id;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -31,6 +38,12 @@ export component MainWindow inherits Window {
     callback submit_guess(string);
     callback delete_guess_digit();
     callback quit_app();
+    callback add_todo_group(string);
+    callback add_todo_task(string, string);
+    callback toggle_todo_task(string, string);
+    callback delete_todo_selection(string, string);
+    callback import_todo();
+    callback export_todo();
 
     Rectangle {
         width: 100%;
@@ -124,6 +137,24 @@ export component MainWindow inherits Window {
                     }
                 }
 
+
+                if root.current_page == "To Do": TodoPage {
+                    width: 100%;
+                    height: 100%;
+                    rows: root.todo_rows;
+                    group_input <=> root.todo_group_input;
+                    task_input <=> root.todo_task_input;
+                    status: root.todo_status;
+                    selected_group_id <=> root.todo_selected_group_id;
+                    selected_task_id <=> root.todo_selected_task_id;
+                    add_group(name) => { root.add_todo_group(name); }
+                    add_task(group_id, text) => { root.add_todo_task(group_id, text); }
+                    toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
+                    delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
+                    import_clicked => { root.import_todo(); }
+                    export_clicked => { root.export_todo(); }
+                }
+
                 // La diagnostica riguarda gli eventi di saluto e resta centrata
                 // sotto la schermata Ciao.
                 if root.current_page == "Ciao": Text {
@@ -198,6 +229,17 @@ export component MainWindow inherits Window {
                     chosen => {
                         root.dismiss_keyboard_token += 1;
                         root.current_page = "Indovina un numero";
+                        root.sidebar_open = false;
+                    }
+                }
+
+
+                SidebarItem {
+                    label: "To Do";
+                    selected: root.current_page == "To Do";
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.current_page = "To Do";
                         root.sidebar_open = false;
                     }
                 }
