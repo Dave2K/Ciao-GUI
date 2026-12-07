@@ -42,7 +42,8 @@
       },
       "problemMatcher": [
         "$rustc"
-      ]
+      ],
+      "hide": true
     },
     {
       "label": "Ciao-GUI: run desktop Debug",
@@ -86,50 +87,6 @@
       "problemMatcher": [
         "$rustc"
       ]
-    },
-    {
-      "label": "Ciao-GUI: build desktop Release",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "build",
-        "--release",
-        "--package",
-        "ciao-gui-native",
-        "--bin",
-        "ciao-gui-native"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
-          }
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ],
-      "detail": "Compila l'applicazione desktop in modalità Release (ottimizzata), senza avviarla."
     },
     {
       "label": "Ciao-GUI: run desktop Release",
@@ -423,7 +380,8 @@
       },
       "problemMatcher": [
         "$rustc"
-      ]
+      ],
+      "group": "test"
     }
   ]
 }
