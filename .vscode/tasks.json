@@ -134,6 +134,7 @@
       "label": "Ciao-GUI: run desktop Release",
       "type": "process",
       "command": "cargo",
+      "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
       "args": [
         "run",
         "--release",
