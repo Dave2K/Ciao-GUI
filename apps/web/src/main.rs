@@ -26,7 +26,6 @@ fn App() -> impl IntoView {
     let (current_page, set_current_page) = signal("Ciao".to_owned());
     let (sidebar_open, set_sidebar_open) = signal(false);
     let (ciao_focus_request, set_ciao_focus_request) = signal(0_u32);
-    let (exit_notice, set_exit_notice) = signal(String::new());
     let name_input = NodeRef::<html::Input>::new();
 
     // Ogni browser mantiene un archivio IndexedDB indipendente dall'installazione nativa.
@@ -433,9 +432,6 @@ fn App() -> impl IntoView {
                         </section>
                     </Show>
 
-                    <Show when=move || !exit_notice.get().is_empty() fallback=|| ()>
-                        <p class="exit-notice" role="status">{move || exit_notice.get()}</p>
-                    </Show>
                 </div>
 
                 <Show when=move || !todo_delete_request.get().0.is_empty() fallback=|| ()>
@@ -584,17 +580,6 @@ fn App() -> impl IntoView {
                         >
                             <img class="sidebar-icon" src="assets/icons/list-checks.svg" alt="" aria-hidden="true" />
                             <span>"To Do"</span>
-                        </button>
-                        <button
-                            class="sidebar-item"
-                            type="button"
-                            on:click=move |_| {
-                                set_sidebar_open.set(false);
-                                set_exit_notice.set("Per uscire, chiudi questa scheda del browser.".to_owned());
-                            }
-                        >
-                            <img class="sidebar-icon" src="assets/icons/log-out.svg" alt="" aria-hidden="true" />
-                            <span>"Esci"</span>
                         </button>
                     </nav>
                 </Show>
