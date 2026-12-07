@@ -73,14 +73,20 @@ fn run_inner(
         #[cfg(target_os = "ios")]
         std::process::exit(0);
 
-        // Su Android bisogna chiudere anche la NativeActivity, non soltanto il
-        // ciclo eventi Slint, altrimenti la scheda resta nel selettore delle app.
+        // Su Android la chiusura dell'Activity viene eseguita sul thread Java.
+        // Il loop Slint viene fermato solo dopo aver richiesto la rimozione del task.
         #[cfg(target_os = "android")]
         if let Some(app) = android_app.clone() {
             finish_android_activity(app);
+        } else {
+            log_android_error("AndroidApp non disponibile durante la chiusura.");
+            if let Err(error) = slint::quit_event_loop() {
+                log_android_error(&format!("Chiusura del ciclo Slint fallita: {error}"));
+            }
         }
 
-        #[cfg(not(target_os = "ios"))]
+        // Sugli altri sistemi (desktop) è sufficiente chiudere il loop Slint.
+        #[cfg(not(any(target_os = "ios", target_os = "android")))]
         if let Err(error) = slint::quit_event_loop() {
             logging::error(format_args!("Chiusura dell'applicazione fallita: {error}"));
         }
@@ -521,6 +527,7 @@ fn log_android_error(message: &str) {
 fn finish_android_activity(app: slint::android::AndroidApp) {
     use jni::{objects::JObject, refs::Global};
 
+    // Mantiene valido il riferimento AndroidApp fino all'esecuzione sul thread Java.
     let app_for_java = app.clone();
     app.run_on_java_main_thread(Box::new(move || {
         let vm = unsafe { jni::JavaVM::from_raw(app_for_java.vm_as_ptr().cast()) };
@@ -537,8 +544,15 @@ fn finish_android_activity(app: slint::android::AndroidApp) {
             Ok(())
         });
 
-        if let Err(error) = result {
-            log_android_error(&format!("Chiusura Activity Android fallita: {error}"));
+        match result {
+            Ok(()) => log_android_error("NativeActivity chiusa e task rimosso dai recenti."),
+            Err(error) => log_android_error(&format!("Chiusura Activity Android fallita: {error}")),
+        }
+
+        // Eseguito dopo finishAndRemoveTask: evita che android_main termini prima
+        // che la richiesta di rimozione del task sia stata eseguita.
+        if let Err(error) = slint::quit_event_loop() {
+            log_android_error(&format!("Chiusura del ciclo Slint fallita: {error}"));
         }
     }));
 }
