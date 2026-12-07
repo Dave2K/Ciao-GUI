@@ -72,15 +72,20 @@ fn run_inner(
         // La scheda viene così rimossa dal selettore app senza terminare il processo a mano.
         #[cfg(target_os = "ios")]
         {
-            // Lasciamo a UIKit la disconnessione della scena dopo la richiesta
-            // di distruzione; non fermiamo subito il loop Slint.
+            // Prima chiediamo a UIKit di dismissare la scena corrente e
+            // rimuoverla dal selettore app.
             if let Err(error) = remove_ios_scene_from_app_switcher() {
                 logging::error(format_args!(
                     "Rimozione della scena iOS dai recenti fallita: {error}"
                 ));
-                // Fallback: almeno chiude il processo se UIKit non fornisce
-                // una scena collegata da distruggere.
-                std::process::exit(0);
+            }
+
+            // Chiude sempre il loop Slint, anche se UIKit non ha potuto
+            // rimuovere la sessione. In precedenza questo passaggio mancava.
+            if let Err(error) = slint::quit_event_loop() {
+                logging::error(format_args!(
+                    "Chiusura del ciclo Slint su iOS fallita: {error}"
+                ));
             }
         }
 
