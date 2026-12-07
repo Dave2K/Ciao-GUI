@@ -104,6 +104,8 @@ Apri `apps/web/src/main.rs`, imposta un breakpoint dentro il gestore `on:submit`
 
 La task Trunk rimane attiva in background; per arrestare il server usa **Terminale > Termina attività** oppure interrompi il terminale della task. Gli artefatti Cargo e l'output Trunk restano in `../Ciao-GUI-build/web`.
 
+Per provare la versione ottimizzata senza simboli Debug, esegui **Terminale > Esegui attività > Ciao-GUI: serve Web Release**. Usa `index.html` e `trunk serve --release`; anche questa task resta attiva fino a Ctrl+C.
+
 ### Android
 
 Esegui `Ciao-GUI: Android (script interattivo)` su Kubuntu o macOS. Quando lo script chiede il profilo, scegli **2) Debug**, poi seleziona emulatore o dispositivo. Lo script compila, installa e avvia l'APK Debug. La task non collega automaticamente un debugger VS Code al processo Android: per il debug nativo usa gli strumenti LLDB dell'ambiente Android.
