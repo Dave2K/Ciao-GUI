@@ -217,7 +217,7 @@ fn App() -> impl IntoView {
                                         }
                                     }
                                 aria-label="Crea gruppo"
-                                >"+"</button>
+                                ><img class="todo-button-icon" src="assets/icons/folder-plus.svg" alt="" aria-hidden="true" /></button>
                             </div>
 
                             <div class="todo-input-row">
@@ -268,7 +268,7 @@ fn App() -> impl IntoView {
                                         }
                                     }
                                 aria-label="Aggiungi attività"
-                                >"+"</button>
+                                ><img class="todo-button-icon" src="assets/icons/list-plus.svg" alt="" aria-hidden="true" /></button>
                             </div>
 
                             <div class="todo-list" aria-label="Gruppi e attività">
@@ -316,7 +316,7 @@ fn App() -> impl IntoView {
                                                                 Err(error) => set_todo_status.set(error),
                                                             }
                                                         }
-                                                    >"🗑"</button>
+                                                    ><img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" /></button>
                                                 </div>
                                                 <For
                                                     each=move || group.tasks.clone()
@@ -387,7 +387,7 @@ fn App() -> impl IntoView {
                                                                             Err(error) => set_todo_status.set(error),
                                                                         }
                                                                     }
-                                                                >"🗑"</button>
+                                                                ><img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" /></button>
                                                             </div>
                                                         }
                                                     }
@@ -448,7 +448,7 @@ fn App() -> impl IntoView {
                                     }
                                 aria-label="Importa archivio"
                                     title="Importa archivio"
-                                >"⤵"</button>
+                                ><img class="todo-button-icon" src="assets/icons/import.svg" alt="" aria-hidden="true" /></button>
 
                                 <a
                                     class="todo-button"
@@ -460,7 +460,7 @@ fn App() -> impl IntoView {
                                     download="todo.json"
                                     aria-label="Esporta archivio"
                                     title="Esporta archivio"
-                                >"⤴"</a>
+                                ><img class="todo-button-icon" src="assets/icons/export.svg" alt="" aria-hidden="true" /></a>
                             </div>
                             <p class="todo-status" role="status" aria-live="polite">
                                 {move || todo_status.get()}
@@ -505,7 +505,10 @@ fn App() -> impl IntoView {
                                 set_sidebar_open.set(false);
                                 set_ciao_focus_request.update(|request| *request += 1);
                             }
-                        >"Ciao"</button>
+                        >
+                            <img class="sidebar-icon" src="assets/icons/home.svg" alt="" aria-hidden="true" />
+                            <span>"Ciao"</span>
+                        </button>
                         <button
                             class:active=move || current_page.get() == "Indovina un numero"
                             class="sidebar-item"
@@ -514,7 +517,10 @@ fn App() -> impl IntoView {
                                 set_current_page.set("Indovina un numero".to_owned());
                                 set_sidebar_open.set(false);
                             }
-                        >"Indovinello"</button>
+                        >
+                            <img class="sidebar-icon" src="assets/icons/puzzle.svg" alt="" aria-hidden="true" />
+                            <span>"Indovinello"</span>
+                        </button>
                         <button
                             class:active=move || current_page.get() == "To Do"
                             class="sidebar-item"
@@ -523,7 +529,10 @@ fn App() -> impl IntoView {
                                 set_current_page.set("To Do".to_owned());
                                 set_sidebar_open.set(false);
                             }
-                        >"To Do"</button>
+                        >
+                            <img class="sidebar-icon" src="assets/icons/list-checks.svg" alt="" aria-hidden="true" />
+                            <span>"To Do"</span>
+                        </button>
                         <button
                             class="sidebar-item"
                             type="button"
@@ -531,7 +540,10 @@ fn App() -> impl IntoView {
                                 set_sidebar_open.set(false);
                                 set_exit_notice.set("Per uscire, chiudi questa scheda del browser.".to_owned());
                             }
-                        >"Esci"</button>
+                        >
+                            <img class="sidebar-icon" src="assets/icons/log-out.svg" alt="" aria-hidden="true" />
+                            <span>"Esci"</span>
+                        </button>
                     </nav>
                 </Show>
             </section>

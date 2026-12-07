@@ -216,6 +216,7 @@ export component MainWindow inherits Window {
 
                 SidebarItem {
                     label: "Ciao";
+                    icon: @image-url("../../shared/assets/icons/home.svg");
                     selected: root.current_page == "Ciao";
                     chosen => {
                         root.dismiss_keyboard_token += 1;
@@ -227,6 +228,7 @@ export component MainWindow inherits Window {
 
                 SidebarItem {
                     label: "Indovinello";
+                    icon: @image-url("../../shared/assets/icons/puzzle.svg");
                     selected: root.current_page == "Indovina un numero";
                     chosen => {
                         root.dismiss_keyboard_token += 1;
@@ -238,6 +240,7 @@ export component MainWindow inherits Window {
 
                 SidebarItem {
                     label: "To Do";
+                    icon: @image-url("../../shared/assets/icons/list-checks.svg");
                     selected: root.current_page == "To Do";
                     chosen => {
                         root.dismiss_keyboard_token += 1;
@@ -248,6 +251,7 @@ export component MainWindow inherits Window {
 
                 SidebarItem {
                     label: "Esci";
+                    icon: @image-url("../../shared/assets/icons/log-out.svg");
                     selected: false;
                     chosen => {
                         root.dismiss_keyboard_token += 1;

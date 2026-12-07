@@ -3,6 +3,7 @@
 // callback quando la persona attiva la voce.
 export component SidebarItem inherits Rectangle {
     in property <string> label;
+    in property <image> icon;
     in property <bool> selected;
     callback chosen();
 
@@ -13,9 +14,19 @@ export component SidebarItem inherits Rectangle {
     // Il blu evidenzia la schermata corrente; le altre voci restano sul fondo scuro.
     background: root.selected ? #2563eb : #172033;
 
-    Text {
+    Image {
         x: 12px;
-        width: parent.width - 24px;
+        y: 11px;
+        width: 20px;
+        height: 20px;
+        source: root.icon;
+        colorize: root.selected ? #ffffff : #cbd5e1;
+        accessible-role: none;
+    }
+
+    Text {
+        x: 44px;
+        width: parent.width - 56px;
         height: parent.height;
         text: root.label;
         color: #f8fafc;
