@@ -71,7 +71,21 @@ fn run_inner(
         // iOS mantiene attivo il processo host anche dopo l'uscita dal loop Slint.
         // Per la voce esplicita "Esci" termina quindi il processo su questo target.
         #[cfg(target_os = "ios")]
-        std::process::exit(0);
+        {
+            // iOS mantiene le sessioni archiviate nel selettore anche dopo la
+            // terminazione del processo: chiediamo a UIKit di distruggere la
+            // sessione corrente prima di uscire dal ciclo eventi Slint.
+            if let Err(error) = remove_ios_scene_from_app_switcher() {
+                logging::error(format_args!(
+                    "Rimozione della sessione iOS dai recenti fallita: {error}"
+                ));
+            }
+            if let Err(error) = slint::quit_event_loop() {
+                logging::error(format_args!(
+                    "Chiusura del ciclo Slint su iOS fallita: {error}"
+                ));
+            }
+        }
 
         // Su Android la chiusura dell'Activity viene eseguita sul thread Java.
         // Il loop Slint viene fermato solo dopo aver richiesto la rimozione del task.
@@ -521,6 +535,24 @@ fn log_android_error(message: &str) {
     unsafe {
         __android_log_write(6, tag.as_ptr(), message.as_ptr());
     }
+}
+
+#[cfg(target_os = "ios")]
+fn remove_ios_scene_from_app_switcher() -> Result<(), String> {
+    let main_thread = objc2::MainThreadMarker::new()
+        .ok_or_else(|| "il comando Esci non è sul thread principale UIKit".to_owned())?;
+    let application = objc2_ui_kit::UIApplication::sharedApplication(main_thread);
+    let sessions = application.openSessions();
+    let session = sessions
+        .anyObject()
+        .ok_or_else(|| "UIKit non ha restituito una sessione aperta".to_owned())?;
+
+    // UIApplication esegue la rimozione della sessione dal selettore app.
+    application.requestSceneSessionDestruction_options_errorHandler(&session, None, None);
+    logging::info(format_args!(
+        "Richiesta a UIKit di rimuovere la sessione Ciao-GUI dal selettore app."
+    ));
+    Ok(())
 }
 
 #[cfg(target_os = "android")]
