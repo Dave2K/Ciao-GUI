@@ -27,9 +27,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
     logging::info(format_args!("Finestra Slint creata"));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
-    window.set_use_custom_numeric_keypad(cfg!(target_os = "ios"));
-    window.set_auto_focus_ciao_input(cfg!(target_os = "macos"));
-    window.set_auto_focus_guess_input(cfg!(target_os = "macos"));
+    // iPhone e Android usano lo stesso tastierino integrato nella schermata
+    // Indovinello; sui desktop resta disponibile la tastiera del sistema.
+    window.set_use_custom_numeric_keypad(cfg!(any(target_os = "ios", target_os = "android")));
+    // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
+    window.set_auto_focus_ciao_input(true);
+    // L'autofocus dell'ipotesi resta limitato ai tre desktop richiesti.
+    let desktop_auto_focus = cfg!(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "windows"
+    ));
+    window.set_auto_focus_guess_input(desktop_auto_focus);
 
     window.on_quit_app(|| {
         // iOS mantiene attivo il processo host anche dopo l'uscita dal loop Slint.

@@ -69,25 +69,23 @@ repos/
     └── web/wasm32-unknown-unknown/
 ```
 
-La directory effettiva usata da Cargo è configurata localmente in `.cargo/config.toml`. Questo file è escluso da Git perché contiene un percorso specifico della macchina virtuale o del computer.
+Cargo usa automaticamente la cartella esterna `../Ciao-GUI-build/cargo`, configurata nel file condiviso `.cargo/config.toml`. Anche Rust Analyzer la usa senza impostazioni aggiuntive. Gli script `linuxOS-run`, `macOS-run`, `windowsOS-run` e le attività VS Code selezionano invece la cartella specifica del sistema operativo.
 
-Preparazione (una sola volta per ciascun ambiente):
-
-- Linux e macOS: `bash scripts/prepare-build.sh`
-- Windows: `pwsh -NoProfile -File .\scripts\prepare-build.ps1`
-
-Gli script creano le directory e impostano `.cargo/config.toml` sulla cartella `<piattaforma>/desktop`. Se `CARGO_TARGET_DIR` è già definita nell'ambiente, viene rispettata.
+Non occorre eseguire `prepare-build` prima di compilare. Gli script `prepare-build.sh` e `prepare-build.ps1` restano disponibili solo per creare in anticipo le cartelle esterne. Se `CARGO_TARGET_DIR` è già definita nell'ambiente, gli script di avvio la rispettano.
 
 ## Build desktop Release in VS Code
 
-Le task desktop compilano e avviano l'applicazione solo in modalità Release. In VS Code usare **Terminale > Esegui attività** e scegliere:
+Le task desktop compilano e avviano l'applicazione solo in modalità Release. Impostano `CARGO_TARGET_DIR` sulla cartella esterna corretta per Windows, macOS o Linux. Rust Analyzer usa anch'esso `Ciao-GUI-build`. In VS Code usare **Terminale > Esegui attività** e scegliere:
 
 - `Ciao-GUI: build desktop Release`
 - `Ciao-GUI: run desktop Release`
+- `Ciao-GUI: test ciao-core`
 
 La configurazione di avvio con GDB è stata rimossa. Le task VS Code restano impostate su Release e avviano l'app senza debugger. Gli script per sistema operativo permettono di scegliere anche il profilo Debug, che viene avviato senza debugger.
 
-Il binario Release viene scritto in `../Ciao-GUI-build/<piattaforma>/desktop/release/ciao-gui-native`. Da terminale si possono usare:
+Per il normale lavoro usa gli script `targetOS-run` o le attività VS Code: entrambi inviano gli artefatti alle cartelle specifiche del sistema operativo senza configurazioni manuali. Anche i comandi Cargo lanciati direttamente dalla root del repository usano la cartella esterna predefinita.
+
+Il binario Release degli script e delle attività VS Code viene scritto in `../Ciao-GUI-build/<piattaforma>/desktop/release/ciao-gui-native`. I comandi Cargo diretti usano `../Ciao-GUI-build/cargo`:
 
 ```sh
 cargo build --release --package ciao-gui-native --bin ciao-gui-native
@@ -109,9 +107,7 @@ Gli script desktop compilano e avviano l'app con Cargo. Android installa e avvia
 
 ## Test della logica condivisa
 
-```sh
-cargo test -p ciao-core
-```
+In VS Code esegui l'attività `Ciao-GUI: test ciao-core`; usa la stessa destinazione esterna delle build desktop.
 
 ## Android
 
@@ -119,7 +115,7 @@ Lo script `scripts/androidOS-run.sh` richiede Android SDK, Android NDK, JDK 17 e
 
 ## iOS
 
-Lo script `scripts/iOS-run.sh` richiede macOS, Xcode e Python 3. Permette di scegliere tra un simulatore e un iPhone fisico collegato. Rileva gli iPhone con `xcrun xcdevice list`, così include anche i dispositivi legacy che non compaiono come disponibili in `devicectl`. Per installare e avviare l'app su iOS 15 o 16 serve `ios-deploy` (`brew install ios-deploy`); da iOS 17 in poi usa `devicectl`. Se XcodeGen non è installato, aggiungilo con `brew install xcodegen`; serve per generare il progetto Xcode da `project.yml`. Se un progetto Xcode è già stato generato, lo script può riutilizzarlo anche senza XcodeGen.
+Lo script `scripts/iOS-run.sh` richiede macOS, Xcode e Python 3. Permette di scegliere tra un simulatore e un iPhone fisico collegato. Rileva gli iPhone con `xcrun xcdevice list`, così include anche i dispositivi legacy che non compaiono come disponibili in `devicectl`. In Debug apre il progetto Xcode con lo scheme condiviso `Ciao-GUI` e lascia a Xcode/LLDB l'avvio dell'app; seleziona il dispositivo e premi **Run** per usare i breakpoint. Il profilo Rust Debug conserva i simboli DWARF. In Release, per installare e avviare l'app su iOS 15 o 16 serve `ios-deploy` (`brew install ios-deploy`); da iOS 17 in poi usa `devicectl`. Se XcodeGen non è installato, lo script riutilizza il progetto Xcode già generato e aggiorna comunque lo scheme Debug.
 
 Per un iPhone reale, collegalo e sbloccalo. In Xcode apri **Window > Devices and Simulators**, seleziona l'iPhone e completa l'abbinamento e l'autorizzazione fino a quando il dispositivo risulta disponibile. Attiva Modalità sviluppatore solo se Xcode la richiede. Xcode deve avere un account Apple configurato; lo script usa il Team ID predefinito `2VLQ828PGJ` (modificabile con `DEVELOPMENT_TEAM`). Per iOS 15/16 riutilizza il provisioning profile già creato da Xcode GUI, se presente; per iOS 17 e successivi usa la firma automatica di Xcode. Durante la compilazione viene installato anche il target Rust `aarch64-apple-ios` se manca.
 
@@ -127,4 +123,4 @@ Su Mac Intel il renderer iOS usa Skia. Se non è disponibile un binario Skia pre
 
 ## Web
 
-Lo script `scripts/webOS-run.sh` richiede Trunk e il target Rust `wasm32-unknown-unknown`. Se mancano, installali con `cargo install trunk --locked` e `rustup target add wasm32-unknown-unknown`. Lo script chiede il profilo, avvia `trunk serve` e mantiene attiva la compilazione automatica; l'app è disponibile su `http://127.0.0.1:8080`. Trunk documenta il comando `serve` come server con compilazione e aggiornamento automatici nella [guida ufficiale](https://trunk-rs.github.io/trunk/guide/commands/).
+Lo script `scripts/webOS-run.sh` richiede Trunk e il target Rust `wasm32-unknown-unknown`. Se mancano, installali con `cargo install trunk --locked` e `rustup target add wasm32-unknown-unknown`. Lo script chiede il profilo, avvia `trunk serve` e mantiene attiva la compilazione automatica; l'app è disponibile su `http://127.0.0.1:8080`. L'interfaccia Web riproduce le schermate desktop Ciao e Indovinello, compresi il menu laterale, la palette scura e la foto di presentazione. Trunk documenta il comando `serve` come server con compilazione e aggiornamento automatici nella [guida ufficiale](https://trunk-rs.github.io/trunk/guide/commands/).

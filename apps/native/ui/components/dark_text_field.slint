@@ -16,7 +16,7 @@ export component DarkTextField inherits Rectangle {
         input_field.clear-focus();
     }
 
-    // Riporta il focus sul campo dopo l'invio o un'azione eseguita da un pulsante.
+    // Imposta il focus quando la schermata che contiene il campo lo richiede.
     public function focus_input() {
         input_field.focus();
     }
@@ -48,6 +48,8 @@ export component DarkTextField inherits Rectangle {
         width: parent.width - 24px;
         height: parent.height;
         input-type: root.input-type;
+        // Chiede alla tastiera mobile di iniziare ogni frase con una maiuscola.
+        input-method-hints: { capitalization: CapitalizationMode.sentences };
         read-only: root.read-only;
         text <=> root.text;
         color: #f8fafc;
@@ -58,6 +60,18 @@ export component DarkTextField inherits Rectangle {
 
         accepted => {
             root.accepted(self.text);
+        }
+
+        // Alcune tastiere mobili inviano Invio come evento da tastiera invece
+        // di attivare il callback `accepted`. Gestiamo qui entrambi i casi e
+        // consumiamo l'evento per evitare un saluto duplicato.
+        key-pressed(event) => {
+            if event.text == Key.Return {
+                root.accepted(self.text);
+                accept
+            } else {
+                reject
+            }
         }
     }
 }

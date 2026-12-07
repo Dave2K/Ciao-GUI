@@ -22,11 +22,15 @@ echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
 
 case "${PROFILE_CHOICE:-1}" in
-    1) PROFILE_ARGS=(--release); PROFILE_NAME="Release" ;;
-    2) PROFILE_ARGS=(); PROFILE_NAME="Debug" ;;
+    1) PROFILE_NAME="Release" ;;
+    2) PROFILE_NAME="Debug" ;;
     *) echo "Scelta non valida." >&2; exit 1 ;;
 esac
 
 cd "$REPO_DIR"
 echo "Avvio Ciao-GUI macOS ($PROFILE_NAME)"
-cargo run "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui-native
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    cargo run --release --package ciao-gui-native --bin ciao-gui-native
+else
+    cargo run --package ciao-gui-native --bin ciao-gui-native
+fi

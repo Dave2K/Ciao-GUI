@@ -34,8 +34,8 @@ echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
 
 case "${PROFILE_CHOICE:-1}" in
-    1) PROFILE_ARGS=(--release); PROFILE_NAME="Release"; PROFILE_DIR="release" ;;
-    2) PROFILE_ARGS=(); PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
+    1) PROFILE_NAME="Release"; PROFILE_DIR="release" ;;
+    2) PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
     *) fail "Scelta del profilo non valida." ;;
 esac
 
@@ -200,7 +200,11 @@ rm -rf "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 cd "$REPO_DIR"
 echo
 echo "==> Compilazione APK Android $PROFILE_NAME"
-cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET" "${PROFILE_ARGS[@]}"
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    cargo apk2 build --release --package ciao-gui-native --lib --target "$RUST_TARGET"
+else
+    cargo apk2 build --package ciao-gui-native --lib --target "$RUST_TARGET"
+fi
 
 APK_DIR="$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 # cargo-apk2 genera anche l'APK -unaligned: installiamo quello allineato e firmato.

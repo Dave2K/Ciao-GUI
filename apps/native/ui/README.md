@@ -11,6 +11,8 @@ La finestra nativa è stata divisa in componenti piccoli, così è possibile stu
 - `components/sidebar_item.slint`: voce selezionabile della barra laterale.
 - `assets/`: immagini caricate dall'interfaccia.
 
+Il campo Ciao riceve il focus all'avvio e ogni volta che si seleziona Ciao nel menu. La richiesta è ritardata di 200 ms, così anche iOS può mostrare prima la finestra e poi attivare il campo. Invio viene gestito sia dal callback `accepted` sia dall'evento `Key.Return` delle tastiere mobili. Dopo Invio o Saluta il focus viene rimosso e la tastiera virtuale si chiude; si riapre entrando di nuovo in Ciao. Quando la tastiera è aperta, il contenuto si centra nell'area libera e la foto viene nascosta per lasciare visibile il pulsante Saluta. Il campo passa inoltre alla tastiera il suggerimento di usare la maiuscola a inizio frase; la tastiera può ignorare questo suggerimento. Su iPhone e Android il gioco usa lo stesso tastierino numerico integrato, così i due layout mobili restano allineati.
+
 ## Proprietà e callback
 
 Le proprietà `in` ricevono un valore dal componente genitore e lo leggono. Le proprietà `in-out` sono condivise nei due sensi: l'utente modifica il campo, la proprietà si aggiorna e il contenitore può leggere il nuovo valore. L'operatore `<=>` crea questo collegamento bidirezionale.

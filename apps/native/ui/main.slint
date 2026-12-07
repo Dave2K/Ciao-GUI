@@ -17,6 +17,7 @@ export component MainWindow inherits Window {
     in property <string> build_timestamp;
     in-out property <string> current_page: "Ciao";
     in-out property <bool> sidebar_open: false;
+    in-out property <int> ciao_focus_request: 0;
     in-out property <int> dismiss_keyboard_token: 0;
     in-out property <string> guess_input;
     in-out property <string> game_message: "Indovina un numero da 1 a 100.";
@@ -33,7 +34,11 @@ export component MainWindow inherits Window {
 
     Rectangle {
         width: 100%;
-        height: 100%;
+        // I controlli si dispongono nello spazio sopra la tastiera virtuale;
+        // così il pulsante Saluta non resta coperto mentre si scrive.
+        height: root.virtual-keyboard-size.height > 0px
+            ? root.virtual-keyboard-position.y
+            : parent.height;
         background: #172033;
 
         // Il piano trasparente prende solo i tocchi sullo sfondo e rimuove il
@@ -97,6 +102,8 @@ export component MainWindow inherits Window {
                     greeting: root.greeting;
                     dismiss_token: root.dismiss_keyboard_token;
                     auto_focus_input: root.auto_focus_ciao_input;
+                    keyboard_visible: root.virtual-keyboard-size.height > 0px;
+                    focus_request: root.ciao_focus_request;
                     greet(text, source) => {
                         root.greet(text, source);
                     }
@@ -180,6 +187,7 @@ export component MainWindow inherits Window {
                     chosen => {
                         root.dismiss_keyboard_token += 1;
                         root.current_page = "Ciao";
+                        root.ciao_focus_request += 1;
                         root.sidebar_open = false;
                     }
                 }

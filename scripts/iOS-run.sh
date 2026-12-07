@@ -62,6 +62,9 @@ else
     fail "XcodeGen non trovato. Installalo con Homebrew: brew install xcodegen"
 fi
 
+# Crea uno scheme condiviso anche quando viene riutilizzato un progetto vecchio.
+python3 "$IOS_DIR/ensure_debug_scheme.py" "$XCODE_PROJECT"
+
 DEVICE_ROWS=()
 DEVICE_JSON=""
 DEVICE_ID=""
@@ -161,8 +164,10 @@ else
     [[ "$DEVICE_OS_MAJOR" =~ ^[0-9]+$ ]] || fail "Non riesco a determinare la versione iOS del dispositivo: $DEVICE_VERSION"
     if (( DEVICE_OS_MAJOR < 17 )); then
         INSTALL_METHOD="ios-deploy"
-        command -v ios-deploy >/dev/null 2>&1 || \
-            fail "Per iOS $DEVICE_VERSION installa ios-deploy nel macOS guest: brew install ios-deploy"
+        if [[ "$CONFIGURATION" == "Release" ]]; then
+            command -v ios-deploy >/dev/null 2>&1 || \
+                fail "Per iOS $DEVICE_VERSION installa ios-deploy nel macOS guest: brew install ios-deploy"
+        fi
     else
         INSTALL_METHOD="devicectl"
     fi
@@ -312,6 +317,14 @@ xcodebuild "${XCODEBUILD_ARGS[@]}" build
 
 APP_PATH="$DERIVED_DATA/Build/Products/${CONFIGURATION}-${PRODUCT_PLATFORM}/Ciao-GUI.app"
 [[ -d "$APP_PATH" ]] || fail "App iOS compilata non trovata: $APP_PATH"
+
+if [[ "$CONFIGURATION" == "Debug" ]]; then
+    # Per i breakpoint l'avvio deve passare da Xcode/LLDB, non da devicectl o ios-deploy.
+    echo "Build Debug completata per $DEVICE_NAME. Apro il progetto con lo scheme LLDB condiviso."
+    open -a Xcode "$XCODE_PROJECT" || fail "Non riesco ad aprire Xcode. Apri $XCODE_PROJECT e avvia Ciao-GUI con Run (▶)."
+    echo "In Xcode seleziona $DEVICE_NAME, verifica lo scheme Ciao-GUI (Debug) e premi Run (▶)."
+    exit 0
+fi
 
 # Il build può trovarsi su un disco esterno. InstallCoordination del simulatore
 # può fallire nel creare il trasferimento promesso da quel volume; ditto copia

@@ -7,7 +7,9 @@ export component CiaoPage inherits VerticalLayout {
     in-out property <string> name;
     in property <string> greeting;
     in property <int> dismiss_token;
+    in property <int> focus_request;
     in property <bool> auto_focus_input: false;
+    in property <bool> keyboard_visible: false;
     callback greet(string, string);
 
     padding: 0px;
@@ -16,20 +18,53 @@ export component CiaoPage inherits VerticalLayout {
     cross-axis-alignment: center;
 
     public function dismiss_keyboard() {
+        // Annulla anche un autofocus ancora in attesa, per non riaprire la tastiera.
+        focus_timer.stop();
         name_input.dismiss_keyboard();
     }
 
     changed dismiss_token => {
-        name_input.dismiss_keyboard();
+        root.dismiss_keyboard();
+    }
+
+    // Ogni selezione della voce Ciao richiede nuovamente il focus sul campo.
+    changed focus_request => {
+        if root.auto_focus_input {
+            focus_timer.stop();
+            focus_timer.start();
+        }
+    }
+
+    // Rust abilita questa proprietà per tutte le piattaforme; il timer aspetta
+    // che anche la finestra mobile sia visibile prima di attivare il campo.
+    changed auto_focus_input => {
+        if root.auto_focus_input {
+            focus_timer.stop();
+            focus_timer.start();
+        }
     }
 
     init => {
         if root.auto_focus_input {
-            name_input.focus_input();
+            focus_timer.start();
         }
     }
 
-    Image {
+    // Attende che Slint mostri la finestra prima di trasferire il focus.
+    // Su iPhone questo permette al backend di attivare correttamente la tastiera.
+    focus_timer := Timer {
+        interval: 200ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            if root.auto_focus_input {
+                name_input.focus_input();
+            }
+        }
+    }
+
+    // La foto lascia spazio al modulo quando la tastiera mobile è aperta.
+    if !root.keyboard_visible: Image {
         source: @image-url("../assets/MIA FOTO CON OCCHIO GRANDE.jpg");
         width: 220px;
         height: 150px;
@@ -51,11 +86,7 @@ export component CiaoPage inherits VerticalLayout {
         // Invio produce lo stesso risultato del pulsante, indicando l'origine.
         accepted(text) => {
             root.greet(text, "INVIO");
-            if root.auto_focus_input {
-                name_input.focus_input();
-            } else {
-                name_input.dismiss_keyboard();
-            }
+            root.dismiss_keyboard();
         }
     }
 
@@ -65,11 +96,7 @@ export component CiaoPage inherits VerticalLayout {
         width: 100%;
         clicked => {
             root.greet(root.name, "PULSANTE");
-            if root.auto_focus_input {
-                name_input.focus_input();
-            } else {
-                name_input.dismiss_keyboard();
-            }
+            root.dismiss_keyboard();
         }
     }
 

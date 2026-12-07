@@ -34,4 +34,3 @@ cargo run @ProfileArgs --package ciao-gui-native --bin ciao-gui-native
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
-$# commento-placeholder

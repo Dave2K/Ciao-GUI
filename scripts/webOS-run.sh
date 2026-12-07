@@ -38,12 +38,16 @@ echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
 
 case "${PROFILE_CHOICE:-1}" in
-    1) PROFILE_ARGS=(--release); PROFILE_NAME="Release" ;;
-    2) PROFILE_ARGS=(); PROFILE_NAME="Debug" ;;
+    1) PROFILE_NAME="Release" ;;
+    2) PROFILE_NAME="Debug" ;;
     *) fail "Scelta del profilo non valida." ;;
 esac
 
 cd "$WEB_DIR"
 echo "Avvio Trunk ($PROFILE_NAME) in http://127.0.0.1:8080"
 # `serve` compila e mantiene un server di sviluppo attivo; Ctrl+C lo arresta.
-trunk serve "${PROFILE_ARGS[@]}"
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    trunk serve --release
+else
+    trunk serve
+fi

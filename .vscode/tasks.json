@@ -16,6 +16,30 @@
       "options": {
         "cwd": "${workspaceFolder}"
       },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows\\desktop"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/desktop"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop"
+          }
+        }
+      },
       "problemMatcher": ["$rustc"]
     },
     {
@@ -32,6 +56,64 @@
       ],
       "options": {
         "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows\\desktop"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/desktop"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop"
+          }
+        }
+      },
+      "problemMatcher": ["$rustc"]
+    },
+    {
+      "label": "Ciao-GUI: test ciao-core",
+      "type": "process",
+      "command": "cargo",
+      "args": ["test", "-p", "ciao-core"],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows\\desktop"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/desktop"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/desktop"
+          }
+        }
       },
       "problemMatcher": ["$rustc"]
     }

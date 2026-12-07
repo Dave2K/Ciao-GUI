@@ -7,6 +7,24 @@ settings:
   base:
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 
+schemes:
+  Ciao-GUI:
+    build:
+      targets:
+        Ciao-GUI: all
+    run:
+      config: Debug
+      executable: Ciao-GUI
+      debugEnabled: true
+    analyze:
+      config: Debug
+    profile:
+      config: Release
+    archive:
+      config: Release
+    management:
+      shared: true
+
 targets:
   Ciao-GUI:
     # Xcode orchestra il packaging iOS; il codice dell'app viene compilato da Cargo.
@@ -22,6 +40,13 @@ targets:
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Debug:
+          COPY_PHASE_STRIP: NO
+          DEBUG_INFORMATION_FORMAT: dwarf
+          GCC_GENERATE_DEBUGGING_SYMBOLS: YES
+          GCC_OPTIMIZATION_LEVEL: "0"
+          STRIP_INSTALLED_PRODUCT: NO
 
     info:
       path: Info.plist

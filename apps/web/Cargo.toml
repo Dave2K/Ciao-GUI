@@ -9,3 +9,5 @@ rust-version.workspace = true
 ciao-core = { path = "../../crates/ciao-core" }
 # CSR (Client-Side Rendering) avvia Leptos nel browser senza un server Rust.
 leptos = { version = "=0.8.22", features = ["csr"] }
+# Genera il numero casuale della partita nel browser WebAssembly.
+js-sys = "=0.3.107"

@@ -13,3 +13,8 @@ members = [
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
+
+# Mantiene i simboli DWARF necessari a LLDB nelle build Xcode Debug per iOS.
+[profile.dev]
+debug = 2
+strip = "none"

@@ -31,6 +31,14 @@ export component GuessPage inherits VerticalLayout {
         guess_input_field.dismiss_keyboard();
     }
 
+    // La proprietà arriva da Rust dopo la creazione della finestra: quando
+    // diventa vera, il campo numerico riceve il focus sui desktop.
+    changed auto_focus_input => {
+        if root.auto_focus_input {
+            guess_input_field.focus_input();
+        }
+    }
+
     init => {
         if root.auto_focus_input {
             guess_input_field.focus_input();
