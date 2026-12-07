@@ -190,6 +190,64 @@
       "isBackground": true
     },
     {
+      "label": "Ciao-GUI: serve Web Release",
+      "type": "process",
+      "command": "trunk",
+      "args": [
+        "serve",
+        "--release"
+      ],
+      "detail": "Avvia Trunk in modalità Release, usando index.html normale e WebAssembly ottimizzato, su http://127.0.0.1:8080. La task resta attiva fino a Ctrl+C.",
+      "options": {
+        "cwd": "${workspaceFolder}/apps/web",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
+          "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}\\apps\\web",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}\\..\\Ciao-GUI-build\\web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}\\..\\Ciao-GUI-build\\web\\dist"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}/apps/web",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}/apps/web",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
+            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
+          }
+        }
+      },
+      "problemMatcher": {
+        "base": "$rustc",
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^.*$",
+          "endsPattern": ".*127\\.0\\.0\\.1:8080.*"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      },
+      "isBackground": true
+    },
+    {
       "label": "Ciao-GUI: Android (script interattivo)",
       "type": "process",
       "command": "bash",
