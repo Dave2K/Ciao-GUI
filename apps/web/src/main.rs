@@ -216,7 +216,8 @@ fn App() -> impl IntoView {
                                             Err(error) => set_todo_status.set(error),
                                         }
                                     }
-                                >"Nuovo"</button>
+                                aria-label="Crea gruppo"
+                                >"+"</button>
                             </div>
 
                             <div class="todo-input-row">
@@ -266,7 +267,8 @@ fn App() -> impl IntoView {
                                             Err(error) => set_todo_status.set(error),
                                         }
                                     }
-                                >"Aggiungi"</button>
+                                aria-label="Aggiungi attività"
+                                >"+"</button>
                             </div>
 
                             <div class="todo-list" aria-label="Gruppi e attività">
@@ -277,19 +279,45 @@ fn App() -> impl IntoView {
                                         let group_id = group.id.clone();
                                         let group_id_for_class = group.id.clone();
                                         let group_id_for_click = group.id.clone();
+                                        let group_id_for_delete = group.id.clone();
                                         view! {
                                             <section class="todo-group">
-                                                <button
-                                                    class="todo-group-heading"
-                                                    class:active=move || todo_selected_group_id.get() == group_id_for_class
-                                                    type="button"
-                                                    on:click=move |_| {
-                                                        set_todo_selected_group_id.set(group_id_for_click.clone());
-                                                        set_todo_selected_task_id.set(String::new());
-                                                    }
-                                                >
-                                                    {group.name.clone()}
-                                                </button>
+                                                <div class="todo-group-heading-row">
+                                                    <button
+                                                        class="todo-group-heading"
+                                                        class:active=move || todo_selected_group_id.get() == group_id_for_class
+                                                        type="button"
+                                                        on:click=move |_| {
+                                                            set_todo_selected_group_id.set(group_id_for_click.clone());
+                                                            set_todo_selected_task_id.set(String::new());
+                                                        }
+                                                    >
+                                                        {group.name.clone()}
+                                                    </button>
+                                                    <button
+                                                        class="todo-icon-button todo-delete-button"
+                                                        type="button"
+                                                        aria-label="Elimina gruppo"
+                                                        title="Elimina gruppo"
+                                                        on:click=move |_| {
+                                                            let confirmed = web_sys::window()
+                                                                .and_then(|window| window.confirm_with_message(
+                                                                    "Eliminare il gruppo e tutte le sue attività?"
+                                                                ).ok())
+                                                                .unwrap_or(false);
+                                                            if !confirmed { return; }
+                                                            let mut archive = todo_archive.get();
+                                                            match archive.delete_group(&group_id_for_delete) {
+                                                                Ok(()) => {
+                                                                    set_todo_selected_group_id.set(String::new());
+                                                                    set_todo_selected_task_id.set(String::new());
+                                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                                }
+                                                                Err(error) => set_todo_status.set(error),
+                                                            }
+                                                        }
+                                                    >"🗑"</button>
+                                                </div>
                                                 <For
                                                     each=move || group.tasks.clone()
                                                     key=|task| task.id.clone()
@@ -300,6 +328,8 @@ fn App() -> impl IntoView {
                                                         let task_group_for_toggle = group_id.clone();
                                                         let task_group_for_select = group_id.clone();
                                                         let task_group_for_class = group_id.clone();
+                                                        let task_id_for_delete = task.id.clone();
+                                                        let task_group_for_delete = group_id.clone();
                                                         let completed = task.completed;
                                                         view! {
                                                             <div class="todo-task">
@@ -333,6 +363,31 @@ fn App() -> impl IntoView {
                                                                         set_todo_selected_task_id.set(task_id_for_select.clone());
                                                                     }
                                                                 >{task.text.clone()}</button>
+                                                                <button
+                                                                    class="todo-icon-button todo-delete-button"
+                                                                    type="button"
+                                                                    aria-label="Elimina attività"
+                                                                    title="Elimina attività"
+                                                                    on:click=move |_| {
+                                                                        let confirmed = web_sys::window()
+                                                                            .and_then(|window| window.confirm_with_message(
+                                                                                "Eliminare questa attività?"
+                                                                            ).ok())
+                                                                            .unwrap_or(false);
+                                                                        if !confirmed { return; }
+                                                                        let mut archive = todo_archive.get();
+                                                                        match archive.delete_task(&task_group_for_delete, &task_id_for_delete) {
+                                                                            Ok(()) => {
+                                                                                if todo_selected_group_id.get() == task_group_for_delete
+                                                                                    && todo_selected_task_id.get() == task_id_for_delete {
+                                                                                    set_todo_selected_task_id.set(String::new());
+                                                                                }
+                                                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                                            }
+                                                                            Err(error) => set_todo_status.set(error),
+                                                                        }
+                                                                    }
+                                                                >"🗑"</button>
                                                             </div>
                                                         }
                                                     }
@@ -347,41 +402,6 @@ fn App() -> impl IntoView {
                             </div>
 
                             <div class="todo-actions">
-                                <button
-                                    class="todo-button danger"
-                                    type="button"
-                                    disabled=move || todo_selected_group_id.get().is_empty()
-                                    on:click=move |_| {
-                                        let group_id = todo_selected_group_id.get();
-                                        let task_id = todo_selected_task_id.get();
-                                        let prompt = if task_id.is_empty() {
-                                            "Eliminare il gruppo e tutte le sue attività?"
-                                        } else {
-                                            "Eliminare l'attività selezionata?"
-                                        };
-                                        let confirmed = web_sys::window()
-                                            .and_then(|window| window.confirm_with_message(prompt).ok())
-                                            .unwrap_or(false);
-                                        if !confirmed { return; }
-                                        let mut archive = todo_archive.get();
-                                        let result = if task_id.is_empty() {
-                                            archive.delete_group(&group_id)
-                                        } else {
-                                            archive.delete_task(&group_id, &task_id)
-                                        };
-                                        match result {
-                                            Ok(()) => {
-                                                set_todo_selected_task_id.set(String::new());
-                                                if task_id.is_empty() {
-                                                    set_todo_selected_group_id.set(String::new());
-                                                }
-                                                persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                            }
-                                            Err(error) => set_todo_status.set(error),
-                                        }
-                                    }
-                                >"Elimina"</button>
-
                                 <input
                                     node_ref=todo_import_input
                                     class="todo-file-input"
@@ -426,7 +446,9 @@ fn App() -> impl IntoView {
                                     on:click=move |_| {
                                         if let Some(input) = todo_import_input.get() { input.click(); }
                                     }
-                                >"Importa"</button>
+                                aria-label="Importa archivio"
+                                    title="Importa archivio"
+                                >"⤵"</button>
 
                                 <a
                                     class="todo-button"
@@ -436,7 +458,9 @@ fn App() -> impl IntoView {
                                         format!("data:application/json;charset=utf-8,{encoded}")
                                     }
                                     download="todo.json"
-                                >"Esporta"</a>
+                                    aria-label="Esporta archivio"
+                                    title="Esporta archivio"
+                                >"⤴"</a>
                             </div>
                             <p class="todo-status" role="status" aria-live="polite">
                                 {move || todo_status.get()}
