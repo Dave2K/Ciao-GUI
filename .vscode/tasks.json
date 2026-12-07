@@ -172,14 +172,19 @@
           }
         }
       },
-      "problemMatcher": [
-        "$rustc"
-      ],
+      "problemMatcher": {
+        "base": "$rustc",
+        "background": {
+          "activeOnStart": true,
+          "endsPattern": ".*server listening at.*"
+        }
+      },
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
         "clear": false
-      }
+      },
+      "isBackground": true
     },
     {
       "label": "Ciao-GUI: Android (script interattivo)",
