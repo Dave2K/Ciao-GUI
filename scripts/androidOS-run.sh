@@ -5,9 +5,9 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
-# Android mantiene una cartella target distinta dal desktop. È possibile
-# sostituirla impostando CARGO_TARGET_DIR o CIAO_BUILD_ROOT prima dell'avvio.
-BUILD_ROOT="${CIAO_BUILD_ROOT:-$HOME/source/_build_targets/$PROJECT_NAME}"
+# Android usa la cartella Ciao-GUI-build/android, distinta dalle build desktop.
+# È possibile sostituire la radice con CIAO_BUILD_ROOT o la destinazione con CARGO_TARGET_DIR.
+BUILD_ROOT="${CIAO_BUILD_ROOT:-$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/android}"
 PACKAGE_ID="com.dave2k.ciaogui"
 ACTIVITY="android.app.NativeActivity"

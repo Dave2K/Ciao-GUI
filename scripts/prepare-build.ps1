@@ -10,10 +10,13 @@ $BuildRoot = Join-Path $RepoParent "$ProjectName-build"
 
 foreach ($RelativePath in @(
     'cargo',
-    'rust-analyzer',
     'linux/desktop',
+    'macos/desktop',
     'windows/desktop',
-    'macos/desktop'
+    'web',
+    'android',
+    'ios/cargo',
+    'ios/xcode'
 )) {
     New-Item -ItemType Directory -Path (Join-Path $BuildRoot $RelativePath) -Force | Out-Null
 }
@@ -23,5 +26,9 @@ if (-not [string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
 }
 
 Write-Host "Cartelle di build pronte in: $BuildRoot"
-Write-Host "Cargo diretto: $(Join-Path $BuildRoot 'cargo')"
-Write-Host "Avvio Windows: $(Join-Path $BuildRoot 'windows/desktop')"
+Write-Host "Cargo diretto (destinazione predefinita): $(Join-Path $BuildRoot 'cargo')"
+Write-Host "Desktop Windows: $(Join-Path $BuildRoot 'windows/desktop')"
+Write-Host "Web: $(Join-Path $BuildRoot 'web')"
+Write-Host "Android: $(Join-Path $BuildRoot 'android')"
+Write-Host "iOS Cargo: $(Join-Path $BuildRoot 'ios/cargo')"
+Write-Host "iOS Xcode: $(Join-Path $BuildRoot 'ios/xcode')"

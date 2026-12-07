@@ -57,25 +57,32 @@ I commenti in italiano nei file sorgente spiegano i passaggi e il motivo delle s
 
 ## Directory di compilazione
 
-Gli artefatti Cargo desktop vengono scritti nella cartella sorella `Ciao-GUI-build`, separati per sistema operativo e destinazione:
+Gli artefatti di compilazione vengono salvati fuori dal repository, nella cartella sorella `Ciao-GUI-build`. La struttura prevista è:
 
 ```text
 repos/
 ├── Ciao-GUI/
 └── Ciao-GUI-build/
-    ├── linux/desktop/release/
-    ├── macos/desktop/release/
-    ├── windows/desktop/release/
-    └── web/wasm32-unknown-unknown/
+    ├── cargo/                 # destinazione predefinita per Cargo diretto
+    ├── linux/desktop/
+    ├── macos/desktop/
+    ├── windows/desktop/
+    ├── web/
+    ├── android/
+    └── ios/
+        ├── cargo/
+        └── xcode/
 ```
 
-Cargo usa automaticamente la cartella esterna `../Ciao-GUI-build/cargo`, configurata nel file condiviso `.cargo/config.toml`. Anche Rust Analyzer la usa senza impostazioni aggiuntive. Gli script `linuxOS-run`, `macOS-run`, `windowsOS-run` e le attività VS Code selezionano invece la cartella specifica del sistema operativo.
+Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` sulla cartella specifica del sistema operativo. Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`).
 
-Non occorre eseguire `prepare-build` prima di compilare. Gli script `prepare-build.sh` e `prepare-build.ps1` restano disponibili solo per creare in anticipo le cartelle esterne. Se `CARGO_TARGET_DIR` è già definita nell'ambiente, gli script di avvio la rispettano.
+Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazione predefinita per i comandi Cargo lanciati direttamente dalla root. Questa è una destinazione comune di ripiego: per mantenere separate anche le build desktop avviate manualmente, usa gli script di avvio, le attività VS Code oppure imposta esplicitamente `CARGO_TARGET_DIR` sulla cartella della piattaforma. Rust Analyzer usa la destinazione predefinita di Cargo, salvo una configurazione specifica dell'editor.
+
+Gli script `prepare-build.sh` e `prepare-build.ps1` creano in anticipo l'intera struttura. Non è obbligatorio eseguirli: gli strumenti creano le cartelle necessarie durante la compilazione. Gli script di avvio rispettano un eventuale `CARGO_TARGET_DIR` già definito nell'ambiente; per Android è possibile cambiare anche la radice con `CIAO_BUILD_ROOT`.
 
 ## Build desktop Release in VS Code
 
-Le task desktop compilano e avviano l'applicazione solo in modalità Release. Impostano `CARGO_TARGET_DIR` sulla cartella esterna corretta per Windows, macOS o Linux. Rust Analyzer usa anch'esso `Ciao-GUI-build`. In VS Code usare **Terminale > Esegui attività** e scegliere:
+Le task desktop compilano e avviano l'applicazione solo in modalità Release. Impostano `CARGO_TARGET_DIR` sulla cartella esterna corretta per Windows, macOS o Linux. Rust Analyzer segue la destinazione predefinita configurata in `.cargo/config.toml`. In VS Code usare **Terminale > Esegui attività** e scegliere:
 
 - `Ciao-GUI: build desktop Release`
 - `Ciao-GUI: run desktop Release`
@@ -85,7 +92,7 @@ La configurazione di avvio con GDB è stata rimossa. Le task VS Code restano imp
 
 Per il normale lavoro usa gli script `targetOS-run` o le attività VS Code: entrambi inviano gli artefatti alle cartelle specifiche del sistema operativo senza configurazioni manuali. Anche i comandi Cargo lanciati direttamente dalla root del repository usano la cartella esterna predefinita.
 
-Il binario Release degli script e delle attività VS Code viene scritto in `../Ciao-GUI-build/<piattaforma>/desktop/release/ciao-gui-native`. I comandi Cargo diretti usano `../Ciao-GUI-build/cargo`:
+Il binario Release degli script e delle attività VS Code viene scritto in `../Ciao-GUI-build/<piattaforma>/desktop/release/ciao-gui-native`. I comandi Cargo diretti senza override usano `../Ciao-GUI-build/cargo`:
 
 ```sh
 cargo build --release --package ciao-gui-native --bin ciao-gui-native

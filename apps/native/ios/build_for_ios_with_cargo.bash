@@ -10,7 +10,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 cd "$REPO_ROOT" || exit 1
 
 BUILD_ROOT="$(dirname -- "$REPO_ROOT")/$(basename -- "$REPO_ROOT")-build"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios-cargo}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios/cargo}"
 mkdir -p "$CARGO_TARGET_DIR" || exit 1
 
 BINARY="$1"

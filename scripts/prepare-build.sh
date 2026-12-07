@@ -16,15 +16,22 @@ esac
 
 mkdir -p \
     "$BUILD_ROOT/cargo" \
-    "$BUILD_ROOT/rust-analyzer" \
     "$BUILD_ROOT/linux/desktop" \
+    "$BUILD_ROOT/macos/desktop" \
     "$BUILD_ROOT/windows/desktop" \
-    "$BUILD_ROOT/macos/desktop"
+    "$BUILD_ROOT/web" \
+    "$BUILD_ROOT/android" \
+    "$BUILD_ROOT/ios/cargo" \
+    "$BUILD_ROOT/ios/xcode"
 
 if [[ -n "${CARGO_TARGET_DIR:-}" ]]; then
     mkdir -p "$CARGO_TARGET_DIR"
 fi
 
 echo "Cartelle di build pronte in: $BUILD_ROOT"
-echo "Cargo diretto: $BUILD_ROOT/cargo"
-echo "Avvio $PLATFORM: $BUILD_ROOT/$PLATFORM/desktop"
+echo "Cargo diretto (destinazione predefinita): $BUILD_ROOT/cargo"
+echo "Desktop $PLATFORM: $BUILD_ROOT/$PLATFORM/desktop"
+echo "Web: $BUILD_ROOT/web"
+echo "Android: $BUILD_ROOT/android"
+echo "iOS Cargo: $BUILD_ROOT/ios/cargo"
+echo "iOS Xcode: $BUILD_ROOT/ios/xcode"

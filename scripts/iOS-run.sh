@@ -19,8 +19,8 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/apps/native/ios"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build"
-DERIVED_DATA="$BUILD_ROOT/ios-xcode"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios-cargo}"
+DERIVED_DATA="$BUILD_ROOT/ios/xcode"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios/cargo}"
 
 require_command xcodebuild
 require_command xcrun

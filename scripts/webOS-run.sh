@@ -18,8 +18,9 @@ WEB_DIR="$REPO_DIR/apps/web"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build"
 
-# Trunk invoca Cargo: questa variabile separa anche gli artefatti Web da quelli desktop.
+# Cargo e gli output finali Trunk sono separati dalle build desktop e restano fuori dal repository.
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/web}"
+export TRUNK_BUILD_DIST="${TRUNK_BUILD_DIST:-$BUILD_ROOT/web/dist}"
 
 require_command cargo
 require_command rustup
