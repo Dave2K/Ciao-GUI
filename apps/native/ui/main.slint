@@ -324,8 +324,7 @@ export component MainWindow inherits Window {
             }
 
             Rectangle {
-                width: parent.width - 40px;
-                max-width: 360px;
+                width: Math.min(parent.width - 40px, 360px);
                 height: 176px;
                 border-radius: 16px;
                 border-width: 1px;
