@@ -14,7 +14,7 @@
       ],
       "stopOnEntry": false,
       "windows": {
-        "program": "${workspaceFolder}\\..\\Ciao-GUI-build\\windows\\debug\\ciao-gui-native.exe"
+        "program": "${env:USERPROFILE}\\Ciao-GUI-build\\windows\\debug\\ciao-gui-native.exe"
       },
       "osx": {
         "program": "${workspaceFolder}/../Ciao-GUI-build/macos/debug/ciao-gui-native"
