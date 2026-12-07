@@ -72,18 +72,15 @@ fn run_inner(
         // La scheda viene così rimossa dal selettore app senza terminare il processo a mano.
         #[cfg(target_os = "ios")]
         {
-            // iOS mantiene le sessioni archiviate nel selettore anche dopo la
-            // terminazione del processo: chiediamo a UIKit di distruggere la
-            // sessione corrente prima di uscire dal ciclo eventi Slint.
+            // Lasciamo a UIKit la disconnessione della scena dopo la richiesta
+            // di distruzione; non fermiamo subito il loop Slint.
             if let Err(error) = remove_ios_scene_from_app_switcher() {
                 logging::error(format_args!(
-                    "Rimozione della sessione iOS dai recenti fallita: {error}"
+                    "Rimozione della scena iOS dai recenti fallita: {error}"
                 ));
-            }
-            if let Err(error) = slint::quit_event_loop() {
-                logging::error(format_args!(
-                    "Chiusura del ciclo Slint su iOS fallita: {error}"
-                ));
+                // Fallback: almeno chiude il processo se UIKit non fornisce
+                // una scena collegata da distruggere.
+                std::process::exit(0);
             }
         }
 
@@ -542,15 +539,20 @@ fn remove_ios_scene_from_app_switcher() -> Result<(), String> {
     let main_thread = objc2::MainThreadMarker::new()
         .ok_or_else(|| "il comando Esci non è sul thread principale UIKit".to_owned())?;
     let application = objc2_ui_kit::UIApplication::sharedApplication(main_thread);
-    let sessions = application.openSessions();
-    let session = sessions
-        .anyObject()
-        .ok_or_else(|| "UIKit non ha restituito una sessione aperta".to_owned())?;
 
-    // UIApplication esegue la rimozione della sessione dal selettore app.
+    // openSessions comprende anche sessioni archiviate; connectedScenes contiene
+    // solo scene attualmente collegate. La nostra app supporta una sola scena.
+    let connected_scenes = application.connectedScenes();
+    let scene = connected_scenes
+        .anyObject()
+        .ok_or_else(|| "UIKit non ha restituito una scena attualmente collegata".to_owned())?;
+    let session = scene.session();
+
+    // UIKit chiude la scena attiva e rimuove la relativa scheda dal selettore app.
+    // Non fermiamo subito il loop Slint: UIKit deve completare la disconnessione.
     application.requestSceneSessionDestruction_options_errorHandler(&session, None, None);
     logging::info(format_args!(
-        "Richiesta a UIKit di rimuovere la sessione Ciao-GUI dal selettore app."
+        "Richiesta a UIKit di distruggere la scena Ciao-GUI e rimuoverla dai recenti."
     ));
     Ok(())
 }
