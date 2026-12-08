@@ -166,19 +166,18 @@ export component MainWindow inherits Window {
                 alignment: root.current_page == "To Do"
                     ? LayoutAlignment.stretch
                     : LayoutAlignment.center;
-                cross-axis-alignment: root.current_page == "To Do"
-                    ? CrossAxisAlignment.stretch
-                    : CrossAxisAlignment.center;
+                // La colonna occupa tutta la larghezza residua dopo la sidebar.
+                // Ciao e Indovinello si centrano con larghezze esplicite; To Do si espande.
+                cross-axis-alignment: CrossAxisAlignment.stretch;
 
                 // Tutta la schermata Ciao vive in una colonna interna con
                 // larghezza limitata. La colonna viene centrata dal layout
                 // principale, come nella disposizione stabile precedente.
                 if root.current_page == "Ciao": VerticalLayout {
-                    preferred-width: root.width > 1000px
-                        ? 560px
-                        : (root.width > 760px ? root.width - 266px : root.width - 32px);
-                    min-width: 0px;
-                    max-width: 560px;
+                    // La larghezza deriva dalla finestra e non dal parent:
+                    // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
+                    width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
+                    cross-axis-self-alignment: center;
                     spacing: 14px;
                     alignment: center;
                     cross-axis-alignment: center;
@@ -237,11 +236,11 @@ export component MainWindow inherits Window {
                 }
 
                 if root.current_page == "Indovina un numero": GuessPage {
-                    preferred-width: root.width > 1000px
-                        ? 560px
-                        : (root.width > 760px ? root.width - 266px : root.width - 32px);
-                    min-width: 0px;
-                    max-width: 560px;
+                    // Stessa larghezza effettiva di Ciao: si centra nell'area di lavoro,
+                    // senza dipendere dalla larghezza calcolata dal layout genitore.
+                    width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
+                    cross-axis-self-alignment: center;
+                    compact_header: root.width <= 760px;
                     guess_input <=> root.guess_input;
                     game_message: root.game_message;
                     dismiss_token: root.dismiss_keyboard_token;
@@ -259,6 +258,7 @@ export component MainWindow inherits Window {
                 if root.current_page == "To Do": TodoPage {
                     width: root.width > 760px ? root.width - 266px : root.width - 32px;
                     vertical-stretch: 1;
+                    compact_header: root.width <= 760px;
                     rows: root.todo_rows;
                     group_input <=> root.todo_group_input;
                     task_input <=> root.todo_task_input;
@@ -424,12 +424,14 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if root.current_page == "Ciao": Text {
-                    // È una cella diretta della stessa riga dell'hamburger:
-                    // il box del testo è alto esattamente quanto il pulsante.
+                Text {
+                    // Un unico titolo per ogni schermata, nella stessa cella 48 px
+                    // e sullo stesso asse verticale del pulsante hamburger.
                     horizontal-stretch: 1;
                     height: 48px;
-                    text: "Ciao-GUI";
+                    text: root.current_page == "Ciao"
+                        ? "Ciao-GUI"
+                        : (root.current_page == "Indovina un numero" ? "Indovinello" : "To Do");
                     font-size: 25px;
                     font-weight: 700;
                     horizontal-alignment: left;
