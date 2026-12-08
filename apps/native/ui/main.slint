@@ -155,7 +155,10 @@ export component MainWindow inherits Window {
             // Indovinello restano contenute; To Do può invece espandersi.
             VerticalLayout {
                 horizontal-stretch: 1;
-                padding-top: 18px;
+                // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
+                padding-top: root.width <= 760px
+                    ? root.safe-area-insets.top + 70px
+                    : 18px;
                 padding-bottom: 24px;
                 padding-left: root.width > 760px ? 28px : 16px;
                 padding-right: root.width > 760px ? 28px : 16px;
@@ -185,7 +188,7 @@ export component MainWindow inherits Window {
                 }
 
                 // Il titolo appartiene solo alla schermata Ciao.
-                if root.current_page == "Ciao": Text {
+                if root.width > 760px && root.current_page == "Ciao": Text {
                     width: 100%;
                     text: "Ciao-GUI";
                     font-size: 25px;
@@ -355,44 +358,62 @@ export component MainWindow inherits Window {
 
         // Safe area evita la barra di stato dell'iPhone e mantiene il pulsante
         // cliccabile anche quando il cassetto è aperto.
-        if root.width <= 760px: Rectangle {
+        // Header mobile: hamburger e titolo condividono la stessa riga e lo stesso centro verticale.
+        // La posizione superiore parte dalla safe area reale del dispositivo, non da un offset assoluto.
+        if root.width <= 760px: HorizontalLayout {
             x: root.safe-area-insets.left + 12px;
-            y: root.safe-area-insets.top + 12px;
-            width: 48px;
+            y: root.safe-area-insets.top + 6px;
+            width: parent.width - root.safe-area-insets.left - root.safe-area-insets.right - 24px;
             height: 48px;
-            border-radius: 8px;
-            background: AppTheme.surface-muted;
+            spacing: 12px;
+            cross-axis-alignment: center;
 
-            // Le tre linee sono disegnate come rettangoli per avere la stessa
-            // icona su tutti i sistemi operativi e renderer Slint.
             Rectangle {
-                x: 13px;
-                y: 14px;
-                width: 22px;
-                height: 2px;
-                background: AppTheme.text;
-            }
-            Rectangle {
-                x: 13px;
-                y: 23px;
-                width: 22px;
-                height: 2px;
-                background: AppTheme.text;
-            }
-            Rectangle {
-                x: 13px;
-                y: 32px;
-                width: 22px;
-                height: 2px;
-                background: AppTheme.text;
-            }
+                width: 48px;
+                height: 48px;
+                border-radius: 8px;
+                background: AppTheme.surface-muted;
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.dismiss_keyboard_token += 1;
-                    root.sidebar_open = !root.sidebar_open;
+                // Le tre linee sono disegnate come rettangoli per avere la stessa
+                // icona su tutti i sistemi operativi e renderer Slint.
+                Rectangle {
+                    x: 13px;
+                    y: 14px;
+                    width: 22px;
+                    height: 2px;
+                    background: AppTheme.text;
                 }
+                Rectangle {
+                    x: 13px;
+                    y: 23px;
+                    width: 22px;
+                    height: 2px;
+                    background: AppTheme.text;
+                }
+                Rectangle {
+                    x: 13px;
+                    y: 32px;
+                    width: 22px;
+                    height: 2px;
+                    background: AppTheme.text;
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.dismiss_keyboard_token += 1;
+                        root.sidebar_open = !root.sidebar_open;
+                    }
+                }
+            }
+
+            if root.current_page == "Ciao": Text {
+                height: 48px;
+                text: "Ciao-GUI";
+                font-size: 25px;
+                font-weight: 700;
+                vertical-alignment: center;
+                color: AppTheme.text;
             }
         }
 
