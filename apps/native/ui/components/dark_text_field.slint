@@ -8,12 +8,13 @@ export component DarkTextField inherits Rectangle {
     in property <string> placeholder-text;
     in property <InputType> input-type: InputType.text;
     in property <bool> read-only: false;
+    in property <int> dismiss_token: 0;
 
     // Il callback viene emesso quando l'utente preme Invio nel campo.
     callback accepted(string);
 
     // Consente alla schermata genitore di chiudere la tastiera senza cancellare il testo.
-    public function dismiss_keyboard() {
+    changed dismiss_token => {
         input_field.clear-focus();
     }
 
