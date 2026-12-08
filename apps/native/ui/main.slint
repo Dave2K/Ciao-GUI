@@ -13,6 +13,10 @@ export component MainWindow inherits Window {
     title: "Ciao-GUI";
     preferred-width: 1080px;
     preferred-height: 720px;
+    // Su desktop evita che la finestra si restringa fino a comprimere i controlli.
+    // Sotto la soglia desktop i vincoli vengono disattivati per non interferire con mobile.
+    min-width: root.width > 760px ? 800px : 0px;
+    min-height: root.width > 760px ? 600px : 0px;
 
     // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
     // Le proprietà in-out vengono lette e aggiornate dall'interfaccia e da Rust.
