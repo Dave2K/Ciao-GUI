@@ -202,7 +202,11 @@ export component MainWindow inherits Window {
                 // Mostra una schermata alla volta e le assegna tutta la larghezza
                 // della colonna, mantenendo centrati i controlli al suo interno.
                 if root.current_page == "Ciao": CiaoPage {
-                    width: parent.width > 560px ? 560px : parent.width;
+                    // La larghezza dipende dalla finestra, non dal VerticalLayout
+                    // padre: evita il ciclo di sizing e lascia al layout il centraggio.
+                    preferred-width: root.width > 1000px
+                        ? 560px
+                        : (root.width > 760px ? root.width - 266px : root.width - 32px);
                     min-width: 0px;
                     max-width: 560px;
                     cross-axis-self-alignment: center;
@@ -416,15 +420,22 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if root.current_page == "Ciao": Text {
+                if root.current_page == "Ciao": VerticalLayout {
+                    // Il contenitore occupa lo spazio a destra dell'hamburger.
+                    // Il testo mantiene la propria altezza naturale ed è centrato
+                    // verticalmente dal layout, invece di usare una Text alta 48px.
                     horizontal-stretch: 1;
                     height: 48px;
-                    text: "Ciao-GUI";
-                    font-size: 25px;
-                    font-weight: 700;
-                    horizontal-alignment: left;
-                    vertical-alignment: center;
-                    color: AppTheme.text;
+                    alignment: center;
+                    cross-axis-alignment: start;
+
+                    Text {
+                        text: "Ciao-GUI";
+                        font-size: 25px;
+                        font-weight: 700;
+                        horizontal-alignment: left;
+                        color: AppTheme.text;
+                    }
                 }
             }
         }
