@@ -94,7 +94,9 @@ export component MainWindow inherits Window {
                     padding-top: 28px;
                     spacing: 10px;
                     alignment: start;
-                    cross-axis-alignment: stretch;
+                    cross-axis-alignment: root.current_page == "To Do"
+                    ? LayoutAlignment.stretch
+                    : LayoutAlignment.center;
 
                     Text {
                         text: "Ciao-GUI";
