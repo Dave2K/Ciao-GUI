@@ -33,20 +33,6 @@ export component TodoPage inherits VerticalLayout {
     alignment: start;
     cross-axis-alignment: stretch;
 
-    public function dismiss_keyboard() {
-        if root.width > 700px {
-            group_field_desktop.dismiss_keyboard();
-            task_field_desktop.dismiss_keyboard();
-        } else {
-            group_field_mobile.dismiss_keyboard();
-            task_field_mobile.dismiss_keyboard();
-        }
-    }
-
-    changed dismiss_token => {
-        root.dismiss_keyboard();
-    }
-
     // Intestazione comune alle versioni desktop e mobile.
     HorizontalLayout {
         width: 100%;
@@ -143,6 +129,7 @@ export component TodoPage inherits VerticalLayout {
                     width: 100%;
                     spacing: 6px;
                     group_field_desktop := DarkTextField {
+                        dismiss_token: root.dismiss_token;
                         text <=> root.group_input;
                         placeholder-text: "Nuovo gruppo";
                         accepted(text) => { root.add_group(text); }
@@ -251,6 +238,7 @@ export component TodoPage inherits VerticalLayout {
                     width: 100%;
                     spacing: 6px;
                     task_field_desktop := DarkTextField {
+                        dismiss_token: root.dismiss_token;
                         text <=> root.task_input;
                         placeholder-text: "Nuova attività";
                         accepted(text) => {
@@ -403,6 +391,7 @@ export component TodoPage inherits VerticalLayout {
             width: 100%;
             spacing: 6px;
             group_field_mobile := DarkTextField {
+                dismiss_token: root.dismiss_token;
                 text <=> root.group_input;
                 placeholder-text: "Nuovo gruppo";
                 accepted(text) => { root.add_group(text); }
@@ -429,6 +418,7 @@ export component TodoPage inherits VerticalLayout {
             width: 100%;
             spacing: 6px;
             task_field_mobile := DarkTextField {
+                dismiss_token: root.dismiss_token;
                 text <=> root.task_input;
                 placeholder-text: "Nuova attività";
                 accepted(text) => {
