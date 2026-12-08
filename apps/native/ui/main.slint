@@ -204,7 +204,7 @@ export component MainWindow inherits Window {
                     // Il titolo desktop resta all'interno della stessa colonna centrata.
                     if root.width > 760px: Text {
                         width: 100%;
-                        text: "Ciao-GUI";
+                        text: "Ciao";
                         font-size: 25px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -430,7 +430,7 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 1;
                     height: 48px;
                     text: root.current_page == "Ciao"
-                        ? "Ciao-GUI"
+                        ? "Ciao"
                         : (root.current_page == "Indovina un numero" ? "Indovinello" : "To Do");
                     font-size: 25px;
                     font-weight: 700;
