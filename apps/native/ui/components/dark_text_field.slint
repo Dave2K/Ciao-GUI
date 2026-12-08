@@ -9,6 +9,8 @@ export component DarkTextField inherits Rectangle {
     in property <InputType> input-type: InputType.text;
     in property <bool> read-only: false;
     in property <int> dismiss_token: 0;
+    preferred-width: 240px;
+    min-width: 0px;
 
     // Il callback viene emesso quando l'utente preme Invio nel campo.
     callback accepted(string);
