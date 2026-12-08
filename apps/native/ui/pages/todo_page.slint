@@ -125,6 +125,7 @@ export component TodoPage inherits VerticalLayout {
                 HorizontalLayout {
                     spacing: 6px;
                     group_field_desktop := DarkTextField {
+                        horizontal-stretch: 1;
                         dismiss_token: root.dismiss_token;
                         text <=> root.group_input;
                         placeholder-text: "Nuovo gruppo";
@@ -231,6 +232,7 @@ export component TodoPage inherits VerticalLayout {
                 HorizontalLayout {
                     spacing: 6px;
                     task_field_desktop := DarkTextField {
+                        horizontal-stretch: 1;
                         dismiss_token: root.dismiss_token;
                         text <=> root.task_input;
                         placeholder-text: "Nuova attività";
@@ -383,6 +385,7 @@ export component TodoPage inherits VerticalLayout {
         HorizontalLayout {
             spacing: 6px;
             group_field_mobile := DarkTextField {
+                horizontal-stretch: 1;
                 dismiss_token: root.dismiss_token;
                 text <=> root.group_input;
                 placeholder-text: "Nuovo gruppo";
@@ -409,6 +412,7 @@ export component TodoPage inherits VerticalLayout {
         HorizontalLayout {
             spacing: 6px;
             task_field_mobile := DarkTextField {
+                horizontal-stretch: 1;
                 dismiss_token: root.dismiss_token;
                 text <=> root.task_input;
                 placeholder-text: "Nuova attività";
