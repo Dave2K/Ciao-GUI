@@ -1,7 +1,7 @@
 import { AppTheme } from "../theme.slint";
 // Campo di testo riutilizzabile con colori indipendenti dallo stile nativo.
 // Slint fornisce TextInput per l'editing; Rectangle e Text disegnano il contenitore
-// e il suggerimento in modo coerente con il tema scuro dell'applicazione.
+// e il suggerimento in modo coerente con la palette condivisa dell'applicazione.
 export component DarkTextField inherits Rectangle {
     // Il testo è in-out perché viene scritto dall'utente e letto dalla schermata.
     in-out property <string> text;
