@@ -153,7 +153,7 @@ export component MainWindow inherits Window {
 
             // Il contenuto usa tutto lo spazio residuo. Le schermate Ciao e
             // Indovinello restano contenute; To Do può invece espandersi.
-            VerticalLayout {
+            main_content := VerticalLayout {
                 horizontal-stretch: 1;
                 // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
                 padding-top: root.width <= 760px
@@ -170,10 +170,19 @@ export component MainWindow inherits Window {
                 // Ciao e Indovinello si centrano con larghezze esplicite; To Do si espande.
                 cross-axis-alignment: CrossAxisAlignment.stretch;
 
+                // Riserva lo spazio per il titolo diagnostico, che viene disegnato
+                // come overlay indipendente per non creare cicli di layout.
+                if root.current_page == "Ciao" && root.width > 760px: Rectangle {
+                    // Riserva una riga al titolo diagnostico sovrapposto, fuori dal layout.
+                    width: 100%;
+                    height: 24px;
+                    background: transparent;
+                }
+
                 // Tutta la schermata Ciao vive in una colonna interna con
                 // larghezza limitata. La colonna viene centrata dal layout
                 // principale, come nella disposizione stabile precedente.
-                if root.current_page == "Ciao": VerticalLayout {
+                if root.current_page == "Ciao": ciao_panel := VerticalLayout {
                     // La larghezza deriva dalla finestra e non dal parent:
                     // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
                     width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
@@ -199,27 +208,6 @@ export component MainWindow inherits Window {
                         horizontal-alignment: center;
                         color: AppTheme.text-subtle;
                         font-size: 11px;
-                    }
-
-                    // Il titolo desktop resta all'interno della stessa colonna centrata.
-                    if root.width > 760px: Text {
-                        width: 100%;
-                        // Diagnostica calcolata solo dalle dimensioni della finestra:
-                        // non legge dimensioni prodotte dal layout e quindi non crea cicli.
-                        // Desktop: sidebar 210 px + padding 28 px per lato.
-                        // Finestra stretta: padding 16 px per lato, senza sidebar fissa.
-                        text: "Ciao | finestra "
-                            + (root.width / 1px).to-fixed(0) + "x"
-                            + (root.height / 1px).to-fixed(0)
-                            + " | area disponibile "
-                            + ((root.width - (root.width > 760px ? 266px : 32px)) / 1px).to-fixed(0) + "x"
-                            + ((root.height - 42px) / 1px).to-fixed(0)
-                            + " | Ciao "
-                            + (Math.min(560px, root.width - (root.width > 760px ? 266px : 32px)) / 1px).to-fixed(0) + "px";
-                        font-size: 16px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                        color: AppTheme.text;
                     }
 
                     CiaoPage {
@@ -288,6 +276,40 @@ export component MainWindow inherits Window {
                 }
 
             }
+        }
+
+        // Titolo diagnostico desktop disegnato fuori dai layout: può leggere
+        // le geometrie reali di main_content e ciao_panel senza influenzarne il sizing.
+        if root.current_page == "Ciao" && root.width > 760px: Text {
+            x: main_content.x + main_content.padding-left;
+            y: main_content.y + main_content.padding-top;
+            width: main_content.width - main_content.padding-left - main_content.padding-right;
+            height: 24px;
+            text: "Ciao | finestra "
+                + (root.width / 1px).to-fixed(0) + "x"
+                + (root.height / 1px).to-fixed(0)
+                + " | area "
+                + ((main_content.width - main_content.padding-left - main_content.padding-right) / 1px).to-fixed(0) + "x"
+                + ((main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px).to-fixed(0)
+                + " | riquadro "
+                + (ciao_panel.width / 1px).to-fixed(0) + "x"
+                + (ciao_panel.height / 1px).to-fixed(0)
+                + " | offset "
+                + ((ciao_panel.x - main_content.padding-left) / 1px).to-fixed(0) + ","
+                + ((ciao_panel.y - main_content.padding-top) / 1px).to-fixed(0)
+                + " | margini H "
+                + ((ciao_panel.x - main_content.padding-left) / 1px).to-fixed(0) + "/"
+                + ((main_content.width - main_content.padding-left - main_content.padding-right
+                    - (ciao_panel.x - main_content.padding-left) - ciao_panel.width) / 1px).to-fixed(0)
+                + " V "
+                + ((ciao_panel.y - main_content.padding-top) / 1px).to-fixed(0) + "/"
+                + ((main_content.height - main_content.padding-top - main_content.padding-bottom
+                    - (ciao_panel.y - main_content.padding-top) - ciao_panel.height) / 1px).to-fixed(0);
+            font-size: 12px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: AppTheme.warning;
         }
 
         // Velo scuro sovrapposto: chiude il cassetto al tocco fuori dal menu.
