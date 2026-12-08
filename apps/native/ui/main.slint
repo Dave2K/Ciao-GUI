@@ -19,7 +19,7 @@ export component MainWindow inherits Window {
     in property <length> platform_min_width: 0px;
     in property <length> platform_min_height: 0px;
     min-width: root.platform_min_width;
-    min-height: root.width > 760px ? root.platform_min_height : 0px;
+    min-height: root.platform_min_height;
 
     // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
     // Le proprietà in-out vengono lette e aggiornate dall'interfaccia e da Rust.
