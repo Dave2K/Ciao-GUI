@@ -360,15 +360,18 @@ export component MainWindow inherits Window {
         // cliccabile anche quando il cassetto è aperto.
         // Header mobile: hamburger e titolo condividono la stessa riga e lo stesso centro verticale.
         // La posizione superiore parte dalla safe area reale del dispositivo, non da un offset assoluto.
-        if root.width <= 760px: HorizontalLayout {
+        if root.width <= 760px: Rectangle {
+            // Un unico contenitore fisso governa posizione e altezza di entrambi
+            // gli elementi: nessun layout intermedio può alterarne l'allineamento.
             x: root.safe-area-insets.left + 12px;
             y: root.safe-area-insets.top + 6px;
             width: parent.width - root.safe-area-insets.left - root.safe-area-insets.right - 24px;
             height: 48px;
-            spacing: 12px;
-            cross-axis-alignment: center;
+            background: transparent;
 
             Rectangle {
+                x: 0px;
+                y: 0px;
                 width: 48px;
                 height: 48px;
                 border-radius: 8px;
@@ -407,23 +410,17 @@ export component MainWindow inherits Window {
                 }
             }
 
-            if root.current_page == "Ciao": Rectangle {
+            if root.current_page == "Ciao": Text {
+                x: 60px;
+                y: 0px;
+                width: parent.width - 60px;
                 height: 48px;
-                background: transparent;
-
-                // Il font lascia spazio sopra la parte visibile dei glifi:
-                // compensiamo otticamente il baseline per centrarlo sull'hamburger.
-                Text {
-                    y: -5px;
-                    width: 100%;
-                    height: 48px;
-                    text: "Ciao-GUI";
-                    font-size: 25px;
-                    font-weight: 700;
-                    horizontal-alignment: left;
-                    vertical-alignment: center;
-                    color: AppTheme.text;
-                }
+                text: "Ciao-GUI";
+                font-size: 25px;
+                font-weight: 700;
+                horizontal-alignment: left;
+                vertical-alignment: center;
+                color: AppTheme.text;
             }
         }
 
