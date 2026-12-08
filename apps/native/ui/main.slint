@@ -53,6 +53,8 @@ export component MainWindow inherits Window {
     callback export_todo();
 
     Rectangle {
+        x: 0px;
+        y: 0px;
         width: 100%;
         // I controlli si dispongono nello spazio sopra la tastiera virtuale;
         // così il pulsante Saluta non resta coperto mentre si scrive.
@@ -193,7 +195,9 @@ export component MainWindow inherits Window {
                 // Mostra una schermata alla volta e le assegna tutta la larghezza
                 // della colonna, mantenendo centrati i controlli al suo interno.
                 if root.current_page == "Ciao": CiaoPage {
-                    preferred-width: 560px;
+                    preferred-width: root.width > 1000px
+                        ? 560px
+                        : (root.width > 760px ? root.width - 266px : root.width - 32px);
                     min-width: 0px;
                     max-width: 560px;
                     name <=> root.name;
@@ -208,7 +212,9 @@ export component MainWindow inherits Window {
                 }
 
                 if root.current_page == "Indovina un numero": GuessPage {
-                    preferred-width: 560px;
+                    preferred-width: root.width > 1000px
+                        ? 560px
+                        : (root.width > 760px ? root.width - 266px : root.width - 32px);
                     min-width: 0px;
                     max-width: 560px;
                     guess_input <=> root.guess_input;
