@@ -13,9 +13,10 @@ export component MainWindow inherits Window {
     title: "Ciao-GUI";
     preferred-width: 1080px;
     preferred-height: 720px;
-    // Su desktop evita che la finestra si restringa fino a comprimere i controlli.
-    // Sotto la soglia desktop i vincoli vengono disattivati per non interferire con mobile.
-    min-width: root.width > 760px ? 800px : 0px;
+    // Consente di raggiungere la modalità compatta (sidebar nascosta sotto 760 px)
+    // mantenendo comunque una larghezza sufficiente per i controlli.
+    min-width: 700px;
+    // In modalità compatta l'altezza può ridursi; su desktop protegge i controlli verticali.
     min-height: root.width > 760px ? 600px : 0px;
 
     // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
