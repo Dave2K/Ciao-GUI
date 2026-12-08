@@ -72,6 +72,8 @@ export component MainWindow inherits Window {
         // La barra laterale resta separata dal contenuto sui desktop;
         // sui dispositivi stretti la navigazione passa al cassetto sovrapposto.
         HorizontalLayout {
+            x: 0px;
+            y: 0px;
             width: 100%;
             height: 100%;
             padding: 0px;
@@ -81,7 +83,6 @@ export component MainWindow inherits Window {
             // stretti viene usato il menu a scomparsa già presente sotto.
             if root.width > 760px: Rectangle {
                 width: 210px;
-                height: 100%;
                 background: AppTheme.surface;
                 border-color: AppTheme.border;
                 border-width: 1px;
@@ -152,8 +153,6 @@ export component MainWindow inherits Window {
             // Indovinello restano contenute; To Do può invece espandersi.
             VerticalLayout {
                 horizontal-stretch: 1;
-                preferred-width: 100%;
-                height: 100%;
                 padding-top: 18px;
                 padding-bottom: 24px;
                 padding-left: root.width > 760px ? 28px : 16px;
@@ -194,7 +193,9 @@ export component MainWindow inherits Window {
                 // Mostra una schermata alla volta e le assegna tutta la larghezza
                 // della colonna, mantenendo centrati i controlli al suo interno.
                 if root.current_page == "Ciao": CiaoPage {
-                    width: root.width > 1000px ? 560px : parent.width;
+                    preferred-width: 560px;
+                    min-width: 0px;
+                    max-width: 560px;
                     name <=> root.name;
                     greeting: root.greeting;
                     dismiss_token: root.dismiss_keyboard_token;
@@ -207,7 +208,9 @@ export component MainWindow inherits Window {
                 }
 
                 if root.current_page == "Indovina un numero": GuessPage {
-                    width: root.width > 1000px ? 560px : parent.width;
+                    preferred-width: 560px;
+                    min-width: 0px;
+                    max-width: 560px;
                     guess_input <=> root.guess_input;
                     game_message: root.game_message;
                     dismiss_token: root.dismiss_keyboard_token;
@@ -223,8 +226,8 @@ export component MainWindow inherits Window {
 
 
                 if root.current_page == "To Do": TodoPage {
-                    width: 100%;
-                    height: 100%;
+                    preferred-width: 100%;
+                    preferred-height: 100%;
                     rows: root.todo_rows;
                     group_input <=> root.todo_group_input;
                     task_input <=> root.todo_task_input;
