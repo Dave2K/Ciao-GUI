@@ -170,54 +170,69 @@ export component MainWindow inherits Window {
                     ? CrossAxisAlignment.stretch
                     : CrossAxisAlignment.center;
 
-                // Il profilo è esplicito, così si distingue subito Debug da Release.
-                if root.current_page == "Ciao": Text {
-                    width: 100%;
-                    text: "PROFILO: " + root.build_profile;
-                    horizontal-alignment: center;
-                    color: AppTheme.warning;
-                    font-size: 12px;
-                    font-weight: 700;
-                }
-
-                // La data aiuta a distinguere rapidamente le build installate.
-                if root.current_page == "Ciao": Text {
-                    width: 100%;
-                    text: "Build: " + root.build_timestamp;
-                    horizontal-alignment: center;
-                    color: AppTheme.text-subtle;
-                    font-size: 11px;
-                }
-
-                // Il titolo appartiene solo alla schermata Ciao.
-                if root.width > 760px && root.current_page == "Ciao": Text {
-                    width: 100%;
-                    text: "Ciao-GUI";
-                    font-size: 25px;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    color: AppTheme.text;
-                }
-
-                // Mostra una schermata alla volta e le assegna tutta la larghezza
-                // della colonna, mantenendo centrati i controlli al suo interno.
-                if root.current_page == "Ciao": CiaoPage {
-                    // La larghezza dipende dalla finestra, non dal VerticalLayout
-                    // padre: evita il ciclo di sizing e lascia al layout il centraggio.
+                // Tutta la schermata Ciao vive in una colonna interna con
+                // larghezza limitata. La colonna viene centrata dal layout
+                // principale, come nella disposizione stabile precedente.
+                if root.current_page == "Ciao": VerticalLayout {
                     preferred-width: root.width > 1000px
                         ? 560px
                         : (root.width > 760px ? root.width - 266px : root.width - 32px);
                     min-width: 0px;
                     max-width: 560px;
-                    cross-axis-self-alignment: center;
-                    name <=> root.name;
-                    greeting: root.greeting;
-                    dismiss_token: root.dismiss_keyboard_token;
-                    auto_focus_input: root.auto_focus_ciao_input;
-                    keyboard_visible: root.virtual-keyboard-size.height > 0px;
-                    focus_request: root.ciao_focus_request;
-                    greet(text, source) => {
-                        root.greet(text, source);
+                    spacing: 14px;
+                    alignment: center;
+                    cross-axis-alignment: center;
+
+                    // Il profilo è esplicito, così si distingue subito Debug da Release.
+                    Text {
+                        width: 100%;
+                        text: "PROFILO: " + root.build_profile;
+                        horizontal-alignment: center;
+                        color: AppTheme.warning;
+                        font-size: 12px;
+                        font-weight: 700;
+                    }
+
+                    // La data aiuta a distinguere rapidamente le build installate.
+                    Text {
+                        width: 100%;
+                        text: "Build: " + root.build_timestamp;
+                        horizontal-alignment: center;
+                        color: AppTheme.text-subtle;
+                        font-size: 11px;
+                    }
+
+                    // Il titolo desktop resta all'interno della stessa colonna centrata.
+                    if root.width > 760px: Text {
+                        width: 100%;
+                        text: "Ciao-GUI";
+                        font-size: 25px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        color: AppTheme.text;
+                    }
+
+                    CiaoPage {
+                        width: 100%;
+                        name <=> root.name;
+                        greeting: root.greeting;
+                        dismiss_token: root.dismiss_keyboard_token;
+                        auto_focus_input: root.auto_focus_ciao_input;
+                        keyboard_visible: root.virtual-keyboard-size.height > 0px;
+                        focus_request: root.ciao_focus_request;
+                        greet(text, source) => {
+                            root.greet(text, source);
+                        }
+                    }
+
+                    // La diagnostica è contenuta e centrata insieme al resto della pagina.
+                    Text {
+                        width: 100%;
+                        text: root.debug_status;
+                        horizontal-alignment: center;
+                        color: AppTheme.warning;
+                        font-size: 14px;
+                        font-weight: 600;
                     }
                 }
 
@@ -259,17 +274,6 @@ export component MainWindow inherits Window {
                     delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
                     import_clicked => { root.todo_confirm_import_open = true; }
                     export_clicked => { root.export_todo(); }
-                }
-
-                // La diagnostica riguarda gli eventi di saluto e resta centrata
-                // sotto la schermata Ciao.
-                if root.current_page == "Ciao": Text {
-                    width: 100%;
-                    text: root.debug_status;
-                    horizontal-alignment: center;
-                    color: AppTheme.warning;
-                    font-size: 14px;
-                    font-weight: 600;
                 }
 
             }
@@ -420,22 +424,17 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if root.current_page == "Ciao": VerticalLayout {
-                    // Il contenitore occupa lo spazio a destra dell'hamburger.
-                    // Il testo mantiene la propria altezza naturale ed è centrato
-                    // verticalmente dal layout, invece di usare una Text alta 48px.
+                if root.current_page == "Ciao": Text {
+                    // È una cella diretta della stessa riga dell'hamburger:
+                    // il box del testo è alto esattamente quanto il pulsante.
                     horizontal-stretch: 1;
                     height: 48px;
-                    alignment: center;
-                    cross-axis-alignment: start;
-
-                    Text {
-                        text: "Ciao-GUI";
-                        font-size: 25px;
-                        font-weight: 700;
-                        horizontal-alignment: left;
-                        color: AppTheme.text;
-                    }
+                    text: "Ciao-GUI";
+                    font-size: 25px;
+                    font-weight: 700;
+                    horizontal-alignment: left;
+                    vertical-alignment: center;
+                    color: AppTheme.text;
                 }
             }
         }
