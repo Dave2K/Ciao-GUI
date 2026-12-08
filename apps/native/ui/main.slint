@@ -161,7 +161,7 @@ export component MainWindow inherits Window {
                 padding-right: root.width > 760px ? 28px : 16px;
                 spacing: 14px;
                 alignment: center;
-                cross-axis-alignment: center;
+                cross-axis-alignment: stretch;
 
                 // Il profilo è esplicito, così si distingue subito Debug da Release.
                 if root.current_page == "Ciao": Text {
@@ -232,8 +232,7 @@ export component MainWindow inherits Window {
 
 
                 if root.current_page == "To Do": TodoPage {
-                    preferred-width: 100%;
-                    preferred-height: 100%;
+                    vertical-stretch: 1;
                     rows: root.todo_rows;
                     group_input <=> root.todo_group_input;
                     task_input <=> root.todo_task_input;
