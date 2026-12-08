@@ -312,9 +312,9 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     for row in root.rows: Rectangle {
                         width: 100%;
-                        height: (!row.is_group && row.group_id == root.selected_group_id)
-                            ? 48px
-                            : 0px;
+                        visible: !row.is_group && row.group_id == root.selected_group_id;
+                        height: visible ? 48px : 0px;
+                        clip: true;
                         border-radius: 9px;
                         background: root.selected_task_id == row.task_id
                             ? AppTheme.surface-selected
