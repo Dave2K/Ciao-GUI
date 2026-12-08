@@ -20,6 +20,7 @@ export component TodoPage inherits VerticalLayout {
     in property <string> status;
     in property <int> dismiss_token;
     in property <bool> keyboard_visible: false;
+    in property <bool> compact_header: false;
     in-out property <string> selected_group_id;
     in-out property <string> selected_task_id;
 
@@ -45,7 +46,7 @@ export component TodoPage inherits VerticalLayout {
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 3px;
-            Text {
+            if !root.compact_header: Text {
                 text: "To Do";
                 font-size: 25px;
                 font-weight: 800;
