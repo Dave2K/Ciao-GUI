@@ -275,7 +275,8 @@
       "presentation": {
         "reveal": "always",
         "panel": "dedicated",
-        "clear": false
+        "clear": false,
+        "focus": true
       }
     },
     {
