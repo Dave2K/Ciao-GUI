@@ -11,6 +11,8 @@ export struct TodoRow {
 }
 
 export component TodoPage inherits VerticalLayout {
+    x: 0px;
+    y: 0px;
     in-out property <bool> confirm_delete_open: false;
     in property <[TodoRow]> rows;
     in-out property <string> group_input;
