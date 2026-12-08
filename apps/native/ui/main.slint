@@ -153,7 +153,7 @@ export component MainWindow inherits Window {
 
             // Il contenuto usa tutto lo spazio residuo. Le schermate Ciao e
             // Indovinello restano contenute; To Do può invece espandersi.
-            main_content := VerticalLayout {
+            VerticalLayout {
                 horizontal-stretch: 1;
                 // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
                 padding-top: root.width <= 760px
@@ -204,15 +204,18 @@ export component MainWindow inherits Window {
                     // Il titolo desktop resta all'interno della stessa colonna centrata.
                     if root.width > 760px: Text {
                         width: 100%;
-                        // Dimensioni effettive dell'area di lavoro dopo sidebar e padding.
-                        // main_content è identificato esplicitamente: non si risale a parent
-                        // e il testo non dipende dalle dimensioni del riquadro Ciao stesso.
+                        // Diagnostica calcolata solo dalle dimensioni della finestra:
+                        // non legge dimensioni prodotte dal layout e quindi non crea cicli.
+                        // Desktop: sidebar 210 px + padding 28 px per lato.
+                        // Finestra stretta: padding 16 px per lato, senza sidebar fissa.
                         text: "Ciao | finestra "
                             + (root.width / 1px).to-fixed(0) + "x"
                             + (root.height / 1px).to-fixed(0)
-                            + " | area utile "
-                            + ((main_content.width - main_content.padding-left - main_content.padding-right) / 1px).to-fixed(0) + "x"
-                            + ((main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px).to-fixed(0);
+                            + " | area disponibile "
+                            + ((root.width - (root.width > 760px ? 266px : 32px)) / 1px).to-fixed(0) + "x"
+                            + ((root.height - 42px) / 1px).to-fixed(0)
+                            + " | Ciao "
+                            + (Math.min(560px, root.width - (root.width > 760px ? 266px : 32px)) / 1px).to-fixed(0) + "px";
                         font-size: 16px;
                         font-weight: 700;
                         horizontal-alignment: center;
