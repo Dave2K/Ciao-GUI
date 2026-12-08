@@ -28,6 +28,11 @@ export component TodoPage inherits VerticalLayout {
     callback import_clicked();
     callback export_clicked();
 
+    // A fixed preferred size prevents the layout from deriving this component's
+    // width from children that themselves use the component's available width.
+    preferred-width: 800px;
+    min-width: 0px;
+
     padding: 0px;
     spacing: 12px;
     alignment: stretch;
