@@ -204,8 +204,21 @@ export component MainWindow inherits Window {
                     // Il titolo desktop resta all'interno della stessa colonna centrata.
                     if root.width > 760px: Text {
                         width: 100%;
-                        text: "Ciao";
-                        font-size: 25px;
+                        // Diagnostica temporanea: area interna disponibile dopo padding,
+                        // dimensioni della finestra e geometria effettiva del riquadro Ciao.
+                        text: "Ciao | finestra "
+                            + (root.width / 1px).to-fixed(0) + "x"
+                            + (root.height / 1px).to-fixed(0)
+                            + " | area "
+                            + ((parent.parent.width - parent.parent.padding-left - parent.parent.padding-right) / 1px).to-fixed(0) + "x"
+                            + ((parent.parent.height - parent.parent.padding-top - parent.parent.padding-bottom) / 1px).to-fixed(0)
+                            + " | riquadro "
+                            + (parent.width / 1px).to-fixed(0) + "x"
+                            + (parent.height / 1px).to-fixed(0)
+                            + " @ "
+                            + (parent.x / 1px).to-fixed(0) + ","
+                            + (parent.y / 1px).to-fixed(0);
+                        font-size: 16px;
                         font-weight: 700;
                         horizontal-alignment: center;
                         color: AppTheme.text;
