@@ -232,6 +232,7 @@ export component MainWindow inherits Window {
 
 
                 if root.current_page == "To Do": TodoPage {
+                    width: root.width > 760px ? root.width - 266px : root.width - 32px;
                     vertical-stretch: 1;
                     rows: root.todo_rows;
                     group_input <=> root.todo_group_input;
