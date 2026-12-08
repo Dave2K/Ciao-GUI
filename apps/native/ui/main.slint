@@ -69,8 +69,8 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Questa colonna riempie la finestra e centra il contenuto anche quando
-        // il menu è aperto; il cassetto viene disegnato sopra, fuori dal layout.
+        // La barra laterale resta separata dal contenuto sui desktop;
+        // sui dispositivi stretti la navigazione passa al cassetto sovrapposto.
         HorizontalLayout {
             width: 100%;
             height: 100%;
