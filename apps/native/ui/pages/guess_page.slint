@@ -10,6 +10,7 @@ export component GuessPage inherits VerticalLayout {
     in property <int> dismiss_token;
     in property <bool> use_custom_numeric_keypad;
     in property <bool> auto_focus_input: false;
+    in property <bool> compact_header: false;
     callback submit_guess(string);
     callback delete_last_digit();
 
@@ -46,7 +47,7 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    Text {
+    if !root.compact_header: Text {
         text: "Indovina il numero!";
         font-size: 22px;
         font-weight: 700;
