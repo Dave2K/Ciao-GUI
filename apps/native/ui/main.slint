@@ -153,7 +153,7 @@ export component MainWindow inherits Window {
 
             // Il contenuto usa tutto lo spazio residuo. Le schermate Ciao e
             // Indovinello restano contenute; To Do può invece espandersi.
-            VerticalLayout {
+            main_content := VerticalLayout {
                 horizontal-stretch: 1;
                 // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
                 padding-top: root.width <= 760px
@@ -204,20 +204,15 @@ export component MainWindow inherits Window {
                     // Il titolo desktop resta all'interno della stessa colonna centrata.
                     if root.width > 760px: Text {
                         width: 100%;
-                        // Diagnostica temporanea: area interna disponibile dopo padding,
-                        // dimensioni della finestra e geometria effettiva del riquadro Ciao.
+                        // Dimensioni effettive dell'area di lavoro dopo sidebar e padding.
+                        // main_content è identificato esplicitamente: non si risale a parent
+                        // e il testo non dipende dalle dimensioni del riquadro Ciao stesso.
                         text: "Ciao | finestra "
                             + (root.width / 1px).to-fixed(0) + "x"
                             + (root.height / 1px).to-fixed(0)
-                            + " | area "
-                            + ((parent.parent.width - parent.parent.padding-left - parent.parent.padding-right) / 1px).to-fixed(0) + "x"
-                            + ((parent.parent.height - parent.parent.padding-top - parent.parent.padding-bottom) / 1px).to-fixed(0)
-                            + " | riquadro "
-                            + (parent.width / 1px).to-fixed(0) + "x"
-                            + (parent.height / 1px).to-fixed(0)
-                            + " @ "
-                            + (parent.x / 1px).to-fixed(0) + ","
-                            + (parent.y / 1px).to-fixed(0);
+                            + " | area utile "
+                            + ((main_content.width - main_content.padding-left - main_content.padding-right) / 1px).to-fixed(0) + "x"
+                            + ((main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px).to-fixed(0);
                         font-size: 16px;
                         font-weight: 700;
                         horizontal-alignment: center;
