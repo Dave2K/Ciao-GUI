@@ -94,7 +94,8 @@ echo
 echo "Destinazione:"
 echo "  1) Emulatore Android"
 echo "  2) Dispositivo USB"
-read -r -p "Seleziona [1/2]: " DEVICE_KIND
+read -r -p "Seleziona [1/2] (default 1): " DEVICE_KIND
+DEVICE_KIND="${DEVICE_KIND:-1}"
 
 case "$DEVICE_KIND" in
     1)
