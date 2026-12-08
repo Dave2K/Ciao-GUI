@@ -170,10 +170,6 @@ export component MainWindow inherits Window {
 
             main_content_content := VerticalLayout {
             width: 100%;
-            // La ScrollView misura il contenuto dalla sua altezza minima.
-            // Il minimo pari al viewport mantiene la centratura quando tutto entra,
-            // ma cresce automaticamente quando i controlli superano lo spazio disponibile.
-            min-height: main_content.visible-height;
             // Il ridimensionamento dell'area di lavoro produce una riga di log
             // anche quando il pannello Ciao mantiene la stessa dimensione.
             changed width => {
