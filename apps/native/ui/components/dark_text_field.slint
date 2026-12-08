@@ -14,6 +14,10 @@ export component DarkTextField inherits Rectangle {
     callback accepted(string);
 
     // Consente alla schermata genitore di chiudere la tastiera senza cancellare il testo.
+    public function dismiss_keyboard() {
+        input_field.clear-focus();
+    }
+
     changed dismiss_token => {
         input_field.clear-focus();
     }
