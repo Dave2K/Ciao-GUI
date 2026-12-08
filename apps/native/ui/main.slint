@@ -254,9 +254,9 @@ export component MainWindow inherits Window {
                     );
                 }
 
-                // La larghezza deriva dalla finestra e non dal parent:
+                // Il pannello Ciao può arrivare a 680 px e resta centrato nell'area utile:
                 // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
-                width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
+                width: Math.min(680px, root.width - (root.width > 760px ? 266px : 32px));
                 cross-axis-self-alignment: center;
                 spacing: 14px;
                 alignment: center;
