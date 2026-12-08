@@ -492,7 +492,7 @@ fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
         rows.push(TodoRow {
             group_id: group.id.clone().into(),
             task_id: "".into(),
-            label: format!("▾  {}", group.name).into(),
+            label: group.name.clone().into(),
             is_group: true,
             completed: false,
         });
