@@ -184,9 +184,20 @@ fn App() -> impl IntoView {
                                                 };
                                                 match result {
                                                     Ok(archive) => {
-                                                        set_todo_selected_group_id.set(String::new());
+                                                        let selected_group_id = archive.groups
+                                                            .first()
+                                                            .map(|group| group.id.clone())
+                                                            .unwrap_or_default();
+                                                        let group_count = archive.groups.len();
+                                                        let task_count = archive.groups.iter()
+                                                            .map(|group| group.tasks.len())
+                                                            .sum::<usize>();
+                                                        set_todo_selected_group_id.set(selected_group_id);
                                                         set_todo_selected_task_id.set(String::new());
                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                        set_todo_status.set(format!(
+                                                            "Archivio importato: {group_count} gruppi e {task_count} attività."
+                                                        ));
                                                     }
                                                     Err(error) => set_todo_status.set(error),
                                                 }
