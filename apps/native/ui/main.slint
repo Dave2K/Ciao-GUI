@@ -94,9 +94,7 @@ export component MainWindow inherits Window {
                     padding-top: 28px;
                     spacing: 10px;
                     alignment: start;
-                    cross-axis-alignment: root.current_page == "To Do"
-                    ? LayoutAlignment.stretch
-                    : LayoutAlignment.center;
+                    cross-axis-alignment: stretch;
 
                     Text {
                         text: "Ciao-GUI";
@@ -168,7 +166,9 @@ export component MainWindow inherits Window {
                 alignment: root.current_page == "To Do"
                     ? LayoutAlignment.stretch
                     : LayoutAlignment.center;
-                cross-axis-alignment: stretch;
+                cross-axis-alignment: root.current_page == "To Do"
+                    ? LayoutAlignment.stretch
+                    : LayoutAlignment.center;
 
                 // Il profilo è esplicito, così si distingue subito Debug da Release.
                 if root.current_page == "Ciao": Text {
