@@ -18,3 +18,8 @@ rust-version = "1.95"
 [profile.dev]
 debug = 2
 strip = "none"
+
+# Adatta robius-android-env a Slint/android-activity 0.6:
+# il file picker deve ricevere l'Activity, mentre ndk-context fornisce Application.
+[patch.crates-io]
+robius-android-env = { path = "crates/robius-android-env" }
