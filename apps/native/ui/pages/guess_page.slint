@@ -61,6 +61,7 @@ export component GuessPage inherits VerticalLayout {
     }
 
     guess_input_field := DarkTextField {
+        cross-axis-self-alignment: stretch;
         input-type: InputType.number;
         read-only: root.use_custom_numeric_keypad;
         text <=> root.guess_input;
