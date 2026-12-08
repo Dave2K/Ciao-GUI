@@ -14,11 +14,12 @@ export component MainWindow inherits Window {
     title: "Ciao-GUI";
     preferred-width: 1080px;
     preferred-height: 720px;
-    // Consente di raggiungere la modalità compatta (sidebar nascosta sotto 760 px)
-    // mantenendo comunque una larghezza sufficiente per i controlli.
-    min-width: 700px;
-    // In modalità compatta l'altezza può ridursi; su desktop protegge i controlli verticali.
-    min-height: root.width > 760px ? 600px : 0px;
+    // I vincoli minimi vengono impostati da Rust solo sulle piattaforme desktop.
+    // Android e iOS devono poter seguire liberamente le dimensioni dello schermo.
+    in property <length> platform_min_width: 0px;
+    in property <length> platform_min_height: 0px;
+    min-width: root.platform_min_width;
+    min-height: root.width > 760px ? root.platform_min_height : 0px;
 
     // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
     // Le proprietà in-out vengono lette e aggiornate dall'interfaccia e da Rust.
@@ -169,7 +170,10 @@ export component MainWindow inherits Window {
 
             main_content_content := VerticalLayout {
             width: 100%;
-            height: 100%;
+            // La ScrollView misura il contenuto dalla sua altezza minima.
+            // Il minimo pari al viewport mantiene la centratura quando tutto entra,
+            // ma cresce automaticamente quando i controlli superano lo spazio disponibile.
+            min-height: main_content.visible-height;
             // Il ridimensionamento dell'area di lavoro produce una riga di log
             // anche quando il pannello Ciao mantiene la stessa dimensione.
             changed width => {
