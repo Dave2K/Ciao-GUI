@@ -520,12 +520,40 @@ fn finish_android_activity(app: slint::android::AndroidApp) {
 }
 
 #[cfg(target_os = "android")]
+struct AndroidActivityContextGuard {
+    activity: *mut std::ffi::c_void,
+}
+
+#[cfg(target_os = "android")]
+impl AndroidActivityContextGuard {
+    fn new(activity: *mut std::ffi::c_void) -> Self {
+        // android-activity 0.6 espone il riferimento alla vera Activity.
+        // Il guard ne mantiene valido l'uso da parte di robius-file-picker.
+        unsafe { robius_android_env::set_activity_ptr(activity) };
+        Self { activity }
+    }
+}
+
+#[cfg(target_os = "android")]
+impl Drop for AndroidActivityContextGuard {
+    fn drop(&mut self) {
+        unsafe { robius_android_env::clear_activity_ptr(self.activity) };
+    }
+}
+
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
     std::panic::set_hook(Box::new(|panic_info| {
         let backtrace = std::backtrace::Backtrace::force_capture();
         log_android_error(&format!("PANIC Rust: {panic_info}\n{backtrace}"));
     }));
+
+    // android-activity 0.6 inizializza ndk-context con Application, mentre
+    // robius-file-picker deve ricevere una Activity per mostrare il selettore.
+    // Manteniamo AndroidApp vivo finché il riferimento Activity è registrato.
+    let _app_keepalive = app.clone();
+    let _activity_context = AndroidActivityContextGuard::new(app.activity_as_ptr());
 
     if let Err(error) = slint::android::init(app.clone()) {
         log_android_error(&format!("Inizializzazione Slint fallita: {error}"));
