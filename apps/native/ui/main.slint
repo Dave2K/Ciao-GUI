@@ -56,6 +56,8 @@ export component MainWindow inherits Window {
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
+    // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
+    callback report_ciao_layout(float, float, float, float, float, float, float, float);
 
     Rectangle {
         x: 0px;
@@ -159,6 +161,36 @@ export component MainWindow inherits Window {
             // Il contenuto usa tutto lo spazio residuo. Le schermate Ciao e
             // Indovinello restano contenute; To Do può invece espandersi.
             main_content := VerticalLayout {
+                // Il ridimensionamento dell'area di lavoro produce una riga di log
+                // anche quando il pannello Ciao mantiene la stessa dimensione.
+                changed width => {
+                    if root.current_page == "Ciao" && root.width > 760px {
+                        root.report_ciao_layout(
+                            root.width / 1px,
+                            root.height / 1px,
+                            (self.width - self.padding-left - self.padding-right) / 1px,
+                            (self.height - self.padding-top - self.padding-bottom) / 1px,
+                            root.ciao_panel_width / 1px,
+                            root.ciao_panel_height / 1px,
+                            root.ciao_panel_x / 1px,
+                            root.ciao_panel_y / 1px
+                        );
+                    }
+                }
+                changed height => {
+                    if root.current_page == "Ciao" && root.width > 760px {
+                        root.report_ciao_layout(
+                            root.width / 1px,
+                            root.height / 1px,
+                            (self.width - self.padding-left - self.padding-right) / 1px,
+                            (self.height - self.padding-top - self.padding-bottom) / 1px,
+                            root.ciao_panel_width / 1px,
+                            root.ciao_panel_height / 1px,
+                            root.ciao_panel_x / 1px,
+                            root.ciao_panel_y / 1px
+                        );
+                    }
+                }
                 horizontal-stretch: 1;
                 // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
                 padding-top: root.width <= 760px
@@ -175,25 +207,56 @@ export component MainWindow inherits Window {
                 // Ciao e Indovinello si centrano con larghezze esplicite; To Do si espande.
                 cross-axis-alignment: CrossAxisAlignment.stretch;
 
-                // Riserva lo spazio per il titolo diagnostico, che viene disegnato
-                // come overlay indipendente per non creare cicli di layout.
-                if root.current_page == "Ciao" && root.width > 760px: Rectangle {
-                    // Riserva una riga al titolo diagnostico sovrapposto, fuori dal layout.
-                    width: 100%;
-                    height: 24px;
-                    background: transparent;
-                }
-
                 // Tutta la schermata Ciao vive in una colonna interna con
                 // larghezza limitata. La colonna viene centrata dal layout
                 // principale, come nella disposizione stabile precedente.
                 if root.current_page == "Ciao": VerticalLayout {
-                    // Espone le misure dopo che Slint ha calcolato il layout.
-                    // Le proprietà diagnostiche non partecipano al dimensionamento del pannello.
-                    changed width => { root.ciao_panel_width = self.width; }
-                    changed height => { root.ciao_panel_height = self.height; }
-                    changed x => { root.ciao_panel_x = self.x; }
-                    changed y => { root.ciao_panel_y = self.y; }
+                    // Conserva l'ultima geometria calcolata per poterla stampare
+                    // quando cambia anche solo la dimensione dell'area di lavoro.
+                    changed width => {
+                        root.ciao_panel_width = self.width;
+                        root.report_ciao_layout(
+                            root.width / 1px, root.height / 1px,
+                            (main_content.width - main_content.padding-left - main_content.padding-right) / 1px,
+                            (main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px,
+                            self.width / 1px, self.height / 1px,
+                            (self.x - main_content.padding-left) / 1px,
+                            (self.y - main_content.padding-top) / 1px
+                        );
+                    }
+                    changed height => {
+                        root.ciao_panel_height = self.height;
+                        root.report_ciao_layout(
+                            root.width / 1px, root.height / 1px,
+                            (main_content.width - main_content.padding-left - main_content.padding-right) / 1px,
+                            (main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px,
+                            self.width / 1px, self.height / 1px,
+                            (self.x - main_content.padding-left) / 1px,
+                            (self.y - main_content.padding-top) / 1px
+                        );
+                    }
+                    changed x => {
+                        root.ciao_panel_x = self.x - main_content.padding-left;
+                        root.report_ciao_layout(
+                            root.width / 1px, root.height / 1px,
+                            (main_content.width - main_content.padding-left - main_content.padding-right) / 1px,
+                            (main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px,
+                            self.width / 1px, self.height / 1px,
+                            root.ciao_panel_x / 1px,
+                            (self.y - main_content.padding-top) / 1px
+                        );
+                    }
+                    changed y => {
+                        root.ciao_panel_y = self.y - main_content.padding-top;
+                        root.report_ciao_layout(
+                            root.width / 1px, root.height / 1px,
+                            (main_content.width - main_content.padding-left - main_content.padding-right) / 1px,
+                            (main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px,
+                            self.width / 1px, self.height / 1px,
+                            (self.x - main_content.padding-left) / 1px,
+                            root.ciao_panel_y / 1px
+                        );
+                    }
 
                     // La larghezza deriva dalla finestra e non dal parent:
                     // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
@@ -220,6 +283,15 @@ export component MainWindow inherits Window {
                         horizontal-alignment: center;
                         color: AppTheme.text-subtle;
                         font-size: 11px;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Ciao";
+                        font-size: 25px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        color: AppTheme.text;
                     }
 
                     CiaoPage {
@@ -288,40 +360,6 @@ export component MainWindow inherits Window {
                 }
 
             }
-        }
-
-        // Titolo diagnostico desktop: le misure del pannello arrivano da
-        // proprietà aggiornate dopo il calcolo del layout, senza ID condizionali.
-        if root.current_page == "Ciao" && root.width > 760px: Text {
-            x: main_content.x + main_content.padding-left;
-            y: main_content.y + main_content.padding-top;
-            width: main_content.width - main_content.padding-left - main_content.padding-right;
-            height: 24px;
-            text: "Ciao | finestra "
-                + (root.width / 1px).to-fixed(0) + "x"
-                + (root.height / 1px).to-fixed(0)
-                + " | area "
-                + ((main_content.width - main_content.padding-left - main_content.padding-right) / 1px).to-fixed(0) + "x"
-                + ((main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px).to-fixed(0)
-                + " | riquadro "
-                + (root.ciao_panel_width / 1px).to-fixed(0) + "x"
-                + (root.ciao_panel_height / 1px).to-fixed(0)
-                + " | offset "
-                + ((root.ciao_panel_x - main_content.padding-left) / 1px).to-fixed(0) + ","
-                + ((root.ciao_panel_y - main_content.padding-top) / 1px).to-fixed(0)
-                + " | margini H "
-                + ((root.ciao_panel_x - main_content.padding-left) / 1px).to-fixed(0) + "/"
-                + ((main_content.width - main_content.padding-left - main_content.padding-right
-                    - (root.ciao_panel_x - main_content.padding-left) - root.ciao_panel_width) / 1px).to-fixed(0)
-                + " V "
-                + ((root.ciao_panel_y - main_content.padding-top) / 1px).to-fixed(0) + "/"
-                + ((main_content.height - main_content.padding-top - main_content.padding-bottom
-                    - (root.ciao_panel_y - main_content.padding-top) - root.ciao_panel_height) / 1px).to-fixed(0);
-            font-size: 12px;
-            font-weight: 700;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            color: AppTheme.warning;
         }
 
         // Velo scuro sovrapposto: chiude il cassetto al tocco fuori dal menu.
