@@ -194,10 +194,18 @@ fn App() -> impl IntoView {
                                                             .sum::<usize>();
                                                         set_todo_selected_group_id.set(selected_group_id);
                                                         set_todo_selected_task_id.set(String::new());
-                                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                        set_todo_status.set(format!(
-                                                            "Archivio importato: {group_count} gruppi e {task_count} attività."
-                                                        ));
+                                                        set_todo_archive.set(archive.clone());
+                                                        set_todo_status.set("Salvataggio dell'archivio importato…".to_owned());
+                                                        spawn_local(async move {
+                                                            match save_todo_archive(&archive).await {
+                                                                Ok(()) => set_todo_status.set(format!(
+                                                                    "Archivio importato: {group_count} gruppi e {task_count} attività."
+                                                                )),
+                                                                Err(error) => set_todo_status.set(format!(
+                                                                    "Salvataggio non riuscito: {error}"
+                                                                )),
+                                                            }
+                                                        });
                                                     }
                                                     Err(error) => set_todo_status.set(error),
                                                 }
