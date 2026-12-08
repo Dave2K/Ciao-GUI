@@ -36,6 +36,11 @@ export component MainWindow inherits Window {
     in-out property <string> todo_status;
     in-out property <string> todo_selected_group_id;
     in-out property <string> todo_selected_task_id;
+    // Geometria effettiva del pannello Ciao, esposta dai change handler interni.
+    in-out property <length> ciao_panel_width: 0px;
+    in-out property <length> ciao_panel_height: 0px;
+    in-out property <length> ciao_panel_x: 0px;
+    in-out property <length> ciao_panel_y: 0px;
     in-out property <bool> todo_confirm_delete_open: false;
     in-out property <bool> todo_confirm_import_open: false;
 
@@ -182,7 +187,14 @@ export component MainWindow inherits Window {
                 // Tutta la schermata Ciao vive in una colonna interna con
                 // larghezza limitata. La colonna viene centrata dal layout
                 // principale, come nella disposizione stabile precedente.
-                if root.current_page == "Ciao": ciao_panel := VerticalLayout {
+                if root.current_page == "Ciao": VerticalLayout {
+                    // Espone le misure dopo che Slint ha calcolato il layout.
+                    // Le proprietà diagnostiche non partecipano al dimensionamento del pannello.
+                    changed width => { root.ciao_panel_width = self.width; }
+                    changed height => { root.ciao_panel_height = self.height; }
+                    changed x => { root.ciao_panel_x = self.x; }
+                    changed y => { root.ciao_panel_y = self.y; }
+
                     // La larghezza deriva dalla finestra e non dal parent:
                     // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
                     width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
@@ -278,8 +290,8 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Titolo diagnostico desktop disegnato fuori dai layout: può leggere
-        // le geometrie reali di main_content e ciao_panel senza influenzarne il sizing.
+        // Titolo diagnostico desktop: le misure del pannello arrivano da
+        // proprietà aggiornate dopo il calcolo del layout, senza ID condizionali.
         if root.current_page == "Ciao" && root.width > 760px: Text {
             x: main_content.x + main_content.padding-left;
             y: main_content.y + main_content.padding-top;
@@ -292,19 +304,19 @@ export component MainWindow inherits Window {
                 + ((main_content.width - main_content.padding-left - main_content.padding-right) / 1px).to-fixed(0) + "x"
                 + ((main_content.height - main_content.padding-top - main_content.padding-bottom) / 1px).to-fixed(0)
                 + " | riquadro "
-                + (ciao_panel.width / 1px).to-fixed(0) + "x"
-                + (ciao_panel.height / 1px).to-fixed(0)
+                + (root.ciao_panel_width / 1px).to-fixed(0) + "x"
+                + (root.ciao_panel_height / 1px).to-fixed(0)
                 + " | offset "
-                + ((ciao_panel.x - main_content.padding-left) / 1px).to-fixed(0) + ","
-                + ((ciao_panel.y - main_content.padding-top) / 1px).to-fixed(0)
+                + ((root.ciao_panel_x - main_content.padding-left) / 1px).to-fixed(0) + ","
+                + ((root.ciao_panel_y - main_content.padding-top) / 1px).to-fixed(0)
                 + " | margini H "
-                + ((ciao_panel.x - main_content.padding-left) / 1px).to-fixed(0) + "/"
+                + ((root.ciao_panel_x - main_content.padding-left) / 1px).to-fixed(0) + "/"
                 + ((main_content.width - main_content.padding-left - main_content.padding-right
-                    - (ciao_panel.x - main_content.padding-left) - ciao_panel.width) / 1px).to-fixed(0)
+                    - (root.ciao_panel_x - main_content.padding-left) - root.ciao_panel_width) / 1px).to-fixed(0)
                 + " V "
-                + ((ciao_panel.y - main_content.padding-top) / 1px).to-fixed(0) + "/"
+                + ((root.ciao_panel_y - main_content.padding-top) / 1px).to-fixed(0) + "/"
                 + ((main_content.height - main_content.padding-top - main_content.padding-bottom
-                    - (ciao_panel.y - main_content.padding-top) - ciao_panel.height) / 1px).to-fixed(0);
+                    - (root.ciao_panel_y - main_content.padding-top) - root.ciao_panel_height) / 1px).to-fixed(0);
             font-size: 12px;
             font-weight: 700;
             horizontal-alignment: center;
