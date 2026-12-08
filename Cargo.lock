@@ -676,6 +676,7 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-ui-kit 0.3.2",
  "rand",
+ "robius-android-env",
  "robius-directories",
  "robius-file-picker",
  "slint",
@@ -4339,8 +4340,6 @@ dependencies = [
 [[package]]
 name = "robius-android-env"
 version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "087fcb3061ccc432658a605cb868edd44e0efb08e7a159b486f02804a7616bef"
 dependencies = [
  "jni 0.21.1",
  "ndk-context",
