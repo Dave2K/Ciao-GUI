@@ -167,8 +167,8 @@ export component MainWindow inherits Window {
                     ? LayoutAlignment.stretch
                     : LayoutAlignment.center;
                 cross-axis-alignment: root.current_page == "To Do"
-                    ? LayoutAlignment.stretch
-                    : LayoutAlignment.center;
+                    ? CrossAxisAlignment.stretch
+                    : CrossAxisAlignment.center;
 
                 // Il profilo è esplicito, così si distingue subito Debug da Release.
                 if root.current_page == "Ciao": Text {
