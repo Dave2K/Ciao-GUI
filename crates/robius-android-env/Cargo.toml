@@ -1,0 +1,12 @@
+[package]
+name = "robius-android-env"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Android JNI context access with an explicit current Activity override"
+
+[workspace]
+
+[dependencies]
+jni = "=0.21.1"
+ndk-context = "=0.1.1"
