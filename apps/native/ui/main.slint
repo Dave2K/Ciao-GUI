@@ -207,7 +207,7 @@ export component MainWindow inherits Window {
                 }
 
                 if root.current_page == "Indovina un numero": GuessPage {
-                    width: root.width > 1000px ? 560px : 100%;
+                    width: root.width > 1000px ? 560px : parent.width;
                     guess_input <=> root.guess_input;
                     game_message: root.game_message;
                     dismiss_token: root.dismiss_keyboard_token;
