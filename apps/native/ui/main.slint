@@ -160,7 +160,9 @@ export component MainWindow inherits Window {
                 padding-left: root.width > 760px ? 28px : 16px;
                 padding-right: root.width > 760px ? 28px : 16px;
                 spacing: 14px;
-                alignment: center;
+                alignment: root.current_page == "To Do"
+                    ? LayoutAlignment.stretch
+                    : LayoutAlignment.center;
                 cross-axis-alignment: stretch;
 
                 // Il profilo è esplicito, così si distingue subito Debug da Release.
