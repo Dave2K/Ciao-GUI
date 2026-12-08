@@ -44,6 +44,14 @@ fn run_inner(
         error
     })?;
 
+    // Le dimensioni minime proteggono i controlli desktop, ma non devono
+    // imporre una larghezza/altezza minima alla finestra Android o iOS.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        window.set_platform_min_width(700.0);
+        window.set_platform_min_height(600.0);
+    }
+
     logging::info(format_args!("Finestra Slint creata"));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
