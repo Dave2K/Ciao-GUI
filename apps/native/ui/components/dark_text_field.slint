@@ -1,3 +1,4 @@
+import { AppTheme } from "../theme.slint";
 // Campo di testo riutilizzabile con colori indipendenti dallo stile nativo.
 // Slint fornisce TextInput per l'editing; Rectangle e Text disegnano il contenitore
 // e il suggerimento in modo coerente con il tema scuro dell'applicazione.
@@ -28,8 +29,8 @@ export component DarkTextField inherits Rectangle {
     height: 46px;
     border-radius: 10px;
     border-width: input_field.has-focus ? 2px : 1px;
-    border-color: input_field.has-focus ? #60a5fa : #64748b;
-    background: #26364a;
+    border-color: input_field.has-focus ? AppTheme.focus : AppTheme.border;
+    background: AppTheme.surface-muted;
 
     // Il suggerimento è mostrato solo quando il campo è vuoto. È un elemento
     // separato perché il TextInput di base non disegna un placeholder.
@@ -38,7 +39,7 @@ export component DarkTextField inherits Rectangle {
         width: parent.width - 24px;
         height: parent.height;
         text: root.placeholder-text;
-        color: #cbd5e1;
+        color: AppTheme.text-muted;
         vertical-alignment: center;
     }
 
@@ -52,10 +53,10 @@ export component DarkTextField inherits Rectangle {
         input-method-hints: { capitalization: CapitalizationMode.sentences };
         read-only: root.read-only;
         text <=> root.text;
-        color: #f8fafc;
+        color: AppTheme.text;
         font-size: 16px;
         vertical-alignment: center;
-        selection-background-color: #2563eb;
+        selection-background-color: AppTheme.primary;
         selection-foreground-color: #ffffff;
 
         accepted => {

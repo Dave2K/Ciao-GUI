@@ -1,3 +1,4 @@
+import { AppTheme } from "../theme.slint";
 // Singola voce della barra laterale.
 // La schermata principale passa il testo, lo stato selezionato e riceve il
 // callback quando la persona attiva la voce.
@@ -12,7 +13,7 @@ export component SidebarItem inherits Rectangle {
     border-radius: 8px;
 
     // Il blu evidenzia la schermata corrente; le altre voci restano sul fondo scuro.
-    background: root.selected ? #2563eb : #172033;
+    background: root.selected ? AppTheme.primary : AppTheme.surface;
 
     Image {
         x: 12px;
@@ -20,7 +21,7 @@ export component SidebarItem inherits Rectangle {
         width: 20px;
         height: 20px;
         source: root.icon;
-        colorize: root.selected ? #ffffff : #cbd5e1;
+        colorize: root.selected ? #ffffff : AppTheme.text-muted;
         accessible-role: none;
     }
 
@@ -29,7 +30,7 @@ export component SidebarItem inherits Rectangle {
         width: parent.width - 56px;
         height: parent.height;
         text: root.label;
-        color: #f8fafc;
+        color: root.selected ? #ffffff : AppTheme.text;
         font-size: 15px;
         font-weight: 600;
         vertical-alignment: center;

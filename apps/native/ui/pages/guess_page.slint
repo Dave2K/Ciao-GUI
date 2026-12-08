@@ -1,3 +1,4 @@
+import { AppTheme } from "../theme.slint";
 import { Button } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 
@@ -50,13 +51,13 @@ export component GuessPage inherits VerticalLayout {
         font-size: 22px;
         font-weight: 700;
         horizontal-alignment: center;
-        color: #f8fafc;
+        color: AppTheme.text;
     }
 
     Text {
         text: "Ho pensato a un numero da 1 a 100.";
         horizontal-alignment: center;
-        color: #cbd5e1;
+        color: AppTheme.text-muted;
     }
 
     guess_input_field := DarkTextField {
@@ -132,7 +133,7 @@ export component GuessPage inherits VerticalLayout {
         text: root.game_message;
         horizontal-alignment: center;
         wrap: word-wrap;
-        color: #f8fafc;
+        color: AppTheme.text;
         font-weight: 700;
     }
 }

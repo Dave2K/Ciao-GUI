@@ -2,13 +2,17 @@ import { CiaoPage } from "pages/ciao_page.slint";
 import { GuessPage } from "pages/guess_page.slint";
 import { TodoPage, TodoRow } from "pages/todo_page.slint";
 import { SidebarItem } from "components/sidebar_item.slint";
+import { AppTheme } from "theme.slint";
+
+// Espone la palette a Rust per la futura preferenza persistente del tema.
+export { AppTheme };
 
 // Componente principale della finestra. Mantiene lo stato condiviso e collega
 // gli eventi delle schermate alle callback gestite in apps/native/src/lib.rs.
 export component MainWindow inherits Window {
     title: "Ciao-GUI";
-    preferred-width: 520px;
-    preferred-height: 560px;
+    preferred-width: 1080px;
+    preferred-height: 720px;
 
     // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
     // Le proprietà in-out vengono lette e aggiornate dall'interfaccia e da Rust.
@@ -55,7 +59,7 @@ export component MainWindow inherits Window {
         height: root.virtual-keyboard-size.height > 0px
             ? root.virtual-keyboard-position.y
             : parent.height;
-        background: #172033;
+        background: AppTheme.canvas;
 
         // Il piano trasparente prende solo i tocchi sullo sfondo e rimuove il
         // focus dal campo attivo, facendo chiudere la tastiera virtuale.
@@ -67,24 +71,94 @@ export component MainWindow inherits Window {
 
         // Questa colonna riempie la finestra e centra il contenuto anche quando
         // il menu è aperto; il cassetto viene disegnato sopra, fuori dal layout.
-        VerticalLayout {
+        HorizontalLayout {
             width: 100%;
             height: 100%;
             padding: 0px;
-            padding-top: 18px;
-            padding-bottom: 24px;
-            spacing: 14px;
-            alignment: center;
-            cross-axis-alignment: center;
+            spacing: 0px;
 
-            // Tutta l'interfaccia sta in una colonna centrata: occupa la
-            // larghezza disponibile fino a 360 px e lascia margini interni.
-            VerticalLayout {
-                preferred-width: 100%;
-                max-width: 360px;
+            // Sui desktop la navigazione resta visibile; sui dispositivi
+            // stretti viene usato il menu a scomparsa già presente sotto.
+            if root.width > 760px: Rectangle {
+                width: 210px;
                 height: 100%;
-                padding-left: 16px;
-                padding-right: 16px;
+                background: AppTheme.surface;
+                border-color: AppTheme.border;
+                border-width: 1px;
+
+                VerticalLayout {
+                    padding: 18px;
+                    padding-top: 28px;
+                    spacing: 10px;
+                    alignment: start;
+                    cross-axis-alignment: stretch;
+
+                    Text {
+                        text: "Ciao-GUI";
+                        color: AppTheme.text;
+                        font-size: 21px;
+                        font-weight: 800;
+                    }
+                    Text {
+                        text: "NAVIGAZIONE";
+                        color: AppTheme.text-subtle;
+                        font-size: 11px;
+                        font-weight: 700;
+                    }
+                    SidebarItem {
+                        label: "Ciao";
+                        icon: @image-url("../../shared/assets/icons/home.svg");
+                        selected: root.current_page == "Ciao";
+                        chosen => {
+                            root.dismiss_keyboard_token += 1;
+                            root.current_page = "Ciao";
+                            root.ciao_focus_request += 1;
+                        }
+                    }
+                    SidebarItem {
+                        label: "Indovinello";
+                        icon: @image-url("../../shared/assets/icons/puzzle.svg");
+                        selected: root.current_page == "Indovina un numero";
+                        chosen => {
+                            root.dismiss_keyboard_token += 1;
+                            root.current_page = "Indovina un numero";
+                        }
+                    }
+                    SidebarItem {
+                        label: "To Do";
+                        icon: @image-url("../../shared/assets/icons/list-checks.svg");
+                        selected: root.current_page == "To Do";
+                        chosen => {
+                            root.dismiss_keyboard_token += 1;
+                            root.current_page = "To Do";
+                        }
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: AppTheme.border;
+                    }
+                    SidebarItem {
+                        label: "Esci";
+                        icon: @image-url("../../shared/assets/icons/log-out.svg");
+                        chosen => {
+                            root.dismiss_keyboard_token += 1;
+                            root.quit_app();
+                        }
+                    }
+                }
+            }
+
+            // Il contenuto usa tutto lo spazio residuo. Le schermate Ciao e
+            // Indovinello restano contenute; To Do può invece espandersi.
+            VerticalLayout {
+                horizontal-stretch: 1;
+                preferred-width: 100%;
+                max-width: 100%;
+                height: 100%;
+                padding-top: 18px;
+                padding-bottom: 24px;
+                padding-left: root.width > 760px ? 28px : 16px;
+                padding-right: root.width > 760px ? 28px : 16px;
                 spacing: 14px;
                 alignment: center;
                 cross-axis-alignment: center;
@@ -94,7 +168,7 @@ export component MainWindow inherits Window {
                     width: 100%;
                     text: "PROFILO: " + root.build_profile;
                     horizontal-alignment: center;
-                    color: #fbbf24;
+                    color: AppTheme.warning;
                     font-size: 12px;
                     font-weight: 700;
                 }
@@ -104,7 +178,7 @@ export component MainWindow inherits Window {
                     width: 100%;
                     text: "Build: " + root.build_timestamp;
                     horizontal-alignment: center;
-                    color: #94a3b8;
+                    color: AppTheme.text-subtle;
                     font-size: 11px;
                 }
 
@@ -115,13 +189,13 @@ export component MainWindow inherits Window {
                     font-size: 25px;
                     font-weight: 700;
                     horizontal-alignment: center;
-                    color: #f8fafc;
+                    color: AppTheme.text;
                 }
 
                 // Mostra una schermata alla volta e le assegna tutta la larghezza
                 // della colonna, mantenendo centrati i controlli al suo interno.
                 if root.current_page == "Ciao": CiaoPage {
-                    width: 100%;
+                    width: root.width > 1000px ? 560px : 100%;
                     name <=> root.name;
                     greeting: root.greeting;
                     dismiss_token: root.dismiss_keyboard_token;
@@ -134,7 +208,7 @@ export component MainWindow inherits Window {
                 }
 
                 if root.current_page == "Indovina un numero": GuessPage {
-                    width: 100%;
+                    width: root.width > 1000px ? 560px : 100%;
                     guess_input <=> root.guess_input;
                     game_message: root.game_message;
                     dismiss_token: root.dismiss_keyboard_token;
@@ -175,7 +249,7 @@ export component MainWindow inherits Window {
                     width: 100%;
                     text: root.debug_status;
                     horizontal-alignment: center;
-                    color: #fbbf24;
+                    color: AppTheme.warning;
                     font-size: 14px;
                     font-weight: 600;
                 }
@@ -187,7 +261,7 @@ export component MainWindow inherits Window {
         if root.sidebar_open: Rectangle {
             x: 0px;
             y: 0px;
-            background: #00000080;
+            background: AppTheme.overlay;
 
             TouchArea {
                 mouse-cursor: pointer;
@@ -204,7 +278,7 @@ export component MainWindow inherits Window {
             y: 0px;
             width: 190px;
             height: 100%;
-            background: #172033;
+            background: AppTheme.canvas;
 
             VerticalLayout {
                 padding: 16px;
@@ -219,7 +293,7 @@ export component MainWindow inherits Window {
                     text: "NAVIGAZIONE";
                     font-size: 12px;
                     font-weight: 700;
-                    color: #cbd5e1;
+                    color: AppTheme.text-muted;
                 }
 
                 SidebarItem {
@@ -271,13 +345,13 @@ export component MainWindow inherits Window {
 
         // Safe area evita la barra di stato dell'iPhone e mantiene il pulsante
         // cliccabile anche quando il cassetto è aperto.
-        Rectangle {
+        if root.width <= 760px: Rectangle {
             x: root.safe-area-insets.left + 12px;
             y: root.safe-area-insets.top + 12px;
             width: 48px;
             height: 48px;
             border-radius: 8px;
-            background: #26364a;
+            background: AppTheme.surface-muted;
 
             // Le tre linee sono disegnate come rettangoli per avere la stessa
             // icona su tutti i sistemi operativi e renderer Slint.
@@ -286,21 +360,21 @@ export component MainWindow inherits Window {
                 y: 14px;
                 width: 22px;
                 height: 2px;
-                background: #f8fafc;
+                background: AppTheme.text;
             }
             Rectangle {
                 x: 13px;
                 y: 23px;
                 width: 22px;
                 height: 2px;
-                background: #f8fafc;
+                background: AppTheme.text;
             }
             Rectangle {
                 x: 13px;
                 y: 32px;
                 width: 22px;
                 height: 2px;
-                background: #f8fafc;
+                background: AppTheme.text;
             }
 
             TouchArea {
@@ -317,7 +391,7 @@ export component MainWindow inherits Window {
             x: 0px;
             y: 0px;
             z: 100;
-            background: #000000b8;
+            background: AppTheme.scrim;
 
             TouchArea {
             }
@@ -327,8 +401,8 @@ export component MainWindow inherits Window {
                 height: 176px;
                 border-radius: 16px;
                 border-width: 1px;
-                border-color: #64748b;
-                background: #1e293b;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
                 z: 1;
 
                 VerticalLayout {
@@ -340,7 +414,7 @@ export component MainWindow inherits Window {
                     Text {
                         width: 100%;
                         text: "Conferma eliminazione";
-                        color: #f8fafc;
+                        color: AppTheme.text;
                         font-size: 18px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -351,7 +425,7 @@ export component MainWindow inherits Window {
                         text: root.todo_selected_task_id.is-empty
                             ? "Eliminare il gruppo e tutte le attività?"
                             : "Eliminare l'attività selezionata?";
-                        color: #cbd5e1;
+                        color: AppTheme.text-muted;
                         font-size: 14px;
                         horizontal-alignment: center;
                         wrap: word-wrap;
@@ -366,12 +440,12 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #334155;
+                            background: AppTheme.surface-selected;
                             Text {
                                 width: 100%;
                                 height: 100%;
                                 text: "Annulla";
-                                color: #f8fafc;
+                                color: AppTheme.text;
                                 font-size: 14px;
                                 font-weight: 600;
                                 horizontal-alignment: center;
@@ -387,7 +461,7 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #b91c1c;
+                            background: AppTheme.danger;
                             Text {
                                 width: 100%;
                                 height: 100%;
@@ -419,7 +493,7 @@ export component MainWindow inherits Window {
             x: 0px;
             y: 0px;
             z: 100;
-            background: #000000b8;
+            background: AppTheme.scrim;
 
             TouchArea {
             }
@@ -429,8 +503,8 @@ export component MainWindow inherits Window {
                 height: 176px;
                 border-radius: 16px;
                 border-width: 1px;
-                border-color: #64748b;
-                background: #1e293b;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
                 z: 1;
 
                 VerticalLayout {
@@ -442,7 +516,7 @@ export component MainWindow inherits Window {
                     Text {
                         width: 100%;
                         text: "Conferma importazione";
-                        color: #f8fafc;
+                        color: AppTheme.text;
                         font-size: 18px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -451,7 +525,7 @@ export component MainWindow inherits Window {
                     Text {
                         width: 100%;
                         text: "L'importazione sostituirà l'archivio locale. Vuoi continuare?";
-                        color: #cbd5e1;
+                        color: AppTheme.text-muted;
                         font-size: 14px;
                         horizontal-alignment: center;
                         wrap: word-wrap;
@@ -466,12 +540,12 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #334155;
+                            background: AppTheme.surface-selected;
                             Text {
                                 width: 100%;
                                 height: 100%;
                                 text: "Annulla";
-                                color: #f8fafc;
+                                color: AppTheme.text;
                                 font-size: 14px;
                                 font-weight: 600;
                                 horizontal-alignment: center;
@@ -487,7 +561,7 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #2563eb;
+                            background: AppTheme.primary;
                             Text {
                                 width: 100%;
                                 height: 100%;
