@@ -278,15 +278,28 @@ fn run_inner(
                 let _ = weak.upgrade_in_event_loop(move |window| {
                     match imported {
                         Ok(archive) => {
+                            // Seleziona il primo gruppo importato: il pannello delle
+                            // attività mostra subito i task senza richiedere un tocco.
+                            let selected_group_id = archive.groups
+                                .first()
+                                .map(|group| group.id.clone())
+                                .unwrap_or_default();
+                            let group_count = archive.groups.len();
+                            let task_count = archive.groups.iter()
+                                .map(|group| group.tasks.len())
+                                .sum::<usize>();
+
                             // Persisti prima di sostituire lo stato in memoria:
                             // un errore di I/O non deve lasciare dati diversi tra UI e disco.
                             match save_todo_archive(&archive) {
                                 Ok(()) => {
                                     *state.lock().expect("lock archivio To Do") = archive.clone();
                                     refresh_todo_window(&window, &archive);
-                                    window.set_todo_selected_group_id("".into());
+                                    window.set_todo_selected_group_id(selected_group_id.into());
                                     window.set_todo_selected_task_id("".into());
-                                    window.set_todo_status("Archivio importato e salvato.".into());
+                                    window.set_todo_status(
+                                        format!("Importazione completata: {group_count} gruppi e {task_count} attività.").into()
+                                    );
                                 }
                                 Err(error) => window.set_todo_status(error.into()),
                             }
