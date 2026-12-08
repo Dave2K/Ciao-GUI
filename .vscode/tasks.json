@@ -381,7 +381,8 @@
       "problemMatcher": [
         "$rustc"
       ],
-      "group": "test"
+      "group": "test",
+      "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
     }
   ]
 }
