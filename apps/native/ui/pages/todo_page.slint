@@ -163,9 +163,28 @@ export component TodoPage inherits VerticalLayout {
                             ? AppTheme.surface-selected
                             : AppTheme.surface;
 
+                        if row.is_group: Rectangle {
+                            x: 10px;
+                            y: 15px;
+                            width: 18px;
+                            height: 14px;
+                            border-radius: 2px;
+                            border-width: 1.5px;
+                            border-color: AppTheme.primary;
+                            background: transparent;
+
+                            Rectangle {
+                                x: 1px;
+                                y: -4px;
+                                width: 8px;
+                                height: 4px;
+                                border-radius: 1px;
+                                background: AppTheme.primary;
+                            }
+                        }
                         if row.is_group: Text {
-                            x: 12px;
-                            width: parent.width - 54px;
+                            x: 36px;
+                            width: parent.width - 78px;
                             height: parent.height;
                             text: row.label;
                             color: root.selected_group_id == row.group_id
@@ -469,9 +488,28 @@ export component TodoPage inherits VerticalLayout {
                         ? AppTheme.surface-selected
                         : AppTheme.surface);
 
+                if row.is_group: Rectangle {
+                    x: 9px;
+                    y: 15px;
+                    width: 18px;
+                    height: 14px;
+                    border-radius: 2px;
+                    border-width: 1.5px;
+                    border-color: AppTheme.primary;
+                    background: transparent;
+
+                    Rectangle {
+                        x: 1px;
+                        y: -4px;
+                        width: 8px;
+                        height: 4px;
+                        border-radius: 1px;
+                        background: AppTheme.primary;
+                    }
+                }
                 if row.is_group: Text {
-                    x: 10px;
-                    width: parent.width - 52px;
+                    x: 34px;
+                    width: parent.width - 76px;
                     height: parent.height;
                     text: row.label;
                     color: AppTheme.primary;
