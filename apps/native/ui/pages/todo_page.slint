@@ -99,6 +99,7 @@ export component TodoPage inherits VerticalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 14px;
+        cross-axis-alignment: stretch;
 
         Rectangle {
             horizontal-stretch: 1;
@@ -152,7 +153,8 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 ListView {
-                    height: 320px;
+                    vertical-stretch: 1;
+                    min-height: 0px;
                     for row in root.rows: Rectangle {
                         width: 100%;
                         height: row.is_group ? 46px : 0px;
@@ -282,7 +284,8 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if !root.selected_group_id.is-empty: ListView {
-                    height: 320px;
+                    vertical-stretch: 1;
+                    min-height: 0px;
                     for row in root.rows: Rectangle {
                         width: 100%;
                         height: (!row.is_group && row.group_id == root.selected_group_id)
@@ -451,7 +454,8 @@ export component TodoPage inherits VerticalLayout {
         }
 
         ListView {
-            height: root.keyboard_visible ? 56px : 190px;
+            vertical-stretch: 1;
+            min-height: 0px;
             for row in root.rows: Rectangle {
                 width: 100%;
                 height: row.is_group ? 44px : 40px;
