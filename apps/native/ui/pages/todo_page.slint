@@ -538,16 +538,23 @@ export component TodoPage inherits VerticalLayout {
                     }
                 }
 
-                if row.is_group: Text {
+                if row.is_group && root.expanded_group_id == row.group_id: Image {
                     x: 31px;
-                    y: (parent.height - 20px) / 2;
+                    y: (parent.height - 18px) / 2;
                     width: 18px;
-                    height: 20px;
-                    text: root.expanded_group_id == row.group_id ? "▾" : "▸";
-                    color: AppTheme.text-muted;
-                    font-size: 18px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                    height: 18px;
+                    source: @image-url("../../../shared/assets/icons/chevron-down.svg");
+                    colorize: AppTheme.text-muted;
+                    accessible-role: none;
+                }
+                if row.is_group && root.expanded_group_id != row.group_id: Image {
+                    x: 31px;
+                    y: (parent.height - 18px) / 2;
+                    width: 18px;
+                    height: 18px;
+                    source: @image-url("../../../shared/assets/icons/chevron-right.svg");
+                    colorize: AppTheme.text-muted;
+                    accessible-role: none;
                 }
 
                 if row.is_group: Image {
