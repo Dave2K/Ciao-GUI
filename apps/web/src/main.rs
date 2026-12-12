@@ -412,10 +412,7 @@ fn App() -> impl IntoView {
                                                         </button>
                                                     </div>
                                                     <div class="todo-task-list">
-                                                        <For
-                                                            each=move || tasks.clone()
-                                                            key=|task| task.id.clone()
-                                                            children=move |task| {
+                                                        {tasks.clone().into_iter().map(move |task| {
                                                                 let task_id_for_toggle = task.id.clone();
                                                                 let task_id_for_select = task.id.clone();
                                                                 let task_id_for_class = task.id.clone();
@@ -473,7 +470,7 @@ fn App() -> impl IntoView {
                                                                     </div>
                                                                 }
                                                             }
-                                                        />
+                                                        }).collect_view()}
                                                         <Show when=move || has_no_tasks fallback=|| ()>
                                                             <p class="todo-empty">"Questo gruppo non contiene ancora attività."</p>
                                                         </Show>
