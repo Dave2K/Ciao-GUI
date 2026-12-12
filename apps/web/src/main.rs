@@ -350,10 +350,12 @@ fn App() -> impl IntoView {
                                         }
                                     >
                                         <For
-                                            each=move || todo_archive.get().groups
-                                                .into_iter()
-                                                .filter(|group| group.id == todo_selected_group_id.get())
-                                                .collect::<Vec<_>>()
+                                            each=move || {
+                                                todo_archive.get().groups
+                                                    .into_iter()
+                                                    .filter(|group| group.id == todo_selected_group_id.get())
+                                                    .collect::<Vec<_>>()
+                                            }
                                             key=|group| group.id.clone()
                                             children=move |group| {
                                                 let group_id = group.id.clone();
