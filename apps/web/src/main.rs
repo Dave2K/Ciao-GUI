@@ -469,7 +469,6 @@ fn App() -> impl IntoView {
                                                                         </button>
                                                                     </div>
                                                                 }
-                                                            }
                                                         }).collect_view()}
                                                         <Show when=move || has_no_tasks fallback=|| ()>
                                                             <p class="todo-empty">"Questo gruppo non contiene ancora attività."</p>
