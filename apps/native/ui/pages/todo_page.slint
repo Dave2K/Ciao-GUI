@@ -23,6 +23,7 @@ export component TodoPage inherits VerticalLayout {
     in property <bool> compact_header: false;
     in-out property <string> selected_group_id;
     in-out property <string> selected_task_id;
+    in property <int> focus_task_token: 0;
     in-out property <string> expanded_group_id;
 
     callback add_group(string);
@@ -34,6 +35,14 @@ export component TodoPage inherits VerticalLayout {
 
     min-width: 0px;
     min-height: 0px;
+
+    changed focus_task_token => {
+        if root.width > 700px {
+            task_field_desktop.focus_input();
+        } else {
+            task_field_mobile.focus_input();
+        }
+    }
 
     padding: 0px;
     spacing: 12px;
