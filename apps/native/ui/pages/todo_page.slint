@@ -36,13 +36,6 @@ export component TodoPage inherits VerticalLayout {
     min-width: 0px;
     min-height: 0px;
 
-    changed focus_task_token => {
-        if root.width > 700px {
-            task_field_desktop.focus_input();
-        } else {
-            task_field_mobile.focus_input();
-        }
-    }
 
     padding: 0px;
     spacing: 12px;
@@ -270,6 +263,7 @@ export component TodoPage inherits VerticalLayout {
                     task_field_desktop := DarkTextField {
                         horizontal-stretch: 1;
                         dismiss_token: root.dismiss_token;
+                        focus_token: root.focus_task_token;
                         text <=> root.task_input;
                         placeholder-text: "Nuova attività";
                         accepted(text) => {
@@ -450,6 +444,7 @@ export component TodoPage inherits VerticalLayout {
             task_field_mobile := DarkTextField {
                 horizontal-stretch: 1;
                 dismiss_token: root.dismiss_token;
+                focus_token: root.focus_task_token;
                 text <=> root.task_input;
                 placeholder-text: "Nuova attività";
                 accepted(text) => {
