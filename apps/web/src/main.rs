@@ -32,6 +32,8 @@ fn App() -> impl IntoView {
     let (todo_archive, set_todo_archive) = signal(TodoArchive::new());
     let (todo_group_input, set_todo_group_input) = signal(String::new());
     let (todo_task_input, set_todo_task_input) = signal(String::new());
+    let (todo_task_focus_request, set_todo_task_focus_request) = signal(0_u32);
+    let todo_task_input_ref = NodeRef::<html::Input>::new();
     let (todo_selected_group_id, set_todo_selected_group_id) = signal(String::new());
     let (todo_selected_task_id, set_todo_selected_task_id) = signal(String::new());
     // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
@@ -59,6 +61,15 @@ fn App() -> impl IntoView {
             if let Some(input) = name_input.get() {
                 let _ = input.focus();
             }
+        }
+    });
+
+    // Dopo la creazione di un gruppo, il campo attività viene montato
+    // dalla vista selezionata e riceve il focus tramite questo effetto.
+    Effect::new(move |_| {
+        let _focus_request = todo_task_focus_request.get();
+        if let Some(input) = todo_task_input_ref.get() {
+            let _ = input.focus();
         }
     });
 
@@ -264,6 +275,7 @@ fn App() -> impl IntoView {
                                                             set_todo_selected_group_id.set(id);
                                                             set_todo_selected_task_id.set(String::new());
                                                             set_todo_group_input.set(String::new());
+                                                            set_todo_task_focus_request.update(|request| *request += 1);
                                                             persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                         }
                                                         Err(error) => set_todo_status.set(error),
@@ -281,6 +293,7 @@ fn App() -> impl IntoView {
                                                         set_todo_selected_group_id.set(id);
                                                         set_todo_selected_task_id.set(String::new());
                                                         set_todo_group_input.set(String::new());
+                                                        set_todo_task_focus_request.update(|request| *request += 1);
                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                     }
                                                     Err(error) => set_todo_status.set(error),
@@ -377,6 +390,7 @@ fn App() -> impl IntoView {
                                                             type="text"
                                                             placeholder="Nuova attività"
                                                             autocomplete="off"
+                                                            node_ref=todo_task_input_ref
                                                             bind:value=(todo_task_input, set_todo_task_input)
                                                             on:keydown=move |event: web_sys::KeyboardEvent| {
                                                                 if event.key() == "Enter" {
