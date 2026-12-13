@@ -216,6 +216,9 @@ fn run_inner(
                     window.set_todo_selected_group_id(id.into());
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_group_input("".into());
+                    window.set_todo_focus_task_token(
+                        window.get_todo_focus_task_token() + 1
+                    );
                     window.set_todo_status("Gruppo creato e salvato.".into());
                 }
                 Err(error) => window.set_todo_status(error.into()),
