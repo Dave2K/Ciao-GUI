@@ -9,6 +9,7 @@ export component DarkTextField inherits Rectangle {
     in property <InputType> input-type: InputType.text;
     in property <bool> read-only: false;
     in property <int> dismiss_token: 0;
+    in property <int> focus_token: 0;
     preferred-width: 240px;
     min-width: 0px;
 
@@ -22,6 +23,12 @@ export component DarkTextField inherits Rectangle {
 
     changed dismiss_token => {
         input_field.clear-focus();
+    }
+
+    // Gestisce internamente la richiesta di focus, senza esporre il TextInput
+    // ai componenti che contengono questo campo.
+    changed focus_token => {
+        input_field.focus();
     }
 
     // Imposta il focus quando la schermata che contiene il campo lo richiede.
