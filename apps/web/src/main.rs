@@ -39,6 +39,7 @@ fn App() -> impl IntoView {
     // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
     let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
     let (todo_import_confirm_open, set_todo_import_confirm_open) = signal(false);
+    let (todo_duplicate_alert_open, set_todo_duplicate_alert_open) = signal(false);
     let (todo_status, set_todo_status) = signal("Apertura archivio locale…".to_owned());
     let todo_import_input = NodeRef::<html::Input>::new();
 
@@ -278,7 +279,12 @@ fn App() -> impl IntoView {
                                                             set_todo_task_focus_request.update(|request| *request += 1);
                                                             persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                         }
-                                                        Err(error) => set_todo_status.set(error),
+                                                        Err(error) => {
+                                                            if error.starts_with("Esiste già ") {
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
+                                                            set_todo_status.set(error);
+                                                        },
                                                     }
                                                 }
                                             }
@@ -296,7 +302,12 @@ fn App() -> impl IntoView {
                                                         set_todo_task_focus_request.update(|request| *request += 1);
                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                     }
-                                                    Err(error) => set_todo_status.set(error),
+                                                    Err(error) => {
+                                                            if error.starts_with("Esiste già ") {
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
+                                                            set_todo_status.set(error);
+                                                        },
                                                 }
                                             }
                                             aria-label="Crea gruppo"
@@ -402,7 +413,12 @@ fn App() -> impl IntoView {
                                                                             set_todo_task_input.set(String::new());
                                                                             persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                                         }
-                                                                        Err(error) => set_todo_status.set(error),
+                                                                        Err(error) => {
+                                                            if error.starts_with("Esiste già ") {
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
+                                                            set_todo_status.set(error);
+                                                        },
                                                                     }
                                                                 }
                                                             }
@@ -418,7 +434,12 @@ fn App() -> impl IntoView {
                                                                         set_todo_task_input.set(String::new());
                                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                                     }
-                                                                    Err(error) => set_todo_status.set(error),
+                                                                    Err(error) => {
+                                                            if error.starts_with("Esiste già ") {
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
+                                                            set_todo_status.set(error);
+                                                        },
                                                                 }
                                                             }
                                                             aria-label="Aggiungi attività"
@@ -557,6 +578,30 @@ fn App() -> impl IntoView {
                                         set_todo_delete_request.set((String::new(), String::new()));
                                     }
                                 >"Elimina"</button>
+                            </div>
+                        </section>
+                    </div>
+                </Show>
+
+                <Show when=move || todo_duplicate_alert_open.get() fallback=|| ()>
+                    <div class="todo-confirm-overlay">
+                        <section
+                            class="todo-confirm-dialog"
+                            role="alertdialog"
+                            aria-modal="true"
+                            aria-labelledby="todo-duplicate-title"
+                        >
+                            <h2 id="todo-duplicate-title">"Elemento già presente"</h2>
+                            <p>{move || todo_status.get()}</p>
+                            <div class="todo-confirm-actions">
+                                <button
+                                    class="todo-confirm-continue"
+                                    type="button"
+                                    on:click=move |_| {
+                                        set_todo_duplicate_alert_open.set(false);
+                                        set_todo_status.set(String::new());
+                                    }
+                                >"OK"</button>
                             </div>
                         </section>
                     </div>
