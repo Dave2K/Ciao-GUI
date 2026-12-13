@@ -52,6 +52,7 @@ export component MainWindow inherits Window {
     in-out property <length> ciao_panel_y: 0px;
     in-out property <bool> todo_confirm_delete_open: false;
     in-out property <bool> todo_confirm_import_open: false;
+    in-out property <bool> todo_duplicate_alert_open: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -733,6 +734,77 @@ export component MainWindow inherits Window {
                     }
                 }
             }
+
+        // Avviso di duplicato: riutilizza overlay e riquadro delle conferme To Do.
+        if root.todo_duplicate_alert_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            z: 120;
+            background: AppTheme.scrim;
+
+            TouchArea {
+            }
+
+            Rectangle {
+                width: Math.min(parent.width - 40px, 360px);
+                height: 156px;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
+                z: 1;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    alignment: center;
+                    cross-axis-alignment: stretch;
+
+                    Text {
+                        width: 100%;
+                        text: "Elemento già presente";
+                        color: AppTheme.text;
+                        font-size: 18px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: root.todo_status;
+                        color: AppTheme.text-muted;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        height: 42px;
+                        border-radius: 9px;
+                        background: AppTheme.primary;
+                        Text {
+                            width: 100%;
+                            height: 100%;
+                            text: "OK";
+                            color: #ffffff;
+                            font-size: 14px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.todo_duplicate_alert_open = false;
+                                root.todo_status = "";
+                            }
+                        }
+                    }
+                }
+            }
+        }
         }
     }
 }
