@@ -43,6 +43,7 @@ export component MainWindow inherits Window {
     in-out property <string> todo_status;
     in-out property <string> todo_selected_group_id;
     in-out property <string> todo_selected_task_id;
+    in-out property <string> todo_expanded_group_id;
     in-out property <int> todo_focus_task_token: 0;
     // Geometria effettiva del pannello Ciao, esposta dai change handler interni.
     in-out property <length> ciao_panel_width: 0px;
@@ -359,6 +360,7 @@ export component MainWindow inherits Window {
                 keyboard_visible: root.virtual-keyboard-size.height > 0px;
                 selected_group_id <=> root.todo_selected_group_id;
                 selected_task_id <=> root.todo_selected_task_id;
+                expanded_group_id <=> root.todo_expanded_group_id;
                 focus_task_token: root.todo_focus_task_token;
                 confirm_delete_open <=> root.todo_confirm_delete_open;
                 add_group(name) => { root.add_todo_group(name); }
