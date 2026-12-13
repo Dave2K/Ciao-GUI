@@ -25,6 +25,7 @@ export component TodoPage inherits VerticalLayout {
     in-out property <string> selected_task_id;
     in property <int> focus_task_token: 0;
     in-out property <string> expanded_group_id;
+    private property <bool> was_two_panel_layout: true;
 
     callback add_group(string);
     callback add_task(string, string);
@@ -35,6 +36,20 @@ export component TodoPage inherits VerticalLayout {
 
     min-width: 0px;
     min-height: 0px;
+
+    // Al passaggio dai due pannelli alla colonna singola espande il gruppo
+    // già selezionato. I resize successivi in modalità compatta non annullano
+    // una chiusura manuale eseguita dall'utente.
+    changed width => {
+        if root.width > 700px {
+            root.was_two_panel_layout = true;
+        } else {
+            if root.was_two_panel_layout && !root.selected_group_id.is-empty {
+                root.expanded_group_id = root.selected_group_id;
+            }
+            root.was_two_panel_layout = false;
+        }
+    }
 
 
     padding: 0px;
