@@ -213,7 +213,8 @@ fn run_inner(
             match result {
                 Ok((id, archive)) => {
                     refresh_todo_window(&window, &archive);
-                    window.set_todo_selected_group_id(id.into());
+                    window.set_todo_selected_group_id(id.clone().into());
+                    window.set_todo_expanded_group_id(id.into());
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_group_input("".into());
                     window.set_todo_focus_task_token(
