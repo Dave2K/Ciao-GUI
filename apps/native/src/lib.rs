@@ -222,7 +222,13 @@ fn run_inner(
                     );
                     window.set_todo_status("Gruppo creato e salvato.".into());
                 }
-                Err(error) => window.set_todo_status(error.into()),
+                Err(error) => {
+                    let is_duplicate = error.starts_with("Esiste già ");
+                    window.set_todo_status(error.into());
+                    if is_duplicate {
+                        window.set_todo_duplicate_alert_open(true);
+                    }
+                },
             }
         }
     });
@@ -241,7 +247,13 @@ fn run_inner(
                     window.set_todo_task_input("".into());
                     window.set_todo_status("Attività aggiunta e salvata.".into());
                 }
-                Err(error) => window.set_todo_status(error.into()),
+                Err(error) => {
+                    let is_duplicate = error.starts_with("Esiste già ");
+                    window.set_todo_status(error.into());
+                    if is_duplicate {
+                        window.set_todo_duplicate_alert_open(true);
+                    }
+                },
             }
         }
     });
