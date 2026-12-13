@@ -119,6 +119,13 @@ fn new_id() -> String {
     format!("{timestamp:032x}-{sequence:08x}-{entropy:016x}")
 }
 
+/// Normalizza il testo usato per confrontare nomi e attività senza distinguere
+/// maiuscole/minuscole e ignorando gli spazi esterni. Il testo visualizzato
+/// resta invece quello originale, già ripulito con trim().
+fn todo_duplicate_key(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+
 /// Archivio completo delle attività locali di un dispositivo.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TodoArchive {
@@ -131,6 +138,10 @@ impl TodoArchive {
     pub fn add_group(&mut self, name: &str) -> Result<String, String> {
         let name = name.trim();
         if name.is_empty() { return Err("Inserisci il nome del gruppo.".into()); }
+        let duplicate_key = todo_duplicate_key(name);
+        if self.groups.iter().any(|group| todo_duplicate_key(&group.name) == duplicate_key) {
+            return Err("Esiste già un gruppo con questo nome.".into());
+        }
         let id = new_id();
         self.groups.push(TodoGroup { id: id.clone(), name: name.into(), tasks: Vec::new() });
         Ok(id)
@@ -139,6 +150,10 @@ impl TodoArchive {
         let text = text.trim();
         if text.is_empty() { return Err("Inserisci il testo dell'attività.".into()); }
         let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        let duplicate_key = todo_duplicate_key(text);
+        if group.tasks.iter().any(|task| todo_duplicate_key(&task.text) == duplicate_key) {
+            return Err("Esiste già un'attività con questo testo in questo gruppo.".into());
+        }
         let id = new_id();
         group.tasks.push(TodoTask { id: id.clone(), text: text.into(), completed: false });
         Ok(id)
@@ -251,6 +266,35 @@ mod tests {
         assert_eq!(a.groups[0].name,"Spesa"); assert_eq!(a.groups[0].tasks[0].text,"Latte");
         assert!(a.toggle_task(&g,&t).unwrap()); assert!(!a.toggle_task(&g,&t).unwrap());
     }
+    #[test]
+    fn rifiuta_gruppi_duplicati_ignorando_spazi_e_maiuscole() {
+        let mut archive = TodoArchive::new();
+        archive.add_group(" Spesa ").unwrap();
+
+        let error = archive.add_group("spesa").unwrap_err();
+
+        assert!(error.contains("gruppo"));
+        assert_eq!(archive.groups.len(), 1);
+        assert_eq!(archive.groups[0].name, "Spesa");
+    }
+
+    #[test]
+    fn rifiuta_attivita_duplicate_solo_nello_stesso_gruppo() {
+        let mut archive = TodoArchive::new();
+        let shopping = archive.add_group("Spesa").unwrap();
+        let home = archive.add_group("Casa").unwrap();
+        archive.add_task(&shopping, " Comprare il latte ").unwrap();
+
+        let error = archive.add_task(&shopping, "comprare il latte").unwrap_err();
+        assert!(error.contains("attività"));
+        assert_eq!(archive.groups[0].tasks.len(), 1);
+
+        // Lo stesso testo è consentito in un gruppo diverso.
+        archive.add_task(&home, "comprare il latte").unwrap();
+        assert_eq!(archive.groups[1].tasks.len(), 1);
+        assert_eq!(archive.groups[1].tasks[0].text, "comprare il latte");
+    }
+
     #[test] fn json_roundtrip_conserva_completate() {
         let mut a=TodoArchive::new(); let g=a.add_group("Spesa").unwrap(); let t=a.add_task(&g,"Pane").unwrap();
         a.toggle_task(&g,&t).unwrap(); let b=TodoArchive::from_json(&a.to_json().unwrap()).unwrap();
