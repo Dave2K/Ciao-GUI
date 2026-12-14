@@ -83,63 +83,63 @@ fn TodoMobileRow(
     set_selected_task_id: WriteSignal<String>,
     set_delete_request: WriteSignal<(String, String)>,
 ) -> impl IntoView {
-    let group_id = row.group_id.clone();
-    let group_id_for_expand = row.group_id.clone();
-    let group_id_for_aria = row.group_id.clone();
-    let group_id_for_chevron = row.group_id.clone();
-    let group_id_for_count = row.group_id.clone();
-    let group_id_for_delete = row.group_id.clone();
-    let group_id_for_check = row.group_id.clone();
-    let group_id_for_pressed = row.group_id.clone();
-    let group_id_for_check_label = row.group_id.clone();
-    let group_id_for_toggle = row.group_id.clone();
-    let group_id_for_icon = row.group_id.clone();
-    let group_id_for_completed_class = row.group_id.clone();
-    let group_id_for_selected_class = row.group_id.clone();
-    let group_id_for_select = row.group_id.clone();
-    let group_id_for_task_delete = row.group_id.clone();
+    let group_id = StoredValue::new(row.group_id.clone());
+    let group_id_for_expand = StoredValue::new(row.group_id.clone());
+    let group_id_for_aria = StoredValue::new(row.group_id.clone());
+    let group_id_for_chevron = StoredValue::new(row.group_id.clone());
+    let group_id_for_count = StoredValue::new(row.group_id.clone());
+    let group_id_for_delete = StoredValue::new(row.group_id.clone());
+    let group_id_for_check = StoredValue::new(row.group_id.clone());
+    let group_id_for_pressed = StoredValue::new(row.group_id.clone());
+    let group_id_for_check_label = StoredValue::new(row.group_id.clone());
+    let group_id_for_toggle = StoredValue::new(row.group_id.clone());
+    let group_id_for_icon = StoredValue::new(row.group_id.clone());
+    let group_id_for_completed_class = StoredValue::new(row.group_id.clone());
+    let group_id_for_selected_class = StoredValue::new(row.group_id.clone());
+    let group_id_for_select = StoredValue::new(row.group_id.clone());
+    let group_id_for_task_delete = StoredValue::new(row.group_id.clone());
 
-    let task_id_for_check = row.task_id.clone();
-    let task_id_for_pressed = row.task_id.clone();
-    let task_id_for_check_label = row.task_id.clone();
-    let task_id_for_toggle = row.task_id.clone();
-    let task_id_for_icon = row.task_id.clone();
-    let task_id_for_completed_class = row.task_id.clone();
-    let task_id_for_selected_class = row.task_id.clone();
-    let task_id_for_select = row.task_id.clone();
-    let task_id_for_delete = row.task_id.clone();
+    let task_id_for_check = StoredValue::new(row.task_id.clone());
+    let task_id_for_pressed = StoredValue::new(row.task_id.clone());
+    let task_id_for_check_label = StoredValue::new(row.task_id.clone());
+    let task_id_for_toggle = StoredValue::new(row.task_id.clone());
+    let task_id_for_icon = StoredValue::new(row.task_id.clone());
+    let task_id_for_completed_class = StoredValue::new(row.task_id.clone());
+    let task_id_for_selected_class = StoredValue::new(row.task_id.clone());
+    let task_id_for_select = StoredValue::new(row.task_id.clone());
+    let task_id_for_delete = StoredValue::new(row.task_id.clone());
 
-    let group_label = row.label.clone();
-    let task_label = row.label.clone();
+    let group_label = StoredValue::new(row.label.clone());
+    let task_label = StoredValue::new(row.label.clone());
     let is_group = row.is_group;
     let is_empty = row.is_empty;
 
     let group_count = {
         let archive = archive;
         move || archive.get().groups.iter()
-            .find(|item| item.id == group_id_for_count)
+            .find(|item| item.id == group_id_for_count.get_value())
             .map(|item| item.tasks.len())
             .unwrap_or(0)
             .to_string()
     };
     let is_checked = {
         let archive = archive;
-        move || todo_task_completed(&archive.get(), &group_id_for_check, &task_id_for_check)
+        move || todo_task_completed(&archive.get(), &group_id_for_check.get_value(), &task_id_for_check.get_value())
     };
     let is_pressed = {
         let archive = archive;
-        move || if todo_task_completed(&archive.get(), &group_id_for_pressed, &task_id_for_pressed) { "true" } else { "false" }
+        move || if todo_task_completed(&archive.get(), &group_id_for_pressed.get_value(), &task_id_for_pressed.get_value()) { "true" } else { "false" }
     };
     let check_label = {
         let archive = archive;
-        move || if todo_task_completed(&archive.get(), &group_id_for_check_label, &task_id_for_check_label) { "Riapri attività" } else { "Completa attività" }
+        move || if todo_task_completed(&archive.get(), &group_id_for_check_label.get_value(), &task_id_for_check_label.get_value()) { "Riapri attività" } else { "Completa attività" }
     };
     let is_completed = {
         let archive = archive;
-        move || todo_task_completed(&archive.get(), &group_id_for_completed_class, &task_id_for_completed_class)
+        move || todo_task_completed(&archive.get(), &group_id_for_completed_class.get_value(), &task_id_for_completed_class.get_value())
     };
-    let is_selected = move || selected_group_id.get() == group_id_for_selected_class
-        && selected_task_id.get() == task_id_for_selected_class;
+    let is_selected = move || selected_group_id.get() == group_id_for_selected_class.get_value()
+        && selected_task_id.get() == task_id_for_selected_class.get_value();
 
     view! {
         <div class=move || {
@@ -156,19 +156,19 @@ fn TodoMobileRow(
                     <button
                         class="todo-mobile-group-select"
                         type="button"
-                        aria-expanded=move || if expanded_group_id.get() == group_id_for_aria { "true" } else { "false" }
+                        aria-expanded=move || if expanded_group_id.get() == group_id_for_aria.get_value() { "true" } else { "false" }
                         on:click=move |_| {
-                            set_selected_group_id.set(group_id.clone());
+                            set_selected_group_id.set(group_id.get_value());
                             set_selected_task_id.set(String::new());
-                            if expanded_group_id.get() == group_id_for_expand {
+                            if expanded_group_id.get() == group_id_for_expand.get_value() {
                                 set_expanded_group_id.set(String::new());
                             } else {
-                                set_expanded_group_id.set(group_id_for_expand.clone());
+                                set_expanded_group_id.set(group_id_for_expand.get_value());
                             }
                         }
                     >
-                        <span class="todo-mobile-chevron">{move || if expanded_group_id.get() == group_id_for_chevron { "⌄" } else { "›" }}</span>
-                        <span class="todo-mobile-group-name">{group_label}</span>
+                        <span class="todo-mobile-chevron">{move || if expanded_group_id.get() == group_id_for_chevron.get_value() { "⌄" } else { "›" }}</span>
+                        <span class="todo-mobile-group-name">{group_label.get_value()}</span>
                         <span class="todo-group-count">{group_count}</span>
                     </button>
                     <button
@@ -176,7 +176,7 @@ fn TodoMobileRow(
                         type="button"
                         aria-label="Elimina gruppo"
                         title="Elimina gruppo"
-                        on:click=move |_| set_delete_request.set((group_id_for_delete.clone(), String::new()))
+                        on:click=move |_| set_delete_request.set((group_id_for_delete.get_value(), String::new()))
                     >
                         <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
                     </button>
@@ -191,18 +191,18 @@ fn TodoMobileRow(
                     aria-label=check_label
                     on:click=move |_| {
                         let mut updated_archive = archive.get();
-                        match updated_archive.toggle_task(&group_id_for_toggle, &task_id_for_toggle) {
+                        match updated_archive.toggle_task(&group_id_for_toggle.get_value(), &task_id_for_toggle.get_value()) {
                             Ok(_) => {
-                                set_selected_group_id.set(group_id_for_toggle.clone());
-                                set_selected_task_id.set(task_id_for_toggle.clone());
-                                set_expanded_group_id.set(group_id_for_toggle.clone());
+                                set_selected_group_id.set(group_id_for_toggle.get_value());
+                                set_selected_task_id.set(task_id_for_toggle.get_value());
+                                set_expanded_group_id.set(group_id_for_toggle.get_value());
                                 persist_todo_archive(updated_archive, set_archive, set_status);
                             }
                             Err(error) => set_status.set(error),
                         }
                     }
                 >
-                    {move || if todo_task_completed(&archive.get(), &group_id_for_icon, &task_id_for_icon) { "✓" } else { "" }}
+                    {move || if todo_task_completed(&archive.get(), &group_id_for_icon.get_value(), &task_id_for_icon.get_value()) { "✓" } else { "" }}
                 </button>
                 <button
                     class="todo-task-label"
@@ -210,19 +210,19 @@ fn TodoMobileRow(
                     class:selected=is_selected
                     type="button"
                     on:click=move |_| {
-                        set_selected_group_id.set(group_id_for_select.clone());
-                        set_selected_task_id.set(task_id_for_select.clone());
-                        set_expanded_group_id.set(group_id_for_select.clone());
+                        set_selected_group_id.set(group_id_for_select.get_value());
+                        set_selected_task_id.set(task_id_for_select.get_value());
+                        set_expanded_group_id.set(group_id_for_select.get_value());
                     }
                 >
-                    {task_label}
+                    {task_label.get_value()}
                 </button>
                 <button
                     class="todo-icon-button todo-delete-button"
                     type="button"
                     aria-label="Elimina attività"
                     title="Elimina attività"
-                    on:click=move |_| set_delete_request.set((group_id_for_task_delete.clone(), task_id_for_delete.clone()))
+                    on:click=move |_| set_delete_request.set((group_id_for_task_delete.get_value(), task_id_for_delete.get_value()))
                 >
                     <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
                 </button>
