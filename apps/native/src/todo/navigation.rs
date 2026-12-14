@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use ciao_core::TodoArchive;
+use slint::ComponentHandle;
 
 use crate::MainWindow;
 use super::view::{
