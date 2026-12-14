@@ -772,7 +772,7 @@ export component TodoPage inherits VerticalLayout {
                         font-weight: 700;
                     }
                     TodoKeyboardTarget {
-                        action_enabled: parent.visible;
+                        action_enabled: root.expanded_group_id == row.group_id;
                         navigate_with_arrows: true;
                         navigate(direction) => { root.navigate_task_selection(direction); }
                         mouse-cursor: pointer;
