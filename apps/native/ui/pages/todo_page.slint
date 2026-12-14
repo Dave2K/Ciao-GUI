@@ -54,6 +54,20 @@ export component TodoPage inherits VerticalLayout {
         }
     }
 
+    changed duplicate_scroll_token => {
+        if root.duplicate_row_index >= 0 {
+            if root.width > 700px {
+                if root.duplicate_is_group {
+                    group_list.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                } else {
+                    task_list.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                }
+            } else {
+                mobile_rows_list.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+            }
+        }
+    }
+
 
     padding: 0px;
     spacing: 12px;
@@ -180,11 +194,6 @@ export component TodoPage inherits VerticalLayout {
                 group_list := ListView {
                     vertical-stretch: 1;
                     min-height: 0px;
-                    changed root.duplicate_scroll_token => {
-                        if root.width > 700px && root.duplicate_is_group && root.duplicate_row_index >= 0 {
-                            group_list.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
-                        }
-                    }
                     for row in root.rows: Rectangle {
                         width: 100%;
                         height: row.is_group ? 46px : 0px;
@@ -336,11 +345,6 @@ export component TodoPage inherits VerticalLayout {
                 if !root.selected_group_id.is-empty: task_list := ListView {
                     vertical-stretch: 1;
                     min-height: 0px;
-                    changed root.duplicate_scroll_token => {
-                        if root.width > 700px && !root.duplicate_is_group && root.duplicate_row_index >= 0 {
-                            task_list.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
-                        }
-                    }
                     for row in root.rows: Rectangle {
                         width: 100%;
                         visible: !row.is_group && row.group_id == root.selected_group_id;
@@ -512,11 +516,6 @@ export component TodoPage inherits VerticalLayout {
         mobile_rows_list := ListView {
             vertical-stretch: 1;
             min-height: 0px;
-            changed root.duplicate_scroll_token => {
-                if root.width <= 700px && root.duplicate_row_index >= 0 {
-                    mobile_rows_list.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
-                }
-            }
             for row in root.rows: Rectangle {
                 width: 100%;
                 visible: row.is_group || root.expanded_group_id == row.group_id;
