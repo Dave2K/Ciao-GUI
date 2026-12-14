@@ -5,7 +5,7 @@ use leptos::prelude::*;
 use super::{persist_todo_archive, trigger_todo_duplicate_highlight, TodoState};
 
 #[component]
-pub(super) fn TodoDialogs(state: TodoState) -> impl IntoView {
+pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
     let TodoState {
         todo_archive, set_todo_archive,
         todo_selected_group_id, set_todo_selected_group_id,
