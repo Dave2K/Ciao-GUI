@@ -717,7 +717,9 @@ fn App() -> impl IntoView {
                                             let group_id_for_count = group.id.clone();
                                             let group_id_for_expanded = group.id.clone();
                                             let group_id_for_aria = group.id.clone();
+                                            let group_id_for_expanded_tasks = group.id.clone();
                                             let group_id_for_task_list = group.id.clone();
+                                            let group_id_for_task_actions = group.id.clone();
                                             let group_id_for_empty = group.id.clone();
                                             let group_name = group.name.clone();
                                             view! {
@@ -759,7 +761,7 @@ fn App() -> impl IntoView {
                                                             <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
                                                         </button>
                                                     </div>
-                                                    <Show when=move || todo_expanded_group_id.get() == group_id_for_task_list fallback=|| ()>
+                                                    <Show when=move || todo_expanded_group_id.get() == group_id_for_expanded_tasks fallback=|| ()>
                                                         <div class="todo-mobile-task-list">
                                                             <For
                                                                 each=move || todo_archive.get().groups.into_iter()
@@ -777,13 +779,15 @@ fn App() -> impl IntoView {
                                                                     let task_id_for_completed_aria = task.id.clone();
                                                                 let task_id_for_completed_label = task.id.clone();
                                                                     let task_id_for_completed_icon = task.id.clone();
-                                                                    let group_id_for_toggle = group.id.clone();
-                                                                    let group_id_for_select = group.id.clone();
-                                                                    let group_id_for_class = group.id.clone();
-                                                                    let group_id_for_delete = group.id.clone();
-                                                                    let group_id_for_completed_class = group.id.clone();
-                                                                    let group_id_for_completed_aria = group.id.clone();
-                                                                    let group_id_for_completed_icon = group.id.clone();
+                                                                    let group_id_for_toggle = group_id_for_task_actions.clone();
+                                                                    let group_id_for_select = group_id_for_task_actions.clone();
+                                                                    let group_id_for_class = group_id_for_task_actions.clone();
+                                                                    let group_id_for_selection_class = group_id_for_task_actions.clone();
+                                                                    let group_id_for_delete = group_id_for_task_actions.clone();
+                                                                    let group_id_for_completed_class = group_id_for_task_actions.clone();
+                                                                    let group_id_for_completed_aria = group_id_for_task_actions.clone();
+                                                                    let group_id_for_completed_label = group_id_for_task_actions.clone();
+                                                                    let group_id_for_completed_icon = group_id_for_task_actions.clone();
                                                                     view! {
                                                                         <div class="todo-task">
                                                                             <button
