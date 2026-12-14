@@ -6,17 +6,13 @@ mod storage;
 mod transfer;
 mod view;
 
-use std::sync::{Arc, Mutex};
-
-use ciao_core::TodoArchive;
-
 use crate::MainWindow;
 use self::storage::{load_todo_archive, todo_storage_path};
 use self::view::refresh_todo_window;
 
 pub(super) fn connect(window: &MainWindow) {
     // Archivio locale: una copia privata per ogni installazione del programma.
-    let todo_archive = Arc::new(Mutex::new(load_todo_archive()));
+    let todo_archive = std::sync::Arc::new(std::sync::Mutex::new(load_todo_archive()));
     {
         let archive = todo_archive.lock().expect("lock archivio To Do");
         refresh_todo_window(window, &archive);
