@@ -78,13 +78,17 @@ impl TodoState {
 
         // Carica i dati locali all'avvio senza attendere il caricamento della UI.
         spawn_local(async move {
-        match load_todo_archive().await {
-        Ok(archive) => {
-        set_todo_archive.set(archive);
-        set_todo_status.set("Archivio locale pronto.".to_owned());
-        }
-        Err(error) => set_todo_status.set(format!("Archivio locale non disponibile: {error}")),
-        }
+            match load_todo_archive().await {
+                Ok(archive) => {
+                    set_todo_archive.set(archive);
+                    set_todo_status.set("Archivio locale pronto.".to_owned());
+                }
+                Err(error) => {
+                    set_todo_status.set(format!(
+                        "Archivio locale non disponibile: {error}"
+                    ));
+                }
+            }
         });
 
         Self {
@@ -128,15 +132,15 @@ impl TodoState {
         // Dopo la creazione di un gruppo, il campo attività viene montato
         // dalla vista selezionata e riceve il focus tramite questo effetto.
         Effect::new(move |_| {
-        let _focus_request = todo_task_focus_request.get();
-        // I due campi esistono entrambi nel DOM, ma uno è nascosto dal layout responsive.
-        // Il browser ignora focus() sul campo non visibile.
-        if let Some(input) = todo_task_input_mobile_ref.get() {
-        let _ = input.focus();
-        }
-        if let Some(input) = todo_task_input_ref.get() {
-        let _ = input.focus();
-        }
+            let _focus_request = todo_task_focus_request.get();
+            // I due campi esistono entrambi nel DOM, ma uno è nascosto dal layout responsive.
+            // Il browser ignora focus() sul campo non visibile.
+            if let Some(input) = todo_task_input_mobile_ref.get() {
+                let _ = input.focus();
+            }
+            if let Some(input) = todo_task_input_ref.get() {
+                let _ = input.focus();
+            }
         });
     }
 }
