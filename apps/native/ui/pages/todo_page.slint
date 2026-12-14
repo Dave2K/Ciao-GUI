@@ -45,8 +45,9 @@ component TodoKeyboardTarget inherits FocusScope {
         width: 100%;
         height: 100%;
         border-radius: 6px;
-        border-width: root.has-focus ? 2px : 0px;
-        border-color: AppTheme.focus;
+        // Il focus resta attivo per tastiera e accessibilità, senza cornice blu.
+        border-width: 0px;
+        border-color: transparent;
         background: transparent;
     }
 
