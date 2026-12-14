@@ -73,6 +73,8 @@ export component TodoPage inherits VerticalLayout {
     y: 0px;
     in-out property <bool> confirm_delete_open: false;
     in property <[TodoRow]> rows;
+    in property <[TodoRow]> group_rows;
+    in property <[TodoRow]> task_rows;
     in-out property <string> group_input;
     in-out property <string> task_input;
     in property <string> status;
@@ -87,6 +89,7 @@ export component TodoPage inherits VerticalLayout {
     in property <bool> duplicate_is_group: false;
     in property <int> duplicate_scroll_token: 0;
     in property <int> task_list_row_index: -1;
+    in property <int> group_list_row_index: -1;
     private property <bool> was_two_panel_layout: true;
     private property <bool> mobile_scroll_pending: false;
     private property <int> mobile_scroll_attempts: 0;
@@ -99,6 +102,7 @@ export component TodoPage inherits VerticalLayout {
     callback delete_selection(string, string);
     callback import_clicked();
     callback export_clicked();
+    callback group_selection_changed(string);
 
     min-width: 0px;
     min-height: 0px;
@@ -115,6 +119,10 @@ export component TodoPage inherits VerticalLayout {
             }
             root.was_two_panel_layout = false;
         }
+    }
+
+    changed selected_group_id => {
+        root.group_selection_changed(root.selected_group_id);
     }
 
 
@@ -250,12 +258,12 @@ export component TodoPage inherits VerticalLayout {
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
                         if root.width > 700px && root.duplicate_is_group && root.duplicate_row_index >= 0 {
-                            self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
+                            self.ensure-row-visible(root.group_list_row_index, ScrollBehavior.instant);
                         }
                     }
-                    for row in root.rows: Rectangle {
+                    for row in root.group_rows: Rectangle {
                         width: 100%;
-                        height: row.is_group ? 46px : 0px;
+                        height: 46px;
                         border-radius: 9px;
                         background: root.selected_group_id == row.group_id
                             ? AppTheme.surface-selected
@@ -444,13 +452,13 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && root.task_list_row_index >= 0 {
+                        if root.width > 700px && root.task_list_row_index >= 0 && !root.selected_task_id.is-empty {
                             self.ensure-row-visible(root.task_list_row_index, ScrollBehavior.instant);
                         }
                     }
-                    for row in root.rows: Rectangle {
+                    for row in root.task_rows: Rectangle {
                         width: 100%;
-                        height: (!row.is_group && row.group_id == root.selected_group_id) ? 48px : 0px;
+                        height: 48px;
                         clip: true;
                         border-radius: 9px;
                         background: root.selected_task_id == row.task_id
