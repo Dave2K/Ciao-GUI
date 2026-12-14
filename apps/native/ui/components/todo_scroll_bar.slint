@@ -1,0 +1,72 @@
+import { AppTheme } from "../theme.slint";
+
+// Indicatore di scorrimento esplicito, con dimensioni e contrasto coerenti
+// su desktop, Android e iOS. Controlla la stessa posizione della ListView.
+export component TodoScrollBar inherits Rectangle {
+    in property <length> content-height;
+    in property <length> visible-height;
+    in-out property <length> content-y;
+
+    private property <length> max-scroll: max(0px, root.content-height - root.visible-height);
+    private property <length> thumb-height: root.content-height > 0px
+        ? min(root.height, max(36px, root.height * root.visible-height / root.content-height))
+        : root.height;
+    private property <length> thumb-y: root.max-scroll > 0px && root.height > root.thumb-height
+        ? (root.height - root.thumb-height) * (-root.content-y / root.max-scroll)
+        : 0px;
+
+    width: 8px;
+    min-width: 8px;
+    max-width: 8px;
+    vertical-stretch: 1;
+    min-height: 0px;
+    visible: root.max-scroll > 0px;
+    background: AppTheme.border;
+    border-radius: 4px;
+    clip: true;
+
+    Rectangle {
+        x: 0px;
+        y: root.thumb-y;
+        width: 100%;
+        height: root.thumb-height;
+        border-radius: 4px;
+        background: AppTheme.primary;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        property <length> drag-start-y: 0px;
+        property <length> drag-start-content-y: 0px;
+
+        pointer-event(event) => {
+            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                // Un tocco sulla traccia porta il cursore in quella posizione.
+                if self.mouse-y < root.thumb-y || self.mouse-y > root.thumb-y + root.thumb-height {
+                    if root.height > root.thumb-height {
+                        root.content-y = -root.max-scroll * max(
+                            0px,
+                            min(root.height - root.thumb-height, self.mouse-y - root.thumb-height / 2)
+                        ) / (root.height - root.thumb-height);
+                    }
+                }
+                self.drag-start-y = self.mouse-y;
+                self.drag-start-content-y = root.content-y;
+            }
+        }
+
+        moved => {
+            if self.pressed && root.max-scroll > 0px && root.height > root.thumb-height {
+                root.content-y = max(
+                    -root.max-scroll,
+                    min(
+                        0px,
+                        self.drag-start-content-y
+                            - (self.mouse-y - self.drag-start-y)
+                                * root.max-scroll / (root.height - root.thumb-height)
+                    )
+                );
+            }
+        }
+    }
+}
