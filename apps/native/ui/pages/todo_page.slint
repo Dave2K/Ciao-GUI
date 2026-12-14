@@ -87,6 +87,7 @@ export component TodoPage inherits VerticalLayout {
     in property <int> duplicate_scroll_token: 0;
     in property <int> task_list_row_index: -1;
     private property <bool> was_two_panel_layout: true;
+    private property <bool> mobile_scroll_pending: false;
 
     callback add_group(string);
     callback add_task(string, string);
@@ -615,30 +616,29 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     spacing: 6px;
                     mobile_rows_list := ListView {
-                    vertical-scrollbar-policy: always-on;
+                    vertical-scrollbar-policy: always-off;
             horizontal-stretch: 1;
                     vertical-stretch: 1;
             min-height: 0px;
             property <int> scroll_token: root.duplicate_scroll_token;
             private property <bool> keyboard_is_visible: root.keyboard_visible;
-            private property <bool> scroll_pending: false;
 
-            // Se la finestra di dialogo viene confermata mentre iOS sta ancora
-            // chiudendo la tastiera, rinvia lo scorrimento finché il viewport è stabile.
+            // Su iOS il viewport può continuare a ridimensionarsi mentre la tastiera
+            // scompare. Attende che il layout si stabilizzi prima di scorrere al duplicato.
             changed scroll_token => {
                 if root.width <= 700px && root.duplicate_row_index >= 0 {
-                    if self.keyboard_is_visible {
-                        self.scroll_pending = true;
-                    } else {
-                        self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
-                        self.scroll_pending = false;
+                    root.mobile_scroll_pending = true;
+                    if !self.keyboard_is_visible {
+                        mobile_scroll_timer.running = false;
+                        mobile_scroll_timer.start();
                     }
                 }
             }
             changed keyboard_is_visible => {
-                if !self.keyboard_is_visible && self.scroll_pending && root.duplicate_row_index >= 0 {
-                    self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
-                    self.scroll_pending = false;
+                if !self.keyboard_is_visible && root.mobile_scroll_pending
+                    && root.duplicate_row_index >= 0 {
+                    mobile_scroll_timer.running = false;
+                    mobile_scroll_timer.start();
                 }
             }
             for row in root.rows: Rectangle {
@@ -834,6 +834,25 @@ export component TodoPage inherits VerticalLayout {
                 }
             }
         }
+
+                mobile_scroll_timer := Timer {
+                    interval: 300ms;
+                    running: false;
+                    triggered => {
+                        self.running = false;
+                        if root.mobile_scroll_pending && root.duplicate_row_index >= 0 {
+                            if !root.keyboard_visible {
+                                mobile_rows_list.ensure-row-visible(
+                                    root.duplicate_row_index,
+                                    ScrollBehavior.instant
+                                );
+                                root.mobile_scroll_pending = false;
+                            }
+                        } else {
+                            root.mobile_scroll_pending = false;
+                        }
+                    }
+                }
 
                 mobile_scroll_bar := TodoScrollBar {
                     content-height: mobile_rows_list.content-height;
