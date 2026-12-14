@@ -31,7 +31,7 @@ fn update_todo_archive<T>(
 }
 
 /// Individua il file dati privato dell'applicazione e crea la cartella se serve.
-fn todo_storage_path() -> Result<PathBuf, String> {
+pub(super) fn todo_storage_path() -> Result<PathBuf, String> {
     let project = ProjectDirs::from("com", "Dave2K", "Ciao-GUI")
         .ok_or_else(|| "directory dati dell'app non individuabile".to_owned())?;
     let directory = project.data_local_dir();
@@ -41,7 +41,7 @@ fn todo_storage_path() -> Result<PathBuf, String> {
 }
 
 /// Carica l'archivio all'avvio; un file malformato non viene sovrascritto.
-fn load_todo_archive() -> TodoArchive {
+pub(super) fn load_todo_archive() -> TodoArchive {
     let path = match todo_storage_path() {
         Ok(path) => path,
         Err(error) => {
@@ -65,7 +65,7 @@ fn load_todo_archive() -> TodoArchive {
 }
 
 /// Salva su file temporaneo prima di sostituire l'archivio precedente.
-fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
+pub(super) fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
     let path = todo_storage_path()?;
     let json = archive.to_json()?;
     let temporary = path.with_extension("json.tmp");
