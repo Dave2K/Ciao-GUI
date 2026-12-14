@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 
-use super::{trigger_todo_duplicate_highlight, TodoState};
+use super::{persist_todo_archive, trigger_todo_duplicate_highlight, TodoState};
 
 #[component]
 pub(super) fn TodoDialogs(state: TodoState) -> impl IntoView {
