@@ -115,3 +115,69 @@ impl TodoArchive {
 pub struct TodoGroup { pub id: String, pub name: String, pub tasks: Vec<TodoTask> }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TodoTask { pub id: String, pub text: String, pub completed: bool }
+#[cfg(test)]
+mod tests {
+    use super::{TodoArchive, TodoGroup, TodoTask, TODO_SCHEMA_VERSION};
+
+    #[test]
+    fn elimina_attivita_e_gruppi_esistenti() {
+        let mut archive = TodoArchive::new();
+        let group_id = archive.add_group("Spesa").unwrap();
+        let task_id = archive.add_task(&group_id, "Pane").unwrap();
+
+        archive.delete_task(&group_id, &task_id).unwrap();
+        assert!(archive.groups[0].tasks.is_empty());
+
+        archive.delete_group(&group_id).unwrap();
+        assert!(archive.groups.is_empty());
+    }
+
+    #[test]
+    fn segnala_riferimenti_inesistenti_senza_modificare_l_archivio() {
+        let mut archive = TodoArchive::new();
+        let group_id = archive.add_group("Spesa").unwrap();
+        let task_id = archive.add_task(&group_id, "Pane").unwrap();
+
+        assert!(archive.add_task("gruppo-inesistente", "Latte").is_err());
+        assert!(archive.toggle_task("gruppo-inesistente", &task_id).is_err());
+        assert!(archive.toggle_task(&group_id, "attivita-inesistente").is_err());
+        assert!(archive.delete_task(&group_id, "attivita-inesistente").is_err());
+        assert!(archive.delete_group("gruppo-inesistente").is_err());
+
+        assert_eq!(archive.groups.len(), 1);
+        assert_eq!(archive.groups[0].tasks.len(), 1);
+        assert!(!archive.groups[0].tasks[0].completed);
+    }
+
+    #[test]
+    fn validate_rifiuta_id_vuoti_e_duplicati() {
+        let empty_group_id = TodoArchive {
+            schema_version: TODO_SCHEMA_VERSION,
+            groups: vec![TodoGroup {
+                id: " ".into(),
+                name: "Spesa".into(),
+                tasks: Vec::new(),
+            }],
+        };
+        assert!(empty_group_id.validate().is_err());
+
+        let duplicate_ids = TodoArchive {
+            schema_version: TODO_SCHEMA_VERSION,
+            groups: vec![TodoGroup {
+                id: "duplicato".into(),
+                name: "Spesa".into(),
+                tasks: vec![TodoTask {
+                    id: "duplicato".into(),
+                    text: "Pane".into(),
+                    completed: false,
+                }],
+            }],
+        };
+        assert!(duplicate_ids.validate().is_err());
+    }
+
+    #[test]
+    fn from_json_rifiuta_json_malformato() {
+        assert!(TodoArchive::from_json("{").is_err());
+    }
+}
