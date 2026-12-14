@@ -34,7 +34,9 @@ fn App() -> impl IntoView {
     let (todo_task_input, set_todo_task_input) = signal(String::new());
     let (todo_task_focus_request, set_todo_task_focus_request) = signal(0_u32);
     let todo_task_input_ref = NodeRef::<html::Input>::new();
+    let todo_task_input_mobile_ref = NodeRef::<html::Input>::new();
     let (todo_selected_group_id, set_todo_selected_group_id) = signal(String::new());
+    let (todo_expanded_group_id, set_todo_expanded_group_id) = signal(String::new());
     let (todo_selected_task_id, set_todo_selected_task_id) = signal(String::new());
     // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
     let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
@@ -69,6 +71,11 @@ fn App() -> impl IntoView {
     // dalla vista selezionata e riceve il focus tramite questo effetto.
     Effect::new(move |_| {
         let _focus_request = todo_task_focus_request.get();
+        // I due campi esistono entrambi nel DOM, ma uno è nascosto dal layout responsive.
+        // Il browser ignora focus() sul campo non visibile.
+        if let Some(input) = todo_task_input_mobile_ref.get() {
+            let _ = input.focus();
+        }
         if let Some(input) = todo_task_input_ref.get() {
             let _ = input.focus();
         }
@@ -204,6 +211,7 @@ fn App() -> impl IntoView {
                                                         let task_count = archive.groups.iter()
                                                             .map(|group| group.tasks.len())
                                                             .sum::<usize>();
+                                                        set_todo_expanded_group_id.set(selected_group_id.clone());
                                                         set_todo_selected_group_id.set(selected_group_id);
                                                         set_todo_selected_task_id.set(String::new());
                                                         set_todo_archive.set(archive.clone());
@@ -273,6 +281,7 @@ fn App() -> impl IntoView {
                                                     let mut archive = todo_archive.get();
                                                     match archive.add_group(&todo_group_input.get()) {
                                                         Ok(id) => {
+                                                            set_todo_expanded_group_id.set(id.clone());
                                                             set_todo_selected_group_id.set(id);
                                                             set_todo_selected_task_id.set(String::new());
                                                             set_todo_group_input.set(String::new());
@@ -296,6 +305,7 @@ fn App() -> impl IntoView {
                                                 let mut archive = todo_archive.get();
                                                 match archive.add_group(&todo_group_input.get()) {
                                                     Ok(id) => {
+                                                        set_todo_expanded_group_id.set(id.clone());
                                                         set_todo_selected_group_id.set(id);
                                                         set_todo_selected_task_id.set(String::new());
                                                         set_todo_group_input.set(String::new());
@@ -303,11 +313,11 @@ fn App() -> impl IntoView {
                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                     }
                                                     Err(error) => {
-                                                            if error.starts_with("Esiste già ") {
-                                                                set_todo_duplicate_alert_open.set(true);
-                                                            }
-                                                            set_todo_status.set(error);
-                                                        },
+                                                        if error.starts_with("Esiste già ") {
+                                                            set_todo_duplicate_alert_open.set(true);
+                                                        }
+                                                        set_todo_status.set(error);
+                                                    },
                                                 }
                                             }
                                             aria-label="Crea gruppo"
@@ -319,12 +329,12 @@ fn App() -> impl IntoView {
                                     <div class="todo-group-list">
                                         <For
                                             each=move || todo_archive.get().groups
-                                            key=|group| format!("{}:{:?}", group.id, group.tasks)
+                                            key=|group| group.id.clone()
                                             children=move |group| {
                                                 let group_id = group.id.clone();
                                                 let group_id_for_class = group.id.clone();
                                                 let group_id_for_delete = group.id.clone();
-                                                let task_count = group.tasks.len();
+                                                let group_id_for_count = group.id.clone();
                                                 view! {
                                                     <div
                                                         class="todo-group-item"
@@ -336,10 +346,17 @@ fn App() -> impl IntoView {
                                                             on:click=move |_| {
                                                                 set_todo_selected_group_id.set(group_id.clone());
                                                                 set_todo_selected_task_id.set(String::new());
+                                                                set_todo_expanded_group_id.set(group_id.clone());
                                                             }
                                                         >
                                                             <span class="todo-group-name">{group.name.clone()}</span>
-                                                            <span class="todo-group-count">{task_count.to_string()}</span>
+                                                            <span class="todo-group-count">{move || {
+                                                                todo_archive.get().groups.iter()
+                                                                    .find(|item| item.id == group_id_for_count)
+                                                                    .map(|item| item.tasks.len())
+                                                                    .unwrap_or(0)
+                                                                    .to_string()
+                                                            }}</span>
                                                         </button>
                                                         <button
                                                             class="todo-icon-button todo-delete-button"
@@ -380,14 +397,13 @@ fn App() -> impl IntoView {
                                                     .filter(|group| group.id == todo_selected_group_id.get())
                                                     .collect::<Vec<_>>()
                                             }
-                                            key=|group| format!("{}:{:?}", group.id, group.tasks)
+                                            key=|group| group.id.clone()
                                             children=move |group| {
                                                 let group_id = group.id.clone();
-                                                let group_id_for_key = group_id.clone();
-                                                let group_id_for_add = group_id.clone();
-                                                let group_id_for_tasks = group_id.clone();
-                                                let group_id_for_task_list = group.id.clone();
                                                 let group_id_for_count = group.id.clone();
+                                                let group_id_for_input = group.id.clone();
+                                                let group_id_for_task_list = group.id.clone();
+                                                let group_id_for_task_actions = group.id.clone();
                                                 let group_id_for_empty = group.id.clone();
                                                 let group_name = group.name.clone();
                                                 view! {
@@ -398,6 +414,7 @@ fn App() -> impl IntoView {
                                                                 .find(|item| item.id == group_id_for_count)
                                                                 .map(|item| item.tasks.len())
                                                                 .unwrap_or(0)
+                                                                .to_string()
                                                         }}</span>
                                                     </header>
                                                     <div class="todo-create-row">
@@ -412,18 +429,19 @@ fn App() -> impl IntoView {
                                                                 if event.key() == "Enter" {
                                                                     event.prevent_default();
                                                                     let mut archive = todo_archive.get();
-                                                                    match archive.add_task(&group_id_for_key, &todo_task_input.get()) {
+                                                                    match archive.add_task(&group_id_for_input, &todo_task_input.get()) {
                                                                         Ok(id) => {
                                                                             set_todo_selected_task_id.set(id);
+                                                                            set_todo_expanded_group_id.set(group_id_for_input.clone());
                                                                             set_todo_task_input.set(String::new());
                                                                             persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                                         }
                                                                         Err(error) => {
-                                                            if error.starts_with("Esiste già ") {
-                                                                set_todo_duplicate_alert_open.set(true);
-                                                            }
-                                                            set_todo_status.set(error);
-                                                        },
+                                                                            if error.starts_with("Esiste già ") {
+                                                                                set_todo_duplicate_alert_open.set(true);
+                                                                            }
+                                                                            set_todo_status.set(error);
+                                                                        },
                                                                     }
                                                                 }
                                                             }
@@ -433,18 +451,19 @@ fn App() -> impl IntoView {
                                                             type="button"
                                                             on:click=move |_| {
                                                                 let mut archive = todo_archive.get();
-                                                                match archive.add_task(&group_id_for_add, &todo_task_input.get()) {
+                                                                match archive.add_task(&group_id, &todo_task_input.get()) {
                                                                     Ok(id) => {
                                                                         set_todo_selected_task_id.set(id);
+                                                                        set_todo_expanded_group_id.set(group_id.clone());
                                                                         set_todo_task_input.set(String::new());
                                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                                     }
                                                                     Err(error) => {
-                                                            if error.starts_with("Esiste già ") {
-                                                                set_todo_duplicate_alert_open.set(true);
-                                                            }
-                                                            set_todo_status.set(error);
-                                                        },
+                                                                        if error.starts_with("Esiste già ") {
+                                                                            set_todo_duplicate_alert_open.set(true);
+                                                                        }
+                                                                        set_todo_status.set(error);
+                                                                    },
                                                                 }
                                                             }
                                                             aria-label="Aggiungi attività"
@@ -454,51 +473,81 @@ fn App() -> impl IntoView {
                                                         </button>
                                                     </div>
                                                     <div class="todo-task-list">
-                                                        {move || {
-                                                            let tasks = todo_archive.get().groups.into_iter()
-                                                                .find(|item| item.id == group_id_for_task_list)
-                                                                .map(|item| item.tasks)
-                                                                .unwrap_or_default();
-                                                            tasks.into_iter().map(move |task| {
+                                                        <For
+                                                            each=move || {
+                                                                todo_archive.get().groups.into_iter()
+                                                                    .find(|item| item.id == group_id_for_task_list)
+                                                                    .map(|item| item.tasks)
+                                                                    .unwrap_or_default()
+                                                            }
+                                                            key=|task| task.id.clone()
+                                                            children=move |task| {
+                                                                let task_id = task.id.clone();
                                                                 let task_id_for_toggle = task.id.clone();
                                                                 let task_id_for_select = task.id.clone();
-                                                                let task_id_for_class = task.id.clone();
                                                                 let task_id_for_delete = task.id.clone();
-                                                                let group_id_for_toggle = group_id_for_tasks.clone();
-                                                                let group_id_for_select = group_id_for_tasks.clone();
-                                                                let group_id_for_class = group_id_for_tasks.clone();
-                                                                let group_id_for_delete = group_id_for_tasks.clone();
-                                                                let completed = task.completed;
+                                                                let task_id_for_completed_class = task.id.clone();
+                                                                let task_id_for_completed_aria = task.id.clone();
+                                                                let task_id_for_completed_icon = task.id.clone();
+                                                                let group_id_for_toggle = group_id_for_task_actions.clone();
+                                                                let group_id_for_select = group_id_for_task_actions.clone();
+                                                                let group_id_for_class = group_id_for_task_actions.clone();
+                                                                let group_id_for_delete = group_id_for_task_actions.clone();
+                                                                let group_id_for_completed_class = group_id_for_task_actions.clone();
+                                                                let group_id_for_completed_aria = group_id_for_task_actions.clone();
+                                                                let group_id_for_completed_icon = group_id_for_task_actions.clone();
                                                                 view! {
                                                                     <div class="todo-task">
                                                                         <button
                                                                             class="todo-check"
-                                                                            class:checked=completed
+                                                                            class:checked=move || todo_archive.get().groups.iter()
+                                                                                .find(|item| item.id == group_id_for_completed_class)
+                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_class))
+                                                                                .map(|item| item.completed)
+                                                                                .unwrap_or(false)
                                                                             type="button"
-                                                                            aria-pressed=if completed { "true" } else { "false" }
-                                                                            aria-label=if completed { "Riapri attività" } else { "Completa attività" }
+                                                                            aria-pressed=move || if todo_archive.get().groups.iter()
+                                                                                .find(|item| item.id == group_id_for_completed_aria)
+                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_aria))
+                                                                                .map(|item| item.completed)
+                                                                                .unwrap_or(false) { "true" } else { "false" }
+                                                                            aria-label=move || if todo_archive.get().groups.iter()
+                                                                                .find(|item| item.id == group_id_for_completed_aria)
+                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_aria))
+                                                                                .map(|item| item.completed)
+                                                                                .unwrap_or(false) { "Riapri attività" } else { "Completa attività" }
                                                                             on:click=move |_| {
                                                                                 let mut archive = todo_archive.get();
                                                                                 match archive.toggle_task(&group_id_for_toggle, &task_id_for_toggle) {
                                                                                     Ok(_) => {
                                                                                         set_todo_selected_group_id.set(group_id_for_toggle.clone());
                                                                                         set_todo_selected_task_id.set(task_id_for_toggle.clone());
+                                                                                        set_todo_expanded_group_id.set(group_id_for_toggle.clone());
                                                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                                                     }
                                                                                     Err(error) => set_todo_status.set(error),
                                                                                 }
                                                                             }
                                                                         >
-                                                                            {if completed { "✓" } else { "" }}
+                                                                            {move || if todo_archive.get().groups.iter()
+                                                                                .find(|item| item.id == group_id_for_completed_icon)
+                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_icon))
+                                                                                .map(|item| item.completed)
+                                                                                .unwrap_or(false) { "✓" } else { "" }}
                                                                         </button>
                                                                         <button
                                                                             class="todo-task-label"
-                                                                            class:completed=completed
-                                                                            class:selected=move || todo_selected_group_id.get() == group_id_for_class && todo_selected_task_id.get() == task_id_for_class
+                                                                            class:completed=move || todo_archive.get().groups.iter()
+                                                                                .find(|item| item.id == group_id_for_class)
+                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id))
+                                                                                .map(|item| item.completed)
+                                                                                .unwrap_or(false)
+                                                                            class:selected=move || todo_selected_group_id.get() == group_id_for_select && todo_selected_task_id.get() == task_id_for_select
                                                                             type="button"
                                                                             on:click=move |_| {
                                                                                 set_todo_selected_group_id.set(group_id_for_select.clone());
                                                                                 set_todo_selected_task_id.set(task_id_for_select.clone());
+                                                                                set_todo_expanded_group_id.set(group_id_for_select.clone());
                                                                             }
                                                                         >
                                                                             {task.text.clone()}
@@ -516,8 +565,8 @@ fn App() -> impl IntoView {
                                                                         </button>
                                                                     </div>
                                                                 }
-                                                            }).collect_view()
-                                                        }}
+                                                            }
+                                                        />
                                                         <Show when=move || todo_archive.get().groups.iter()
                                                             .find(|item| item.id == group_id_for_empty)
                                                             .map_or(true, |item| item.tasks.is_empty())
@@ -531,6 +580,293 @@ fn App() -> impl IntoView {
                                     </Show>
                                 </section>
                             </div>
+
+                            <div class="todo-mobile-workspace" aria-label="To Do mobile">
+                                <div class="todo-mobile-create">
+                                    <div class="todo-create-row">
+                                        <input
+                                            class="todo-input"
+                                            type="text"
+                                            placeholder="Nuovo gruppo"
+                                            autocomplete="off"
+                                            bind:value=(todo_group_input, set_todo_group_input)
+                                            on:keydown=move |event: web_sys::KeyboardEvent| {
+                                                if event.key() == "Enter" {
+                                                    event.prevent_default();
+                                                    let mut archive = todo_archive.get();
+                                                    match archive.add_group(&todo_group_input.get()) {
+                                                        Ok(id) => {
+                                                            set_todo_expanded_group_id.set(id.clone());
+                                                            set_todo_selected_group_id.set(id);
+                                                            set_todo_selected_task_id.set(String::new());
+                                                            set_todo_group_input.set(String::new());
+                                                            set_todo_task_focus_request.update(|request| *request += 1);
+                                                            persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                        }
+                                                        Err(error) => {
+                                                            if error.starts_with("Esiste già ") {
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
+                                                            set_todo_status.set(error);
+                                                        },
+                                                    }
+                                                }
+                                            }
+                                        />
+                                        <button
+                                            class="todo-button todo-add-button"
+                                            type="button"
+                                            on:click=move |_| {
+                                                let mut archive = todo_archive.get();
+                                                match archive.add_group(&todo_group_input.get()) {
+                                                    Ok(id) => {
+                                                        set_todo_expanded_group_id.set(id.clone());
+                                                        set_todo_selected_group_id.set(id);
+                                                        set_todo_selected_task_id.set(String::new());
+                                                        set_todo_group_input.set(String::new());
+                                                        set_todo_task_focus_request.update(|request| *request += 1);
+                                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                    }
+                                                    Err(error) => {
+                                                        if error.starts_with("Esiste già ") {
+                                                            set_todo_duplicate_alert_open.set(true);
+                                                        }
+                                                        set_todo_status.set(error);
+                                                    },
+                                                }
+                                            }
+                                            aria-label="Crea gruppo"
+                                            title="Crea gruppo"
+                                        >
+                                            <img class="todo-button-icon" src="assets/icons/folder-plus.svg" alt="" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                    <div class="todo-create-row">
+                                        <input
+                                            class="todo-input"
+                                            type="text"
+                                            placeholder="Nuova attività"
+                                            autocomplete="off"
+                                            node_ref=todo_task_input_mobile_ref
+                                            bind:value=(todo_task_input, set_todo_task_input)
+                                            on:keydown=move |event: web_sys::KeyboardEvent| {
+                                                if event.key() == "Enter" {
+                                                    event.prevent_default();
+                                                    let group_id = todo_selected_group_id.get();
+                                                    if group_id.is_empty() { return; }
+                                                    let mut archive = todo_archive.get();
+                                                    match archive.add_task(&group_id, &todo_task_input.get()) {
+                                                        Ok(id) => {
+                                                            set_todo_selected_task_id.set(id);
+                                                            set_todo_expanded_group_id.set(group_id);
+                                                            set_todo_task_input.set(String::new());
+                                                            persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                        }
+                                                        Err(error) => {
+                                                            if error.starts_with("Esiste già ") {
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
+                                                            set_todo_status.set(error);
+                                                        },
+                                                    }
+                                                }
+                                            }
+                                        />
+                                        <button
+                                            class="todo-button todo-add-button"
+                                            type="button"
+                                            disabled=move || todo_selected_group_id.get().is_empty()
+                                            on:click=move |_| {
+                                                let group_id = todo_selected_group_id.get();
+                                                if group_id.is_empty() { return; }
+                                                let mut archive = todo_archive.get();
+                                                match archive.add_task(&group_id, &todo_task_input.get()) {
+                                                    Ok(id) => {
+                                                        set_todo_selected_task_id.set(id);
+                                                        set_todo_expanded_group_id.set(group_id);
+                                                        set_todo_task_input.set(String::new());
+                                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                    }
+                                                    Err(error) => {
+                                                        if error.starts_with("Esiste già ") {
+                                                            set_todo_duplicate_alert_open.set(true);
+                                                        }
+                                                        set_todo_status.set(error);
+                                                    },
+                                                }
+                                            }
+                                            aria-label="Aggiungi attività"
+                                            title="Aggiungi attività"
+                                        >
+                                            <img class="todo-button-icon" src="assets/icons/list-plus.svg" alt="" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="todo-mobile-group-list">
+                                    <For
+                                        each=move || todo_archive.get().groups
+                                        key=|group| group.id.clone()
+                                        children=move |group| {
+                                            let group_id = group.id.clone();
+                                            let group_id_for_delete = group.id.clone();
+                                            let group_id_for_count = group.id.clone();
+                                            let group_id_for_expanded = group.id.clone();
+                                            let group_id_for_aria = group.id.clone();
+                                            let group_id_for_task_list = group.id.clone();
+                                            let group_id_for_empty = group.id.clone();
+                                            let group_name = group.name.clone();
+                                            view! {
+                                                <article class="todo-mobile-group">
+                                                    <div class="todo-mobile-group-heading">
+                                                        <button
+                                                            class="todo-mobile-group-select"
+                                                            type="button"
+                                                            aria-expanded=move || if todo_expanded_group_id.get() == group_id_for_aria { "true" } else { "false" }
+                                                            on:click=move |_| {
+                                                                set_todo_selected_group_id.set(group_id.clone());
+                                                                set_todo_selected_task_id.set(String::new());
+                                                                if todo_expanded_group_id.get() == group_id {
+                                                                    set_todo_expanded_group_id.set(String::new());
+                                                                } else {
+                                                                    set_todo_expanded_group_id.set(group_id.clone());
+                                                                }
+                                                            }
+                                                        >
+                                                            <span class="todo-mobile-chevron">{move || if todo_expanded_group_id.get() == group_id_for_expanded { "⌄" } else { "›" }}</span>
+                                                            <span class="todo-mobile-group-name">{group_name}</span>
+                                                            <span class="todo-group-count">{move || {
+                                                                todo_archive.get().groups.iter()
+                                                                    .find(|item| item.id == group_id_for_count)
+                                                                    .map(|item| item.tasks.len())
+                                                                    .unwrap_or(0)
+                                                                    .to_string()
+                                                            }}</span>
+                                                        </button>
+                                                        <button
+                                                            class="todo-icon-button todo-delete-button"
+                                                            type="button"
+                                                            aria-label="Elimina gruppo"
+                                                            title="Elimina gruppo"
+                                                            on:click=move |_| {
+                                                                set_todo_delete_request.set((group_id_for_delete.clone(), String::new()));
+                                                            }
+                                                        >
+                                                            <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
+                                                        </button>
+                                                    </div>
+                                                    <Show when=move || todo_expanded_group_id.get() == group_id_for_task_list fallback=|| ()>
+                                                        <div class="todo-mobile-task-list">
+                                                            <For
+                                                                each=move || todo_archive.get().groups.into_iter()
+                                                                    .find(|item| item.id == group_id_for_task_list)
+                                                                    .map(|item| item.tasks)
+                                                                    .unwrap_or_default()
+                                                                key=|task| task.id.clone()
+                                                                children=move |task| {
+                                                                    let task_id = task.id.clone();
+                                                                    let task_id_for_toggle = task.id.clone();
+                                                                    let task_id_for_select = task.id.clone();
+                                                                    let task_id_for_delete = task.id.clone();
+                                                                    let task_id_for_completed_class = task.id.clone();
+                                                                    let task_id_for_completed_aria = task.id.clone();
+                                                                    let task_id_for_completed_icon = task.id.clone();
+                                                                    let group_id_for_toggle = group.id.clone();
+                                                                    let group_id_for_select = group.id.clone();
+                                                                    let group_id_for_class = group.id.clone();
+                                                                    let group_id_for_delete = group.id.clone();
+                                                                    let group_id_for_completed_class = group.id.clone();
+                                                                    let group_id_for_completed_aria = group.id.clone();
+                                                                    let group_id_for_completed_icon = group.id.clone();
+                                                                    view! {
+                                                                        <div class="todo-task">
+                                                                            <button
+                                                                                class="todo-check"
+                                                                                class:checked=move || todo_archive.get().groups.iter()
+                                                                                    .find(|item| item.id == group_id_for_completed_class)
+                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_class))
+                                                                                    .map(|item| item.completed)
+                                                                                    .unwrap_or(false)
+                                                                                type="button"
+                                                                                aria-pressed=move || if todo_archive.get().groups.iter()
+                                                                                    .find(|item| item.id == group_id_for_completed_aria)
+                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_aria))
+                                                                                    .map(|item| item.completed)
+                                                                                    .unwrap_or(false) { "true" } else { "false" }
+                                                                                aria-label=move || if todo_archive.get().groups.iter()
+                                                                                    .find(|item| item.id == group_id_for_completed_aria)
+                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_aria))
+                                                                                    .map(|item| item.completed)
+                                                                                    .unwrap_or(false) { "Riapri attività" } else { "Completa attività" }
+                                                                                on:click=move |_| {
+                                                                                    let mut archive = todo_archive.get();
+                                                                                    match archive.toggle_task(&group_id_for_toggle, &task_id_for_toggle) {
+                                                                                        Ok(_) => {
+                                                                                            set_todo_selected_group_id.set(group_id_for_toggle.clone());
+                                                                                            set_todo_selected_task_id.set(task_id_for_toggle.clone());
+                                                                                            set_todo_expanded_group_id.set(group_id_for_toggle.clone());
+                                                                                            persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                                                                        }
+                                                                                        Err(error) => set_todo_status.set(error),
+                                                                                    }
+                                                                                }
+                                                                            >
+                                                                                {move || if todo_archive.get().groups.iter()
+                                                                                    .find(|item| item.id == group_id_for_completed_icon)
+                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_icon))
+                                                                                    .map(|item| item.completed)
+                                                                                    .unwrap_or(false) { "✓" } else { "" }}
+                                                                            </button>
+                                                                            <button
+                                                                                class="todo-task-label"
+                                                                                class:completed=move || todo_archive.get().groups.iter()
+                                                                                    .find(|item| item.id == group_id_for_class)
+                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id))
+                                                                                    .map(|item| item.completed)
+                                                                                    .unwrap_or(false)
+                                                                                class:selected=move || todo_selected_group_id.get() == group_id_for_select && todo_selected_task_id.get() == task_id_for_select
+                                                                                type="button"
+                                                                                on:click=move |_| {
+                                                                                    set_todo_selected_group_id.set(group_id_for_select.clone());
+                                                                                    set_todo_selected_task_id.set(task_id_for_select.clone());
+                                                                                    set_todo_expanded_group_id.set(group_id_for_select.clone());
+                                                                                }
+                                                                            >
+                                                                                {task.text.clone()}
+                                                                            </button>
+                                                                            <button
+                                                                                class="todo-icon-button todo-delete-button"
+                                                                                type="button"
+                                                                                aria-label="Elimina attività"
+                                                                                title="Elimina attività"
+                                                                                on:click=move |_| {
+                                                                                    set_todo_delete_request.set((group_id_for_delete.clone(), task_id_for_delete.clone()));
+                                                                                }
+                                                                            >
+                                                                                <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
+                                                                            </button>
+                                                                        </div>
+                                                                    }
+                                                                }
+                                                            />
+                                                            <Show when=move || todo_archive.get().groups.iter()
+                                                                .find(|item| item.id == group_id_for_empty)
+                                                                .map_or(true, |item| item.tasks.is_empty())
+                                                                fallback=|| ()>
+                                                                <p class="todo-empty">"Questo gruppo non contiene ancora attività."</p>
+                                                            </Show>
+                                                        </div>
+                                                    </Show>
+                                                </article>
+                                            }
+                                        }
+                                    />
+                                    <Show when=move || todo_archive.get().groups.is_empty() fallback=|| ()>
+                                        <p class="todo-empty">"Non ci sono ancora gruppi. Creane uno, ad esempio Spesa."</p>
+                                    </Show>
+                                </div>
+                            </div>
+
                             <p class="todo-status" role="status" aria-live="polite">
                                 {move || todo_status.get()}
                             </p>
@@ -581,6 +917,7 @@ fn App() -> impl IntoView {
                                                 if task_id.is_empty() {
                                                     set_todo_selected_group_id.set(String::new());
                                                     set_todo_selected_task_id.set(String::new());
+                                                    set_todo_expanded_group_id.set(String::new());
                                                 } else if todo_selected_group_id.get() == group_id
                                                     && todo_selected_task_id.get() == task_id {
                                                     set_todo_selected_task_id.set(String::new());
