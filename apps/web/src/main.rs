@@ -380,7 +380,7 @@ fn App() -> impl IntoView {
                                                     .filter(|group| group.id == todo_selected_group_id.get())
                                                     .collect::<Vec<_>>()
                                             }
-                                            key=|group| group.id.clone()
+                                            key=|group| format!("{}:{:?}", group.id, group.tasks)
                                             children=move |group| {
                                                 let group_id = group.id.clone();
                                                 let group_id_for_key = group_id.clone();
