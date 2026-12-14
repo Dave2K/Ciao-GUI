@@ -986,6 +986,16 @@ body { color: var(--text); }
 .todo-confirm-delete { background: var(--danger); }
 .todo-confirm-continue { background: var(--primary); }
 
+@keyframes todo-duplicate-highlight {
+  0%, 100% { outline-color: transparent; box-shadow: 0 0 0 0 transparent; }
+  22%, 68% { outline-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
+}
+.todo-duplicate-highlight {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  animation: todo-duplicate-highlight 1.8s ease-in-out 1;
+}
+
 @media (max-width: 700px) {
   .todo-workspace { grid-template-columns: minmax(0, 1fr); }
   .todo-panel { padding: 14px; }
