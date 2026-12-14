@@ -88,6 +88,7 @@ export component TodoPage inherits VerticalLayout {
     in property <int> task_list_row_index: -1;
     private property <bool> was_two_panel_layout: true;
     private property <bool> mobile_scroll_pending: false;
+    private property <int> mobile_scroll_attempts: 0;
 
     callback add_group(string);
     callback add_task(string, string);
@@ -621,30 +622,22 @@ export component TodoPage inherits VerticalLayout {
                     vertical-stretch: 1;
             min-height: 0px;
             property <int> scroll_token: root.duplicate_scroll_token;
-            private property <bool> keyboard_is_visible: root.keyboard_visible;
-
-            // Su iOS il viewport può continuare a ridimensionarsi mentre la tastiera
-            // scompare. Attende che il layout si stabilizzi prima di scorrere al duplicato.
+            // Ripete la richiesta mentre iOS completa dismiss tastiera e layout.
+            // Non dipende da virtual-keyboard-size, che può aggiornarsi in ritardo.
             changed scroll_token => {
                 if root.width <= 700px && root.duplicate_row_index >= 0 {
                     root.mobile_scroll_pending = true;
-                    if !self.keyboard_is_visible {
-                        mobile_scroll_timer.running = false;
-                        mobile_scroll_timer.start();
-                    }
-                }
-            }
-            changed keyboard_is_visible => {
-                if !self.keyboard_is_visible && root.mobile_scroll_pending
-                    && root.duplicate_row_index >= 0 {
-                    mobile_scroll_timer.running = false;
+                    root.mobile_scroll_attempts = 0;
+                    mobile_scroll_timer.stop();
                     mobile_scroll_timer.start();
                 }
             }
             for row in root.rows: Rectangle {
                 width: 100%;
-                visible: row.is_group || root.expanded_group_id == row.group_id;
-                height: self.visible ? (row.is_group ? 44px : 40px) : 0px;
+                // Mantiene stabili gli indici del modello ListView.
+                // Le righe dei gruppi chiusi restano nel modello con altezza zero.
+                height: row.is_group ? 44px
+                    : (root.expanded_group_id == row.group_id ? 40px : 0px);
                 clip: true;
                 border-radius: 8px;
                 background: row.is_group
@@ -688,7 +681,7 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if row.is_group: TodoKeyboardTarget {
-                    action_enabled: parent.visible;
+                    action_enabled: true;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_group_selection(direction); }
                     focus_when_selected: root.selected_group_id == row.group_id;
@@ -732,7 +725,7 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if row.is_group: TodoKeyboardTarget {
-                    action_enabled: parent.visible;
+                    action_enabled: true;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_group_selection(direction); }
                     x: parent.width - 38px;
@@ -796,7 +789,7 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if !row.is_group: TodoKeyboardTarget {
-                    action_enabled: parent.visible;
+                    action_enabled: root.expanded_group_id == row.group_id;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_task_selection(direction); }
                     focus_when_selected: root.selected_task_id == row.task_id;
@@ -820,7 +813,7 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if !row.is_group: TodoKeyboardTarget {
-                    action_enabled: parent.visible;
+                    action_enabled: root.expanded_group_id == row.group_id;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_task_selection(direction); }
                     x: parent.width - 38px;
@@ -836,20 +829,24 @@ export component TodoPage inherits VerticalLayout {
         }
 
                 mobile_scroll_timer := Timer {
-                    interval: 300ms;
+                    interval: 250ms;
                     running: false;
                     triggered => {
                         self.running = false;
                         if root.mobile_scroll_pending && root.duplicate_row_index >= 0 {
-                            if !root.keyboard_visible {
-                                mobile_rows_list.ensure-row-visible(
-                                    root.duplicate_row_index,
-                                    ScrollBehavior.instant
-                                );
+                            mobile_rows_list.ensure-row-visible(
+                                root.duplicate_row_index,
+                                ScrollBehavior.instant
+                            );
+                            root.mobile_scroll_attempts += 1;
+                            if root.mobile_scroll_attempts < 8 {
+                                self.start();
+                            } else {
                                 root.mobile_scroll_pending = false;
                             }
                         } else {
                             root.mobile_scroll_pending = false;
+                            root.mobile_scroll_attempts = 0;
                         }
                     }
                 }
