@@ -1044,3 +1044,117 @@ body { color: var(--text); }
   .todo-workspace { grid-template-columns: minmax(190px, .8fr) minmax(0, 1.35fr); }
   .todo-panel { padding: 14px; }
 }
+
+
+/* Layout compatto To Do: replica l'accordion della versione nativa. */
+.todo-mobile-workspace {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .todo-workspace {
+    display: none;
+  }
+
+  .todo-mobile-workspace {
+    display: flex;
+    width: 100%;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .todo-mobile-create {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .todo-mobile-create .todo-create-row {
+    display: flex;
+    width: 100%;
+    gap: 8px;
+  }
+
+  .todo-mobile-create .todo-input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .todo-mobile-group-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .todo-mobile-group {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+
+  .todo-mobile-group-heading {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 6px 3px 3px;
+    background: var(--surface-muted);
+  }
+
+  .todo-mobile-group-select {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    align-items: center;
+    gap: 9px;
+    padding: 0 7px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .todo-mobile-chevron {
+    display: inline-grid;
+    flex: 0 0 20px;
+    width: 20px;
+    place-items: center;
+    color: var(--text-muted);
+    font-size: 19px;
+    line-height: 1;
+  }
+
+  .todo-mobile-group-name {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+    color: var(--primary);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .todo-mobile-group-heading .todo-delete-button {
+    flex: 0 0 36px;
+  }
+
+  .todo-mobile-task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 8px 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .todo-mobile-task-list .todo-task {
+    min-height: 44px;
+    padding-right: 2px;
+    padding-left: 4px;
+  }
+
+  .todo-mobile-workspace .todo-empty {
+    padding: 14px 10px;
+  }
+}
