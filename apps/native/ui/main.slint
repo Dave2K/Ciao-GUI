@@ -67,6 +67,7 @@ export component MainWindow inherits Window {
     callback add_todo_task(string, string);
     callback toggle_todo_task(string, string);
     callback navigate_todo_task(int);
+    callback navigate_todo_group(int);
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
@@ -375,6 +376,7 @@ export component MainWindow inherits Window {
                 add_task(group_id, text) => { root.add_todo_task(group_id, text); }
                 toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
                 navigate_task_selection(direction) => { root.navigate_todo_task(direction); }
+                navigate_group_selection(direction) => { root.navigate_todo_group(direction); }
                 delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
                 import_clicked => { root.todo_confirm_import_open = true; }
                 export_clicked => { root.export_todo(); }
