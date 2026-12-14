@@ -516,9 +516,25 @@ export component TodoPage inherits VerticalLayout {
             vertical-stretch: 1;
             min-height: 0px;
             property <int> scroll_token: root.duplicate_scroll_token;
+            private property <bool> keyboard_is_visible: root.keyboard_visible;
+            private property <bool> scroll_pending: false;
+
+            // Se la finestra di dialogo viene confermata mentre iOS sta ancora
+            // chiudendo la tastiera, rinvia lo scorrimento finché il viewport è stabile.
             changed scroll_token => {
                 if root.width <= 700px && root.duplicate_row_index >= 0 {
+                    if self.keyboard_is_visible {
+                        self.scroll_pending = true;
+                    } else {
+                        self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                        self.scroll_pending = false;
+                    }
+                }
+            }
+            changed keyboard_is_visible => {
+                if !self.keyboard_is_visible && self.scroll_pending && root.duplicate_row_index >= 0 {
                     self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                    self.scroll_pending = false;
                 }
             }
             for row in root.rows: Rectangle {
