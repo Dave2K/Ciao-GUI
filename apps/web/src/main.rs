@@ -5,6 +5,7 @@
 use leptos::{html, prelude::*};
 use ciao_core::{GuessGame, TodoArchive};
 use rexie::{ObjectStore, Rexie, TransactionMode};
+use wasm_bindgen::{closure::Closure, JsCast};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 
 /// Riga della lista compatta, allineata al modello piatto usato dalla UI nativa.
@@ -69,6 +70,105 @@ fn todo_task_completed(archive: &TodoArchive, group_id: &str, task_id: &str) -> 
         .unwrap_or(false)
 }
 
+
+/// Normalizza i nomi con le stesse regole dei controlli duplicati di ciao-core.
+fn todo_duplicate_key(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+
+/// Seleziona il gruppo già esistente quando si tenta di crearne un duplicato.
+fn todo_select_duplicate_group(
+    archive: &TodoArchive,
+    name: &str,
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    set_duplicate_target: WriteSignal<(String, String)>,
+) -> bool {
+    let key = todo_duplicate_key(name);
+    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
+        return false;
+    };
+    let group_id = group.id.clone();
+    set_selected_group_id.set(group_id.clone());
+    set_selected_task_id.set(String::new());
+    set_expanded_group_id.set(group_id.clone());
+    set_duplicate_target.set((group_id, String::new()));
+    true
+}
+
+/// Seleziona l'attività già esistente nel gruppo quando si tenta di duplicarla.
+fn todo_select_duplicate_task(
+    archive: &TodoArchive,
+    group_id: &str,
+    text: &str,
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    set_duplicate_target: WriteSignal<(String, String)>,
+) -> bool {
+    let key = todo_duplicate_key(text);
+    let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
+        return false;
+    };
+    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
+        return false;
+    };
+    let task_id = task.id.clone();
+    set_selected_group_id.set(group_id.to_owned());
+    set_selected_task_id.set(task_id.clone());
+    set_expanded_group_id.set(group_id.to_owned());
+    set_duplicate_target.set((group_id.to_owned(), task_id));
+    true
+}
+
+/// Scorre la vista visibile fino al gruppo o all'attività individuata.
+fn scroll_to_todo_duplicate(group_id: &str, task_id: &str) {
+    let Some(document) = web_sys::window().and_then(|window| window.document()) else {
+        return;
+    };
+    for layout in ["desktop", "mobile"] {
+        let element_id = if task_id.is_empty() {
+            format!("todo-group-{layout}-{group_id}")
+        } else {
+            format!("todo-task-{layout}-{task_id}")
+        };
+        if let Some(element) = document.get_element_by_id(&element_id) {
+            if let Some(element) = element.dyn_ref::<web_sys::HtmlElement>() {
+                element.scroll_into_view();
+            }
+        }
+    }
+}
+
+/// Avvia l'evidenziazione dopo la chiusura dell'avviso e porta la voce al centro.
+fn trigger_todo_duplicate_highlight(
+    target: (String, String),
+    set_highlight: WriteSignal<(String, String)>,
+) {
+    if target.0.is_empty() {
+        return;
+    }
+    set_highlight.set((String::new(), String::new()));
+    let fallback_target = target.clone();
+    if let Some(window) = web_sys::window() {
+        let callback = Closure::<dyn FnMut(f64)>::new(move |_| {
+            set_highlight.set(target.clone());
+            scroll_to_todo_duplicate(&target.0, &target.1);
+        });
+        if window.request_animation_frame(callback.as_ref().unchecked_ref()).is_ok() {
+            callback.forget();
+        } else {
+            drop(callback);
+            set_highlight.set(fallback_target.clone());
+            scroll_to_todo_duplicate(&fallback_target.0, &fallback_target.1);
+        }
+    } else {
+        set_highlight.set(fallback_target.clone());
+        scroll_to_todo_duplicate(&fallback_target.0, &fallback_target.1);
+    }
+}
+
 #[component]
 fn TodoMobileRow(
     row: TodoListRow,
@@ -82,6 +182,7 @@ fn TodoMobileRow(
     set_selected_group_id: WriteSignal<String>,
     set_selected_task_id: WriteSignal<String>,
     set_delete_request: WriteSignal<(String, String)>,
+    duplicate_highlight: ReadSignal<(String, String)>,
 ) -> impl IntoView {
     let group_id = StoredValue::new(row.group_id.clone());
     let group_id_for_expand = StoredValue::new(row.group_id.clone());
@@ -98,7 +199,9 @@ fn TodoMobileRow(
     let group_id_for_selected_class = StoredValue::new(row.group_id.clone());
     let group_id_for_select = StoredValue::new(row.group_id.clone());
     let group_id_for_task_delete = StoredValue::new(row.group_id.clone());
+    let group_id_for_duplicate_highlight = StoredValue::new(row.group_id.clone());
 
+    let task_id_for_duplicate_highlight = StoredValue::new(row.task_id.clone());
     let task_id_for_check = StoredValue::new(row.task_id.clone());
     let task_id_for_pressed = StoredValue::new(row.task_id.clone());
     let task_id_for_check_label = StoredValue::new(row.task_id.clone());
@@ -113,6 +216,23 @@ fn TodoMobileRow(
     let task_label = StoredValue::new(row.label.clone());
     let is_group = row.is_group;
     let is_empty = row.is_empty;
+    let row_dom_id = if is_group {
+        format!("todo-group-mobile-{}", row.group_id)
+    } else if is_empty {
+        String::new()
+    } else {
+        format!("todo-task-mobile-{}", row.task_id)
+    };
+    let is_duplicate_highlight = move || {
+        let target = duplicate_highlight.get();
+        !is_empty
+            && target.0 == group_id_for_duplicate_highlight.get_value()
+            && (if is_group {
+                target.1.is_empty()
+            } else {
+                target.1 == task_id_for_duplicate_highlight.get_value()
+            })
+    };
 
     let group_count = {
         let archive = archive;
@@ -142,7 +262,10 @@ fn TodoMobileRow(
         && selected_task_id.get() == task_id_for_selected_class.get_value();
 
     view! {
-        <div class=move || {
+        <div
+            id=row_dom_id
+            class:duplicate-highlight=is_duplicate_highlight
+            class=move || {
             if is_group {
                 "todo-mobile-group"
             } else if is_empty {
@@ -269,6 +392,8 @@ fn App() -> impl IntoView {
     let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
     let (todo_import_confirm_open, set_todo_import_confirm_open) = signal(false);
     let (todo_duplicate_alert_open, set_todo_duplicate_alert_open) = signal(false);
+    let (todo_duplicate_target, set_todo_duplicate_target) = signal((String::new(), String::new()));
+    let (todo_duplicate_highlight, set_todo_duplicate_highlight) = signal((String::new(), String::new()));
     let (todo_status, set_todo_status) = signal("Apertura archivio locale…".to_owned());
     let todo_import_input = NodeRef::<html::Input>::new();
 
@@ -517,6 +642,14 @@ fn App() -> impl IntoView {
                                                         }
                                                         Err(error) => {
                                                             if error.starts_with("Esiste già ") {
+                                                                todo_select_duplicate_group(
+                                                                    &archive,
+                                                                    &todo_group_input.get(),
+                                                                    set_todo_selected_group_id,
+                                                                    set_todo_selected_task_id,
+                                                                    set_todo_expanded_group_id,
+                                                                    set_todo_duplicate_target,
+                                                                );
                                                                 set_todo_duplicate_alert_open.set(true);
                                                             }
                                                             set_todo_status.set(error);
@@ -541,8 +674,16 @@ fn App() -> impl IntoView {
                                                     }
                                                     Err(error) => {
                                                         if error.starts_with("Esiste già ") {
-                                                            set_todo_duplicate_alert_open.set(true);
-                                                        }
+                                                                todo_select_duplicate_group(
+                                                                    &archive,
+                                                                    &todo_group_input.get(),
+                                                                    set_todo_selected_group_id,
+                                                                    set_todo_selected_task_id,
+                                                                    set_todo_expanded_group_id,
+                                                                    set_todo_duplicate_target,
+                                                                );
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
                                                         set_todo_status.set(error);
                                                     },
                                                 }
@@ -562,10 +703,17 @@ fn App() -> impl IntoView {
                                                 let group_id_for_class = group.id.clone();
                                                 let group_id_for_delete = group.id.clone();
                                                 let group_id_for_count = group.id.clone();
+                                                let group_id_for_duplicate_highlight = group.id.clone();
+                                                let group_dom_id = format!("todo-group-desktop-{}", group.id);
                                                 view! {
                                                     <div
+                                                        id=group_dom_id
                                                         class="todo-group-item"
                                                         class:active=move || todo_selected_group_id.get() == group_id_for_class
+                                                        class:duplicate-highlight=move || {
+                                                            let target = todo_duplicate_highlight.get();
+                                                            target.0 == group_id_for_duplicate_highlight && target.1.is_empty()
+                                                        }
                                                     >
                                                         <button
                                                             class="todo-group-select"
@@ -666,8 +814,17 @@ fn App() -> impl IntoView {
                                                                         }
                                                                         Err(error) => {
                                                                             if error.starts_with("Esiste già ") {
-                                                                                set_todo_duplicate_alert_open.set(true);
-                                                                            }
+                                                                            todo_select_duplicate_task(
+                                                                                &archive,
+                                                                                &group_id_for_input,
+                                                                                &todo_task_input.get(),
+                                                                                set_todo_selected_group_id,
+                                                                                set_todo_selected_task_id,
+                                                                                set_todo_expanded_group_id,
+                                                                                set_todo_duplicate_target,
+                                                                            );
+                                                                            set_todo_duplicate_alert_open.set(true);
+                                                                        }
                                                                             set_todo_status.set(error);
                                                                         },
                                                                     }
@@ -688,6 +845,15 @@ fn App() -> impl IntoView {
                                                                     }
                                                                     Err(error) => {
                                                                         if error.starts_with("Esiste già ") {
+                                                                            todo_select_duplicate_task(
+                                                                                &archive,
+                                                                                &group_id,
+                                                                                &todo_task_input.get(),
+                                                                                set_todo_selected_group_id,
+                                                                                set_todo_selected_task_id,
+                                                                                set_todo_expanded_group_id,
+                                                                                set_todo_duplicate_target,
+                                                                            );
                                                                             set_todo_duplicate_alert_open.set(true);
                                                                         }
                                                                         set_todo_status.set(error);
@@ -719,6 +885,9 @@ fn App() -> impl IntoView {
                                                                 let task_id_for_completed_aria = task.id.clone();
                                                                 let task_id_for_completed_label = task.id.clone();
                                                                 let task_id_for_completed_icon = task.id.clone();
+                                                                let group_id_for_duplicate_highlight = group_id_for_task_actions.clone();
+                                                                let task_id_for_duplicate_highlight = task.id.clone();
+                                                                let task_dom_id = format!("todo-task-desktop-{}", task.id);
                                                                 let group_id_for_toggle = group_id_for_task_actions.clone();
                                                                 let group_id_for_select = group_id_for_task_actions.clone();
                                                                 let group_id_for_selection_class = group_id_for_task_actions.clone();
@@ -729,7 +898,15 @@ fn App() -> impl IntoView {
                                                                 let group_id_for_completed_label = group_id_for_task_actions.clone();
                                                                 let group_id_for_completed_icon = group_id_for_task_actions.clone();
                                                                 view! {
-                                                                    <div class="todo-task">
+                                                                    <div
+                                                                        id=task_dom_id
+                                                                        class="todo-task"
+                                                                        class:duplicate-highlight=move || {
+                                                                            let target = todo_duplicate_highlight.get();
+                                                                            target.0 == group_id_for_duplicate_highlight
+                                                                                && target.1 == task_id_for_duplicate_highlight
+                                                                        }
+                                                                    >
                                                                         <button
                                                                             class="todo-check"
                                                                             class:checked=move || todo_archive.get().groups.iter()
@@ -837,6 +1014,14 @@ fn App() -> impl IntoView {
                                                         }
                                                         Err(error) => {
                                                             if error.starts_with("Esiste già ") {
+                                                                todo_select_duplicate_group(
+                                                                    &archive,
+                                                                    &todo_group_input.get(),
+                                                                    set_todo_selected_group_id,
+                                                                    set_todo_selected_task_id,
+                                                                    set_todo_expanded_group_id,
+                                                                    set_todo_duplicate_target,
+                                                                );
                                                                 set_todo_duplicate_alert_open.set(true);
                                                             }
                                                             set_todo_status.set(error);
@@ -861,8 +1046,16 @@ fn App() -> impl IntoView {
                                                     }
                                                     Err(error) => {
                                                         if error.starts_with("Esiste già ") {
-                                                            set_todo_duplicate_alert_open.set(true);
-                                                        }
+                                                                todo_select_duplicate_group(
+                                                                    &archive,
+                                                                    &todo_group_input.get(),
+                                                                    set_todo_selected_group_id,
+                                                                    set_todo_selected_task_id,
+                                                                    set_todo_expanded_group_id,
+                                                                    set_todo_duplicate_target,
+                                                                );
+                                                                set_todo_duplicate_alert_open.set(true);
+                                                            }
                                                         set_todo_status.set(error);
                                                     },
                                                 }
@@ -896,8 +1089,17 @@ fn App() -> impl IntoView {
                                                         }
                                                         Err(error) => {
                                                             if error.starts_with("Esiste già ") {
-                                                                set_todo_duplicate_alert_open.set(true);
-                                                            }
+                                                                            todo_select_duplicate_task(
+                                                                                &archive,
+                                                                                &group_id,
+                                                                                &todo_task_input.get(),
+                                                                                set_todo_selected_group_id,
+                                                                                set_todo_selected_task_id,
+                                                                                set_todo_expanded_group_id,
+                                                                                set_todo_duplicate_target,
+                                                                            );
+                                                                            set_todo_duplicate_alert_open.set(true);
+                                                                        }
                                                             set_todo_status.set(error);
                                                         },
                                                     }
@@ -921,8 +1123,17 @@ fn App() -> impl IntoView {
                                                     }
                                                     Err(error) => {
                                                         if error.starts_with("Esiste già ") {
-                                                            set_todo_duplicate_alert_open.set(true);
-                                                        }
+                                                                            todo_select_duplicate_task(
+                                                                                &archive,
+                                                                                &group_id,
+                                                                                &todo_task_input.get(),
+                                                                                set_todo_selected_group_id,
+                                                                                set_todo_selected_task_id,
+                                                                                set_todo_expanded_group_id,
+                                                                                set_todo_duplicate_target,
+                                                                            );
+                                                                            set_todo_duplicate_alert_open.set(true);
+                                                                        }
                                                         set_todo_status.set(error);
                                                     },
                                                 }
@@ -952,6 +1163,7 @@ fn App() -> impl IntoView {
                                                 set_selected_group_id=set_todo_selected_group_id
                                                 set_selected_task_id=set_todo_selected_task_id
                                                 set_delete_request=set_todo_delete_request
+                                                duplicate_highlight=todo_duplicate_highlight
                                             />
                                         }
                                     />
@@ -1043,8 +1255,10 @@ fn App() -> impl IntoView {
                                     class="todo-confirm-continue"
                                     type="button"
                                     on:click=move |_| {
+                                        let target = todo_duplicate_target.get();
                                         set_todo_duplicate_alert_open.set(false);
                                         set_todo_status.set(String::new());
+                                        trigger_todo_duplicate_highlight(target, set_todo_duplicate_highlight);
                                     }
                                 >"OK"</button>
                             </div>
