@@ -567,6 +567,7 @@ fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str
     window.set_todo_expanded_group_id(group.id.clone().into());
     window.set_todo_duplicate_row_index(row_index);
     window.set_todo_duplicate_is_group(true);
+    window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
     true
 }
 
@@ -593,6 +594,7 @@ fn select_duplicate_task(
     window.set_todo_expanded_group_id(group_id.into());
     window.set_todo_duplicate_row_index(row_index);
     window.set_todo_duplicate_is_group(false);
+    window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
     true
 }
 
