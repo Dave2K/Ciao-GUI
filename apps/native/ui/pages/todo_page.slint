@@ -1,6 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 import { AppTheme } from "../theme.slint";
+import { TodoScrollBar } from "../components/todo_scroll_bar.slint";
 
 export struct TodoRow {
     group_id: string,
@@ -178,8 +179,13 @@ export component TodoPage inherits VerticalLayout {
                     }
                 }
 
-                ListView {
-                    vertical-scrollbar-policy: always-on;
+                HorizontalLayout {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    spacing: 6px;
+                    group_list := ListView {
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-stretch: 1;
                     vertical-stretch: 1;
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
@@ -259,6 +265,13 @@ export component TodoPage inherits VerticalLayout {
                         }
                     }
                 }
+
+                    TodoScrollBar {
+                        content-height: group_list.content-height;
+                        visible-height: group_list.visible-height;
+                        content-y <=> group_list.content-y;
+                    }
+                }
             }
         }
 
@@ -336,8 +349,13 @@ export component TodoPage inherits VerticalLayout {
                     }
                 }
 
-                if !root.selected_group_id.is-empty: ListView {
-                    vertical-scrollbar-policy: always-on;
+                if !root.selected_group_id.is-empty: HorizontalLayout {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    spacing: 6px;
+                    task_list := ListView {
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-stretch: 1;
                     vertical-stretch: 1;
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
@@ -433,6 +451,13 @@ export component TodoPage inherits VerticalLayout {
                         }
                     }
                 }
+
+                    TodoScrollBar {
+                        content-height: task_list.content-height;
+                        visible-height: task_list.visible-height;
+                        content-y <=> task_list.content-y;
+                    }
+                }
             }
         }
     }
@@ -514,9 +539,14 @@ export component TodoPage inherits VerticalLayout {
             background: AppTheme.border;
         }
 
-        ListView {
-                    vertical-scrollbar-policy: always-on;
-            vertical-stretch: 1;
+        HorizontalLayout {
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    spacing: 6px;
+                    mobile_rows_list := ListView {
+                    vertical-scrollbar-policy: always-off;
+            horizontal-stretch: 1;
+                    vertical-stretch: 1;
             min-height: 0px;
             property <int> scroll_token: root.duplicate_scroll_token;
             private property <bool> keyboard_is_visible: root.keyboard_visible;
@@ -721,6 +751,13 @@ export component TodoPage inherits VerticalLayout {
                 }
             }
         }
+
+                    TodoScrollBar {
+                        content-height: mobile_rows_list.content-height;
+                        visible-height: mobile_list.visible-height;
+                        content-y <=> mobile_list.content-y;
+                    }
+                }
     }
 
     // Gli errori di duplicazione restano visibili anche su mobile mentre
