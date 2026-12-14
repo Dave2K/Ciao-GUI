@@ -107,6 +107,7 @@ fn TodoMobileRow(
     let task_id_for_completed_class = row.task_id.clone();
     let task_id_for_selected_class = row.task_id.clone();
     let task_id_for_select = row.task_id.clone();
+    let task_id_for_delete = row.task_id.clone();
 
     let group_label = row.label.clone();
     let task_label = row.label.clone();
