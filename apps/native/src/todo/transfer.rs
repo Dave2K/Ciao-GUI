@@ -110,4 +110,3 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
     });
 
 }
-}
