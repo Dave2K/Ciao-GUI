@@ -17,7 +17,7 @@ async fn open_todo_database() -> Result<Rexie, String> {
 }
 
 /// Legge l'archivio corrente dal database del browser.
-async pub(super) fn load_todo_archive() -> Result<TodoArchive, String> {
+pub(super) async fn load_todo_archive() -> Result<TodoArchive, String> {
     let database = open_todo_database().await?;
     let transaction = database
         .transaction(&["todo"], TransactionMode::ReadOnly)
@@ -43,7 +43,7 @@ async pub(super) fn load_todo_archive() -> Result<TodoArchive, String> {
 }
 
 /// Salva l'intero archivio dopo ogni modifica.
-async pub(super) fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
+pub(super) async fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
     let database = open_todo_database().await?;
     let transaction = database
         .transaction(&["todo"], TransactionMode::ReadWrite)
