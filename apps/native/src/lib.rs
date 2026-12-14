@@ -287,6 +287,54 @@ fn run_inner(
         }
     });
 
+    // La navigazione da tastiera seleziona la voce precedente o successiva
+    // nel gruppo attivo e riutilizza il token di scorrimento della ListView.
+    let navigate_state = Arc::clone(&todo_archive);
+    let navigate_window = window.as_weak();
+    window.on_navigate_todo_task(move |direction| {
+        let Some(window) = navigate_window.upgrade() else {
+            return;
+        };
+        if direction == 0 {
+            return;
+        }
+
+        let group_id = window.get_todo_selected_group_id().to_string();
+        let selected_task_id = window.get_todo_selected_task_id().to_string();
+        if group_id.is_empty() {
+            return;
+        }
+
+        let selection = navigate_state.lock().ok().and_then(|archive| {
+            let group = archive.groups.iter().find(|group| group.id == group_id)?;
+            if group.tasks.is_empty() {
+                return None;
+            }
+
+            let current_index = group.tasks.iter()
+                .position(|task| task.id == selected_task_id);
+            let next_index = match (current_index, direction > 0) {
+                (Some(index), true) => (index + 1).min(group.tasks.len() - 1),
+                (Some(index), false) => index.saturating_sub(1),
+                (None, true) => 0,
+                (None, false) => group.tasks.len() - 1,
+            };
+
+            let task_id = group.tasks[next_index].id.clone();
+            let row_index = todo_task_row_index(&archive, &group_id, &task_id)?;
+            Some((task_id, row_index))
+        });
+
+        if let Some((task_id, row_index)) = selection {
+            window.set_todo_selected_task_id(task_id.into());
+            window.set_todo_duplicate_row_index(row_index);
+            window.set_todo_duplicate_is_group(false);
+            window.set_todo_duplicate_scroll_token(
+                window.get_todo_duplicate_scroll_token() + 1
+            );
+        }
+    });
+
     let delete_state = Arc::clone(&todo_archive);
     let delete_window = window.as_weak();
     window.on_delete_todo_selection(move |group_id, task_id| {
