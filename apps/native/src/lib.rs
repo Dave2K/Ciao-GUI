@@ -89,7 +89,7 @@ fn run_inner(
         } else {
             android::log_android_error("AndroidApp non disponibile durante la chiusura.");
             if let Err(error) = slint::quit_event_loop() {
-                log_android_error(&format!("Chiusura del ciclo Slint fallita: {error}"));
+                android::log_android_error(&format!("Chiusura del ciclo Slint fallita: {error}"));
             }
         }
 
