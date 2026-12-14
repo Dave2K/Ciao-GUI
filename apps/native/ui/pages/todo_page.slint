@@ -1,6 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 import { AppTheme } from "../theme.slint";
+import { TodoScrollBar } from "../components/todo_scroll_bar.slint";
 
 
  // Elemento cliccabile raggiungibile con Tab e attivabile con Invio o Spazio.
@@ -834,7 +835,12 @@ export component TodoPage inherits VerticalLayout {
             }
         }
 
+                }
 
+                mobile_scroll_bar := TodoScrollBar {
+                    content-height: mobile_rows_list.content-height;
+                    visible-height: mobile_rows_list.visible-height;
+                    content-y <=> mobile_rows_list.content-y;
                 }
     }
 
