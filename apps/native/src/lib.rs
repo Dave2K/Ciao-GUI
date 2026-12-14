@@ -321,12 +321,13 @@ fn run_inner(
             };
 
             let task_id = group.tasks[next_index].id.clone();
-            let row_index = todo_task_row_index(&archive, &group_id, &task_id)?;
+            let row_index = i32::try_from(next_index).ok()?;
             Some((task_id, row_index))
         });
 
         if let Some((task_id, row_index)) = selection {
             window.set_todo_selected_task_id(task_id.into());
+            window.set_todo_task_list_row_index(row_index);
             window.set_todo_duplicate_row_index(row_index);
             window.set_todo_duplicate_is_group(false);
             window.set_todo_duplicate_scroll_token(
@@ -677,14 +678,19 @@ fn select_duplicate_task(
     let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
         return false;
     };
-    let Some(row_index) = todo_task_row_index(archive, group_id, &task.id) else {
+    let Some(row_index) = group.tasks.iter().position(|candidate| candidate.id == task.id)
+        .and_then(|index| i32::try_from(index).ok()) else {
+        return false;
+    };
+    let Some(flat_row_index) = todo_task_row_index(archive, group_id, &task.id) else {
         return false;
     };
 
+    window.set_todo_task_list_row_index(row_index);
     window.set_todo_selected_group_id(group_id.into());
     window.set_todo_selected_task_id(task.id.clone().into());
     window.set_todo_expanded_group_id(group_id.into());
-    window.set_todo_duplicate_row_index(row_index);
+    window.set_todo_duplicate_row_index(flat_row_index);
     window.set_todo_duplicate_is_group(false);
     window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
     true
