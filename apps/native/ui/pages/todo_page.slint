@@ -52,7 +52,7 @@ component TodoKeyboardTarget inherits FocusScope {
         height: 100%;
         enabled: root.action_enabled;
         mouse-cursor: pointer;
-        clicked => { root.activated(); }
+        clicked => { root.focus(); root.activated(); }
     }
 }
 
