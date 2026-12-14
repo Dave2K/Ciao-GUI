@@ -226,6 +226,9 @@ fn run_inner(
                     let is_duplicate = error.starts_with("Esiste già ");
                     window.set_todo_status(error.into());
                     if is_duplicate {
+                        if let Ok(archive) = add_group_state.lock() {
+                            select_duplicate_group(&window, &archive, name.as_str());
+                        }
                         window.set_todo_duplicate_alert_open(true);
                     }
                 },
@@ -251,6 +254,9 @@ fn run_inner(
                     let is_duplicate = error.starts_with("Esiste già ");
                     window.set_todo_status(error.into());
                     if is_duplicate {
+                        if let Ok(archive) = add_task_state.lock() {
+                            select_duplicate_task(&window, &archive, group_id.as_str(), text.as_str());
+                        }
                         window.set_todo_duplicate_alert_open(true);
                     }
                 },
@@ -499,6 +505,83 @@ fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
             }
         }
     }
+}
+
+
+/// Normalizza testo e nomi secondo la stessa regola usata da ciao-core.
+fn todo_duplicate_key(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+
+/// Indice della riga del gruppo nel modello piatto mostrato dalle ListView.
+fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
+    let mut index = 0_usize;
+    for group in &archive.groups {
+        if group.id == group_id {
+            return i32::try_from(index).ok();
+        }
+        index += 1 + group.tasks.len();
+    }
+    None
+}
+
+/// Indice della riga dell'attività nel modello piatto mostrato dalle ListView.
+fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+    let mut index = 0_usize;
+    for group in &archive.groups {
+        index += 1;
+        for task in &group.tasks {
+            if group.id == group_id && task.id == task_id {
+                return i32::try_from(index).ok();
+            }
+            index += 1;
+        }
+    }
+    None
+}
+
+/// Seleziona e prepara la visualizzazione del gruppo già presente.
+fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str) -> bool {
+    let key = todo_duplicate_key(name);
+    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
+        return false;
+    };
+    let Some(row_index) = todo_group_row_index(archive, &group.id) else {
+        return false;
+    };
+
+    window.set_todo_selected_group_id(group.id.clone().into());
+    window.set_todo_selected_task_id("".into());
+    window.set_todo_expanded_group_id(group.id.clone().into());
+    window.set_todo_duplicate_row_index(row_index);
+    window.set_todo_duplicate_is_group(true);
+    true
+}
+
+/// Seleziona e prepara la visualizzazione dell'attività già presente.
+fn select_duplicate_task(
+    window: &MainWindow,
+    archive: &TodoArchive,
+    group_id: &str,
+    text: &str,
+) -> bool {
+    let key = todo_duplicate_key(text);
+    let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
+        return false;
+    };
+    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
+        return false;
+    };
+    let Some(row_index) = todo_task_row_index(archive, group_id, &task.id) else {
+        return false;
+    };
+
+    window.set_todo_selected_group_id(group_id.into());
+    window.set_todo_selected_task_id(task.id.clone().into());
+    window.set_todo_expanded_group_id(group_id.into());
+    window.set_todo_duplicate_row_index(row_index);
+    window.set_todo_duplicate_is_group(false);
+    true
 }
 
 /// Converte il modello condiviso nel modello piatto mostrato dal ListView Slint.
