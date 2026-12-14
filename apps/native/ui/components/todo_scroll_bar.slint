@@ -38,33 +38,34 @@ export component TodoScrollBar inherits Rectangle {
         width: 100%;
         height: 100%;
         mouse-cursor: pointer;
-        property <length> drag-start-y: 0px;
-        property <length> drag-start-content-y: 0px;
+        property <length> pressed-content-y: 0px;
 
         pointer-event(event) => {
             if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
-                // Un tocco sulla traccia porta il cursore in quella posizione.
+                self.pressed-content-y = root.content-y;
+
+                // Clic sulla traccia: centra il cursore nel punto selezionato.
                 if self.mouse-y < root.thumb-y || self.mouse-y > root.thumb-y + root.thumb-height {
                     if root.height > root.thumb-height {
                         root.content-y = -root.max-scroll * max(
                             0px,
                             min(root.height - root.thumb-height, self.mouse-y - root.thumb-height / 2)
                         ) / (root.height - root.thumb-height);
+                        self.pressed-content-y = root.content-y;
                     }
                 }
-                self.drag-start-y = self.mouse-y;
-                self.drag-start-content-y = root.content-y;
             }
         }
 
         moved => {
             if self.pressed && root.max-scroll > 0px && root.height > root.thumb-height {
+                // Usa pressed-y, la coordinata iniziale gestita nativamente da Slint.
                 root.content-y = max(
                     -root.max-scroll,
                     min(
                         0px,
-                        self.drag-start-content-y
-                            - (self.mouse-y - self.drag-start-y)
+                        self.pressed-content-y
+                            - (self.mouse-y - self.pressed-y)
                                 * root.max-scroll / (root.height - root.thumb-height)
                     )
                 );
