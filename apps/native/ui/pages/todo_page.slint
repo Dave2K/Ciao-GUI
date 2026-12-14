@@ -1,7 +1,60 @@
 import { ListView } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 import { AppTheme } from "../theme.slint";
-import { TodoScrollBar } from "../components/todo_scroll_bar.slint";
+
+
+ // Elemento cliccabile raggiungibile con Tab e attivabile con Invio o Spazio.
+component TodoKeyboardTarget inherits FocusScope {
+    in property <bool> action_enabled: true;
+    in property <bool> focus_when_selected: false;
+    in property <bool> navigate_with_arrows: false;
+    callback activated();
+    callback navigate(int);
+
+    enabled: root.action_enabled;
+    focus-on-tab-navigation: true;
+    accessible-role: button;
+
+    changed focus_when_selected => {
+        if root.focus_when_selected {
+            self.focus();
+        }
+    }
+
+    key-pressed(event) => {
+        if event.text == Key.Return || event.text == " " {
+            if root.action_enabled {
+                root.activated();
+            }
+            accept
+        } else if event.text == Key.UpArrow && root.navigate_with_arrows {
+            root.navigate(-1);
+            accept
+        } else if event.text == Key.DownArrow && root.navigate_with_arrows {
+            root.navigate(1);
+            accept
+        } else {
+            reject
+        }
+    }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 6px;
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: AppTheme.focus;
+        background: transparent;
+    }
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        enabled: root.action_enabled;
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
 
 export struct TodoRow {
     group_id: string,
@@ -35,6 +88,7 @@ export component TodoPage inherits VerticalLayout {
     callback add_task(string, string);
     callback toggle_task(string, string);
     callback navigate_task_selection(int);
+    callback navigate_group_selection(int);
     callback delete_selection(string, string);
     callback import_clicked();
     callback export_clicked();
@@ -97,9 +151,9 @@ export component TodoPage inherits VerticalLayout {
                 colorize: AppTheme.primary;
                 accessible-role: none;
             }
-            TouchArea {
+            TodoKeyboardTarget {
                 mouse-cursor: pointer;
-                clicked => { root.import_clicked(); }
+                activated => { root.import_clicked(); }
             }
         }
         if !root.keyboard_visible: Rectangle {
@@ -115,9 +169,9 @@ export component TodoPage inherits VerticalLayout {
                 colorize: AppTheme.primary;
                 accessible-role: none;
             }
-            TouchArea {
+            TodoKeyboardTarget {
                 mouse-cursor: pointer;
-                clicked => { root.export_clicked(); }
+                activated => { root.export_clicked(); }
             }
         }
     }
@@ -173,9 +227,9 @@ export component TodoPage inherits VerticalLayout {
                             colorize: #ffffff;
                             accessible-role: none;
                         }
-                        TouchArea {
+                        TodoKeyboardTarget {
                             mouse-cursor: pointer;
-                            clicked => { root.add_group(root.group_input); }
+                            activated => { root.add_group(root.group_input); }
                         }
                     }
                 }
@@ -185,14 +239,14 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     spacing: 6px;
                     group_list := ListView {
-                    vertical-scrollbar-policy: always-off;
+                    vertical-scrollbar-policy: always-on;
                     horizontal-stretch: 1;
                     vertical-stretch: 1;
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
                         if root.width > 700px && root.duplicate_is_group && root.duplicate_row_index >= 0 {
-                            self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                            self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
                         }
                     }
                     for row in root.rows: Rectangle {
@@ -235,11 +289,14 @@ export component TodoPage inherits VerticalLayout {
                             vertical-alignment: center;
                             overflow: elide;
                         }
-                        if row.is_group: TouchArea {
+                        if row.is_group: TodoKeyboardTarget {
+                            navigate_with_arrows: true;
+                            navigate(direction) => { root.navigate_group_selection(direction); }
+                            focus_when_selected: root.selected_group_id == row.group_id;
                             width: parent.width - 42px;
                             height: 100%;
                             mouse-cursor: pointer;
-                            clicked => {
+                            activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = "";
                             }
@@ -253,12 +310,14 @@ export component TodoPage inherits VerticalLayout {
                             colorize: AppTheme.danger;
                             accessible-role: none;
                         }
-                        if row.is_group: TouchArea {
+                        if row.is_group: TodoKeyboardTarget {
+                            navigate_with_arrows: true;
+                            navigate(direction) => { root.navigate_group_selection(direction); }
                             x: parent.width - 38px;
                             width: 38px;
                             height: 100%;
                             mouse-cursor: pointer;
-                            clicked => {
+                            activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = "";
                                 root.confirm_delete_open = true;
@@ -267,11 +326,7 @@ export component TodoPage inherits VerticalLayout {
                     }
                 }
 
-                    TodoScrollBar {
-                        content-height: group_list.content-height;
-                        visible-height: group_list.visible-height;
-                        content-y <=> group_list.content-y;
-                    }
+
                 }
             }
         }
@@ -327,10 +382,10 @@ export component TodoPage inherits VerticalLayout {
                                 : #ffffff;
                             accessible-role: none;
                         }
-                        TouchArea {
-                            enabled: !root.selected_group_id.is-empty;
+                        TodoKeyboardTarget {
+                            action_enabled: !root.selected_group_id.is-empty;
                             mouse-cursor: pointer;
-                            clicked => { root.add_task(root.selected_group_id, root.task_input); }
+                            activated => { root.add_task(root.selected_group_id, root.task_input); }
                         }
                     }
                 }
@@ -351,6 +406,7 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if !root.selected_group_id.is-empty: task_keyboard_scope := FocusScope {
+                    focus-on-tab-navigation: false;
                     vertical-stretch: 1;
                     min-height: 0px;
 
@@ -371,14 +427,14 @@ export component TodoPage inherits VerticalLayout {
                         height: 100%;
                         spacing: 6px;
                         task_list := ListView {
-                    vertical-scrollbar-policy: always-off;
+                    vertical-scrollbar-policy: always-on;
                     horizontal-stretch: 1;
                     vertical-stretch: 1;
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
                         if root.width > 700px && !root.duplicate_is_group && root.duplicate_row_index >= 0 {
-                            self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                            self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
                         }
                     }
                     for row in root.rows: Rectangle {
@@ -410,12 +466,12 @@ export component TodoPage inherits VerticalLayout {
                                 font-size: 14px;
                                 font-weight: 700;
                             }
-                            TouchArea {
+                            TodoKeyboardTarget {
                                 mouse-cursor: pointer;
-                                clicked => {
+                                activated => {
                                     root.selected_group_id = row.group_id;
                                     root.selected_task_id = row.task_id;
-                                    task_keyboard_scope.focus();
+                                    
                                     root.toggle_task(row.group_id, row.task_id);
                                 }
                             }
@@ -437,15 +493,18 @@ export component TodoPage inherits VerticalLayout {
                             height: 1px;
                             background: AppTheme.text-subtle;
                         }
-                        if !row.is_group && row.group_id == root.selected_group_id: TouchArea {
+                        if !row.is_group && row.group_id == root.selected_group_id: TodoKeyboardTarget {
+                            navigate_with_arrows: true;
+                            navigate(direction) => { root.navigate_task_selection(direction); }
+                            focus_when_selected: root.selected_task_id == row.task_id;
                             x: 38px;
                             width: parent.width - 82px;
                             height: 100%;
                             mouse-cursor: pointer;
-                            clicked => {
+                            activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
-                                task_keyboard_scope.focus();
+                                
                             }
                         }
                         if !row.is_group && row.group_id == root.selected_group_id: Image {
@@ -457,26 +516,22 @@ export component TodoPage inherits VerticalLayout {
                             colorize: AppTheme.danger;
                             accessible-role: none;
                         }
-                        if !row.is_group && row.group_id == root.selected_group_id: TouchArea {
+                        if !row.is_group && row.group_id == root.selected_group_id: TodoKeyboardTarget {
                             x: parent.width - 38px;
                             width: 38px;
                             height: 100%;
                             mouse-cursor: pointer;
-                            clicked => {
+                            activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
-                                task_keyboard_scope.focus();
+                                
                                 root.confirm_delete_open = true;
                             }
                         }
                     }
                 }
 
-                        TodoScrollBar {
-                            content-height: task_list.content-height;
-                            visible-height: task_list.visible-height;
-                            content-y <=> task_list.content-y;
-                        }
+
                     }
                 }
             }
@@ -511,9 +566,9 @@ export component TodoPage inherits VerticalLayout {
                     colorize: #ffffff;
                     accessible-role: none;
                 }
-                TouchArea {
+                TodoKeyboardTarget {
                     mouse-cursor: pointer;
-                    clicked => { root.add_group(root.group_input); }
+                    activated => { root.add_group(root.group_input); }
                 }
             }
         }
@@ -547,10 +602,10 @@ export component TodoPage inherits VerticalLayout {
                         : #ffffff;
                     accessible-role: none;
                 }
-                TouchArea {
-                    enabled: !root.selected_group_id.is-empty;
+                TodoKeyboardTarget {
+                    action_enabled: !root.selected_group_id.is-empty;
                     mouse-cursor: pointer;
-                    clicked => { root.add_task(root.selected_group_id, root.task_input); }
+                    activated => { root.add_task(root.selected_group_id, root.task_input); }
                 }
             }
         }
@@ -565,7 +620,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     spacing: 6px;
                     mobile_rows_list := ListView {
-                    vertical-scrollbar-policy: always-off;
+                    vertical-scrollbar-policy: always-on;
             horizontal-stretch: 1;
                     vertical-stretch: 1;
             min-height: 0px;
@@ -580,14 +635,14 @@ export component TodoPage inherits VerticalLayout {
                     if self.keyboard_is_visible {
                         self.scroll_pending = true;
                     } else {
-                        self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                        self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
                         self.scroll_pending = false;
                     }
                 }
             }
             changed keyboard_is_visible => {
                 if !self.keyboard_is_visible && self.scroll_pending && root.duplicate_row_index >= 0 {
-                    self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
+                    self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
                     self.scroll_pending = false;
                 }
             }
@@ -637,11 +692,15 @@ export component TodoPage inherits VerticalLayout {
                     overflow: elide;
                 }
 
-                if row.is_group: TouchArea {
+                if row.is_group: TodoKeyboardTarget {
+                    action_enabled: parent.visible;
+                    navigate_with_arrows: true;
+                    navigate(direction) => { root.navigate_group_selection(direction); }
+                    focus_when_selected: root.selected_group_id == row.group_id;
                     width: parent.width - 42px;
                     height: 100%;
                     mouse-cursor: pointer;
-                    clicked => {
+                    activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = "";
                         root.expanded_group_id = root.expanded_group_id == row.group_id
@@ -678,12 +737,15 @@ export component TodoPage inherits VerticalLayout {
                     accessible-role: none;
                 }
 
-                if row.is_group: TouchArea {
+                if row.is_group: TodoKeyboardTarget {
+                    action_enabled: parent.visible;
+                    navigate_with_arrows: true;
+                    navigate(direction) => { root.navigate_group_selection(direction); }
                     x: parent.width - 38px;
                     width: 38px;
                     height: 100%;
                     mouse-cursor: pointer;
-                    clicked => {
+                    activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = "";
                         root.confirm_delete_open = true;
@@ -709,9 +771,12 @@ export component TodoPage inherits VerticalLayout {
                         font-size: 15px;
                         font-weight: 700;
                     }
-                    TouchArea {
+                    TodoKeyboardTarget {
+                        action_enabled: parent.visible;
+                        navigate_with_arrows: true;
+                        navigate(direction) => { root.navigate_task_selection(direction); }
                         mouse-cursor: pointer;
-                        clicked => {
+                        activated => {
                             root.selected_group_id = row.group_id;
                             root.selected_task_id = row.task_id;
                             root.toggle_task(row.group_id, row.task_id);
@@ -738,12 +803,16 @@ export component TodoPage inherits VerticalLayout {
                     background: AppTheme.text-subtle;
                 }
 
-                if !row.is_group: TouchArea {
+                if !row.is_group: TodoKeyboardTarget {
+                    action_enabled: parent.visible;
+                    navigate_with_arrows: true;
+                    navigate(direction) => { root.navigate_task_selection(direction); }
+                    focus_when_selected: root.selected_task_id == row.task_id;
                     x: 34px;
                     width: parent.width - 76px;
                     height: 100%;
                     mouse-cursor: pointer;
-                    clicked => {
+                    activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
                     }
@@ -759,12 +828,15 @@ export component TodoPage inherits VerticalLayout {
                     accessible-role: none;
                 }
 
-                if !row.is_group: TouchArea {
+                if !row.is_group: TodoKeyboardTarget {
+                    action_enabled: parent.visible;
+                    navigate_with_arrows: true;
+                    navigate(direction) => { root.navigate_task_selection(direction); }
                     x: parent.width - 38px;
                     width: 38px;
                     height: 100%;
                     mouse-cursor: pointer;
-                    clicked => {
+                    activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
                         root.confirm_delete_open = true;
@@ -773,11 +845,7 @@ export component TodoPage inherits VerticalLayout {
             }
         }
 
-                    TodoScrollBar {
-                        content-height: mobile_rows_list.content-height;
-                        visible-height: mobile_rows_list.visible-height;
-                        content-y <=> mobile_rows_list.content-y;
-                    }
+
                 }
     }
 
