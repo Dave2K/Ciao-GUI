@@ -73,6 +73,15 @@ input {
   display: none;
 }
 
+/* La pagina To Do usa aree di scorrimento interne, non lo scroll della finestra. */
+.page-content.todo-page-active {
+  overflow: hidden;
+}
+.page-content.todo-page-active > .todo-page {
+  height: 100%;
+  min-height: 0;
+}
+
 .page h1 {
   width: 100%;
   margin: 0;
@@ -780,6 +789,8 @@ body { color: var(--text); }
 .todo-page {
   display: flex;
   width: 100%;
+  flex: 1;
+  min-height: 0;
   max-height: none;
   overflow: visible;
   align-items: stretch;
@@ -823,13 +834,16 @@ body { color: var(--text); }
 .todo-workspace {
   display: grid;
   width: 100%;
-  min-height: 360px;
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(220px, .75fr) minmax(0, 1.5fr);
   gap: 16px;
 }
 .todo-panel {
   display: flex;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
   gap: 14px;
   padding: 18px;
@@ -880,10 +894,13 @@ body { color: var(--text); }
 .todo-group-list,
 .todo-task-list {
   display: flex;
-  min-height: 80px;
+  min-height: 0;
   flex: 1;
   flex-direction: column;
   gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 .todo-group-item {
   display: flex;
@@ -1069,8 +1086,11 @@ body { color: var(--text); }
   .todo-mobile-workspace {
     display: flex;
     width: 100%;
+    flex: 1;
+    min-height: 0;
     flex-direction: column;
     gap: 12px;
+    overflow: hidden;
   }
 
   .todo-mobile-create {
@@ -1092,8 +1112,13 @@ body { color: var(--text); }
 
   .todo-mobile-group-list {
     display: flex;
+    flex: 1;
+    min-height: 0;
     flex-direction: column;
     gap: 7px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
   }
 
   .todo-mobile-group {

@@ -22,7 +22,10 @@ struct TodoListRow {
 fn todo_list_rows(archive: &TodoArchive, expanded_group_id: &str) -> Vec<TodoListRow> {
     let mut rows = Vec::new();
 
-    for group in &archive.groups {
+    let mut groups = archive.groups.clone();
+    groups.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+
+    for group in &groups {
         rows.push(TodoListRow {
             key: format!("group:{}", group.id),
             group_id: group.id.clone(),
@@ -46,7 +49,9 @@ fn todo_list_rows(archive: &TodoArchive, expanded_group_id: &str) -> Vec<TodoLis
                 is_empty: true,
             });
         } else {
-            for task in &group.tasks {
+            let mut tasks = group.tasks.clone();
+            tasks.sort_by(|left, right| left.text.to_lowercase().cmp(&right.text.to_lowercase()));
+            for task in &tasks {
                 rows.push(TodoListRow {
                     key: format!("task:{}", task.id),
                     group_id: group.id.clone(),
@@ -434,7 +439,7 @@ fn App() -> impl IntoView {
     view! {
         <main class="app-shell">
             <section class="app-window" aria-label="Ciao-GUI">
-                <div class="page-content">
+                <div class="page-content" class:todo-page-active=move || current_page.get() == "To Do">
                     <Show when=move || current_page.get() == "Ciao" fallback=|| ()>
                         <section class="page ciao-page" aria-labelledby="ciao-title">
                             <p class="build-label">"Build: Web"</p>
@@ -694,7 +699,11 @@ fn App() -> impl IntoView {
                                     </div>
                                     <div class="todo-group-list">
                                         <For
-                                            each=move || todo_archive.get().groups
+                                            each=move || {
+                                                let mut groups = todo_archive.get().groups;
+                                                groups.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+                                                groups
+                                            }
                                             key=|group| group.id.clone()
                                             children=move |group| {
                                                 let group_id = group.id.clone();
@@ -867,10 +876,12 @@ fn App() -> impl IntoView {
                                                     <div class="todo-task-list">
                                                         <For
                                                             each=move || {
-                                                                todo_archive.get().groups.into_iter()
+                                                                let mut tasks = todo_archive.get().groups.into_iter()
                                                                     .find(|item| item.id == group_id_for_task_list)
                                                                     .map(|item| item.tasks)
-                                                                    .unwrap_or_default()
+                                                                    .unwrap_or_default();
+                                                                tasks.sort_by(|left, right| left.text.to_lowercase().cmp(&right.text.to_lowercase()));
+                                                                tasks
                                                             }
                                                             key=|task| task.id.clone()
                                                             children=move |task| {
