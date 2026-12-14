@@ -1,4 +1,5 @@
 import { AppTheme } from "../theme.slint";
+import { Slider } from "std-widgets.slint";
 
 // Indicatore di scorrimento esplicito, con dimensioni e contrasto coerenti
 // su desktop, Android e iOS. Controlla la stessa posizione della ListView.
@@ -41,43 +42,22 @@ export component TodoScrollBar inherits Rectangle {
         background: AppTheme.primary;
     }
 
-    TouchArea {
+    // Il controllo Slider gestisce il trascinamento anche tramite touch nativo su iOS.
+    // La grafica resta quella personalizzata disegnata sopra.
+    Slider {
         x: 0px;
         y: 0px;
         width: 100%;
         height: 100%;
-        mouse-cursor: pointer;
-        property <length> pressed-content-y: 0px;
-
-        pointer-event(event) => {
-            if event.kind == PointerEventKind.down {
-                self.pressed-content-y = root.content-y;
-
-                // Clic sulla traccia: centra il cursore nel punto selezionato.
-                if self.mouse-y < root.thumb-y || self.mouse-y > root.thumb-y + root.thumb-height {
-                    if root.height > root.thumb-height {
-                        root.content-y = -root.max-scroll * max(
-                            0px,
-                            min(root.height - root.thumb-height, self.mouse-y - root.thumb-height / 2)
-                        ) / (root.height - root.thumb-height);
-                        self.pressed-content-y = root.content-y;
-                    }
-                }
-            }
-        }
-
-        moved => {
-            if self.pressed && root.max-scroll > 0px && root.height > root.thumb-height {
-                // Usa pressed-y, la coordinata iniziale gestita nativamente da Slint.
-                root.content-y = max(
-                    -root.max-scroll,
-                    min(
-                        0px,
-                        self.pressed-content-y
-                            - (self.mouse-y - self.pressed-y)
-                                * root.max-scroll / (root.height - root.thumb-height)
-                    )
-                );
+        orientation: Orientation.vertical;
+        minimum: 0;
+        maximum: 1000;
+        step: 1;
+        value: root.max-scroll > 0px ? (-root.content-y / root.max-scroll) * 1000 : 0;
+        opacity: 0;
+        changed(value) => {
+            if root.max-scroll > 0px {
+                root.content-y = -root.max-scroll * value / 1000;
             }
         }
     }
