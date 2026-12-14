@@ -2,6 +2,7 @@
 
 use ciao_core::GuessGame;
 use rand::Rng;
+use slint::ComponentHandle;
 
 use crate::MainWindow;
 
