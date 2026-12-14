@@ -7,16 +7,18 @@ export component TodoScrollBar inherits Rectangle {
     in property <length> content-height;
     in property <length> visible-height;
     in-out property <length> content-y;
+    in property <length> bar-width: 24px;
+    in property <length> minimum-thumb-height: 36px;
 
     private property <length> max-scroll: max(0px, root.content-height - root.visible-height);
     private property <length> thumb-height: root.content-height > 0px
-        ? min(root.height, max(36px, root.height * root.visible-height / root.content-height))
+        ? min(root.height, max(root.minimum-thumb-height, root.height * root.visible-height / root.content-height))
         : root.height;
     private property <length> thumb-y: root.max-scroll > 0px && root.height > root.thumb-height
         ? (root.height - root.thumb-height) * (-root.content-y / root.max-scroll)
         : 0px;
 
-    width: 24px;
+    width: root.bar-width;
     vertical-stretch: 1;
     min-height: 0px;
     visible: root.max-scroll > 0px;
@@ -25,7 +27,7 @@ export component TodoScrollBar inherits Rectangle {
     clip: true;
 
     Rectangle {
-        x: 9px;
+        x: (root.width - 6px) / 2;
         y: 0px;
         width: 6px;
         height: 100%;
@@ -34,7 +36,7 @@ export component TodoScrollBar inherits Rectangle {
     }
 
     Rectangle {
-        x: 9px;
+        x: (root.width - 6px) / 2;
         y: root.thumb-y;
         width: 6px;
         height: root.thumb-height;
