@@ -10,21 +10,21 @@ fn todo_duplicate_key(value: &str) -> String {
 }
 
 /// Restituisce i gruppi nell'ordine mostrato nell'interfaccia.
-fn sorted_todo_groups(archive: &TodoArchive) -> Vec<&TodoGroup> {
+pub(super) fn sorted_todo_groups(archive: &TodoArchive) -> Vec<&TodoGroup> {
     let mut groups: Vec<_> = archive.groups.iter().collect();
     groups.sort_by_key(|group| group.name.to_lowercase());
     groups
 }
 
 /// Restituisce le attività nell'ordine mostrato nell'interfaccia.
-fn sorted_todo_tasks(group: &TodoGroup) -> Vec<&TodoTask> {
+pub(super) fn sorted_todo_tasks(group: &TodoGroup) -> Vec<&TodoTask> {
     let mut tasks: Vec<_> = group.tasks.iter().collect();
     tasks.sort_by_key(|task| task.text.to_lowercase());
     tasks
 }
 
 /// Indice della riga del gruppo nel modello piatto mostrato dalle ListView.
-fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
+pub(super) fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
     let groups = sorted_todo_groups(archive);
     let mut index = 0_usize;
     for group in groups {
@@ -37,7 +37,7 @@ fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
 }
 
 /// Indice della riga dell'attività nel modello piatto mostrato dalle ListView.
-fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+pub(super) fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
     let mut index = 0_usize;
     for group in sorted_todo_groups(archive) {
         index += 1;
@@ -52,7 +52,7 @@ fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> 
 }
 
 /// Indice del gruppo nel modello desktop dedicato.
-fn todo_group_list_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
+pub(super) fn todo_group_list_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
     let index = sorted_todo_groups(archive)
         .iter()
         .position(|group| group.id == group_id)?;
@@ -60,7 +60,7 @@ fn todo_group_list_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
 }
 
 /// Indice dell'attività nel modello desktop del solo gruppo selezionato.
-fn todo_task_list_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+pub(super) fn todo_task_list_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
     let group = sorted_todo_groups(archive)
         .into_iter()
         .find(|group| group.id == group_id)?;
@@ -71,7 +71,7 @@ fn todo_task_list_index(archive: &TodoArchive, group_id: &str, task_id: &str) ->
 }
 
 /// Seleziona e prepara la visualizzazione del gruppo già presente.
-fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str) -> bool {
+pub(super) fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str) -> bool {
     let key = todo_duplicate_key(name);
     let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
         return false;
@@ -94,7 +94,7 @@ fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str
 }
 
 /// Seleziona e prepara la visualizzazione dell'attività già presente.
-fn select_duplicate_task(
+pub(super) fn select_duplicate_task(
     window: &MainWindow,
     archive: &TodoArchive,
     group_id: &str,
@@ -127,7 +127,7 @@ fn select_duplicate_task(
 }
 
 /// Converte il modello condiviso nel modello piatto mostrato dal ListView Slint.
-fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
+pub(super) fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
     let mut rows = Vec::new();
     let mut group_rows = Vec::new();
     for group in sorted_todo_groups(archive) {
@@ -160,7 +160,7 @@ fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
 
 /// Aggiorna il modello desktop con le sole attività del gruppo selezionato.
 /// Il modello piatto completo resta disponibile alla lista mobile.
-fn refresh_todo_task_rows(window: &MainWindow, archive: &TodoArchive, group_id: &str) {
+pub(super) fn refresh_todo_task_rows(window: &MainWindow, archive: &TodoArchive, group_id: &str) {
     let task_rows: Vec<TodoRow> = sorted_todo_groups(archive)
         .into_iter()
         .find(|group| group.id == group_id)
