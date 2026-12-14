@@ -368,6 +368,7 @@ fn run_inner(
         });
 
         if let Some((group_id, row_index)) = selection {
+            window.set_todo_expanded_group_id(group_id.clone().into());
             window.set_todo_selected_group_id(group_id.into());
             window.set_todo_selected_task_id("".into());
             window.set_todo_duplicate_row_index(row_index);
