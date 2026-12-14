@@ -4,6 +4,7 @@ use std::{fs, sync::{Arc, Mutex}};
 
 use ciao_core::TodoArchive;
 use robius_file_picker::FileDialog;
+use slint::ComponentHandle;
 
 use crate::MainWindow;
 use super::storage::save_todo_archive;
