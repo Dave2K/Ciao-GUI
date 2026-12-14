@@ -85,3 +85,58 @@ impl GuessGame {
         self.attempts
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::{GuessGame, GuessOutcome};
+    use std::cell::Cell;
+
+    #[test]
+    fn il_generatore_del_numero_successivo_viene_usato_solo_dopo_la_vittoria() {
+        let calls = Cell::new(0);
+        let mut game = GuessGame::new(42);
+
+        assert_eq!(
+            game.submit_guess("non valido", || {
+                calls.set(calls.get() + 1);
+                17
+            }),
+            GuessOutcome::InvalidInput
+        );
+        assert_eq!(
+            game.submit_guess("20", || {
+                calls.set(calls.get() + 1);
+                17
+            }),
+            GuessOutcome::TooLow { guess: 20 }
+        );
+        assert_eq!(calls.get(), 0);
+
+        assert_eq!(
+            game.submit_guess("42", || {
+                calls.set(calls.get() + 1);
+                17
+            }),
+            GuessOutcome::Correct { attempts: 2 }
+        );
+        assert_eq!(calls.get(), 1);
+        assert_eq!(game.attempts(), 0);
+    }
+
+    #[test]
+    fn distingue_input_non_numerico_da_numero_fuori_intervallo() {
+        let mut game = GuessGame::new(50);
+
+        assert_eq!(game.submit_guess("4294967296", || 25), GuessOutcome::InvalidInput);
+        assert_eq!(game.submit_guess(" 101 ", || 25), GuessOutcome::OutOfRange);
+        assert_eq!(game.attempts(), 0);
+    }
+
+    #[test]
+    fn indica_quando_l_interfaccia_deve_svuotare_il_campo() {
+        assert!(!GuessOutcome::InvalidInput.should_clear_input());
+        assert!(!GuessOutcome::OutOfRange.should_clear_input());
+        assert!(GuessOutcome::TooLow { guess: 10 }.should_clear_input());
+        assert!(GuessOutcome::TooHigh { guess: 90 }.should_clear_input());
+        assert!(GuessOutcome::Correct { attempts: 1 }.should_clear_input());
+    }
+}
