@@ -623,14 +623,14 @@ fn todo_duplicate_key(value: &str) -> String {
 /// Restituisce i gruppi nell'ordine mostrato nell'interfaccia.
 fn sorted_todo_groups(archive: &TodoArchive) -> Vec<&TodoGroup> {
     let mut groups: Vec<_> = archive.groups.iter().collect();
-        groups.sort_by_key(|group| group.name.to_lowercase());
+    groups.sort_by_key(|group| group.name.to_lowercase());
     groups
 }
 
 /// Restituisce le attività nell'ordine mostrato nell'interfaccia.
 fn sorted_todo_tasks(group: &TodoGroup) -> Vec<&TodoTask> {
     let mut tasks: Vec<_> = group.tasks.iter().collect();
-        tasks.sort_by_key(|task| task.text.to_lowercase());
+    tasks.sort_by_key(|task| task.text.to_lowercase());
     tasks
 }
 
