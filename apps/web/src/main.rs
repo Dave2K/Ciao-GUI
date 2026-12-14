@@ -485,16 +485,20 @@ fn App() -> impl IntoView {
                                                                 let task_id = task.id.clone();
                                                                 let task_id_for_toggle = task.id.clone();
                                                                 let task_id_for_select = task.id.clone();
+                                                                let task_id_for_selection_class = task.id.clone();
                                                                 let task_id_for_delete = task.id.clone();
                                                                 let task_id_for_completed_class = task.id.clone();
                                                                 let task_id_for_completed_aria = task.id.clone();
+                                                                let task_id_for_completed_label = task.id.clone();
                                                                 let task_id_for_completed_icon = task.id.clone();
                                                                 let group_id_for_toggle = group_id_for_task_actions.clone();
                                                                 let group_id_for_select = group_id_for_task_actions.clone();
+                                                                let group_id_for_selection_class = group_id_for_task_actions.clone();
                                                                 let group_id_for_class = group_id_for_task_actions.clone();
                                                                 let group_id_for_delete = group_id_for_task_actions.clone();
                                                                 let group_id_for_completed_class = group_id_for_task_actions.clone();
                                                                 let group_id_for_completed_aria = group_id_for_task_actions.clone();
+                                                                let group_id_for_completed_label = group_id_for_task_actions.clone();
                                                                 let group_id_for_completed_icon = group_id_for_task_actions.clone();
                                                                 view! {
                                                                     <div class="todo-task">
@@ -512,8 +516,8 @@ fn App() -> impl IntoView {
                                                                                 .map(|item| item.completed)
                                                                                 .unwrap_or(false) { "true" } else { "false" }
                                                                             aria-label=move || if todo_archive.get().groups.iter()
-                                                                                .find(|item| item.id == group_id_for_completed_aria)
-                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_aria))
+                                                                                .find(|item| item.id == group_id_for_completed_label)
+                                                                                .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_label))
                                                                                 .map(|item| item.completed)
                                                                                 .unwrap_or(false) { "Riapri attività" } else { "Completa attività" }
                                                                             on:click=move |_| {
@@ -542,7 +546,7 @@ fn App() -> impl IntoView {
                                                                                 .and_then(|item| item.tasks.iter().find(|item| item.id == task_id))
                                                                                 .map(|item| item.completed)
                                                                                 .unwrap_or(false)
-                                                                            class:selected=move || todo_selected_group_id.get() == group_id_for_select && todo_selected_task_id.get() == task_id_for_select
+                                                                            class:selected=move || todo_selected_group_id.get() == group_id_for_selection_class && todo_selected_task_id.get() == task_id_for_selection_class
                                                                             type="button"
                                                                             on:click=move |_| {
                                                                                 set_todo_selected_group_id.set(group_id_for_select.clone());
@@ -767,9 +771,11 @@ fn App() -> impl IntoView {
                                                                     let task_id = task.id.clone();
                                                                     let task_id_for_toggle = task.id.clone();
                                                                     let task_id_for_select = task.id.clone();
+                                                                let task_id_for_selection_class = task.id.clone();
                                                                     let task_id_for_delete = task.id.clone();
                                                                     let task_id_for_completed_class = task.id.clone();
                                                                     let task_id_for_completed_aria = task.id.clone();
+                                                                let task_id_for_completed_label = task.id.clone();
                                                                     let task_id_for_completed_icon = task.id.clone();
                                                                     let group_id_for_toggle = group.id.clone();
                                                                     let group_id_for_select = group.id.clone();
@@ -794,8 +800,8 @@ fn App() -> impl IntoView {
                                                                                     .map(|item| item.completed)
                                                                                     .unwrap_or(false) { "true" } else { "false" }
                                                                                 aria-label=move || if todo_archive.get().groups.iter()
-                                                                                    .find(|item| item.id == group_id_for_completed_aria)
-                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_aria))
+                                                                                    .find(|item| item.id == group_id_for_completed_label)
+                                                                                    .and_then(|item| item.tasks.iter().find(|item| item.id == task_id_for_completed_label))
                                                                                     .map(|item| item.completed)
                                                                                     .unwrap_or(false) { "Riapri attività" } else { "Completa attività" }
                                                                                 on:click=move |_| {
@@ -824,7 +830,7 @@ fn App() -> impl IntoView {
                                                                                     .and_then(|item| item.tasks.iter().find(|item| item.id == task_id))
                                                                                     .map(|item| item.completed)
                                                                                     .unwrap_or(false)
-                                                                                class:selected=move || todo_selected_group_id.get() == group_id_for_select && todo_selected_task_id.get() == task_id_for_select
+                                                                                class:selected=move || todo_selected_group_id.get() == group_id_for_selection_class && todo_selected_task_id.get() == task_id_for_selection_class
                                                                                 type="button"
                                                                                 on:click=move |_| {
                                                                                     set_todo_selected_group_id.set(group_id_for_select.clone());
