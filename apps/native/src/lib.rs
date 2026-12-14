@@ -678,10 +678,6 @@ fn select_duplicate_task(
     let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
         return false;
     };
-    let Some(row_index) = group.tasks.iter().position(|candidate| candidate.id == task.id)
-        .and_then(|index| i32::try_from(index).ok()) else {
-        return false;
-    };
     let Some(flat_row_index) = todo_task_row_index(archive, group_id, &task.id) else {
         return false;
     };
