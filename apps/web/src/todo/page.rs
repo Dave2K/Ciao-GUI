@@ -11,6 +11,8 @@ use super::{save_todo_archive, DesktopTodoWorkspace, MobileTodoWorkspace, TodoSt
 pub(super) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
     let TodoState {
         todo_archive, set_todo_archive,
+        set_todo_expanded_group_id,
+        set_todo_selected_group_id, set_todo_selected_task_id,
         set_todo_import_confirm_open,
         todo_status, set_todo_status,
         todo_import_input,
