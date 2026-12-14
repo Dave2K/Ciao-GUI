@@ -108,7 +108,8 @@ fn TodoMobileRow(
     let task_id_for_select = row.task_id.clone();
     let task_id_for_delete = row.task_id.clone();
 
-    let label = row.label.clone();
+    let group_label = row.label.clone();
+    let task_label = row.label.clone();
     let is_group = row.is_group;
     let is_empty = row.is_empty;
 
@@ -154,7 +155,7 @@ fn TodoMobileRow(
                     <button
                         class="todo-mobile-group-select"
                         type="button"
-                        aria-expanded=move || if expanded_group_id.get() == group_id_for_expand { "true" } else { "false" }
+                        aria-expanded=move || if expanded_group_id.get() == group_id_for_aria { "true" } else { "false" }
                         on:click=move |_| {
                             set_selected_group_id.set(group_id.clone());
                             set_selected_task_id.set(String::new());
@@ -166,7 +167,7 @@ fn TodoMobileRow(
                         }
                     >
                         <span class="todo-mobile-chevron">{move || if expanded_group_id.get() == group_id_for_expand { "⌄" } else { "›" }}</span>
-                        <span class="todo-mobile-group-name">{label}</span>
+                        <span class="todo-mobile-group-name">{group_label}</span>
                         <span class="todo-group-count">{group_count}</span>
                     </button>
                     <button
@@ -213,7 +214,7 @@ fn TodoMobileRow(
                         set_expanded_group_id.set(group_id_for_select.clone());
                     }
                 >
-                    {label}
+                    {task_label}
                 </button>
                 <button
                     class="todo-icon-button todo-delete-button"
