@@ -1046,18 +1046,12 @@ body { color: var(--text); }
 }
 
 
-/* Il breakpoint segue la larghezza utile della pagina, non l'intera finestra. */
-.page-content {
-  container-type: inline-size;
-  container-name: todo-page-area;
-}
-
-/* Layout compatto To Do: replica l'accordion della versione nativa. */
+/* Layout compatto To Do: soglia esplicita, senza container query. */
 .todo-mobile-workspace {
   display: none;
 }
 
-@container todo-page-area (max-width: 700px) {
+@media (max-width: 700px), (min-width: 860px) and (max-width: 955px) {
   .todo-workspace {
     display: none;
   }
@@ -1096,7 +1090,7 @@ body { color: var(--text); }
     overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 12px;
-    background: var(--surface);
+    background: var(--surface-muted);
   }
 
   .todo-mobile-group-heading {
@@ -1104,7 +1098,6 @@ body { color: var(--text); }
     align-items: center;
     gap: 4px;
     padding: 3px 6px 3px 3px;
-    background: var(--surface-muted);
   }
 
   .todo-mobile-group-select {
@@ -1146,21 +1139,26 @@ body { color: var(--text); }
     flex: 0 0 36px;
   }
 
-  .todo-mobile-task-list {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 5px 8px 8px;
-    border-top: 1px solid var(--border);
+  .todo-mobile-task-row {
+    margin: -7px 0 0;
+    padding: 5px 8px 5px 16px;
+    border-right: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    background: var(--surface);
   }
 
-  .todo-mobile-task-list .todo-task {
-    min-height: 44px;
-    padding-right: 2px;
-    padding-left: 4px;
+  .todo-mobile-task-row:last-child {
+    border-bottom: 1px solid var(--border);
+    border-radius: 0 0 11px 11px;
   }
 
-  .todo-mobile-workspace .todo-empty {
-    padding: 14px 10px;
+  .todo-mobile-empty {
+    margin: -7px 0 0;
+    padding: 12px 12px 14px;
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    border-radius: 0 0 11px 11px;
+    background: var(--surface);
   }
 }
