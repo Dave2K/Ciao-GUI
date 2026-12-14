@@ -1,6 +1,6 @@
 //! Persistenza dell'archivio To Do in IndexedDB.
 
-use leptos::prelude::WriteSignal;
+use leptos::prelude::*;
 use rexie::{ObjectStore, Rexie, TransactionMode};
 use wasm_bindgen_futures::spawn_local;
 
