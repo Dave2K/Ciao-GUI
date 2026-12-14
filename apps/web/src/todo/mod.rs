@@ -117,6 +117,10 @@ impl TodoState {
     }
 
     pub(super) fn install_focus_effect(&self) {
+        let todo_task_focus_request = self.todo_task_focus_request;
+        let todo_task_input_mobile_ref = self.todo_task_input_mobile_ref;
+        let todo_task_input_ref = self.todo_task_input_ref;
+
         // Dopo la creazione di un gruppo, il campo attività viene montato
         // dalla vista selezionata e riceve il focus tramite questo effetto.
         Effect::new(move |_| {
