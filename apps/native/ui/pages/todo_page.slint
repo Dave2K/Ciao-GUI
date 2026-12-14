@@ -257,7 +257,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && root.duplicate_is_group && root.duplicate_row_index >= 0 {
+                        if root.width > 700px && root.duplicate_is_group && root.group_list_row_index >= 0 {
                             self.ensure-row-visible(root.group_list_row_index, ScrollBehavior.instant);
                         }
                     }
