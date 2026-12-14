@@ -226,6 +226,7 @@ fn run_inner(
                     let is_duplicate = error.starts_with("Esiste già ");
                     window.set_todo_status(error.into());
                     if is_duplicate {
+                        dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_group_state.lock() {
                             select_duplicate_group(&window, &archive, name.as_str());
                         }
@@ -254,6 +255,7 @@ fn run_inner(
                     let is_duplicate = error.starts_with("Esiste già ");
                     window.set_todo_status(error.into());
                     if is_duplicate {
+                        dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_task_state.lock() {
                             select_duplicate_task(&window, &archive, group_id.as_str(), text.as_str());
                         }
@@ -426,6 +428,16 @@ fn run_inner(
 }
 
 
+
+/// Chiude la tastiera virtuale quando un duplicato viene rilevato su mobile.
+/// Su desktop non rimuove il focus: non c'è una tastiera virtuale da nascondere.
+fn dismiss_todo_mobile_keyboard(window: &MainWindow) {
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    window.set_dismiss_keyboard_token(window.get_dismiss_keyboard_token() + 1);
+
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    let _ = window;
+}
 
 /// Applica una modifica all'archivio e la salva prima di confermarla alla UI.
 /// Se la scrittura fallisce, ripristina la copia precedente in memoria.
