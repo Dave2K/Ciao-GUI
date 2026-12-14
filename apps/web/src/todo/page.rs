@@ -8,7 +8,7 @@ use ciao_core::TodoArchive;
 use super::{save_todo_archive, DesktopTodoWorkspace, MobileTodoWorkspace, TodoState};
 
 #[component]
-pub(super) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
+pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
     let TodoState {
         todo_archive, set_todo_archive,
         set_todo_expanded_group_id,
