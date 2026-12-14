@@ -785,7 +785,7 @@ fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
 /// Aggiorna il modello desktop con le sole attività del gruppo selezionato.
 /// Il modello piatto completo resta disponibile alla lista mobile.
 fn refresh_todo_task_rows(window: &MainWindow, archive: &TodoArchive, group_id: &str) {
-    let task_rows = sorted_todo_groups(archive)
+    let task_rows: Vec<TodoRow> = sorted_todo_groups(archive)
         .into_iter()
         .find(|group| group.id == group_id)
         .map(|group| {
