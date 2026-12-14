@@ -85,6 +85,8 @@ fn TodoMobileRow(
 ) -> impl IntoView {
     let group_id = row.group_id.clone();
     let group_id_for_expand = row.group_id.clone();
+    let group_id_for_aria = row.group_id.clone();
+    let group_id_for_chevron = row.group_id.clone();
     let group_id_for_count = row.group_id.clone();
     let group_id_for_delete = row.group_id.clone();
     let group_id_for_check = row.group_id.clone();
@@ -97,7 +99,6 @@ fn TodoMobileRow(
     let group_id_for_select = row.group_id.clone();
     let group_id_for_task_delete = row.group_id.clone();
 
-    let task_id = row.task_id.clone();
     let task_id_for_check = row.task_id.clone();
     let task_id_for_pressed = row.task_id.clone();
     let task_id_for_check_label = row.task_id.clone();
@@ -106,7 +107,6 @@ fn TodoMobileRow(
     let task_id_for_completed_class = row.task_id.clone();
     let task_id_for_selected_class = row.task_id.clone();
     let task_id_for_select = row.task_id.clone();
-    let task_id_for_delete = row.task_id.clone();
 
     let group_label = row.label.clone();
     let task_label = row.label.clone();
@@ -166,7 +166,7 @@ fn TodoMobileRow(
                             }
                         }
                     >
-                        <span class="todo-mobile-chevron">{move || if expanded_group_id.get() == group_id_for_expand { "⌄" } else { "›" }}</span>
+                        <span class="todo-mobile-chevron">{move || if expanded_group_id.get() == group_id_for_chevron { "⌄" } else { "›" }}</span>
                         <span class="todo-mobile-group-name">{group_label}</span>
                         <span class="todo-group-count">{group_count}</span>
                     </button>
