@@ -134,9 +134,7 @@ fn scroll_to_todo_duplicate(group_id: &str, task_id: &str) {
             format!("todo-task-{layout}-{task_id}")
         };
         if let Some(element) = document.get_element_by_id(&element_id) {
-            if let Some(element) = element.dyn_ref::<web_sys::HtmlElement>() {
-                element.scroll_into_view();
-            }
+            element.scroll_into_view();
         }
     }
 }
