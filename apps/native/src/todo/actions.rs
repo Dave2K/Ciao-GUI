@@ -11,127 +11,129 @@ use super::view::{
 };
 
 pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>>) {
-        let selection_state = Arc::clone(todo_archive);
-        let selection_window = window.as_weak();
-        window.on_todo_group_selection_changed(move |group_id| {
-            if let Some(window) = selection_window.upgrade() {
-                if let Ok(archive) = selection_state.lock() {
-                    refresh_todo_task_rows(&window, &archive, group_id.as_str());
-                }
-            }
-        });
 
-        let add_group_state = Arc::clone(todo_archive);
-        let add_group_window = window.as_weak();
-        window.on_add_todo_group(move |name| {
-            let result = update_todo_archive(&add_group_state, |archive| {
-                archive.add_group(name.as_str())
-            });
-            if let Some(window) = add_group_window.upgrade() {
-                match result {
-                    Ok((id, archive)) => {
-                        refresh_todo_window(&window, &archive);
-                        window.set_todo_selected_group_id(id.clone().into());
-                        window.set_todo_expanded_group_id(id.into());
-                        window.set_todo_selected_task_id("".into());
-                        window.set_todo_group_input("".into());
-                        window.set_todo_focus_task_token(
-                            window.get_todo_focus_task_token() + 1
-                        );
-                        window.set_todo_status("Gruppo creato e salvato.".into());
-                    }
-                    Err(error) => {
-                        let is_duplicate = error.starts_with("Esiste già ");
-                        window.set_todo_status(error.into());
-                        if is_duplicate {
-                            dismiss_todo_mobile_keyboard(&window);
-                            if let Ok(archive) = add_group_state.lock() {
-                                select_duplicate_group(&window, &archive, name.as_str());
-                            }
-                            window.set_todo_duplicate_alert_open(true);
+    let selection_state = Arc::clone(todo_archive);
+    let selection_window = window.as_weak();
+    window.on_todo_group_selection_changed(move |group_id| {
+        if let Some(window) = selection_window.upgrade() {
+            if let Ok(archive) = selection_state.lock() {
+                refresh_todo_task_rows(&window, &archive, group_id.as_str());
+            }
+        }
+    });
+
+    let add_group_state = Arc::clone(todo_archive);
+    let add_group_window = window.as_weak();
+    window.on_add_todo_group(move |name| {
+        let result = update_todo_archive(&add_group_state, |archive| {
+            archive.add_group(name.as_str())
+        });
+        if let Some(window) = add_group_window.upgrade() {
+            match result {
+                Ok((id, archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_group_id(id.clone().into());
+                    window.set_todo_expanded_group_id(id.into());
+                    window.set_todo_selected_task_id("".into());
+                    window.set_todo_group_input("".into());
+                    window.set_todo_focus_task_token(
+                        window.get_todo_focus_task_token() + 1
+                    );
+                    window.set_todo_status("Gruppo creato e salvato.".into());
+                }
+                Err(error) => {
+                    let is_duplicate = error.starts_with("Esiste già ");
+                    window.set_todo_status(error.into());
+                    if is_duplicate {
+                        dismiss_todo_mobile_keyboard(&window);
+                        if let Ok(archive) = add_group_state.lock() {
+                            select_duplicate_group(&window, &archive, name.as_str());
                         }
-                    },
-                }
-            }
-        });
-
-        let add_task_state = Arc::clone(todo_archive);
-        let add_task_window = window.as_weak();
-        window.on_add_todo_task(move |group_id, text| {
-            let result = update_todo_archive(&add_task_state, |archive| {
-                archive.add_task(group_id.as_str(), text.as_str())
-            });
-            if let Some(window) = add_task_window.upgrade() {
-                match result {
-                    Ok((id, archive)) => {
-                        refresh_todo_window(&window, &archive);
-                        window.set_todo_selected_task_id(id.into());
-                        window.set_todo_task_input("".into());
-                        window.set_todo_status("Attività aggiunta e salvata.".into());
+                        window.set_todo_duplicate_alert_open(true);
                     }
-                    Err(error) => {
-                        let is_duplicate = error.starts_with("Esiste già ");
-                        window.set_todo_status(error.into());
-                        if is_duplicate {
-                            dismiss_todo_mobile_keyboard(&window);
-                            if let Ok(archive) = add_task_state.lock() {
-                                select_duplicate_task(&window, &archive, group_id.as_str(), text.as_str());
-                            }
-                            window.set_todo_duplicate_alert_open(true);
-                        }
-                    },
+                },
+            }
+        }
+    });
+
+    let add_task_state = Arc::clone(todo_archive);
+    let add_task_window = window.as_weak();
+    window.on_add_todo_task(move |group_id, text| {
+        let result = update_todo_archive(&add_task_state, |archive| {
+            archive.add_task(group_id.as_str(), text.as_str())
+        });
+        if let Some(window) = add_task_window.upgrade() {
+            match result {
+                Ok((id, archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_task_id(id.into());
+                    window.set_todo_task_input("".into());
+                    window.set_todo_status("Attività aggiunta e salvata.".into());
                 }
+                Err(error) => {
+                    let is_duplicate = error.starts_with("Esiste già ");
+                    window.set_todo_status(error.into());
+                    if is_duplicate {
+                        dismiss_todo_mobile_keyboard(&window);
+                        if let Ok(archive) = add_task_state.lock() {
+                            select_duplicate_task(&window, &archive, group_id.as_str(), text.as_str());
+                        }
+                        window.set_todo_duplicate_alert_open(true);
+                    }
+                },
+            }
+        }
+    });
+
+    let toggle_state = Arc::clone(todo_archive);
+    let toggle_window = window.as_weak();
+    window.on_toggle_todo_task(move |group_id, task_id| {
+        let result = update_todo_archive(&toggle_state, |archive| {
+            archive.toggle_task(group_id.as_str(), task_id.as_str())
+        });
+        if let Some(window) = toggle_window.upgrade() {
+            match result {
+                Ok((completed, archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    window.set_todo_selected_group_id(group_id);
+                    window.set_todo_selected_task_id(task_id);
+                    window.set_todo_status(
+                        if completed { "Attività completata." } else { "Attività riaperta." }.into()
+                    );
+                }
+                Err(error) => window.set_todo_status(error.into()),
+            }
+        }
+    });
+
+    let delete_state = Arc::clone(todo_archive);
+    let delete_window = window.as_weak();
+    window.on_delete_todo_selection(move |group_id, task_id| {
+        let result = update_todo_archive(&delete_state, |archive| {
+            if task_id.is_empty() {
+                archive.delete_group(group_id.as_str())
+            } else {
+                archive.delete_task(group_id.as_str(), task_id.as_str())
             }
         });
-
-        let toggle_state = Arc::clone(todo_archive);
-        let toggle_window = window.as_weak();
-        window.on_toggle_todo_task(move |group_id, task_id| {
-            let result = update_todo_archive(&toggle_state, |archive| {
-                archive.toggle_task(group_id.as_str(), task_id.as_str())
-            });
-            if let Some(window) = toggle_window.upgrade() {
-                match result {
-                    Ok((completed, archive)) => {
-                        refresh_todo_window(&window, &archive);
+        if let Some(window) = delete_window.upgrade() {
+            match result {
+                Ok(((), archive)) => {
+                    refresh_todo_window(&window, &archive);
+                    if task_id.is_empty() {
+                        window.set_todo_selected_group_id("".into());
+                    } else {
+                        // Mantiene selezionato il gruppo dopo l'eliminazione di una sola attività.
                         window.set_todo_selected_group_id(group_id);
-                        window.set_todo_selected_task_id(task_id);
-                        window.set_todo_status(
-                            if completed { "Attività completata." } else { "Attività riaperta." }.into()
-                        );
                     }
-                    Err(error) => window.set_todo_status(error.into()),
+                    window.set_todo_selected_task_id("".into());
+                    window.set_todo_status("Elemento eliminato.".into());
                 }
+                Err(error) => window.set_todo_status(error.into()),
             }
-        });
+        }
+    });
 
-        let delete_state = Arc::clone(todo_archive);
-        let delete_window = window.as_weak();
-        window.on_delete_todo_selection(move |group_id, task_id| {
-            let result = update_todo_archive(&delete_state, |archive| {
-                if task_id.is_empty() {
-                    archive.delete_group(group_id.as_str())
-                } else {
-                    archive.delete_task(group_id.as_str(), task_id.as_str())
-                }
-            });
-            if let Some(window) = delete_window.upgrade() {
-                match result {
-                    Ok(((), archive)) => {
-                        refresh_todo_window(&window, &archive);
-                        if task_id.is_empty() {
-                            window.set_todo_selected_group_id("".into());
-                        } else {
-                            // Mantiene selezionato il gruppo dopo l'eliminazione di una sola attività.
-                            window.set_todo_selected_group_id(group_id);
-                        }
-                        window.set_todo_selected_task_id("".into());
-                        window.set_todo_status("Elemento eliminato.".into());
-                    }
-                    Err(error) => window.set_todo_status(error.into()),
-                }
-            }
-        });
 }
 
 /// Chiude la tastiera virtuale quando un duplicato viene rilevato su mobile.
