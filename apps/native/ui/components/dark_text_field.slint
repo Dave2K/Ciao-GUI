@@ -41,8 +41,9 @@ export component DarkTextField inherits Rectangle {
 
     height: 46px;
     border-radius: 10px;
-    border-width: input_field.has-focus ? 2px : 1px;
-    border-color: input_field.has-focus ? AppTheme.focus : AppTheme.border;
+    // Mantiene un bordo costante anche quando il campo riceve il focus.
+    border-width: 1px;
+    border-color: AppTheme.border;
     background: AppTheme.surface-muted;
 
     // Il suggerimento è mostrato solo quando il campo è vuoto. È un elemento
