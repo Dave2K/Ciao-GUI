@@ -203,6 +203,16 @@ fn run_inner(
         }
     }
 
+    let selection_state = Arc::clone(&todo_archive);
+    let selection_window = window.as_weak();
+    window.on_todo_group_selection_changed(move |group_id| {
+        if let Some(window) = selection_window.upgrade() {
+            if let Ok(archive) = selection_state.lock() {
+                refresh_todo_task_rows(&window, &archive, group_id.as_str());
+            }
+        }
+    });
+
     let add_group_state = Arc::clone(&todo_archive);
     let add_group_window = window.as_weak();
     window.on_add_todo_group(move |name| {
@@ -323,12 +333,13 @@ fn run_inner(
 
             let task_id = tasks[next_index].id.clone();
             let row_index = todo_task_row_index(&archive, &group_id, &task_id)?;
-            Some((task_id, row_index))
+            let list_index = todo_task_list_index(&archive, &group_id, &task_id)?;
+            Some((task_id, row_index, list_index))
         });
 
-        if let Some((task_id, row_index)) = selection {
+        if let Some((task_id, row_index, list_index)) = selection {
             window.set_todo_selected_task_id(task_id.into());
-            window.set_todo_task_list_row_index(row_index);
+            window.set_todo_task_list_row_index(list_index);
             window.set_todo_duplicate_row_index(row_index);
             window.set_todo_duplicate_is_group(false);
             window.set_todo_duplicate_scroll_token(
@@ -367,14 +378,16 @@ fn run_inner(
 
             let group_id = groups[next_index].id.clone();
             let row_index = todo_group_row_index(&archive, &group_id)?;
-            Some((group_id, row_index))
+            let list_index = todo_group_list_index(&archive, &group_id)?;
+            Some((group_id, row_index, list_index))
         });
 
-        if let Some((group_id, row_index)) = selection {
+        if let Some((group_id, row_index, list_index)) = selection {
             window.set_todo_expanded_group_id(group_id.clone().into());
             window.set_todo_selected_group_id(group_id.into());
             window.set_todo_selected_task_id("".into());
             window.set_todo_duplicate_row_index(row_index);
+            window.set_todo_group_list_row_index(list_index);
             window.set_todo_duplicate_is_group(true);
             window.set_todo_duplicate_scroll_token(
                 window.get_todo_duplicate_scroll_token() + 1
@@ -662,6 +675,25 @@ fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> 
     None
 }
 
+/// Indice del gruppo nel modello desktop dedicato.
+fn todo_group_list_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
+    let index = sorted_todo_groups(archive)
+        .iter()
+        .position(|group| group.id == group_id)?;
+    i32::try_from(index).ok()
+}
+
+/// Indice dell'attività nel modello desktop del solo gruppo selezionato.
+fn todo_task_list_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+    let group = sorted_todo_groups(archive)
+        .into_iter()
+        .find(|group| group.id == group_id)?;
+    let index = sorted_todo_tasks(group)
+        .iter()
+        .position(|task| task.id == task_id)?;
+    i32::try_from(index).ok()
+}
+
 /// Seleziona e prepara la visualizzazione del gruppo già presente.
 fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str) -> bool {
     let key = todo_duplicate_key(name);
@@ -671,11 +703,15 @@ fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str
     let Some(row_index) = todo_group_row_index(archive, &group.id) else {
         return false;
     };
+    let Some(list_index) = todo_group_list_index(archive, &group.id) else {
+        return false;
+    };
 
     window.set_todo_selected_group_id(group.id.clone().into());
     window.set_todo_selected_task_id("".into());
     window.set_todo_expanded_group_id(group.id.clone().into());
     window.set_todo_duplicate_row_index(row_index);
+    window.set_todo_group_list_row_index(list_index);
     window.set_todo_duplicate_is_group(true);
     window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
     true
@@ -698,13 +734,16 @@ fn select_duplicate_task(
     let Some(flat_row_index) = todo_task_row_index(archive, group_id, &task.id) else {
         return false;
     };
+    let Some(list_index) = todo_task_list_index(archive, group_id, &task.id) else {
+        return false;
+    };
 
-    // ListView contiene il modello piatto completo: serve l'indice globale,
-    // non la posizione dell'attività all'interno del solo gruppo.
-    window.set_todo_task_list_row_index(flat_row_index);
+    // La lista desktop contiene solo le attività del gruppo selezionato;
+    // la lista mobile conserva invece il modello piatto completo.
     window.set_todo_selected_group_id(group_id.into());
     window.set_todo_selected_task_id(task.id.clone().into());
     window.set_todo_expanded_group_id(group_id.into());
+    window.set_todo_task_list_row_index(list_index);
     window.set_todo_duplicate_row_index(flat_row_index);
     window.set_todo_duplicate_is_group(false);
     window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
@@ -714,14 +753,18 @@ fn select_duplicate_task(
 /// Converte il modello condiviso nel modello piatto mostrato dal ListView Slint.
 fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
     let mut rows = Vec::new();
+    let mut group_rows = Vec::new();
     for group in sorted_todo_groups(archive) {
-        rows.push(TodoRow {
+        let group_row = TodoRow {
             group_id: group.id.clone().into(),
             task_id: "".into(),
             label: group.name.clone().into(),
             is_group: true,
             completed: false,
-        });
+        };
+        rows.push(group_row.clone());
+        group_rows.push(group_row);
+
         for task in sorted_todo_tasks(group) {
             rows.push(TodoRow {
                 group_id: group.id.clone().into(),
@@ -733,6 +776,32 @@ fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
         }
     }
     window.set_todo_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+    window.set_todo_group_rows(slint::ModelRc::new(slint::VecModel::from(group_rows)));
+
+    let selected_group_id = window.get_todo_selected_group_id().to_string();
+    refresh_todo_task_rows(window, archive, &selected_group_id);
+}
+
+/// Aggiorna il modello desktop con le sole attività del gruppo selezionato.
+/// Il modello piatto completo resta disponibile alla lista mobile.
+fn refresh_todo_task_rows(window: &MainWindow, archive: &TodoArchive, group_id: &str) {
+    let task_rows = sorted_todo_groups(archive)
+        .into_iter()
+        .find(|group| group.id == group_id)
+        .map(|group| {
+            sorted_todo_tasks(group)
+                .into_iter()
+                .map(|task| TodoRow {
+                    group_id: group.id.clone().into(),
+                    task_id: task.id.clone().into(),
+                    label: task.text.clone().into(),
+                    is_group: false,
+                    completed: task.completed,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    window.set_todo_task_rows(slint::ModelRc::new(slint::VecModel::from(task_rows)));
 }
 
 #[cfg(target_os = "android")]
