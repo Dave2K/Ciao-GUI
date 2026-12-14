@@ -10,7 +10,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use rand::Rng;
-use ciao_core::{GuessGame, TodoArchive};
+use ciao_core::{GuessGame, TodoArchive, TodoGroup, TodoTask};
 use robius_directories::ProjectDirs;
 use robius_file_picker::FileDialog;
 
@@ -311,16 +311,17 @@ fn run_inner(
                 return None;
             }
 
-            let current_index = group.tasks.iter()
+            let tasks = sorted_todo_tasks(group);
+            let current_index = tasks.iter()
                 .position(|task| task.id == selected_task_id);
             let next_index = match (current_index, direction > 0) {
-                (Some(index), true) => (index + 1).min(group.tasks.len() - 1),
+                (Some(index), true) => (index + 1).min(tasks.len() - 1),
                 (Some(index), false) => index.saturating_sub(1),
                 (None, true) => 0,
-                (None, false) => group.tasks.len() - 1,
+                (None, false) => tasks.len() - 1,
             };
 
-            let task_id = group.tasks[next_index].id.clone();
+            let task_id = tasks[next_index].id.clone();
             let row_index = todo_task_row_index(&archive, &group_id, &task_id)?;
             Some((task_id, row_index))
         });
@@ -350,20 +351,21 @@ fn run_inner(
 
         let selected_group_id = window.get_todo_selected_group_id().to_string();
         let selection = navigate_group_state.lock().ok().and_then(|archive| {
-            if archive.groups.is_empty() {
+            let groups = sorted_todo_groups(&archive);
+            if groups.is_empty() {
                 return None;
             }
 
-            let current_index = archive.groups.iter()
+            let current_index = groups.iter()
                 .position(|group| group.id == selected_group_id);
             let next_index = match (current_index, direction > 0) {
-                (Some(index), true) => (index + 1).min(archive.groups.len() - 1),
+                (Some(index), true) => (index + 1).min(groups.len() - 1),
                 (Some(index), false) => index.saturating_sub(1),
                 (None, true) => 0,
-                (None, false) => archive.groups.len() - 1,
+                (None, false) => groups.len() - 1,
             };
 
-            let group_id = archive.groups[next_index].id.clone();
+            let group_id = groups[next_index].id.clone();
             let row_index = todo_group_row_index(&archive, &group_id)?;
             Some((group_id, row_index))
         });
@@ -434,7 +436,7 @@ fn run_inner(
                         Ok(archive) => {
                             // Seleziona il primo gruppo importato: il pannello delle
                             // attività mostra subito i task senza richiedere un tocco.
-                            let selected_group_id = archive.groups
+                            let selected_group_id = sorted_todo_groups(&archive)
                                 .first()
                                 .map(|group| group.id.clone())
                                 .unwrap_or_default();
@@ -618,10 +620,27 @@ fn todo_duplicate_key(value: &str) -> String {
     value.trim().to_lowercase()
 }
 
+/// Restituisce i gruppi nell'ordine mostrato nell'interfaccia.
+fn sorted_todo_groups(archive: &TodoArchive) -> Vec<&TodoGroup> {
+    let mut groups: Vec<_> = archive.groups.iter().collect();
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    groups.sort_by_key(|group| group.name.to_lowercase());
+    groups
+}
+
+/// Restituisce le attività nell'ordine mostrato nell'interfaccia.
+fn sorted_todo_tasks(group: &TodoGroup) -> Vec<&TodoTask> {
+    let mut tasks: Vec<_> = group.tasks.iter().collect();
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+    tasks.sort_by_key(|task| task.text.to_lowercase());
+    tasks
+}
+
 /// Indice della riga del gruppo nel modello piatto mostrato dalle ListView.
 fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
+    let groups = sorted_todo_groups(archive);
     let mut index = 0_usize;
-    for group in &archive.groups {
+    for group in groups {
         if group.id == group_id {
             return i32::try_from(index).ok();
         }
@@ -633,9 +652,9 @@ fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
 /// Indice della riga dell'attività nel modello piatto mostrato dalle ListView.
 fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
     let mut index = 0_usize;
-    for group in &archive.groups {
+    for group in sorted_todo_groups(archive) {
         index += 1;
-        for task in &group.tasks {
+        for task in sorted_todo_tasks(group) {
             if group.id == group_id && task.id == task_id {
                 return i32::try_from(index).ok();
             }
@@ -697,7 +716,7 @@ fn select_duplicate_task(
 /// Converte il modello condiviso nel modello piatto mostrato dal ListView Slint.
 fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
     let mut rows = Vec::new();
-    for group in &archive.groups {
+    for group in sorted_todo_groups(archive) {
         rows.push(TodoRow {
             group_id: group.id.clone().into(),
             task_id: "".into(),
@@ -705,7 +724,7 @@ fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
             is_group: true,
             completed: false,
         });
-        for task in &group.tasks {
+        for task in sorted_todo_tasks(group) {
             rows.push(TodoRow {
                 group_id: group.id.clone().into(),
                 task_id: task.id.clone().into(),
