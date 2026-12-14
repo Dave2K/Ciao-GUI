@@ -6,7 +6,11 @@ use leptos::{html, prelude::*};
 use ciao_core::{GuessGame, TodoArchive};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 
+mod ciao;
+mod guess;
 mod todo;
+use ciao::CiaoPage;
+use guess::{random_number, GuessPage};
 use todo::{
     load_todo_archive, persist_todo_archive, save_todo_archive, todo_list_rows,
     todo_select_duplicate_group, todo_select_duplicate_task,
@@ -94,93 +98,28 @@ fn App() -> impl IntoView {
             <section class="app-window" aria-label="Ciao-GUI">
                 <div class="page-content" class:todo-page-active=move || current_page.get() == "To Do">
                     <Show when=move || current_page.get() == "Ciao" fallback=|| ()>
-                        <section class="page ciao-page" aria-labelledby="ciao-title">
-                            <p class="build-label">"Build: Web"</p>
-                            <h1 id="ciao-title">"Ciao-GUI"</h1>
-                            <img
-                                class="presentation-photo"
-                                src="assets/ciao-foto.jpg"
-                                alt="Foto di presentazione"
-                                width="220"
-                                height="150"
-                            />
-
-                            <form class="form" on:submit=move |event: leptos::ev::SubmitEvent| {
-                                event.prevent_default();
-                                let source = greet_source.get();
-                                set_greeting.set(ciao_core::greeting(&name.get()));
-                                set_debug_status.set(format!("BREAKPOINT GREET: {source}"));
-                                // Il prossimo invio senza un click esplicito proviene da Invio.
-                                set_greet_source.set("INVIO".to_owned());
-                                if let Some(input) = name_input.get() {
-                                    let _ = input.blur();
-                                }
-                            }>
-                                <label for="name">"Inserisci il tuo nome"</label>
-                                <input
-                                    id="name"
-                                    name="name"
-                                    type="text"
-                                    placeholder="Il tuo nome"
-                                    autocomplete="name"
-                                    bind:value=(name, set_name)
-                                    node_ref=name_input
-                                />
-                                <button
-                                    class="primary-button"
-                                    type="submit"
-                                    on:click=move |event| {
-                                        // I click del mouse o del tocco hanno detail > 0;
-                                        // la pressione di Invio genera un click sintetico con detail 0.
-                                        let source = if event.detail() > 0 { "PULSANTE" } else { "INVIO" };
-                                        set_greet_source.set(source.to_owned());
-                                    }
-                                >"Saluta"</button>
-                            </form>
-
-                            <p class="greeting" role="status" aria-live="polite">
-                                {move || greeting.get()}
-                            </p>
-                            <p class="debug-status" role="status" aria-live="polite">
-                                {move || debug_status.get()}
-                            </p>
-                        </section>
+                        <CiaoPage
+                            name=name
+                            set_name=set_name
+                            greeting=greeting
+                            set_greeting=set_greeting
+                            debug_status=debug_status
+                            set_debug_status=set_debug_status
+                            greet_source=greet_source
+                            set_greet_source=set_greet_source
+                            name_input=name_input
+                        />
                     </Show>
 
                     <Show when=move || current_page.get() == "Indovina un numero" fallback=|| ()>
-                        <section class="page guess-page" aria-labelledby="guess-title">
-                            <h1 id="guess-title">"Indovina il numero!"</h1>
-                            <p class="instruction">"Ho pensato a un numero da 1 a 100."</p>
-
-                            <form class="form" on:submit=move |event: leptos::ev::SubmitEvent| {
-                                event.prevent_default();
-                                let input = guess_input.get();
-                                let mut game = guess_game.get();
-                                let outcome = game.submit_guess(&input, random_number);
-                                set_guess_game.set(game);
-                                set_game_message.set(outcome.message());
-                                if outcome.should_clear_input() {
-                                    set_guess_input.set(String::new());
-                                }
-                            }>
-                                <label for="guess">"La tua ipotesi"</label>
-                                <input
-                                    id="guess"
-                                    name="guess"
-                                    type="number"
-                                    min="1"
-                                    max="100"
-                                    inputmode="numeric"
-                                    placeholder="La tua ipotesi"
-                                    bind:value=(guess_input, set_guess_input)
-                                />
-                                <button class="primary-button" type="submit">"Prova"</button>
-                            </form>
-
-                            <p class="game-message" role="status" aria-live="polite">
-                                {move || game_message.get()}
-                            </p>
-                        </section>
+                        <GuessPage
+                            guess_input=guess_input
+                            set_guess_input=set_guess_input
+                            game_message=game_message
+                            set_game_message=set_game_message
+                            guess_game=guess_game
+                            set_guess_game=set_guess_game
+                        />
                     </Show>
 
                     <Show when=move || current_page.get() == "To Do" fallback=|| ()>
@@ -1031,11 +970,6 @@ fn App() -> impl IntoView {
     }
 }
 
-
-/// Restituisce un intero casuale compreso tra 1 e 100 usando il browser.
-fn random_number() -> u32 {
-    (js_sys::Math::random() * 100.0).floor() as u32 + 1
-}
 
 fn main() {
     // Monta l'applicazione Web nel body del documento HTML.
