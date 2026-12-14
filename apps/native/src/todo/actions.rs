@@ -139,9 +139,9 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
 /// Chiude la tastiera virtuale quando un duplicato viene rilevato su mobile.
 /// Su desktop non rimuove il focus: non c'è una tastiera virtuale da nascondere.
 fn dismiss_todo_mobile_keyboard(window: &MainWindow) {
-#[cfg(any(target_os = "ios", target_os = "android"))]
-window.set_dismiss_keyboard_token(window.get_dismiss_keyboard_token() + 1);
+    #[cfg(any(target_os = "ios", target_os = "android"))]
+    window.set_dismiss_keyboard_token(window.get_dismiss_keyboard_token() + 1);
 
-#[cfg(not(any(target_os = "ios", target_os = "android")))]
-let _ = window;
+    #[cfg(not(any(target_os = "ios", target_os = "android")))]
+    let _ = window;
 }
