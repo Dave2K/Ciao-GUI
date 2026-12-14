@@ -6,6 +6,7 @@
 pub mod logging;
 
 mod greeting;
+mod layout_diagnostics;
 mod guess;
 mod todo;
 
@@ -96,6 +97,7 @@ fn run_inner(
         }
     });
 
+    layout_diagnostics::connect(&window);
     greeting::connect(&window);
     guess::connect(&window);
 
