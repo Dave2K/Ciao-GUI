@@ -321,7 +321,7 @@ fn run_inner(
             };
 
             let task_id = group.tasks[next_index].id.clone();
-            let row_index = i32::try_from(next_index).ok()?;
+            let row_index = todo_task_row_index(&archive, &group_id, &task_id)?;
             Some((task_id, row_index))
         });
 
@@ -686,7 +686,9 @@ fn select_duplicate_task(
         return false;
     };
 
-    window.set_todo_task_list_row_index(row_index);
+    // ListView contiene il modello piatto completo: serve l'indice globale,
+    // non la posizione dell'attività all'interno del solo gruppo.
+    window.set_todo_task_list_row_index(flat_row_index);
     window.set_todo_selected_group_id(group_id.into());
     window.set_todo_selected_task_id(task.id.clone().into());
     window.set_todo_expanded_group_id(group_id.into());
