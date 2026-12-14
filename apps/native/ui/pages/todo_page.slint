@@ -243,7 +243,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     spacing: 6px;
                     group_list := ListView {
-                    vertical-scrollbar-policy: always-off;
+                    vertical-scrollbar-policy: as-needed;
                     horizontal-stretch: 1;
                     vertical-stretch: 1;
                     min-height: 0px;
@@ -328,14 +328,7 @@ export component TodoPage inherits VerticalLayout {
                     }
                 }
 
-                TodoScrollBar {
-                    direct-drag: true;
-                    bar-width: 14px;
-                    minimum-thumb-height: 28px;
-                    content-height: group_list.content-height;
-                    visible-height: group_list.visible-height;
-                    content-y <=> group_list.content-y;
-                }
+                
                 }
             }
         }
@@ -438,7 +431,7 @@ export component TodoPage inherits VerticalLayout {
                         height: 100%;
                         spacing: 6px;
                         task_list := ListView {
-                    vertical-scrollbar-policy: always-off;
+                    vertical-scrollbar-policy: as-needed;
                     horizontal-stretch: 1;
                     vertical-stretch: 1;
                     min-height: 0px;
@@ -538,14 +531,7 @@ export component TodoPage inherits VerticalLayout {
                     }
                 }
 
-                        TodoScrollBar {
-                            direct-drag: true;
-                            bar-width: 14px;
-                            minimum-thumb-height: 28px;
-                            content-height: task_list.content-height;
-                            visible-height: task_list.visible-height;
-                            content-y <=> task_list.content-y;
-                        }
+                        
                     }
                 }
             }
