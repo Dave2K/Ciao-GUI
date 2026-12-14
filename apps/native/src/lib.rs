@@ -335,6 +335,49 @@ fn run_inner(
         }
     });
 
+    // La navigazione da tastiera seleziona il gruppo precedente o successivo
+    // e chiede alla ListView di mantenerlo visibile.
+    let navigate_group_state = Arc::clone(&todo_archive);
+    let navigate_group_window = window.as_weak();
+    window.on_navigate_todo_group(move |direction| {
+        let Some(window) = navigate_group_window.upgrade() else {
+            return;
+        };
+        if direction == 0 {
+            return;
+        }
+
+        let selected_group_id = window.get_todo_selected_group_id().to_string();
+        let selection = navigate_group_state.lock().ok().and_then(|archive| {
+            if archive.groups.is_empty() {
+                return None;
+            }
+
+            let current_index = archive.groups.iter()
+                .position(|group| group.id == selected_group_id);
+            let next_index = match (current_index, direction > 0) {
+                (Some(index), true) => (index + 1).min(archive.groups.len() - 1),
+                (Some(index), false) => index.saturating_sub(1),
+                (None, true) => 0,
+                (None, false) => archive.groups.len() - 1,
+            };
+
+            let group_id = archive.groups[next_index].id.clone();
+            let row_index = todo_group_row_index(&archive, &group_id)?;
+            Some((group_id, row_index))
+        });
+
+        if let Some((group_id, row_index)) = selection {
+            window.set_todo_selected_group_id(group_id.into());
+            window.set_todo_selected_task_id("".into());
+            window.set_todo_duplicate_row_index(row_index);
+            window.set_todo_duplicate_is_group(true);
+            window.set_todo_duplicate_scroll_token(
+                window.get_todo_duplicate_scroll_token() + 1
+            );
+        }
+    });
+
     let delete_state = Arc::clone(&todo_archive);
     let delete_window = window.as_weak();
     window.on_delete_todo_selection(move |group_id, task_id| {
