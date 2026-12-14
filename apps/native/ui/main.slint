@@ -45,6 +45,9 @@ export component MainWindow inherits Window {
     in-out property <string> todo_selected_task_id;
     in-out property <string> todo_expanded_group_id;
     in-out property <int> todo_focus_task_token: 0;
+    in-out property <int> todo_duplicate_row_index: -1;
+    in-out property <bool> todo_duplicate_is_group: false;
+    in-out property <int> todo_duplicate_scroll_token: 0;
     // Geometria effettiva del pannello Ciao, esposta dai change handler interni.
     in-out property <length> ciao_panel_width: 0px;
     in-out property <length> ciao_panel_height: 0px;
@@ -363,6 +366,9 @@ export component MainWindow inherits Window {
                 selected_task_id <=> root.todo_selected_task_id;
                 expanded_group_id <=> root.todo_expanded_group_id;
                 focus_task_token: root.todo_focus_task_token;
+                duplicate_row_index: root.todo_duplicate_row_index;
+                duplicate_is_group: root.todo_duplicate_is_group;
+                duplicate_scroll_token: root.todo_duplicate_scroll_token;
                 confirm_delete_open <=> root.todo_confirm_delete_open;
                 add_group(name) => { root.add_todo_group(name); }
                 add_task(group_id, text) => { root.add_todo_task(group_id, text); }
@@ -800,6 +806,7 @@ export component MainWindow inherits Window {
                             clicked => {
                                 root.todo_duplicate_alert_open = false;
                                 root.todo_status = "";
+                                root.todo_duplicate_scroll_token += 1;
                             }
                         }
                     }
