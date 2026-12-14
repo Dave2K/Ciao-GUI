@@ -1,6 +1,8 @@
 //! Stato e coordinamento del flusso To Do Web.
 
+mod desktop;
 mod dialogs;
+mod mobile;
 mod page;
 mod storage;
 mod view;
@@ -10,7 +12,9 @@ use wasm_bindgen_futures::spawn_local;
 
 use ciao_core::TodoArchive;
 
+pub(super) use desktop::DesktopTodoWorkspace;
 pub(super) use dialogs::TodoDialogs;
+pub(super) use mobile::MobileTodoWorkspace;
 pub(super) use page::TodoPage;
 pub(super) use storage::{load_todo_archive, persist_todo_archive, save_todo_archive};
 pub(super) use view::{
