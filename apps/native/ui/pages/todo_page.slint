@@ -181,7 +181,8 @@ export component TodoPage inherits VerticalLayout {
                 ListView {
                     vertical-stretch: 1;
                     min-height: 0px;
-                    changed duplicate_scroll_token => {
+                    property <int> scroll_token: root.duplicate_scroll_token;
+                    changed scroll_token => {
                         if root.width > 700px && root.duplicate_is_group && root.duplicate_row_index >= 0 {
                             self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
                         }
@@ -337,7 +338,8 @@ export component TodoPage inherits VerticalLayout {
                 if !root.selected_group_id.is-empty: ListView {
                     vertical-stretch: 1;
                     min-height: 0px;
-                    changed duplicate_scroll_token => {
+                    property <int> scroll_token: root.duplicate_scroll_token;
+                    changed scroll_token => {
                         if root.width > 700px && !root.duplicate_is_group && root.duplicate_row_index >= 0 {
                             self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
                         }
@@ -513,7 +515,8 @@ export component TodoPage inherits VerticalLayout {
         ListView {
             vertical-stretch: 1;
             min-height: 0px;
-            changed duplicate_scroll_token => {
+            property <int> scroll_token: root.duplicate_scroll_token;
+            changed scroll_token => {
                 if root.width <= 700px && root.duplicate_row_index >= 0 {
                     self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.smooth);
                 }
