@@ -1,3 +1,4 @@
+import { AppTheme } from "../theme.slint";
 import { Button } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 
@@ -9,6 +10,7 @@ export component GuessPage inherits VerticalLayout {
     in property <int> dismiss_token;
     in property <bool> use_custom_numeric_keypad;
     in property <bool> auto_focus_input: false;
+    in property <bool> compact_header: false;
     callback submit_guess(string);
     callback delete_last_digit();
 
@@ -45,21 +47,22 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    Text {
+    if !root.compact_header: Text {
         text: "Indovina il numero!";
-        font-size: 22px;
+        font-size: 25px;
         font-weight: 700;
         horizontal-alignment: center;
-        color: #f8fafc;
+        color: AppTheme.text;
     }
 
     Text {
         text: "Ho pensato a un numero da 1 a 100.";
         horizontal-alignment: center;
-        color: #cbd5e1;
+        color: AppTheme.text-muted;
     }
 
     guess_input_field := DarkTextField {
+        cross-axis-self-alignment: stretch;
         input-type: InputType.number;
         read-only: root.use_custom_numeric_keypad;
         text <=> root.guess_input;
@@ -132,7 +135,7 @@ export component GuessPage inherits VerticalLayout {
         text: root.game_message;
         horizontal-alignment: center;
         wrap: word-wrap;
-        color: #f8fafc;
+        color: AppTheme.text;
         font-weight: 700;
     }
 }

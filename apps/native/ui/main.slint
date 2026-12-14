@@ -2,13 +2,24 @@ import { CiaoPage } from "pages/ciao_page.slint";
 import { GuessPage } from "pages/guess_page.slint";
 import { TodoPage, TodoRow } from "pages/todo_page.slint";
 import { SidebarItem } from "components/sidebar_item.slint";
+import { AppTheme } from "theme.slint";
+import { ScrollView } from "std-widgets.slint";
+
+// Espone la palette a Rust per la futura preferenza persistente del tema.
+export { AppTheme }
 
 // Componente principale della finestra. Mantiene lo stato condiviso e collega
 // gli eventi delle schermate alle callback gestite in apps/native/src/lib.rs.
 export component MainWindow inherits Window {
     title: "Ciao-GUI";
-    preferred-width: 520px;
-    preferred-height: 560px;
+    preferred-width: 1080px;
+    preferred-height: 720px;
+    // I vincoli minimi vengono impostati da Rust solo sulle piattaforme desktop.
+    // Android e iOS devono poter seguire liberamente le dimensioni dello schermo.
+    in property <length> platform_min_width: 0px;
+    in property <length> platform_min_height: 0px;
+    min-width: root.platform_min_width;
+    min-height: root.platform_min_height;
 
     // Stato dei due flussi: nome/saluto per Ciao e ipotesi/messaggio per il gioco.
     // Le proprietà in-out vengono lette e aggiornate dall'interfaccia e da Rust.
@@ -32,8 +43,19 @@ export component MainWindow inherits Window {
     in-out property <string> todo_status;
     in-out property <string> todo_selected_group_id;
     in-out property <string> todo_selected_task_id;
+    in-out property <string> todo_expanded_group_id;
+    in-out property <int> todo_focus_task_token: 0;
+    in-out property <int> todo_duplicate_row_index: -1;
+    in-out property <bool> todo_duplicate_is_group: false;
+    in-out property <int> todo_duplicate_scroll_token: 0;
+    // Geometria effettiva del pannello Ciao, esposta dai change handler interni.
+    in-out property <length> ciao_panel_width: 0px;
+    in-out property <length> ciao_panel_height: 0px;
+    in-out property <length> ciao_panel_x: 0px;
+    in-out property <length> ciao_panel_y: 0px;
     in-out property <bool> todo_confirm_delete_open: false;
     in-out property <bool> todo_confirm_import_open: false;
+    in-out property <bool> todo_duplicate_alert_open: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -47,15 +69,19 @@ export component MainWindow inherits Window {
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
+    // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
+    callback report_ciao_layout(float, float, float, float, float, float, float, float);
 
     Rectangle {
+        x: 0px;
+        y: 0px;
         width: 100%;
         // I controlli si dispongono nello spazio sopra la tastiera virtuale;
         // così il pulsante Saluta non resta coperto mentre si scrive.
         height: root.virtual-keyboard-size.height > 0px
             ? root.virtual-keyboard-position.y
             : parent.height;
-        background: #172033;
+        background: AppTheme.canvas;
 
         // Il piano trasparente prende solo i tocchi sullo sfondo e rimuove il
         // focus dal campo attivo, facendo chiudere la tastiera virtuale.
@@ -65,62 +91,224 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Questa colonna riempie la finestra e centra il contenuto anche quando
-        // il menu è aperto; il cassetto viene disegnato sopra, fuori dal layout.
-        VerticalLayout {
-            width: 100%;
+        // La barra laterale resta separata dal contenuto sui desktop;
+        // sui dispositivi stretti la navigazione passa al cassetto sovrapposto.
+            if root.width > 760px: Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 210px;
             height: 100%;
-            padding: 0px;
-            padding-top: 18px;
-            padding-bottom: 24px;
-            spacing: 14px;
-            alignment: center;
-            cross-axis-alignment: center;
+            background: AppTheme.surface;
+            border-color: AppTheme.border;
+            border-width: 1px;
 
-            // Tutta l'interfaccia sta in una colonna centrata: occupa la
-            // larghezza disponibile fino a 360 px e lascia margini interni.
             VerticalLayout {
-                preferred-width: 100%;
-                max-width: 360px;
+                width: 100%;
                 height: 100%;
-                padding-left: 16px;
-                padding-right: 16px;
+                padding: 18px;
+                padding-top: 28px;
+                spacing: 10px;
+                alignment: start;
+                cross-axis-alignment: stretch;
+
+                Text {
+                    text: "Ciao-GUI";
+                    color: AppTheme.text;
+                    font-size: 21px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: "NAVIGAZIONE";
+                    color: AppTheme.text-subtle;
+                    font-size: 11px;
+                    font-weight: 700;
+                }
+                SidebarItem {
+                    label: "Ciao";
+                    icon: @image-url("../../shared/assets/icons/home.svg");
+                    selected: root.current_page == "Ciao";
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.current_page = "Ciao";
+                        root.ciao_focus_request += 1;
+                    }
+                }
+                SidebarItem {
+                    label: "Indovinello";
+                    icon: @image-url("../../shared/assets/icons/puzzle.svg");
+                    selected: root.current_page == "Indovina un numero";
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.current_page = "Indovina un numero";
+                    }
+                }
+                SidebarItem {
+                    label: "To Do";
+                    icon: @image-url("../../shared/assets/icons/list-checks.svg");
+                    selected: root.current_page == "To Do";
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.current_page = "To Do";
+                    }
+                }
+                Rectangle {
+                    height: 1px;
+                    background: AppTheme.border;
+                }
+                SidebarItem {
+                    label: "Esci";
+                    icon: @image-url("../../shared/assets/icons/log-out.svg");
+                    chosen => {
+                        root.dismiss_keyboard_token += 1;
+                        root.quit_app();
+                    }
+                }
+            }
+        }
+
+        main_content := ScrollView {
+            x: root.width > 760px ? 210px : 0px;
+            y: 0px;
+            width: root.width - (root.width > 760px ? 210px : 0px);
+            height: 100%;
+            vertical-scrollbar-policy: ScrollBarPolicy.as-needed;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+
+            main_content_content := VerticalLayout {
+            width: 100%;
+            // Il ridimensionamento dell'area di lavoro produce una riga di log
+            // anche quando il pannello Ciao mantiene la stessa dimensione.
+            changed width => {
+                if root.current_page == "Ciao" && root.width > 760px {
+                    root.report_ciao_layout(
+                        root.width / 1px,
+                        root.height / 1px,
+                        (self.width - self.padding-left - self.padding-right) / 1px,
+                        (self.height - self.padding-top - self.padding-bottom) / 1px,
+                        root.ciao_panel_width / 1px,
+                        root.ciao_panel_height / 1px,
+                        root.ciao_panel_x / 1px,
+                        root.ciao_panel_y / 1px
+                    );
+                }
+            }
+            changed height => {
+                if root.current_page == "Ciao" && root.width > 760px {
+                    root.report_ciao_layout(
+                        root.width / 1px,
+                        root.height / 1px,
+                        (self.width - self.padding-left - self.padding-right) / 1px,
+                        (self.height - self.padding-top - self.padding-bottom) / 1px,
+                        root.ciao_panel_width / 1px,
+                        root.ciao_panel_height / 1px,
+                        root.ciao_panel_x / 1px,
+                        root.ciao_panel_y / 1px
+                    );
+                }
+            }
+            // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
+            padding-top: root.width <= 760px
+                ? root.safe-area-insets.top + 70px
+                : 18px;
+            padding-bottom: 24px;
+            padding-left: root.width > 760px ? 28px : 16px;
+            padding-right: root.width > 760px ? 28px : 16px;
+            spacing: 14px;
+            alignment: root.current_page == "To Do"
+                ? LayoutAlignment.stretch
+                : LayoutAlignment.center;
+            // La colonna occupa tutta la larghezza residua dopo la sidebar.
+            // Ciao e Indovinello si centrano con larghezze esplicite; To Do si espande.
+            cross-axis-alignment: CrossAxisAlignment.stretch;
+
+            // Tutta la schermata Ciao vive in una colonna interna con
+            // larghezza limitata. La colonna viene centrata dal layout
+            // principale, come nella disposizione stabile precedente.
+            if root.current_page == "Ciao": VerticalLayout {
+                // Conserva l'ultima geometria calcolata per poterla stampare
+                // quando cambia anche solo la dimensione dell'area di lavoro.
+                changed width => {
+                    root.ciao_panel_width = self.width;
+                    root.report_ciao_layout(
+                        root.width / 1px, root.height / 1px,
+                        (main_content_content.width - main_content_content.padding-left - main_content_content.padding-right) / 1px,
+                        (main_content_content.height - main_content_content.padding-top - main_content_content.padding-bottom) / 1px,
+                        self.width / 1px, self.height / 1px,
+                        (self.x - main_content_content.padding-left) / 1px,
+                        (self.y - main_content_content.padding-top) / 1px
+                    );
+                }
+                changed height => {
+                    root.ciao_panel_height = self.height;
+                    root.report_ciao_layout(
+                        root.width / 1px, root.height / 1px,
+                        (main_content_content.width - main_content_content.padding-left - main_content_content.padding-right) / 1px,
+                        (main_content_content.height - main_content_content.padding-top - main_content_content.padding-bottom) / 1px,
+                        self.width / 1px, self.height / 1px,
+                        (self.x - main_content_content.padding-left) / 1px,
+                        (self.y - main_content_content.padding-top) / 1px
+                    );
+                }
+                changed x => {
+                    root.ciao_panel_x = self.x - main_content_content.padding-left;
+                    root.report_ciao_layout(
+                        root.width / 1px, root.height / 1px,
+                        (main_content_content.width - main_content_content.padding-left - main_content_content.padding-right) / 1px,
+                        (main_content_content.height - main_content_content.padding-top - main_content_content.padding-bottom) / 1px,
+                        self.width / 1px, self.height / 1px,
+                        root.ciao_panel_x / 1px,
+                        (self.y - main_content_content.padding-top) / 1px
+                    );
+                }
+                changed y => {
+                    root.ciao_panel_y = self.y - main_content_content.padding-top;
+                    root.report_ciao_layout(
+                        root.width / 1px, root.height / 1px,
+                        (main_content_content.width - main_content_content.padding-left - main_content_content.padding-right) / 1px,
+                        (main_content_content.height - main_content_content.padding-top - main_content_content.padding-bottom) / 1px,
+                        self.width / 1px, self.height / 1px,
+                        (self.x - main_content_content.padding-left) / 1px,
+                        root.ciao_panel_y / 1px
+                    );
+                }
+
+                // Il pannello Ciao può arrivare a 680 px e resta centrato nell'area utile:
+                // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
+                width: Math.min(680px, root.width - (root.width > 760px ? 266px : 32px));
+                cross-axis-self-alignment: center;
                 spacing: 14px;
                 alignment: center;
                 cross-axis-alignment: center;
 
                 // Il profilo è esplicito, così si distingue subito Debug da Release.
-                if root.current_page == "Ciao": Text {
+                Text {
                     width: 100%;
                     text: "PROFILO: " + root.build_profile;
                     horizontal-alignment: center;
-                    color: #fbbf24;
+                    color: AppTheme.warning;
                     font-size: 12px;
                     font-weight: 700;
                 }
 
                 // La data aiuta a distinguere rapidamente le build installate.
-                if root.current_page == "Ciao": Text {
+                Text {
                     width: 100%;
                     text: "Build: " + root.build_timestamp;
                     horizontal-alignment: center;
-                    color: #94a3b8;
+                    color: AppTheme.text-subtle;
                     font-size: 11px;
                 }
 
-                // Il titolo appartiene solo alla schermata Ciao.
-                if root.current_page == "Ciao": Text {
+                if root.width > 760px: Text {
                     width: 100%;
-                    text: "Ciao-GUI";
+                    text: "Ciao Mondo";
                     font-size: 25px;
                     font-weight: 700;
                     horizontal-alignment: center;
-                    color: #f8fafc;
+                    color: AppTheme.text;
                 }
 
-                // Mostra una schermata alla volta e le assegna tutta la larghezza
-                // della colonna, mantenendo centrati i controlli al suo interno.
-                if root.current_page == "Ciao": CiaoPage {
+                CiaoPage {
                     width: 100%;
                     name <=> root.name;
                     greeting: root.greeting;
@@ -133,61 +321,71 @@ export component MainWindow inherits Window {
                     }
                 }
 
-                if root.current_page == "Indovina un numero": GuessPage {
-                    width: 100%;
-                    guess_input <=> root.guess_input;
-                    game_message: root.game_message;
-                    dismiss_token: root.dismiss_keyboard_token;
-                    use_custom_numeric_keypad: root.use_custom_numeric_keypad;
-                    auto_focus_input: root.auto_focus_guess_input;
-                    submit_guess(value) => {
-                        root.submit_guess(value);
-                    }
-                    delete_last_digit => {
-                        root.delete_guess_digit();
-                    }
-                }
-
-
-                if root.current_page == "To Do": TodoPage {
-                    width: 100%;
-                    height: 100%;
-                    rows: root.todo_rows;
-                    group_input <=> root.todo_group_input;
-                    task_input <=> root.todo_task_input;
-                    status: root.todo_status;
-                    dismiss_token: root.dismiss_keyboard_token;
-                    keyboard_visible: root.virtual-keyboard-size.height > 0px;
-                    selected_group_id <=> root.todo_selected_group_id;
-                    selected_task_id <=> root.todo_selected_task_id;
-                    confirm_delete_open <=> root.todo_confirm_delete_open;
-                    add_group(name) => { root.add_todo_group(name); }
-                    add_task(group_id, text) => { root.add_todo_task(group_id, text); }
-                    toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
-                    delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
-                    import_clicked => { root.todo_confirm_import_open = true; }
-                    export_clicked => { root.export_todo(); }
-                }
-
-                // La diagnostica riguarda gli eventi di saluto e resta centrata
-                // sotto la schermata Ciao.
-                if root.current_page == "Ciao": Text {
+                // La diagnostica è contenuta e centrata insieme al resto della pagina.
+                Text {
                     width: 100%;
                     text: root.debug_status;
                     horizontal-alignment: center;
-                    color: #fbbf24;
+                    color: AppTheme.warning;
                     font-size: 14px;
                     font-weight: 600;
                 }
-
             }
+
+            if root.current_page == "Indovina un numero": GuessPage {
+                // Stessa larghezza effettiva di Ciao: si centra nell'area di lavoro,
+                // senza dipendere dalla larghezza calcolata dal layout genitore.
+                width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
+                cross-axis-self-alignment: center;
+                compact_header: root.width <= 760px;
+                guess_input <=> root.guess_input;
+                game_message: root.game_message;
+                dismiss_token: root.dismiss_keyboard_token;
+                use_custom_numeric_keypad: root.use_custom_numeric_keypad;
+                auto_focus_input: root.auto_focus_guess_input;
+                submit_guess(value) => {
+                    root.submit_guess(value);
+                }
+                delete_last_digit => {
+                    root.delete_guess_digit();
+                }
+            }
+
+
+            if root.current_page == "To Do": TodoPage {
+                width: root.width > 760px ? root.width - 266px : root.width - 32px;
+                vertical-stretch: 1;
+                compact_header: root.width <= 760px;
+                rows: root.todo_rows;
+                group_input <=> root.todo_group_input;
+                task_input <=> root.todo_task_input;
+                status: root.todo_status;
+                dismiss_token: root.dismiss_keyboard_token;
+                keyboard_visible: root.virtual-keyboard-size.height > 0px;
+                selected_group_id <=> root.todo_selected_group_id;
+                selected_task_id <=> root.todo_selected_task_id;
+                expanded_group_id <=> root.todo_expanded_group_id;
+                focus_task_token: root.todo_focus_task_token;
+                duplicate_row_index: root.todo_duplicate_row_index;
+                duplicate_is_group: root.todo_duplicate_is_group;
+                duplicate_scroll_token: root.todo_duplicate_scroll_token;
+                confirm_delete_open <=> root.todo_confirm_delete_open;
+                add_group(name) => { root.add_todo_group(name); }
+                add_task(group_id, text) => { root.add_todo_task(group_id, text); }
+                toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
+                delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
+                import_clicked => { root.todo_confirm_import_open = true; }
+                export_clicked => { root.export_todo(); }
+            }
+            }
+
         }
 
         // Velo scuro sovrapposto: chiude il cassetto al tocco fuori dal menu.
         if root.sidebar_open: Rectangle {
             x: 0px;
             y: 0px;
-            background: #00000080;
+            background: AppTheme.overlay;
 
             TouchArea {
                 mouse-cursor: pointer;
@@ -204,7 +402,7 @@ export component MainWindow inherits Window {
             y: 0px;
             width: 190px;
             height: 100%;
-            background: #172033;
+            background: AppTheme.canvas;
 
             VerticalLayout {
                 padding: 16px;
@@ -219,7 +417,7 @@ export component MainWindow inherits Window {
                     text: "NAVIGAZIONE";
                     font-size: 12px;
                     font-weight: 700;
-                    color: #cbd5e1;
+                    color: AppTheme.text-muted;
                 }
 
                 SidebarItem {
@@ -271,43 +469,76 @@ export component MainWindow inherits Window {
 
         // Safe area evita la barra di stato dell'iPhone e mantiene il pulsante
         // cliccabile anche quando il cassetto è aperto.
-        Rectangle {
+        // Header mobile: hamburger e titolo condividono la stessa riga e lo stesso centro verticale.
+        // La posizione superiore parte dalla safe area reale del dispositivo, non da un offset assoluto.
+        if root.width <= 760px: Rectangle {
+            // Un solo layout orizzontale allinea hamburger e titolo sullo stesso asse.
             x: root.safe-area-insets.left + 12px;
-            y: root.safe-area-insets.top + 12px;
-            width: 48px;
+            y: root.safe-area-insets.top + 6px;
+            width: parent.width - root.safe-area-insets.left - root.safe-area-insets.right - 24px;
             height: 48px;
-            border-radius: 8px;
-            background: #26364a;
+            background: transparent;
 
-            // Le tre linee sono disegnate come rettangoli per avere la stessa
-            // icona su tutti i sistemi operativi e renderer Slint.
-            Rectangle {
-                x: 13px;
-                y: 14px;
-                width: 22px;
-                height: 2px;
-                background: #f8fafc;
-            }
-            Rectangle {
-                x: 13px;
-                y: 23px;
-                width: 22px;
-                height: 2px;
-                background: #f8fafc;
-            }
-            Rectangle {
-                x: 13px;
-                y: 32px;
-                width: 22px;
-                height: 2px;
-                background: #f8fafc;
-            }
+            HorizontalLayout {
+                x: 0px;
+                y: 0px;
+                width: 100%;
+                height: 48px;
+                spacing: 12px;
+                padding: 0px;
+                cross-axis-alignment: center;
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.dismiss_keyboard_token += 1;
-                    root.sidebar_open = !root.sidebar_open;
+                Rectangle {
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 8px;
+                    background: AppTheme.surface-muted;
+
+                    // Le tre linee sono disegnate con rettangoli per uniformità tra renderer.
+                    Rectangle {
+                        x: 13px;
+                        y: 14px;
+                        width: 22px;
+                        height: 2px;
+                        background: AppTheme.text;
+                    }
+                    Rectangle {
+                        x: 13px;
+                        y: 23px;
+                        width: 22px;
+                        height: 2px;
+                        background: AppTheme.text;
+                    }
+                    Rectangle {
+                        x: 13px;
+                        y: 32px;
+                        width: 22px;
+                        height: 2px;
+                        background: AppTheme.text;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.dismiss_keyboard_token += 1;
+                            root.sidebar_open = !root.sidebar_open;
+                        }
+                    }
+                }
+
+                Text {
+                    // Un unico titolo per ogni schermata, nella stessa cella 48 px
+                    // e sullo stesso asse verticale del pulsante hamburger.
+                    horizontal-stretch: 1;
+                    height: 48px;
+                    text: root.current_page == "Ciao"
+                        ? "Ciao"
+                        : (root.current_page == "Indovina un numero" ? "Indovinello" : "To Do");
+                    font-size: 25px;
+                    font-weight: 700;
+                    horizontal-alignment: left;
+                    vertical-alignment: center;
+                    color: AppTheme.text;
                 }
             }
         }
@@ -317,7 +548,7 @@ export component MainWindow inherits Window {
             x: 0px;
             y: 0px;
             z: 100;
-            background: #000000b8;
+            background: AppTheme.scrim;
 
             TouchArea {
             }
@@ -327,8 +558,8 @@ export component MainWindow inherits Window {
                 height: 176px;
                 border-radius: 16px;
                 border-width: 1px;
-                border-color: #64748b;
-                background: #1e293b;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
                 z: 1;
 
                 VerticalLayout {
@@ -340,7 +571,7 @@ export component MainWindow inherits Window {
                     Text {
                         width: 100%;
                         text: "Conferma eliminazione";
-                        color: #f8fafc;
+                        color: AppTheme.text;
                         font-size: 18px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -351,7 +582,7 @@ export component MainWindow inherits Window {
                         text: root.todo_selected_task_id.is-empty
                             ? "Eliminare il gruppo e tutte le attività?"
                             : "Eliminare l'attività selezionata?";
-                        color: #cbd5e1;
+                        color: AppTheme.text-muted;
                         font-size: 14px;
                         horizontal-alignment: center;
                         wrap: word-wrap;
@@ -366,12 +597,12 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #334155;
+                            background: AppTheme.surface-selected;
                             Text {
                                 width: 100%;
                                 height: 100%;
                                 text: "Annulla";
-                                color: #f8fafc;
+                                color: AppTheme.text;
                                 font-size: 14px;
                                 font-weight: 600;
                                 horizontal-alignment: center;
@@ -387,7 +618,7 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #b91c1c;
+                            background: AppTheme.danger;
                             Text {
                                 width: 100%;
                                 height: 100%;
@@ -419,7 +650,7 @@ export component MainWindow inherits Window {
             x: 0px;
             y: 0px;
             z: 100;
-            background: #000000b8;
+            background: AppTheme.scrim;
 
             TouchArea {
             }
@@ -429,8 +660,8 @@ export component MainWindow inherits Window {
                 height: 176px;
                 border-radius: 16px;
                 border-width: 1px;
-                border-color: #64748b;
-                background: #1e293b;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
                 z: 1;
 
                 VerticalLayout {
@@ -442,7 +673,7 @@ export component MainWindow inherits Window {
                     Text {
                         width: 100%;
                         text: "Conferma importazione";
-                        color: #f8fafc;
+                        color: AppTheme.text;
                         font-size: 18px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -451,7 +682,7 @@ export component MainWindow inherits Window {
                     Text {
                         width: 100%;
                         text: "L'importazione sostituirà l'archivio locale. Vuoi continuare?";
-                        color: #cbd5e1;
+                        color: AppTheme.text-muted;
                         font-size: 14px;
                         horizontal-alignment: center;
                         wrap: word-wrap;
@@ -466,12 +697,12 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #334155;
+                            background: AppTheme.surface-selected;
                             Text {
                                 width: 100%;
                                 height: 100%;
                                 text: "Annulla";
-                                color: #f8fafc;
+                                color: AppTheme.text;
                                 font-size: 14px;
                                 font-weight: 600;
                                 horizontal-alignment: center;
@@ -487,7 +718,7 @@ export component MainWindow inherits Window {
                             horizontal-stretch: 1;
                             height: 42px;
                             border-radius: 9px;
-                            background: #2563eb;
+                            background: AppTheme.primary;
                             Text {
                                 width: 100%;
                                 height: 100%;
@@ -504,6 +735,78 @@ export component MainWindow inherits Window {
                                     root.todo_confirm_import_open = false;
                                     root.import_todo();
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Avviso di duplicato: riutilizza overlay e riquadro delle conferme To Do.
+        if root.todo_duplicate_alert_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            z: 120;
+            background: AppTheme.scrim;
+
+            TouchArea {
+            }
+
+            Rectangle {
+                width: Math.min(parent.width - 40px, 360px);
+                height: 156px;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
+                z: 1;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    alignment: center;
+                    cross-axis-alignment: stretch;
+
+                    Text {
+                        width: 100%;
+                        text: "Elemento già presente";
+                        color: AppTheme.text;
+                        font-size: 18px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: root.todo_status;
+                        color: AppTheme.text-muted;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        height: 42px;
+                        border-radius: 9px;
+                        background: AppTheme.primary;
+                        Text {
+                            width: 100%;
+                            height: 100%;
+                            text: "OK";
+                            color: #ffffff;
+                            font-size: 14px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.todo_duplicate_alert_open = false;
+                                root.todo_status = "";
+                                root.todo_duplicate_scroll_token += 1;
                             }
                         }
                     }

@@ -44,6 +44,14 @@ fn run_inner(
         error
     })?;
 
+    // Le dimensioni minime proteggono i controlli desktop, ma non devono
+    // imporre una larghezza/altezza minima alla finestra Android o iOS.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        window.set_platform_min_width(700.0);
+        window.set_platform_min_height(600.0);
+    }
+
     logging::info(format_args!("Finestra Slint creata"));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
@@ -94,6 +102,35 @@ fn run_inner(
     // Le callback sono conservate dalla finestra stessa. Catturare un riferimento
     // debole evita che una callback mantenga viva la finestra creando un ciclo.
     let window_weak = window.as_weak();
+
+    // La geometria viene scritta nel terminale Linux durante il ridimensionamento.
+    // I valori sono in pixel logici e gli offset sono relativi all'area interna del layout.
+    window.on_report_ciao_layout(
+        move |window_width, window_height, area_width, area_height, panel_width, panel_height, panel_x, panel_y| {
+            if cfg!(target_os = "linux") {
+                let left = panel_x;
+                let right = area_width - panel_x - panel_width;
+                let top = panel_y;
+                let bottom = area_height - panel_y - panel_height;
+
+                logging::info(format_args!(
+                    "LAYOUT CIAO | finestra={:.0}x{:.0} | area={:.0}x{:.0} | pannello={:.0}x{:.0} | offset=({:.0},{:.0}) | margini L/R={:.0}/{:.0} T/B={:.0}/{:.0}",
+                    window_width,
+                    window_height,
+                    area_width,
+                    area_height,
+                    panel_width,
+                    panel_height,
+                    panel_x,
+                    panel_y,
+                    left,
+                    right,
+                    top,
+                    bottom
+                ));
+            }
+        },
+    );
 
     // Questa callback corrisponde a `callback greet(...)` dichiarata in Slint.
     // È eseguita sia quando si preme Invio sia quando si preme Saluta.
@@ -176,12 +213,25 @@ fn run_inner(
             match result {
                 Ok((id, archive)) => {
                     refresh_todo_window(&window, &archive);
-                    window.set_todo_selected_group_id(id.into());
+                    window.set_todo_selected_group_id(id.clone().into());
+                    window.set_todo_expanded_group_id(id.into());
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_group_input("".into());
+                    window.set_todo_focus_task_token(
+                        window.get_todo_focus_task_token() + 1
+                    );
                     window.set_todo_status("Gruppo creato e salvato.".into());
                 }
-                Err(error) => window.set_todo_status(error.into()),
+                Err(error) => {
+                    let is_duplicate = error.starts_with("Esiste già ");
+                    window.set_todo_status(error.into());
+                    if is_duplicate {
+                        if let Ok(archive) = add_group_state.lock() {
+                            select_duplicate_group(&window, &archive, name.as_str());
+                        }
+                        window.set_todo_duplicate_alert_open(true);
+                    }
+                },
             }
         }
     });
@@ -200,7 +250,16 @@ fn run_inner(
                     window.set_todo_task_input("".into());
                     window.set_todo_status("Attività aggiunta e salvata.".into());
                 }
-                Err(error) => window.set_todo_status(error.into()),
+                Err(error) => {
+                    let is_duplicate = error.starts_with("Esiste già ");
+                    window.set_todo_status(error.into());
+                    if is_duplicate {
+                        if let Ok(archive) = add_task_state.lock() {
+                            select_duplicate_task(&window, &archive, group_id.as_str(), text.as_str());
+                        }
+                        window.set_todo_duplicate_alert_open(true);
+                    }
+                },
             }
         }
     });
@@ -278,15 +337,28 @@ fn run_inner(
                 let _ = weak.upgrade_in_event_loop(move |window| {
                     match imported {
                         Ok(archive) => {
+                            // Seleziona il primo gruppo importato: il pannello delle
+                            // attività mostra subito i task senza richiedere un tocco.
+                            let selected_group_id = archive.groups
+                                .first()
+                                .map(|group| group.id.clone())
+                                .unwrap_or_default();
+                            let group_count = archive.groups.len();
+                            let task_count = archive.groups.iter()
+                                .map(|group| group.tasks.len())
+                                .sum::<usize>();
+
                             // Persisti prima di sostituire lo stato in memoria:
                             // un errore di I/O non deve lasciare dati diversi tra UI e disco.
                             match save_todo_archive(&archive) {
                                 Ok(()) => {
                                     *state.lock().expect("lock archivio To Do") = archive.clone();
                                     refresh_todo_window(&window, &archive);
-                                    window.set_todo_selected_group_id("".into());
+                                    window.set_todo_selected_group_id(selected_group_id.into());
                                     window.set_todo_selected_task_id("".into());
-                                    window.set_todo_status("Archivio importato e salvato.".into());
+                                    window.set_todo_status(
+                                        format!("Importazione completata: {group_count} gruppi e {task_count} attività.").into()
+                                    );
                                 }
                                 Err(error) => window.set_todo_status(error.into()),
                             }
@@ -435,6 +507,83 @@ fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
     }
 }
 
+
+/// Normalizza testo e nomi secondo la stessa regola usata da ciao-core.
+fn todo_duplicate_key(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+
+/// Indice della riga del gruppo nel modello piatto mostrato dalle ListView.
+fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Option<i32> {
+    let mut index = 0_usize;
+    for group in &archive.groups {
+        if group.id == group_id {
+            return i32::try_from(index).ok();
+        }
+        index += 1 + group.tasks.len();
+    }
+    None
+}
+
+/// Indice della riga dell'attività nel modello piatto mostrato dalle ListView.
+fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+    let mut index = 0_usize;
+    for group in &archive.groups {
+        index += 1;
+        for task in &group.tasks {
+            if group.id == group_id && task.id == task_id {
+                return i32::try_from(index).ok();
+            }
+            index += 1;
+        }
+    }
+    None
+}
+
+/// Seleziona e prepara la visualizzazione del gruppo già presente.
+fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str) -> bool {
+    let key = todo_duplicate_key(name);
+    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
+        return false;
+    };
+    let Some(row_index) = todo_group_row_index(archive, &group.id) else {
+        return false;
+    };
+
+    window.set_todo_selected_group_id(group.id.clone().into());
+    window.set_todo_selected_task_id("".into());
+    window.set_todo_expanded_group_id(group.id.clone().into());
+    window.set_todo_duplicate_row_index(row_index);
+    window.set_todo_duplicate_is_group(true);
+    true
+}
+
+/// Seleziona e prepara la visualizzazione dell'attività già presente.
+fn select_duplicate_task(
+    window: &MainWindow,
+    archive: &TodoArchive,
+    group_id: &str,
+    text: &str,
+) -> bool {
+    let key = todo_duplicate_key(text);
+    let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
+        return false;
+    };
+    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
+        return false;
+    };
+    let Some(row_index) = todo_task_row_index(archive, group_id, &task.id) else {
+        return false;
+    };
+
+    window.set_todo_selected_group_id(group_id.into());
+    window.set_todo_selected_task_id(task.id.clone().into());
+    window.set_todo_expanded_group_id(group_id.into());
+    window.set_todo_duplicate_row_index(row_index);
+    window.set_todo_duplicate_is_group(false);
+    true
+}
+
 /// Converte il modello condiviso nel modello piatto mostrato dal ListView Slint.
 fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
     let mut rows = Vec::new();
@@ -442,7 +591,7 @@ fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
         rows.push(TodoRow {
             group_id: group.id.clone().into(),
             task_id: "".into(),
-            label: format!("▾  {}", group.name).into(),
+            label: group.name.clone().into(),
             is_group: true,
             completed: false,
         });
