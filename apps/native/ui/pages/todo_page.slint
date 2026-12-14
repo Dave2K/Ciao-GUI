@@ -154,7 +154,6 @@ export component TodoPage inherits VerticalLayout {
                 accessible-role: none;
             }
             TodoKeyboardTarget {
-                mouse-cursor: pointer;
                 activated => { root.import_clicked(); }
             }
         }
@@ -172,7 +171,6 @@ export component TodoPage inherits VerticalLayout {
                 accessible-role: none;
             }
             TodoKeyboardTarget {
-                mouse-cursor: pointer;
                 activated => { root.export_clicked(); }
             }
         }
@@ -230,7 +228,6 @@ export component TodoPage inherits VerticalLayout {
                             accessible-role: none;
                         }
                         TodoKeyboardTarget {
-                            mouse-cursor: pointer;
                             activated => { root.add_group(root.group_input); }
                         }
                     }
@@ -297,7 +294,6 @@ export component TodoPage inherits VerticalLayout {
                             focus_when_selected: root.selected_group_id == row.group_id;
                             width: parent.width - 42px;
                             height: 100%;
-                            mouse-cursor: pointer;
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = "";
@@ -318,7 +314,6 @@ export component TodoPage inherits VerticalLayout {
                             x: parent.width - 38px;
                             width: 38px;
                             height: 100%;
-                            mouse-cursor: pointer;
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = "";
@@ -386,7 +381,6 @@ export component TodoPage inherits VerticalLayout {
                         }
                         TodoKeyboardTarget {
                             action_enabled: !root.selected_group_id.is-empty;
-                            mouse-cursor: pointer;
                             activated => { root.add_task(root.selected_group_id, root.task_input); }
                         }
                     }
@@ -469,7 +463,6 @@ export component TodoPage inherits VerticalLayout {
                                 font-weight: 700;
                             }
                             TodoKeyboardTarget {
-                                mouse-cursor: pointer;
                                 activated => {
                                     root.selected_group_id = row.group_id;
                                     root.selected_task_id = row.task_id;
@@ -502,7 +495,6 @@ export component TodoPage inherits VerticalLayout {
                             x: 38px;
                             width: parent.width - 82px;
                             height: 100%;
-                            mouse-cursor: pointer;
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
@@ -522,7 +514,6 @@ export component TodoPage inherits VerticalLayout {
                             x: parent.width - 38px;
                             width: 38px;
                             height: 100%;
-                            mouse-cursor: pointer;
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
@@ -569,7 +560,6 @@ export component TodoPage inherits VerticalLayout {
                     accessible-role: none;
                 }
                 TodoKeyboardTarget {
-                    mouse-cursor: pointer;
                     activated => { root.add_group(root.group_input); }
                 }
             }
@@ -606,7 +596,6 @@ export component TodoPage inherits VerticalLayout {
                 }
                 TodoKeyboardTarget {
                     action_enabled: !root.selected_group_id.is-empty;
-                    mouse-cursor: pointer;
                     activated => { root.add_task(root.selected_group_id, root.task_input); }
                 }
             }
@@ -701,7 +690,6 @@ export component TodoPage inherits VerticalLayout {
                     focus_when_selected: root.selected_group_id == row.group_id;
                     width: parent.width - 42px;
                     height: 100%;
-                    mouse-cursor: pointer;
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = "";
@@ -746,7 +734,6 @@ export component TodoPage inherits VerticalLayout {
                     x: parent.width - 38px;
                     width: 38px;
                     height: 100%;
-                    mouse-cursor: pointer;
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = "";
@@ -777,7 +764,6 @@ export component TodoPage inherits VerticalLayout {
                         action_enabled: root.expanded_group_id == row.group_id;
                         navigate_with_arrows: true;
                         navigate(direction) => { root.navigate_task_selection(direction); }
-                        mouse-cursor: pointer;
                         activated => {
                             root.selected_group_id = row.group_id;
                             root.selected_task_id = row.task_id;
@@ -813,7 +799,6 @@ export component TodoPage inherits VerticalLayout {
                     x: 34px;
                     width: parent.width - 76px;
                     height: 100%;
-                    mouse-cursor: pointer;
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
@@ -837,7 +822,6 @@ export component TodoPage inherits VerticalLayout {
                     x: parent.width - 38px;
                     width: 38px;
                     height: 100%;
-                    mouse-cursor: pointer;
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
