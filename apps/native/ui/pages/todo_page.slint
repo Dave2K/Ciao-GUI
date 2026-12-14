@@ -437,9 +437,9 @@ export component TodoPage inherits VerticalLayout {
                             self.ensure-row-visible(root.task_list_row_index, ScrollBehavior.instant);
                         }
                     }
-                    for row in root.rows: if !row.is_group && row.group_id == root.selected_group_id: Rectangle {
+                    for row in root.rows: Rectangle {
                         width: 100%;
-                        height: 48px;
+                        height: (!row.is_group && row.group_id == root.selected_group_id) ? 48px : 0px;
                         clip: true;
                         border-radius: 9px;
                         background: root.selected_task_id == row.task_id
