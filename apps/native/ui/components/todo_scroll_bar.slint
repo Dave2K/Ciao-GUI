@@ -51,42 +51,44 @@ export component TodoScrollBar inherits Rectangle {
         width: 100%;
         height: 100%;
         mouse-cursor: ns-resize;
-        property <length> drag-start-pointer-y: 0px;
-        property <length> drag-start-content-y: 0px;
+        // Memorizza l'ultima coordinata del puntatore: ListView può aggiornare
+        // autonomamente content-y durante lo scorrimento.
+        property <length> last-pointer-y: 0px;
 
         pointer-event(event) => {
             if event.button == PointerEventButton.left
                 && event.kind == PointerEventKind.down
                 && root.height > root.thumb-height
                 && root.max-scroll > 0px {
-                self.drag-start-pointer-y = self.mouse-y;
+                self.last-pointer-y = self.mouse-y;
                 if self.mouse-y < root.thumb-y
                     || self.mouse-y > root.thumb-y + root.thumb-height {
-                    self.drag-start-content-y =
+                    root.content-y =
                         -root.max-scroll
                         * max(0px, min(
                             root.height - root.thumb-height,
                             self.mouse-y - root.thumb-height / 2
                         ))
                         / (root.height - root.thumb-height);
-                    root.content-y = self.drag-start-content-y;
-                } else {
-                    self.drag-start-content-y = root.content-y;
                 }
             }
         }
 
         moved => {
             if self.pressed && root.height > root.thumb-height && root.max-scroll > 0px {
+                // Applica solo il delta dell'ultimo movimento al content-y attuale.
+                // Non ricostruire la posizione dall'inizio del drag: ListView può
+                // correggere autonomamente content-y per mantenere visibile una riga.
                 root.content-y = max(
                     -root.max-scroll,
                     min(
                         0px,
-                        touch.drag-start-content-y
-                            - (self.mouse-y - touch.drag-start-pointer-y)
+                        root.content-y
+                            - (self.mouse-y - touch.last-pointer-y)
                                 * root.max-scroll / (root.height - root.thumb-height)
                     )
                 );
+                touch.last-pointer-y = self.mouse-y;
             }
         }
     }
