@@ -84,6 +84,7 @@ export component TodoPage inherits VerticalLayout {
     in property <int> duplicate_row_index: -1;
     in property <bool> duplicate_is_group: false;
     in property <int> duplicate_scroll_token: 0;
+    in property <int> task_list_row_index: -1;
     private property <bool> was_two_panel_layout: true;
 
     callback add_group(string);
@@ -402,15 +403,18 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 if !root.selected_group_id.is-empty: task_keyboard_scope := FocusScope {
-                    focus-on-tab-navigation: false;
+                    focus-on-tab-navigation: true;
                     vertical-stretch: 1;
                     min-height: 0px;
 
-                    key-pressed(event) => {
+                    // Intercetta le frecce prima dei controlli virtualizzati della riga.
+                    capture-key-pressed(event) => {
                         if event.text == Key.DownArrow {
+                            self.focus();
                             root.navigate_task_selection(1);
                             accept
                         } else if event.text == Key.UpArrow {
+                            self.focus();
                             root.navigate_task_selection(-1);
                             accept
                         } else {
@@ -429,14 +433,13 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && !root.duplicate_is_group && root.duplicate_row_index >= 0 {
-                            self.ensure-row-visible(root.duplicate_row_index, ScrollBehavior.instant);
+                        if root.width > 700px && root.task_list_row_index >= 0 {
+                            self.ensure-row-visible(root.task_list_row_index, ScrollBehavior.instant);
                         }
                     }
-                    for row in root.rows: Rectangle {
+                    for row in root.rows: if !row.is_group && row.group_id == root.selected_group_id: Rectangle {
                         width: 100%;
-                        visible: !row.is_group && row.group_id == root.selected_group_id;
-                        height: self.visible ? 48px : 0px;
+                        height: 48px;
                         clip: true;
                         border-radius: 9px;
                         background: root.selected_task_id == row.task_id
