@@ -1046,12 +1046,18 @@ body { color: var(--text); }
 }
 
 
+/* Il breakpoint segue la larghezza utile della pagina, non l'intera finestra. */
+.page-content {
+  container-type: inline-size;
+  container-name: todo-page-area;
+}
+
 /* Layout compatto To Do: replica l'accordion della versione nativa. */
 .todo-mobile-workspace {
   display: none;
 }
 
-@media (max-width: 700px) {
+@container todo-page-area (max-width: 700px) {
   .todo-workspace {
     display: none;
   }
