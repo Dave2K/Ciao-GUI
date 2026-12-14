@@ -1,5 +1,7 @@
 //! Collegamento tra gli eventi della schermata Ciao e la logica condivisa.
 
+use slint::ComponentHandle;
+
 use crate::{logging, MainWindow};
 
 pub(super) fn connect(window: &MainWindow) {
