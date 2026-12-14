@@ -9,7 +9,7 @@ use crate::logging;
 
 /// Applica una modifica all'archivio e la salva prima di confermarla alla UI.
 /// Se la scrittura fallisce, ripristina la copia precedente in memoria.
-fn update_todo_archive<T>(
+pub(super) fn update_todo_archive<T>(
     state: &Arc<Mutex<TodoArchive>>,
     update: impl FnOnce(&mut TodoArchive) -> Result<T, String>,
 ) -> Result<(T, TodoArchive), String> {
