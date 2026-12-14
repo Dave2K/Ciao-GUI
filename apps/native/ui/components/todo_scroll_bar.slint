@@ -15,18 +15,27 @@ export component TodoScrollBar inherits Rectangle {
         ? (root.height - root.thumb-height) * (-root.content-y / root.max-scroll)
         : 0px;
 
-    width: 8px;
+    width: 24px;
     vertical-stretch: 1;
     min-height: 0px;
     visible: root.max-scroll > 0px;
-    background: AppTheme.border;
+    background: transparent;
     border-radius: 4px;
     clip: true;
 
     Rectangle {
-        x: 0px;
+        x: 9px;
+        y: 0px;
+        width: 6px;
+        height: 100%;
+        border-radius: 3px;
+        background: AppTheme.border;
+    }
+
+    Rectangle {
+        x: 9px;
         y: root.thumb-y;
-        width: 100%;
+        width: 6px;
         height: root.thumb-height;
         border-radius: 4px;
         background: AppTheme.primary;
@@ -41,7 +50,7 @@ export component TodoScrollBar inherits Rectangle {
         property <length> pressed-content-y: 0px;
 
         pointer-event(event) => {
-            if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+            if event.kind == PointerEventKind.down {
                 self.pressed-content-y = root.content-y;
 
                 // Clic sulla traccia: centra il cursore nel punto selezionato.
