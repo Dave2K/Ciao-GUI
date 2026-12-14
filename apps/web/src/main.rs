@@ -386,14 +386,19 @@ fn App() -> impl IntoView {
                                                 let group_id_for_key = group_id.clone();
                                                 let group_id_for_add = group_id.clone();
                                                 let group_id_for_tasks = group_id.clone();
+                                                let group_id_for_task_list = group.id.clone();
+                                                let group_id_for_count = group.id.clone();
+                                                let group_id_for_empty = group.id.clone();
                                                 let group_name = group.name.clone();
-                                                let tasks = group.tasks.clone();
-                                                let task_count = tasks.len();
-                                                let has_no_tasks = tasks.is_empty();
                                                 view! {
                                                     <header class="todo-panel-heading todo-task-heading">
                                                         <h2>{group_name}</h2>
-                                                        <span class="todo-count">{task_count}</span>
+                                                        <span class="todo-count">{move || {
+                                                            todo_archive.get().groups.iter()
+                                                                .find(|item| item.id == group_id_for_count)
+                                                                .map(|item| item.tasks.len())
+                                                                .unwrap_or(0)
+                                                        }}</span>
                                                     </header>
                                                     <div class="todo-create-row">
                                                         <input
@@ -449,7 +454,12 @@ fn App() -> impl IntoView {
                                                         </button>
                                                     </div>
                                                     <div class="todo-task-list">
-                                                        {tasks.clone().into_iter().map(move |task| {
+                                                        {move || {
+                                                            let tasks = todo_archive.get().groups.into_iter()
+                                                                .find(|item| item.id == group_id_for_task_list)
+                                                                .map(|item| item.tasks)
+                                                                .unwrap_or_default();
+                                                            tasks.into_iter().map(move |task| {
                                                                 let task_id_for_toggle = task.id.clone();
                                                                 let task_id_for_select = task.id.clone();
                                                                 let task_id_for_class = task.id.clone();
@@ -506,8 +516,12 @@ fn App() -> impl IntoView {
                                                                         </button>
                                                                     </div>
                                                                 }
-                                                        }).collect_view()}
-                                                        <Show when=move || has_no_tasks fallback=|| ()>
+                                                            }).collect_view()
+                                                        }}
+                                                        <Show when=move || todo_archive.get().groups.iter()
+                                                            .find(|item| item.id == group_id_for_empty)
+                                                            .map_or(true, |item| item.tasks.is_empty())
+                                                            fallback=|| ()>
                                                             <p class="todo-empty">"Questo gruppo non contiene ancora attività."</p>
                                                         </Show>
                                                     </div>
