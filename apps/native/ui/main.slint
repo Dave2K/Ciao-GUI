@@ -38,6 +38,8 @@ export component MainWindow inherits Window {
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
     in property <[TodoRow]> todo_rows: [];
+    in property <[TodoRow]> todo_group_rows: [];
+    in property <[TodoRow]> todo_task_rows: [];
     in-out property <string> todo_group_input;
     in-out property <string> todo_task_input;
     in-out property <string> todo_status;
@@ -49,6 +51,7 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_duplicate_is_group: false;
     in-out property <int> todo_duplicate_scroll_token: 0;
     in-out property <int> todo_task_list_row_index: -1;
+    in-out property <int> todo_group_list_row_index: -1;
     // Geometria effettiva del pannello Ciao, esposta dai change handler interni.
     in-out property <length> ciao_panel_width: 0px;
     in-out property <length> ciao_panel_height: 0px;
@@ -69,6 +72,7 @@ export component MainWindow inherits Window {
     callback toggle_todo_task(string, string);
     callback navigate_todo_task(int);
     callback navigate_todo_group(int);
+    callback todo_group_selection_changed(string);
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
@@ -360,6 +364,8 @@ export component MainWindow inherits Window {
                 vertical-stretch: 1;
                 compact_header: root.width <= 760px;
                 rows: root.todo_rows;
+                group_rows: root.todo_group_rows;
+                task_rows: root.todo_task_rows;
                 group_input <=> root.todo_group_input;
                 task_input <=> root.todo_task_input;
                 status: root.todo_status;
@@ -373,12 +379,14 @@ export component MainWindow inherits Window {
                 duplicate_is_group: root.todo_duplicate_is_group;
                 duplicate_scroll_token: root.todo_duplicate_scroll_token;
                 task_list_row_index: root.todo_task_list_row_index;
+                group_list_row_index: root.todo_group_list_row_index;
                 confirm_delete_open <=> root.todo_confirm_delete_open;
                 add_group(name) => { root.add_todo_group(name); }
                 add_task(group_id, text) => { root.add_todo_task(group_id, text); }
                 toggle_task(group_id, task_id) => { root.toggle_todo_task(group_id, task_id); }
                 navigate_task_selection(direction) => { root.navigate_todo_task(direction); }
                 navigate_group_selection(direction) => { root.navigate_todo_group(direction); }
+                group_selection_changed(group_id) => { root.todo_group_selection_changed(group_id); }
                 delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
                 import_clicked => { root.todo_confirm_import_open = true; }
                 export_clicked => { root.export_todo(); }
