@@ -1,0 +1,82 @@
+//! Comandi condivisi per la creazione di gruppi e attività To Do.
+
+use ciao_core::TodoError;
+
+use super::{
+    persist_todo_archive, todo_error_message, todo_select_duplicate_group,
+    todo_select_duplicate_task, TodoState,
+};
+
+/// Crea un gruppo e aggiorna selezione, focus e persistenza.
+pub(super) fn add_group(state: &TodoState) {
+    let mut archive = state.todo_archive.get();
+    let name = state.todo_group_input.get();
+
+    match archive.add_group(&name) {
+        Ok(id) => {
+            state.set_todo_expanded_group_id.set(id.clone());
+            state.set_todo_selected_group_id.set(id);
+            state.set_todo_selected_task_id.set(String::new());
+            state.set_todo_group_input.set(String::new());
+            state.set_todo_task_focus_request
+                .update(|request| *request += 1);
+            persist_todo_archive(
+                archive,
+                state.set_todo_archive,
+                state.set_todo_status,
+            );
+        }
+        Err(error) => {
+            if matches!(&error, TodoError::DuplicateGroupName) {
+                todo_select_duplicate_group(
+                    &archive,
+                    &name,
+                    state.set_todo_selected_group_id,
+                    state.set_todo_selected_task_id,
+                    state.set_todo_expanded_group_id,
+                    state.set_todo_duplicate_target,
+                );
+                state.set_todo_duplicate_alert_open.set(true);
+            }
+            state.set_todo_status.set(todo_error_message(&error));
+        }
+    }
+}
+
+/// Crea un'attività nel gruppo indicato e aggiorna selezione e persistenza.
+pub(super) fn add_task(state: &TodoState, group_id: &str) {
+    if group_id.is_empty() {
+        return;
+    }
+
+    let mut archive = state.todo_archive.get();
+    let text = state.todo_task_input.get();
+
+    match archive.add_task(group_id, &text) {
+        Ok(id) => {
+            state.set_todo_selected_task_id.set(id);
+            state.set_todo_expanded_group_id.set(group_id.to_owned());
+            state.set_todo_task_input.set(String::new());
+            persist_todo_archive(
+                archive,
+                state.set_todo_archive,
+                state.set_todo_status,
+            );
+        }
+        Err(error) => {
+            if matches!(&error, TodoError::DuplicateTaskText) {
+                todo_select_duplicate_task(
+                    &archive,
+                    group_id,
+                    &text,
+                    state.set_todo_selected_group_id,
+                    state.set_todo_selected_task_id,
+                    state.set_todo_expanded_group_id,
+                    state.set_todo_duplicate_target,
+                );
+                state.set_todo_duplicate_alert_open.set(true);
+            }
+            state.set_todo_status.set(todo_error_message(&error));
+        }
+    }
+}
