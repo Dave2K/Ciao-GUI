@@ -1,9 +1,10 @@
 [workspace]
 # Un unico workspace permette di condividere versione, dipendenze compilate e comandi Cargo.
 resolver = "2"
-# I pacchetti sono separati per responsabilità: logica comune, app nativa e app Web.
+# I pacchetti separano dominio, localizzazione e interfacce di piattaforma.
 members = [
     "crates/ciao-core",
+    "crates/ciao-i18n",
     "apps/native",
     "apps/web",
 ]
