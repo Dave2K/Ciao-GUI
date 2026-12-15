@@ -13,7 +13,11 @@ mod todo;
 #[cfg(target_os = "android")]
 mod android;
 
+#[cfg(target_os = "ios")]
+mod ios_keyboard;
 
+#[cfg(target_os = "ios")]
+use slint::ComponentHandle;
 
 slint::include_modules!();
 
@@ -77,6 +81,18 @@ fn run_inner(
         target_os = "ios"
     ));
     window.set_auto_focus_guess_input(auto_focus_guess_input);
+
+    #[cfg(target_os = "ios")]
+    {
+        // La modalità numerica viene selezionata entrando in Indovinello e
+        // ripristinata per Ciao e To Do tramite la callback da main.slint.
+        let keyboard_window = window.as_weak();
+        window.on_set_numeric_keyboard(move |numeric| {
+            if let Some(window) = keyboard_window.upgrade() {
+                ios_keyboard::set_numeric_keyboard(window.window(), numeric);
+            }
+        });
+    }
 
     window.on_quit_app(move || {
         // Ripristina la chiusura immediata che era presente prima
