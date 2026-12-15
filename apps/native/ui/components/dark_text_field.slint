@@ -31,6 +31,14 @@ export component DarkTextField inherits Rectangle {
         input_field.focus();
     }
 
+    // Un campo montato dopo la richiesta può ricevere già un token valorizzato:
+    // changed non viene eseguito per il valore iniziale, quindi gestiamo anche init.
+    init => {
+        if root.focus_token > 0 {
+            input_field.focus();
+        }
+    }
+
     // Imposta il focus quando la schermata che contiene il campo lo richiede.
     public function focus_input() {
         input_field.focus();
