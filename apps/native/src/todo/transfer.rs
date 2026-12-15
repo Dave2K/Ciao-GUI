@@ -8,7 +8,7 @@ use slint::ComponentHandle;
 
 use crate::MainWindow;
 use super::storage::save_todo_archive;
-use super::todo_error_message;
+use super::messages::todo_error_message;
 use super::view::{refresh_todo_window, sorted_todo_groups};
 
 pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>>) {
