@@ -343,6 +343,56 @@
       "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
     },
     {
+      "label": "Ciao-GUI: test workspace (unit + integration + doctest)",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "--workspace"
+      ],
+      "detail": "Esegue tutti i test unitari, d'integrazione e doctest di tutti i crate del workspace. Non avvia l'applicazione.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
+    },
+    {
       "label": "Ciao-GUI: check Native",
       "type": "process",
       "command": "cargo",
@@ -434,12 +484,12 @@
     {
       "label": "Ciao-GUI: verifica modularizzazione",
       "dependsOn": [
-        "Ciao-GUI: test ciao-core",
+        "Ciao-GUI: test workspace (unit + integration + doctest)",
         "Ciao-GUI: check Native",
         "Ciao-GUI: check WebAssembly"
       ],
       "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza i test del core e i controlli di compilazione Native e WebAssembly.",
+      "detail": "Esegue in sequenza tutti i test del workspace (unitari, integrazione e doctest), poi controlla la compilazione Native e WebAssembly.",
       "problemMatcher": [],
       "group": "test"
     }
