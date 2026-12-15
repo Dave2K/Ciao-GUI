@@ -17,6 +17,8 @@ path = "src/main.rs"
 [dependencies]
 # La logica di saluto viene riutilizzata dal crate condiviso.
 ciao-core = { path = "../../crates/ciao-core" }
+# Catalogo condiviso dei messaggi e lingua predefinita dell'interfaccia.
+ciao-i18n = { path = "../../crates/ciao-i18n" }
 # Genera il numero segreto e le successive partite casuali.
 rand = "0.8"
 # Directory dati standard di ogni sistema, incluso Android/iOS.
