@@ -6,6 +6,8 @@ mod storage;
 mod transfer;
 mod view;
 
+use slint::ComponentHandle;
+
 use crate::MainWindow;
 use self::storage::{load_todo_archive, todo_storage_path};
 use self::view::refresh_todo_window;
@@ -20,6 +22,28 @@ pub(super) fn connect(window: &MainWindow) {
             window.set_todo_status(format!("Archivio locale non disponibile: {error}").into());
         }
     }
+
+    let focus_group_window = window.as_weak();
+    let focus_group_state = std::sync::Arc::clone(&todo_archive);
+    window.on_request_todo_group_focus(move || {
+        // Non aprire automaticamente la tastiera virtuale su iOS/Android.
+        if !cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows")) {
+            return;
+        }
+
+        let archive_is_empty = focus_group_state
+            .lock()
+            .map(|archive| archive.groups.is_empty())
+            .unwrap_or(false);
+
+        if archive_is_empty {
+            if let Some(window) = focus_group_window.upgrade() {
+                window.set_todo_focus_group_token(
+                    window.get_todo_focus_group_token() + 1
+                );
+            }
+        }
+    });
 
     actions::connect(window, &todo_archive);
     navigation::connect(window, &todo_archive);
