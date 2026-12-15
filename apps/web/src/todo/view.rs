@@ -2,7 +2,10 @@
 
 use leptos::prelude::*;
 
-use super::commands::toggle_todo_task;
+use super::commands::{
+    request_todo_group_delete, request_todo_task_delete, select_todo_task,
+    toggle_todo_group_expansion, toggle_todo_task,
+};
 use wasm_bindgen::{closure::Closure, JsCast};
 
 use ciao_core::TodoArchive;
@@ -283,13 +286,13 @@ pub(super) fn TodoMobileRow(
                         type="button"
                         aria-expanded=move || if expanded_group_id.get() == group_id_for_aria.get_value() { "true" } else { "false" }
                         on:click=move |_| {
-                            set_selected_group_id.set(group_id.get_value());
-                            set_selected_task_id.set(String::new());
-                            if expanded_group_id.get() == group_id_for_expand.get_value() {
-                                set_expanded_group_id.set(String::new());
-                            } else {
-                                set_expanded_group_id.set(group_id_for_expand.get_value());
-                            }
+                            toggle_todo_group_expansion(
+                                expanded_group_id,
+                                set_selected_group_id,
+                                set_selected_task_id,
+                                set_expanded_group_id,
+                                &group_id_for_expand.get_value(),
+                            );
                         }
                     >
                         <span class="todo-mobile-chevron">{move || if expanded_group_id.get() == group_id_for_chevron.get_value() { "⌄" } else { "›" }}</span>
@@ -301,7 +304,10 @@ pub(super) fn TodoMobileRow(
                         type="button"
                         aria-label="Elimina gruppo"
                         title="Elimina gruppo"
-                        on:click=move |_| set_delete_request.set((group_id_for_delete.get_value(), String::new()))
+                        on:click=move |_| request_todo_group_delete(
+                            set_delete_request,
+                            &group_id_for_delete.get_value(),
+                        )
                     >
                         <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
                     </button>
@@ -337,9 +343,13 @@ pub(super) fn TodoMobileRow(
                     class:selected=is_selected
                     type="button"
                     on:click=move |_| {
-                        set_selected_group_id.set(group_id_for_select.get_value());
-                        set_selected_task_id.set(task_id_for_select.get_value());
-                        set_expanded_group_id.set(group_id_for_select.get_value());
+                        select_todo_task(
+                            set_selected_group_id,
+                            set_selected_task_id,
+                            set_expanded_group_id,
+                            &group_id_for_select.get_value(),
+                            &task_id_for_select.get_value(),
+                        );
                     }
                 >
                     {task_label.get_value()}
@@ -349,7 +359,11 @@ pub(super) fn TodoMobileRow(
                     type="button"
                     aria-label="Elimina attività"
                     title="Elimina attività"
-                    on:click=move |_| set_delete_request.set((group_id_for_task_delete.get_value(), task_id_for_delete.get_value()))
+                    on:click=move |_| request_todo_task_delete(
+                        set_delete_request,
+                        &group_id_for_task_delete.get_value(),
+                        &task_id_for_delete.get_value(),
+                    )
                 >
                     <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
                 </button>
