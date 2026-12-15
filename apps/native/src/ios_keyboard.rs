@@ -1,9 +1,10 @@
 //! Configurazione della tastiera UIKit per il campo Indovinello.
 #![cfg(target_os = "ios")]
 
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::{ffi::CString, sync::atomic::{AtomicIsize, Ordering}};
 
 use objc2::{
+    encode::Encode,
     ffi,
     runtime::{AnyClass, AnyObject, Imp, Sel},
     sel,
@@ -14,13 +15,13 @@ use objc2_ui_kit::UIKeyboardType;
 static KEYBOARD_TYPE: AtomicIsize = AtomicIsize::new(0);
 
 /// UIKit interroga questo getter quando prepara la tastiera del responder Winit.
-unsafe extern "C-unwind" fn keyboard_type(_: &AnyObject, _: Sel) -> isize {
-    KEYBOARD_TYPE.load(Ordering::Relaxed)
+unsafe extern "C-unwind" fn keyboard_type(_: &AnyObject, _: Sel) -> UIKeyboardType {
+    UIKeyboardType(KEYBOARD_TYPE.load(Ordering::Relaxed))
 }
 
 /// Mantiene coerente il valore della proprietà opzionale UITextInputTraits.keyboardType.
-unsafe extern "C-unwind" fn set_keyboard_type(_: &AnyObject, _: Sel, value: isize) {
-    KEYBOARD_TYPE.store(value, Ordering::Relaxed);
+unsafe extern "C-unwind" fn set_keyboard_type(_: &AnyObject, _: Sel, value: UIKeyboardType) {
+    KEYBOARD_TYPE.store(value.0, Ordering::Relaxed);
 }
 
 /// Winit 0.30 adotta UITextInputTraits, ma lascia vuoti i suoi metodi opzionali.
@@ -29,6 +30,13 @@ unsafe extern "C-unwind" fn set_keyboard_type(_: &AnyObject, _: Sel, value: isiz
 fn install_keyboard_type_accessors() -> Result<(), &'static str> {
     let class = AnyClass::get(c"WinitUIView").ok_or("classe UIKit WinitUIView non trovata")?;
     let class_ptr = class as *const AnyClass as *mut AnyClass;
+    // Usa l'encoding fornito dal binding UIKit invece di assumere una larghezza
+    // specifica per NSInteger, che rappresenta il valore di UIKeyboardType.
+    let value_encoding = UIKeyboardType::ENCODING.to_string();
+    let getter_encoding = CString::new(format!("{value_encoding}@:" ))
+        .expect("encoding UIKit del getter valido");
+    let setter_encoding = CString::new(format!("v@:{value_encoding}"))
+        .expect("encoding UIKit del setter valido");
 
     if !class.responds_to(sel!(keyboardType)) {
         let added = unsafe {
@@ -36,7 +44,7 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
                 class_ptr,
                 sel!(keyboardType),
                 keyboard_type as Imp,
-                c"q@:".as_ptr(),
+                getter_encoding.as_ptr(),
             )
         };
         if !added.as_bool() && !class.responds_to(sel!(keyboardType)) {
@@ -50,7 +58,7 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
                 class_ptr,
                 sel!(setKeyboardType:),
                 set_keyboard_type as Imp,
-                c"v@:q".as_ptr(),
+                setter_encoding.as_ptr(),
             )
         };
         if !added.as_bool() && !class.responds_to(sel!(setKeyboardType:)) {
