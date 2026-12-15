@@ -78,57 +78,6 @@ fn todo_task_completed(archive: &TodoArchive, group_id: &str, task_id: &str) -> 
 }
 
 
-/// Normalizza i nomi con le stesse regole dei controlli duplicati di ciao-core.
-fn todo_duplicate_key(value: &str) -> String {
-    value.trim().to_lowercase()
-}
-
-/// Seleziona il gruppo già esistente quando si tenta di crearne un duplicato.
-pub(super) fn todo_select_duplicate_group(
-    archive: &TodoArchive,
-    name: &str,
-    set_selected_group_id: WriteSignal<String>,
-    set_selected_task_id: WriteSignal<String>,
-    set_expanded_group_id: WriteSignal<String>,
-    set_duplicate_target: WriteSignal<(String, String)>,
-) -> bool {
-    let key = todo_duplicate_key(name);
-    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
-        return false;
-    };
-    let group_id = group.id.clone();
-    set_selected_group_id.set(group_id.clone());
-    set_selected_task_id.set(String::new());
-    set_expanded_group_id.set(group_id.clone());
-    set_duplicate_target.set((group_id, String::new()));
-    true
-}
-
-/// Seleziona l'attività già esistente nel gruppo quando si tenta di duplicarla.
-pub(super) fn todo_select_duplicate_task(
-    archive: &TodoArchive,
-    group_id: &str,
-    text: &str,
-    set_selected_group_id: WriteSignal<String>,
-    set_selected_task_id: WriteSignal<String>,
-    set_expanded_group_id: WriteSignal<String>,
-    set_duplicate_target: WriteSignal<(String, String)>,
-) -> bool {
-    let key = todo_duplicate_key(text);
-    let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
-        return false;
-    };
-    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
-        return false;
-    };
-    let task_id = task.id.clone();
-    set_selected_group_id.set(group_id.to_owned());
-    set_selected_task_id.set(task_id.clone());
-    set_expanded_group_id.set(group_id.to_owned());
-    set_duplicate_target.set((group_id.to_owned(), task_id));
-    true
-}
-
 /// Scorre la vista visibile fino al gruppo o all'attività individuata.
 fn scroll_to_todo_duplicate(group_id: &str, task_id: &str) {
     let Some(document) = web_sys::window().and_then(|window| window.document()) else {
