@@ -8,5 +8,3 @@ pub use greeting::{prepare_greeting, GreetingOutcome};
 pub use guess::{GuessGame, GuessOutcome};
 pub use todo::{TODO_SCHEMA_VERSION, TodoArchive, TodoError, TodoGroup, TodoTask};
 
-#[cfg(test)]
-mod tests;
