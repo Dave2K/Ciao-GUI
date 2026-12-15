@@ -145,6 +145,9 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                         }
                         key=|group| group.id.clone()
                         children=move |group| {
+                            // Ogni gruppo riceve copie dei signal per i callback move interni.
+                            let add_task_enter_state = add_task_enter_state.clone();
+                            let add_task_click_state = add_task_click_state.clone();
                             let group_id = group.id.clone();
                             let group_id_for_count = group.id.clone();
                             let group_id_for_input = group.id.clone();
