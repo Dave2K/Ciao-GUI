@@ -2,26 +2,11 @@
 
 use leptos::{html, prelude::*};
 
-use ciao_core::{GuessGame, GuessOutcome};
+use ciao_core::GuessGame;
+use ciao_i18n::{guess_outcome_message, Locale};
 
 pub(super) fn random_number() -> u32 {
     (js_sys::Math::random() * 100.0).floor() as u32 + 1
-}
-
-fn outcome_message(outcome: GuessOutcome) -> String {
-    match outcome {
-        GuessOutcome::InvalidInput => "Inserisci un numero valido.".to_owned(),
-        GuessOutcome::OutOfRange => "Inserisci un numero compreso tra 1 e 100.".to_owned(),
-        GuessOutcome::TooLow { guess } => {
-            format!("Il numero {guess} è troppo basso. Prova con uno più alto.")
-        }
-        GuessOutcome::TooHigh { guess } => {
-            format!("Il numero {guess} è troppo alto. Prova con uno più basso.")
-        }
-        GuessOutcome::Correct { attempts } => format!(
-            "Hai indovinato in {attempts} tentativi! Nuova partita: ho scelto un altro numero."
-        ),
-    }
 }
 
 #[component]
@@ -45,7 +30,7 @@ pub(super) fn GuessPage(
                 let mut game = guess_game.get();
                 let outcome = game.submit_guess(&input, random_number);
                 set_guess_game.set(game);
-                set_game_message.set(outcome_message(outcome));
+                set_game_message.set(guess_outcome_message(Locale::default(), outcome));
                 if outcome.should_clear_input() {
                     set_guess_input.set(String::new());
                 }
