@@ -2,7 +2,7 @@
 //!
 //! Questi test verificano il comportamento pubblico condiviso da Native e Web.
 
-use crate::{greeting, GuessGame, GuessOutcome, TodoArchive};
+use crate::{greeting, GuessGame, GuessOutcome, TodoArchive, TodoError};
 
 #[test]
 fn guess_valida_input_e_intervallo_senza_contare_tentativi_non_validi() {
@@ -80,7 +80,7 @@ fn rifiuta_gruppi_duplicati_ignorando_spazi_e_maiuscole() {
 
     let error = archive.add_group("spesa").unwrap_err();
 
-    assert!(error.contains("gruppo"));
+    assert_eq!(error, TodoError::DuplicateGroupName);
     assert_eq!(archive.groups.len(), 1);
     assert_eq!(archive.groups[0].name, "Spesa");
 }
@@ -93,7 +93,7 @@ fn rifiuta_attivita_duplicate_solo_nello_stesso_gruppo() {
     archive.add_task(&shopping, " Comprare il latte ").unwrap();
 
     let error = archive.add_task(&shopping, "comprare il latte").unwrap_err();
-    assert!(error.contains("attività"));
+    assert_eq!(error, TodoError::DuplicateTaskText);
     assert_eq!(archive.groups[0].tasks.len(), 1);
 
     // Lo stesso testo è consentito in un gruppo diverso.
@@ -118,7 +118,7 @@ fn json_roundtrip_conserva_completate() {
 #[test]
 fn rifiuta_versioni_non_supportate() {
     let result = TodoArchive::from_json(r#"{"schema_version":99,"groups":[]}"#);
-    assert!(result.unwrap_err().contains("non supportata"));
+    assert_eq!(result.unwrap_err(), TodoError::UnsupportedSchemaVersion(99));
 }
 
 #[test]
