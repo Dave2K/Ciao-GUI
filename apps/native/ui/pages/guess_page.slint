@@ -47,6 +47,17 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
+    // Il componente viene creato dopo il cambio pagina: attendi che sia montato
+    // nella finestra prima di trasferire il focus al campo numerico.
+    focus_timer := Timer {
+        interval: 80ms;
+        running: root.auto_focus_input;
+        triggered => {
+            self.running = false;
+            guess_input_field.focus_input();
+        }
+    }
+
     if !root.compact_header: Text {
         text: "Indovina il numero!";
         font-size: 25px;
