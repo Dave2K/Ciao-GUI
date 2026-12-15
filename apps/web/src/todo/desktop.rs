@@ -85,7 +85,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                     persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                 }
                                 Err(error) => {
-                                    if error.starts_with("Esiste già ") {
+                                    if matches!(&error, TodoError::DuplicateGroupName) {
                                             todo_select_duplicate_group(
                                                 &archive,
                                                 &todo_group_input.get(),
@@ -96,7 +96,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                             );
                                             set_todo_duplicate_alert_open.set(true);
                                         }
-                                    set_todo_status.set(error);
+                                    set_todo_status.set(todo_error_message(&error));
                                 },
                             }
                         }
@@ -229,7 +229,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                     }
                                                     Err(error) => {
-                                                        if error.starts_with("Esiste già ") {
+                                                        if matches!(&error, TodoError::DuplicateTaskText) {
                                                         todo_select_duplicate_task(
                                                             &archive,
                                                             &group_id_for_input,
@@ -241,7 +241,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                         );
                                                         set_todo_duplicate_alert_open.set(true);
                                                     }
-                                                        set_todo_status.set(error);
+                                                        set_todo_status.set(todo_error_message(&error));
                                                     },
                                                 }
                                             }
@@ -260,7 +260,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                     persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                 }
                                                 Err(error) => {
-                                                    if error.starts_with("Esiste già ") {
+                                                    if matches!(&error, TodoError::DuplicateTaskText) {
                                                         todo_select_duplicate_task(
                                                             &archive,
                                                             &group_id,
@@ -272,7 +272,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                         );
                                                         set_todo_duplicate_alert_open.set(true);
                                                     }
-                                                    set_todo_status.set(error);
+                                                    set_todo_status.set(todo_error_message(&error));
                                                 },
                                             }
                                         }
