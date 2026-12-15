@@ -139,13 +139,12 @@ pub(super) fn toggle_todo_group_expansion(
     set_expanded_group_id: WriteSignal<String>,
     group_id: &str,
 ) {
-    let is_expanded = expanded_group_id.get() == group_id;
+    let current_group_id = expanded_group_id.get();
     set_todo_group_selection(set_selected_group_id, set_selected_task_id, group_id);
-    set_expanded_group_id.set(if is_expanded {
-        String::new()
-    } else {
-        group_id.to_owned()
-    });
+    set_expanded_group_id.set(todo_expanded_group_after_toggle(
+        &current_group_id,
+        group_id,
+    ));
 }
 
 /// Seleziona un'attività e apre il gruppo che la contiene.
@@ -166,7 +165,7 @@ pub(super) fn request_todo_group_delete(
     set_delete_request: WriteSignal<(String, String)>,
     group_id: &str,
 ) {
-    set_delete_request.set((group_id.to_owned(), String::new()));
+    set_delete_request.set(todo_group_delete_request(group_id));
 }
 
 /// Richiede la conferma per eliminare un'attività.
@@ -175,7 +174,7 @@ pub(super) fn request_todo_task_delete(
     group_id: &str,
     task_id: &str,
 ) {
-    set_delete_request.set((group_id.to_owned(), task_id.to_owned()));
+    set_delete_request.set(todo_task_delete_request(group_id, task_id));
 }
 
 /// Normalizza i nomi con le stesse regole dei controlli duplicati di ciao-core.
@@ -234,4 +233,57 @@ fn todo_select_duplicate_task(
     );
     set_duplicate_target.set((group_id.to_owned(), task_id));
     true
+}
+
+/// Calcola l'ID del gruppo espanso dopo un tocco nella vista mobile.
+fn todo_expanded_group_after_toggle(current_group_id: &str, requested_group_id: &str) -> String {
+    if current_group_id == requested_group_id {
+        String::new()
+    } else {
+        requested_group_id.to_owned()
+    }
+}
+
+/// Costruisce la richiesta di conferma per l'eliminazione di un gruppo.
+fn todo_group_delete_request(group_id: &str) -> (String, String) {
+    (group_id.to_owned(), String::new())
+}
+
+/// Costruisce la richiesta di conferma per l'eliminazione di un'attività.
+fn todo_task_delete_request(group_id: &str, task_id: &str) -> (String, String) {
+    (group_id.to_owned(), task_id.to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        todo_expanded_group_after_toggle, todo_group_delete_request,
+        todo_task_delete_request,
+    };
+
+    #[test]
+    fn espande_un_gruppo_chiuso_e_cambia_gruppo_espanso() {
+        assert_eq!(todo_expanded_group_after_toggle("", "group-1"), "group-1");
+        assert_eq!(
+            todo_expanded_group_after_toggle("group-1", "group-2"),
+            "group-2"
+        );
+    }
+
+    #[test]
+    fn richiude_il_gruppo_gia_espanso() {
+        assert_eq!(todo_expanded_group_after_toggle("group-1", "group-1"), "");
+    }
+
+    #[test]
+    fn distingue_le_richieste_di_eliminazione_di_gruppi_e_attivita() {
+        assert_eq!(
+            todo_group_delete_request("group-1"),
+            ("group-1".to_owned(), String::new())
+        );
+        assert_eq!(
+            todo_task_delete_request("group-1", "task-1"),
+            ("group-1".to_owned(), "task-1".to_owned())
+        );
+    }
 }
