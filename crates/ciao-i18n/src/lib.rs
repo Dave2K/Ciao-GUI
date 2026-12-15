@@ -4,6 +4,19 @@
 //! e gli errori strutturati nei testi dell'interfaccia. Al momento è disponibile
 //! soltanto il catalogo italiano; nuove lingue si aggiungono qui senza modificare
 //! le regole di dominio o duplicare i messaggi tra Native e Web.
+//!
+//! # Esempio
+//!
+//! ```
+//! use ciao_core::GreetingOutcome;
+//! use ciao_i18n::{greeting_message, Locale};
+//!
+//! assert_eq!(
+//!     greeting_message(Locale::default(), &GreetingOutcome::Named("Ada".to_owned())),
+//!     "Ciao Ada!",
+//! );
+//! ```
+//!
 
 use ciao_core::{GuessOutcome, GreetingOutcome, TodoError};
 
