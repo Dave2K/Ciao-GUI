@@ -5,7 +5,7 @@
 //! soltanto il catalogo italiano; nuove lingue si aggiungono qui senza modificare
 //! le regole di dominio o duplicare i messaggi tra Native e Web.
 
-use ciao_core::{GuessOutcome, TodoError};
+use ciao_core::{GuessOutcome, GreetingOutcome, TodoError};
 
 /// Lingua usata per i messaggi dell'interfaccia.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -21,6 +21,17 @@ impl Locale {
         match self {
             Self::Italian => "it-IT",
         }
+    }
+}
+
+
+/// Restituisce il testo localizzato da mostrare per la schermata Ciao.
+pub fn greeting_message(locale: Locale, outcome: &GreetingOutcome) -> String {
+    match locale {
+        Locale::Italian => match outcome {
+            GreetingOutcome::EmptyName => "Inserisci il tuo nome.".to_owned(),
+            GreetingOutcome::Named(name) => format!("Ciao {name}!"),
+        },
     }
 }
 
@@ -67,14 +78,27 @@ pub fn todo_error_message(locale: Locale, error: &TodoError) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ciao_core::{GuessOutcome, TodoError};
+    use ciao_core::{GuessOutcome, GreetingOutcome, TodoError};
 
-    use super::{guess_outcome_message, todo_error_message, Locale};
+    use super::{greeting_message, guess_outcome_message, todo_error_message, Locale};
 
     #[test]
     fn usa_italiano_come_lingua_predefinita() {
         assert_eq!(Locale::default(), Locale::Italian);
         assert_eq!(Locale::default().language_tag(), "it-IT");
+    }
+
+
+    #[test]
+    fn traduce_il_saluto() {
+        assert_eq!(
+            greeting_message(Locale::Italian, &GreetingOutcome::EmptyName),
+            "Inserisci il tuo nome."
+        );
+        assert_eq!(
+            greeting_message(Locale::Italian, &GreetingOutcome::Named("Davide".to_owned())),
+            "Ciao Davide!"
+        );
     }
 
     #[test]

@@ -3,7 +3,7 @@
 //! Questi test verificano il comportamento pubblico condiviso da Native e Web.
 
 use crate::{
-    greeting, GuessGame, GuessOutcome, TodoArchive, TodoError, TodoGroup, TodoTask,
+    prepare_greeting, GreetingOutcome, GuessGame, GuessOutcome, TodoArchive, TodoError, TodoGroup, TodoTask,
     TODO_SCHEMA_VERSION,
 };
 
@@ -50,18 +50,16 @@ fn guess_vinto_avvia_una_nuova_partita_e_azzera_i_tentativi() {
 }
 
 #[test]
-fn saluta_con_il_nome_indicato() {
-    assert_eq!(greeting("Davide"), "Ciao Davide!");
+fn prepara_il_saluto_con_il_nome_normalizzato() {
+    assert_eq!(
+        prepare_greeting("  Davide  "),
+        GreetingOutcome::Named("Davide".to_owned())
+    );
 }
 
 #[test]
-fn rimuove_gli_spazi_intorno_al_nome() {
-    assert_eq!(greeting("  Davide  "), "Ciao Davide!");
-}
-
-#[test]
-fn chiede_il_nome_se_l_input_contiene_solo_spazi() {
-    assert_eq!(greeting("   "), "Inserisci il tuo nome.");
+fn segnala_un_nome_vuoto_senza_decidere_il_testo_ui() {
+    assert_eq!(prepare_greeting("   "), GreetingOutcome::EmptyName);
 }
 
 #[test]
