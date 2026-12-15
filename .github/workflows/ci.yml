@@ -137,8 +137,23 @@ jobs:
       - name: Install cargo-apk2
         run: cargo install cargo-apk2 --locked
 
+      - name: Create temporary Android CI signing key
+        run: >-
+          keytool -genkeypair -noprompt
+          -keystore "$RUNNER_TEMP/ciao-ci-release.keystore"
+          -storepass android
+          -keypass android
+          -alias androiddebugkey
+          -keyalg RSA
+          -keysize 2048
+          -validity 10000
+          -dname "CN=Ciao GUI CI"
+
       - name: Build Android APK
         working-directory: apps/native
+        env:
+          CARGO_APK_RELEASE_KEYSTORE: ${{ runner.temp }}/ciao-ci-release.keystore
+          CARGO_APK_RELEASE_KEYSTORE_PASSWORD: android
         run: cargo apk2 build --release --target aarch64-linux-android --lib
 
   ios:
