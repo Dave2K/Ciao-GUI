@@ -3,10 +3,7 @@
 use ciao_core::{TodoArchive, TodoError};
 use leptos::prelude::*;
 
-use super::{
-    persist_todo_archive, todo_error_message, todo_select_duplicate_group,
-    todo_select_duplicate_task, TodoState,
-};
+use super::{persist_todo_archive, todo_error_message, TodoState};
 
 /// Crea un gruppo e aggiorna selezione, focus e persistenza.
 pub(super) fn add_group(state: &TodoState) {
@@ -97,9 +94,13 @@ pub(super) fn toggle_todo_task(
 
     match archive.toggle_task(group_id, task_id) {
         Ok(_) => {
-            set_selected_group_id.set(group_id.to_owned());
-            set_selected_task_id.set(task_id.to_owned());
-            set_expanded_group_id.set(group_id.to_owned());
+            select_todo_task(
+                set_selected_group_id,
+                set_selected_task_id,
+                set_expanded_group_id,
+                group_id,
+                task_id,
+            );
             persist_todo_archive(archive, set_archive, set_status);
         }
         Err(error) => set_status.set(todo_error_message(&error)),
@@ -172,4 +173,62 @@ pub(super) fn request_todo_task_delete(
     task_id: &str,
 ) {
     set_delete_request.set((group_id.to_owned(), task_id.to_owned()));
+}
+
+/// Normalizza i nomi con le stesse regole dei controlli duplicati di ciao-core.
+fn todo_duplicate_key(value: &str) -> String {
+    value.trim().to_lowercase()
+}
+
+/// Seleziona il gruppo già esistente quando si tenta di crearne un duplicato.
+pub(super) fn todo_select_duplicate_group(
+    archive: &TodoArchive,
+    name: &str,
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    set_duplicate_target: WriteSignal<(String, String)>,
+) -> bool {
+    let key = todo_duplicate_key(name);
+    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
+        return false;
+    };
+    let group_id = group.id.clone();
+    select_todo_group(
+        set_selected_group_id,
+        set_selected_task_id,
+        set_expanded_group_id,
+        &group_id,
+    );
+    set_duplicate_target.set((group_id, String::new()));
+    true
+}
+
+/// Seleziona l'attività già esistente nel gruppo quando si tenta di duplicarla.
+pub(super) fn todo_select_duplicate_task(
+    archive: &TodoArchive,
+    group_id: &str,
+    text: &str,
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    set_duplicate_target: WriteSignal<(String, String)>,
+) -> bool {
+    let key = todo_duplicate_key(text);
+    let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
+        return false;
+    };
+    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
+        return false;
+    };
+    let task_id = task.id.clone();
+    select_todo_task(
+        set_selected_group_id,
+        set_selected_task_id,
+        set_expanded_group_id,
+        group_id,
+        &task_id,
+    );
+    set_duplicate_target.set((group_id.to_owned(), task_id));
+    true
 }
