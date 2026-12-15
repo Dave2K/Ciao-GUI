@@ -108,33 +108,22 @@ export component GuessPage inherits VerticalLayout {
         color: AppTheme.text-muted;
     }
 
-    // Su mobile il TextInput resta read-only per non aprire la tastiera IME.
-    // Riceve comunque il focus al tocco e inoltra i tasti fisici al gestore qui sotto.
-    // Su desktop rimane normalmente modificabile.
+    // Nessun focus automatico su mobile: la tastiera di sistema appare
+    // solo quando l'utente tocca il campo. Invio la chiude dopo il tentativo.
     DarkTextField {
         cross-axis-self-alignment: stretch;
         input-type: InputType.number;
-        read-only: root.use_custom_numeric_keypad;
+        read-only: false;
         dismiss_token: root.dismiss_token + root.dismiss_request_token;
         focus_token: root.focus_request_token;
         text <=> root.guess_input;
         placeholder-text: "La tua ipotesi";
 
-        hardware_key_pressed(key) => {
-            if key == "0" || key == "1" || key == "2"
-                || key == "3" || key == "4" || key == "5"
-                || key == "6" || key == "7" || key == "8" || key == "9" {
-                root.append_digit(key);
-            } else if key == Key.Backspace || key == Key.Delete {
-                root.delete_last_digit();
-            } else if key == Key.Return {
-                root.submit_guess(root.guess_input);
-            }
-        }
-
         accepted(text) => {
             root.submit_guess(text);
-            if root.auto_focus_input {
+            if root.use_custom_numeric_keypad {
+                root.dismiss_keyboard();
+            } else if root.auto_focus_input {
                 root.focus_input();
             } else {
                 root.dismiss_keyboard();
@@ -184,7 +173,9 @@ export component GuessPage inherits VerticalLayout {
         width: 100%;
         clicked => {
             root.submit_guess(root.guess_input);
-            if root.auto_focus_input {
+            if root.use_custom_numeric_keypad {
+                root.dismiss_keyboard();
+            } else if root.auto_focus_input {
                 root.focus_input();
             } else {
                 root.dismiss_keyboard();
