@@ -41,12 +41,23 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
     let setter_encoding = CString::new(format!("v@:{value_encoding}"))
         .expect("encoding UIKit del setter valido");
 
+    // Imp è il tipo generico del runtime Objective-C: convertiamo i puntatori
+    // mantenendo esplicite e verificate le firme effettive dei due metodi.
+    let getter: unsafe extern "C-unwind" fn(&AnyObject, Sel) -> UIKeyboardType = keyboard_type;
+    // SAFETY: Imp e il puntatore a funzione concreto hanno la stessa ABI C-unwind;
+    // il runtime invoca il metodo usando la signature Objective-C qui fornita.
+    let getter_imp: Imp = unsafe { std::mem::transmute(getter) };
+
+    let setter: unsafe extern "C-unwind" fn(&AnyObject, Sel, UIKeyboardType) = set_keyboard_type;
+    // SAFETY: come sopra; la signature Objective-C include il parametro UIKeyboardType.
+    let setter_imp: Imp = unsafe { std::mem::transmute(setter) };
+
     if !class.responds_to(sel!(keyboardType)) {
         let added = unsafe {
             ffi::class_addMethod(
                 class_ptr,
                 sel!(keyboardType),
-                keyboard_type as Imp,
+                getter_imp,
                 getter_encoding.as_ptr(),
             )
         };
@@ -60,7 +71,7 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
             ffi::class_addMethod(
                 class_ptr,
                 sel!(setKeyboardType:),
-                set_keyboard_type as Imp,
+                setter_imp,
                 setter_encoding.as_ptr(),
             )
         };
