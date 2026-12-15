@@ -668,13 +668,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "ciao-i18n"
-version = "0.1.0"
-dependencies = [
- "ciao-core",
-]
-
-[[package]]
 name = "ciao-gui-native"
 version = "0.1.0"
 dependencies = [
@@ -704,6 +697,13 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "ciao-i18n"
+version = "0.1.0"
+dependencies = [
+ "ciao-core",
 ]
 
 [[package]]
