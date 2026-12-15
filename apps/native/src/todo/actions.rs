@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use ciao_core::TodoArchive;
+use ciao_core::{TodoArchive, TodoError};
 use slint::ComponentHandle;
 
 use crate::MainWindow;
 use super::schedule_group_focus_if_empty;
-use super::storage::update_todo_archive;
+use super::storage::{update_todo_archive, TodoActionError};
 use super::view::{
     refresh_todo_task_rows, refresh_todo_window, select_duplicate_group, select_duplicate_task,
 };
@@ -44,8 +44,8 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                     window.set_todo_status("Gruppo creato e salvato.".into());
                 }
                 Err(error) => {
-                    let is_duplicate = error.starts_with("Esiste già ");
-                    window.set_todo_status(error.into());
+                    let is_duplicate = matches!(&error, TodoActionError::Domain(TodoError::DuplicateGroupName));
+                    window.set_todo_status(error.message().into());
                     if is_duplicate {
                         dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_group_state.lock() {
@@ -73,8 +73,8 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                     window.set_todo_status("Attività aggiunta e salvata.".into());
                 }
                 Err(error) => {
-                    let is_duplicate = error.starts_with("Esiste già ");
-                    window.set_todo_status(error.into());
+                    let is_duplicate = matches!(&error, TodoActionError::Domain(TodoError::DuplicateTaskText));
+                    window.set_todo_status(error.message().into());
                     if is_duplicate {
                         dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_task_state.lock() {
@@ -103,7 +103,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                         if completed { "Attività completata." } else { "Attività riaperta." }.into()
                     );
                 }
-                Err(error) => window.set_todo_status(error.into()),
+                Err(error) => window.set_todo_status(error.message().into()),
             }
         }
     });
