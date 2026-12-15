@@ -3,7 +3,8 @@
 use leptos::prelude::*;
 
 use super::{
-    add_group, add_task, toggle_todo_task, TodoState,
+    add_group, add_task, request_todo_group_delete, request_todo_task_delete,
+    select_todo_group, select_todo_task, toggle_todo_task, TodoState,
 };
 
 #[component]
@@ -90,10 +91,12 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         class="todo-group-select"
                                         type="button"
                                         on:click=move |_| {
-                                            set_todo_selected_group_id.set(group_id.clone());
-                                            set_todo_selected_task_id.set(String::new());
-                                            set_todo_expanded_group_id.set(group_id.clone());
-                                            set_todo_expanded_group_id.set(group_id.clone());
+                                            select_todo_group(
+                                                set_todo_selected_group_id,
+                                                set_todo_selected_task_id,
+                                                set_todo_expanded_group_id,
+                                                &group_id,
+                                            );
                                         }
                                     >
                                         <span class="todo-group-name">{group.name.clone()}</span>
@@ -111,7 +114,10 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         aria-label="Elimina gruppo"
                                         title="Elimina gruppo"
                                         on:click=move |_| {
-                                            set_todo_delete_request.set((group_id_for_delete.clone(), String::new()));
+                                            request_todo_group_delete(
+                                                set_todo_delete_request,
+                                                &group_id_for_delete,
+                                            );
                                         }
                                     >
                                         <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
@@ -284,9 +290,13 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                         class:selected=move || todo_selected_group_id.get() == group_id_for_selection_class && todo_selected_task_id.get() == task_id_for_selection_class
                                                         type="button"
                                                         on:click=move |_| {
-                                                            set_todo_selected_group_id.set(group_id_for_select.clone());
-                                                            set_todo_selected_task_id.set(task_id_for_select.clone());
-                                                            set_todo_expanded_group_id.set(group_id_for_select.clone());
+                                                            select_todo_task(
+                                                                set_todo_selected_group_id,
+                                                                set_todo_selected_task_id,
+                                                                set_todo_expanded_group_id,
+                                                                &group_id_for_select,
+                                                                &task_id_for_select,
+                                                            );
                                                         }
                                                     >
                                                         {task.text.clone()}
@@ -297,7 +307,11 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                         aria-label="Elimina attività"
                                                         title="Elimina attività"
                                                         on:click=move |_| {
-                                                            set_todo_delete_request.set((group_id_for_delete.clone(), task_id_for_delete.clone()));
+                                                            request_todo_task_delete(
+                                                                set_todo_delete_request,
+                                                                &group_id_for_delete,
+                                                                &task_id_for_delete,
+                                                            );
                                                         }
                                                     >
                                                         <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
