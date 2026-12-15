@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 
 use super::{
-    add_group, add_task, todo_error_message, persist_todo_archive, TodoState,
+    add_group, add_task, toggle_todo_task, TodoState,
 };
 
 #[component]
@@ -256,16 +256,16 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                             .map(|item| item.completed)
                                                             .unwrap_or(false) { "Riapri attività" } else { "Completa attività" }
                                                         on:click=move |_| {
-                                                            let mut archive = todo_archive.get();
-                                                            match archive.toggle_task(&group_id_for_toggle, &task_id_for_toggle) {
-                                                                Ok(_) => {
-                                                                    set_todo_selected_group_id.set(group_id_for_toggle.clone());
-                                                                    set_todo_selected_task_id.set(task_id_for_toggle.clone());
-                                                                    set_todo_expanded_group_id.set(group_id_for_toggle.clone());
-                                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                                }
-                                                                Err(error) => set_todo_status.set(todo_error_message(&error)),
-                                                            }
+                                                            toggle_todo_task(
+                                                                todo_archive,
+                                                                set_todo_archive,
+                                                                set_todo_status,
+                                                                set_todo_selected_group_id,
+                                                                set_todo_selected_task_id,
+                                                                set_todo_expanded_group_id,
+                                                                &group_id_for_toggle,
+                                                                &task_id_for_toggle,
+                                                            );
                                                         }
                                                     >
                                                         {move || if todo_archive.get().groups.iter()

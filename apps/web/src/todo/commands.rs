@@ -81,3 +81,27 @@ pub(super) fn add_task(state: &TodoState, group_id: &str) {
         }
     }
 }
+
+/// Inverte lo stato di un'attività e aggiorna in modo uniforme entrambe le viste.
+pub(super) fn toggle_todo_task(
+    archive_signal: ReadSignal<TodoArchive>,
+    set_archive: WriteSignal<TodoArchive>,
+    set_status: WriteSignal<String>,
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    group_id: &str,
+    task_id: &str,
+) {
+    let mut archive = archive_signal.get();
+
+    match archive.toggle_task(group_id, task_id) {
+        Ok(_) => {
+            set_selected_group_id.set(group_id.to_owned());
+            set_selected_task_id.set(task_id.to_owned());
+            set_expanded_group_id.set(group_id.to_owned());
+            persist_todo_archive(archive, set_archive, set_status);
+        }
+        Err(error) => set_status.set(todo_error_message(&error)),
+    }
+}

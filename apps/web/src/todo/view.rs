@@ -2,11 +2,10 @@
 
 use leptos::prelude::*;
 
-use super::todo_error_message;
+use super::commands::toggle_todo_task;
 use wasm_bindgen::{closure::Closure, JsCast};
 
 use ciao_core::TodoArchive;
-use super::storage::persist_todo_archive;
 
 /// Riga della lista compatta, allineata al modello piatto usato dalla UI nativa.
 #[derive(Clone)]
@@ -316,16 +315,18 @@ pub(super) fn TodoMobileRow(
                     aria-pressed=is_pressed
                     aria-label=check_label
                     on:click=move |_| {
-                        let mut updated_archive = archive.get();
-                        match updated_archive.toggle_task(&group_id_for_toggle.get_value(), &task_id_for_toggle.get_value()) {
-                            Ok(_) => {
-                                set_selected_group_id.set(group_id_for_toggle.get_value());
-                                set_selected_task_id.set(task_id_for_toggle.get_value());
-                                set_expanded_group_id.set(group_id_for_toggle.get_value());
-                                persist_todo_archive(updated_archive, set_archive, set_status);
-                            }
-                            Err(error) => set_status.set(todo_error_message(&error)),
-                        }
+                        let group_id = group_id_for_toggle.get_value();
+                        let task_id = task_id_for_toggle.get_value();
+                        toggle_todo_task(
+                            archive,
+                            set_archive,
+                            set_status,
+                            set_selected_group_id,
+                            set_selected_task_id,
+                            set_expanded_group_id,
+                            &group_id,
+                            &task_id,
+                        );
                     }
                 >
                     {move || if todo_task_completed(&archive.get(), &group_id_for_icon.get_value(), &task_id_for_icon.get_value()) { "✓" } else { "" }}
