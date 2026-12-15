@@ -26,8 +26,9 @@ pub(super) fn connect(window: &MainWindow) {
     let focus_group_window = window.as_weak();
     let focus_group_state = std::sync::Arc::clone(&todo_archive);
     window.on_request_todo_group_focus(move || {
-        // Non aprire automaticamente la tastiera virtuale su iOS/Android.
-        if !cfg!(any(target_os = "linux", target_os = "macos", target_os = "windows")) {
+        // Su iOS non aprire automaticamente la tastiera; su Android il campo
+        // “Nuovo gruppo” deve ricevere il focus e mostrare la tastiera di sistema.
+        if cfg!(target_os = "ios") {
             return;
         }
 
