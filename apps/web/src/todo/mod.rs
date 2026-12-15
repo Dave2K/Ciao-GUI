@@ -1,5 +1,6 @@
 //! Stato e coordinamento del flusso To Do Web.
 
+mod commands;
 mod desktop;
 mod dialogs;
 mod mobile;
@@ -12,6 +13,7 @@ use wasm_bindgen_futures::spawn_local;
 
 use ciao_core::{TodoArchive, TodoError};
 
+use commands::{add_group, add_task};
 use desktop::DesktopTodoWorkspace;
 pub(super) use dialogs::TodoDialogs;
 use mobile::MobileTodoWorkspace;
