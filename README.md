@@ -8,7 +8,8 @@ Applicazione desktop scritta in Rust con interfaccia Slint. Il workspace separa 
 Ciao-GUI/
 ├── Cargo.toml                    # Workspace Cargo con tutti i pacchetti
 ├── crates/
-│   └── ciao-core/src/lib.rs       # Funzioni Rust condivise e relativi test
+│   ├── ciao-core/src/lib.rs       # Modelli e regole condivise, senza testi UI
+│   └── ciao-i18n/src/lib.rs       # Catalogo dei messaggi e lingua predefinita
 ├── apps/
 │   ├── native/
 │   │   ├── build.rs                 # Compila i file Slint durante la build
@@ -32,7 +33,8 @@ Per seguire un'operazione completa, parti dall'interfaccia e continua verso la l
 1. `apps/native/ui/main.slint` crea la finestra, conserva lo stato condiviso e decide quale schermata mostrare.
 2. `apps/native/ui/pages/ciao_page.slint` e `guess_page.slint` descrivono i contenuti e trasformano le azioni dell'utente in callback.
 3. `apps/native/src/lib.rs` registra le callback Slint e collega l'interfaccia nativa alla logica condivisa.
-4. `crates/ciao-core/src/lib.rs` contiene il saluto, le regole del gioco `GuessGame` e il modello To Do condiviso, con test unitari.
+4. `crates/ciao-core/src/lib.rs` espone il saluto, le regole `GuessGame` e il modello To Do condiviso; i test verificano il comportamento e lo schema JSON.
+5. `crates/ciao-i18n/src/lib.rs` converte gli esiti e gli errori strutturati nei messaggi dell'interfaccia. Al momento contiene soltanto il catalogo italiano, centralizzato per Native e Web.
 
 I componenti visivi riutilizzabili sono in `apps/native/ui/components/`: `dark_text_field.slint` disegna i campi di testo e `sidebar_item.slint` disegna le voci del menu.
 
@@ -42,7 +44,7 @@ In Slint una proprietà `in` arriva dal componente genitore ed è usata in sola 
 
 Le `callback` fanno il percorso opposto: la schermata le attiva, `MainWindow` le inoltra e Rust si registra con `window.on_greet(...)` o `window.on_submit_guess(...)`. Rust aggiorna poi proprietà come `greeting` e `game_message`, che Slint ridisegna automaticamente.
 
-Nel gioco Web e Native usano entrambe `GuessGame::submit_guess()` in `ciao-core`. Il crate condiviso valida l'input, confronta il numero e conta i tentativi, restituendo un `GuessOutcome` strutturato. Ogni interfaccia fornisce il generatore casuale e traduce l'esito nel messaggio mostrato all'utente, mantenendo la presentazione separata dalle regole del dominio. Anche il To Do usa errori di dominio strutturati (`TodoError`): le interfacce li trasformano nei messaggi da visualizzare.
+Nel gioco Web e Native usano entrambe `GuessGame::submit_guess()` in `ciao-core`. Il crate condiviso valida l'input, confronta il numero e conta i tentativi, restituendo un `GuessOutcome` strutturato. Ogni interfaccia fornisce il generatore casuale; `ciao-i18n` traduce l'esito nel testo da mostrare. Anche il To Do usa errori di dominio strutturati (`TodoError`), tradotti dallo stesso catalogo condiviso. La lingua predefinita è italiano (`it-IT`): non sono state aggiunte altre traduzioni né un selettore di lingua.
 
 ### Concetti Rust usati nel programma
 
