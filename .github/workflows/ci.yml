@@ -128,7 +128,7 @@ jobs:
         run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-linux-android
 
   ios:
-    name: iOS Release builds (device + simulator)
+    name: iOS app builds (device + simulator)
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -136,14 +136,34 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim
 
-      - name: Cache Cargo artifacts
-        uses: Swatinem/rust-cache@v2
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - name: Build iOS device library
-        run: cargo build --locked --release -p ciao-gui-native --bin ciao-gui-native --target aarch64-apple-ios
+      - name: Generate Xcode project
+        working-directory: apps/native/ios
+        run: xcodegen generate --spec project.yml
 
-      - name: Build iOS simulator library
-        run: cargo build --locked --release -p ciao-gui-native --bin ciao-gui-native --target aarch64-apple-ios-sim
+      - name: Build iOS Simulator app
+        working-directory: apps/native/ios
+        run: >-
+          xcodebuild
+          -project Ciao-GUI.xcodeproj
+          -scheme Ciao-GUI
+          -configuration Release
+          -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator'
+          CODE_SIGNING_ALLOWED=NO
+          build
+
+      - name: Build iOS device app
+        working-directory: apps/native/ios
+        run: >-
+          xcodebuild
+          -project Ciao-GUI.xcodeproj
+          -scheme Ciao-GUI
+          -configuration Release
+          -sdk iphoneos
+          -destination 'generic/platform=iOS'
+          CODE_SIGNING_ALLOWED=NO
+          build
