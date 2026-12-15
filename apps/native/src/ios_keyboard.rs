@@ -10,7 +10,6 @@ use objc2::{
     MainThreadMarker,
 };
 use objc2_ui_kit::UIKeyboardType;
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 static KEYBOARD_TYPE: AtomicIsize = AtomicIsize::new(0);
 
@@ -25,8 +24,8 @@ unsafe extern "C-unwind" fn set_keyboard_type(_: &AnyObject, _: Sel, value: isiz
 }
 
 /// Winit 0.30 adotta UITextInputTraits, ma lascia vuoti i suoi metodi opzionali.
-/// Aggiungiamo getter e setter UIKit alla classe nativa WinitUIView una sola
-/// volta a livello runtime: UIKit può così interrogare keyboardType in sicurezza.
+/// Aggiungiamo getter e setter UIKit alla classe nativa WinitUIView a livello runtime,
+/// in modo che UIKit possa interrogare keyboardType prima di mostrare la tastiera.
 fn install_keyboard_type_accessors() -> Result<(), &'static str> {
     let class = AnyClass::get(c"WinitUIView").ok_or("classe UIKit WinitUIView non trovata")?;
     let class_ptr = class as *const AnyClass as *mut AnyClass;
@@ -62,11 +61,9 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
     Ok(())
 }
 
-/// Imposta il tipo di tastiera sulla vista UIKit usata da Winit.
-///
-/// Il tipo viene cambiato prima che il TextInput Slint diventi first responder:
-/// Indovinello usa NumberPad, mentre Ciao e To Do ripristinano la tastiera standard.
-pub(crate) fn set_numeric_keyboard(window: &slint::Window, numeric: bool) {
+/// Seleziona NumberPad in Indovinello e ripristina la tastiera standard altrove.
+/// È richiamata dal cambio pagina Slint, sul thread principale UIKit.
+pub(crate) fn set_numeric_keyboard(numeric: bool) {
     if MainThreadMarker::new().is_none() {
         crate::logging::error(format_args!(
             "Impossibile configurare la tastiera UIKit fuori dal main thread"
@@ -87,21 +84,4 @@ pub(crate) fn set_numeric_keyboard(window: &slint::Window, numeric: bool) {
         UIKeyboardType::Default
     };
     KEYBOARD_TYPE.store(keyboard_type.0, Ordering::Relaxed);
-
-    let handle_provider = window.window_handle();
-    let raw_handle = match handle_provider.window_handle() {
-        Ok(handle) => handle.as_raw(),
-        Err(error) => {
-            crate::logging::error(format_args!(
-                "Impossibile ottenere il window handle UIKit: {error}"
-            ));
-            return;
-        }
-    };
-
-    if !matches!(raw_handle, RawWindowHandle::UiKit(_)) {
-        crate::logging::error(format_args!(
-            "Il backend iOS non ha restituito un handle UIKit"
-        ));
-    }
 }
