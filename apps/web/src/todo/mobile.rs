@@ -38,6 +38,33 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                         on:keydown=move |event: web_sys::KeyboardEvent| {
                             if event.key() == "Enter" {
                                 event.prevent_default();
+                                add_group(&add_group_enter_state);
+                            }
+                        }
+                    />
+                    <button
+                        class="todo-button todo-add-button"
+                        type="button"
+                        on:click=move |_| {
+                            add_group(&add_group_click_state);
+                        }
+                        aria-label="Crea gruppo"
+                        title="Crea gruppo"
+                    >
+                        <img class="todo-button-icon" src="assets/icons/folder-plus.svg" alt="" aria-hidden="true" />
+                    </button>
+                </div>
+                <div class="todo-create-row">
+                    <input
+                        class="todo-input"
+                        type="text"
+                        placeholder="Nuova attività"
+                        autocomplete="off"
+                        node_ref=todo_task_input_mobile_ref
+                        bind:value=(todo_task_input, set_todo_task_input)
+                        on:keydown=move |event: web_sys::KeyboardEvent| {
+                            if event.key() == "Enter" {
+                                event.prevent_default();
                                 let group_id = todo_selected_group_id.get();
                                 add_task(&add_task_enter_state, &group_id);
                             }
@@ -46,6 +73,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                     <button
                         class="todo-button todo-add-button"
                         type="button"
+                        disabled=move || todo_selected_group_id.get().is_empty()
                         on:click=move |_| {
                             let group_id = todo_selected_group_id.get();
                             add_task(&add_task_click_state, &group_id);
