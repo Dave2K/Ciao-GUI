@@ -14,7 +14,7 @@ use wasm_bindgen_futures::spawn_local;
 use ciao_core::TodoArchive;
 use ciao_i18n::{todo_error_message as catalog_todo_error_message, Locale};
 
-use commands::{add_group, add_task};
+use commands::{add_group, add_task, toggle_todo_task};
 use desktop::DesktopTodoWorkspace;
 pub(super) use dialogs::TodoDialogs;
 use mobile::MobileTodoWorkspace;
