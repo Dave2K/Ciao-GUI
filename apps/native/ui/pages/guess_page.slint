@@ -52,30 +52,23 @@ export component GuessPage inherits VerticalLayout {
     alignment: center;
     cross-axis-alignment: center;
 
+    // Le richieste sono token perché i campi sono istanziati in rami
+    // condizionali e i loro ID non sono accessibili dal componente genitore.
+    in-out property <int> focus_request_token: 0;
+    in-out property <int> dismiss_request_token: 0;
+
     public function dismiss_keyboard() {
-        if root.use_custom_numeric_keypad {
-            hardware_input_scope.clear-focus();
-        } else {
-            guess_input_field.dismiss_keyboard();
-        }
+        root.dismiss_request_token += 1;
     }
 
     public function focus_input() {
-        if root.use_custom_numeric_keypad {
-            hardware_input_scope.focus();
-        } else {
-            guess_input_field.focus_input();
-        }
+        root.focus_request_token += 1;
     }
 
     public function append_digit(digit: string) {
         if root.guess_input.character-count < 3 {
             root.guess_input = root.guess_input + digit;
         }
-    }
-
-    changed dismiss_token => {
-        root.dismiss_keyboard();
     }
 
     changed auto_focus_input => {
@@ -136,6 +129,17 @@ export component GuessPage inherits VerticalLayout {
         hardware_input_scope := FocusScope {
             width: 100%;
             height: 100%;
+            property <int> requested_focus: root.focus_request_token;
+            property <int> requested_dismiss: root.dismiss_token + root.dismiss_request_token;
+
+            changed requested_focus => {
+                self.focus();
+            }
+
+            changed requested_dismiss => {
+                self.clear-focus();
+            }
+
             TouchArea {
                 width: 100%;
                 height: 100%;
@@ -166,6 +170,8 @@ export component GuessPage inherits VerticalLayout {
     if !root.use_custom_numeric_keypad: DarkTextField {
         cross-axis-self-alignment: stretch;
         input-type: InputType.number;
+        dismiss_token: root.dismiss_token + root.dismiss_request_token;
+        focus_token: root.focus_request_token;
         text <=> root.guess_input;
         placeholder-text: "La tua ipotesi";
 
