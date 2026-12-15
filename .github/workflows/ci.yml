@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   rust:
-    name: Rust checks (Linux + WebAssembly)
+    name: Release builds (Linux + WebAssembly)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -56,14 +56,14 @@ jobs:
       - name: Test shared domain and localization
         run: cargo test --locked -p ciao-core -p ciao-i18n
 
-      - name: Check native application
+      - name: Build native application
         run: cargo build --locked --release -p ciao-gui-native
 
-      - name: Check WebAssembly application
+      - name: Build WebAssembly application
         run: cargo build --locked --release -p ciao-gui-web --target wasm32-unknown-unknown
 
   native-desktop:
-    name: Native check (${{ matrix.os }})
+    name: Native Release build (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -81,11 +81,11 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Check native application
-        run: cargo check --locked -p ciao-gui-native
+      - name: Build native application
+        run: cargo build --locked --release -p ciao-gui-native
 
   android:
-    name: Android compile check
+    name: Android Release build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -124,11 +124,11 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Check Android application library
+      - name: Build Android application library
         run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-linux-android
 
   ios:
-    name: iOS compile checks (device + simulator)
+    name: iOS Release builds (device + simulator)
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -142,8 +142,8 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Check iOS device library
+      - name: Build iOS device library
         run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-apple-ios
 
-      - name: Check iOS simulator library
+      - name: Build iOS simulator library
         run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-apple-ios-sim
