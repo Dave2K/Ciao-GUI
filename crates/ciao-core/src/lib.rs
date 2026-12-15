@@ -18,13 +18,13 @@
 //! use ciao_core::TodoArchive;
 //!
 //! let mut archive = TodoArchive::new();
-//! let group = archive.add_group("Spesa")?;
-//! let task = archive.add_task(&group, "Pane")?;
-//! assert!(archive.toggle_task(&group, &task)?);
+//! let group = archive.add_group("Spesa").unwrap();
+//! let task = archive.add_task(&group, "Pane").unwrap();
+//! assert!(archive.toggle_task(&group, &task).unwrap());
 //!
-//! let restored = TodoArchive::from_json(&archive.to_json()?)?;
+//! let json = archive.to_json().unwrap();
+//! let restored = TodoArchive::from_json(&json).unwrap();
 //! assert_eq!(restored.groups[0].tasks[0].text, "Pane");
-//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 
 mod greeting;
