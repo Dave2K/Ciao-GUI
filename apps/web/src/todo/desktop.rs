@@ -16,13 +16,13 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
     let TodoState {
         todo_archive, set_todo_archive,
         todo_group_input, set_todo_group_input, todo_group_input_ref,
-        todo_task_input, set_todo_task_input, set_todo_task_focus_request,
+        todo_task_input, set_todo_task_input,
         todo_task_input_ref,
         todo_selected_group_id, set_todo_selected_group_id,
         set_todo_expanded_group_id,
         todo_selected_task_id, set_todo_selected_task_id,
         set_todo_delete_request, todo_duplicate_highlight,
-        set_todo_duplicate_alert_open, set_todo_duplicate_target, set_todo_status,
+        set_todo_status,
         ..
     } = state;
 
