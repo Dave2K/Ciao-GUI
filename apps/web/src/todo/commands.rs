@@ -1,6 +1,6 @@
 //! Azioni condivise per la modifica dell'archivio To Do nelle viste Web.
 
-use ciao_core::TodoError;
+use ciao_core::{TodoArchive, TodoError};
 use leptos::prelude::*;
 
 use super::{
