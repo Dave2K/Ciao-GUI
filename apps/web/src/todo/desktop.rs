@@ -145,9 +145,9 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                         }
                         key=|group| group.id.clone()
                         children=move |group| {
-                            // Ogni gruppo riceve copie dei signal per i callback move interni.
-                            let add_task_enter_state = add_task_enter_state.clone();
-                            let add_task_click_state = add_task_click_state.clone();
+                            // Copie locali indipendenti per i callback del gruppo.
+                            let task_enter_state = add_task_enter_state.clone();
+                            let task_click_state = add_task_click_state.clone();
                             let group_id = group.id.clone();
                             let group_id_for_count = group.id.clone();
                             let group_id_for_input = group.id.clone();
@@ -177,7 +177,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         on:keydown=move |event: web_sys::KeyboardEvent| {
                                             if event.key() == "Enter" {
                                                 event.prevent_default();
-                                                add_task(&add_task_enter_state, &group_id_for_input);
+                                                add_task(&task_enter_state, &group_id_for_input);
                                             }
                                         }
                                     />
@@ -185,7 +185,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         class="todo-button todo-add-button"
                                         type="button"
                                         on:click=move |_| {
-                                            add_task(&add_task_click_state, &group_id);
+                                            add_task(&task_click_state, &group_id);
                                         }
                                         aria-label="Aggiungi attività"
                                         title="Aggiungi attività"
