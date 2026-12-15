@@ -5,7 +5,7 @@ use wasm_bindgen_futures::{spawn_local, JsFuture};
 
 use ciao_core::TodoArchive;
 
-use super::{save_todo_archive, DesktopTodoWorkspace, MobileTodoWorkspace, TodoState};
+use super::{save_todo_archive, todo_error_message, DesktopTodoWorkspace, MobileTodoWorkspace, TodoState};
 
 #[component]
 pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
@@ -43,7 +43,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                                 let result = match JsFuture::from(promise).await {
                                                     Ok(value) => value.as_string()
                                                         .ok_or_else(|| "Il file non contiene testo.".to_owned())
-                                                        .and_then(|json| TodoArchive::from_json(&json)),
+                                                        .and_then(|json| TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))),
                                                     Err(error) => Err(format!("Lettura del file fallita: {error:?}")),
                                                 };
                                                 match result {
