@@ -79,13 +79,13 @@ export component GuessPage inherits VerticalLayout {
     }
 
     changed auto_focus_input => {
-        if root.auto_focus_input {
+        if root.auto_focus_input && !root.use_custom_numeric_keypad {
             root.focus_input();
         }
     }
 
     init => {
-        if root.auto_focus_input {
+        if root.auto_focus_input && !root.use_custom_numeric_keypad {
             root.focus_input();
         }
     }
@@ -94,7 +94,7 @@ export component GuessPage inherits VerticalLayout {
     // nella finestra prima di trasferire il focus al campo numerico.
     focus_timer := Timer {
         interval: 80ms;
-        running: root.auto_focus_input;
+        running: root.auto_focus_input && !root.use_custom_numeric_keypad;
         triggered => {
             self.running = false;
             root.focus_input();
@@ -136,6 +136,13 @@ export component GuessPage inherits VerticalLayout {
         hardware_input_scope := FocusScope {
             width: 100%;
             height: 100%;
+            TouchArea {
+                width: 100%;
+                height: 100%;
+                clicked => {
+                    hardware_input_scope.focus();
+                }
+            }
             key-pressed(event) => {
                 if event.text == "0" || event.text == "1" || event.text == "2"
                     || event.text == "3" || event.text == "4" || event.text == "5"
