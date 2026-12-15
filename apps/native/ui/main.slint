@@ -34,7 +34,9 @@ export component MainWindow inherits Window {
     in-out property <int> dismiss_keyboard_token: 0;
     in-out property <string> guess_input;
     in-out property <string> game_message: "Indovina un numero da 1 a 100.";
+    // Separa la visualizzazione dei pulsanti dall'uso del tastierino come input.
     in property <bool> use_custom_numeric_keypad: false;
+    in property <bool> show_numeric_keypad_buttons: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
     in property <[TodoRow]> todo_rows: [];
@@ -358,6 +360,7 @@ export component MainWindow inherits Window {
                 game_message: root.game_message;
                 dismiss_token: root.dismiss_keyboard_token;
                 use_custom_numeric_keypad: root.use_custom_numeric_keypad;
+                show_numeric_keypad_buttons: root.show_numeric_keypad_buttons;
                 auto_focus_input: root.auto_focus_guess_input;
                 submit_guess(value) => {
                     root.submit_guess(value);
