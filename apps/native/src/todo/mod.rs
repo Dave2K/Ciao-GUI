@@ -2,6 +2,7 @@
 
 mod actions;
 mod navigation;
+mod messages;
 mod storage;
 mod transfer;
 mod view;
@@ -10,6 +11,7 @@ use slint::ComponentHandle;
 
 use crate::MainWindow;
 use self::storage::{load_todo_archive, todo_storage_path};
+pub(super) use self::messages::todo_error_message;
 use self::view::refresh_todo_window;
 
 /// Richiede il focus dopo che l'aggiornamento dell'archivio e del layout è stato applicato.
