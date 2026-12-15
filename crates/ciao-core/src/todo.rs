@@ -85,13 +85,13 @@ impl TodoArchive {
         Ok(id)
     }
     pub fn toggle_task(&mut self, group_id: &str, task_id: &str) -> Result<bool, TodoError> {
-        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or(TodoError::GroupNotFound)?;
         let task = group.tasks.iter_mut().find(|t| t.id == task_id).ok_or(TodoError::TaskNotFound)?;
         task.completed = !task.completed;
         Ok(task.completed)
     }
     pub fn delete_task(&mut self, group_id: &str, task_id: &str) -> Result<(), TodoError> {
-        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or(TodoError::GroupNotFound)?;
         let old_len = group.tasks.len();
         group.tasks.retain(|t| t.id != task_id);
         if group.tasks.len() == old_len { return Err(TodoError::TaskNotFound); }
@@ -122,7 +122,7 @@ impl TodoArchive {
             if !ids.insert(group.id.as_str()) { return Err(TodoError::DuplicateId); }
             for task in &group.tasks {
                 if task.id.trim().is_empty() || task.text.trim().is_empty() { return Err(TodoError::InvalidTask); }
-                if !ids.insert(task.id.as_str()) { return Err("Il file contiene identificativi duplicati.".into()); }
+                if !ids.insert(task.id.as_str()) { return Err(TodoError::DuplicateId); }
             }
         }
         Ok(())
