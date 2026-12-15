@@ -16,7 +16,8 @@ use ciao_i18n::{todo_error_message as catalog_todo_error_message, Locale};
 
 use commands::{
     add_group, add_task, request_todo_group_delete, request_todo_task_delete,
-    select_todo_group, select_todo_task, toggle_todo_group_expansion, toggle_todo_task,
+    select_todo_group, select_todo_task, todo_select_duplicate_group,
+    todo_select_duplicate_task, toggle_todo_group_expansion, toggle_todo_task,
 };
 use desktop::DesktopTodoWorkspace;
 pub(super) use dialogs::TodoDialogs;
@@ -30,8 +31,7 @@ pub(super) fn todo_error_message(error: &ciao_core::TodoError) -> String {
 }
 
 use view::{
-    todo_list_rows, todo_select_duplicate_group, todo_select_duplicate_task,
-    trigger_todo_duplicate_highlight, TodoMobileRow,
+    todo_list_rows, trigger_todo_duplicate_highlight, TodoMobileRow,
 };
 
 #[derive(Clone)]
