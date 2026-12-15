@@ -36,14 +36,32 @@ pub(super) fn connect(window: &MainWindow) {
             .lock()
             .map(|archive| archive.groups.is_empty())
             .unwrap_or(false);
-
-        if archive_is_empty {
-            if let Some(window) = focus_group_window.upgrade() {
-                window.set_todo_focus_group_token(
-                    window.get_todo_focus_group_token() + 1
-                );
-            }
+        if !archive_is_empty {
+            return;
         }
+
+        // La pagina To Do viene creata in risposta al cambio di current_page.
+        // Rimandiamo il token al giro successivo dell'event loop, quando il
+        // DarkTextField è già montato e può acquisire il focus realmente.
+        let weak_window = focus_group_window.clone();
+        let archive_state = std::sync::Arc::clone(&focus_group_state);
+        slint::Timer::single_shot(std::time::Duration::from_millis(80), move || {
+            let still_empty = archive_state
+                .lock()
+                .map(|archive| archive.groups.is_empty())
+                .unwrap_or(false);
+            if !still_empty {
+                return;
+            }
+
+            if let Some(window) = weak_window.upgrade() {
+                if window.get_current_page().to_string() == "To Do" {
+                    window.set_todo_focus_group_token(
+                        window.get_todo_focus_group_token() + 1
+                    );
+                }
+            }
+        });
     });
 
     actions::connect(window, &todo_archive);
