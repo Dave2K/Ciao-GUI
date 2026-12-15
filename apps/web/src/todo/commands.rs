@@ -1,4 +1,4 @@
-//! Comandi condivisi per la creazione di gruppi e attività To Do.
+//! Azioni condivise per la modifica dell'archivio To Do nelle viste Web.
 
 use ciao_core::TodoError;
 use leptos::prelude::*;
