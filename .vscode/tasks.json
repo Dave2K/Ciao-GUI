@@ -46,49 +46,6 @@
       "hide": true
     },
     {
-      "label": "Ciao-GUI: run desktop Debug",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "run",
-        "--package",
-        "ciao-gui-native",
-        "--bin",
-        "ciao-gui-native"
-      ],
-      "detail": "Compila e avvia l'applicazione desktop in Debug senza collegare CodeLLDB.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
-          }
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ]
-    },
-    {
       "label": "Ciao-GUI: run desktop Release",
       "type": "process",
       "command": "cargo",
