@@ -124,8 +124,12 @@ jobs:
       - name: Cache Cargo artifacts
         uses: Swatinem/rust-cache@v2
 
-      - name: Build Android application library
-        run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-linux-android
+      - name: Install cargo-apk2
+        run: cargo install cargo-apk2 --locked
+
+      - name: Build Android APK
+        working-directory: apps/native
+        run: cargo apk2 build --release --target aarch64-linux-android --lib
 
   ios:
     name: iOS app builds (device + simulator)
