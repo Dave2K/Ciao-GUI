@@ -1,6 +1,8 @@
 //! Modello della lista e componenti/interazioni della vista To Do Web.
 
 use leptos::prelude::*;
+
+use super::todo_error_message;
 use wasm_bindgen::{closure::Closure, JsCast};
 
 use ciao_core::TodoArchive;
@@ -322,7 +324,7 @@ pub(super) fn TodoMobileRow(
                                 set_expanded_group_id.set(group_id_for_toggle.get_value());
                                 persist_todo_archive(updated_archive, set_archive, set_status);
                             }
-                            Err(error) => set_status.set(error),
+                            Err(error) => set_status.set(todo_error_message(&error)),
                         }
                     }
                 >
