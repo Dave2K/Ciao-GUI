@@ -84,6 +84,7 @@ export component TodoPage inherits VerticalLayout {
     in-out property <string> selected_group_id;
     in-out property <string> selected_task_id;
     in property <int> focus_task_token: 0;
+    in property <int> focus_group_token: 0;
     in-out property <string> expanded_group_id;
     in property <int> duplicate_row_index: -1;
     in property <bool> duplicate_is_group: false;
@@ -225,6 +226,7 @@ export component TodoPage inherits VerticalLayout {
                     group_field_desktop := DarkTextField {
                         horizontal-stretch: 1;
                         dismiss_token: root.dismiss_token;
+                        focus_token: root.focus_group_token;
                         text <=> root.group_input;
                         placeholder-text: "Nuovo gruppo";
                         accepted(text) => { root.add_group(text); }
@@ -573,6 +575,7 @@ export component TodoPage inherits VerticalLayout {
             group_field_mobile := DarkTextField {
                 horizontal-stretch: 1;
                 dismiss_token: root.dismiss_token;
+                focus_token: root.focus_group_token;
                 text <=> root.group_input;
                 placeholder-text: "Nuovo gruppo";
                 accepted(text) => { root.add_group(text); }

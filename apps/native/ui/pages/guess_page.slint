@@ -2,6 +2,39 @@ import { AppTheme } from "../theme.slint";
 import { Button } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 
+// I tasti del tastierino hanno grafica e colore del testo espliciti:
+// non dipendono dallo stile predefinito del widget Button del renderer iOS.
+component GuessKeyButton inherits Rectangle {
+    in property <string> label;
+    callback activated();
+
+    width: 72px;
+    height: 42px;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: AppTheme.border;
+    background: AppTheme.surface;
+    accessible-role: button;
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.label;
+        color: AppTheme.text;
+        font-size: 18px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+}
+
 // Schermata del gioco. Non contiene la logica per scegliere o confrontare il
 // numero: mostra lo stato ricevuto e invia le ipotesi al codice Rust.
 export component GuessPage inherits VerticalLayout {
@@ -33,8 +66,6 @@ export component GuessPage inherits VerticalLayout {
         guess_input_field.dismiss_keyboard();
     }
 
-    // La proprietà arriva da Rust dopo la creazione della finestra: quando
-    // diventa vera, il campo numerico riceve il focus sui desktop.
     changed auto_focus_input => {
         if root.auto_focus_input {
             guess_input_field.focus_input();
@@ -43,6 +74,17 @@ export component GuessPage inherits VerticalLayout {
 
     init => {
         if root.auto_focus_input {
+            guess_input_field.focus_input();
+        }
+    }
+
+    // Il componente viene creato dopo il cambio pagina: attendi che sia montato
+    // nella finestra prima di trasferire il focus al campo numerico.
+    focus_timer := Timer {
+        interval: 80ms;
+        running: root.auto_focus_input;
+        triggered => {
+            self.running = false;
             guess_input_field.focus_input();
         }
     }
@@ -68,7 +110,6 @@ export component GuessPage inherits VerticalLayout {
         text <=> root.guess_input;
         placeholder-text: "La tua ipotesi";
 
-        // Invio dalla tastiera passa il valore ipotizzato al contenitore.
         accepted(text) => {
             root.submit_guess(text);
             if root.auto_focus_input {
@@ -88,30 +129,30 @@ export component GuessPage inherits VerticalLayout {
         HorizontalLayout {
             spacing: 6px;
             alignment: center;
-            Button { text: "1"; width: 72px; height: 42px; clicked => { root.append_digit("1"); } }
-            Button { text: "2"; width: 72px; height: 42px; clicked => { root.append_digit("2"); } }
-            Button { text: "3"; width: 72px; height: 42px; clicked => { root.append_digit("3"); } }
+            GuessKeyButton { label: "1"; activated => { root.append_digit("1"); } }
+            GuessKeyButton { label: "2"; activated => { root.append_digit("2"); } }
+            GuessKeyButton { label: "3"; activated => { root.append_digit("3"); } }
         }
         HorizontalLayout {
             spacing: 6px;
             alignment: center;
-            Button { text: "4"; width: 72px; height: 42px; clicked => { root.append_digit("4"); } }
-            Button { text: "5"; width: 72px; height: 42px; clicked => { root.append_digit("5"); } }
-            Button { text: "6"; width: 72px; height: 42px; clicked => { root.append_digit("6"); } }
+            GuessKeyButton { label: "4"; activated => { root.append_digit("4"); } }
+            GuessKeyButton { label: "5"; activated => { root.append_digit("5"); } }
+            GuessKeyButton { label: "6"; activated => { root.append_digit("6"); } }
         }
         HorizontalLayout {
             spacing: 6px;
             alignment: center;
-            Button { text: "7"; width: 72px; height: 42px; clicked => { root.append_digit("7"); } }
-            Button { text: "8"; width: 72px; height: 42px; clicked => { root.append_digit("8"); } }
-            Button { text: "9"; width: 72px; height: 42px; clicked => { root.append_digit("9"); } }
+            GuessKeyButton { label: "7"; activated => { root.append_digit("7"); } }
+            GuessKeyButton { label: "8"; activated => { root.append_digit("8"); } }
+            GuessKeyButton { label: "9"; activated => { root.append_digit("9"); } }
         }
         HorizontalLayout {
             spacing: 6px;
             alignment: center;
-            Button { text: "C"; width: 72px; height: 42px; clicked => { root.guess_input = ""; } }
-            Button { text: "0"; width: 72px; height: 42px; clicked => { root.append_digit("0"); } }
-            Button { text: "⌫"; width: 72px; height: 42px; clicked => { root.delete_last_digit(); } }
+            GuessKeyButton { label: "C"; activated => { root.guess_input = ""; } }
+            GuessKeyButton { label: "0"; activated => { root.append_digit("0"); } }
+            GuessKeyButton { label: "⌫"; activated => { root.delete_last_digit(); } }
         }
     }
 
@@ -129,8 +170,6 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    // Rust aggiorna game_message con gli esiti: troppo basso, troppo alto,
-    // valore non valido oppure numero indovinato.
     Text {
         text: root.game_message;
         horizontal-alignment: center;

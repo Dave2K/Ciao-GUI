@@ -47,6 +47,7 @@ export component MainWindow inherits Window {
     in-out property <string> todo_selected_task_id;
     in-out property <string> todo_expanded_group_id;
     in-out property <int> todo_focus_task_token: 0;
+    in-out property <int> todo_focus_group_token: 0;
     in-out property <int> todo_duplicate_row_index: -1;
     in-out property <bool> todo_duplicate_is_group: false;
     in-out property <int> todo_duplicate_scroll_token: 0;
@@ -76,6 +77,7 @@ export component MainWindow inherits Window {
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
+    callback request_todo_group_focus();
     // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
     callback report_ciao_layout(float, float, float, float, float, float, float, float);
 
@@ -156,6 +158,7 @@ export component MainWindow inherits Window {
                     chosen => {
                         root.dismiss_keyboard_token += 1;
                         root.current_page = "To Do";
+                        root.request_todo_group_focus();
                     }
                 }
                 Rectangle {
@@ -375,6 +378,7 @@ export component MainWindow inherits Window {
                 selected_task_id <=> root.todo_selected_task_id;
                 expanded_group_id <=> root.todo_expanded_group_id;
                 focus_task_token: root.todo_focus_task_token;
+                focus_group_token: root.todo_focus_group_token;
                 duplicate_row_index: root.todo_duplicate_row_index;
                 duplicate_is_group: root.todo_duplicate_is_group;
                 duplicate_scroll_token: root.todo_duplicate_scroll_token;
@@ -465,6 +469,7 @@ export component MainWindow inherits Window {
                     chosen => {
                         root.dismiss_keyboard_token += 1;
                         root.current_page = "To Do";
+                        root.request_todo_group_focus();
                         root.sidebar_open = false;
                     }
                 }

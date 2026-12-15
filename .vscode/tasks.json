@@ -46,49 +46,6 @@
       "hide": true
     },
     {
-      "label": "Ciao-GUI: run desktop Debug",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "run",
-        "--package",
-        "ciao-gui-native",
-        "--bin",
-        "ciao-gui-native"
-      ],
-      "detail": "Compila e avvia l'applicazione desktop in Debug senza collegare CodeLLDB.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
-          }
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ]
-    },
-    {
       "label": "Ciao-GUI: run desktop Release",
       "type": "process",
       "command": "cargo",
@@ -384,6 +341,107 @@
       ],
       "group": "test",
       "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
+    },
+    {
+      "label": "Ciao-GUI: check Native",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "check",
+        "-p",
+        "ciao-gui-native"
+      ],
+      "detail": "Controlla compilazione dell'app Native per il sistema operativo corrente, senza avviarla.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "W:\\repos\\Ciao-GUI-build\\windows"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "Ciao-GUI: check WebAssembly",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "check",
+        "-p",
+        "ciao-gui-web",
+        "--target",
+        "wasm32-unknown-unknown"
+      ],
+      "detail": "Controlla la compilazione WebAssembly del client Leptos. Richiede il target wasm32-unknown-unknown installato.",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "W:\\repos\\Ciao-GUI-build\\web"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "Ciao-GUI: verifica modularizzazione",
+      "dependsOn": [
+        "Ciao-GUI: test ciao-core",
+        "Ciao-GUI: check Native",
+        "Ciao-GUI: check WebAssembly"
+      ],
+      "dependsOrder": "sequence",
+      "detail": "Esegue in sequenza i test del core e i controlli di compilazione Native e WebAssembly.",
+      "problemMatcher": [],
+      "group": "test"
     }
   ]
 }
