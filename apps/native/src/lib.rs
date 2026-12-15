@@ -86,12 +86,7 @@ fn run_inner(
     {
         // La modalità numerica viene selezionata entrando in Indovinello e
         // ripristinata per Ciao e To Do tramite la callback da main.slint.
-        let keyboard_window = window.as_weak();
-        window.on_set_numeric_keyboard(move |numeric| {
-            if let Some(window) = keyboard_window.upgrade() {
-                ios_keyboard::set_numeric_keyboard(window.window(), numeric);
-            }
-        });
+        window.on_set_numeric_keyboard(ios_keyboard::set_numeric_keyboard);
     }
 
     window.on_quit_app(move || {
