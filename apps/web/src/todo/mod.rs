@@ -28,6 +28,11 @@ pub(super) struct TodoState {
     set_todo_archive: WriteSignal<TodoArchive>,
     todo_group_input: ReadSignal<String>,
     set_todo_group_input: WriteSignal<String>,
+    todo_group_focus_request: ReadSignal<u32>,
+    set_todo_group_focus_request: WriteSignal<u32>,
+    todo_group_input_ref: NodeRef<html::Input>,
+    todo_group_input_mobile_ref: NodeRef<html::Input>,
+    todo_archive_ready: ReadSignal<bool>,
     todo_task_input: ReadSignal<String>,
     set_todo_task_input: WriteSignal<String>,
     todo_task_focus_request: ReadSignal<u32>,
@@ -60,6 +65,10 @@ impl TodoState {
         // Ogni browser mantiene un archivio IndexedDB indipendente dall'installazione nativa.
         let (todo_archive, set_todo_archive) = signal(TodoArchive::new());
         let (todo_group_input, set_todo_group_input) = signal(String::new());
+        let (todo_group_focus_request, set_todo_group_focus_request) = signal(0_u32);
+        let todo_group_input_ref = NodeRef::<html::Input>::new();
+        let todo_group_input_mobile_ref = NodeRef::<html::Input>::new();
+        let (todo_archive_ready, set_todo_archive_ready) = signal(false);
         let (todo_task_input, set_todo_task_input) = signal(String::new());
         let (todo_task_focus_request, set_todo_task_focus_request) = signal(0_u32);
         let todo_task_input_ref = NodeRef::<html::Input>::new();
@@ -81,9 +90,11 @@ impl TodoState {
             match load_todo_archive().await {
                 Ok(archive) => {
                     set_todo_archive.set(archive);
+                    set_todo_archive_ready.set(true);
                     set_todo_status.set("Archivio locale pronto.".to_owned());
                 }
                 Err(error) => {
+                    set_todo_archive_ready.set(true);
                     set_todo_status.set(format!(
                         "Archivio locale non disponibile: {error}"
                     ));
@@ -96,6 +107,11 @@ impl TodoState {
             set_todo_archive,
             todo_group_input,
             set_todo_group_input,
+            todo_group_focus_request,
+            set_todo_group_focus_request,
+            todo_group_input_ref,
+            todo_group_input_mobile_ref,
+            todo_archive_ready,
             todo_task_input,
             set_todo_task_input,
             todo_task_focus_request,
@@ -124,7 +140,38 @@ impl TodoState {
         }
     }
 
-    pub(super) fn install_focus_effect(&self) {
+    pub(super) fn request_group_focus(&self) {
+        self.set_todo_group_focus_request
+            .update(|request| *request += 1);
+    }
+
+    pub(super) fn install_focus_effect(&self, current_page: ReadSignal<String>) {
+        let todo_group_focus_request = self.todo_group_focus_request;
+        let todo_group_input_mobile_ref = self.todo_group_input_mobile_ref;
+        let todo_group_input_ref = self.todo_group_input_ref;
+        let todo_archive = self.todo_archive;
+        let todo_archive_ready = self.todo_archive_ready;
+
+        // Solo una volta terminato il caricamento, porta il cursore su Nuovo gruppo
+        // quando si entra in To Do e l'archivio non contiene ancora gruppi.
+        Effect::new(move |_| {
+            let _focus_request = todo_group_focus_request.get();
+            let is_todo_page = current_page.get() == "To Do";
+            let is_archive_ready = todo_archive_ready.get();
+            let has_groups = !todo_archive.get().groups.is_empty();
+
+            if is_todo_page && is_archive_ready && !has_groups {
+                // Desktop e mobile hanno input distinti; il browser non mette a fuoco
+                // quello che il layout responsive mantiene nascosto.
+                if let Some(input) = todo_group_input_mobile_ref.get() {
+                    let _ = input.focus();
+                }
+                if let Some(input) = todo_group_input_ref.get() {
+                    let _ = input.focus();
+                }
+            }
+        });
+
         let todo_task_focus_request = self.todo_task_focus_request;
         let todo_task_input_mobile_ref = self.todo_task_input_mobile_ref;
         let todo_task_input_ref = self.todo_task_input_ref;
