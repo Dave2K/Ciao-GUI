@@ -100,7 +100,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: ''
+          packages: 'platforms;android-37,build-tools;37.0.0'
 
       - name: Install Android NDK
         run: sdkmanager "ndk;27.2.12479018"
