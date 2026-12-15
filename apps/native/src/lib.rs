@@ -66,8 +66,10 @@ fn run_inner(
     };
     window.set_build_profile(build_profile.into());
     logging::info(format_args!("Profilo compilazione: {build_profile}"));
-    // Android usa il tastierino integrato; iPhone usa quello numerico nativo di iOS.
+    // Android usa il tastierino integrato come input; iOS mantiene il TextInput
+    // per mostrare la tastiera di sistema e visualizza anche i pulsanti numerici.
     window.set_use_custom_numeric_keypad(cfg!(target_os = "android"));
+    window.set_show_numeric_keypad_buttons(cfg!(any(target_os = "ios", target_os = "android")));
     // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
     window.set_auto_focus_ciao_input(true);
     // Il campo Indovinello non riceve il focus automaticamente su iOS:
