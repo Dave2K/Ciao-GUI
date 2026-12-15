@@ -2,7 +2,10 @@
 
 use leptos::prelude::*;
 
+use ciao_core::TodoError;
+
 use super::{
+    todo_error_message,
     persist_todo_archive, todo_select_duplicate_group, todo_select_duplicate_task, TodoState,
 };
 
@@ -50,7 +53,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                     }
                                     Err(error) => {
-                                        if error.starts_with("Esiste già ") {
+                                        if matches!(&error, TodoError::DuplicateGroupName) {
                                             todo_select_duplicate_group(
                                                 &archive,
                                                 &todo_group_input.get(),
@@ -61,7 +64,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                             );
                                             set_todo_duplicate_alert_open.set(true);
                                         }
-                                        set_todo_status.set(error);
+                                        set_todo_status.set(todo_error_message(&error));
                                     },
                                 }
                             }
@@ -349,7 +352,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                                     set_todo_expanded_group_id.set(group_id_for_toggle.clone());
                                                                     persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                                                 }
-                                                                Err(error) => set_todo_status.set(error),
+                                                                Err(error) => set_todo_status.set(todo_error_message(&error)),
                                                             }
                                                         }
                                                     >
