@@ -143,7 +143,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Build iOS device library
-        run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-apple-ios
+        run: cargo build --locked --release -p ciao-gui-native --bin ciao-gui-native --target aarch64-apple-ios
 
       - name: Build iOS simulator library
-        run: cargo build --locked --release -p ciao-gui-native --lib --target aarch64-apple-ios-sim
+        run: cargo build --locked --release -p ciao-gui-native --bin ciao-gui-native --target aarch64-apple-ios-sim
