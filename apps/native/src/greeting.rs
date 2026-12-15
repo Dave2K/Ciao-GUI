@@ -1,5 +1,6 @@
 //! Collegamento tra gli eventi della schermata Ciao e la logica condivisa.
 
+use ciao_i18n::{greeting_message, Locale};
 use slint::ComponentHandle;
 
 use crate::{logging, MainWindow};
@@ -22,10 +23,11 @@ pub(super) fn connect(window: &MainWindow) {
     // Il testo diagnostico è mostrato solo nella schermata Ciao.
     window.set_debug_status(format!("BREAKPOINT GREET: {source}").into());
 
-    // La logica condivisa pulisce gli spazi e costruisce il saluto.
-    let message = ciao_core::greeting(name.as_str());
+    // Il dominio normalizza il nome; il catalogo locale costruisce il testo UI.
+    let outcome = ciao_core::prepare_greeting(name.as_str());
+    let message = greeting_message(Locale::default(), &outcome);
 
-    logging::debug(format_args!("Funzione ciao_core::greeting completata"));
+    logging::debug(format_args!("Preparazione del saluto completata"));
 
     window.set_greeting(message.into());
 

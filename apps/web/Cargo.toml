@@ -7,6 +7,8 @@ rust-version.workspace = true
 [dependencies]
 # La Web UI e quella nativa condividono la funzione greeting.
 ciao-core = { path = "../../crates/ciao-core" }
+# Catalogo condiviso dei messaggi e lingua predefinita dell'interfaccia.
+ciao-i18n = { path = "../../crates/ciao-i18n" }
 # CSR (Client-Side Rendering) avvia Leptos nel browser senza un server Rust.
 leptos = { version = "=0.8.22", features = ["csr"] }
 # Genera il numero casuale della partita nel browser WebAssembly.

@@ -6,6 +6,8 @@ use wasm_bindgen_futures::spawn_local;
 
 use ciao_core::TodoArchive;
 
+use super::todo_error_message;
+
 /// Apre il database IndexedDB privato di questa origine browser.
 async fn open_todo_database() -> Result<Rexie, String> {
     Rexie::builder("ciao-gui-local")
@@ -36,14 +38,24 @@ pub(super) async fn load_todo_archive() -> Result<TodoArchive, String> {
     database.close();
 
     match value {
-        Some(value) => serde_wasm_bindgen::from_value(value)
-            .map_err(|error| format!("archivio IndexedDB non valido: {error}")),
+        Some(value) => {
+            let archive: TodoArchive = serde_wasm_bindgen::from_value(value)
+                .map_err(|error| format!("archivio IndexedDB non valido: {error}"))?;
+            archive.validate().map_err(|error| {
+                format!("archivio IndexedDB non valido: {}", todo_error_message(&error))
+            })?;
+            Ok(archive)
+        }
         None => Ok(TodoArchive::new()),
     }
 }
 
 /// Salva l'intero archivio dopo ogni modifica.
 pub(super) async fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
+    archive.validate().map_err(|error| {
+        format!("archivio To Do non valido: {}", todo_error_message(&error))
+    })?;
+
     let database = open_todo_database().await?;
     let transaction = database
         .transaction(&["todo"], TransactionMode::ReadWrite)

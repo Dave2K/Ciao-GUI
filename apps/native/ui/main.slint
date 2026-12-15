@@ -34,7 +34,11 @@ export component MainWindow inherits Window {
     in-out property <int> dismiss_keyboard_token: 0;
     in-out property <string> guess_input;
     in-out property <string> game_message: "Indovina un numero da 1 a 100.";
+    // Separa la visualizzazione dei pulsanti dall'uso del tastierino come input.
     in property <bool> use_custom_numeric_keypad: false;
+    in property <bool> show_numeric_keypad_buttons: false;
+    // Mostra Invio sopra il numberPad nativo quando iOS apre la tastiera.
+    in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
     in property <[TodoRow]> todo_rows: [];
@@ -80,6 +84,12 @@ export component MainWindow inherits Window {
     callback request_todo_group_focus();
     // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
     callback report_ciao_layout(float, float, float, float, float, float, float, float);
+    // Su iOS seleziona il layout UIKit numerico solo nella schermata Indovinello.
+    callback set_numeric_keyboard(bool);
+
+    changed current_page => {
+        root.set_numeric_keyboard(root.current_page == "Indovina un numero");
+    }
 
     Rectangle {
         x: 0px;
@@ -352,6 +362,7 @@ export component MainWindow inherits Window {
                 game_message: root.game_message;
                 dismiss_token: root.dismiss_keyboard_token;
                 use_custom_numeric_keypad: root.use_custom_numeric_keypad;
+                show_numeric_keypad_buttons: root.show_numeric_keypad_buttons;
                 auto_focus_input: root.auto_focus_guess_input;
                 submit_guess(value) => {
                     root.submit_guess(value);
@@ -757,6 +768,37 @@ export component MainWindow inherits Window {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Il numberPad iOS non include Return: offre Invio sopra la tastiera.
+        if root.show_keyboard_submit_button
+            && root.current_page == "Indovina un numero"
+            && root.virtual-keyboard-size.height > 0px: Rectangle {
+            x: parent.width - 132px;
+            y: parent.height - 54px;
+            width: 116px;
+            height: 42px;
+            z: 200;
+            border-radius: 9px;
+            background: AppTheme.primary;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: "Invio";
+                color: #ffffff;
+                font-size: 15px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.submit_guess(root.guess_input);
+                    root.dismiss_keyboard_token += 1;
                 }
             }
         }

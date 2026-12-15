@@ -2,6 +2,7 @@
 
 mod actions;
 mod navigation;
+mod messages;
 mod storage;
 mod transfer;
 mod view;

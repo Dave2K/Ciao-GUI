@@ -2,7 +2,25 @@
 
 use std::{fs, path::PathBuf, sync::{Arc, Mutex}};
 
-use ciao_core::TodoArchive;
+use ciao_core::{TodoArchive, TodoError};
+
+use super::messages::todo_error_message;
+
+#[derive(Debug)]
+pub(super) enum TodoActionError {
+    Domain(TodoError),
+    Storage(String),
+    Internal(String),
+}
+
+impl TodoActionError {
+    pub(super) fn message(&self) -> String {
+        match self {
+            Self::Domain(error) => todo_error_message(error),
+            Self::Storage(message) | Self::Internal(message) => message.clone(),
+        }
+    }
+}
 use robius_directories::ProjectDirs;
 
 use crate::logging;
@@ -11,11 +29,11 @@ use crate::logging;
 /// Se la scrittura fallisce, ripristina la copia precedente in memoria.
 pub(super) fn update_todo_archive<T>(
     state: &Arc<Mutex<TodoArchive>>,
-    update: impl FnOnce(&mut TodoArchive) -> Result<T, String>,
-) -> Result<(T, TodoArchive), String> {
+    update: impl FnOnce(&mut TodoArchive) -> Result<T, TodoError>,
+) -> Result<(T, TodoArchive), TodoActionError> {
     let mut archive = state
         .lock()
-        .map_err(|_| "Archivio To Do bloccato da un errore interno.".to_owned())?;
+        .map_err(|_| TodoActionError::Internal("Archivio To Do bloccato da un errore interno.".to_owned()))?;
     let previous = archive.clone();
 
     match update(&mut archive) {
@@ -23,10 +41,10 @@ pub(super) fn update_todo_archive<T>(
             Ok(()) => Ok((value, archive.clone())),
             Err(error) => {
                 *archive = previous;
-                Err(error)
+                Err(TodoActionError::Storage(error))
             }
         },
-        Err(error) => Err(error),
+        Err(error) => Err(TodoActionError::Domain(error)),
     }
 }
 
@@ -54,7 +72,7 @@ pub(super) fn load_todo_archive() -> TodoArchive {
     }
     match fs::read_to_string(&path)
         .map_err(|error| error.to_string())
-        .and_then(|json| TodoArchive::from_json(&json))
+        .and_then(|json| TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error)))
     {
         Ok(archive) => archive,
         Err(error) => {
@@ -67,7 +85,7 @@ pub(super) fn load_todo_archive() -> TodoArchive {
 /// Salva su file temporaneo prima di sostituire l'archivio precedente.
 pub(super) fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
     let path = todo_storage_path()?;
-    let json = archive.to_json()?;
+    let json = archive.to_json().map_err(|error| todo_error_message(&error))?;
     let temporary = path.with_extension("json.tmp");
     fs::write(&temporary, json)
         .map_err(|error| format!("scrittura temporanea fallita: {error}"))?;

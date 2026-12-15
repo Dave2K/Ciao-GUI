@@ -41,7 +41,10 @@ export component GuessPage inherits VerticalLayout {
     in-out property <string> guess_input;
     in property <string> game_message;
     in property <int> dismiss_token;
+    // Determina come ricevere le cifre (FocusScope su Android, TextInput su iOS/desktop).
     in property <bool> use_custom_numeric_keypad;
+    // Mostra i pulsanti numerici anche quando è attiva la tastiera di sistema iOS.
+    in property <bool> show_numeric_keypad_buttons: false;
     in property <bool> auto_focus_input: false;
     in property <bool> compact_header: false;
     callback submit_guess(string);
@@ -52,8 +55,17 @@ export component GuessPage inherits VerticalLayout {
     alignment: center;
     cross-axis-alignment: center;
 
+    // Le richieste sono token perché i campi sono istanziati in rami
+    // condizionali e i loro ID non sono accessibili dal componente genitore.
+    in-out property <int> focus_request_token: 0;
+    in-out property <int> dismiss_request_token: 0;
+
     public function dismiss_keyboard() {
-        guess_input_field.dismiss_keyboard();
+        root.dismiss_request_token += 1;
+    }
+
+    public function focus_input() {
+        root.focus_request_token += 1;
     }
 
     public function append_digit(digit: string) {
@@ -62,19 +74,15 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    changed dismiss_token => {
-        guess_input_field.dismiss_keyboard();
-    }
-
     changed auto_focus_input => {
-        if root.auto_focus_input {
-            guess_input_field.focus_input();
+        if root.auto_focus_input && !root.use_custom_numeric_keypad {
+            root.focus_input();
         }
     }
 
     init => {
-        if root.auto_focus_input {
-            guess_input_field.focus_input();
+        if root.auto_focus_input && !root.use_custom_numeric_keypad {
+            root.focus_input();
         }
     }
 
@@ -82,10 +90,10 @@ export component GuessPage inherits VerticalLayout {
     // nella finestra prima di trasferire il focus al campo numerico.
     focus_timer := Timer {
         interval: 80ms;
-        running: root.auto_focus_input;
+        running: root.auto_focus_input && !root.use_custom_numeric_keypad;
         triggered => {
             self.running = false;
-            guess_input_field.focus_input();
+            root.focus_input();
         }
     }
 
@@ -103,24 +111,30 @@ export component GuessPage inherits VerticalLayout {
         color: AppTheme.text-muted;
     }
 
-    guess_input_field := DarkTextField {
+    // Nessun focus automatico su mobile: la tastiera di sistema appare
+    // solo quando l'utente tocca il campo. Invio la chiude dopo il tentativo.
+    DarkTextField {
         cross-axis-self-alignment: stretch;
         input-type: InputType.number;
-        read-only: root.use_custom_numeric_keypad;
+        read-only: false;
+        dismiss_token: root.dismiss_token + root.dismiss_request_token;
+        focus_token: root.focus_request_token;
         text <=> root.guess_input;
         placeholder-text: "La tua ipotesi";
 
         accepted(text) => {
             root.submit_guess(text);
-            if root.auto_focus_input {
-                guess_input_field.focus_input();
+            if root.use_custom_numeric_keypad {
+                root.dismiss_keyboard();
+            } else if root.auto_focus_input {
+                root.focus_input();
             } else {
-                guess_input_field.dismiss_keyboard();
+                root.dismiss_keyboard();
             }
         }
     }
 
-    if root.use_custom_numeric_keypad: VerticalLayout {
+    if root.show_numeric_keypad_buttons: VerticalLayout {
         width: 100%;
         spacing: 6px;
         alignment: center;
@@ -162,10 +176,12 @@ export component GuessPage inherits VerticalLayout {
         width: 100%;
         clicked => {
             root.submit_guess(root.guess_input);
-            if root.auto_focus_input {
-                guess_input_field.focus_input();
+            if root.use_custom_numeric_keypad {
+                root.dismiss_keyboard();
+            } else if root.auto_focus_input {
+                root.focus_input();
             } else {
-                guess_input_field.dismiss_keyboard();
+                root.dismiss_keyboard();
             }
         }
     }

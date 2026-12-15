@@ -8,6 +8,7 @@ use slint::ComponentHandle;
 
 use crate::MainWindow;
 use super::storage::save_todo_archive;
+use super::messages::todo_error_message;
 use super::view::{refresh_todo_window, sorted_todo_groups};
 
 pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>>) {
@@ -30,7 +31,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                         let local = file.into_local_file().map_err(|error| error.to_string())?;
                         let json = fs::read_to_string(local.path())
                             .map_err(|error| format!("Lettura del file fallita: {error}"))?;
-                        TodoArchive::from_json(&json)
+                        TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
                     });
 
                 let _ = weak.upgrade_in_event_loop(move |window| {
@@ -78,7 +79,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
     window.on_export_todo(move || {
         let json = {
             let archive = export_state.lock().expect("lock archivio To Do");
-            archive.to_json()
+            archive.to_json().map_err(|error| todo_error_message(&error))
         };
         let json = match json {
             Ok(json) => json,

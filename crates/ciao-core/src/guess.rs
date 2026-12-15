@@ -11,23 +11,6 @@ pub enum GuessOutcome {
 }
 
 impl GuessOutcome {
-    /// Messaggio mostrato dalle interfacce Web e Native.
-    pub fn message(self) -> String {
-        match self {
-            Self::InvalidInput => "Inserisci un numero valido.".to_owned(),
-            Self::OutOfRange => "Inserisci un numero compreso tra 1 e 100.".to_owned(),
-            Self::TooLow { guess } => {
-                format!("Il numero {guess} è troppo basso. Prova con uno più alto.")
-            }
-            Self::TooHigh { guess } => {
-                format!("Il numero {guess} è troppo alto. Prova con uno più basso.")
-            }
-            Self::Correct { attempts } => format!(
-                "Hai indovinato in {attempts} tentativi! Nuova partita: ho scelto un altro numero."
-            ),
-        }
-    }
-
     /// Indica se l'interfaccia deve svuotare il campo dopo il tentativo.
     pub const fn should_clear_input(self) -> bool {
         matches!(self, Self::TooLow { .. } | Self::TooHigh { .. } | Self::Correct { .. })
@@ -85,6 +68,7 @@ impl GuessGame {
         self.attempts
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::{GuessGame, GuessOutcome};

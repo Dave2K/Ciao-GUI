@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 
-use super::{persist_todo_archive, trigger_todo_duplicate_highlight, TodoState};
+use super::{persist_todo_archive, todo_error_message, trigger_todo_duplicate_highlight, TodoState};
 
 #[component]
 pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
@@ -70,7 +70,7 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                                             }
                                             persist_todo_archive(archive, set_todo_archive, set_todo_status);
                                         }
-                                        Err(error) => set_todo_status.set(error),
+                                        Err(error) => set_todo_status.set(todo_error_message(&error)),
                                     }
                                     set_todo_delete_request.set((String::new(), String::new()));
                                 }

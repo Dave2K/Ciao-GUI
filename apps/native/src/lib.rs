@@ -13,7 +13,11 @@ mod todo;
 #[cfg(target_os = "android")]
 mod android;
 
+#[cfg(target_os = "ios")]
+mod ios_keyboard;
 
+#[cfg(target_os = "ios")]
+use slint::ComponentHandle;
 
 slint::include_modules!();
 
@@ -62,21 +66,29 @@ fn run_inner(
     };
     window.set_build_profile(build_profile.into());
     logging::info(format_args!("Profilo compilazione: {build_profile}"));
-    // iPhone e Android usano lo stesso tastierino integrato nella schermata
-    // Indovinello; sui desktop resta disponibile la tastiera del sistema.
-    window.set_use_custom_numeric_keypad(cfg!(any(target_os = "ios", target_os = "android")));
+    // Android usa il tastierino integrato come input; iOS mantiene il TextInput
+    // per mostrare la tastiera di sistema e visualizza anche i pulsanti numerici.
+    window.set_use_custom_numeric_keypad(cfg!(target_os = "android"));
+    window.set_show_numeric_keypad_buttons(cfg!(any(target_os = "ios", target_os = "android")));
+    window.set_show_keyboard_submit_button(cfg!(target_os = "ios"));
     // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
     window.set_auto_focus_ciao_input(true);
-    // Tutti i target nativi mettono a fuoco l'ipotesi: iOS e Android usano
-    // il tastierino integrato, mentre i desktop mantengono la tastiera di sistema.
+    // Il campo Indovinello non riceve il focus automaticamente su iOS:
+    // l'utente apre il tastierino numerico nativo toccando il campo.
     let auto_focus_guess_input = cfg!(any(
         target_os = "linux",
         target_os = "macos",
         target_os = "windows",
-        target_os = "android",
-        target_os = "ios"
+        target_os = "android"
     ));
     window.set_auto_focus_guess_input(auto_focus_guess_input);
+
+    #[cfg(target_os = "ios")]
+    {
+        // La modalità numerica viene selezionata entrando in Indovinello e
+        // ripristinata per Ciao e To Do tramite la callback da main.slint.
+        window.on_set_numeric_keyboard(ios_keyboard::set_numeric_keyboard);
+    }
 
     window.on_quit_app(move || {
         // Ripristina la chiusura immediata che era presente prima

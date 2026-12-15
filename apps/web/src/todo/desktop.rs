@@ -3,21 +3,27 @@
 use leptos::prelude::*;
 
 use super::{
-    persist_todo_archive, todo_select_duplicate_group, todo_select_duplicate_task, TodoState,
+    add_group, add_task, toggle_todo_task, TodoState,
 };
 
 #[component]
 pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
+    let add_group_enter_state = state.clone();
+    let add_group_click_state = state.clone();
+    // Handle copiabili: i figli di `For` vengono invocati più volte da Leptos.
+    let add_task_enter_state = StoredValue::new(state.clone());
+    let add_task_click_state = StoredValue::new(state.clone());
+
     let TodoState {
         todo_archive, set_todo_archive,
         todo_group_input, set_todo_group_input, todo_group_input_ref,
-        todo_task_input, set_todo_task_input, set_todo_task_focus_request,
+        todo_task_input, set_todo_task_input,
         todo_task_input_ref,
         todo_selected_group_id, set_todo_selected_group_id,
         set_todo_expanded_group_id,
         todo_selected_task_id, set_todo_selected_task_id,
         set_todo_delete_request, todo_duplicate_highlight,
-        set_todo_duplicate_alert_open, set_todo_duplicate_target, set_todo_status,
+        set_todo_status,
         ..
     } = state;
 
@@ -39,31 +45,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                         on:keydown=move |event: web_sys::KeyboardEvent| {
                             if event.key() == "Enter" {
                                 event.prevent_default();
-                                let mut archive = todo_archive.get();
-                                match archive.add_group(&todo_group_input.get()) {
-                                    Ok(id) => {
-                                        set_todo_expanded_group_id.set(id.clone());
-                                        set_todo_selected_group_id.set(id);
-                                        set_todo_selected_task_id.set(String::new());
-                                        set_todo_group_input.set(String::new());
-                                        set_todo_task_focus_request.update(|request| *request += 1);
-                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                    }
-                                    Err(error) => {
-                                        if error.starts_with("Esiste già ") {
-                                            todo_select_duplicate_group(
-                                                &archive,
-                                                &todo_group_input.get(),
-                                                set_todo_selected_group_id,
-                                                set_todo_selected_task_id,
-                                                set_todo_expanded_group_id,
-                                                set_todo_duplicate_target,
-                                            );
-                                            set_todo_duplicate_alert_open.set(true);
-                                        }
-                                        set_todo_status.set(error);
-                                    },
-                                }
+                                add_group(&add_group_enter_state);
                             }
                         }
                     />
@@ -71,31 +53,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                         class="todo-button todo-add-button"
                         type="button"
                         on:click=move |_| {
-                            let mut archive = todo_archive.get();
-                            match archive.add_group(&todo_group_input.get()) {
-                                Ok(id) => {
-                                    set_todo_expanded_group_id.set(id.clone());
-                                    set_todo_selected_group_id.set(id);
-                                    set_todo_selected_task_id.set(String::new());
-                                    set_todo_group_input.set(String::new());
-                                    set_todo_task_focus_request.update(|request| *request += 1);
-                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                }
-                                Err(error) => {
-                                    if error.starts_with("Esiste già ") {
-                                            todo_select_duplicate_group(
-                                                &archive,
-                                                &todo_group_input.get(),
-                                                set_todo_selected_group_id,
-                                                set_todo_selected_task_id,
-                                                set_todo_expanded_group_id,
-                                                set_todo_duplicate_target,
-                                            );
-                                            set_todo_duplicate_alert_open.set(true);
-                                        }
-                                    set_todo_status.set(error);
-                                },
-                            }
+                            add_group(&add_group_click_state);
                         }
                         aria-label="Crea gruppo"
                         title="Crea gruppo"
@@ -188,6 +146,9 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                         }
                         key=|group| group.id.clone()
                         children=move |group| {
+                            // Copie locali indipendenti per i callback del gruppo.
+                            let task_enter_state = add_task_enter_state.clone().get_value();
+                            let task_click_state = add_task_click_state.clone().get_value();
                             let group_id = group.id.clone();
                             let group_id_for_count = group.id.clone();
                             let group_id_for_input = group.id.clone();
@@ -217,30 +178,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         on:keydown=move |event: web_sys::KeyboardEvent| {
                                             if event.key() == "Enter" {
                                                 event.prevent_default();
-                                                let mut archive = todo_archive.get();
-                                                match archive.add_task(&group_id_for_input, &todo_task_input.get()) {
-                                                    Ok(id) => {
-                                                        set_todo_selected_task_id.set(id);
-                                                        set_todo_expanded_group_id.set(group_id_for_input.clone());
-                                                        set_todo_task_input.set(String::new());
-                                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                    }
-                                                    Err(error) => {
-                                                        if error.starts_with("Esiste già ") {
-                                                        todo_select_duplicate_task(
-                                                            &archive,
-                                                            &group_id_for_input,
-                                                            &todo_task_input.get(),
-                                                            set_todo_selected_group_id,
-                                                            set_todo_selected_task_id,
-                                                            set_todo_expanded_group_id,
-                                                            set_todo_duplicate_target,
-                                                        );
-                                                        set_todo_duplicate_alert_open.set(true);
-                                                    }
-                                                        set_todo_status.set(error);
-                                                    },
-                                                }
+                                                add_task(&task_enter_state, &group_id_for_input);
                                             }
                                         }
                                     />
@@ -248,30 +186,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                         class="todo-button todo-add-button"
                                         type="button"
                                         on:click=move |_| {
-                                            let mut archive = todo_archive.get();
-                                            match archive.add_task(&group_id, &todo_task_input.get()) {
-                                                Ok(id) => {
-                                                    set_todo_selected_task_id.set(id);
-                                                    set_todo_expanded_group_id.set(group_id.clone());
-                                                    set_todo_task_input.set(String::new());
-                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                }
-                                                Err(error) => {
-                                                    if error.starts_with("Esiste già ") {
-                                                        todo_select_duplicate_task(
-                                                            &archive,
-                                                            &group_id,
-                                                            &todo_task_input.get(),
-                                                            set_todo_selected_group_id,
-                                                            set_todo_selected_task_id,
-                                                            set_todo_expanded_group_id,
-                                                            set_todo_duplicate_target,
-                                                        );
-                                                        set_todo_duplicate_alert_open.set(true);
-                                                    }
-                                                    set_todo_status.set(error);
-                                                },
-                                            }
+                                            add_task(&task_click_state, &group_id);
                                         }
                                         aria-label="Aggiungi attività"
                                         title="Aggiungi attività"
@@ -341,16 +256,16 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                             .map(|item| item.completed)
                                                             .unwrap_or(false) { "Riapri attività" } else { "Completa attività" }
                                                         on:click=move |_| {
-                                                            let mut archive = todo_archive.get();
-                                                            match archive.toggle_task(&group_id_for_toggle, &task_id_for_toggle) {
-                                                                Ok(_) => {
-                                                                    set_todo_selected_group_id.set(group_id_for_toggle.clone());
-                                                                    set_todo_selected_task_id.set(task_id_for_toggle.clone());
-                                                                    set_todo_expanded_group_id.set(group_id_for_toggle.clone());
-                                                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                                                }
-                                                                Err(error) => set_todo_status.set(error),
-                                                            }
+                                                            toggle_todo_task(
+                                                                todo_archive,
+                                                                set_todo_archive,
+                                                                set_todo_status,
+                                                                set_todo_selected_group_id,
+                                                                set_todo_selected_task_id,
+                                                                set_todo_expanded_group_id,
+                                                                &group_id_for_toggle,
+                                                                &task_id_for_toggle,
+                                                            );
                                                         }
                                                     >
                                                         {move || if todo_archive.get().groups.iter()

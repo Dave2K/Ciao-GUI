@@ -15,6 +15,9 @@ export component DarkTextField inherits Rectangle {
 
     // Il callback viene emesso quando l'utente preme Invio nel campo.
     callback accepted(string);
+    // In modalità read-only inoltra i tasti fisici al proprietario del campo.
+    // Il testo viene aggiornato programmaticamente, senza attivare la tastiera IME.
+    callback hardware_key_pressed(string);
 
     // Consente alla schermata genitore di chiudere la tastiera senza cancellare il testo.
     public function dismiss_keyboard() {
@@ -65,13 +68,14 @@ export component DarkTextField inherits Rectangle {
         vertical-alignment: center;
     }
 
-    // TextInput gestisce tastiera, cursore, selezione e composizione del testo.
+    // TextInput resta un vero campo con focus e gestione dei tasti.
+    // Su mobile read-only evita l'apertura dell'IME; i tasti fisici vengono
+    // intercettati prima dell'editing predefinito e gestiti dal componente padre.
     input_field := TextInput {
         x: 12px;
         width: parent.width - 24px;
         height: parent.height;
         input-type: root.input-type;
-        // Chiede alla tastiera mobile di iniziare ogni frase con una maiuscola.
         input-method-hints: { capitalization: CapitalizationMode.sentences };
         read-only: root.read-only;
         text <=> root.text;
@@ -85,11 +89,11 @@ export component DarkTextField inherits Rectangle {
             root.accepted(self.text);
         }
 
-        // Alcune tastiere mobili inviano Invio come evento da tastiera invece
-        // di attivare il callback `accepted`. Gestiamo qui entrambi i casi e
-        // consumiamo l'evento per evitare un saluto duplicato.
         key-pressed(event) => {
-            if event.text == Key.Return {
+            if root.read-only {
+                root.hardware_key_pressed(event.text);
+                accept
+            } else if event.text == Key.Return {
                 root.accepted(self.text);
                 accept
             } else {

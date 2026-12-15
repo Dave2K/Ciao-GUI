@@ -5,7 +5,7 @@ use wasm_bindgen_futures::{spawn_local, JsFuture};
 
 use ciao_core::TodoArchive;
 
-use super::{save_todo_archive, DesktopTodoWorkspace, MobileTodoWorkspace, TodoState};
+use super::{save_todo_archive, todo_error_message, DesktopTodoWorkspace, MobileTodoWorkspace, TodoState};
 
 #[component]
 pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
@@ -43,7 +43,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                                 let result = match JsFuture::from(promise).await {
                                                     Ok(value) => value.as_string()
                                                         .ok_or_else(|| "Il file non contiene testo.".to_owned())
-                                                        .and_then(|json| TodoArchive::from_json(&json)),
+                                                        .and_then(|json| TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))),
                                                     Err(error) => Err(format!("Lettura del file fallita: {error:?}")),
                                                 };
                                                 match result {
@@ -56,16 +56,19 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                                         let task_count = archive.groups.iter()
                                                             .map(|group| group.tasks.len())
                                                             .sum::<usize>();
-                                                        set_todo_expanded_group_id.set(selected_group_id.clone());
-                                                        set_todo_selected_group_id.set(selected_group_id);
-                                                        set_todo_selected_task_id.set(String::new());
-                                                        set_todo_archive.set(archive.clone());
                                                         set_todo_status.set("Salvataggio dell'archivio importato…".to_owned());
                                                         spawn_local(async move {
                                                             match save_todo_archive(&archive).await {
-                                                                Ok(()) => set_todo_status.set(format!(
-                                                                    "Archivio importato: {group_count} gruppi e {task_count} attività."
-                                                                )),
+                                                                Ok(()) => {
+                                                                    // Aggiorna la UI soltanto dopo aver persistito l'archivio.
+                                                                    set_todo_expanded_group_id.set(selected_group_id.clone());
+                                                                    set_todo_selected_group_id.set(selected_group_id);
+                                                                    set_todo_selected_task_id.set(String::new());
+                                                                    set_todo_archive.set(archive);
+                                                                    set_todo_status.set(format!(
+                                                                        "Archivio importato: {group_count} gruppi e {task_count} attività."
+                                                                    ));
+                                                                }
                                                                 Err(error) => set_todo_status.set(format!(
                                                                     "Salvataggio non riuscito: {error}"
                                                                 )),
@@ -93,9 +96,23 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                     <a
                                         class="todo-button"
                                         href=move || {
-                                            let json = todo_archive.get().to_json().unwrap_or_default();
-                                            let encoded = js_sys::encode_uri_component(&json).as_string().unwrap_or_default();
-                                            format!("data:application/json;charset=utf-8,{encoded}")
+                                            match todo_archive.get().to_json() {
+                                                Ok(json) => match js_sys::encode_uri_component(&json).as_string() {
+                                                    Some(encoded) => format!(
+                                                        "data:application/json;charset=utf-8,{encoded}"
+                                                    ),
+                                                    None => {
+                                                        set_todo_status.set(
+                                                            "Impossibile preparare il file JSON da esportare.".to_owned()
+                                                        );
+                                                        "#".to_owned()
+                                                    }
+                                                },
+                                                Err(error) => {
+                                                    set_todo_status.set(todo_error_message(&error));
+                                                    "#".to_owned()
+                                                }
+                                            }
                                         }
                                         download="todo.json"
                                         aria-label="Esporta archivio"

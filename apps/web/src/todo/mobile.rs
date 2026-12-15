@@ -2,23 +2,25 @@
 
 use leptos::prelude::*;
 
-use super::{
-    persist_todo_archive, todo_list_rows, todo_select_duplicate_group, todo_select_duplicate_task,
-    TodoMobileRow, TodoState,
-};
+use super::{add_group, add_task, todo_list_rows, TodoMobileRow, TodoState};
 
 #[component]
 pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
+    let add_group_enter_state = state.clone();
+    let add_group_click_state = state.clone();
+    let add_task_enter_state = state.clone();
+    let add_task_click_state = state.clone();
+
     let TodoState {
         todo_archive, set_todo_archive,
         todo_group_input, set_todo_group_input, todo_group_input_mobile_ref,
-        todo_task_input, set_todo_task_input, set_todo_task_focus_request,
+        todo_task_input, set_todo_task_input,
         todo_task_input_mobile_ref,
         todo_selected_group_id, set_todo_selected_group_id,
         todo_expanded_group_id, set_todo_expanded_group_id,
         todo_selected_task_id, set_todo_selected_task_id,
         set_todo_delete_request, todo_duplicate_highlight,
-        set_todo_duplicate_alert_open, set_todo_duplicate_target, set_todo_status,
+        set_todo_status,
         ..
     } = state;
 
@@ -36,31 +38,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                         on:keydown=move |event: web_sys::KeyboardEvent| {
                             if event.key() == "Enter" {
                                 event.prevent_default();
-                                let mut archive = todo_archive.get();
-                                match archive.add_group(&todo_group_input.get()) {
-                                    Ok(id) => {
-                                        set_todo_expanded_group_id.set(id.clone());
-                                        set_todo_selected_group_id.set(id);
-                                        set_todo_selected_task_id.set(String::new());
-                                        set_todo_group_input.set(String::new());
-                                        set_todo_task_focus_request.update(|request| *request += 1);
-                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                    }
-                                    Err(error) => {
-                                        if error.starts_with("Esiste già ") {
-                                            todo_select_duplicate_group(
-                                                &archive,
-                                                &todo_group_input.get(),
-                                                set_todo_selected_group_id,
-                                                set_todo_selected_task_id,
-                                                set_todo_expanded_group_id,
-                                                set_todo_duplicate_target,
-                                            );
-                                            set_todo_duplicate_alert_open.set(true);
-                                        }
-                                        set_todo_status.set(error);
-                                    },
-                                }
+                                add_group(&add_group_enter_state);
                             }
                         }
                     />
@@ -68,31 +46,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                         class="todo-button todo-add-button"
                         type="button"
                         on:click=move |_| {
-                            let mut archive = todo_archive.get();
-                            match archive.add_group(&todo_group_input.get()) {
-                                Ok(id) => {
-                                    set_todo_expanded_group_id.set(id.clone());
-                                    set_todo_selected_group_id.set(id);
-                                    set_todo_selected_task_id.set(String::new());
-                                    set_todo_group_input.set(String::new());
-                                    set_todo_task_focus_request.update(|request| *request += 1);
-                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                }
-                                Err(error) => {
-                                    if error.starts_with("Esiste già ") {
-                                            todo_select_duplicate_group(
-                                                &archive,
-                                                &todo_group_input.get(),
-                                                set_todo_selected_group_id,
-                                                set_todo_selected_task_id,
-                                                set_todo_expanded_group_id,
-                                                set_todo_duplicate_target,
-                                            );
-                                            set_todo_duplicate_alert_open.set(true);
-                                        }
-                                    set_todo_status.set(error);
-                                },
-                            }
+                            add_group(&add_group_click_state);
                         }
                         aria-label="Crea gruppo"
                         title="Crea gruppo"
@@ -112,31 +66,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                             if event.key() == "Enter" {
                                 event.prevent_default();
                                 let group_id = todo_selected_group_id.get();
-                                if group_id.is_empty() { return; }
-                                let mut archive = todo_archive.get();
-                                match archive.add_task(&group_id, &todo_task_input.get()) {
-                                    Ok(id) => {
-                                        set_todo_selected_task_id.set(id);
-                                        set_todo_expanded_group_id.set(group_id);
-                                        set_todo_task_input.set(String::new());
-                                        persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                    }
-                                    Err(error) => {
-                                        if error.starts_with("Esiste già ") {
-                                                        todo_select_duplicate_task(
-                                                            &archive,
-                                                            &group_id,
-                                                            &todo_task_input.get(),
-                                                            set_todo_selected_group_id,
-                                                            set_todo_selected_task_id,
-                                                            set_todo_expanded_group_id,
-                                                            set_todo_duplicate_target,
-                                                        );
-                                                        set_todo_duplicate_alert_open.set(true);
-                                                    }
-                                        set_todo_status.set(error);
-                                    },
-                                }
+                                add_task(&add_task_enter_state, &group_id);
                             }
                         }
                     />
@@ -146,31 +76,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                         disabled=move || todo_selected_group_id.get().is_empty()
                         on:click=move |_| {
                             let group_id = todo_selected_group_id.get();
-                            if group_id.is_empty() { return; }
-                            let mut archive = todo_archive.get();
-                            match archive.add_task(&group_id, &todo_task_input.get()) {
-                                Ok(id) => {
-                                    set_todo_selected_task_id.set(id);
-                                    set_todo_expanded_group_id.set(group_id);
-                                    set_todo_task_input.set(String::new());
-                                    persist_todo_archive(archive, set_todo_archive, set_todo_status);
-                                }
-                                Err(error) => {
-                                    if error.starts_with("Esiste già ") {
-                                                        todo_select_duplicate_task(
-                                                            &archive,
-                                                            &group_id,
-                                                            &todo_task_input.get(),
-                                                            set_todo_selected_group_id,
-                                                            set_todo_selected_task_id,
-                                                            set_todo_expanded_group_id,
-                                                            set_todo_duplicate_target,
-                                                        );
-                                                        set_todo_duplicate_alert_open.set(true);
-                                                    }
-                                    set_todo_status.set(error);
-                                },
-                            }
+                            add_task(&add_task_click_state, &group_id);
                         }
                         aria-label="Aggiungi attività"
                         title="Aggiungi attività"

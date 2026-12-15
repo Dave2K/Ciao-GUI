@@ -2,6 +2,8 @@
 
 use leptos::{html, prelude::*};
 
+use ciao_i18n::{greeting_message, Locale};
+
 #[component]
 pub(super) fn CiaoPage(
     name: ReadSignal<String>,
@@ -29,7 +31,8 @@ pub(super) fn CiaoPage(
                             <form class="form" on:submit=move |event: leptos::ev::SubmitEvent| {
                                 event.prevent_default();
                                 let source = greet_source.get();
-                                set_greeting.set(ciao_core::greeting(&name.get()));
+                                let outcome = ciao_core::prepare_greeting(&name.get());
+                                set_greeting.set(greeting_message(Locale::default(), &outcome));
                                 set_debug_status.set(format!("BREAKPOINT GREET: {source}"));
                                 // Il prossimo invio senza un click esplicito proviene da Invio.
                                 set_greet_source.set("INVIO".to_owned());
