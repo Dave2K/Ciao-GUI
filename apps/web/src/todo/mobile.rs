@@ -11,7 +11,7 @@ use super::{
 pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
     let TodoState {
         todo_archive, set_todo_archive,
-        todo_group_input, set_todo_group_input,
+        todo_group_input, set_todo_group_input, todo_group_input_mobile_ref,
         todo_task_input, set_todo_task_input, set_todo_task_focus_request,
         todo_task_input_mobile_ref,
         todo_selected_group_id, set_todo_selected_group_id,
@@ -31,6 +31,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                         type="text"
                         placeholder="Nuovo gruppo"
                         autocomplete="off"
+                        node_ref=todo_group_input_mobile_ref
                         bind:value=(todo_group_input, set_todo_group_input)
                         on:keydown=move |event: web_sys::KeyboardEvent| {
                             if event.key() == "Enter" {
