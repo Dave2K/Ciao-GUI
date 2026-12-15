@@ -469,6 +469,7 @@ export component MainWindow inherits Window {
                     chosen => {
                         root.dismiss_keyboard_token += 1;
                         root.current_page = "To Do";
+                        root.request_todo_group_focus();
                         root.sidebar_open = false;
                     }
                 }
