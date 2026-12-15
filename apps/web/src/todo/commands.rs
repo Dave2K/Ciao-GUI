@@ -181,7 +181,7 @@ fn todo_duplicate_key(value: &str) -> String {
 }
 
 /// Seleziona il gruppo già esistente quando si tenta di crearne un duplicato.
-pub(super) fn todo_select_duplicate_group(
+fn todo_select_duplicate_group(
     archive: &TodoArchive,
     name: &str,
     set_selected_group_id: WriteSignal<String>,
@@ -205,7 +205,7 @@ pub(super) fn todo_select_duplicate_group(
 }
 
 /// Seleziona l'attività già esistente nel gruppo quando si tenta di duplicarla.
-pub(super) fn todo_select_duplicate_task(
+fn todo_select_duplicate_task(
     archive: &TodoArchive,
     group_id: &str,
     text: &str,
