@@ -41,7 +41,10 @@ export component GuessPage inherits VerticalLayout {
     in-out property <string> guess_input;
     in property <string> game_message;
     in property <int> dismiss_token;
+    // Determina come ricevere le cifre (FocusScope su Android, TextInput su iOS/desktop).
     in property <bool> use_custom_numeric_keypad;
+    // Mostra i pulsanti numerici anche quando è attiva la tastiera di sistema iOS.
+    in property <bool> show_numeric_keypad_buttons: false;
     in property <bool> auto_focus_input: false;
     in property <bool> compact_header: false;
     callback submit_guess(string);
@@ -131,7 +134,7 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    if root.use_custom_numeric_keypad: VerticalLayout {
+    if root.show_numeric_keypad_buttons: VerticalLayout {
         width: 100%;
         spacing: 6px;
         alignment: center;
