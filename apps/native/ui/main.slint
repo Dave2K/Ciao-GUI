@@ -80,6 +80,12 @@ export component MainWindow inherits Window {
     callback request_todo_group_focus();
     // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
     callback report_ciao_layout(float, float, float, float, float, float, float, float);
+    // Su iOS seleziona il layout UIKit numerico solo nella schermata Indovinello.
+    callback set_numeric_keyboard(bool);
+
+    changed current_page => {
+        root.set_numeric_keyboard(root.current_page == "Indovina un numero");
+    }
 
     Rectangle {
         x: 0px;
