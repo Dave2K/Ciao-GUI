@@ -1,6 +1,6 @@
 //! Pagina del gioco "Indovina un numero" nella versione Web.
 
-use leptos::prelude::*;
+use leptos::{html, prelude::*};
 
 use ciao_core::GuessGame;
 
@@ -16,6 +16,7 @@ pub(super) fn GuessPage(
     set_game_message: WriteSignal<String>,
     guess_game: ReadSignal<GuessGame>,
     set_guess_game: WriteSignal<GuessGame>,
+    guess_input_ref: NodeRef<html::Input>,
 ) -> impl IntoView {
     view! {
                         <section class="page guess-page" aria-labelledby="guess-title">
@@ -43,6 +44,7 @@ pub(super) fn GuessPage(
                                     inputmode="numeric"
                                     placeholder="La tua ipotesi"
                                     bind:value=(guess_input, set_guess_input)
+                                    node_ref=guess_input_ref
                                 />
                                 <button class="primary-button" type="submit">"Prova"</button>
                             </form>
