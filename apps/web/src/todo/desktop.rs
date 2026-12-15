@@ -2,7 +2,9 @@
 
 use leptos::prelude::*;
 
-use super::{add_group, add_task, TodoState};
+use super::{
+    add_group, add_task, todo_error_message, persist_todo_archive, TodoState,
+};
 
 #[component]
 pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
@@ -40,16 +42,146 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                         node_ref=todo_group_input_ref
                         bind:value=(todo_group_input, set_todo_group_input)
                         on:keydown=move |event: web_sys::KeyboardEvent| {
-                                            if event.key() == "Enter" {
-                                                event.prevent_default();
-                                                add_task(&add_task_enter_state, &group_id_for_input);
-                                            }
-                                        }
+                            if event.key() == "Enter" {
+                                event.prevent_default();
+                                add_group(&add_group_enter_state);
+                            }
+                        }
                     />
                     <button
                         class="todo-button todo-add-button"
                         type="button"
                         on:click=move |_| {
+                            add_group(&add_group_click_state);
+                        }
+                        aria-label="Crea gruppo"
+                        title="Crea gruppo"
+                    >
+                        <img class="todo-button-icon" src="assets/icons/folder-plus.svg" alt="" aria-hidden="true" />
+                    </button>
+                </div>
+                <div class="todo-group-list">
+                    <For
+                        each=move || {
+                            let mut groups = todo_archive.get().groups;
+                            groups.sort_by(|left, right| left.name.to_lowercase().cmp(&right.name.to_lowercase()));
+                            groups
+                        }
+                        key=|group| group.id.clone()
+                        children=move |group| {
+                            let group_id = group.id.clone();
+                            let group_id_for_class = group.id.clone();
+                            let group_id_for_delete = group.id.clone();
+                            let group_id_for_count = group.id.clone();
+                            let group_id_for_duplicate_highlight = group.id.clone();
+                            let group_dom_id = format!("todo-group-desktop-{}", group.id);
+                            view! {
+                                <div
+                                    id=group_dom_id
+                                    class="todo-group-item"
+                                    class:active=move || todo_selected_group_id.get() == group_id_for_class
+                                    class:duplicate-highlight=move || {
+                                        let target = todo_duplicate_highlight.get();
+                                        target.0 == group_id_for_duplicate_highlight && target.1.is_empty()
+                                    }
+                                >
+                                    <button
+                                        class="todo-group-select"
+                                        type="button"
+                                        on:click=move |_| {
+                                            set_todo_selected_group_id.set(group_id.clone());
+                                            set_todo_selected_task_id.set(String::new());
+                                            set_todo_expanded_group_id.set(group_id.clone());
+                                            set_todo_expanded_group_id.set(group_id.clone());
+                                        }
+                                    >
+                                        <span class="todo-group-name">{group.name.clone()}</span>
+                                        <span class="todo-group-count">{move || {
+                                            todo_archive.get().groups.iter()
+                                                .find(|item| item.id == group_id_for_count)
+                                                .map(|item| item.tasks.len())
+                                                .unwrap_or(0)
+                                                .to_string()
+                                        }}</span>
+                                    </button>
+                                    <button
+                                        class="todo-icon-button todo-delete-button"
+                                        type="button"
+                                        aria-label="Elimina gruppo"
+                                        title="Elimina gruppo"
+                                        on:click=move |_| {
+                                            set_todo_delete_request.set((group_id_for_delete.clone(), String::new()));
+                                        }
+                                    >
+                                        <img class="todo-action-icon" src="assets/icons/trash-2.svg" alt="" aria-hidden="true" />
+                                    </button>
+                                </div>
+                            }
+                        }
+                    />
+                    <Show when=move || todo_archive.get().groups.is_empty() fallback=|| ()>
+                        <p class="todo-empty">"Non ci sono ancora gruppi. Creane uno, ad esempio Spesa."</p>
+                    </Show>
+                </div>
+            </section>
+
+            <section class="todo-panel todo-tasks-panel" aria-label="Attività del gruppo selezionato">
+                <Show
+                    when=move || !todo_selected_group_id.get().is_empty()
+                    fallback=|| view! {
+                        <div class="todo-no-group">
+                            <img src="assets/icons/list-checks.svg" alt="" aria-hidden="true" />
+                            <h2>"Le tue attività"</h2>
+                            <p>"Seleziona un gruppo per visualizzarne le attività."</p>
+                        </div>
+                    }
+                >
+                    <For
+                        each=move || {
+                            todo_archive.get().groups
+                                .into_iter()
+                                .filter(|group| group.id == todo_selected_group_id.get())
+                                .collect::<Vec<_>>()
+                        }
+                        key=|group| group.id.clone()
+                        children=move |group| {
+                            let group_id = group.id.clone();
+                            let group_id_for_count = group.id.clone();
+                            let group_id_for_input = group.id.clone();
+                            let group_id_for_task_list = group.id.clone();
+                            let group_id_for_task_actions = group.id.clone();
+                            let group_id_for_empty = group.id.clone();
+                            let group_name = group.name.clone();
+                            view! {
+                                <header class="todo-panel-heading todo-task-heading">
+                                    <h2>{group_name}</h2>
+                                    <span class="todo-count">{move || {
+                                        todo_archive.get().groups.iter()
+                                            .find(|item| item.id == group_id_for_count)
+                                            .map(|item| item.tasks.len())
+                                            .unwrap_or(0)
+                                            .to_string()
+                                    }}</span>
+                                </header>
+                                <div class="todo-create-row">
+                                    <input
+                                        class="todo-input"
+                                        type="text"
+                                        placeholder="Nuova attività"
+                                        autocomplete="off"
+                                        node_ref=todo_task_input_ref
+                                        bind:value=(todo_task_input, set_todo_task_input)
+                                        on:keydown=move |event: web_sys::KeyboardEvent| {
+                                            if event.key() == "Enter" {
+                                                event.prevent_default();
+                                                add_task(&add_task_enter_state, &group_id_for_input);
+                                            }
+                                        }
+                                    />
+                                    <button
+                                        class="todo-button todo-add-button"
+                                        type="button"
+                                        on:click=move |_| {
                                             add_task(&add_task_click_state, &group_id);
                                         }
                                         aria-label="Aggiungi attività"
