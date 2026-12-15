@@ -2,7 +2,7 @@
 
 use ciao_core::TodoError;
 
-pub(super) fn todo_error_message(error: &TodoError) -> String {
+pub(crate) fn todo_error_message(error: &TodoError) -> String {
     match error {
         TodoError::EmptyGroupName => "Inserisci il nome del gruppo.".to_owned(),
         TodoError::DuplicateGroupName => "Esiste già un gruppo con questo nome.".to_owned(),
