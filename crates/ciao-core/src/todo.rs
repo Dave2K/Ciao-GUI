@@ -6,6 +6,23 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 pub const TODO_SCHEMA_VERSION: u32 = 1;
+
+/// Errori di dominio dell'archivio To Do, indipendenti dalla lingua dell'interfaccia.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum TodoError {
+    EmptyGroupName,
+    DuplicateGroupName,
+    EmptyTaskText,
+    DuplicateTaskText,
+    GroupNotFound,
+    TaskNotFound,
+    UnsupportedSchemaVersion(u32),
+    InvalidGroup,
+    InvalidTask,
+    DuplicateId,
+    InvalidJson(String),
+    JsonSerialization(String),
+}
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
 
 fn new_id() -> String {
@@ -44,67 +61,67 @@ pub struct TodoArchive {
 impl Default for TodoArchive { fn default() -> Self { Self::new() } }
 impl TodoArchive {
     pub fn new() -> Self { Self { schema_version: TODO_SCHEMA_VERSION, groups: Vec::new() } }
-    pub fn add_group(&mut self, name: &str) -> Result<String, String> {
+    pub fn add_group(&mut self, name: &str) -> Result<String, TodoError> {
         let name = name.trim();
-        if name.is_empty() { return Err("Inserisci il nome del gruppo.".into()); }
+        if name.is_empty() { return Err(TodoError::EmptyGroupName); }
         let duplicate_key = todo_duplicate_key(name);
         if self.groups.iter().any(|group| todo_duplicate_key(&group.name) == duplicate_key) {
-            return Err("Esiste già un gruppo con questo nome.".into());
+            return Err(TodoError::DuplicateGroupName);
         }
         let id = new_id();
         self.groups.push(TodoGroup { id: id.clone(), name: name.into(), tasks: Vec::new() });
         Ok(id)
     }
-    pub fn add_task(&mut self, group_id: &str, text: &str) -> Result<String, String> {
+    pub fn add_task(&mut self, group_id: &str, text: &str) -> Result<String, TodoError> {
         let text = text.trim();
-        if text.is_empty() { return Err("Inserisci il testo dell'attività.".into()); }
-        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
+        if text.is_empty() { return Err(TodoError::EmptyTaskText); }
+        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or(TodoError::GroupNotFound)?;
         let duplicate_key = todo_duplicate_key(text);
         if group.tasks.iter().any(|task| todo_duplicate_key(&task.text) == duplicate_key) {
-            return Err("Esiste già un'attività con questo testo in questo gruppo.".into());
+            return Err(TodoError::DuplicateTaskText);
         }
         let id = new_id();
         group.tasks.push(TodoTask { id: id.clone(), text: text.into(), completed: false });
         Ok(id)
     }
-    pub fn toggle_task(&mut self, group_id: &str, task_id: &str) -> Result<bool, String> {
+    pub fn toggle_task(&mut self, group_id: &str, task_id: &str) -> Result<bool, TodoError> {
         let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
-        let task = group.tasks.iter_mut().find(|t| t.id == task_id).ok_or("L'attività selezionata non esiste.")?;
+        let task = group.tasks.iter_mut().find(|t| t.id == task_id).ok_or(TodoError::TaskNotFound)?;
         task.completed = !task.completed;
         Ok(task.completed)
     }
-    pub fn delete_task(&mut self, group_id: &str, task_id: &str) -> Result<(), String> {
+    pub fn delete_task(&mut self, group_id: &str, task_id: &str) -> Result<(), TodoError> {
         let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or("Il gruppo selezionato non esiste.")?;
         let old_len = group.tasks.len();
         group.tasks.retain(|t| t.id != task_id);
-        if group.tasks.len() == old_len { return Err("L'attività selezionata non esiste.".into()); }
+        if group.tasks.len() == old_len { return Err(TodoError::TaskNotFound); }
         Ok(())
     }
-    pub fn delete_group(&mut self, group_id: &str) -> Result<(), String> {
+    pub fn delete_group(&mut self, group_id: &str) -> Result<(), TodoError> {
         let old_len = self.groups.len();
         self.groups.retain(|g| g.id != group_id);
-        if self.groups.len() == old_len { return Err("Il gruppo selezionato non esiste.".into()); }
+        if self.groups.len() == old_len { return Err(TodoError::GroupNotFound); }
         Ok(())
     }
-    pub fn to_json(&self) -> Result<String, String> {
+    pub fn to_json(&self) -> Result<String, TodoError> {
         self.validate()?;
-        serde_json::to_string_pretty(self).map_err(|e| format!("Impossibile creare il JSON: {e}"))
+        serde_json::to_string_pretty(self).map_err(|error| TodoError::JsonSerialization(error.to_string()))
     }
-    pub fn from_json(json: &str) -> Result<Self, String> {
-        let archive: Self = serde_json::from_str(json).map_err(|e| format!("Il file JSON non è valido: {e}"))?;
+    pub fn from_json(json: &str) -> Result<Self, TodoError> {
+        let archive: Self = serde_json::from_str(json).map_err(|error| TodoError::InvalidJson(error.to_string()))?;
         archive.validate()?;
         Ok(archive)
     }
-    pub fn validate(&self) -> Result<(), String> {
+    pub fn validate(&self) -> Result<(), TodoError> {
         if self.schema_version != TODO_SCHEMA_VERSION {
-            return Err(format!("Versione archivio non supportata: {}.", self.schema_version));
+            return Err(TodoError::UnsupportedSchemaVersion(self.schema_version));
         }
         let mut ids = HashSet::new();
         for group in &self.groups {
-            if group.id.trim().is_empty() || group.name.trim().is_empty() { return Err("Il file contiene un gruppo senza ID o nome.".into()); }
-            if !ids.insert(group.id.as_str()) { return Err("Il file contiene identificativi duplicati.".into()); }
+            if group.id.trim().is_empty() || group.name.trim().is_empty() { return Err(TodoError::InvalidGroup); }
+            if !ids.insert(group.id.as_str()) { return Err(TodoError::DuplicateId); }
             for task in &group.tasks {
-                if task.id.trim().is_empty() || task.text.trim().is_empty() { return Err("Il file contiene un'attività senza ID o testo.".into()); }
+                if task.id.trim().is_empty() || task.text.trim().is_empty() { return Err(TodoError::InvalidTask); }
                 if !ids.insert(task.id.as_str()) { return Err("Il file contiene identificativi duplicati.".into()); }
             }
         }
