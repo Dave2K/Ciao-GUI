@@ -67,13 +67,15 @@ fn run_inner(
     window.set_use_custom_numeric_keypad(cfg!(any(target_os = "ios", target_os = "android")));
     // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
     window.set_auto_focus_ciao_input(true);
-    // L'autofocus dell'ipotesi resta limitato ai tre desktop richiesti.
-    let desktop_auto_focus = cfg!(any(
+    // Anche Android mette a fuoco l'ipotesi: usa il tastierino numerico integrato,
+    // mentre i desktop continuano a usare la tastiera di sistema.
+    let auto_focus_guess_input = cfg!(any(
         target_os = "linux",
         target_os = "macos",
-        target_os = "windows"
+        target_os = "windows",
+        target_os = "android"
     ));
-    window.set_auto_focus_guess_input(desktop_auto_focus);
+    window.set_auto_focus_guess_input(auto_focus_guess_input);
 
     window.on_quit_app(move || {
         // Ripristina la chiusura immediata che era presente prima
