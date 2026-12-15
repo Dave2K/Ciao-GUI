@@ -42,6 +42,7 @@ export component GuessPage inherits VerticalLayout {
     in property <string> game_message;
     in property <int> dismiss_token;
     in property <bool> use_custom_numeric_keypad;
+    in property <bool> allow_hardware_keyboard: false;
     in property <bool> auto_focus_input: false;
     in property <bool> compact_header: false;
     callback submit_guess(string);
@@ -106,7 +107,8 @@ export component GuessPage inherits VerticalLayout {
     guess_input_field := DarkTextField {
         cross-axis-self-alignment: stretch;
         input-type: InputType.number;
-        read-only: root.use_custom_numeric_keypad;
+        // Su Android mantiene il tastierino integrato, ma accetta anche i tasti fisici.
+        read-only: root.use_custom_numeric_keypad && !root.allow_hardware_keyboard;
         text <=> root.guess_input;
         placeholder-text: "La tua ipotesi";
 
