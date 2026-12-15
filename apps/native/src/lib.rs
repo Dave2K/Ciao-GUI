@@ -66,19 +66,17 @@ fn run_inner(
     };
     window.set_build_profile(build_profile.into());
     logging::info(format_args!("Profilo compilazione: {build_profile}"));
-    // iPhone e Android usano lo stesso tastierino integrato nella schermata
-    // Indovinello; sui desktop resta disponibile la tastiera del sistema.
-    window.set_use_custom_numeric_keypad(cfg!(any(target_os = "ios", target_os = "android")));
+    // Android usa il tastierino integrato; iPhone usa quello numerico nativo di iOS.
+    window.set_use_custom_numeric_keypad(cfg!(target_os = "android"));
     // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
     window.set_auto_focus_ciao_input(true);
-    // Tutti i target nativi mettono a fuoco l'ipotesi: iOS e Android usano
-    // il tastierino integrato, mentre i desktop mantengono la tastiera di sistema.
+    // Il campo Indovinello non riceve il focus automaticamente su iOS:
+    // l'utente apre il tastierino numerico nativo toccando il campo.
     let auto_focus_guess_input = cfg!(any(
         target_os = "linux",
         target_os = "macos",
         target_os = "windows",
-        target_os = "android",
-        target_os = "ios"
+        target_os = "android"
     ));
     window.set_auto_focus_guess_input(auto_focus_guess_input);
 
