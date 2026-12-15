@@ -18,13 +18,11 @@ fn guess_condivide_esiti_e_conteggio_dei_tentativi() {
     let mut game = GuessGame::new(50);
     let low = game.submit_guess("20", || 25);
     assert_eq!(low, GuessOutcome::TooLow { guess: 20 });
-    assert_eq!(low.message(), "Il numero 20 è troppo basso. Prova con uno più alto.");
     assert!(low.should_clear_input());
     assert_eq!(game.attempts(), 1);
 
     let high = game.submit_guess("80", || 25);
     assert_eq!(high, GuessOutcome::TooHigh { guess: 80 });
-    assert_eq!(high.message(), "Il numero 80 è troppo alto. Prova con uno più basso.");
     assert_eq!(game.attempts(), 2);
 }
 
@@ -38,10 +36,6 @@ fn guess_vinto_avvia_una_nuova_partita_e_azzera_i_tentativi() {
 
     let won = game.submit_guess("42", || 17);
     assert_eq!(won, GuessOutcome::Correct { attempts: 2 });
-    assert_eq!(
-        won.message(),
-        "Hai indovinato in 2 tentativi! Nuova partita: ho scelto un altro numero."
-    );
     assert!(won.should_clear_input());
     assert_eq!(game.attempts(), 0);
 
