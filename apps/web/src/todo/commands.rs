@@ -105,3 +105,71 @@ pub(super) fn toggle_todo_task(
         Err(error) => set_status.set(todo_error_message(&error)),
     }
 }
+
+/// Aggiorna la selezione del gruppo e azzera quella dell'attività.
+fn set_todo_group_selection(
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    group_id: &str,
+) {
+    set_selected_group_id.set(group_id.to_owned());
+    set_selected_task_id.set(String::new());
+}
+
+/// Seleziona un gruppo e lo mantiene aperto.
+pub(super) fn select_todo_group(
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    group_id: &str,
+) {
+    set_todo_group_selection(set_selected_group_id, set_selected_task_id, group_id);
+    set_expanded_group_id.set(group_id.to_owned());
+}
+
+/// Seleziona un gruppo e ne inverte l'espansione nella vista mobile.
+pub(super) fn toggle_todo_group_expansion(
+    expanded_group_id: ReadSignal<String>,
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    group_id: &str,
+) {
+    let is_expanded = expanded_group_id.get() == group_id;
+    set_todo_group_selection(set_selected_group_id, set_selected_task_id, group_id);
+    set_expanded_group_id.set(if is_expanded {
+        String::new()
+    } else {
+        group_id.to_owned()
+    });
+}
+
+/// Seleziona un'attività e apre il gruppo che la contiene.
+pub(super) fn select_todo_task(
+    set_selected_group_id: WriteSignal<String>,
+    set_selected_task_id: WriteSignal<String>,
+    set_expanded_group_id: WriteSignal<String>,
+    group_id: &str,
+    task_id: &str,
+) {
+    set_selected_group_id.set(group_id.to_owned());
+    set_selected_task_id.set(task_id.to_owned());
+    set_expanded_group_id.set(group_id.to_owned());
+}
+
+/// Richiede la conferma per eliminare un gruppo.
+pub(super) fn request_todo_group_delete(
+    set_delete_request: WriteSignal<(String, String)>,
+    group_id: &str,
+) {
+    set_delete_request.set((group_id.to_owned(), String::new()));
+}
+
+/// Richiede la conferma per eliminare un'attività.
+pub(super) fn request_todo_task_delete(
+    set_delete_request: WriteSignal<(String, String)>,
+    group_id: &str,
+    task_id: &str,
+) {
+    set_delete_request.set((group_id.to_owned(), task_id.to_owned()));
+}
