@@ -677,7 +677,6 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-ui-kit 0.3.2",
  "rand",
- "raw-window-handle",
  "robius-android-env",
  "robius-directories",
  "robius-file-picker",
@@ -4821,7 +4820,6 @@ dependencies = [
  "i-slint-renderer-software",
  "once_cell",
  "pin-weak",
- "raw-window-handle",
  "slint-macros",
  "vtable",
 ]
