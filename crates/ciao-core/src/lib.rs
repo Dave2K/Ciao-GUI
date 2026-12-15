@@ -1,4 +1,31 @@
 //! Logica condivisa dalle interfacce native Slint e Web Leptos.
+//!
+//! # Esempio: gioco
+//!
+//! ```
+//! use ciao_core::{GuessGame, GuessOutcome};
+//!
+//! let mut game = GuessGame::new(42);
+//! assert_eq!(
+//!     game.submit_guess("42", || 17),
+//!     GuessOutcome::Correct { attempts: 1 },
+//! );
+//! ```
+//!
+//! # Esempio: archivio To Do
+//!
+//! ```
+//! use ciao_core::TodoArchive;
+//!
+//! let mut archive = TodoArchive::new();
+//! let group = archive.add_group("Spesa")?;
+//! let task = archive.add_task(&group, "Pane")?;
+//! assert!(archive.toggle_task(&group, &task)?);
+//!
+//! let restored = TodoArchive::from_json(&archive.to_json()?)?;
+//! assert_eq!(restored.groups[0].tasks[0].text, "Pane");
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 
 mod greeting;
 mod guess;
