@@ -58,7 +58,8 @@ fn App() -> impl IntoView {
         }
     });
 
-        todo_state.install_focus_effect();
+        let todo_focus_state = todo_state.clone();
+        todo_state.install_focus_effect(current_page);
 
     view! {
         <main class="app-shell">
@@ -159,6 +160,7 @@ fn App() -> impl IntoView {
                         on:click=move |_| {
                             set_current_page.set("To Do".to_owned());
                             set_sidebar_open.set(false);
+                            todo_focus_state.request_group_focus();
                         }
                     >
                         <img class="sidebar-icon" src="assets/icons/list-checks.svg" alt="" aria-hidden="true" />
