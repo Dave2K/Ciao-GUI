@@ -63,7 +63,9 @@ jobs:
         run: cargo build --locked --release -p ciao-gui-web --target wasm32-unknown-unknown
 
       - name: Install Trunk
-        run: cargo install trunk --locked
+        uses: taiki-e/install-action@v2.90.11
+        with:
+          tool: trunk@0.22.2
 
       - name: Package Web application
         working-directory: apps/web
