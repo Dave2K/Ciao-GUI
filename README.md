@@ -42,7 +42,7 @@ In Slint una proprietà `in` arriva dal componente genitore ed è usata in sola 
 
 Le `callback` fanno il percorso opposto: la schermata le attiva, `MainWindow` le inoltra e Rust si registra con `window.on_greet(...)` o `window.on_submit_guess(...)`. Rust aggiorna poi proprietà come `greeting` e `game_message`, che Slint ridisegna automaticamente.
 
-Nel gioco Web e Native usano entrambe `GuessGame::submit_guess()` in `ciao-core`. Il crate condiviso valida l'input, confronta il numero, conta i tentativi e produce il messaggio; ogni interfaccia fornisce soltanto il generatore casuale e visualizza il risultato.
+Nel gioco Web e Native usano entrambe `GuessGame::submit_guess()` in `ciao-core`. Il crate condiviso valida l'input, confronta il numero e conta i tentativi, restituendo un `GuessOutcome` strutturato. Ogni interfaccia fornisce il generatore casuale e traduce l'esito nel messaggio mostrato all'utente, mantenendo la presentazione separata dalle regole del dominio. Anche il To Do usa errori di dominio strutturati (`TodoError`): le interfacce li trasformano nei messaggi da visualizzare.
 
 ### Concetti Rust usati nel programma
 
