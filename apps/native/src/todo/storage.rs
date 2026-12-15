@@ -4,7 +4,7 @@ use std::{fs, path::PathBuf, sync::{Arc, Mutex}};
 
 use ciao_core::{TodoArchive, TodoError};
 
-use super::todo_error_message;
+use super::messages::todo_error_message;
 
 #[derive(Debug)]
 pub(super) enum TodoActionError {
