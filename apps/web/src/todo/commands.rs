@@ -12,9 +12,12 @@ pub(super) fn add_group(state: &TodoState) {
 
     match archive.add_group(&name) {
         Ok(id) => {
-            state.set_todo_expanded_group_id.set(id.clone());
-            state.set_todo_selected_group_id.set(id);
-            state.set_todo_selected_task_id.set(String::new());
+            select_todo_group(
+                state.set_todo_selected_group_id,
+                state.set_todo_selected_task_id,
+                state.set_todo_expanded_group_id,
+                &id,
+            );
             state.set_todo_group_input.set(String::new());
             state.set_todo_task_focus_request
                 .update(|request| *request += 1);
