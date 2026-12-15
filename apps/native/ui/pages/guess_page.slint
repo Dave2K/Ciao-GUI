@@ -108,73 +108,29 @@ export component GuessPage inherits VerticalLayout {
         color: AppTheme.text-muted;
     }
 
-    if root.use_custom_numeric_keypad: Rectangle {
-        cross-axis-self-alignment: stretch;
-        height: 46px;
-        border-radius: 10px;
-        border-width: 1px;
-        border-color: AppTheme.border;
-        background: AppTheme.surface-muted;
-
-        Text {
-            x: 12px;
-            width: parent.width - 24px;
-            height: parent.height;
-            text: root.guess_input.is-empty ? "La tua ipotesi" : root.guess_input;
-            color: root.guess_input.is-empty ? AppTheme.text-muted : AppTheme.text;
-            font-size: 16px;
-            vertical-alignment: center;
-        }
-
-        // FocusScope riceve i tasti fisici senza attivare l'input method Android.
-        hardware_input_scope := FocusScope {
-            width: 100%;
-            height: 100%;
-            property <int> requested_focus: root.focus_request_token;
-            property <int> requested_dismiss: root.dismiss_token + root.dismiss_request_token;
-
-            changed requested_focus => {
-                self.focus();
-            }
-
-            changed requested_dismiss => {
-                self.clear-focus();
-            }
-
-            TouchArea {
-                width: 100%;
-                height: 100%;
-                clicked => {
-                    parent.focus();
-                }
-            }
-            key-pressed(event) => {
-                if event.text == "0" || event.text == "1" || event.text == "2"
-                    || event.text == "3" || event.text == "4" || event.text == "5"
-                    || event.text == "6" || event.text == "7" || event.text == "8"
-                    || event.text == "9" {
-                    root.append_digit(event.text);
-                    accept
-                } else if event.text == Key.Backspace || event.text == Key.Delete {
-                    root.delete_last_digit();
-                    accept
-                } else if event.text == Key.Return {
-                    root.submit_guess(root.guess_input);
-                    accept
-                } else {
-                    reject
-                }
-            }
-        }
-    }
-
-    if !root.use_custom_numeric_keypad: DarkTextField {
+    // Su mobile il TextInput resta read-only per non aprire la tastiera IME.
+    // Riceve comunque il focus al tocco e inoltra i tasti fisici al gestore qui sotto.
+    // Su desktop rimane normalmente modificabile.
+    DarkTextField {
         cross-axis-self-alignment: stretch;
         input-type: InputType.number;
+        read-only: root.use_custom_numeric_keypad;
         dismiss_token: root.dismiss_token + root.dismiss_request_token;
         focus_token: root.focus_request_token;
         text <=> root.guess_input;
         placeholder-text: "La tua ipotesi";
+
+        hardware_key_pressed(key) => {
+            if key == "0" || key == "1" || key == "2"
+                || key == "3" || key == "4" || key == "5"
+                || key == "6" || key == "7" || key == "8" || key == "9" {
+                root.append_digit(key);
+            } else if key == Key.Backspace || key == Key.Delete {
+                root.delete_last_digit();
+            } else if key == Key.Return {
+                root.submit_guess(root.guess_input);
+            }
+        }
 
         accepted(text) => {
             root.submit_guess(text);
