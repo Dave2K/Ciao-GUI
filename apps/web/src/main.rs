@@ -32,6 +32,8 @@ fn App() -> impl IntoView {
     let (sidebar_open, set_sidebar_open) = signal(false);
     let (ciao_focus_request, set_ciao_focus_request) = signal(0_u32);
     let name_input = NodeRef::<html::Input>::new();
+    let (guess_focus_request, set_guess_focus_request) = signal(0_u32);
+    let guess_input_ref = NodeRef::<html::Input>::new();
 
         let todo_state = TodoState::new();
 
@@ -41,6 +43,16 @@ fn App() -> impl IntoView {
         let _focus_request = ciao_focus_request.get();
         if current_page.get() == "Ciao" {
             if let Some(input) = name_input.get() {
+                let _ = input.focus();
+            }
+        }
+    });
+
+    // Quando si apre l'indovinello, porta il cursore direttamente sul campo numerico.
+    Effect::new(move |_| {
+        let _focus_request = guess_focus_request.get();
+        if current_page.get() == "Indovina un numero" {
+            if let Some(input) = guess_input_ref.get() {
                 let _ = input.focus();
             }
         }
@@ -74,6 +86,7 @@ fn App() -> impl IntoView {
                             set_game_message=set_game_message
                             guess_game=guess_game
                             set_guess_game=set_guess_game
+                            guess_input_ref=guess_input_ref
                         />
                     </Show>
 
@@ -133,6 +146,7 @@ fn App() -> impl IntoView {
                         on:click=move |_| {
                             set_current_page.set("Indovina un numero".to_owned());
                             set_sidebar_open.set(false);
+                            set_guess_focus_request.update(|request| *request += 1);
                         }
                     >
                         <img class="sidebar-icon" src="assets/icons/puzzle.svg" alt="" aria-hidden="true" />
