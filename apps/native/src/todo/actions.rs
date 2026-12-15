@@ -6,6 +6,7 @@ use ciao_core::TodoArchive;
 use slint::ComponentHandle;
 
 use crate::MainWindow;
+use super::schedule_group_focus_if_empty;
 use super::storage::update_todo_archive;
 use super::view::{
     refresh_todo_task_rows, refresh_todo_window, select_duplicate_group, select_duplicate_task,
@@ -123,6 +124,14 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                     refresh_todo_window(&window, &archive);
                     if task_id.is_empty() {
                         window.set_todo_selected_group_id("".into());
+                        if archive.groups.is_empty() {
+                            // Il gruppo appena eliminato era l'ultimo: porta il cursore
+                            // su Nuovo gruppo dopo l'aggiornamento del modello Slint.
+                            schedule_group_focus_if_empty(
+                                delete_window.clone(),
+                                Arc::clone(&delete_state),
+                            );
+                        }
                     } else {
                         // Mantiene selezionato il gruppo dopo l'eliminazione di una sola attività.
                         window.set_todo_selected_group_id(group_id);
