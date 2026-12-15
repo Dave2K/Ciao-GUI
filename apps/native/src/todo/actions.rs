@@ -139,7 +139,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_status("Elemento eliminato.".into());
                 }
-                Err(error) => window.set_todo_status(error.into()),
+                Err(error) => window.set_todo_status(error.message().into()),
             }
         }
     });
