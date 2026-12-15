@@ -1,7 +1,10 @@
 //! Configurazione della tastiera UIKit per il campo Indovinello.
 #![cfg(target_os = "ios")]
 
-use std::{ffi::CString, sync::atomic::{AtomicIsize, Ordering}};
+use std::{
+    ffi::CString,
+    sync::atomic::{AtomicIsize, Ordering},
+};
 
 use objc2::{
     encode::Encode,
@@ -33,7 +36,7 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
     // Usa l'encoding fornito dal binding UIKit invece di assumere una larghezza
     // specifica per NSInteger, che rappresenta il valore di UIKeyboardType.
     let value_encoding = UIKeyboardType::ENCODING.to_string();
-    let getter_encoding = CString::new(format!("{value_encoding}@:" ))
+    let getter_encoding = CString::new(format!("{value_encoding}@:"))
         .expect("encoding UIKit del getter valido");
     let setter_encoding = CString::new(format!("v@:{value_encoding}"))
         .expect("encoding UIKit del setter valido");
