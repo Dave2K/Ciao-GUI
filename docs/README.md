@@ -23,6 +23,8 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Gestione dei file](development/file-management.md) | Repository, directory sorella di build e condivisione dei sorgenti | Documentato |
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
 | [Script del repository](development/scripts.md) | Script di preparazione, build, controllo ambiente e aggiornamento | Comportamento documentato; test reali ancora da eseguire |
+| [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository condiviso, percorsi e regole operative | Configurazione documentata; ripristino automatico dei mount non collaudato |
+| [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
 
 I documenti distinguono la verifica statica del codice dalle prove operative sui sistemi. La presenza di una guida non significa che la procedura sia stata provata su tutte le piattaforme.
 
@@ -34,8 +36,6 @@ Le voci seguenti descrivono il piano documentale: non sono link a file già pres
 
 | Documento previsto | Contenuto |
 |---|---|
-| development/environments.md | Ruolo di Kubuntu, VM Windows e VM macOS; condivisione sorgenti e responsabilità |
-| development/vscode.md | Workspace VS Code, estensioni, task, launch configuration e debug |
 | development/build-and-run.md | Procedure riproducibili di compilazione e avvio, profili Debug/Release |
 | development/testing.md | Test unitari, check, test manuali e matrice delle piattaforme |
 
@@ -80,7 +80,7 @@ Le voci seguenti descrivono il piano documentale: non sono link a file già pres
 
 ## Priorità documentali successive
 
-1. Ambienti di sviluppo, VS Code, build e test.
+1. Build, avvio e test riproducibili.
 2. Guide specifiche per le sei piattaforme.
 3. Funzionalità, persistenza, localizzazione e UI.
 4. Troubleshooting, problemi noti, cronologia degli incidenti e decisioni.
