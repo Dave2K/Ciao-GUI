@@ -53,8 +53,10 @@ export ANDROID_SDK_ROOT="$ANDROID_HOME"
 [[ -d "$ANDROID_HOME" ]] || fail "Android SDK non trovato: $ANDROID_HOME"
 
 if [[ -z "${ANDROID_NDK_ROOT:-}" && -z "${NDK_HOME:-}" ]]; then
-    NDK_CANDIDATE="$(find "$ANDROID_HOME/ndk" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1 || true)"
-    [[ -n "$NDK_CANDIDATE" ]] || fail "Android NDK non trovato in $ANDROID_HOME/ndk."
+    # Preferiamo una versione stabile e nota: non selezionare automaticamente
+    # una beta/preview solo perché il suo numero è più alto.
+    NDK_CANDIDATE="$ANDROID_HOME/ndk/30.0.16248370"
+    [[ -d "$NDK_CANDIDATE" ]] || fail "Android NDK r30 (30.0.16248370) non trovato. Installalo con sdkmanager --install \"ndk;30.0.16248370\" oppure imposta ANDROID_NDK_ROOT su una versione installata e verificata."
     export ANDROID_NDK_ROOT="$NDK_CANDIDATE"
 else
     export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$NDK_HOME}"
@@ -62,6 +64,9 @@ fi
 export NDK_HOME="$ANDROID_NDK_ROOT"
 export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
 [[ -d "$ANDROID_NDK_ROOT" ]] || fail "Android NDK non trovato: $ANDROID_NDK_ROOT"
+[[ -f "$ANDROID_NDK_ROOT/source.properties" ]] || fail "source.properties mancante nell'NDK: $ANDROID_NDK_ROOT"
+NDK_VERSION="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$ANDROID_NDK_ROOT/source.properties")"
+[[ -n "$NDK_VERSION" ]] || fail "Impossibile leggere la versione NDK da $ANDROID_NDK_ROOT/source.properties"
 
 # D8/R8 usato da cargo-apk2 non supporta ancora classi Java 25.
 # Per il packaging Android selezioniamo un JDK 17 completo (java + javac).
@@ -85,8 +90,12 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 require_command adb
 
-if ! cargo apk2 --help >/dev/null 2>&1; then
-    fail "cargo-apk2 non è installato. Installalo con: cargo install --locked cargo-apk2 --version 1.5.0"
+if ! cargo apk2 --version >/dev/null 2>&1; then
+    fail "cargo-apk2 non è installato o non supporta --version. Installa la versione richiesta con: cargo install --locked cargo-apk2 --version 1.5.0"
+fi
+APK2_VERSION_OUTPUT="$(cargo apk2 --version 2>&1)"
+if ! grep -Eq '(^|[[:space:]])1\\.5\\.0([[:space:]]|$)' <<< "$APK2_VERSION_OUTPUT"; then
+    fail "Versione cargo-apk2 richiesta: 1.5.0. Trovata: $APK2_VERSION_OUTPUT. Installa con: cargo install --locked cargo-apk2 --version 1.5.0"
 fi
 
 # Dopo aver preparato gli strumenti, la persona sceglie emulatore o dispositivo.
