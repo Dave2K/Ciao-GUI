@@ -1,0 +1,123 @@
+# Workspace Cargo e dipendenze
+
+**Ambito:** struttura dei package e relazioni di dipendenza presenti nei manifest.  
+**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`366dd973adf14e03a8a1e7c03d0641d6684da4ed\`.
+
+## Workspace principale
+
+La root \`Cargo.toml\` definisce un workspace Cargo con \`resolver = "2"\` e quattro membri:
+
+| Percorso | Package Cargo | Tipo | Responsabilità |
+|---|---|---|---|
+| \`crates/ciao-core\` | \`ciao-core\` | Libreria Rust | Regole di dominio, modelli, validazione e serializzazione To Do |
+| \`crates/ciao-i18n\` | \`ciao-i18n\` | Libreria Rust | Conversione degli esiti e degli errori del dominio in messaggi localizzati |
+| \`apps/native\` | \`ciao-gui-native\` | Libreria \`rlib\`/\`cdylib\` e binario | Applicazione nativa Slint per desktop, Android e iOS |
+| \`apps/web\` | \`ciao-gui-web\` | Applicazione Rust per WebAssembly | Interfaccia Leptos eseguita nel browser |
+
+I membri ereditano dalla sezione \`[workspace.package]\` versione, edition e MSRV. I valori correnti sono versione \`0.1.0\`, Rust Edition 2024 e \`rust-version = "1.95"\`. La versione minima dichiarata non è un pin della toolchain: il repository non fissa una versione Rust esatta con \`rust-toolchain.toml\`.
+
+Il file \`Cargo.lock\` nella root contiene la risoluzione delle dipendenze del workspace. Le build documentate usano Cargo con lockfile bloccato.
+
+## Grafo delle dipendenze interne
+
+Le dipendenze fra i package del workspace sono intenzionalmente unidirezionali:
+
+~~~mermaid
+flowchart TD
+    Native["apps/native<br/>ciao-gui-native"]
+    Web["apps/web<br/>ciao-gui-web"]
+    I18n["crates/ciao-i18n<br/>ciao-i18n"]
+    Core["crates/ciao-core<br/>ciao-core"]
+
+    Native --> Core
+    Native --> I18n
+    Web --> Core
+    Web --> I18n
+    I18n --> Core
+~~~
+
+- Le applicazioni Native e Web usano direttamente il dominio e il catalogo messaggi.
+- \`ciao-i18n\` dipende da \`ciao-core\` perché traduce i tipi strutturati definiti dal dominio.
+- \`ciao-core\` non dipende dalle applicazioni e non importa Slint, Leptos o API di persistenza specifiche di una piattaforma.
+- Non esiste una dipendenza del dominio dalle interfacce.
+
+## Package e dipendenze principali
+
+### \`ciao-core\`
+
+Manifest: \`crates/ciao-core/Cargo.toml\`.
+
+Dipendenze:
+- \`serde\` con derive, per i modelli serializzabili;
+- \`serde_json\`, per importazione ed esportazione JSON;
+- \`js-sys\` soltanto per \`wasm32\`, perché la generazione degli identificativi nel browser usa l'orologio e la casualità forniti da JavaScript.
+
+Il crate espone un'API pubblica attraverso \`src/lib.rs\`; i moduli interni sono \`greeting\`, \`guess\` e \`todo\`. I test unitari del crate sono inclusi dal modulo \`tests\`.
+
+### \`ciao-i18n\`
+
+Manifest: \`crates/ciao-i18n/Cargo.toml\`.
+
+Dipende soltanto da \`ciao-core\`. Espone il tipo \`Locale\` e le funzioni che producono i messaggi per Ciao, Indovinello e gli errori To Do. Il catalogo implementato al momento è italiano (\`it-IT\`).
+
+### \`ciao-gui-native\`
+
+Manifest: \`apps/native/Cargo.toml\`.
+
+Dipendenze applicative principali:
+- \`ciao-core\` e \`ciao-i18n\`;
+- \`slint\` e \`slint-build\`, con versione esatta definita dal manifest;
+- \`rand\`, per generare il numero segreto del gioco;
+- \`robius-directories\`, per individuare la directory dati locale;
+- \`robius-file-picker\`, per importare ed esportare file tramite il selettore della piattaforma.
+
+Le dipendenze grafiche sono selezionate con sezioni \`[target.'cfg(...)'.dependencies]\`: backend e renderer cambiano in base al sistema operativo. Il package produce una libreria \`rlib\`/\`cdylib\` e un eseguibile desktop.
+
+Il build script \`apps/native/build.rs\` richiama \`slint_build::compile(".")\`, che legge la configurazione Slint in \`slint-project.json\` e compila i file \`.slint\`. Lo stesso script inserisce nel binario il timestamp della build.
+
+### \`ciao-gui-web\`
+
+Manifest: \`apps/web/Cargo.toml\`.
+
+Dipendenze principali:
+- \`ciao-core\` e \`ciao-i18n\`;
+- \`leptos\` con feature \`csr\` per il rendering lato client;
+- \`js-sys\`, \`wasm-bindgen\`, \`wasm-bindgen-futures\` e \`web-sys\` per le API browser;
+- \`rexie\` e \`serde-wasm-bindgen\` per la persistenza IndexedDB e la conversione dei dati.
+
+Il build script \`apps/web/build.rs\` inserisce il timestamp di compilazione. Trunk usa \`Trunk.toml\` per Release e \`Trunk.debug.toml\` per Debug; entrambe le configurazioni bloccano le dipendenze Cargo e fissano Trunk alla versione dichiarata.
+
+## Package Android esterno al workspace
+
+\`crates/robius-android-env\` contiene il package \`robius-android-env\`, ma **non è un membro del workspace principale**.
+
+La sua \`Cargo.toml\` dichiara un proprio blocco \`[workspace]\`. La root del progetto lo seleziona tramite:
+
+~~~toml
+[patch.crates-io]
+robius-android-env = { path = "crates/robius-android-env" }
+~~~
+
+Il manifest Native dichiara la dipendenza Android \`robius-android-env = "=0.2.0"\`. La patch locale sostituisce la risoluzione del package da crates.io con il codice presente nel repository. L'adattamento fornisce al file picker Robius la \`Activity\` Android corrente, mentre il contesto inizializzato da android-activity 0.6 è un oggetto \`Application\`.
+
+Non aggiungere automaticamente questo package all'elenco dei membri del workspace: la separazione è esplicita nei manifest correnti.
+
+## Build e generazione degli artefatti
+
+| Componente | Configurazione | Effetto |
+|---|---|---|
+| Cargo workspace | \`Cargo.toml\` e \`Cargo.lock\` | Risoluzione coordinata dei package Rust |
+| Native / Slint | \`apps/native/build.rs\`, \`slint-project.json\`, \`ui/\` | Compilazione dichiarativa della UI in codice Rust |
+| Web / Leptos | \`apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
+| iOS | \`apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
+| Android | metadati Android in \`apps/native/Cargo.toml\` | Configurazione del package e della NativeActivity per cargo-apk2 |
+
+Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory esterna \`Ciao-GUI-build\`. La loro organizzazione è descritta in [Gestione degli artefatti](../development/build-artifacts.md).
+
+## Regole per le modifiche
+
+1. Prima di aggiungere una dipendenza, stabilire quale livello deve possederla. Le API specifiche di Slint, Leptos, sistema operativo o persistenza non devono essere introdotte in \`ciao-core\`.
+2. Una regola usata da entrambe le interfacce va valutata per \`ciao-core\`; una stringa mostrata all'utente va valutata per \`ciao-i18n\`.
+3. Le dipendenze specifiche di una piattaforma vanno mantenute nelle sezioni Cargo \`target\` appropriate.
+4. Dopo ogni modifica dei manifest, aggiornare \`Cargo.lock\` con Cargo e verificare la risoluzione con \`cargo metadata --locked\`.
+5. Aggiornare questo documento quando cambiano membri, package, dipendenze interne o patch locali.
