@@ -49,7 +49,7 @@ check_linux() {
   if has apt-get; then apt-get check >/dev/null 2>&1 && ok "APT dipendenze coerenti" || fail "APT rileva dipendenze non soddisfatte"; fi
   if has systemctl; then
     FAILED_UNITS="$(systemctl --failed --no-legend --plain 2>/dev/null || true)"
-    [ -z "$FAILED_UNITS" ] && ok "Nessuna unità systemd in stato failed" || warn "Unità systemd failed: $(echo "$FAILED_UNITS" | tr '\\n' ' ')"
+    [ -z "$FAILED_UNITS" ] && ok "Nessuna unità systemd in stato failed" || warn "Unità systemd failed: $(echo "$FAILED_UNITS" | tr '\n' ' ')"
   fi
   if has journalctl; then
     journalctl --verify >/dev/null 2>&1 && ok "Journal systemd integro" || warn "journalctl --verify segnala errori o non può leggere tutti i journal"
