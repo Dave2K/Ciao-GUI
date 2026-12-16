@@ -6,6 +6,16 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 ## Documenti disponibili
 
+### Architettura
+
+| Documento | Ambito | Stato |
+|---|---|---|
+| [Panoramica architetturale](architecture/overview.md) | Livelli, applicazioni, flussi, persistenza e confini | Verificata sul codice |
+| [Workspace Cargo e dipendenze](architecture/workspace.md) | Membri Cargo, package, dipendenze interne e patch locale Android | Verificata sui manifest |
+| [Moduli e responsabilità](architecture/modules.md) | Mappa dei moduli Rust e dei componenti UI | Verificata sulla struttura e sui sorgenti |
+
+### Sviluppo e manutenzione
+
 | Documento | Ambito | Stato |
 |---|---|---|
 | [Ripristino da zero](development/recovery-from-zero.md) | Preparazione dell'ambiente e ripresa dello sviluppo dopo una nuova installazione | Procedura documentata; non collaudata su installazioni pulite |
@@ -14,57 +24,49 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
 | [Script del repository](development/scripts.md) | Script di preparazione, build, controllo ambiente e aggiornamento | Comportamento documentato; test reali ancora da eseguire |
 
-I documenti distinguono configurazione presente, comportamento verificato sul codice, osservazioni e procedure non ancora collaudate. La presenza di una guida non significa che la procedura sia stata provata su tutti gli ambienti.
+I documenti distinguono la verifica statica del codice dalle prove operative sui sistemi. La presenza di una guida non significa che la procedura sia stata provata su tutte le piattaforme.
 
-## Struttura documentale
+## Documenti ancora da redigere
 
-I seguenti documenti specialistici sono ancora da redigere:
-
-### Architettura
-
-| Documento previsto | Contenuto |
-|---|---|
-| `architecture/overview.md` | Architettura generale, confini tra applicazioni e responsabilità dei livelli |
-| `architecture/workspace.md` | Workspace Cargo, membri, crate, package e dipendenze |
-| `architecture/modules.md` | Moduli, responsabilità, flussi, API condivise e regole di modularizzazione |
+Le voci seguenti descrivono il piano documentale: non sono link a file già presenti.
 
 ### Ambienti e procedure di sviluppo
 
 | Documento previsto | Contenuto |
 |---|---|
-| `development/environments.md` | Ruolo di Kubuntu, VM Windows e VM macOS; condivisione sorgenti e responsabilità |
-| `development/vscode.md` | Workspace VS Code, estensioni, task, launch configuration e debug |
-| `development/build-and-run.md` | Procedure riproducibili di compilazione e avvio, profili Debug/Release |
-| `development/testing.md` | Test unitari, check, test manuali e matrice delle piattaforme |
+| development/environments.md | Ruolo di Kubuntu, VM Windows e VM macOS; condivisione sorgenti e responsabilità |
+| development/vscode.md | Workspace VS Code, estensioni, task, launch configuration e debug |
+| development/build-and-run.md | Procedure riproducibili di compilazione e avvio, profili Debug/Release |
+| development/testing.md | Test unitari, check, test manuali e matrice delle piattaforme |
 
 ### Piattaforme
 
 | Documento previsto | Contenuto |
 |---|---|
-| `platforms/linux.md` | Build e test Native su Kubuntu |
-| `platforms/windows.md` | Build e test nella VM Windows, PowerShell e MSVC |
-| `platforms/macos.md` | Build e test nella VM macOS, filesystem condiviso, Xcode e Trunk |
-| `platforms/android.md` | SDK/NDK, JDK, target Rust, emulatore/dispositivo, packaging e firma |
-| `platforms/ios.md` | Xcode, XcodeGen, simulatori/iPhone, signing, provisioning e LLDB |
-| `platforms/web.md` | Leptos, WebAssembly, Trunk, Debug/DWARF, server locale e browser |
+| platforms/linux.md | Build e test Native su Kubuntu |
+| platforms/windows.md | Build e test nella VM Windows, PowerShell e MSVC |
+| platforms/macos.md | Build e test nella VM macOS, filesystem condiviso, Xcode e Trunk |
+| platforms/android.md | SDK/NDK, JDK, target Rust, emulatore/dispositivo, packaging e firma |
+| platforms/ios.md | Xcode, XcodeGen, simulatori/iPhone, signing, provisioning e LLDB |
+| platforms/web.md | Leptos, WebAssembly, Trunk, Debug/DWARF, server locale e browser |
 
 ### Applicazione e dati
 
 | Documento previsto | Contenuto |
 |---|---|
-| `application/features.md` | Funzionalità e flussi di Ciao, Indovinello e To Do |
-| `application/data-and-persistence.md` | Modelli, schema JSON, validazione, persistenza nativa e IndexedDB |
-| `application/localization.md` | Catalogo `ciao-i18n`, identificatori, lingua predefinita e traduzioni |
-| `application/ui.md` | Schermate, componenti riutilizzabili e coerenza Native/Web |
+| application/features.md | Funzionalità e flussi di Ciao, Indovinello e To Do |
+| application/data-and-persistence.md | Modelli, schema JSON, validazione, persistenza nativa e IndexedDB |
+| application/localization.md | Catalogo ciao-i18n, identificatori, lingua predefinita e traduzioni |
+| application/ui.md | Schermate, componenti riutilizzabili e coerenza Native/Web |
 
 ### Operazioni, problemi e decisioni
 
 | Documento previsto | Contenuto |
 |---|---|
-| `operations/troubleshooting.md` | Diagnostica riproducibile e risoluzione dei problemi |
-| `operations/known-issues.md` | Problemi aperti, sintomi, impatto, stato e workaround verificati |
-| `operations/incident-history.md` | Registro degli incidenti tecnici significativi e delle relative evidenze |
-| `decisions/decisions.md` | Decisioni architetturali e operative, motivazioni e alternative |
+| operations/troubleshooting.md | Diagnostica riproducibile e risoluzione dei problemi |
+| operations/known-issues.md | Problemi aperti, sintomi, impatto, stato e workaround verificati |
+| operations/incident-history.md | Registro degli incidenti tecnici significativi e delle relative evidenze |
+| decisions/decisions.md | Decisioni architetturali e operative, motivazioni e alternative |
 
 ## Principi di manutenzione
 
@@ -78,10 +80,9 @@ I seguenti documenti specialistici sono ancora da redigere:
 
 ## Priorità documentali successive
 
-1. Architettura generale e workspace/moduli.
-2. Ambienti di sviluppo, VS Code, build e test.
-3. Guide specifiche per le sei piattaforme.
-4. Funzionalità, persistenza, localizzazione e UI.
-5. Troubleshooting, problemi noti, cronologia degli incidenti e decisioni.
+1. Ambienti di sviluppo, VS Code, build e test.
+2. Guide specifiche per le sei piattaforme.
+3. Funzionalità, persistenza, localizzazione e UI.
+4. Troubleshooting, problemi noti, cronologia degli incidenti e decisioni.
 
-Questo indice separa documenti disponibili e documenti ancora da redigere; non dichiara completate procedure che non sono state collaudate.
+Questo indice separa documenti disponibili e documenti pianificati; non dichiara completate procedure che non sono state collaudate.
