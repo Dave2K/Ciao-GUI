@@ -17,13 +17,14 @@ require_command() {
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/apps/native/ios"
-PROJECT_NAME="$(basename -- "$REPO_DIR")"
-BUILD_ROOT="$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build"
-DERIVED_DATA="$BUILD_ROOT/ios/xcode"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios/cargo}"
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+DERIVED_DATA="$BUILD_ROOT/macos/ios/xcode"
+export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
+[[ -d "$DERIVED_DATA" && -d "$CARGO_TARGET_DIR" ]] || fail "Directory iOS build assenti. Esegui prima: bash scripts/setup-build.sh"
 
 require_command xcodebuild
 require_command xcrun
+require_command xcodegen
 require_command python3
 require_command openssl
 
@@ -61,15 +62,8 @@ esac
 
 cd "$IOS_DIR"
 XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
-if command -v xcodegen >/dev/null 2>&1; then
-    # Rigenera il progetto a partire da project.yml per tenere aggiornate le impostazioni.
-    xcodegen generate --spec project.yml --project "$IOS_DIR"
-elif [[ -d "$XCODE_PROJECT" ]]; then
-    # Se XcodeGen non c'è, riusa un progetto già generato in precedenza.
-    echo "XcodeGen non trovato: riuso il progetto Xcode già generato."
-else
-    fail "XcodeGen non trovato. Installalo con Homebrew: brew install xcodegen"
-fi
+# Il progetto generato deve riflettere sempre project.yml: non riutilizzare file Xcode potenzialmente obsoleti.
+xcodegen generate --spec project.yml --project "$IOS_DIR"
 
 # Crea uno scheme condiviso anche quando viene riutilizzato un progetto vecchio.
 python3 "$IOS_DIR/ensure_debug_scheme.py" "$XCODE_PROJECT"
