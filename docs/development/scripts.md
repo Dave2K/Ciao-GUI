@@ -165,7 +165,7 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 - Aggiorna gli indici APT e installa/aggiorna esclusivamente i pacchetti nominati nello script: strumenti di compilazione desktop, librerie di sviluppo documentate e JDK 17.
 - Aggiorna rustup quando l'installazione supporta l'auto-aggiornamento, Rust stable, rustfmt, clippy e i target WASM e Android.
 - Installa/aggiorna Trunk 0.22.2 e cargo-apk2 1.5.0.
-- Se trova `sdkmanager`, aggiorna/installa command-line tools, platform-tools, emulator, Android API 37 dal canale Preview, Build-Tools 37.0.0 e NDK r30 LTS. Le licenze SDK possono richiedere un'ulteriore conferma interattiva.
+- Se trova `sdkmanager`, aggiorna/installa command-line tools, platform-tools, emulator, Android API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30 LTS. Le licenze SDK possono richiedere un'ulteriore conferma interattiva.
 - Non installa Android Studio, non crea AVD e non aggiorna tutti i pacchetti APT del sistema.
 
 ### Aggiornamenti macOS
