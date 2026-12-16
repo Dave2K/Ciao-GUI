@@ -23,7 +23,7 @@ Le fonti da consultare in caso di modifica sono:
 | cargo-apk2 | 1.5.0 esatto; lo script Android controlla la versione |
 | Java per Android | JDK 17; vincolo imposto dallo script Ciao-GUI |
 | Android SDK | target API 37 (Android 17 Beta), min API 26 |
-| Android Build-Tools | Non fissati; scegliere una versione stabile disponibile tramite SDK Manager e verificare gli strumenti effettivamente installati |
+| Android Build-Tools | 37.0.0; installata dall'updater e verificata dal controllo ambiente, coerente con la guida Android 17 SDK |
 | Android NDK | r30, revisione 30.0.16248370: LTS ufficiale corrente; r31 è Beta |
 | Xcode | Deve essere compatibile con il macOS guest e con la versione iOS dei dispositivi da installare/debuggare |
 | XcodeGen | Obbligatorio per generare il progetto iOS da `project.yml`; la versione non è ancora bloccata dallo script |
@@ -114,7 +114,7 @@ La compilazione e l'installazione Android del progetto sono previste su Kubuntu/
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
 
 - Android SDK Platform 37 (Android 17, attualmente nel canale Beta);
-- Android SDK Build-Tools, installati tramite SDK Manager. Non fissiamo `37.0.0`: la documentazione ufficiale usa `36.0.0` nell'esempio di configurazione e non documenta `37.0.0` come stable. La versione effettivamente disponibile va rilevata dallo SDK Manager;
+- Android SDK Build-Tools 37.0.0. La guida ufficiale Android 17 SDK indica la sezione Build-Tools 37 e raccomanda l'ultima versione 37.x.x; il repository installa e verifica esplicitamente 37.0.0;
 - Android SDK Platform-Tools (`adb`);
 - Android Emulator, se si userà un AVD;
 - Android SDK Command-line Tools;
@@ -164,6 +164,7 @@ Riferimenti:
 - [Android NDK: release supportate](https://github.com/android/ndk/wiki)
 - [Android SDK Platform release notes](https://developer.android.com/tools/releases/platforms)
 - [Android 17 release notes](https://developer.android.com/about/versions/17/release-notes)
+- [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
 - [Android SDK Build-Tools release notes](https://developer.android.com/tools/releases/build-tools)
 - [Android NDK downloads](https://developer.android.com/ndk/downloads)
 
@@ -314,7 +315,7 @@ I controlli di filesystem e dei componenti Windows sono verifiche, non riparazio
 
 Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
 
-- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 Beta, Build-Tools 36.0.0 e NDK r30.
+- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 Beta, Build-Tools 37.0.0 e NDK r30.
 - **macOS:** formule Homebrew XcodeGen, Python e ios-deploy; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
 - **Windows:** Rust stable, componenti e target Web; Trunk 0.22.2; estensioni VS Code; Git tramite winget e Visual Studio Build Tools tramite Visual Studio Installer.
 
