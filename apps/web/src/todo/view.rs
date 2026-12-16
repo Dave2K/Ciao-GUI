@@ -138,7 +138,6 @@ pub(super) fn TodoMobileRow(
     set_delete_request: WriteSignal<(String, String)>,
     duplicate_highlight: ReadSignal<(String, String)>,
 ) -> impl IntoView {
-    let group_id = StoredValue::new(row.group_id.clone());
     let group_id_for_expand = StoredValue::new(row.group_id.clone());
     let group_id_for_aria = StoredValue::new(row.group_id.clone());
     let group_id_for_chevron = StoredValue::new(row.group_id.clone());

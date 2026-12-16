@@ -16,7 +16,7 @@ use ciao_i18n::{todo_error_message as catalog_todo_error_message, Locale};
 
 use commands::{
     add_group, add_task, request_todo_group_delete, request_todo_task_delete,
-    select_todo_group, select_todo_task, toggle_todo_group_expansion, toggle_todo_task,
+    select_todo_group, select_todo_task, toggle_todo_task,
 };
 use desktop::DesktopTodoWorkspace;
 pub(super) use dialogs::TodoDialogs;

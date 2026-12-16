@@ -30,7 +30,7 @@ esac
 cd "$REPO_DIR"
 echo "Avvio Ciao-GUI Linux ($PROFILE_NAME)"
 if [[ "$PROFILE_NAME" == "Release" ]]; then
-    cargo run --release --package ciao-gui-native --bin ciao-gui-native
+    cargo run --release --package ciao-gui-native --bin ciao-gui
 else
-    cargo run --package ciao-gui-native --bin ciao-gui-native
+    cargo run --package ciao-gui-native --bin ciao-gui
 fi

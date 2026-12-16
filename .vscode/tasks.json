@@ -10,7 +10,7 @@
         "--package",
         "ciao-gui-native",
         "--bin",
-        "ciao-gui-native"
+        "ciao-gui"
       ],
       "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
       "options": {
@@ -55,7 +55,7 @@
         "--package",
         "ciao-gui-native",
         "--bin",
-        "ciao-gui-native"
+        "ciao-gui"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -104,7 +104,7 @@
         "--package",
         "ciao-gui-native",
         "--bin",
-        "ciao-gui-native"
+        "ciao-gui"
       ],
       "options": {
         "cwd": "${workspaceFolder}"

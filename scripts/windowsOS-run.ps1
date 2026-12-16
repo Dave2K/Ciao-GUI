@@ -30,7 +30,7 @@ switch ($ProfileChoice) {
 }
 
 Write-Host "Avvio Ciao-GUI Windows ($ProfileName)"
-cargo run @ProfileArgs --package ciao-gui-native --bin ciao-gui-native
+cargo run @ProfileArgs --package ciao-gui-native --bin ciao-gui
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }

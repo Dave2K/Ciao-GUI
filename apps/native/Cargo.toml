@@ -11,7 +11,7 @@ build = "build.rs"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "ciao-gui-native"
+name = "ciao-gui"
 path = "src/main.rs"
 
 [dependencies]
