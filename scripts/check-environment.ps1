@@ -112,7 +112,7 @@ if (Test-Command 'winget') {
 } else { Write-Warn 'winget non disponibile: inventario Git/Visual Studio saltato.' }
 if (Test-Command 'code') {
     $extensions = & code --list-extensions 2>$null
-    foreach ($extension in @('rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
+    foreach ($extension in @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
         if ($extensions -contains $extension) { Write-Ok "Estensione VS Code $extension" } else { Write-Warn "Estensione mancante: $extension" }
     }
 } else { Write-Warn 'CLI code non disponibile: controllo estensioni VS Code saltato.' }
