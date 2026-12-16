@@ -84,9 +84,9 @@ Gli script `prepare-build.sh` e `prepare-build.ps1` creano in anticipo l'intera 
 
 ## Build e debug con VS Code
 
-### Desktop: debug con CodeLLDB
+### Desktop: debug con CodeLLDB (attualmente bloccato)
 
-La configurazione **Ciao-GUI: Debug desktop (CodeLLDB)** è condivisa da Linux, Windows e macOS. Apri **Esegui e debug**, selezionala e premi **F5**. VS Code esegue prima la task `Ciao-GUI: build desktop Debug`, poi avvia il binario con CodeLLDB e i simboli Rust.
+La configurazione **Ciao-GUI: Debug desktop (CodeLLDB)** è presente per Linux, Windows e macOS, ma **non va considerata attualmente funzionante**: nell'ambiente di sviluppo Kubuntu il debug da VS Code/F5 è bloccato da un bug di CodeLLDB. La presenza della configurazione e la riuscita della build Debug non dimostrano che il debugger si avvii correttamente. Il problema resta aperto; non dichiarare operativo il debug desktop finché non sarà riprodotto, identificato e verificato come risolto. Nel frattempo è possibile compilare in Debug e avviare l'app senza debugger tramite gli script della piattaforma.
 
 Il percorso del binario viene adattato automaticamente al sistema operativo:
 
@@ -94,7 +94,7 @@ Il percorso del binario viene adattato automaticamente al sistema operativo:
 - Windows: `../Ciao-GUI-build/windows/debug/ciao-gui-native.exe`
 - macOS: `../Ciao-GUI-build/macos/debug/ciao-gui-native`
 
-Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger è disponibile **Terminale > Esegui attività > Ciao-GUI: run desktop Release**. Per avviare in Debug senza debugger usa lo script della piattaforma e scegli il profilo Debug. Per compilare senza avviare, scegli `Ciao-GUI: build desktop Debug` o `Ciao-GUI: build desktop Release`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta disponibile per usare i breakpoint. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
+Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger è disponibile **Terminale > Esegui attività > Ciao-GUI: run desktop Release**. Per avviare in Debug senza debugger usa lo script della piattaforma e scegli il profilo Debug. Per compilare senza avviare, scegli `Ciao-GUI: build desktop Debug` o `Ciao-GUI: build desktop Release`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta presente ma, a causa del bug CodeLLDB sopra indicato, non consente attualmente di usare i breakpoint nell'ambiente Kubuntu. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
 
 ### Web: debug Rust/WebAssembly in Chrome
 
@@ -324,9 +324,9 @@ Durante le build Windows avviate da una cartella condivisa (`Z:`) si sono verifi
 
 La soluzione operativa adottata è mantenere un **clone locale Windows** in `C:\Users\Davide\source\repos\Ciao-GUI`; la copia condivisa resta in `Z:\repos\Ciao-GUI`. Non eseguire build Windows dalla share solo perché è visibile: usare il clone su `C:` per codice e compilazione locale. La directory degli artefatti Windows è separata (`Ciao-GUI-build\windows`, configurata nella task VS Code sul volume di build dedicato). Non cancellare indiscriminatamente cache Cargo per tentare di risolvere errori di I/O: prima identificare il percorso effettivamente usato da `CARGO_TARGET_DIR`.
 
-### Debugging Rust su Windows
+### Problemi CodeLLDB
 
-È stato affrontato un problema di visualizzazione/ispezione delle variabili Rust in CodeLLDB. Il problema riguardava i formatter LLDB, non la logica applicativa. Nelle sessioni di verifica risultava disponibile CodeLLDB 1.12.3 e il miglioramento a monte di Rust/LLDB per i formatter; mantenere aggiornati toolchain e debugger quando si ripresentano problemi di ispezione.
+Il debug desktop da VS Code è attualmente un problema aperto: nell'ambiente Kubuntu dell'utente F5 non è operativo a causa di un bug di CodeLLDB. Non confondere questo blocco con la compilazione Debug, che è un'attività distinta. Il problema storico di visualizzazione/ispezione delle variabili Rust su Windows riguardava inoltre i formatter LLDB. Prima di considerare risolto il debugging, verificare separatamente avvio del debugger, breakpoint, stack e ispezione delle variabili sulla piattaforma interessata.
 
 ### WebAssembly
 
@@ -362,7 +362,7 @@ Il workflow `.github/workflows/ci.yml` viene eseguito su pull request e sui push
 4. Android: build APK Release;
 5. iOS: build Release per simulatore e dispositivo.
 
-**Ultimo risultato CI completato e verificato:** workflow run **63**, run ID `49678140346`, sul commit di implementazione `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job risultano completati con esito `success`. Successivamente è stato aggiunto questo aggiornamento documentale, che ha portato il branch al commit `c038e4c930b2688af28656c99c38a7d4c582ffc2`. Al momento della stesura non è ancora comparso un nuovo run CI associato a quest'ultimo commit: il risultato verde del run 63 non va quindi attribuito al commit documentale. La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici.
+**Ultimo risultato CI completato e verificato:** workflow run **63**, run ID `49678140346`, sul commit di implementazione `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job risultano completati con esito `success`. Successivamente sono stati aggiunti aggiornamenti documentali; verificare il commit head corrente della PR prima di riprendere il lavoro. Al momento della stesura non è ancora comparso un nuovo run CI associato a quest'ultimo commit: il risultato verde del run 63 non va quindi attribuito al commit documentale. La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici.
 
 Link al run: https://github.com/Dave2K/Ciao-GUI/actions/runs/49678140346
 
@@ -374,14 +374,14 @@ Stato verificato il **16 dicembre 2026**:
 - branch di lavoro: `refactor/web-todo-shared-actions`;
 - PR: [#5 – Centralizza le azioni condivise del To Do Web](https://github.com/Dave2K/Ciao-GUI/pull/5);
 - commit che conteneva l'implementazione e ha superato la CI: `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
-- ultimo commit del branch dopo l'aggiornamento di questo README: `c038e4c930b2688af28656c99c38a7d4c582ffc2`;
+- ultimo commit del branch prima di questo aggiornamento: `7c6682c1a0db956a9eb8a0d24ae6ea763d49b645`;
 - base `main`: `fc05b9e1baa3105de52cbd352b9f411667e11143`;
 - PR aperta, in stato Draft, non integrata;
 - la CI del commit indicato è verde (run 63).
 
 La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native.
 
-**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il checkout locale era stato allineato al commit `00454ab8...` prima dell'aggiornamento del README; per ricevere quest'ultimo commit occorre sincronizzare il branch locale con `origin/refactor/web-todo-shared-actions`.
+**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il checkout locale era stato allineato al commit `00454ab8...` prima dell'aggiornamento del README; per ricevere gli ultimi aggiornamenti occorre sincronizzare il branch locale con `origin/refactor/web-todo-shared-actions`.
 
 ## 11. Attività ancora da completare
 
