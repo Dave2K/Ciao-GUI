@@ -121,7 +121,7 @@ rustup target add wasm32-unknown-unknown
 Installare Android Studio oppure gli Android SDK Command-line Tools. Lo script di aggiornamento del progetto non installa Android Studio e non può aggiornare i pacchetti Android se sdkmanager non esiste.
 
 Dopo aver reso disponibile sdkmanager, verificare ANDROID_HOME e procedere con il pacchetto aggiornamenti del repository. La configurazione Android richiesta dal progetto comprende:
-- Platform API 37 dal canale Beta/Preview;
+- Platform API 37 dal canale Preview indicato dalla pagina ufficiale di setup SDK;
 - Platform-Tools e ADB;
 - Emulator e Command-line Tools;
 - Build-Tools 37.0.0;
@@ -130,7 +130,7 @@ Dopo aver reso disponibile sdkmanager, verificare ANDROID_HOME e procedere con i
 - i target Rust Android per le ABI supportate;
 - cargo-apk2 1.5.0.
 
-Android API 37 è il target dichiarato dal manifest e resta una piattaforma prerelease/preview alla data della guida. Non sostituirla con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
+Il manifest dichiara target API 37. Android 17 è stato rilasciato nel giugno 2026, ma la pagina ufficiale di setup SDK mostra ancora il pacchetto API 37 nella sezione Preview del SDK Manager; l'updater usa perciò il canale Preview (channel 1). Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
 
 Configurare le variabili utente, adattando il percorso del JDK se necessario:
 
