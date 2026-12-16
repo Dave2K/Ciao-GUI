@@ -136,7 +136,7 @@ Il controllo Android è dettagliato: un messaggio di avviso non significa necess
 - Verifica che sia selezionata l'installazione completa di Xcode e che siano presenti XcodeGen, Python 3 e OpenSSL.
 - Controlla i target Rust iOS per dispositivo e simulatore.
 - Se la root del repository è su SMB (smbfs), verifica che core.filemode=false sia impostato nella configurazione Git del repository. Se manca o è true, mostra un avviso con il comando da eseguire; non modifica .git/config.
-- Mostra gli aggiornamenti Homebrew disponibili per XcodeGen, Python e ios-deploy e l'elenco degli aggiornamenti software Apple tramite `softwareupdate --list`.
+- Mostra gli aggiornamenti Homebrew disponibili per XcodeGen e ios-deploy e l'elenco degli aggiornamenti software Apple tramite `softwareupdate --list`. Python 3 viene verificato come prerequisito separato, senza richiedere la formula Homebrew.
 
 La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati. Il controllo SMB è specifico del repository condiviso via rete e non viene eseguito su un repository macOS ospitato su un filesystem locale.
 
@@ -175,7 +175,7 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 
 ### Aggiornamenti macOS
 
-- Aggiorna Homebrew e soltanto le formule XcodeGen, Python e ios-deploy.
+- Aggiorna Homebrew e soltanto le formule XcodeGen e ios-deploy. Python 3 è un prerequisito verificato separatamente e non viene installato/aggiornato dallo script.
 - Aggiorna rustup quando supportato, Rust stable, rustfmt, clippy, target WASM e target iOS adatti alla CPU host.
 - Installa/aggiorna Trunk 0.22.2 e le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (`openai.chatgpt`), se la CLI `code` è disponibile.
 - Non aggiorna Xcode, macOS o i runtime Simulator: questi aggiornamenti restano sotto la gestione degli strumenti Apple.
