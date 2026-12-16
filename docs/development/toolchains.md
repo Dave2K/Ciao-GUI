@@ -16,18 +16,18 @@ Le fonti da consultare in caso di modifica sono:
 | Rust | MSRV dichiarata: 1.95; Edition 2024. Il repository non contiene un `rust-toolchain.toml` che fissi una versione esatta. |
 | Rust stable | 1.100.1 è la stable corrente alla data di questa verifica; è una versione consigliata, non un pin del repository. |
 | Slint / slint-build | 1.19.1 esatto |
-| Leptos | 0.8.22 esatto |
+| Leptos | 0.8.22 esatto nel repository; 0.8.23 è disponibile come aggiornamento stabile successivo, non ancora adottato |
 | Trunk | 0.22.2 esatto; configurato e controllato dagli script Web |
 | cargo-apk2 | 1.5.0 esatto; lo script Android controlla la versione |
 | Java per Android | JDK 17; vincolo imposto dallo script Ciao-GUI |
-| Android SDK | target API 37, min API 26 |
-| Android NDK | r30, revisione 30.0.16248370 come scelta stabile predefinita dello script; è possibile indicare esplicitamente un'altra installazione |
+| Android SDK | target API 37 (Android 17 Beta), min API 26 |
+| Android NDK | r30, revisione 30.0.16248370: LTS ufficiale corrente; r31 è Beta |
 | Xcode | Deve essere compatibile con il macOS guest e con la versione iOS dei dispositivi da installare/debuggare |
 | XcodeGen | Obbligatorio per generare il progetto iOS da `project.yml`; la versione non è ancora bloccata dallo script |
 
-Il campo `rust-version = "1.95"` è il minimo dichiarato dal workspace, non la versione da installare obbligatoriamente. Usare la toolchain stable corrente evita di restare fermi al minimo. La versione effettiva non è però identica tra i tre sistemi se vengono aggiornati in momenti diversi.
+Il campo `rust-version = "1.95"` è il minimo dichiarato dal workspace, non la versione da installare obbligatoriamente. Alla data del 16 dicembre 2026 la stable pubblicata è Rust **1.100.1**. Installare la stable tramite rustup è una scelta consigliata, ma non è una versione fissata dal repository. La versione effettiva può differire tra i tre sistemi se vengono aggiornati in momenti diversi. Il campo `rust-version` documenta la MSRV e non blocca la toolchain a 1.95.
 
-Non installare separatamente un SDK Slint o Leptos: Cargo scarica le librerie dichiarate nei manifest. L'estensione Slint di VS Code è uno strumento editor, non il compilatore.
+Non installare separatamente un SDK Slint o Leptos: Cargo scarica le librerie dichiarate nei manifest. Slint 1.19.1 è l'ultima versione stabile pubblicata alla data di verifica ed è già quella fissata dal progetto. Leptos 0.8.23 è disponibile, ma il progetto resta su 0.8.22: l'aggiornamento va valutato con modifica del manifest, lockfile e test Web, non effettuato automaticamente. La serie Leptos 0.9 è ancora prerelease. L'estensione Slint di VS Code è uno strumento editor, non il compilatore.
 
 Riferimenti ufficiali:
 - [Rust release announcements](https://blog.rust-lang.org/releases/)
@@ -98,7 +98,7 @@ trunk --version
 rustup target add wasm32-unknown-unknown
 ~~~
 
-Le configurazioni Trunk dichiarano `trunk-version = "=0.22.2"` e `build.locked = true`. La prima impone la versione di Trunk; la seconda impedisce che la build aggiorni `Cargo.lock`.
+Le configurazioni Trunk dichiarano `trunk-version = "=0.22.2"` e `build.locked = true`. Entrambe sono chiavi documentate ufficialmente: la prima controlla il requisito di versione di Trunk; la seconda richiede che `Cargo.lock` sia aggiornato e impedisce a Cargo di modificarlo durante la build.
 
 Non è necessario installare manualmente `wasm-bindgen-cli`: Trunk può ricavare la versione coerente con le dipendenze Cargo dal lockfile.
 
@@ -108,8 +108,8 @@ La compilazione e l'installazione Android del progetto sono previste su Kubuntu/
 
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
 
-- Android SDK Platform 37 (attualmente nel canale Preview);
-- Android SDK Build-Tools 37.0.0 stabile; la versione 35.0.0 o successiva è necessaria per l'allineamento APK a 16 KB supportato da cargo-apk2;
+- Android SDK Platform 37 (Android 17, attualmente nel canale Beta);
+- Android SDK Build-Tools, installati tramite SDK Manager. Non fissiamo `37.0.0`: la documentazione ufficiale consultata indica `36.0.0` come versione stabile di riferimento e non documenta `37.0.0` come stable. La versione effettivamente disponibile va rilevata dallo SDK Manager;
 - Android SDK Platform-Tools (`adb`);
 - Android Emulator, se si userà un AVD;
 - Android SDK Command-line Tools;
@@ -125,7 +125,7 @@ In alternativa si può usare un JDK 17 incluso in Android Studio, impostando `AN
 
 NDK r30 è la scelta stabile predefinita adottata dal progetto. Ciao-GUI seleziona il renderer software su Android: il requisito NDK r30+ indicato dalla guida Slint per i binari precompilati di Skia non va confuso con un requisito specifico del renderer software. La scelta r30 offre comunque una base stabile e coerente con la documentazione Slint corrente.
 
-Accettare le licenze SDK. API 37 è attualmente Preview: la build resta quindi legata a un SDK non ancora stabile. Creare in Device Manager un emulatore con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
+Accettare le licenze SDK. **Il progetto dichiara `target_sdk_version = 37` nel manifest Cargo Android: questo lega la build ad Android 17/API 37, che al 16 dicembre 2026 è ancora in Beta.** API 36 è l'ultima piattaforma Android indicata come stabile nella pagina ufficiale SDK Platform release notes. Quindi la build Android corrente dipende intenzionalmente da una piattaforma prerelease; non presentarla come toolchain interamente stabile. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
 Installare cargo-apk2 alla versione esatta:
 
@@ -148,7 +148,7 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 Lo script usa NDK r30 come predefinito per evitare di selezionare automaticamente una beta/preview con numero di versione più alto. Se si vuole usare un'altra versione già installata, impostare esplicitamente `ANDROID_NDK_ROOT` o `NDK_HOME`.
 
-Il JDK 17 è un vincolo attuale dello script Ciao-GUI: lo script controlla sia `java` sia `javac` e rifiuta versioni diverse. Non va interpretato come requisito universale di Android Studio o di ogni progetto Slint.
+Il JDK 17 è un vincolo implementato dallo script Ciao-GUI per questo packaging Android: lo script controlla sia `java` sia `javac` e rifiuta versioni diverse. Non va interpretato come requisito universale di Android Studio o di ogni progetto Slint. È possibile indicare un JDK alternativo tramite `ANDROID_JAVA_HOME`; lo script verifica quel percorso prima di richiedere gli eseguibili nel `PATH`.
 
 Per la build Release locale, se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script può creare `~/.android/debug.keystore` per la firma di sviluppo. Non è una chiave per distribuire l'app sul Play Store.
 
@@ -187,10 +187,10 @@ Serve l'applicazione Xcode completa, non soltanto Command Line Tools: le procedu
 
 Il progetto dichiara deployment target iOS **15.0**. La versione di Xcode va scelta anche in base alla versione iOS del dispositivo fisico:
 
-- **Xcode 26.6** è una scelta compatibile con macOS Tahoe 26.2–26.x e supporta dispositivi iOS 15 o successivi.
-- **Xcode 27.2** richiede macOS Tahoe 26.6 o successivo, ma la tabella Apple indica supporto dei dispositivi da iOS 17 in poi. Il deployment target iOS 15, da solo, non garantisce quindi che Xcode 27.2 possa installare/debuggare un dispositivo iOS 15.
+- **Xcode 26.6** richiede macOS Tahoe 26.2 o successivo e supporta il debug su dispositivi iOS 15 o successivi.
+- **Xcode 27.3**, versione più recente elencata da Apple alla data di verifica, richiede macOS Tahoe 26.6 o successivo e supporta il debug su dispositivi iOS 17 o successivi. Il deployment target iOS 15 dichiarato dal progetto non garantisce che una versione Xcode più nuova possa installare/debuggare un dispositivo iOS 15.
 
-Per mantenere la compatibilità con dispositivi fisici iOS 15, usare Xcode 26.6. Verificare sempre la tabella Apple prima di aggiornare Xcode.
+Per mantenere la compatibilità con dispositivi fisici iOS 15, usare Xcode 26.6. Prima di ogni aggiornamento Xcode, verificare sia i requisiti macOS sia la colonna Device Support della tabella Apple.
 
 Dopo l'installazione:
 
@@ -204,7 +204,7 @@ xcrun simctl list devices available
 
 Aprire Xcode almeno una volta e completare l'installazione dei componenti e dei runtime Simulator richiesti.
 
-Riferimento ufficiale: [Apple — Xcode SDKs and system requirements](https://developer.apple.com/xcode/system-requirements/).
+Riferimenti ufficiali: [Apple — Xcode SDKs and system requirements](https://developer.apple.com/xcode/system-requirements/) e [Xcode 26.6 Release Notes](https://developer.apple.com/documentation/xcode-release-notes/xcode-26_6-release-notes).
 
 ### Rust e strumenti
 
@@ -276,5 +276,13 @@ cargo metadata --locked --no-deps --format-version 1
 ~~~
 
 Su Kubuntu verificare inoltre `adb`, `emulator`, `java -version`, `javac -version` e `cargo apk2 --version`; su macOS `xcodebuild`, `xcrun`, `xcodegen`, `python3` e `openssl`; su Windows `cl.exe` e `link.exe` da un terminale configurato per MSVC.
+
+## Integrità dell'ambiente e aggiornamenti
+
+Nel repository, alla data della verifica, **non esiste ancora un comando unico che controlli tutte le dipendenze e gli aggiornamenti**. Gli script di build effettuano soltanto i controlli strettamente necessari alla singola operazione.
+
+La verifica completa dell'ambiente di sviluppo dovrà essere un comando separato e non distruttivo (un *environment doctor*): dovrà inventariare gli strumenti richiesti per il sistema operativo corrente, confrontare versioni e target installati con i vincoli del repository, segnalare componenti mancanti o aggiornamenti disponibili e distinguere gli aggiornamenti sicuri da quelli che richiedono una modifica del progetto. La verifica non deve installare, aggiornare, disinstallare o riparare componenti.
+
+L'installazione degli aggiornamenti deve essere una seconda operazione esplicita, con elenco delle modifiche e conferma prima di procedere. Non è corretto eseguire un aggiornamento indiscriminato di tutte le toolchain: Rust, Slint, Leptos, Trunk, Android API/NDK e Xcode hanno cicli e compatibilità differenti. L'integrità generale del sistema operativo (per esempio `dpkg`/APT su Linux, SFC/DISM su Windows o Utility Disco/macOS) è inoltre distinta dalla verifica dell'ambiente Ciao-GUI e richiede strumenti specifici per ciascun sistema.
 
 La presenza degli strumenti non dimostra da sola che la build sia riuscita: consultare le guide di piattaforma per i test di compilazione e installazione. Le procedure qui descritte non sono ancora state collaudate su installazioni pulite.
