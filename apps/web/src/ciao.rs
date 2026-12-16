@@ -20,9 +20,8 @@ pub(super) fn CiaoPage(
 ) -> impl IntoView {
     view! {
                         <section class="page ciao-page" aria-labelledby="ciao-title">
-                            <p class="build-label">"Build: Web"</p>
-                            <p class="build-label">{format!("PROFILO: {build_profile}")}</p>
-                            <p class="build-label">{format!("Build: {build_timestamp}")}</p>
+                            <p class="build-profile">{format!("PROFILO: {build_profile}")}</p>
+                            <p class="build-timestamp">{format!("Build: {build_timestamp}")}</p>
                             <h1 id="ciao-title">"Ciao-GUI"</h1>
                             <img
                                 class="presentation-photo"

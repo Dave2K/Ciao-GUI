@@ -72,7 +72,7 @@ fn App() -> impl IntoView {
     view! {
         <main class="app-shell">
             <section class="app-window" aria-label="Ciao-GUI">
-                <div class="page-content" class:todo-page-active=move || current_page.get() == "To Do">
+                <div class="page-content" class:ciao-page-active=move || current_page.get() == "Ciao" class:todo-page-active=move || current_page.get() == "To Do">
                     <Show when=move || current_page.get() == "Ciao" fallback=|| ()>
                         <CiaoPage
                             name=name
