@@ -99,7 +99,9 @@ if [ "$HOST" = Linux ]; then
     "$SDKMANAGER" --sdk_root="$SDK" --licenses
     echo
     echo "==> Installazione/aggiornamento pacchetti Android richiesti"
-    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'cmdline-tools;latest' 'platform-tools' 'emulator' 'platforms;android-37'
+    "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator'
+    # Il canale Beta viene usato esclusivamente per la Platform API 37 richiesta dal manifest.
+    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37'
     "$SDKMANAGER" --sdk_root="$SDK" --install 'build-tools;36.0.0' 'ndk;30.0.16248370'
   else
     echo "AVVISO: sdkmanager non trovato; SDK/NDK non aggiornati. Installare Android SDK Command-line Tools e rilanciare." >&2
