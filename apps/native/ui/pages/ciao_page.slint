@@ -11,6 +11,7 @@ export component CiaoPage inherits VerticalLayout {
     in property <int> focus_request;
     in property <bool> auto_focus_input: false;
     in property <bool> keyboard_visible: false;
+    in property <bool> show_keyboard_toggle: false;
     callback greet(string, string);
 
     padding: 0px;
@@ -22,6 +23,19 @@ export component CiaoPage inherits VerticalLayout {
         // Annulla anche un autofocus ancora in attesa, per non riaprire la tastiera.
         focus_timer.stop();
         name_input.dismiss_keyboard();
+    }
+
+    // Mostra o nasconde la tastiera virtuale usando il focus del campo nome.
+    public function toggle_keyboard() {
+        if root.keyboard_visible {
+            root.dismiss_keyboard();
+        } else {
+            // Riattiva il campo anche quando Android ha nascosto l'IME
+            // mantenendo internamente il focus.
+            name_input.dismiss_keyboard();
+            focus_timer.stop();
+            focus_timer.start();
+        }
     }
 
     changed dismiss_token => {
@@ -79,15 +93,59 @@ export component CiaoPage inherits VerticalLayout {
         color: AppTheme.text;
     }
 
-    name_input := DarkTextField {
-        cross-axis-self-alignment: stretch;
-        text <=> root.name;
-        placeholder-text: "Il tuo nome";
+    HorizontalLayout {
+        width: 100%;
+        spacing: 8px;
 
-        // Invio produce lo stesso risultato del pulsante, indicando l'origine.
-        accepted(text) => {
-            root.greet(text, "INVIO");
-            root.dismiss_keyboard();
+        name_input := DarkTextField {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text <=> root.name;
+            placeholder-text: "Il tuo nome";
+
+            // Invio produce il saluto e nasconde la tastiera virtuale.
+            accepted(text) => {
+                root.greet(text, "INVIO");
+                root.dismiss_keyboard();
+            }
+        }
+
+        if root.show_keyboard_toggle: Rectangle {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: root.keyboard_visible
+                ? AppTheme.primary
+                : AppTheme.border;
+            background: root.keyboard_visible
+                ? AppTheme.surface-selected
+                : AppTheme.surface-muted;
+
+            Image {
+                x: 11px;
+                y: 11px;
+                width: 24px;
+                height: 24px;
+                source: @image-url("../../../shared/assets/icons/keyboard.svg");
+                colorize: root.keyboard_visible
+                    ? AppTheme.primary
+                    : AppTheme.text-muted;
+                accessible-label: root.keyboard_visible
+                    ? "Nascondi tastiera virtuale"
+                    : "Mostra tastiera virtuale";
+            }
+
+            TouchArea {
+                x: 0px;
+                y: 0px;
+                width: 100%;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.toggle_keyboard();
+                }
+            }
         }
     }
 
