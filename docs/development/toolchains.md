@@ -46,7 +46,7 @@ sudo apt update
 sudo apt install --no-install-recommends \
   build-essential pkg-config \
   libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev \
-  libwayland-dev libxkbcommon-dev libfontconfig1-dev
+  libwayland-dev libxkbcommon-dev libfontconfig-dev
 ~~~
 
 Questa lista copre le dipendenze di sviluppo individuate per i backend effettivamente selezionati. Non installare GTK3/GTK4 come dipendenza di compilazione: il file picker usa il percorso XDG Desktop Portal, non il backend GTK di `rfd`.
@@ -117,7 +117,7 @@ Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite S
 
 NDK r30 è la scelta stabile predefinita adottata dal progetto. Ciao-GUI seleziona il renderer software su Android: il requisito NDK r30+ indicato dalla guida Slint per i binari precompilati di Skia non va confuso con un requisito specifico del renderer software. La scelta r30 offre comunque una base stabile e coerente con la documentazione Slint corrente.
 
-Accettare le licenze SDK. Creare in Device Manager un emulatore con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
+Accettare le licenze SDK. API 37 è attualmente Preview: la build resta quindi legata a un SDK non ancora stabile. Creare in Device Manager un emulatore con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
 Installare cargo-apk2 alla versione esatta:
 
