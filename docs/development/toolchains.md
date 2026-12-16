@@ -130,7 +130,13 @@ In alternativa si può usare un JDK 17 incluso in Android Studio, impostando `AN
 
 NDK r30 è la scelta stabile predefinita adottata dal progetto. Ciao-GUI seleziona il renderer software su Android: il requisito NDK r30+ indicato dalla guida Slint per i binari precompilati di Skia non va confuso con un requisito specifico del renderer software. La scelta r30 offre comunque una base stabile e coerente con la documentazione Slint corrente.
 
-Accettare le licenze SDK. Il progetto dichiara `target_sdk_version = 37` nel manifest Cargo Android. Android 17 è stato rilasciato il 16 giugno 2026 e la piattaforma ha raggiunto Platform Stability il 26 marzo 2026. La pagina ufficiale di configurazione dell'SDK continua però a collocare il pacchetto Android Cinnamon Bun/API 37 nella sezione Preview del SDK Manager e indica di installarlo da lì. Per questo lo script usa `sdkmanager --channel=1` quando installa `platforms;android-37`: il canale riguarda il pacchetto SDK così come viene pubblicato e non significa che Android 17 come sistema operativo sia ancora in Beta. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
+Accettare le licenze SDK. Il progetto dichiara `target_sdk_version = 37` nel manifest Cargo Android. La pagina ufficiale di setup mostra Android Cinnamon Bun/API 37 nella sezione Preview del SDK Manager. Nel catalogo Android SDK CLI il pacchetto è identificato come `platforms/android-37.0` e viene installato dal canale Beta con:
+
+```bash
+android --sdk="$ANDROID_HOME" sdk install --beta platforms/android-37.0
+```
+
+La documentazione Android indica che `sdkmanager` è deprecato per la gestione dei pacchetti e raccomanda `android sdk`; gli script del repository privilegiano Android CLI e mantengono `sdkmanager` soltanto come fallback per installazioni precedenti e per l'accettazione delle licenze. Il canale Beta descrive la pubblicazione del pacchetto SDK, non lo stato di sviluppo del sistema operativo. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
 Installare cargo-apk2 alla versione esatta:
 
@@ -164,6 +170,10 @@ Riferimenti:
 - [Android NDK: release supportate](https://github.com/android/ndk/wiki)
 - [Android SDK Platform release notes](https://developer.android.com/tools/releases/platforms)
 - [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
+- [Android CLI: gestione dei pacchetti SDK](https://developer.android.com/tools/agents/android-cli/commands/sdk)
+- [Android CLI: installazione dei pacchetti](https://developer.android.com/tools/agents/android-cli/commands/sdk_install)
+- [Android CLI: elenco dei pacchetti](https://developer.android.com/tools/agents/android-cli/commands/sdk_list)
+- [sdkmanager: avviso di deprecazione](https://developer.android.com/tools/sdkmanager)
 - [Android 17: rilascio](https://developer.android.com/blog/topics/android-17)
 - [Android 17 release notes](https://developer.android.com/about/versions/17/release-notes)
 - [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
