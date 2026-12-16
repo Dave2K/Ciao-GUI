@@ -2,6 +2,8 @@
 
 **Verifica documentale:** 16 dicembre 2026. Le versioni e i requisiti qui riportati sono stati confrontati con i manifest del repository e con la documentazione ufficiale. Le istruzioni non costituiscono ancora un collaudo su installazioni pulite dei tre sistemi.
 
+Per l'ordine completo di ripristino dopo una formattazione vedere [Ripristino completo dell'ambiente](recovery-from-zero.md); prima della formattazione vedere [Backup e recupero dei dati locali](../operations/backup-and-recovery.md).
+
 ## Fonti di verità e versioni
 
 Le fonti da consultare in caso di modifica sono:
