@@ -88,8 +88,8 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> cargo-apk2 1.5.0"
   cargo +stable install --locked --version 1.5.0 --force cargo-apk2
-  SDK="$ANDROID_HOME"
-  [ -n "$SDK" ] || SDK="$ANDROID_SDK_ROOT"
+  SDK="${ANDROID_HOME:-}"
+  [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
   SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
   [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
