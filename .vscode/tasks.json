@@ -491,62 +491,13 @@
       "group": "build"
     },
     {
-      "label": "Ciao-GUI: check WebAssembly",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "check",
-        "--locked",
-        "-p",
-        "ciao-gui-web",
-        "--target",
-        "wasm32-unknown-unknown"
-      ],
-      "detail": "Controlla la compilazione WebAssembly del client Leptos. Richiede il target wasm32-unknown-unknown installato.",
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/web/cargo"
-        }
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/web/cargo"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/web/cargo"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/web/cargo"
-          }
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ],
-      "group": "build"
-    },
-    {
       "label": "Ciao-GUI: verifica modularizzazione",
       "dependsOn": [
         "Ciao-GUI: test ciao-core",
-        "Ciao-GUI: check Native",
-        "Ciao-GUI: check WebAssembly"
+        "Ciao-GUI: check Native"
       ],
       "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza i test del core e i controlli di compilazione Native e WebAssembly.",
+      "detail": "Verifica la separazione dei componenti condivisi eseguendo i test di ciao-core e il controllo di compilazione Native. Le task Web Debug e Web Release restano indipendenti.",
       "problemMatcher": [],
       "group": "test"
     }
