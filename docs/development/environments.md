@@ -3,6 +3,8 @@
 **Ambito:** ruolo dei sistemi, area sorgenti condivisa e regole operative per lavorare sul repository.  
 **Configurazione descritta:** percorsi e modalità previste per Kubuntu, VM Windows e VM macOS.
 
+Per ricostruire gli host dopo una formattazione seguire [Ripristino completo dell'ambiente](recovery-from-zero.md). Prima di formattare, consultare [Backup e recupero dei dati locali](../operations/backup-and-recovery.md).
+
 ## 1. Architettura dell'area di lavoro
 
 Il progetto usa **un solo repository Git** condiviso fra i tre sistemi. Kubuntu ospita l'area di lavoro principale; le VM Windows e macOS accedono alla stessa directory tramite i rispettivi mount.
