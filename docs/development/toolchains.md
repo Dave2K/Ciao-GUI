@@ -91,6 +91,12 @@ Esempio per dispositivo ARM64 e simulatore x86_64:
 rustup target add aarch64-linux-android x86_64-linux-android
 ~~~
 
+Lo script `update-environment.sh` predispone questi due target comuni: ARM64 per dispositivi fisici moderni e x86_64 per emulatori su host Intel/AMD. I target 32 bit sono opzionali e si aggiungono soltanto se servono:
+
+~~~bash
+rustup target add armv7-linux-androideabi i686-linux-android
+~~~
+
 Lo script Android controlla il target corrispondente al dispositivo scelto e termina con un errore esplicito se manca.
 
 ### Web
