@@ -25,8 +25,8 @@ Seguire la guida [Toolchain e dipendenze](toolchains.md). L'ordine corretto è:
 3. Rustup, stable Rust, componenti rustfmt/clippy;
 4. target Rust richiesti dal sistema;
 5. strumenti Web (Trunk 0.22.2);
-6. Android SDK/NDK, JDK 17 e cargo-apk2 su Kubuntu;
-7. Xcode completo, XcodeGen e target iOS su macOS.
+6. Android SDK Platform 37 (Preview), Build-Tools 37.0.0, NDK r30 LTS, JDK 17 e cargo-apk2 1.5.0 su Kubuntu;
+7. Xcode completo, XcodeGen e target iOS su macOS; per installare/debuggare dispositivi iOS 15 usare Xcode 26.6.
 
 Non installare componenti di una piattaforma in una VM diversa da quella prevista dalla matrice. Windows non è l'ambiente Android/iOS del progetto.
 
