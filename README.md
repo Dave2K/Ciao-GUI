@@ -2,7 +2,7 @@
 
 Ciao-GUI è un'applicazione multipiattaforma sviluppata in Rust. Comprende un'interfaccia nativa basata su Slint e un'interfaccia Web basata su Leptos e WebAssembly. Le regole di dominio, i modelli dei dati e il catalogo dei messaggi sono condivisi tra le interfacce.
 
-Questo README presenta il progetto. Le procedure complete per ricostruire gli ambienti, installare gli strumenti, organizzare i sorgenti e riprendere lo sviluppo dopo una nuova installazione del PC si trovano in [docs/README.md](docs/README.md), a partire dalla [guida di ripristino da zero](docs/development/recovery-from-zero.md).
+Questo README presenta il progetto. Le guide tecniche e operative sono raccolte in [docs/README.md](docs/README.md), a partire dalla [guida di ripristino da zero](docs/development/recovery-from-zero.md).
 
 ## Piattaforme
 
@@ -36,9 +36,11 @@ La root è un workspace Cargo (resolver 2, Rust edition 2024, MSRV dichiarata 1.
 | crates/ciao-i18n | ciao-i18n | Testi e messaggi localizzati condivisi |
 | apps/native | ciao-gui-native | UI Slint desktop, Android e iOS |
 | apps/web | ciao-gui-web | UI Leptos CSR e target WebAssembly |
-| crates/robius-android-env | robius-android-env | Patch locale usata dal packaging Android |
+| crates/robius-android-env | robius-android-env | Adattamento locale usato dal packaging Android |
 
-La root contiene inoltre risorse condivise, script, configurazioni VS Code, asset e documentazione. L'organizzazione dei moduli è descritta in [Architettura](docs/architecture/overview.md).
+I membri effettivi del workspace sono i primi quattro package della tabella. crates/robius-android-env è un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
+
+La panoramica dei livelli e dei confini applicativi è in [Architettura](docs/architecture/overview.md); la mappa dei singoli file e moduli è in [Moduli e responsabilità](docs/architecture/modules.md).
 
 ## Repository e artefatti
 
@@ -65,7 +67,7 @@ Gli script ufficiali sono:
 
 La compilazione iOS richiama apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali di ogni script.
 
-Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire `bash scripts/check-environment.sh` su Kubuntu/macOS o `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-environment.ps1` su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
+Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire bash scripts/check-environment.sh su Kubuntu/macOS o powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-environment.ps1 su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
 
 Le attività VS Code sono verifiche locali. Il repository non contiene attualmente workflow GitHub Actions: non è prevista una CI remota che compili automaticamente tutte le piattaforme.
 
@@ -81,17 +83,16 @@ Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao
 
 ## Documentazione tecnica
 
-La documentazione è suddivisa per argomento:
+**Architettura**
+- [Panoramica architetturale](docs/architecture/overview.md)
+- [Workspace Cargo e dipendenze](docs/architecture/workspace.md)
+- [Moduli e responsabilità](docs/architecture/modules.md)
 
+**Sviluppo e manutenzione**
 - [Ripristino da zero](docs/development/recovery-from-zero.md)
-- [Ambienti e percorsi effettivi](docs/development/environments.md)
 - [Toolchain e dipendenze](docs/development/toolchains.md)
 - [Repository e condivisioni](docs/development/file-management.md)
 - [Struttura degli artefatti](docs/development/build-artifacts.md)
 - [Script](docs/development/scripts.md)
-- [VS Code](docs/development/vscode.md)
-- [Build e avvio](docs/development/build-and-run.md)
-- [Test e verifiche locali](docs/development/testing.md)
-- [Indice completo](docs/README.md)
 
-Le guide distinguono configurazione presente, comportamento verificato, problemi osservati e ipotesi. Aggiornare la documentazione insieme a ogni modifica di script, percorsi, dipendenze, build o funzionalità.
+L'indice [docs/README.md](docs/README.md) distingue le guide disponibili da quelle ancora pianificate. Le guide descrivono lo stato effettivo del repository e distinguono le verifiche sul codice dalle procedure non ancora collaudate. Aggiornare la documentazione insieme a ogni modifica di script, percorsi, dipendenze, build o funzionalità.
