@@ -6,7 +6,6 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-PROJECT_NAME="$(basename -- "$REPO_DIR")"
 # Android viene compilato su Linux e usa un target-dir dedicato.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/linux/android/cargo"
@@ -17,6 +16,7 @@ fail() {
     echo "ERRORE: $*" >&2
     exit 1
 }
+[[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 [[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
 
 require_command() {
@@ -84,7 +84,6 @@ export JAVA_HOME="$JAVA_HOME_CANDIDATE"
 export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$HOME/.cargo/bin:$PATH"
 
 require_command adb
-require_command emulator
 
 if ! cargo apk2 --help >/dev/null 2>&1; then
     fail "cargo-apk2 non è installato. Installalo con: cargo install --locked cargo-apk2 --version 1.5.0"
@@ -100,6 +99,7 @@ DEVICE_KIND="${DEVICE_KIND:-1}"
 
 case "$DEVICE_KIND" in
     1)
+        require_command emulator
         DEVICES=()
         while IFS= read -r DEVICE; do [[ -n "$DEVICE" ]] && DEVICES+=("$DEVICE"); done \
             < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
