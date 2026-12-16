@@ -30,13 +30,13 @@ TRUNK_VERSION="$(trunk --version | awk '{print $2}')"
 [[ "$TRUNK_VERSION" == "0.22.2" ]] || fail "Versione Trunk richiesta: 0.22.2. Trovata: $TRUNK_VERSION. Installa con: cargo install trunk --version 0.22.2 --locked"
 rustup target list --installed | grep -Fxq "wasm32-unknown-unknown" || fail "Target WASM mancante. Installa con: rustup target add wasm32-unknown-unknown"
 
-PROFILE="\${1:-}"
+PROFILE="${1:-}"
 if [[ -z "$PROFILE" ]]; then
     echo "Profilo Web:"
     echo "  1) Release"
     echo "  2) Debug (simboli DWARF)"
     read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
-    case "\${PROFILE_CHOICE:-1}" in
+    case "${PROFILE_CHOICE:-1}" in
         1) PROFILE="--release" ;;
         2) PROFILE="--debug" ;;
         *) fail "Scelta non valida." ;;
