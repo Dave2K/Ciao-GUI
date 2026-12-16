@@ -362,7 +362,7 @@ Il workflow `.github/workflows/ci.yml` viene eseguito su pull request e sui push
 4. Android: build APK Release;
 5. iOS: build Release per simulatore e dispositivo.
 
-**Ultimo risultato registrato per la PR #5:** workflow CI run **63**, run ID `49678140346`, sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job risultano completati con esito `success`. La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici.
+**Ultimo risultato CI completato e verificato:** workflow run **63**, run ID `49678140346`, sul commit di implementazione `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job risultano completati con esito `success`. Successivamente è stato aggiunto questo aggiornamento documentale, che ha portato il branch al commit `c038e4c930b2688af28656c99c38a7d4c582ffc2`. Al momento della stesura non è ancora comparso un nuovo run CI associato a quest'ultimo commit: il risultato verde del run 63 non va quindi attribuito al commit documentale. La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici.
 
 Link al run: https://github.com/Dave2K/Ciao-GUI/actions/runs/49678140346
 
@@ -373,14 +373,15 @@ Stato verificato il **16 dicembre 2026**:
 - repository: `Dave2K/Ciao-GUI`;
 - branch di lavoro: `refactor/web-todo-shared-actions`;
 - PR: [#5 – Centralizza le azioni condivise del To Do Web](https://github.com/Dave2K/Ciao-GUI/pull/5);
-- commit head verificato: `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
+- commit che conteneva l'implementazione e ha superato la CI: `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
+- ultimo commit del branch dopo l'aggiornamento di questo README: `c038e4c930b2688af28656c99c38a7d4c582ffc2`;
 - base `main`: `fc05b9e1baa3105de52cbd352b9f411667e11143`;
 - PR aperta, in stato Draft, non integrata;
 - la CI del commit indicato è verde (run 63).
 
 La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native.
 
-**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il branch locale di sviluppo è già stato portato su `refactor/web-todo-shared-actions` e allineato al commit sopra indicato.
+**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il checkout locale era stato allineato al commit `00454ab8...` prima dell'aggiornamento del README; per ricevere quest'ultimo commit occorre sincronizzare il branch locale con `origin/refactor/web-todo-shared-actions`.
 
 ## 11. Attività ancora da completare
 
