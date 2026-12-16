@@ -173,7 +173,7 @@ check_macos() {
         mountpoint = $3
         if (path == mountpoint || index(path, mountpoint "/") == 1) {
           options = $4
-          sub(/^\\(/, "", options)
+          sub(/^[(]/, "", options)
           sub(/,.*/, "", options)
           if (length(mountpoint) > best) {
             best = length(mountpoint)
