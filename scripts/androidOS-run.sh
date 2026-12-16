@@ -2,13 +2,15 @@
 # Compila Ciao-GUI Android in Release o Debug, installa l'APK e avvia l'app.
 set -Eeuo pipefail
 
+[[ "$(uname -s)" == "Linux" ]] || { echo "Questo script Android va eseguito su Kubuntu/Linux." >&2; exit 1; }
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"
-# Android usa la cartella Ciao-GUI-build/android, distinta dalle build desktop.
-# È possibile sostituire la radice con CIAO_BUILD_ROOT o la destinazione con CARGO_TARGET_DIR.
-BUILD_ROOT="${CIAO_BUILD_ROOT:-$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build}"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/android}"
+# Android viene compilato su Linux e usa un target-dir dedicato.
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+export CARGO_TARGET_DIR="$BUILD_ROOT/linux/android/cargo"
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
 PACKAGE_ID="com.dave2k.ciaogui"
 ACTIVITY="android.app.NativeActivity"
 DEFAULT_AVD="Medium_Phone_API_37.0"
@@ -34,8 +36,8 @@ echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
 
 case "${PROFILE_CHOICE:-1}" in
-    1) PROFILE_NAME="Release"; PROFILE_DIR="release" ;;
-    2) PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
+    1) PROFILE_NAME="Release" ;;
+    2) PROFILE_NAME="Debug" ;;
     *) fail "Scelta del profilo non valida." ;;
 esac
 
@@ -176,11 +178,9 @@ echo "NDK: $ANDROID_NDK_ROOT"
 echo "JDK Android: $JAVA_HOME (Java 17)"
 echo "Output: $CARGO_TARGET_DIR"
 
-# Installa il target Rust mancante; non installa né modifica l'SDK Android.
+# I target Rust si installano durante la configurazione iniziale, non durante la build.
 if ! rustup target list --installed | grep -Fxq "$RUST_TARGET"; then
-    echo
-    echo "==> Installazione target Rust $RUST_TARGET"
-    rustup target add "$RUST_TARGET"
+    fail "Target Rust mancante: $RUST_TARGET. Installalo prima con: rustup target add $RUST_TARGET"
 fi
 
 # Per la build Release locale usiamo una chiave di sviluppo dedicata,
@@ -202,17 +202,13 @@ if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; t
     export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="${CARGO_APK_RELEASE_KEYSTORE_PASSWORD:-android}"
 fi
 
-mkdir -p "$CARGO_TARGET_DIR"
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory Cargo non disponibile: $CARGO_TARGET_DIR"
 cd "$REPO_DIR"
-
-# Rimuove solo gli intermedi del packaging APK del profilo selezionato.
-rm -rf -- "$CARGO_TARGET_DIR/$PROFILE_DIR/apk"
 
 echo
 echo "==> Compilazione, installazione e avvio Ciao-GUI Android ($PROFILE_NAME)"
 # cargo-apk2 run seleziona l'Activity con intent MAIN dal manifest,
 # installa l'APK appena creato e la avvia sul dispositivo scelto.
-adb -s "$DEVICE_ID" logcat -c
 if [[ "$PROFILE_NAME" == "Release" ]]; then
     cargo apk2 run --release --package ciao-gui-native --target "$RUST_TARGET" \
         --device "$DEVICE_ID" --no-logcat
