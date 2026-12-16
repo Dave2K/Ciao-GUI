@@ -32,7 +32,7 @@ Per la VM Windows x64, il target host atteso è `x86_64-pc-windows-msvc`. Se la 
 
 ## 2. Componenti facoltativi ma consigliati
 
-- **PowerShell 7.6+**: necessario per eseguire `scripts/prepare-build.ps1`, che dichiara `#requires -Version 7.6`. Lo script di avvio `windowsOS-run.ps1` non contiene questo requisito specifico.
+- **PowerShell 7.6+**: necessario per eseguire `scripts/prepare-build.ps1`, che dichiara `#requires -Version 7.6`. Installazione/aggiornamento tramite WinGet: `winget install --id Microsoft.PowerShell --source winget`. Lo script di avvio `windowsOS-run.ps1` non contiene questo requisito specifico.
 - **Visual Studio Code** con le raccomandazioni del workspace: Rust Analyzer, Slint e CodeLLDB. CodeLLDB serve per il debug F5; non è necessario per la semplice compilazione o per il run Debug senza debugger.
 - Git per operazioni Git locali, se non già disponibile.
 
