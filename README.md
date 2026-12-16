@@ -23,7 +23,7 @@ Ciao-GUI/
 │   │       └── pages/               # Una schermata per file
 │   └── web/                         # Applicazione Web Leptos
 ├── scripts/                         # Script di avvio e preparazione per OS
-└── .vscode/                         # Task VS Code per build e avvio Release
+└── .vscode/                         # Task VS Code per build e avvio Debug/Release
 ```
 
 ## Percorso consigliato per leggere il codice
@@ -94,7 +94,7 @@ Il percorso del binario viene adattato automaticamente al sistema operativo:
 - Windows: `../Ciao-GUI-build/windows/debug/ciao-gui-native.exe`
 - macOS: `../Ciao-GUI-build/macos/debug/ciao-gui-native`
 
-Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger è disponibile **Terminale > Esegui attività > Ciao-GUI: run desktop Release**. Per avviare in Debug senza debugger usa lo script della piattaforma e scegli il profilo Debug. Per compilare senza avviare, scegli `Ciao-GUI: build desktop Debug` o `Ciao-GUI: build desktop Release`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta presente ma, a causa del bug CodeLLDB sopra indicato, non consente attualmente di usare i breakpoint nell'ambiente Kubuntu. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
+Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger usa **Terminale > Esegui attività > Ciao-GUI: run desktop Debug** oppure **Ciao-GUI: run desktop Release**. Le due task compilano e avviano il binario nel profilo corrispondente. Per la sola compilazione Debug, senza avvio, è disponibile `Ciao-GUI: build desktop Debug`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta presente ma, a causa del bug CodeLLDB sopra indicato, non consente attualmente di usare i breakpoint nell'ambiente Kubuntu. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
 
 ### Web: debug Rust/WebAssembly in Chrome
 
@@ -303,8 +303,8 @@ Gli script interattivi desktop consentono di scegliere Debug o Release; gli scri
 
 Le task principali definite in `.vscode/tasks.json` includono:
 
-- build desktop Debug;
-- run desktop Release;
+- build desktop Debug (usata come `preLaunchTask` dalla configurazione CodeLLDB);
+- run desktop Debug e Release;
 - server Web Debug e Release;
 - Android (script interattivo);
 - iOS Debug e Release;
