@@ -93,7 +93,7 @@ require_command adb
 if ! APK2_VERSION_OUTPUT="$(cargo apk2 --version 2>&1)"; then
     fail "cargo-apk2 non è installato o non supporta --version. Installa la versione richiesta con: cargo install --locked cargo-apk2 --version 1.5.0"
 fi
-if ! grep -Eq '(^|[[:space:]])1\\.5\\.0([[:space:]]|$)' <<< "$APK2_VERSION_OUTPUT"; then
+if ! grep -Eq '(^|[[:space:]])1\.5\.0([[:space:]]|$)' <<< "$APK2_VERSION_OUTPUT"; then
     fail "Versione cargo-apk2 richiesta: 1.5.0. Trovata: $APK2_VERSION_OUTPUT. Installa con: cargo install --locked cargo-apk2 --version 1.5.0"
 fi
 
