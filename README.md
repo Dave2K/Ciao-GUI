@@ -400,25 +400,25 @@ Pacchetti Linux richiesti dal workflow (installali solo se mancanti):
 
 ```bash
 sudo apt-get update
-sudo apt-get install --yes \\
-  pkg-config \\
-  libfontconfig1-dev \\
-  libfreetype6-dev \\
-  libgl1-mesa-dev \\
-  libegl1-mesa-dev \\
-  libvulkan-dev \\
-  libwayland-dev \\
-  libx11-dev \\
-  libx11-xcb-dev \\
-  libxcb1-dev \\
-  libxcb-render0-dev \\
-  libxcb-shape0-dev \\
-  libxcb-xfixes0-dev \\
-  libxcursor-dev \\
-  libxrandr-dev \\
-  libxi-dev \\
-  libxinerama-dev \\
-  libxkbcommon-dev \\
+sudo apt-get install --yes \
+  pkg-config \
+  libfontconfig1-dev \
+  libfreetype6-dev \
+  libgl1-mesa-dev \
+  libegl1-mesa-dev \
+  libvulkan-dev \
+  libwayland-dev \
+  libx11-dev \
+  libx11-xcb-dev \
+  libxcb1-dev \
+  libxcb-render0-dev \
+  libxcb-shape0-dev \
+  libxcb-xfixes0-dev \
+  libxcursor-dev \
+  libxrandr-dev \
+  libxi-dev \
+  libxinerama-dev \
+  libxkbcommon-dev \
   libxkbcommon-x11-dev
 rustup target add --toolchain stable wasm32-unknown-unknown
 cargo install trunk --locked --version 0.22.2
@@ -443,7 +443,7 @@ Stato verificato il **16 dicembre 2026**, prima dell'aggiunta della procedura CI
 - PR: [#5 – Centralizza le azioni condivise del To Do Web](https://github.com/Dave2K/Ciao-GUI/pull/5);
 - commit HEAD di partenza di questo aggiornamento: `6537fec0b365cd5b65d8ff6abd53644c30e6165a`;
 - base `main`: `fc05b9e1baa3105de52cbd352b9f411667e11143`;
-- PR aperta, in stato Draft, non integrata; GitHub riportava `mergeable: true`, ma `mergeable_state: unstable`;
+- PR aperta, in stato Draft, non integrata; GitHub riportava `mergeable: true` e `mergeable_state: clean` sull'ultimo controllo;
 - la PR comprendeva 29 commit e 10 file modificati al momento della verifica;
 - ultimo run CI verde: `49678140346` sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
 - run successivo sul commit `6537fec0...`: `49685083682`, fallito prima dell'assegnazione di un runner, come descritto nella sezione CI;
