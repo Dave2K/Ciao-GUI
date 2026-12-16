@@ -109,12 +109,7 @@ if [ "$HOST" = Linux ]; then
   if [ -n "$ANDROID_CLI" ]; then
     echo
     echo "==> Gestione pacchetti tramite Android CLI"
-    if [ -n "$SDKMANAGER" ]; then
-      echo "==> Verifica/accettazione licenze Android SDK"
-      "$SDKMANAGER" --sdk_root="$SDK" --licenses
-    else
-      echo "Le licenze non ancora accettate potranno essere richieste durante l'installazione."
-    fi
+    echo "Il comando sdkmanager --licenses non è necessario con questa CLI."
     echo
     echo "==> Installazione/aggiornamento pacchetti Android stabili"
     "$ANDROID_CLI" --sdk="$SDK" sdk install platform-tools emulator build-tools/37.0.0 ndk/30.0.16248370
