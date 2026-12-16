@@ -285,12 +285,39 @@ cargo metadata --locked --no-deps --format-version 1
 
 Su Kubuntu verificare inoltre `adb`, `emulator`, `java -version`, `javac -version` e `cargo apk2 --version`; su macOS `xcodebuild`, `xcrun`, `xcodegen`, `python3` e `openssl`; su Windows `cl.exe` e `link.exe` da un terminale configurato per MSVC.
 
-## Integrità dell'ambiente e aggiornamenti
+## Controllo dell'ambiente e aggiornamento
 
-Nel repository, alla data della verifica, **non esiste ancora un comando unico che controlli tutte le dipendenze e gli aggiornamenti**. Gli script di build effettuano soltanto i controlli strettamente necessari alla singola operazione.
+Il repository ora include due operazioni separate per ogni famiglia di sistemi:
 
-La verifica completa dell'ambiente di sviluppo dovrà essere un comando separato e non distruttivo (un *environment doctor*): dovrà inventariare gli strumenti richiesti per il sistema operativo corrente, confrontare versioni e target installati con i vincoli del repository, segnalare componenti mancanti o aggiornamenti disponibili e distinguere gli aggiornamenti sicuri da quelli che richiedono una modifica del progetto. La verifica non deve installare, aggiornare, disinstallare o riparare componenti.
+| File | Host | Scopo |
+|---|---|---|
+| `scripts/check-environment.sh` | Kubuntu/Linux e macOS | Verifica prerequisiti, versioni, target, integrità dei pacchetti e filesystem dove previsto |
+| `scripts/check-environment.ps1` | Windows | Verifica Windows, MSVC, SDK, toolchain e workspace |
+| `scripts/update-environment.sh` | Kubuntu/Linux e macOS | Aggiorna i componenti Ciao-GUI gestiti da APT/Homebrew, Rust, Trunk e SDK |
+| `scripts/update-environment.ps1` | Windows | Aggiorna Rust, Trunk, Git, estensioni VS Code e Visual Studio Build Tools |
 
-L'installazione degli aggiornamenti deve essere una seconda operazione esplicita, con elenco delle modifiche e conferma prima di procedere. Non è corretto eseguire un aggiornamento indiscriminato di tutte le toolchain: Rust, Slint, Leptos, Trunk, Android API/NDK e Xcode hanno cicli e compatibilità differenti. L'integrità generale del sistema operativo (per esempio `dpkg`/APT su Linux, SFC/DISM su Windows o Utility Disco/macOS) è inoltre distinta dalla verifica dell'ambiente Ciao-GUI e richiede strumenti specifici per ciascun sistema.
+Le corrispondenti task VS Code sono **Ciao-GUI: controllo ambiente** e **Ciao-GUI: aggiorna ambiente**. La descrizione completa di controlli, effetti e limiti è in [Script del repository](scripts.md).
 
-La presenza degli strumenti non dimostra da sola che la build sia riuscita: consultare le guide di piattaforma per i test di compilazione e installazione. Le procedure qui descritte non sono ancora state collaudate su installazioni pulite.
+### Controllo non distruttivo
+
+Il controllo non installa, aggiorna, rimuove o ripara componenti.
+
+- **Kubuntu/Linux:** controlla `dpkg --audit`, `apt-get check`, pacchetti richiesti, aggiornamenti APT simulati per il solo elenco di pacchetti Ciao-GUI, Rust, target, Cargo metadata, Trunk e componenti Android.
+- **macOS:** verifica il filesystem del volume di avvio con `diskutil verifyVolume /`, l'installazione Xcode selezionata, i tool iOS, i target Rust e gli aggiornamenti Homebrew/Apple disponibili.
+- **Windows:** se PowerShell è elevato, esegue `DISM /Online /Cleanup-Image /ScanHealth` e `sfc /verifyonly`, oltre a verificare MSVC, Windows SDK, Rust, Cargo, Trunk, Git e VS Code.
+
+I controlli di filesystem e dei componenti Windows sono verifiche, non riparazioni. La verifica non copre ogni possibile problema hardware o ogni componente installato nel sistema operativo: controlla le aree rilevanti e i prerequisiti del progetto.
+
+### Aggiornamento esplicito
+
+Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
+
+- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 Beta, Build-Tools 36.0.0 e NDK r30.
+- **macOS:** formule Homebrew XcodeGen, Python e ios-deploy; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
+- **Windows:** Rust stable, componenti e target Web; Trunk 0.22.2; estensioni VS Code; Git tramite winget e Visual Studio Build Tools tramite Visual Studio Installer.
+
+Questi script **non** eseguono l'aggiornamento generale di APT/Windows/macOS, non riparano il sistema e non aggiornano Xcode. L'operazione non è transazionale: se un passaggio fallisce, quelli precedenti potrebbero essere già stati completati. Ripetere il controllo per verificare lo stato e correggere il singolo componente.
+
+Il manifest Android mantiene `target_sdk_version = 37`, che alla data della verifica è Android 17 Beta. Il pacchetto SDK viene quindi richiesto sul canale Beta; non viene silenziosamente abbassato a API 36 stabile. Prima di un futuro aggiornamento del target Android, modificare consapevolmente il manifest e testare il comportamento dell'app.
+
+**Collaudo:** gli script sono stati revisionati staticamente e integrati nelle task. Non sono stati ancora eseguiti sulle VM Kubuntu, Windows e macOS; i test su tali ambienti restano necessari.
