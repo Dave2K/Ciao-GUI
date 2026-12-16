@@ -35,7 +35,7 @@ check_rust() {
   if has code; then
     EXTS="$(code --list-extensions 2>/dev/null || true)"
     for EXT in rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
-      printf '%s\n' "$EXTS" | grep -Fxq "$EXT" && ok "Estensione $EXT" || warn "Estensione VS Code mancante: $EXT"
+      printf '%s\n' "$EXTS" | grep -Fixq "$EXT" && ok "Estensione $EXT" || warn "Estensione VS Code mancante: $EXT"
     done
   else warn "CLI code assente: estensioni VS Code non controllate"; fi
 }
