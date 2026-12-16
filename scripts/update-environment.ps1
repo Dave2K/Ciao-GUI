@@ -1,0 +1,92 @@
+#requires -Version 5.1
+[CmdletBinding()]
+param([switch]$Yes)
+$ErrorActionPreference = 'Stop'
+
+function Test-Command([string]$Name) { return [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
+function Invoke-Checked([string]$Name, [string[]]$Arguments) {
+    Write-Host ''
+    Write-Host "==> $Name $($Arguments -join ' ')" -ForegroundColor Cyan
+    & $Name @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "Comando '$Name' terminato con codice $LASTEXITCODE." }
+}
+
+$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
+foreach ($command in @('rustup', 'cargo')) {
+    if (-not (Test-Command $command)) { throw "$command non trovato. Installare prima Rust tramite https://rustup.rs/." }
+}
+
+Write-Host 'Ciao-GUI | aggiornamento componenti Windows' -ForegroundColor Cyan
+Write-Host @'
+Operazioni previste:
+  - aggiornare Rust stable e rustfmt/clippy;
+  - garantire il target WebAssembly;
+  - installare/aggiornare Trunk 0.22.2;
+  - aggiornare Git tramite winget, se disponibile;
+  - aggiornare Visual Studio Build Tools con il Visual Studio Installer.
+
+Non verranno eseguiti Windows Update, SFC /scannow, DISM /RestoreHealth, pulizie o rimozioni.
+'@
+if (-not $Yes) {
+    $confirmation = Read-Host 'Per confermare digita AGGIORNA'
+    if ($confirmation -cne 'AGGIORNA') { Write-Host 'Operazione annullata: nessuna modifica eseguita.'; exit 0 }
+}
+
+Invoke-Checked 'rustup' @('update', 'stable')
+Invoke-Checked 'rustup' @('component', 'add', '--toolchain', 'stable', 'rustfmt', 'clippy')
+Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unknown-unknown')
+Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
+
+if (Test-Command 'code') {
+    foreach ($extension in @('rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
+        Invoke-Checked 'code' @('--install-extension', $extension, '--force')
+    }
+} else {
+    Write-Warning 'Comando code non disponibile: aggiornamento estensioni VS Code saltato.'
+}
+
+if (Test-Command 'winget') {
+    if (Test-Command 'git') {
+        Write-Host ''
+        Write-Host '==> Aggiornamento Git for Windows tramite winget' -ForegroundColor Cyan
+        & winget upgrade --id Git.Git --exact --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) { Write-Warning "winget non ha aggiornato Git (codice $LASTEXITCODE); verificare manualmente." }
+    } else {
+        Invoke-Checked 'winget' @('install', '--id', 'Git.Git', '--exact', '--accept-source-agreements', '--accept-package-agreements')
+    }
+} else {
+    Write-Warning 'winget non disponibile: installare/aggiornare Git for Windows dal sito ufficiale.'
+}
+
+$programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+$vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+$installer = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\setup.exe'
+if ((Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) {
+    $instances = @(& $vswhere -all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    if ($instances.Count -gt 0) {
+        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+        $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+        $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+        if (-not $isAdmin) {
+            Write-Warning 'Visual Studio Installer richiede una sessione amministratore. Rilanciare da PowerShell come amministratore per aggiornare MSVC e Windows SDK.'
+        } else {
+            foreach ($instance in $instances) {
+                Write-Host ''
+                Write-Host "==> Aggiornamento Visual Studio: $instance" -ForegroundColor Cyan
+                $arguments = @('update', '--installPath', ('"' + $instance + '"'), '--passive', '--norestart')
+                $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
+                if ($process.ExitCode -ne 0) { throw "Visual Studio Installer codice $($process.ExitCode) per $instance." }
+            }
+        }
+    } else {
+        Write-Warning 'Nessuna istanza Visual Studio con MSVC rilevata: installare il workload Desktop development with C++ tramite Visual Studio Installer.'
+    }
+} else {
+    Write-Warning 'Visual Studio Installer/vswhere non trovato: aggiornare MSVC/Windows SDK con Visual Studio Installer.'
+}
+
+Write-Host ''
+Write-Host 'Aggiornamento componenti Ciao-GUI completato.' -ForegroundColor Green
+Write-Host 'Eseguire ora: powershell.exe -NoProfile -File scripts/check-environment.ps1'
+Write-Host 'Gli aggiornamenti generali di Windows restano gestiti da Windows Update.'
