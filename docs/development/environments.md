@@ -98,6 +98,16 @@ cd /Volumes/My_Workspace/repos/Ciao-GUI
 
 Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. Il sistema macOS è l'ambiente di build iOS: Xcode genera il progetto a partire da apps/native/ios/project.yml e usa la directory macos/ios/xcode per DerivedData. Le task Web e Native usano le directory macos dedicate.
 
+Il repository è esposto al guest tramite SMB (smbfs). Su questo mount macOS può presentare come eseguibili anche file che Git registra con modalità 100644; Git può quindi mostrare molti file modificati pur avendo contenuti identici. Dalla root del repository, impostare una sola volta:
+
+~~~bash
+git config --local core.filemode false
+~~~
+
+**Attenzione:** questa opzione è scritta in .git/config, che appartiene alla working tree condivisa. La configurazione è quindi visibile anche da Kubuntu e Windows, non è limitata al Mac. Non impostarla globalmente per tutti i repository. Con core.filemode=false Git non rileva automaticamente i successivi cambiamenti del bit eseguibile: per versionare intenzionalmente una modifica di modalità usare git update-index --chmod=+x -- percorso oppure git update-index --chmod=-x -- percorso, quindi verificare git diff --summary.
+
+Lo script scripts/check-environment.sh verifica questa impostazione quando viene eseguito su macOS e il repository si trova effettivamente su smbfs; il controllo segnala un avviso e stampa il comando necessario, senza modificare la configurazione.
+
 ## 5. Dati locali e credenziali
 
 La condivisione riguarda i sorgenti, non i dati privati delle applicazioni:
