@@ -313,10 +313,13 @@ Gli aggiornamenti non sono transazionali: se un passaggio fallisce, quelli prece
 Installare VS Code in Kubuntu, Windows e macOS. Aprire la root del repository, non una sottocartella e non Ciao-GUI-build.
 
 Installare le estensioni consigliate dal file .vscode/extensions.json:
+- openai.chatgpt (Codex ufficiale OpenAI);
 - rust-lang.rust-analyzer;
 - Slint.slint;
 - vadimcn.vscode-lldb;
 - ms-vscode.wasm-dwarf-debugging.
+
+Per Codex, completare l'accesso con l'account ChatGPT. Codex è disponibile anche sui piani Free e Go con limiti d'uso variabili; Codex Cloud non è incluso in tali piani. Consultare la [guida Codex per IDE](https://developers.openai.com/codex/ide).
 
 Impostare nelle preferenze utente di ciascun VS Code il target directory di rust-analyzer, mantenendo le altre preferenze già presenti.
 
