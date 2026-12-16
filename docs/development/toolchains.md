@@ -108,6 +108,13 @@ La compilazione e l'installazione Android del progetto sono previste su Kubuntu/
 
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
 
+- Android SDK Platform 37 (attualmente nel canale Preview);
+- Android SDK Build-Tools 37.0.0 stabile; la versione 35.0.0 o successiva è necessaria per l'allineamento APK a 16 KB supportato da cargo-apk2;
+- Android SDK Platform-Tools (`adb`);
+- Android Emulator, se si userà un AVD;
+- Android SDK Command-line Tools;
+- Android NDK Side by side, revisione stabile **30.0.16248370**.
+
 Installare anche il JDK 17. Su Kubuntu è disponibile tramite APT:
 
 ~~~bash
@@ -115,13 +122,6 @@ sudo apt install openjdk-17-jdk
 ~~~
 
 In alternativa si può usare un JDK 17 incluso in Android Studio, impostando `ANDROID_JAVA_HOME` al suo percorso. Lo script controlla che `java` e `javac` siano entrambi della major 17.
-
-- Android SDK Platform 37 (attualmente nel canale Preview);
-- Android SDK Build-Tools 37.0.0 stabile; la versione 35.0.0 o successiva è necessaria per l'allineamento APK a 16 KB supportato da cargo-apk2;
-- Android SDK Platform-Tools (`adb`);
-- Android Emulator, se si userà un AVD;
-- Android SDK Command-line Tools;
-- Android NDK Side by side, revisione stabile **30.0.16248370**.
 
 NDK r30 è la scelta stabile predefinita adottata dal progetto. Ciao-GUI seleziona il renderer software su Android: il requisito NDK r30+ indicato dalla guida Slint per i binari precompilati di Skia non va confuso con un requisito specifico del renderer software. La scelta r30 offre comunque una base stabile e coerente con la documentazione Slint corrente.
 
