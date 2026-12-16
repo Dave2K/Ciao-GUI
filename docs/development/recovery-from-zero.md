@@ -25,7 +25,7 @@ Seguire la guida [Toolchain e dipendenze](toolchains.md). L'ordine corretto è:
 3. Rustup, stable Rust, componenti rustfmt/clippy;
 4. target Rust richiesti dal sistema;
 5. strumenti Web (Trunk 0.22.2);
-6. Android SDK Platform 37 (Preview), Build-Tools 37.0.0, NDK r30 LTS, JDK 17 e cargo-apk2 1.5.0 su Kubuntu;
+6. Android SDK Platform 37 (Preview), Build-Tools 36.0.0, NDK r30 LTS, JDK 17 e cargo-apk2 1.5.0 su Kubuntu;
 7. Xcode completo, XcodeGen e target iOS su macOS; per installare/debuggare dispositivi iOS 15 usare Xcode 26.6.
 
 Non installare componenti di una piattaforma in una VM diversa da quella prevista dalla matrice. Windows non è l'ambiente Android/iOS del progetto.
@@ -110,7 +110,7 @@ macOS:
 }
 ~~~
 
-Se sono già presenti altre impostazioni utente, aggiungere soltanto la proprietà, non sostituire l'intero file. Riavviare rust-analyzer o VS Code dopo la modifica.
+Se sono già presenti altre impostazioni utente, aggiungere soltanto la proprietà, non sostituire l'intero file. Riavviare rust-analyzer o VS Code dopo la modifica. Per estensioni, task e configurazioni di debug vedere [Visual Studio Code](vscode.md).
 
 Per comandi Cargo lanciati manualmente dalla shell, impostare CARGO_TARGET_DIR alla cache host-specific. Non eseguire cargo build/test/check con la destinazione predefinita dentro il repository condiviso.
 
