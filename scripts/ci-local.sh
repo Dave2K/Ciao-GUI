@@ -12,6 +12,8 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non trovato."
 }
 
+[[ "$(uname -s)" == "Linux" ]] || fail "Questo script riproduce il job Linux + WebAssembly e va eseguito su Linux/Kubuntu."
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 PROJECT_NAME="$(basename -- "$REPO_DIR")"

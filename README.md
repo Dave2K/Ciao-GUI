@@ -379,9 +379,15 @@ Il workflow `.github/workflows/ci.yml` viene eseguito su pull request e sui push
 4. Android: build APK Release;
 5. iOS: build Release per simulatore e dispositivo.
 
-**Ultima CI completata con successo verificata:** run ID `49678140346`, sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job hanno completato gli step previsti con esito `success`. Questo dimostra che la base di codice a quel commit superava la pipeline, non che i commit successivi siano stati verificati.
+**Ultima CI verde verificata:** run ID `49678140346`, sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job hanno completato gli step previsti con esito `success`. Questo risultato vale per quel commit, non per i successivi.
 
-**Problema infrastrutturale osservato il 16 dicembre 2026:** il run `49685083682`, avviato sul commit `6537fec0b365cd5b65d8ff6abd53644c30e6165a`, è terminato con `failure` in tutti e cinque i job dopo circa due secondi. L'API GitHub riportava per ciascun job `runner_id: 0`, nome runner vuoto e lista `steps` vuota: i job non risultano essere arrivati all'esecuzione su un runner. Questo **non è un errore di compilazione/test dimostrato**; la causa precisa dell'allocazione mancata non è stata accertata e non va attribuita automaticamente a billing o codice. Prima di dichiarare verde la PR occorre verificare un nuovo run sul commit corrente e risolvere l'accesso/assegnazione dei runner GitHub Actions.
+**Mancata assegnazione dei runner GitHub Actions — osservata ripetutamente il 16 dicembre 2026:**
+
+- Run `49685083682`, commit `6537fec0b365cd5b65d8ff6abd53644c30e6165a`: cinque job falliti in circa due secondi.
+- Run `49686394480`, commit `1c16396d5239ffbf83ebad6a94ec9b3b9e435481`: cinque job falliti in circa quattro secondi.
+- In entrambi i run, tutti i job riportano `runner_id: 0`, nome runner vuoto e `steps: []`: nessun comando CI risulta essere stato eseguito. Il run intermedio `49686345008` sul commit `0f062fc0...` è stato cancellato mentre veniva avviata una nuova esecuzione.
+
+Questi esiti **non dimostrano un errore di compilazione/test né un difetto introdotto dal codice**: l'esecuzione non risulta arrivata a un runner. La causa precisa dell'allocazione mancata non è stata accertata; non attribuirla automaticamente a billing, impostazioni dell'account o codice. Verificare GitHub Actions e ottenere un run completo sul commit corrente prima di considerare verde la PR.
 
 La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici. Il controllo locale Linux descritto qui sotto offre una verifica indipendente del job Linux/WebAssembly, ma non sostituisce i job degli altri sistemi.
 
@@ -436,20 +442,20 @@ Questa riproduzione copre il job Linux + WebAssembly. Il job Android può essere
 
 ## 10. Stato Git e punto esatto di ripresa
 
-Stato verificato il **16 dicembre 2026**, prima dell'aggiunta della procedura CI locale:
+Stato verificato il **16 dicembre 2026**, immediatamente prima di questo aggiornamento:
 
 - repository: `Dave2K/Ciao-GUI`;
 - branch di lavoro: `refactor/web-todo-shared-actions`;
 - PR: [#5 – Centralizza le azioni condivise del To Do Web](https://github.com/Dave2K/Ciao-GUI/pull/5);
-- commit HEAD di partenza di questo aggiornamento: `6537fec0b365cd5b65d8ff6abd53644c30e6165a`;
+- HEAD verificato prima di questo aggiornamento: `1c16396d5239ffbf83ebad6a94ec9b3b9e435481`;
 - base `main`: `fc05b9e1baa3105de52cbd352b9f411667e11143`;
-- PR aperta, in stato Draft, non integrata; GitHub riportava `mergeable: true` e `mergeable_state: clean` sull'ultimo controllo;
-- la PR comprendeva 29 commit e 10 file modificati al momento della verifica;
-- ultimo run CI verde: `49678140346` sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
-- run successivo sul commit `6537fec0...`: `49685083682`, fallito prima dell'assegnazione di un runner, come descritto nella sezione CI;
+- PR aperta, in stato Draft, non integrata; ultimo controllo GitHub: `mergeable: true`, `mergeable_state: unstable`;
+- la PR comprendeva 31 commit e 11 file modificati al momento della verifica;
+- ultimo run CI verde: `49678140346`, sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
+- i run successivi `49685083682` e `49686394480` sono falliti prima dell'assegnazione dei runner, come descritto nella sezione CI;
 - `main` resta ferma al commit `fc05b9e1baa3105de52cbd352b9f411667e11143`.
 
-La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native. L'aggiornamento di questo documento e lo script CI locale sono interventi di supporto alla verifica.
+La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native. Lo script `scripts/ci-local.sh` riproduce il job Linux + WebAssembly senza sostituire i job sugli altri sistemi.
 
 **Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il checkout locale deve essere sincronizzato con `origin/refactor/web-todo-shared-actions` prima di eseguire le nuove verifiche; non assumere che il commit del checkout sia già aggiornato.
 
