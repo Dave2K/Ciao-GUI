@@ -91,6 +91,7 @@ for ARCH in $ARCHS; do
 
     # Il profilo viene scelto nello script iOS-run e arriva qui da Xcode.
     cargo build \
+        --locked \
         "${CARGO_PROFILE_ARGS[@]}" \
         --manifest-path apps/native/Cargo.toml \
         --target "$CARGO_TARGET" \
