@@ -1,0 +1,61 @@
+#requires -Version 5.1
+# Crea la struttura esterna degli artefatti Ciao-GUI senza cancellare o spostare file.
+$ErrorActionPreference = 'Stop'
+
+function Ensure-Directory([string]$Path) {
+    if (Test-Path -LiteralPath $Path) {
+        $item = Get-Item -LiteralPath $Path -Force
+        if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Collegamento simbolico o reparse point non previsto: $Path"
+        }
+        if (-not $item.PSIsContainer) { throw "Il percorso esiste ma non è una directory: $Path" }
+        return
+    }
+    New-Item -ItemType Directory -Path $Path | Out-Null
+}
+
+$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "La root del repository deve chiamarsi Ciao-GUI: $RepoDir" }
+if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or
+    -not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) {
+    throw 'Cargo.toml o Cargo.lock non trovato nella root del repository.'
+}
+
+$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+Ensure-Directory $BuildRoot
+
+$RelativeDirectories = @(
+    'linux/native/cargo',
+    'linux/rust-analyzer',
+    'linux/web/cargo',
+    'linux/web/dist',
+    'linux/android/cargo',
+    'windows/native/cargo',
+    'windows/rust-analyzer',
+    'windows/web/cargo',
+    'windows/web/dist',
+    'macos/native/cargo',
+    'macos/rust-analyzer',
+    'macos/web/cargo',
+    'macos/web/dist',
+    'macos/ios/cargo',
+    'macos/ios/xcode'
+)
+
+foreach ($RelativePath in $RelativeDirectories) {
+    $CurrentPath = $BuildRoot
+    foreach ($Part in ($RelativePath -split '/')) {
+        $CurrentPath = Join-Path $CurrentPath $Part
+        Ensure-Directory $CurrentPath
+    }
+}
+
+Write-Host ''
+Write-Host 'Struttura Ciao-GUI-build pronta.'
+Write-Host "Repository: $RepoDir"
+Write-Host "Directory artefatti: $BuildRoot"
+Write-Host "Cargo Native: $(Join-Path $BuildRoot 'windows/native/cargo')"
+Write-Host "Cargo Web: $(Join-Path $BuildRoot 'windows/web/cargo')"
+Write-Host ''
+Write-Host 'Nessun file esistente è stato eliminato, spostato o sovrascritto.'
+Write-Host 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.'
