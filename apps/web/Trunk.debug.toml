@@ -1,5 +1,9 @@
+trunk-version = "=0.22.2"
+
 [build]
 target = "index.debug.html"
+dist = "dist"
+locked = true
 
 [serve]
 addresses = ["127.0.0.1"]
