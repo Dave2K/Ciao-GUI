@@ -2,11 +2,38 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "Ciao-GUI: prepara directory build",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup-build.sh"
+      ],
+      "detail": "Crea soltanto le directory previste in Ciao-GUI-build; non cancella né sposta file.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup-build.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "Ciao-GUI: build desktop Debug",
       "type": "process",
       "command": "cargo",
       "args": [
         "build",
+        "--locked",
         "--package",
         "ciao-gui-native",
         "--bin",
@@ -14,13 +41,16 @@
       ],
       "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
+        }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo"
           }
         }
       },
@@ -28,7 +58,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo"
           }
         }
       },
@@ -52,6 +82,7 @@
       "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
       "args": [
         "run",
+        "--locked",
         "--release",
         "--package",
         "ciao-gui-native",
@@ -59,13 +90,16 @@
         "ciao-gui-native"
       ],
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
+        }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo"
           }
         }
       },
@@ -73,7 +107,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo"
           }
         }
       },
@@ -96,19 +130,23 @@
       "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
       "args": [
         "run",
+        "--locked",
         "--package",
         "ciao-gui-native",
         "--bin",
         "ciao-gui-native"
       ],
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
+        }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo"
           }
         }
       },
@@ -116,7 +154,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo"
           }
         }
       },
@@ -135,45 +173,38 @@
     {
       "label": "Ciao-GUI: serve Web Debug",
       "type": "process",
-      "command": "trunk",
+      "command": "bash",
       "args": [
-        "--config",
-        "Trunk.debug.toml",
-        "serve"
+        "scripts/webOS-run.sh",
+        "--debug"
       ],
-      "detail": "Avvia Trunk con index.debug.html e simboli DWARF su http://127.0.0.1:8080. La task resta attiva fino a Ctrl+C.",
+      "detail": "Avvia Trunk Debug con simboli DWARF nella directory Web isolata per il sistema operativo corrente.",
       "options": {
-        "cwd": "${workspaceFolder}/apps/web",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
-          "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/webOS-run.ps1",
+          "-Profile",
+          "Debug"
+        ],
         "options": {
-          "cwd": "${workspaceFolder}\\apps\\web",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web\\\\dist"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "osx": {
         "options": {
-          "cwd": "${workspaceFolder}/apps/web",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}/apps/web",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "problemMatcher": {
@@ -194,44 +225,38 @@
     {
       "label": "Ciao-GUI: serve Web Release",
       "type": "process",
-      "command": "trunk",
+      "command": "bash",
       "args": [
-        "serve",
+        "scripts/webOS-run.sh",
         "--release"
       ],
-      "detail": "Avvia Trunk in modalità Release, usando index.html normale e WebAssembly ottimizzato, su http://127.0.0.1:8080. La task resta attiva fino a Ctrl+C.",
+      "detail": "Avvia Trunk Release nella directory Web isolata per il sistema operativo corrente.",
       "options": {
-        "cwd": "${workspaceFolder}/apps/web",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
-          "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/webOS-run.ps1",
+          "-Profile",
+          "Release"
+        ],
         "options": {
-          "cwd": "${workspaceFolder}\\apps\\web",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}\\\\..\\\\Ciao-GUI-build\\\\web\\\\dist"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "osx": {
         "options": {
-          "cwd": "${workspaceFolder}/apps/web",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}/apps/web",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web",
-            "TRUNK_BUILD_DIST": "${workspaceFolder}/../Ciao-GUI-build/web/dist"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "problemMatcher": {
@@ -250,13 +275,13 @@
       "isBackground": true
     },
     {
-      "label": "Ciao-GUI: Android (script interattivo)",
+      "label": "Ciao-GUI: Android (Kubuntu)",
       "type": "process",
       "command": "bash",
       "args": [
         "scripts/androidOS-run.sh"
       ],
-      "detail": "Lo script chiede profilo e dispositivo. Per compilare Debug seleziona 2. Il debug nativo va poi collegato con gli strumenti Android/LLDB.",
+      "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android. Può avviare un emulatore; non elimina gli artefatti Cargo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -277,6 +302,16 @@
         "panel": "dedicated",
         "clear": false,
         "focus": true
+      },
+      "osx": {
+        "command": "bash",
+        "args": [
+          "-lc",
+          "echo 'La procedura Android del progetto è prevista su Kubuntu/Linux.'; exit 1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
       }
     },
     {
@@ -309,6 +344,16 @@
         "reveal": "always",
         "panel": "dedicated",
         "clear": false
+      },
+      "linux": {
+        "command": "bash",
+        "args": [
+          "-lc",
+          "echo 'La build iOS richiede macOS e Xcode.'; exit 1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
       }
     },
     {
@@ -341,6 +386,16 @@
         "reveal": "always",
         "panel": "dedicated",
         "clear": false
+      },
+      "linux": {
+        "command": "bash",
+        "args": [
+          "-lc",
+          "echo 'La build iOS richiede macOS e Xcode.'; exit 1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
       }
     },
     {
@@ -349,17 +404,21 @@
       "command": "cargo",
       "args": [
         "test",
+        "--locked",
         "-p",
         "ciao-core"
       ],
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
+        }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo"
           }
         }
       },
@@ -367,7 +426,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo"
           }
         }
       },
@@ -391,18 +450,22 @@
       "command": "cargo",
       "args": [
         "check",
+        "--locked",
         "-p",
         "ciao-gui-native"
       ],
       "detail": "Controlla compilazione dell'app Native per il sistema operativo corrente, senza avviarla.",
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
+        }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\repos\\Ciao-GUI-build\\windows"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo"
           }
         }
       },
@@ -410,7 +473,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo"
           }
         }
       },
@@ -433,6 +496,7 @@
       "command": "cargo",
       "args": [
         "check",
+        "--locked",
         "-p",
         "ciao-gui-web",
         "--target",
@@ -442,14 +506,14 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/web/cargo"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "W:\\repos\\Ciao-GUI-build\\web"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/web/cargo"
           }
         }
       },
@@ -457,7 +521,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/web/cargo"
           }
         }
       },
