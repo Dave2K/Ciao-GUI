@@ -122,12 +122,13 @@ Su Mac Intel il renderer iOS usa Skia. La guida Slint elenca binari precompilati
 
 ## 7. CI locale macOS
 
-Dalla root del repository, dopo aver preparato la toolchain:
+Dalla root del repository, dopo aver preparato la toolchain e aperto il repository dalla share SMB:
 
 ```sh
+export CARGO_TARGET_DIR="../Ciao-GUI-build/macos"
 cargo test --locked --workspace
 cargo build --locked --release -p ciao-gui-native
 cargo build --locked -p ciao-gui-native
 ```
 
-Per la parte iOS eseguire i comandi e lo script riportati in [Build e test locali](../testing/local-ci.md). Una build macOS superata non certifica iOS; simulatore e dispositivo sono verifiche distinte.
+Questi comandi verificano suite comune, build Native Release e build Native Debug usando la sottocartella macOS della radice condivisa. Per la parte iOS eseguire i comandi e lo script riportati in [Build e test locali](../testing/local-ci.md). Una build macOS superata non certifica iOS; simulatore e dispositivo sono verifiche distinte.
