@@ -286,10 +286,13 @@ Riferimenti:
 
 Installare VS Code e le estensioni consigliate nel file `.vscode/extensions.json`:
 
+- `openai.chatgpt` (Codex ufficiale OpenAI);
 - `rust-lang.rust-analyzer`;
 - `Slint.slint`;
 - `vadimcn.vscode-lldb`;
 - `ms-vscode.wasm-dwarf-debugging`.
+
+Per Codex, accedere all'estensione con il proprio account ChatGPT. Il client IDE è incluso nei piani ChatGPT, compresi Free e Go, con limiti d'uso variabili; Codex Cloud non è incluso nei piani Free e Go. Vedere la [guida ufficiale Codex per IDE](https://developers.openai.com/codex/ide) e la [disponibilità per piano](https://help.openai.com/it-it/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 Per il debug Web è necessario un browser Chromium supportato da `pwa-chrome` (la configurazione corrente usa Chrome). L'estensione DWARF serve per i breakpoint nel WebAssembly Debug; non sostituisce Trunk o il target Rust `wasm32`.
 
