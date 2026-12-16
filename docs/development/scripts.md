@@ -135,9 +135,12 @@ Il controllo Android è dettagliato: un messaggio di avviso non significa necess
 - `diskutil verifyVolume /` esegue la verifica del filesystem del volume di avvio senza ripararlo.
 - Verifica che sia selezionata l'installazione completa di Xcode e che siano presenti XcodeGen, Python 3 e OpenSSL.
 - Controlla i target Rust iOS per dispositivo e simulatore.
+- Se la root del repository è su SMB (smbfs), verifica che core.filemode=false sia impostato nella configurazione Git del repository. Se manca o è true, mostra un avviso con il comando da eseguire; non modifica .git/config.
 - Mostra gli aggiornamenti Homebrew disponibili per XcodeGen, Python e ios-deploy e l'elenco degli aggiornamenti software Apple tramite `softwareupdate --list`.
 
-La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati.
+La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati. Il controllo SMB è specifico del repository condiviso via rete e non viene eseguito su un repository macOS ospitato su un filesystem locale.
+
+La configurazione Git SMB non viene applicata da update-environment.sh: non è un componente della toolchain, ma una scelta operativa della working tree condivisa. Seguire la procedura in [Ambienti di sviluppo](environments.md).
 
 ### Controlli Windows
 
