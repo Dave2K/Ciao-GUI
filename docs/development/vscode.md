@@ -1,0 +1,166 @@
+# Visual Studio Code
+
+**Ambito:** configurazioni versionate in .vscode, estensioni raccomandate, task, avvio e debug.  
+**Fonte di verità:** .vscode/extensions.json, .vscode/tasks.json e .vscode/launch.json.
+
+## 1. Aprire il workspace corretto
+
+Aprire in VS Code la directory radice del repository Ciao-GUI, non una sottocartella e non Ciao-GUI-build.
+
+Percorsi correnti:
+- Kubuntu: /home/davide/My_Workspace/repos/Ciao-GUI
+- Windows VM: W:\repos\Ciao-GUI
+- macOS VM: /Volumes/My_Workspace/repos/Ciao-GUI
+
+Le configurazioni di VS Code risolvono i percorsi a partire dalla cartella radice del workspace; aprire la root è quindi necessario affinché i percorsi a script, manifest e directory build sorella si risolvano correttamente.
+
+Il repository condiviso è una sola working tree. Prima di cambiare branch, aggiornare Git o modificare sorgenti da un altro sistema, coordinare l'operazione e verificare che non siano in corso build sulle altre VM.
+
+## 2. Estensioni raccomandate
+
+Il file .vscode/extensions.json propone queste estensioni:
+
+| ID estensione | Utilizzo |
+|---|---|
+| rust-lang.rust-analyzer | Analisi del codice Rust, diagnostica e supporto Cargo |
+| Slint.slint | Evidenziazione e supporto ai file UI Slint |
+| vadimcn.vscode-lldb | Debug nativo Rust tramite CodeLLDB |
+| ms-vscode.wasm-dwarf-debugging | Supporto ai simboli DWARF per il debug WebAssembly |
+
+VS Code mostra le raccomandazioni quando si apre il repository. Il file elenca suggerimenti: non installa automaticamente le estensioni.
+
+Per il debug Web la configurazione usa anche il debugger Chrome di VS Code, con tipo pwa-chrome. È necessario avere un browser Chrome/Chromium compatibile installato.
+
+## 3. Cache rust-analyzer per host
+
+La cache dell'estensione deve restare esterna al repository e separata per sistema operativo. Il file .vscode/settings.json non è versionato: la proprietà va aggiunta nelle impostazioni utente di VS Code di ciascun sistema, conservando le altre impostazioni già presenti.
+
+Kubuntu:
+
+~~~json
+{
+  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/linux/rust-analyzer"
+}
+~~~
+
+Windows:
+
+~~~json
+{
+  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/windows/rust-analyzer"
+}
+~~~
+
+macOS:
+
+~~~json
+{
+  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/macos/rust-analyzer"
+}
+~~~
+
+La directory deve corrispondere all'host che sta eseguendo VS Code. Non impostare un'unica cache condivisa tra i tre sistemi. Se l'oggetto settings.json contiene già altre proprietà, aggiungere soltanto rust-analyzer.cargo.targetDir.
+
+## 4. Task disponibili
+
+Le task sono definite in .vscode/tasks.json e usano la root del workspace come directory corrente. Le destinazioni Cargo sono configurate separatamente per Linux, Windows e macOS.
+
+### Preparazione e manutenzione
+
+| Task | Funzione |
+|---|---|
+| Ciao-GUI: prepara directory build | Esegue lo script setup-build appropriato all'host; crea soltanto le directory previste |
+| Ciao-GUI: controllo ambiente | Esegue i controlli non modificativi disponibili per il sistema |
+| Ciao-GUI: aggiorna ambiente | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
+
+La preparazione serve dopo il clone iniziale o quando la directory build viene ricreata, non dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
+
+### Desktop Native
+
+| Task | Funzione |
+|---|---|
+| Ciao-GUI: build desktop Debug | Compila il binario Native Debug; è nascosta nei normali elenchi e viene usata dal preLaunchTask del debugger |
+| Ciao-GUI: run desktop Debug | Compila e avvia Native in Debug senza collegare CodeLLDB |
+| Ciao-GUI: run desktop Release | Compila e avvia Native in Release senza collegare CodeLLDB |
+
+Le task impostano CARGO_TARGET_DIR nella directory Native dell'host. La task build desktop Debug non avvia l'applicazione.
+
+### Web
+
+| Task | Funzione |
+|---|---|
+| Ciao-GUI: serve Web Debug | Avvia Trunk in Debug con simboli DWARF e server locale |
+| Ciao-GUI: serve Web Release | Avvia Trunk in Release e il server locale |
+
+Sono task background. Il server ascolta su 127.0.0.1:8080 e resta attivo finché la task non viene interrotta. Le cache Cargo e la directory dist sono specifiche dell'host.
+
+### Mobile
+
+| Task | Host | Funzione |
+|---|---|---|
+| Ciao-GUI: Android (Kubuntu) | Kubuntu/Linux | Compila, installa e avvia l'app su emulatore o dispositivo |
+| Ciao-GUI: iOS Debug (script + Xcode) | macOS | Compila Debug e apre Xcode per il debug con LLDB |
+| Ciao-GUI: iOS Release (script) | macOS | Compila Release e installa sul simulatore o dispositivo selezionato |
+
+Le task Android e iOS dichiarano esplicitamente errore sugli host non previsti. L'attività iOS Debug apre Xcode: il debugger LLDB è gestito da Xcode, non dalla configurazione launch.json di VS Code. La task iOS Release non avvia automaticamente l'app su un dispositivo fisico.
+
+### Test e controlli locali
+
+| Task | Funzione |
+|---|---|
+| Ciao-GUI: test ciao-core | Esegue i test unitari e i doc-test del crate condiviso ciao-core |
+| Ciao-GUI: check Native | Esegue cargo check del package ciao-gui-native sull'host corrente |
+| Ciao-GUI: verifica modularizzazione | Esegue in sequenza test ciao-core e check Native |
+
+La verifica modularizzazione è un controllo mirato alla separazione del dominio condiviso e dell'app Native. **Non esegue il build Web, Android, iOS né una matrice completa di test multipiattaforma.** Le task Web restano indipendenti.
+
+## 5. Configurazioni di debug
+
+Il file .vscode/launch.json definisce due configurazioni.
+
+### Ciao-GUI: Debug desktop (CodeLLDB)
+
+- Tipo: lldb.
+- Pre-launch: Ciao-GUI: build desktop Debug.
+- Programma: binario Native Debug nella directory build dell'host.
+- Directory corrente: root del repository.
+- Terminale: integrato in VS Code.
+- Sorgenti: Rust.
+
+Il percorso del binario cambia per sistema operativo: Linux usa linux/native/cargo/debug/ciao-gui-native, Windows usa windows/native/cargo/debug/ciao-gui-native.exe e macOS usa macos/native/cargo/debug/ciao-gui-native.
+
+La configurazione avvia il binario in Debug e non ferma l'esecuzione all'ingresso del processo. Per usare i breakpoint, aprire la vista Run and Debug e selezionare la configurazione desktop.
+
+### Ciao-GUI: Debug Web (Chrome + DWARF)
+
+- Tipo: pwa-chrome.
+- Pre-launch: Ciao-GUI: serve Web Debug.
+- URL: http://127.0.0.1:8080.
+- Web root: apps/web.
+- DWARF: abilitato.
+
+La task pre-launch avvia Trunk Debug. Quando il server è pronto, VS Code avvia Chrome e collega il debugger. La configurazione è destinata al debug del WebAssembly tramite i simboli DWARF; l'estensione wasm-dwarf-debugging è raccomandata dal repository.
+
+## 6. Come lanciare task e debug
+
+- Per eseguire una task: aprire la Command Palette, scegliere Tasks: Run Task e selezionare l'etichetta esatta.
+- Per avviare un debug: aprire Run and Debug, scegliere la configurazione e premere F5.
+- Per interrompere un server Web: interrompere la relativa task background dal terminale Tasks.
+- Per il debug iOS: eseguire la task iOS Debug e continuare l'esecuzione e i breakpoint nella finestra Xcode.
+
+Le task non sostituiscono gli script del repository: richiamano gli stessi script o eseguono comandi Cargo con gli stessi percorsi di output.
+
+## 7. Cosa non è configurato
+
+Nel repository non risultano file versionati .vscode/settings.json, un file workspace multi-root, né configurazioni launch dedicate ad Android o iOS. Le impostazioni utente e le configurazioni personali del debugger vanno mantenute localmente, senza introdurre percorsi macchina-specifici nel repository.
+
+Non è definita una pipeline GitHub Actions: task e debug sono strumenti locali. La presenza di una task o di una launch configuration documenta la configurazione, ma non dimostra che sia stata eseguita con successo su tutti i sistemi.
+
+## 8. Manutenzione
+
+Quando si modifica .vscode/tasks.json o .vscode/launch.json:
+1. aggiornare questa guida e mantenere esatti i nomi delle task;
+2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di Ciao-GUI-build;
+3. verificare le sezioni windows, osx e linux;
+4. non aggiungere una dipendenza automatica tra task indipendenti, in particolare tra Web e il controllo di modularizzazione;
+5. distinguere sempre tra task di build, avvio, test, controllo ambiente e aggiornamento ambiente.
