@@ -33,6 +33,10 @@ if (-not $Yes) {
     if ($confirmation -cne 'AGGIORNA') { Write-Host 'Operazione annullata: nessuna modifica eseguita.'; exit 0 }
 }
 
+Write-Host ''
+Write-Host '==> Aggiornamento rustup' -ForegroundColor Cyan
+& rustup self update
+if ($LASTEXITCODE -ne 0) { Write-Warning 'rustup e gestito da un package manager esterno o non puo auto-aggiornarsi; verificare con il gestore che lo ha installato.' }
 Invoke-Checked 'rustup' @('update', 'stable')
 Invoke-Checked 'rustup' @('component', 'add', '--toolchain', 'stable', 'rustfmt', 'clippy')
 Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unknown-unknown')
