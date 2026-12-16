@@ -28,7 +28,7 @@ PLAN
 else
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
-- formule Homebrew XcodeGen, Python e ios-deploy;
+- formule Homebrew XcodeGen e ios-deploy; Python 3 viene verificato ma non installato tramite Homebrew;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
 - Trunk 0.22.2;
 - estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
@@ -54,7 +54,7 @@ else
   echo
   echo "==> Aggiornamento Homebrew"
   brew update
-  for FORMULA in xcodegen python ios-deploy; do
+  for FORMULA in xcodegen ios-deploy; do
     if brew list --formula --versions "$FORMULA" >/dev/null 2>&1; then
       brew upgrade --formula "$FORMULA"
     else
