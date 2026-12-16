@@ -261,13 +261,15 @@ La VM macOS Intel usa il target `x86_64-apple-ios` per il simulatore. Su un Mac 
 Installare Homebrew e poi:
 
 ~~~bash
-brew install xcodegen python
+brew install xcodegen
 xcodegen --version
 python3 --version
 openssl version
 ~~~
 
 XcodeGen genera `Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera il progetto prima della build. Alla data del 16 dicembre 2026 la formula Homebrew propone XcodeGen 2.49.1; il progetto non ne blocca ancora la versione. La formula richiede Xcode 15.3 o successivo per compilare. Il supporto ai pacchetti binari Homebrew elencato nella formula è per Apple Silicon: sulla VM Intel il pacchetto può essere compilato localmente da Homebrew.
+
+Python 3 è un prerequisito separato: lo script di controllo verifica il comando python3 e la procedura iOS usa l'interprete disponibile nel PATH. Non è gestito dalla formula Homebrew python nello script di aggiornamento, evitando di imporre una compilazione di Python e delle sue dipendenze su macOS Intel.
 
 Per installare in Release su dispositivi iOS 15 o 16 è inoltre necessario `ios-deploy`:
 
@@ -327,7 +329,7 @@ Le corrispondenti task VS Code sono **Ciao-GUI: controllo ambiente** e **Ciao-GU
 Il controllo non installa, aggiorna, rimuove o ripara componenti.
 
 - **Kubuntu/Linux:** controlla `dpkg --audit`, `apt-get check`, unità systemd fallite e integrità leggibile dei journal con `journalctl --verify`; verifica i pacchetti richiesti, gli aggiornamenti APT simulati per il solo elenco di pacchetti Ciao-GUI, Rust, target, Cargo metadata, Trunk e componenti Android.
-- **macOS:** verifica il filesystem del volume di avvio con `diskutil verifyVolume /`, l'installazione Xcode selezionata, i tool iOS, i target Rust e gli aggiornamenti Homebrew/Apple disponibili.
+- **macOS:** verifica il filesystem del volume di avvio con `diskutil verifyVolume /`, l'installazione Xcode selezionata, Python 3, i tool iOS, i target Rust e gli aggiornamenti Homebrew/Apple disponibili.
 - **Windows:** se PowerShell è elevato, esegue `DISM /Online /Cleanup-Image /ScanHealth` e `sfc /verifyonly`, oltre a verificare MSVC, Windows SDK, Rust, Cargo, Trunk, Git e VS Code.
 
 I controlli di filesystem e dei componenti Windows sono verifiche, non riparazioni. La verifica non copre ogni possibile problema hardware o ogni componente installato nel sistema operativo: controlla le aree rilevanti e i prerequisiti del progetto.
@@ -337,7 +339,7 @@ I controlli di filesystem e dei componenti Windows sono verifiche, non riparazio
 Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
 
 - **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30.
-- **macOS:** formule Homebrew XcodeGen, Python e ios-deploy; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
+- **macOS:** formule Homebrew XcodeGen e ios-deploy; Python 3 verificato separatamente; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
 - **Windows:** Rust stable, componenti e target Web; Trunk 0.22.2; estensioni VS Code; Git tramite winget e Visual Studio Build Tools tramite Visual Studio Installer.
 
 Questi script **non** eseguono l'aggiornamento generale di APT/Windows/macOS, non riparano il sistema e non aggiornano Xcode. L'operazione non è transazionale: se un passaggio fallisce, quelli precedenti potrebbero essere già stati completati. Ripetere il controllo per verificare lo stato e correggere il singolo componente.
