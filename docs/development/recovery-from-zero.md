@@ -118,19 +118,19 @@ rustup component add rustfmt clippy
 rustup target add wasm32-unknown-unknown
 ~~~
 
-Installare Android Studio oppure gli Android SDK Command-line Tools. Lo script di aggiornamento del progetto non installa Android Studio e non può aggiornare i pacchetti Android se sdkmanager non esiste.
+Installare Android Studio oppure gli Android SDK Command-line Tools e rendere disponibile Android CLI (`android`). Lo script di aggiornamento del progetto non installa Android Studio. Se Android CLI non è presente ma esiste `sdkmanager`, lo script può usare quest'ultimo come fallback legacy.
 
-Dopo aver reso disponibile sdkmanager, verificare ANDROID_HOME e procedere con il pacchetto aggiornamenti del repository. La configurazione Android richiesta dal progetto comprende:
+Dopo aver reso disponibile Android CLI, verificare ANDROID_HOME e procedere con lo script di aggiornamento del repository. La configurazione Android richiesta dal progetto comprende:
 - Platform API 37 dal canale Beta/Preview indicato dalla pagina ufficiale di setup SDK;
 - Platform-Tools e ADB;
 - Emulator e Command-line Tools;
 - Build-Tools 37.0.0;
 - NDK r30 30.0.16248370;
 - JDK 17;
-- i target Rust Android per le ABI supportate;
+- i target Rust Android per le ABI effettivamente utilizzate (l'updater predispone ARM64 e x86_64; ARMv7 e x86 sono opzionali);
 - cargo-apk2 1.5.0.
 
-Il manifest dichiara target API 37. Android 17 è stato rilasciato nel giugno 2026, ma la pagina ufficiale di setup SDK mostra ancora il pacchetto API 37 nella sezione Preview del SDK Manager; l'updater usa perciò il canale Beta/Preview (channel 1). Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
+Il manifest dichiara target API 37. La pagina ufficiale di setup SDK mostra Android Cinnamon Bun nella sezione Preview; il package path esposto da Android CLI è `platforms/android-37.0`, installato con `android sdk install --beta platforms/android-37.0`. L'updater usa questo package path e il canale Beta; se disponibile soltanto sdkmanager legacy usa `--channel=1` e il nome compatibile `platforms;android-37.0`. Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
 
 Configurare le variabili utente, adattando il percorso del JDK se necessario:
 
@@ -281,7 +281,7 @@ Gli script di aggiornamento sono un aiuto dopo avere installato i prerequisiti d
 
 | Host | Operazione di aggiornamento | Prerequisito che lo script non crea |
 |---|---|---|
-| Kubuntu | bash scripts/update-environment.sh | rustup/Cargo e Android SDK Command-line Tools con sdkmanager |
+| Kubuntu | bash scripts/update-environment.sh | rustup/Cargo e Android CLI (`android`) oppure sdkmanager legacy |
 | macOS | bash scripts/update-environment.sh | rustup/Cargo, Homebrew e Xcode completo |
 | Windows | PowerShell -File scripts/update-environment.ps1 | rustup/Cargo e Visual Studio Build Tools/workload C++ già installati |
 
@@ -302,7 +302,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/update-environme
 Per impostazione predefinita viene chiesto di digitare AGGIORNA. Leggere il riepilogo e confermare solo quando le operazioni previste sono chiare. Non aggiungere --yes o -Yes durante il primo ripristino: mantenere la conferma interattiva.
 
 Lo script aggiorna soltanto i componenti dichiarati nella guida Toolchain; non effettua l'aggiornamento generale del sistema operativo e non ripara Windows/macOS. In particolare:
-- Linux aggiorna i pacchetti APT nominati, Rust, Trunk, cargo-apk2 e i pacchetti SDK/NDK se sdkmanager è disponibile;
+- Linux aggiorna i pacchetti APT nominati, Rust, Trunk, cargo-apk2 e i pacchetti SDK/NDK se Android CLI o sdkmanager legacy è disponibile;
 - macOS aggiorna le formule XcodeGen, Python e ios-deploy, Rust, Trunk e target iOS; Xcode e macOS restano gestiti dagli strumenti Apple;
 - Windows aggiorna Rust, Trunk, estensioni VS Code e Git tramite winget; aggiorna Visual Studio Build Tools se un'installazione esistente viene rilevata.
 
