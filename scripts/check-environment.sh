@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+# Controllo non distruttivo di integrità OS e prerequisiti Ciao-GUI.
+set -u
+ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
+PASS=0
+WARN=0
+FAIL=0
+ok() { echo "[OK] $*"; PASS=$((PASS+1)); }
+warn() { echo "[AVVISO] $*"; WARN=$((WARN+1)); }
+fail() { echo "[ERRORE] $*"; FAIL=$((FAIL+1)); }
+has() { command -v "$1" >/dev/null 2>&1; }
+section() { printf '\n==== %s ====\n' "$*"; }
+
+check_rust() {
+  section "Rust e workspace"
+  if ! has rustup || ! has cargo || ! has rustc; then warn "Rust/rustup incompleto"; return; fi
+  RV="$(rustc --version | awk '{print $2}')"
+  LOW="$(printf '%s\n%s\n' "$RV" 1.95.0 | sort -V | head -n1)"
+  [ "$LOW" = 1.95.0 ] && ok "rustc $RV (MSRV 1.95)" || fail "rustc $RV inferiore alla MSRV"
+  ok "$(cargo --version)"
+  ACTIVE="$(rustup show active-toolchain 2>/dev/null || true)"
+  case "$ACTIVE" in *stable*) ok "Toolchain attiva: $ACTIVE";; *) warn "Toolchain attiva non stable: $ACTIVE";; esac
+  echo "Aggiornamenti Rust disponibili:"
+  rustup check 2>&1 | sed 's/^/  /' || warn "rustup check non riuscito"
+  COMP="$(rustup component list --installed 2>/dev/null || true)"
+  echo "$COMP" | grep -q '^rustfmt-' && ok "rustfmt installato" || warn "rustfmt mancante"
+  echo "$COMP" | grep -q '^clippy-' && ok "clippy installato" || warn "clippy mancante"
+  rustup target list --installed | grep -Fxq wasm32-unknown-unknown && ok "Target WebAssembly presente" || warn "Target WebAssembly mancante"
+  (cd "$ROOT" && cargo metadata --locked --no-deps --format-version 1 >/dev/null 2>&1) && ok "Workspace Cargo/Cargo.lock coerenti" || fail "cargo metadata --locked non riuscito"
+  if has trunk; then
+    TV="$(trunk --version 2>&1 | awk '{print $2}')"
+    [ "$TV" = 0.22.2 ] && ok "Trunk 0.22.2" || warn "Trunk $TV; richiesto 0.22.2"
+  else warn "Trunk non installato"; fi
+  if has code; then
+    EXTS="$(code --list-extensions 2>/dev/null || true)"
+    for EXT in rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
+      echo "$EXT" | grep -Fxq "$EXTS" && ok "Estensione $EXT" || echo "$EXTS" | grep -Fxq "$EXT" && ok "Estensione $EXT" || warn "Estensione VS Code mancante: $EXT"
+    done
+  else warn "CLI code assente: estensioni VS Code non controllate"; fi
+}
+
+check_linux() {
+  section "Integrità Kubuntu/Linux"
+  if has dpkg; then
+    AUDIT="$(dpkg --audit 2>&1 || true)"
+    [ -z "$AUDIT" ] && ok "dpkg senza pacchetti incompleti" || fail "dpkg segnala pacchetti incompleti: $AUDIT"
+  fi
+  if has apt-get; then apt-get check >/dev/null 2>&1 && ok "APT dipendenze coerenti" || fail "APT rileva dipendenze non soddisfatte"; fi
+  PKGS="build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk"
+  MISSING=""
+  for PKG in $PKGS; do
+    dpkg-query -W -f='${db:Status-Status}' "$PKG" 2>/dev/null | grep -qx installed || MISSING="$MISSING $PKG"
+  done
+  [ -z "$MISSING" ] && ok "Pacchetti APT richiesti installati" || warn "Pacchetti APT mancanti:$MISSING"
+  UPGRADES="$(apt-get -s install --only-upgrade $PKGS 2>/dev/null | awk '/^Inst / {print $2}')"
+  [ -z "$UPGRADES" ] && ok "Nessun aggiornamento APT rilevato per i pacchetti richiesti" || warn "Aggiornamenti APT: $(echo "$UPGRADES" | tr '\n' ' ')"
+
+  section "Android SDK, NDK e JDK"
+  SDK="$ANDROID_HOME"
+  [ -n "$SDK" ] || SDK="$ANDROID_SDK_ROOT"
+  [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
+  [ -d "$SDK" ] && ok "Android SDK: $SDK" || warn "Android SDK non trovato: $SDK"
+  NDK="$ANDROID_NDK_ROOT"
+  [ -n "$NDK" ] || NDK="$NDK_HOME"
+  [ -n "$NDK" ] || NDK="$SDK/ndk/30.0.16248370"
+  if [ -f "$NDK/source.properties" ]; then
+    NV="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$NDK/source.properties")"
+    [ "$NV" = 30.0.16248370 ] && ok "NDK r30 $NV" || warn "NDK rilevato $NV; riferimento 30.0.16248370"
+  else warn "NDK non trovato: $NDK"; fi
+  if [ -n "$ANDROID_JAVA_HOME" ]; then JAVA_BIN="$ANDROID_JAVA_HOME/bin/java"; JAVAC_BIN="$ANDROID_JAVA_HOME/bin/javac"; else JAVA_BIN="$(command -v java 2>/dev/null || true)"; JAVAC_BIN="$(command -v javac 2>/dev/null || true)"; fi
+  if [ -x "$JAVA_BIN" ] && [ -x "$JAVAC_BIN" ]; then
+    JV="$("$JAVA_BIN" -version 2>&1 | awk -F '"' '/version/ {split($2,a,"."); print a[1]}')"
+    JCV="$("$JAVAC_BIN" -version 2>&1 | awk '{split($2,a,"."); print a[1]}')"
+    [ "$JV" = 17 ] && [ "$JCV" = 17 ] && ok "JDK 17" || warn "JDK richiesto 17; rilevati java $JV / javac $JCV"
+  else warn "JDK 17 non trovato"; fi
+  SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
+  [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+  if [ -n "$SDKMANAGER" ]; then
+    ok "sdkmanager disponibile"
+    echo "Pacchetti SDK aggiornabili (canale fino a Beta):"
+    "$SDKMANAGER" --sdk_root="$SDK" --list --newer --channel=1 2>&1 | sed 's/^/  /' || warn "sdkmanager --list non riuscito"
+  else warn "sdkmanager non trovato"; fi
+  [ -f "$SDK/platforms/android-37/android.jar" ] && ok "Android Platform API 37 presente" || warn "Android Platform API 37 assente (Beta, richiesta dal manifest)"
+  [ -f "$SDK/build-tools/36.0.0/aapt2" ] && ok "Build-Tools 36.0.0 presenti" || warn "Build-Tools 36.0.0 assenti"
+  ADB="$(command -v adb 2>/dev/null || true)"
+  [ -n "$ADB" ] || [ ! -x "$SDK/platform-tools/adb" ] || ADB="$SDK/platform-tools/adb"
+  [ -n "$ADB" ] && ok "ADB disponibile" || warn "ADB assente"
+  EMU="$(command -v emulator 2>/dev/null || true)"
+  [ -n "$EMU" ] || [ ! -x "$SDK/emulator/emulator" ] || EMU="$SDK/emulator/emulator"
+  [ -n "$EMU" ] && ok "Emulator disponibile" || warn "Android Emulator assente"
+  if [ -n "$EMU" ]; then
+    AVD="$ANDROID_AVD_NAME"
+    [ -n "$AVD" ] || AVD=Medium_Phone_API_37.0
+    "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
+  fi
+  APK2="$(cargo apk2 --version 2>&1 || true)"
+  echo "$APK2" | grep -Eq '(^|[[:space:]])1[.]5[.]0([[:space:]]|$)' && ok "cargo-apk2 1.5.0" || warn "cargo-apk2 1.5.0 non disponibile"
+  TARGETS="$(rustup target list --installed 2>/dev/null || true)"
+  for TARGET in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
+    echo "$TARGETS" | grep -Fxq "$TARGET" || warn "Target Android mancante: $TARGET"
+  done
+}
+
+check_macos() {
+  section "Integrità macOS"
+  if has diskutil; then
+    echo "Verifica filesystem del volume di avvio (diskutil verifyVolume /)..."
+    diskutil verifyVolume / && ok "Filesystem del volume verificato" || fail "diskutil verifyVolume / ha rilevato un errore"
+  else warn "diskutil non disponibile"; fi
+  DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
+  case "$DEV_DIR" in *.app/Contents/Developer) [ -x "$DEV_DIR/usr/bin/xcodebuild" ] && ok "Xcode completo selezionato: $DEV_DIR" || fail "xcodebuild non trovato in $DEV_DIR";; *) fail "Xcode completo non selezionato: $DEV_DIR";; esac
+  has xcodegen && ok "XcodeGen: $(xcodegen --version 2>&1 | head -n1)" || warn "XcodeGen mancante"
+  has python3 && ok "Python: $(python3 --version 2>&1)" || warn "Python 3 mancante"
+  has openssl && ok "OpenSSL: $(openssl version 2>&1 | head -n1)" || warn "OpenSSL mancante"
+  has ios-deploy && ok "ios-deploy presente (Release iOS 15/16)" || warn "ios-deploy assente (solo necessario per Release iOS 15/16)"
+  TARGETS="$(rustup target list --installed 2>/dev/null || true)"
+  echo "$TARGETS" | grep -Fxq aarch64-apple-ios && ok "Target iOS fisico presente" || warn "Target aarch64-apple-ios mancante"
+  if [ "$(uname -m)" = x86_64 ]; then SIM=x86_64-apple-ios; else SIM=aarch64-apple-ios-sim; fi
+  echo "$TARGETS" | grep -Fxq "$SIM" && ok "Target simulatore $SIM presente" || warn "Target simulatore $SIM mancante"
+  if has brew; then
+    OUTDATED="$(brew outdated --formula xcodegen python ios-deploy 2>/dev/null || true)"
+    [ -z "$OUTDATED" ] && ok "Formula Homebrew richieste aggiornate" || warn "Formula Homebrew aggiornabili: $(echo "$OUTDATED" | tr '\n' ' ')"
+  else warn "Homebrew mancante"; fi
+  if has softwareupdate; then echo "Aggiornamenti macOS/Apple (solo elenco):"; softwareupdate --list 2>&1 | sed 's/^/  /' || warn "softwareupdate --list non riuscito"; fi
+}
+
+printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
+case "$(uname -s)" in Linux) check_linux;; Darwin) check_macos;; *) fail "Sistema non supportato: usare check-environment.ps1 su Windows";; esac
+check_rust
+printf '\n==== Riepilogo ====\nOK: %d | Avvisi: %d | Errori: %d\n' "$PASS" "$WARN" "$FAIL"
+echo "Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti."
+[ "$FAIL" -eq 0 ]
