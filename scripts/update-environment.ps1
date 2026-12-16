@@ -23,6 +23,7 @@ Operazioni previste:
   - aggiornare Rust stable e rustfmt/clippy;
   - garantire il target WebAssembly;
   - installare/aggiornare Trunk 0.22.2;
+  - installare/aggiornare le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
   - aggiornare Git tramite winget, se disponibile;
   - aggiornare Visual Studio Build Tools con il Visual Studio Installer.
 
@@ -43,7 +44,7 @@ Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unkn
 Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
 
 if (Test-Command 'code') {
-    foreach ($extension in @('rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
+    foreach ($extension in @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
         Invoke-Checked 'code' @('--install-extension', $extension, '--force')
     }
 } else {
