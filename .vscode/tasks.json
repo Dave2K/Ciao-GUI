@@ -66,7 +66,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
           }
         }
       },
@@ -115,7 +115,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
           }
         }
       },
@@ -162,7 +162,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
           }
         }
       },
@@ -281,7 +281,7 @@
       "args": [
         "scripts/androidOS-run.sh"
       ],
-      "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android. Può avviare un emulatore; non elimina gli artefatti Cargo.",
+      "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android da Kubuntu/Linux. Può avviare un emulatore e creare un keystore locale di sviluppo per Release.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -290,7 +290,7 @@
         "args": [
           "-NoProfile",
           "-Command",
-          "Write-Error 'Lo script Android del repository è Bash-only: eseguilo da Kubuntu o macOS.'"
+          "Write-Error 'La procedura Android si esegue esclusivamente su Kubuntu/Linux.'"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -363,7 +363,7 @@
       "args": [
         "scripts/iOS-run.sh"
       ],
-      "detail": "Compila iOS in Release, installa e avvia l'app sul dispositivo o simulatore scelto.",
+      "detail": "Compila iOS Release e installa l'app sul simulatore o sull'iPhone scelto; lo script non avvia l'app sul dispositivo fisico.",
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
@@ -434,7 +434,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
           }
         }
       },
@@ -481,7 +481,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo"
           }
         }
       },
@@ -529,7 +529,7 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/web"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/web/cargo"
           }
         }
       },
