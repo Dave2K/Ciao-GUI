@@ -34,7 +34,7 @@ check_rust() {
   if has code; then
     EXTS="$(code --list-extensions 2>/dev/null || true)"
     for EXT in rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
-      echo "$EXT" | grep -Fxq "$EXTS" && ok "Estensione $EXT" || echo "$EXTS" | grep -Fxq "$EXT" && ok "Estensione $EXT" || warn "Estensione VS Code mancante: $EXT"
+      printf '%s\n' "$EXTS" | grep -Fxq "$EXT" && ok "Estensione $EXT" || warn "Estensione VS Code mancante: $EXT"
     done
   else warn "CLI code assente: estensioni VS Code non controllate"; fi
 }
@@ -56,18 +56,18 @@ check_linux() {
   [ -z "$UPGRADES" ] && ok "Nessun aggiornamento APT rilevato per i pacchetti richiesti" || warn "Aggiornamenti APT: $(echo "$UPGRADES" | tr '\n' ' ')"
 
   section "Android SDK, NDK e JDK"
-  SDK="$ANDROID_HOME"
-  [ -n "$SDK" ] || SDK="$ANDROID_SDK_ROOT"
+  SDK="${ANDROID_HOME:-}"
+  [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
   [ -d "$SDK" ] && ok "Android SDK: $SDK" || warn "Android SDK non trovato: $SDK"
-  NDK="$ANDROID_NDK_ROOT"
-  [ -n "$NDK" ] || NDK="$NDK_HOME"
+  NDK="${ANDROID_NDK_ROOT:-}"
+  [ -n "$NDK" ] || NDK="${NDK_HOME:-}"
   [ -n "$NDK" ] || NDK="$SDK/ndk/30.0.16248370"
   if [ -f "$NDK/source.properties" ]; then
     NV="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$NDK/source.properties")"
     [ "$NV" = 30.0.16248370 ] && ok "NDK r30 $NV" || warn "NDK rilevato $NV; riferimento 30.0.16248370"
   else warn "NDK non trovato: $NDK"; fi
-  if [ -n "$ANDROID_JAVA_HOME" ]; then JAVA_BIN="$ANDROID_JAVA_HOME/bin/java"; JAVAC_BIN="$ANDROID_JAVA_HOME/bin/javac"; else JAVA_BIN="$(command -v java 2>/dev/null || true)"; JAVAC_BIN="$(command -v javac 2>/dev/null || true)"; fi
+  if [ -n "${ANDROID_JAVA_HOME:-}" ]; then JAVA_BIN="$ANDROID_JAVA_HOME/bin/java"; JAVAC_BIN="$ANDROID_JAVA_HOME/bin/javac"; else JAVA_BIN="$(command -v java 2>/dev/null || true)"; JAVAC_BIN="$(command -v javac 2>/dev/null || true)"; fi
   if [ -x "$JAVA_BIN" ] && [ -x "$JAVAC_BIN" ]; then
     JV="$("$JAVA_BIN" -version 2>&1 | awk -F '"' '/version/ {split($2,a,"."); print a[1]}')"
     JCV="$("$JAVAC_BIN" -version 2>&1 | awk '{split($2,a,"."); print a[1]}')"
@@ -89,7 +89,7 @@ check_linux() {
   [ -n "$EMU" ] || [ ! -x "$SDK/emulator/emulator" ] || EMU="$SDK/emulator/emulator"
   [ -n "$EMU" ] && ok "Emulator disponibile" || warn "Android Emulator assente"
   if [ -n "$EMU" ]; then
-    AVD="$ANDROID_AVD_NAME"
+    AVD="${ANDROID_AVD_NAME:-}"
     [ -n "$AVD" ] || AVD=Medium_Phone_API_37.0
     "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
   fi
