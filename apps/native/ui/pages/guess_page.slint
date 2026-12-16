@@ -61,11 +61,26 @@ export component GuessPage inherits VerticalLayout {
     in-out property <int> dismiss_request_token: 0;
 
     public function dismiss_keyboard() {
+        // Evita che un autofocus ancora in attesa riapra la tastiera.
+        focus_timer.stop();
         root.dismiss_request_token += 1;
     }
 
     public function focus_input() {
         root.focus_request_token += 1;
+    }
+
+    // Mantiene il focus dopo l'invio solo sulle piattaforme desktop.
+    // Su iOS il focus mantiene visibile la tastiera virtuale.
+    public function submit_and_update_focus(value: string) {
+        root.submit_guess(value);
+        if root.auto_focus_input
+            && !root.use_custom_numeric_keypad
+            && !root.show_numeric_keypad_buttons {
+            root.focus_input();
+        } else {
+            root.dismiss_keyboard();
+        }
     }
 
     public function append_digit(digit: string) {
@@ -75,25 +90,28 @@ export component GuessPage inherits VerticalLayout {
     }
 
     changed auto_focus_input => {
+        focus_timer.stop();
         if root.auto_focus_input && !root.use_custom_numeric_keypad {
-            root.focus_input();
+            focus_timer.start();
         }
     }
 
     init => {
         if root.auto_focus_input && !root.use_custom_numeric_keypad {
-            root.focus_input();
+            focus_timer.start();
         }
     }
 
     // Il componente viene creato dopo il cambio pagina: attendi che sia montato
     // nella finestra prima di trasferire il focus al campo numerico.
     focus_timer := Timer {
-        interval: 80ms;
-        running: root.auto_focus_input && !root.use_custom_numeric_keypad;
+        interval: 200ms;
+        running: false;
         triggered => {
             self.running = false;
-            root.focus_input();
+            if root.auto_focus_input && !root.use_custom_numeric_keypad {
+                root.focus_input();
+            }
         }
     }
 
@@ -111,8 +129,8 @@ export component GuessPage inherits VerticalLayout {
         color: AppTheme.text-muted;
     }
 
-    // Nessun focus automatico su mobile: la tastiera di sistema appare
-    // solo quando l'utente tocca il campo. Invio la chiude dopo il tentativo.
+    // Il focus automatico apre la tastiera di sistema su iOS.
+    // Dopo il tentativo, submit_and_update_focus la chiude sui dispositivi mobili.
     DarkTextField {
         cross-axis-self-alignment: stretch;
         input-type: InputType.number;
@@ -123,14 +141,7 @@ export component GuessPage inherits VerticalLayout {
         placeholder-text: "La tua ipotesi";
 
         accepted(text) => {
-            root.submit_guess(text);
-            if root.use_custom_numeric_keypad {
-                root.dismiss_keyboard();
-            } else if root.auto_focus_input {
-                root.focus_input();
-            } else {
-                root.dismiss_keyboard();
-            }
+            root.submit_and_update_focus(text);
         }
     }
 
@@ -175,14 +186,7 @@ export component GuessPage inherits VerticalLayout {
         primary: true;
         width: 100%;
         clicked => {
-            root.submit_guess(root.guess_input);
-            if root.use_custom_numeric_keypad {
-                root.dismiss_keyboard();
-            } else if root.auto_focus_input {
-                root.focus_input();
-            } else {
-                root.dismiss_keyboard();
-            }
+            root.submit_and_update_focus(root.guess_input);
         }
     }
 
