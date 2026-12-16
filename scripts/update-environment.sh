@@ -22,7 +22,7 @@ Verranno aggiornati/installati soltanto:
 - target Rust per tutte le ABI Android supportate;
 - Trunk 0.22.2 e cargo-apk2 1.5.0;
 - SDK command-line tools, platform-tools, emulator, Android API 37 Beta,
-  Build-Tools 36.0.0 e NDK r30 LTS (se sdkmanager è disponibile).
+  Build-Tools 37.0.0 e NDK r30 LTS (se sdkmanager è disponibile).
 PLAN
 else
   cat <<'PLAN'
@@ -109,7 +109,7 @@ if [ "$HOST" = Linux ]; then
     "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator'
     # Il canale Beta viene usato esclusivamente per la Platform API 37 richiesta dal manifest.
     "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37'
-    "$SDKMANAGER" --sdk_root="$SDK" --install 'build-tools;36.0.0' 'ndk;30.0.16248370'
+    "$SDKMANAGER" --sdk_root="$SDK" --install 'build-tools;37.0.0' 'ndk;30.0.16248370'
   else
     echo "AVVISO: sdkmanager non trovato; SDK/NDK non aggiornati. Installare Android SDK Command-line Tools e rilanciare." >&2
   fi
