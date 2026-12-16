@@ -94,7 +94,7 @@ Il percorso del binario viene adattato automaticamente al sistema operativo:
 - Windows: `../Ciao-GUI-build/windows/debug/ciao-gui-native.exe`
 - macOS: `../Ciao-GUI-build/macos/debug/ciao-gui-native`
 
-Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger usa **Terminale > Esegui attività > Ciao-GUI: run desktop Debug** oppure `Ciao-GUI: run desktop Release`. Per compilare senza avviare, scegli `Ciao-GUI: build desktop Debug` o `Ciao-GUI: build desktop Release`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta disponibile per usare i breakpoint. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
+Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger è disponibile **Terminale > Esegui attività > Ciao-GUI: run desktop Release**. Per avviare in Debug senza debugger usa lo script della piattaforma e scegli il profilo Debug. Per compilare senza avviare, scegli `Ciao-GUI: build desktop Debug` o `Ciao-GUI: build desktop Release`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta disponibile per usare i breakpoint. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
 
 ### Web: debug Rust/WebAssembly in Chrome
 
