@@ -161,7 +161,7 @@ check_macos() {
   if [ "$(uname -m)" = x86_64 ]; then SIM=x86_64-apple-ios; else SIM=aarch64-apple-ios-sim; fi
   echo "$TARGETS" | grep -Fxq "$SIM" && ok "Target simulatore $SIM presente" || warn "Target simulatore $SIM mancante"
   if has brew; then
-    OUTDATED="$(brew outdated --formula xcodegen python ios-deploy 2>/dev/null || true)"
+    OUTDATED="$(brew outdated --formula xcodegen ios-deploy 2>/dev/null || true)"
     [ -z "$OUTDATED" ] && ok "Formula Homebrew richieste aggiornate" || warn "Formula Homebrew aggiornabili: $(echo "$OUTDATED" | tr '\n' ' ')"
   else warn "Homebrew mancante"; fi
   if has softwareupdate; then echo "Aggiornamenti macOS/Apple (solo elenco):"; softwareupdate --list 2>&1 | sed 's/^/  /' || warn "softwareupdate --list non riuscito"; fi
