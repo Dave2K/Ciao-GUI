@@ -64,8 +64,14 @@ check_linux() {
     dpkg-query -W -f='${db:Status-Status}' "$PKG" 2>/dev/null | grep -qx installed || MISSING="$MISSING $PKG"
   done
   [ -z "$MISSING" ] && ok "Pacchetti APT richiesti installati" || warn "Pacchetti APT mancanti:$MISSING"
-  UPGRADES="$(apt-get -s install --only-upgrade $PKGS 2>/dev/null | awk '/^Inst / {print $2}')"
-  [ -z "$UPGRADES" ] && ok "Nessun aggiornamento APT rilevato per i pacchetti richiesti" || warn "Aggiornamenti APT: $(echo "$UPGRADES" | tr '\n' ' ')"
+  read -r -a PKG_ARRAY <<< "$PKGS"
+  if APT_SIMULATION="$(apt-get -s install --only-upgrade "${PKG_ARRAY[@]}" 2>&1)"; then
+    UPGRADES="$(printf '%s\n' "$APT_SIMULATION" | awk '/^Inst / {print $2}')"
+    [ -z "$UPGRADES" ] && ok "Nessun aggiornamento APT rilevato per i pacchetti richiesti" || warn "Aggiornamenti APT: $(echo "$UPGRADES" | tr '\n' ' ')"
+  else
+    APT_REASON="$(printf '%s\n' "$APT_SIMULATION" | tail -n 3 | tr '\n' ' ')"
+    warn "Simulazione aggiornamenti APT non riuscita: $APT_REASON"
+  fi
 
   section "Android SDK, NDK e JDK"
   SDK="${ANDROID_HOME:-}"
