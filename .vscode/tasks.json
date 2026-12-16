@@ -90,6 +90,49 @@
       ]
     },
     {
+      "label": "Ciao-GUI: run desktop Debug",
+      "type": "process",
+      "command": "cargo",
+      "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
+      "args": [
+        "run",
+        "--package",
+        "ciao-gui-native",
+        "--bin",
+        "ciao-gui-native"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "W:\\\\repos\\\\Ciao-GUI-build\\\\windows"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ]
+    },
+    {
       "label": "Ciao-GUI: serve Web Debug",
       "type": "process",
       "command": "trunk",

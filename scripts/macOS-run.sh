@@ -18,7 +18,7 @@ export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/macos}"
 # Se non viene inserita una scelta, viene usata Release.
 echo "Profilo di esecuzione:"
 echo "  1) Release"
-echo "  2) Debug"
+echo "  2) Debug desktop"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
 
 case "${PROFILE_CHOICE:-1}" in

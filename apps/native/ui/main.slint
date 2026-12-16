@@ -91,7 +91,25 @@ export component MainWindow inherits Window {
         root.set_numeric_keyboard(root.current_page == "Indovina un numero");
     }
 
-    Rectangle {
+    forward-focus: keyboard_handler;
+
+    keyboard_handler := FocusScope {
+        width: 100%;
+        height: 100%;
+        // L'avviso di duplicato si chiude con Invio senza inoltrare il tasto
+        // al campo To Do che resta eventualmente focalizzato sotto la modale.
+        capture-key-pressed(event) => {
+            if (root.todo_duplicate_alert_open && event.text == Key.Return) {
+                root.todo_duplicate_alert_open = false;
+                root.todo_status = "";
+                root.todo_duplicate_scroll_token += 1;
+                accept
+            } else {
+                reject
+            }
+        }
+
+        Rectangle {
         x: 0px;
         y: 0px;
         width: 100%;
@@ -876,5 +894,6 @@ export component MainWindow inherits Window {
                 }
             }
         }
+    }
     }
 }
