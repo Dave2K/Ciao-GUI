@@ -8,8 +8,8 @@ Questa guida prepara la VM Windows per compilare e verificare **Native desktop W
 
 Rust sul target Windows MSVC necessita del linker, delle librerie e degli import libraries Microsoft. Installare una delle seguenti opzioni:
 
-- **Visual Studio Community** (comodo se si userà anche l'IDE), oppure
-- **Visual Studio Build Tools**.
+- **Visual Studio Community** (opzione consigliata per uso individuale e se si userà anche l'IDE), oppure
+- **Visual Studio Build Tools**, se la licenza Visual Studio applicabile al tuo caso ne consente l'uso.
 
 Nel Visual Studio Installer selezionare il workload **Desktop development with C++**. Verificare che siano inclusi:
 - MSVC C++ x64/x86 build tools (per la VM x64: toolset MSVC corrente, ad esempio v143 se si usa VS 2022);
