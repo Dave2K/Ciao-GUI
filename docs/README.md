@@ -18,7 +18,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Ripristino da zero](development/recovery-from-zero.md) | Preparazione dell'ambiente e ripresa dello sviluppo dopo una nuova installazione | Procedura documentata; non collaudata su installazioni pulite |
+| [Ripristino completo dell'ambiente](development/recovery-from-zero.md) | Runbook per host, VM, condivisione, toolchain, build, verifiche e dati | Procedura ricavata da script e configurazioni; non collaudata da zero su tutte le macchine |
 | [Toolchain e dipendenze](development/toolchains.md) | Rust, Slint, Leptos, Trunk, SDK/NDK/JDK, Xcode e requisiti per host | Verifica documentale; test reali ancora da eseguire |
 | [Gestione dei file](development/file-management.md) | Repository, directory sorella di build e condivisione dei sorgenti | Documentato |
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
@@ -27,6 +27,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
 | [Build e avvio](development/build-and-run.md) | Procedure Native desktop, Web, Android e iOS; profili, destinazioni e output | Procedure descritte dal codice degli script; prove multipiattaforma non certificate |
 | [Test e verifiche locali](development/testing.md) | Test presenti, controlli Cargo, verifiche manuali e matrice piattaforme | Test e task inventariati; nessuna esecuzione dichiarata in questa revisione |
+| [Backup e recupero dei dati locali](operations/backup-and-recovery.md) | Dati To Do, sorgenti non committati, VM, chiavi e impostazioni da salvare prima della formattazione | Inventario documentato; ripristino completo non collaudato |
 
 I documenti distinguono la verifica statica del codice dalle prove operative sui sistemi. La presenza di una guida non significa che la procedura sia stata provata su tutte le piattaforme.
 
