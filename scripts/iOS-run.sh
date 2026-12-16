@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Compila Ciao-GUI per un simulatore o un iPhone collegato, poi la installa e la avvia.
+# Compila Ciao-GUI per un simulatore o un iPhone collegato e la installa, senza avviarla.
 # XcodeGen, Xcode e gli strumenti di gestione iOS sono disponibili solo su macOS.
 set -Eeuo pipefail
 
@@ -346,27 +346,13 @@ ditto "$APP_PATH" "$STAGED_APP_PATH"
 if [[ "$DESTINATION_KIND" == "simulator" ]]; then
     open -a Simulator --args -CurrentDeviceUDID "$DEVICE_ID"
     xcrun simctl install "$DEVICE_ID" "$STAGED_APP_PATH"
-    xcrun simctl launch "$DEVICE_ID" com.dave2k.ciaogui
 else
     if [[ "$INSTALL_METHOD" == "ios-deploy" ]]; then
-        # ios-deploy installa l'app da -b; --debug --justlaunch la avvia
-        # tramite LLDB e chiude subito il debugger, senza lasciarlo collegato.
-        # Vale anche per Release: l'installazione deve terminare con l'app aperta.
-        if [[ "$CONFIGURATION" == "Release" ]]; then
-            ios-deploy --id "$DEVICE_ID" --bundle "$STAGED_APP_PATH" --debug --justlaunch --no-wifi
-        elif ! ios-deploy --id "$DEVICE_ID" --bundle "$STAGED_APP_PATH" --debug --justlaunch --no-wifi; then
-            echo "Avviso: ios-deploy non è riuscito ad avviare Ciao-GUI tramite LLDB."
-            echo "Apro Xcode per avviare la configurazione Debug."
-            if open -a Xcode "$XCODE_PROJECT"; then
-                echo "Xcode è aperto: verifica $DEVICE_NAME come destinazione e premi Run (▶)."
-                exit 0
-            fi
-            fail "Avvio automatico non riuscito. Apri $XCODE_PROJECT in Xcode e premi Run (▶)."
-        fi
+        # Installa l'app senza collegare LLDB e senza avviarla.
+        ios-deploy --id "$DEVICE_ID" --bundle "$STAGED_APP_PATH" --no-wifi
     else
         xcrun devicectl device install app --device "$DEVICE_ID" "$STAGED_APP_PATH"
-        xcrun devicectl device process launch --device "$DEVICE_ID" com.dave2k.ciaogui
     fi
 fi
 
-echo "Ciao-GUI iOS $CONFIGURATION installata e avviata su $DEVICE_NAME."
+echo "Ciao-GUI iOS $CONFIGURATION installata su $DEVICE_NAME. Avvio non eseguito."
