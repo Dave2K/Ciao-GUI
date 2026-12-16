@@ -73,13 +73,13 @@ fn run_inner(
     window.set_show_keyboard_submit_button(cfg!(target_os = "ios"));
     // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
     window.set_auto_focus_ciao_input(true);
-    // Il campo Indovinello non riceve il focus automaticamente su iOS:
-    // l'utente apre il tastierino numerico nativo toccando il campo.
+    // Il campo Indovinello riceve il focus automaticamente anche su iOS.
     let auto_focus_guess_input = cfg!(any(
         target_os = "linux",
         target_os = "macos",
         target_os = "windows",
-        target_os = "android"
+        target_os = "android",
+        target_os = "ios"
     ));
     window.set_auto_focus_guess_input(auto_focus_guess_input);
 
