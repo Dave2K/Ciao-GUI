@@ -184,7 +184,7 @@ trunk --version
 
 PowerShell 5.1 è sufficiente per gli script Windows del repository. Non occorre installare Android Studio, NDK o Xcode nella VM Windows: le build Android sono previste su Kubuntu e quelle iOS su macOS.
 
-Riferimento: [Slint Windows](https://docs.slint.dev/latest/docs/slint/guide/platforms/desktop/windows/general/).
+Riferimenti: [Slint Windows](https://docs.slint.dev/latest/docs/slint/guide/platforms/desktop/windows/general/) e [Rustup — prerequisiti MSVC](https://rust-lang.github.io/rustup/installation/windows-msvc.html). La documentazione Rust spiega che il target MSVC richiede linker, librerie e Windows API import libraries forniti da Visual Studio; Microsoft indica il workload **Desktop development with C++** come installazione standard.
 
 ## macOS VM: desktop, Web e iOS
 
@@ -246,7 +246,7 @@ python3 --version
 openssl version
 ~~~
 
-XcodeGen genera `Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera il progetto prima della build. Alla data di verifica Homebrew distribuisce XcodeGen 2.49.1, ma il repository non ne controlla ancora la versione.
+XcodeGen genera `Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera il progetto prima della build. Alla data del 16 dicembre 2026 la formula Homebrew propone XcodeGen 2.49.1; il progetto non ne blocca ancora la versione. La formula richiede Xcode 15.3 o successivo per compilare. Il supporto ai pacchetti binari Homebrew elencato nella formula è per Apple Silicon: sulla VM Intel il pacchetto può essere compilato localmente da Homebrew.
 
 Per installare in Release su dispositivi iOS 15 o 16 è inoltre necessario `ios-deploy`:
 
@@ -259,6 +259,7 @@ Per dispositivi iOS 17 e successivi lo script usa `xcrun devicectl`. La firma su
 Riferimenti:
 - [XcodeGen Project Spec](https://yonaskolb.github.io/XcodeGen/Docs/ProjectSpec.html)
 - [Homebrew: XcodeGen](https://formulae.brew.sh/formula/xcodegen)
+- [Slint macOS: prerequisiti e progetto Xcode](https://docs.slint.dev/latest/docs/slint/guide/platforms/desktop/macos/packaging/)
 
 ## VS Code
 
