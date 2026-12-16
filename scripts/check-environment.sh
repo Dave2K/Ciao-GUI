@@ -165,6 +165,19 @@ check_macos() {
     [ -z "$OUTDATED" ] && ok "Formula Homebrew richieste aggiornate" || warn "Formula Homebrew aggiornabili: $(echo "$OUTDATED" | tr '\n' ' ')"
   else warn "Homebrew mancante"; fi
   if has softwareupdate; then echo "Aggiornamenti macOS/Apple (solo elenco):"; softwareupdate --list 2>&1 | sed 's/^/  /' || warn "softwareupdate --list non riuscito"; fi
+
+  # Il repository macOS risiede su SMB: controlla la configurazione Git condivisa.
+  if has stat && has git; then
+    FS_TYPE="$(stat -f '%T' "$ROOT" 2>/dev/null || true)"
+    if [ "$FS_TYPE" = smbfs ]; then
+      FILEMODE="$(git -C "$ROOT" config --local --get core.filemode 2>/dev/null || true)"
+      case "$FILEMODE" in
+        false) ok "Repository SMB: core.filemode=false configurato" ;;
+        true) warn "Repository SMB: core.filemode=true; eseguire: git -C \"$ROOT\" config --local core.filemode false" ;;
+        *) warn "Repository SMB: core.filemode non impostato; eseguire: git -C \"$ROOT\" config --local core.filemode false" ;;
+      esac
+    fi
+  fi
 }
 
 printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
