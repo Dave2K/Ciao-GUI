@@ -84,9 +84,21 @@ Gli script `prepare-build.sh` e `prepare-build.ps1` creano in anticipo l'intera 
 
 ## Build e debug con VS Code
 
-### Desktop: debug con CodeLLDB (attualmente bloccato)
+### Desktop: debug con CodeLLDB e ispezione delle variabili Rust
 
-La configurazione **Ciao-GUI: Debug desktop (CodeLLDB)** è presente per Linux, Windows e macOS, ma **non va considerata attualmente funzionante**: nell'ambiente di sviluppo Kubuntu il debug da VS Code/F5 è bloccato da un bug di CodeLLDB. La presenza della configurazione e la riuscita della build Debug non dimostrano che il debugger si avvii correttamente. Il problema resta aperto; non dichiarare operativo il debug desktop finché non sarà riprodotto, identificato e verificato come risolto. Nel frattempo è possibile compilare in Debug e avviare l'app senza debugger tramite gli script della piattaforma.
+La configurazione **Ciao-GUI: Debug desktop (CodeLLDB)** usa l'estensione `vadimcn.vscode-lldb` (`"type": "lldb"`) e la task `Ciao-GUI: build desktop Debug` come `preLaunchTask`. L'impostazione `"sourceLanguages": ["rust"]` abilita i formatter Rust forniti dal toolchain ed è intenzionale: **non rimuoverla come correzione permanente**, perché si perderebbe la visualizzazione arricchita dei tipi Rust.
+
+Il problema riprodotto nell'ambiente Kubuntu non consiste nel mancato avvio di F5 o nel mancato raggiungimento del breakpoint: CodeLLDB avvia la sessione e il processo può fermarsi sul breakpoint. Il blocco si manifesta durante la successiva richiesta di visualizzazione/ispezione delle variabili (pannello **Variables**): i formatter Rust/LLDB possono entrare in un'elaborazione senza termine, lasciare i valori in caricamento e consumare CPU e memoria. Perciò distinguere sempre:
+- **avvio della sessione e raggiungimento del breakpoint**;
+- **ispezione dello stack e delle variabili**, che va verificata separatamente e che presenta il problema noto.
+
+La diagnosi è coerente con più difetti upstream, ma non è dimostrato che una singola segnalazione spieghi ogni riproduzione nell'ambiente Kubuntu:
+- [CodeLLDB #1420](https://github.com/vadimcn/codelldb/issues/1420) documenta su Linux, anche con CodeLLDB 1.12.3 e `sourceLanguages: ["rust"]`, variabili locali bloccate sul caricamento e consumo anomalo di memoria.
+- [LLVM #233456](https://github.com/llvm/llvm-project/issues/233456) descrive un errore LLDB nell'interpretazione di discriminanti DWARF di alcuni enum Rust: un `None` può essere mostrato come `Some` con dati non validi.
+- [Rust #164588](https://github.com/rust-lang/rust/issues/164588) descrive formatter `&str` che leggono lunghezze non valide senza un limite. La protezione è stata integrata nel ramo principale di Rust con [PR #165113](https://github.com/rust-lang/rust/pull/165113), ma nella verifica del 16 dicembre 2026 non risultava ancora presente nel sorgente della release stabile 1.100.1.
+- [CodeLLDB PR #1413](https://github.com/vadimcn/codelldb/pull/1413) propone un timeout per ogni valutazione di variabile, ma risultava ancora aperta e non integrata alla data della verifica.
+
+Alla data del **16 dicembre 2026**, la release CodeLLDB più recente individuata è **1.12.3**, che include LLDB **22.1.8**; il relativo changelog non dichiara una correzione generale per questi blocchi dei formatter Rust. Non considerare quindi risolto il problema solo aggiornando a questa release. Le issue upstream sono riferimenti diagnostici, non la prova definitiva della causa radice nel singolo ambiente.
 
 Il percorso del binario viene adattato automaticamente al sistema operativo:
 
@@ -94,7 +106,9 @@ Il percorso del binario viene adattato automaticamente al sistema operativo:
 - Windows: `../Ciao-GUI-build/windows/debug/ciao-gui-native.exe`
 - macOS: `../Ciao-GUI-build/macos/debug/ciao-gui-native`
 
-Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger usa **Terminale > Esegui attività > Ciao-GUI: run desktop Debug** oppure **Ciao-GUI: run desktop Release**. Le due task compilano e avviano il binario nel profilo corrispondente. Per la sola compilazione Debug, senza avvio, è disponibile `Ciao-GUI: build desktop Debug`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta presente ma, a causa del bug CodeLLDB sopra indicato, non consente attualmente di usare i breakpoint nell'ambiente Kubuntu. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
+Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger usa **Terminale > Esegui attività > Ciao-GUI: run desktop Debug** oppure **Ciao-GUI: run desktop Release**. Per la sola compilazione Debug, senza avvio, è disponibile `Ciao-GUI: build desktop Debug`. Queste task non collegano CodeLLDB e servono a verificare l'avvio dell'app compilata nel profilo scelto. La configurazione CodeLLDB resta invece disponibile da **Esegui e debug** e mantiene i formatter Rust attivi.
+
+La rimozione temporanea di `sourceLanguages: ["rust"]` può essere usata soltanto come prova diagnostica per isolare il percorso dei formatter; non è la configurazione di riferimento e non costituisce una soluzione, perché rinuncia alla visualizzazione Rust. La configurazione desktop è predisposta per Linux, Windows e macOS; il problema dei formatter è stato riprodotto su Kubuntu, mentre il comportamento runtime sugli altri sistemi deve essere verificato separatamente. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
 
 ### Web: debug Rust/WebAssembly in Chrome
 
@@ -266,7 +280,7 @@ Le piattaforme mobili riutilizzano il crate Native e il dominio comune; non sono
 
 ### Debugger per piattaforma
 
-- **Linux/Windows/macOS desktop:** VS Code + CodeLLDB, configurazione `Ciao-GUI: Debug desktop (CodeLLDB)`, con simboli Rust Debug.
+- **Linux/Windows/macOS desktop:** VS Code + CodeLLDB, configurazione `Ciao-GUI: Debug desktop (CodeLLDB)`, con simboli Rust Debug e `sourceLanguages: ["rust"]`. La configurazione è predisposta per tutti e tre i sistemi; il blocco dei formatter è stato riprodotto su Kubuntu e gli altri ambienti vanno verificati separatamente.
 - **WebAssembly:** Chrome + debugger JavaScript di VS Code + estensione WebAssembly DWARF Debugging. La configurazione Debug usa `Trunk.debug.toml` e `index.debug.html` per conservare i simboli DWARF e disabilitare `wasm-opt`; la pagina standard/Release rimane ottimizzata.
 - **Android:** lo script prepara, installa e avvia l'app; il collegamento del debugger al processo Android è un passaggio separato e usa gli strumenti LLDB dell'ambiente Android.
 - **iOS:** Xcode/LLDB gestisce avvio e breakpoint; VS Code richiama lo script che prepara la build e apre il progetto Xcode.
@@ -326,7 +340,7 @@ Tutti i sistemi compilano nella stessa radice condivisa `Ciao-GUI-build`, usando
 
 ### Problemi CodeLLDB
 
-Il debug desktop da VS Code è attualmente un problema aperto: nell'ambiente Kubuntu dell'utente F5 non è operativo a causa di un bug di CodeLLDB. Non confondere questo blocco con la compilazione Debug, che è un'attività distinta. Il problema storico di visualizzazione/ispezione delle variabili Rust su Windows riguardava inoltre i formatter LLDB. Prima di considerare risolto il debugging, verificare separatamente avvio del debugger, breakpoint, stack e ispezione delle variabili sulla piattaforma interessata.
+Il problema CodeLLDB osservato su Kubuntu riguarda l'ispezione delle variabili Rust dopo l'arresto sul breakpoint, non il semplice avvio della sessione o il raggiungimento del breakpoint. La configurazione F5 mantiene intenzionalmente `sourceLanguages: ["rust"]` per caricare i formatter Rust. Le segnalazioni [CodeLLDB #1420](https://github.com/vadimcn/codelldb/issues/1420), [LLVM #233456](https://github.com/llvm/llvm-project/issues/233456) e [Rust #164588](https://github.com/rust-lang/rust/issues/164588) descrivono sintomi e cause upstream compatibili, ma non identificano con certezza la causa radice di ogni blocco locale. [CodeLLDB PR #1413](https://github.com/vadimcn/codelldb/pull/1413) propone una protezione aggiuntiva ma non risultava integrata il 16 dicembre 2026. Non rimuovere permanentemente `sourceLanguages` per nascondere il problema: si perderebbero i formatter Rust. Prima di dichiarare risolto il debugging, verificare separatamente avvio, raggiungimento dei breakpoint, stack e ispezione delle variabili sulla piattaforma interessata.
 
 ### WebAssembly
 
