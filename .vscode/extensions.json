@@ -1,5 +1,6 @@
 {
   "recommendations": [
+    "openai.chatgpt",
     "rust-lang.rust-analyzer",
     "Slint.slint",
     "vadimcn.vscode-lldb",
