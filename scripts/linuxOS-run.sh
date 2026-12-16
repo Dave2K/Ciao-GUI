@@ -1,36 +1,28 @@
 #!/usr/bin/env bash
-# Avvia la versione desktop su Linux. Non avvia un debugger: sceglie solo il
-# profilo Cargo, che determina ottimizzazioni e simboli disponibili.
+# Compila e avvia l'app nativa desktop su Linux.
 set -Eeuo pipefail
 
-if [[ "$(uname -s)" != "Linux" ]]; then
-    echo "Questo script va eseguito su Linux." >&2
-    exit 1
-fi
+fail() { echo "ERRORE: $*" >&2; exit 1; }
+[[ "$(uname -s)" == "Linux" ]] || fail "Questo script va eseguito su Linux."
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+[[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+CARGO_TARGET_DIR="$BUILD_ROOT/linux/native/cargo"
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
+[[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 
-SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-PROJECT_NAME="$(basename -- "$REPO_DIR")"
-BUILD_ROOT="$(dirname -- "$REPO_DIR")/${PROJECT_NAME}-build"
-# Cargo colloca poi il binario in `debug/` o `release/` dentro questa cartella.
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/linux}"
-
-# La scelta vuota equivale a Release, così Invio accetta il valore predefinito.
+export CARGO_TARGET_DIR
 echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
-
-case "${PROFILE_CHOICE:-1}" in
-    1) PROFILE_NAME="Release" ;;
-    2) PROFILE_NAME="Debug" ;;
-    *) echo "Scelta non valida." >&2; exit 1 ;;
+case "\${PROFILE_CHOICE:-1}" in
+    1) PROFILE_ARGS=(--release); PROFILE_NAME="Release" ;;
+    2) PROFILE_ARGS=(); PROFILE_NAME="Debug" ;;
+    *) fail "Scelta non valida." ;;
 esac
 
 cd "$REPO_DIR"
 echo "Avvio Ciao-GUI Linux ($PROFILE_NAME)"
-if [[ "$PROFILE_NAME" == "Release" ]]; then
-    cargo run --release --package ciao-gui-native --bin ciao-gui-native
-else
-    cargo run --package ciao-gui-native --bin ciao-gui-native
-fi
+cargo run --locked "\${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui-native
