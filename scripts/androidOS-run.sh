@@ -10,15 +10,14 @@ PROJECT_NAME="$(basename -- "$REPO_DIR")"
 # Android viene compilato su Linux e usa un target-dir dedicato.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/linux/android/cargo"
-[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
 PACKAGE_ID="com.dave2k.ciaogui"
-ACTIVITY="android.app.NativeActivity"
 DEFAULT_AVD="Medium_Phone_API_37.0"
 
 fail() {
     echo "ERRORE: $*" >&2
     exit 1
 }
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
 
 require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non trovato."
@@ -150,11 +149,6 @@ else
 fi
 
 adb -s "$DEVICE_ID" wait-for-device
-
-# Chiude un'eventuale istanza ripristinata o già aperta prima della nuova compilazione.
-echo
-echo "==> Chiusura di eventuali istanze precedenti di Ciao-GUI"
-adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID"
 
 # L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
