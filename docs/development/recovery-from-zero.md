@@ -82,6 +82,14 @@ Ripristinare la condivisione in modo che:
 
 Kubuntu è il punto di riferimento per la working tree Git. Non creare una seconda copia del repository su disco locale nelle VM se il mount non è disponibile. Se il volume manca, fermarsi e correggere rete, condivisione o mapping.
 
+Dopo avere montato il repository in macOS via SMB, dalla root della working tree eseguire una sola volta:
+
+~~~bash
+git config --local core.filemode false
+~~~
+
+Questa impostazione viene salvata in .git/config, nella cartella condivisa: si applica quindi a tutti i sistemi che usano quella stessa working tree. Non ripeterla come impostazione globale e non inserirla negli script di aggiornamento della toolchain. Il controllo ambiente macOS verifica che sia presente.
+
 Per le verifiche di mount e le regole di accesso condiviso vedere [Ambienti di sviluppo](environments.md) e [Gestione dei file](file-management.md).
 
 ## 2. Installare gli strumenti di base su ciascun host
