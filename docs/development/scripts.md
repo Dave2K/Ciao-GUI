@@ -161,7 +161,7 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 ### Aggiornamenti Kubuntu/Linux
 
 - Aggiorna gli indici APT e installa/aggiorna esclusivamente i pacchetti nominati nello script: strumenti di compilazione desktop, librerie di sviluppo documentate e JDK 17.
-- Aggiorna Rust stable, rustfmt, clippy e i target WASM e Android.
+- Aggiorna rustup quando l'installazione supporta l'auto-aggiornamento, Rust stable, rustfmt, clippy e i target WASM e Android.
 - Installa/aggiorna Trunk 0.22.2 e cargo-apk2 1.5.0.
 - Se trova `sdkmanager`, aggiorna/installa command-line tools, platform-tools, emulator, Android API 37 Beta, Build-Tools 36.0.0 e NDK r30 LTS. Le licenze SDK possono richiedere un'ulteriore conferma interattiva.
 - Non installa Android Studio, non crea AVD e non aggiorna tutti i pacchetti APT del sistema.
@@ -169,13 +169,13 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 ### Aggiornamenti macOS
 
 - Aggiorna Homebrew e soltanto le formule XcodeGen, Python e ios-deploy.
-- Aggiorna Rust stable, rustfmt, clippy, target WASM e target iOS adatti alla CPU host.
+- Aggiorna rustup quando supportato, Rust stable, rustfmt, clippy, target WASM e target iOS adatti alla CPU host.
 - Installa/aggiorna Trunk 0.22.2 e le estensioni VS Code raccomandate, se la CLI `code` è disponibile.
 - Non aggiorna Xcode, macOS o i runtime Simulator: questi aggiornamenti restano sotto la gestione degli strumenti Apple.
 
 ### Aggiornamenti Windows
 
-- Aggiorna Rust stable, rustfmt, clippy, target WASM e Trunk 0.22.2.
+- Aggiorna rustup quando supportato, Rust stable, rustfmt, clippy, target WASM e Trunk 0.22.2.
 - Installa/aggiorna le estensioni VS Code raccomandate, se la CLI `code` è disponibile.
 - Aggiorna Git tramite winget, se disponibile.
 - Aggiorna le installazioni di Visual Studio Build Tools contenenti MSVC tramite Visual Studio Installer. Per questa operazione occorre eseguire PowerShell come amministratore.
