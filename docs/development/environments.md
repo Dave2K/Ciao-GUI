@@ -116,7 +116,7 @@ Procedura ordinaria:
 5. usare task e script coerenti con il sistema corrente;
 6. fermare server Web, build o simulatori prima di scollegare il volume condiviso.
 
-Per le estensioni, le task e le configurazioni di debug vedere [VS Code](vscode.md). Per i comandi effettivi di compilazione e avvio vedere la successiva guida [Build e avvio](build-and-run.md), quando disponibile.
+Per le estensioni, le task e le configurazioni di debug vedere [VS Code](vscode.md). La guida dettagliata per build e avvio è pianificata ed è indicata nell'[indice documentazione](../README.md).
 
 ## 7. Stato delle verifiche
 
