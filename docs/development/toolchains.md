@@ -22,7 +22,7 @@ Le fonti da consultare in caso di modifica sono:
 | Trunk | 0.22.2 esatto; configurato e controllato dagli script Web |
 | cargo-apk2 | 1.5.0 esatto; lo script Android controlla la versione |
 | Java per Android | JDK 17; vincolo imposto dallo script Ciao-GUI |
-| Android SDK | target API 37 (Android 17 Beta), min API 26 |
+| Android SDK | target API 37 (Android 17; SDK package currently shown in the Preview section), min API 26 |
 | Android Build-Tools | 37.0.0; installata dall'updater e verificata dal controllo ambiente, coerente con la guida Android 17 SDK |
 | Android NDK | r30, revisione 30.0.16248370: LTS ufficiale corrente; r31 è Beta |
 | Xcode | Deve essere compatibile con il macOS guest e con la versione iOS dei dispositivi da installare/debuggare |
@@ -113,7 +113,7 @@ La compilazione e l'installazione Android del progetto sono previste su Kubuntu/
 
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
 
-- Android SDK Platform 37 (Android 17, attualmente nel canale Beta);
+- Android SDK Platform 37 (Android 17); la pagina ufficiale di setup la mostra nella sezione Preview del SDK Manager;
 - Android SDK Build-Tools 37.0.0. La guida ufficiale Android 17 SDK indica la sezione Build-Tools 37 e raccomanda l'ultima versione 37.x.x; il repository installa e verifica esplicitamente 37.0.0;
 - Android SDK Platform-Tools (`adb`);
 - Android Emulator, se si userà un AVD;
@@ -130,7 +130,7 @@ In alternativa si può usare un JDK 17 incluso in Android Studio, impostando `AN
 
 NDK r30 è la scelta stabile predefinita adottata dal progetto. Ciao-GUI seleziona il renderer software su Android: il requisito NDK r30+ indicato dalla guida Slint per i binari precompilati di Skia non va confuso con un requisito specifico del renderer software. La scelta r30 offre comunque una base stabile e coerente con la documentazione Slint corrente.
 
-Accettare le licenze SDK. **Il progetto dichiara `target_sdk_version = 37` nel manifest Cargo Android: questo lega la build ad Android 17/API 37, che al 16 dicembre 2026 è ancora in Beta.** API 36 è l'ultima piattaforma Android indicata come stabile nella pagina ufficiale SDK Platform release notes. Quindi la build Android corrente dipende intenzionalmente da una piattaforma prerelease; non presentarla come toolchain interamente stabile. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
+Accettare le licenze SDK. Il progetto dichiara `target_sdk_version = 37` nel manifest Cargo Android. Android 17 è stato rilasciato il 16 giugno 2026 e la piattaforma ha raggiunto Platform Stability il 26 marzo 2026. La pagina ufficiale di configurazione dell'SDK continua però a collocare il pacchetto Android Cinnamon Bun/API 37 nella sezione Preview del SDK Manager e indica di installarlo da lì. Per questo lo script usa `sdkmanager --channel=1` quando installa `platforms;android-37`: il canale riguarda il pacchetto SDK così come viene pubblicato e non significa che Android 17 come sistema operativo sia ancora in Beta. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
 Installare cargo-apk2 alla versione esatta:
 
@@ -163,6 +163,8 @@ Riferimenti:
 - [cargo-apk2](https://github.com/slint-ui/cargo-apk2)
 - [Android NDK: release supportate](https://github.com/android/ndk/wiki)
 - [Android SDK Platform release notes](https://developer.android.com/tools/releases/platforms)
+- [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
+- [Android 17: rilascio](https://developer.android.com/blog/topics/android-17)
 - [Android 17 release notes](https://developer.android.com/about/versions/17/release-notes)
 - [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
 - [Android SDK Build-Tools release notes](https://developer.android.com/tools/releases/build-tools)
@@ -315,12 +317,12 @@ I controlli di filesystem e dei componenti Windows sono verifiche, non riparazio
 
 Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
 
-- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 Beta, Build-Tools 37.0.0 e NDK r30.
+- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Preview, Build-Tools 37.0.0 e NDK r30.
 - **macOS:** formule Homebrew XcodeGen, Python e ios-deploy; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
 - **Windows:** Rust stable, componenti e target Web; Trunk 0.22.2; estensioni VS Code; Git tramite winget e Visual Studio Build Tools tramite Visual Studio Installer.
 
 Questi script **non** eseguono l'aggiornamento generale di APT/Windows/macOS, non riparano il sistema e non aggiornano Xcode. L'operazione non è transazionale: se un passaggio fallisce, quelli precedenti potrebbero essere già stati completati. Ripetere il controllo per verificare lo stato e correggere il singolo componente.
 
-Il manifest Android mantiene `target_sdk_version = 37`, che alla data della verifica è Android 17 Beta. Il pacchetto SDK viene quindi richiesto sul canale Beta; non viene silenziosamente abbassato a API 36 stabile. Prima di un futuro aggiornamento del target Android, modificare consapevolmente il manifest e testare il comportamento dell'app.
+Il manifest Android mantiene `target_sdk_version = 37`. Android 17 è GA, ma la pagina ufficiale di setup SDK mostra il pacchetto API 37 nella sezione Preview; lo script lo richiede con `--channel=1` e non lo sostituisce con API 36. Prima di un futuro aggiornamento del target Android, modificare consapevolmente il manifest e testare il comportamento dell'app.
 
 **Collaudo:** gli script sono stati revisionati staticamente e integrati nelle task. Non sono stati ancora eseguiti sulle VM Kubuntu, Windows e macOS; i test su tali ambienti restano necessari.
