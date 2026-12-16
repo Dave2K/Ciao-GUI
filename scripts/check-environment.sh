@@ -15,8 +15,8 @@ check_rust() {
   section "Rust e workspace"
   if ! has rustup || ! has cargo || ! has rustc; then warn "Rust/rustup incompleto"; return; fi
   RV="$(rustc --version | awk '{print $2}')"
-  LOW="$(printf '%s\n%s\n' "$RV" 1.95.0 | sort -V | head -n1)"
-  [ "$LOW" = 1.95.0 ] && ok "rustc $RV (MSRV 1.95)" || fail "rustc $RV inferiore alla MSRV"
+  RV_OK="$(awk -v version="$RV" 'BEGIN { split(version, v, "."); if ((v[1]+0) > 1 || ((v[1]+0) == 1 && (v[2]+0) >= 95)) print "yes"; else print "no" }')"
+  [ "$RV_OK" = yes ] && ok "rustc $RV (MSRV 1.95)" || fail "rustc $RV inferiore alla MSRV"
   ok "$(cargo --version)"
   ACTIVE="$(rustup show active-toolchain 2>/dev/null || true)"
   case "$ACTIVE" in *stable*) ok "Toolchain attiva: $ACTIVE";; *) warn "Toolchain attiva non stable: $ACTIVE";; esac
