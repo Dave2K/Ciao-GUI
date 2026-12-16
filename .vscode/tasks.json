@@ -500,6 +500,60 @@
       "detail": "Verifica la separazione dei componenti condivisi eseguendo i test di ciao-core e il controllo di compilazione Native. Le task Web Debug e Web Release restano indipendenti.",
       "problemMatcher": [],
       "group": "test"
+    },
+    {
+      "label": "Ciao-GUI: controllo ambiente",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/check-environment.sh"
+      ],
+      "detail": "Verifica integrità dell'OS e prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/check-environment.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Ciao-GUI: aggiorna ambiente",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/update-environment.sh"
+      ],
+      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI; richiede conferma esplicita.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/update-environment.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "group": "build"
     }
   ]
 }
