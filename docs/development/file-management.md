@@ -36,6 +36,18 @@ La directory condivisa viene montata con percorsi diversi nei sistemi guest. Kub
 
 Non confondere W: con vecchie mappature di prova come Z:. Una lettera di unità può essere riutilizzata da altri share e non è una prova che punti al repository corretto. In Windows verificare che W:\repos\Ciao-GUI contenga Cargo.toml, Cargo.lock e la stessa revisione mostrata su Kubuntu. Su macOS verificare che /Volumes/My_Workspace/repos/Ciao-GUI sia il volume condiviso atteso.
 
+### Git e permessi sul mount SMB macOS
+
+Sul mount SMB macOS può esporre i file con il bit eseguibile attivo anche quando l'indice Git li registra come 100644. Il risultato può essere un working tree con decine o centinaia di file segnalati come modificati, pur senza differenze di contenuto. Verificare prima con git diff --summary e confrontare gli hash dei contenuti; non scartare né ripristinare i file sulla sola base del numero di modifiche.
+
+Per questo repository condiviso è prevista la configurazione:
+
+~~~bash
+git config --local core.filemode false
+~~~
+
+La configurazione --local risiede in .git/config, che è condiviso tramite SMB: vale quindi anche quando Git viene usato da Kubuntu o Windows sulla stessa working tree. Git ignorerà le variazioni del bit eseguibile rilevate dal filesystem; per registrare intenzionalmente una modifica del modo eseguibile usare git update-index --chmod=+x -- percorso o git update-index --chmod=-x -- percorso. Il controllo ambiente macOS verifica la configurazione, ma non la imposta automaticamente.
+
 ## Operazioni Git
 
 Il normale flusso è:
