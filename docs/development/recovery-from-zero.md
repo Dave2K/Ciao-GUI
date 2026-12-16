@@ -199,10 +199,10 @@ Aprire Xcode almeno una volta e completare l'installazione dei componenti e dei 
 Installare Homebrew seguendo il sito ufficiale, quindi installare gli strumenti richiesti:
 
 ~~~bash
-brew install xcodegen python ios-deploy
+brew install xcodegen ios-deploy
 ~~~
 
-ios-deploy è necessario per installare Release su dispositivi iOS 15/16; lo script usa devicectl per iOS 17 e successivi. Lo script di aggiornamento macOS gestisce le formule Homebrew ma non installa Xcode né aggiorna macOS.
+Python 3 deve essere disponibile nel PATH (verificare con python3 --version); il controllo ambiente verifica questo prerequisito. Non è necessario installare la formula Homebrew python: lo script iOS usa Python 3 per l'helper di progetto. ios-deploy è necessario per installare Release su dispositivi iOS 15/16; lo script usa devicectl per iOS 17 e successivi. Lo script di aggiornamento macOS gestisce soltanto XcodeGen e ios-deploy tramite Homebrew, ma non installa Xcode né aggiorna macOS.
 
 Installare Rust stable, componenti, target Web e target iOS. Per la VM macOS Intel:
 - fisico: aarch64-apple-ios;
@@ -311,7 +311,7 @@ Per impostazione predefinita viene chiesto di digitare AGGIORNA. Leggere il riep
 
 Lo script aggiorna soltanto i componenti dichiarati nella guida Toolchain; non effettua l'aggiornamento generale del sistema operativo e non ripara Windows/macOS. In particolare:
 - Linux aggiorna i pacchetti APT nominati, Rust, Trunk, cargo-apk2 e i pacchetti SDK/NDK se Android CLI o sdkmanager legacy è disponibile;
-- macOS aggiorna le formule XcodeGen, Python e ios-deploy, Rust, Trunk e target iOS; Xcode e macOS restano gestiti dagli strumenti Apple;
+- macOS aggiorna le formule XcodeGen e ios-deploy, Rust, Trunk e target iOS; verifica Python 3 senza installare la formula Homebrew Python. Xcode e macOS restano gestiti dagli strumenti Apple;
 - Windows aggiorna Rust, Trunk, estensioni VS Code e Git tramite winget; aggiorna Visual Studio Build Tools se un'installazione esistente viene rilevata.
 
 Gli aggiornamenti non sono transazionali: se un passaggio fallisce, quelli precedenti possono essere già stati completati. Dopo l'operazione eseguire il controllo ambiente e correggere gli elementi mancanti.
