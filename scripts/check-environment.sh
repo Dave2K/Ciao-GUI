@@ -166,9 +166,23 @@ check_macos() {
   else warn "Homebrew mancante"; fi
   if has softwareupdate; then echo "Aggiornamenti macOS/Apple (solo elenco):"; softwareupdate --list 2>&1 | sed 's/^/  /' || warn "softwareupdate --list non riuscito"; fi
 
-  # Il repository macOS risiede su SMB: controlla la configurazione Git condivisa.
-  if has stat && has git; then
-    FS_TYPE="$(stat -f '%T' "$ROOT" 2>/dev/null || true)"
+  # Il repository macOS può risiedere su SMB: identifica il mount che contiene la root.
+  if has mount && has git; then
+    FS_TYPE="$(mount | awk -v path="$ROOT" '
+      $2 == "on" {
+        mountpoint = $3
+        if (path == mountpoint || index(path, mountpoint "/") == 1) {
+          options = $4
+          sub(/^\\(/, "", options)
+          sub(/,.*/, "", options)
+          if (length(mountpoint) > best) {
+            best = length(mountpoint)
+            fs = options
+          }
+        }
+      }
+      END { print fs }
+    ')"
     if [ "$FS_TYPE" = smbfs ]; then
       FILEMODE="$(git -C "$ROOT" config --local --get core.filemode 2>/dev/null || true)"
       case "$FILEMODE" in
