@@ -28,7 +28,7 @@ ensure_directory() {
     local relative="$1" current="$BUILD_ROOT" part
     local parts=()
     IFS='/' read -r -a parts <<< "$relative"
-    for part in "\${parts[@]}"; do
+    for part in "${parts[@]}"; do
         current="$current/$part"
         [[ ! -L "$current" ]] || fail "Collegamento simbolico non previsto: $current"
         if [[ -e "$current" && ! -d "$current" ]]; then
