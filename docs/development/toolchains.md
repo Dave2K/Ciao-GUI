@@ -317,7 +317,7 @@ I controlli di filesystem e dei componenti Windows sono verifiche, non riparazio
 
 Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
 
-- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Preview, Build-Tools 37.0.0 e NDK r30.
+- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30.
 - **macOS:** formule Homebrew XcodeGen, Python e ios-deploy; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
 - **Windows:** Rust stable, componenti e target Web; Trunk 0.22.2; estensioni VS Code; Git tramite winget e Visual Studio Build Tools tramite Visual Studio Installer.
 
