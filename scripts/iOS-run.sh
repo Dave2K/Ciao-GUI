@@ -16,6 +16,7 @@ require_command() {
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+[[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 IOS_DIR="$REPO_DIR/apps/native/ios"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 DERIVED_DATA="$BUILD_ROOT/macos/ios/xcode"
