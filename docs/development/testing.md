@@ -1,0 +1,212 @@
+# Test e verifiche locali
+
+**Ambito:** test automatizzati presenti nel repository, controlli Cargo e verifiche manuali per piattaforma.  
+**Stato:** descrizione ricavata dai moduli di test, dai manifest e dalle configurazioni versionate; non è un rapporto di esecuzione dei test.
+
+## 1. Livelli di verifica
+
+Le verifiche vanno interpretate come livelli diversi:
+
+| Livello | Cosa dimostra | Cosa non dimostra |
+|---|---|---|
+| Test unitari dei crate condivisi | Regole di dominio e messaggi localizzati | Rendering e interazione delle UI |
+| cargo check Native | Compilabilità del package Native per l'host corrente | Avvio, grafica, input, packaging mobile |
+| cargo check WebAssembly | Compilazione del crate Web per wasm32 | Distribuzione Trunk o comportamento reale nel browser |
+| Build e avvio con gli script | Compilazione e, dove previsto, installazione/avvio | Copertura completa di ogni schermata e dispositivo |
+| Test manuale UI | Comportamento osservato sul dispositivo/browser testato | Compatibilità universale con tutte le versioni e hardware |
+
+Una build riuscita non sostituisce i test funzionali.
+
+## 2. Test automatizzati presenti
+
+Nel codice sono presenti test Rust nei due crate condivisi:
+
+### ciao-core
+
+I test verificano:
+- normalizzazione del nome e nome vuoto;
+- validazione degli input e intervallo del gioco;
+- esiti TooLow, TooHigh e Correct;
+- conteggio dei tentativi e avvio della partita successiva;
+- creazione, modifica, completamento ed eliminazione di gruppi e attività;
+- rifiuto dei nomi e delle attività duplicate;
+- errori specifici per riferimenti mancanti;
+- validazione degli ID e dei dati;
+- serializzazione JSON, round-trip e versione dello schema.
+
+### ciao-i18n
+
+I test verificano:
+- lingua predefinita e tag it-IT;
+- messaggi della schermata Ciao;
+- messaggi per gli esiti di Indovinello;
+- messaggi per alcuni errori To Do.
+
+### Comando raccomandato
+
+Per eseguire entrambi i gruppi di test condivisi:
+
+~~~bash
+cargo test --locked -p ciao-core -p ciao-i18n
+~~~
+
+La task VS Code Ciao-GUI: test ciao-core esegue soltanto il crate ciao-core. Per includere il catalogo messaggi usare il comando sopra.
+
+Non risultano nel repository test automatizzati di interfaccia, test browser end-to-end o test di installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono manuali.
+
+## 3. Directory di output dei test
+
+Anche i test Cargo devono scrivere nella directory esterna dell'host. Eseguire i comandi dalla root del repository.
+
+Kubuntu:
+
+~~~bash
+CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+~~~
+
+Windows PowerShell:
+
+~~~powershell
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\native\cargo'
+cargo test --locked -p ciao-core -p ciao-i18n
+~~~
+
+macOS:
+
+~~~bash
+CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+~~~
+
+Non eseguire Cargo senza impostare una directory target esterna, perché la cartella predefinita target finirebbe nel repository condiviso.
+
+## 4. Controlli di compilazione
+
+### Native sull'host corrente
+
+Kubuntu:
+
+~~~bash
+CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo check --locked -p ciao-gui-native
+~~~
+
+Windows:
+
+~~~powershell
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\native\cargo'
+cargo check --locked -p ciao-gui-native
+~~~
+
+macOS:
+
+~~~bash
+CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo check --locked -p ciao-gui-native
+~~~
+
+La task VS Code Ciao-GUI: check Native esegue questo controllo con la directory dell'host. cargo check verifica la compilazione senza avviare l'applicazione.
+
+### WebAssembly
+
+Kubuntu:
+
+~~~bash
+CARGO_TARGET_DIR="../Ciao-GUI-build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+~~~
+
+Windows PowerShell:
+
+~~~powershell
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\web\cargo'
+cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+~~~
+
+macOS:
+
+~~~bash
+CARGO_TARGET_DIR="../Ciao-GUI-build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+~~~
+
+Questo controllo usa il target WebAssembly, ma non esegue Trunk né avvia un browser. Per una build completa della distribuzione e una verifica runtime usare lo script Web descritto in [Build e avvio](build-and-run.md).
+
+### Formattazione
+
+Controllo non modificativo dei file Rust:
+
+~~~bash
+cargo fmt --all -- --check
+~~~
+
+La formattazione va eseguita sul working tree prima del commit. Il comando sopra controlla il formato e non riscrive i file.
+
+Clippy è installato dalla toolchain consigliata, ma nel repository non è presente una task dedicata. Può essere usato come analisi supplementare; non va confuso con un test funzionale né con una matrice di build.
+
+## 5. Task di verifica VS Code
+
+| Task | Operazione effettiva |
+|---|---|
+| Ciao-GUI: test ciao-core | cargo test --locked -p ciao-core |
+| Ciao-GUI: check Native | cargo check --locked -p ciao-gui-native |
+| Ciao-GUI: verifica modularizzazione | Esegue in sequenza le due task precedenti |
+
+La task verifica modularizzazione non esegue i test ciao-i18n, la build Web, l'avvio GUI, né build Android/iOS. Le task Web Debug e Web Release sono indipendenti e avviano il server.
+
+La task iOS Debug apre Xcode; la task Android compila, installa e avvia sul dispositivo scelto. Queste attività non sono incluse nella task verifica modularizzazione.
+
+## 6. Verifiche manuali funzionali
+
+Eseguire queste prove dopo una build e annotare host, profilo, dispositivo/browser e risultato.
+
+### Ciao
+
+- Avviare l'applicazione e verificare che il campo nome riceva il focus previsto.
+- Inviare un nome con spazi iniziali/finali e verificare che il saluto mostri il nome normalizzato.
+- Inviare un valore vuoto o composto da spazi e verificare il messaggio di validazione.
+- Su mobile controllare apertura/chiusura tastiera, Invio e visibilità dei controlli.
+
+### Indovinello
+
+- Provare input non numerico e valori fuori dall'intervallo 1–100.
+- Provare un numero più basso e uno più alto del valore segreto.
+- Verificare che gli input non validi non aumentino il conteggio dei tentativi.
+- Completare una partita e verificare il conteggio e l'avvio della nuova partita.
+- Verificare focus, tastiera numerica, cancellazione e invio su ogni piattaforma mobile testata.
+
+### To Do
+
+- Creare gruppi e attività, rinominarli solo se la UI prevede l'operazione, completare e riaprire attività.
+- Provare gruppi e attività duplicate, inclusi casi con maiuscole/minuscole e spazi esterni.
+- Eliminare un'attività e un gruppo dopo la conferma; controllare selezione, conteggio e aggiornamento della vista.
+- Esportare un archivio JSON e reimportarlo.
+- Provare un JSON malformato, ID duplicati e versione schema non supportata.
+- Chiudere e riaprire l'applicazione o ricaricare il browser e verificare la persistenza locale.
+
+La persistenza Native è un file JSON nella directory dati dell'applicazione; la persistenza Web è IndexedDB dell'origine browser. I dati non si sincronizzano automaticamente tra piattaforme. Eseguire prove separate e non assumere che gli archivi siano condivisi.
+
+## 7. Matrice per piattaforma
+
+| Piattaforma | Verifica automatizzata/compilazione | Verifica runtime |
+|---|---|---|
+| Kubuntu desktop | Test crate condivisi + check Native | Avvio Native Debug/Release e prove Ciao/Indovinello/To Do |
+| Windows desktop | Test crate condivisi + check Native con MSVC | Avvio Native e prove UI nella VM |
+| macOS desktop | Test crate condivisi + check Native | Avvio Native e prove UI nella VM |
+| Web su ciascun host | cargo check wasm32 + build Trunk | Browser all'URL locale; test layout, input e IndexedDB |
+| Android | Nessuna task di test separata; lo script compila, installa e avvia | Emulatore e, quando disponibile, dispositivo fisico; controllare logcat |
+| iOS | Lo script Xcode compila il target selezionato | Debug via Xcode/LLDB; Release installa ma non avvia automaticamente |
+
+La matrice è una traccia di copertura, non una certificazione che tutti i casi siano stati già eseguiti. Per dichiarare una piattaforma verificata registrare dispositivo, versione OS, profilo, data e risultato.
+
+## 8. Diagnostica e log
+
+- Native desktop: log su stderr e file sotto la cartella logs della directory Cargo; CIAO_GUI_LOG_DIR può cambiare la destinazione.
+- Android: controllare ADB/logcat. Lo script mostra una selezione dei log pertinenti se l'app termina subito.
+- iOS: usare la console Xcode e LLDB durante Debug; controllare Devices and Simulators per i log del dispositivo.
+- Web: usare Console e Network degli strumenti sviluppatore del browser; controllare anche il terminale Trunk per gli errori di build.
+
+Prima di segnalare un problema conservare il primo errore utile, non soltanto le righe finali. Indicare il comando esatto, il profilo, il target, la piattaforma e i passaggi per riprodurlo. Rimuovere password, token e dati personali dai log prima di condividerli.
+
+## 9. Limiti della verifica automatica
+
+Il repository non contiene attualmente una pipeline GitHub Actions. Le task VS Code sono locali e non vengono eseguite automaticamente dal server Git.
+
+Non risultano test UI automatizzati o end-to-end nel codice versionato. I test unitari presenti proteggono soprattutto il dominio e il catalogo messaggi; i layout, la tastiera, le finestre, il file picker, la persistenza dei sistemi operativi e l'installazione vanno verificati manualmente sulle piattaforme pertinenti.
+
+Non dichiarare una build o un test riuscito senza averne osservato l'esito sul sistema interessato.
