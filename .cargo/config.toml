@@ -1,4 +1,0 @@
-# Destinazione esterna predefinita per Cargo e Rust Analyzer.
-# Gli script di avvio e le attività VS Code impostano una cartella separata per OS.
-[build]
-target-dir = "../Ciao-GUI-build/cargo"
