@@ -1,88 +1,87 @@
 # Documentazione Ciao-GUI
 
-Questa directory raccoglie la documentazione tecnica e operativa del progetto. L'obiettivo è rendere il repository comprensibile e manutenibile anche senza accesso alle conversazioni precedenti: ogni informazione necessaria per sviluppare, compilare, testare, diagnosticare o modificare Ciao-GUI deve essere registrata qui e mantenuta aggiornata.
+Questa directory raccoglie la documentazione tecnica e operativa del progetto. L'obiettivo è rendere il repository comprensibile e manutenibile anche senza accesso alle conversazioni precedenti.
 
-Il [README principale](../README.md) resta la panoramica introduttiva. Questo file è l'indice della documentazione specialistica.
+Il [README principale](../README.md) presenta l'applicazione e i suoi componenti. Questo file è l'indice della documentazione specialistica.
 
-> **Stato:** l'indice definisce l'organizzazione prevista. I documenti elencati come guide specialistiche devono ancora essere redatti e verificati. Non considerare una guida completata solo perché compare in questo elenco.
+## Documenti disponibili
+
+| Documento | Ambito | Stato |
+|---|---|---|
+| [Ripristino da zero](development/recovery-from-zero.md) | Preparazione dell'ambiente e ripresa dello sviluppo dopo una nuova installazione | Procedura documentata; non collaudata su installazioni pulite |
+| [Toolchain e dipendenze](development/toolchains.md) | Rust, Slint, Leptos, Trunk, SDK/NDK/JDK, Xcode e requisiti per host | Verifica documentale; test reali ancora da eseguire |
+| [Gestione dei file](development/file-management.md) | Repository, directory sorella di build e condivisione dei sorgenti | Documentato |
+| [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
+| [Script del repository](development/scripts.md) | Script di preparazione, build, controllo ambiente e aggiornamento | Comportamento documentato; test reali ancora da eseguire |
+
+I documenti distinguono configurazione presente, comportamento verificato sul codice, osservazioni e procedure non ancora collaudate. La presenza di una guida non significa che la procedura sia stata provata su tutti gli ambienti.
 
 ## Struttura documentale
 
-I percorsi seguenti sono l'organizzazione prevista. Le guide verranno aggiunte per argomento, evitando di concentrare tutto in un unico file.
+I seguenti documenti specialistici sono ancora da redigere:
 
 ### Architettura
 
-| Documento | Contenuto previsto |
+| Documento previsto | Contenuto |
 |---|---|
-| `architecture/overview.md` | Architettura generale, confini tra applicazioni e responsabilità dei livelli. |
-| `architecture/workspace.md` | Workspace Cargo, membri, crate, package e dipendenze. |
-| `architecture/modules.md` | Moduli, responsabilità, flussi, API condivise e regole di modularizzazione. |
+| `architecture/overview.md` | Architettura generale, confini tra applicazioni e responsabilità dei livelli |
+| `architecture/workspace.md` | Workspace Cargo, membri, crate, package e dipendenze |
+| `architecture/modules.md` | Moduli, responsabilità, flussi, API condivise e regole di modularizzazione |
 
-### Gestione dei file e degli artefatti
+### Ambienti e procedure di sviluppo
 
-| Documento | Contenuto previsto |
+| Documento previsto | Contenuto |
 |---|---|
-| `development/file-management.md` | Repository `Ciao-GUI`, directory sorella `Ciao-GUI-build`, percorsi reali per ambiente, condivisioni e mappature dei volumi. |
-| `development/build-artifacts.md` | Destinazioni Cargo, Trunk, Android e Xcode; separazione per sistema/target; cache, output temporanei e pulizia sicura. |
-
-Questa sezione dovrà distinguere la configurazione effettivamente presente nel repository dalle modifiche pianificate. In particolare, la separazione della build Web in sottodirectory Linux/Windows/macOS non è ancora stata applicata.
-
-### Sviluppo e strumenti
-
-| Documento | Contenuto previsto |
-|---|---|
-| `development/environments.md` | Ruolo di Kubuntu, VM Windows e VM macOS; condivisione dei sorgenti e responsabilità di ciascun ambiente. |
-| `development/toolchains.md` | Versioni e installazione di Rust, Cargo, rustup, target, Trunk, SDK, NDK, JDK, Xcode e strumenti accessori. |
-| `development/vscode.md` | Workspace VS Code, estensioni, `tasks.json`, `launch.json`, variabili d'ambiente e comportamento di ogni task. |
-| `development/build-and-run.md` | Procedure riproducibili di compilazione e avvio, profili Debug/Release e differenze tra piattaforme. |
-| `development/testing.md` | Test unitari, check, test d'integrazione, verifiche manuali e matrice delle piattaforme. |
+| `development/environments.md` | Ruolo di Kubuntu, VM Windows e VM macOS; condivisione sorgenti e responsabilità |
+| `development/vscode.md` | Workspace VS Code, estensioni, task, launch configuration e debug |
+| `development/build-and-run.md` | Procedure riproducibili di compilazione e avvio, profili Debug/Release |
+| `development/testing.md` | Test unitari, check, test manuali e matrice delle piattaforme |
 
 ### Piattaforme
 
-| Documento | Contenuto previsto |
+| Documento previsto | Contenuto |
 |---|---|
-| `platforms/linux.md` | Build e test Native su Kubuntu, dipendenze e particolarità Linux. |
-| `platforms/windows.md` | Build e test nella VM Windows, PowerShell, toolchain e percorsi condivisi. |
-| `platforms/macos.md` | Build e test nella VM macOS, filesystem dei volumi condivisi, Xcode e Trunk. |
-| `platforms/android.md` | SDK/NDK, JDK, target Rust, emulatore/dispositivo, packaging, firma e log. |
-| `platforms/ios.md` | Xcode, XcodeGen, simulatori/iPhone, signing, provisioning, Debug/Release e LLDB. |
-| `platforms/web.md` | Leptos, WebAssembly, Trunk, Debug/DWARF, server locale, distribuzione e browser. |
+| `platforms/linux.md` | Build e test Native su Kubuntu |
+| `platforms/windows.md` | Build e test nella VM Windows, PowerShell e MSVC |
+| `platforms/macos.md` | Build e test nella VM macOS, filesystem condiviso, Xcode e Trunk |
+| `platforms/android.md` | SDK/NDK, JDK, target Rust, emulatore/dispositivo, packaging e firma |
+| `platforms/ios.md` | Xcode, XcodeGen, simulatori/iPhone, signing, provisioning e LLDB |
+| `platforms/web.md` | Leptos, WebAssembly, Trunk, Debug/DWARF, server locale e browser |
 
 ### Applicazione e dati
 
-| Documento | Contenuto previsto |
+| Documento previsto | Contenuto |
 |---|---|
-| `application/features.md` | Funzionalità e flussi di Ciao, Indovinello e To Do per ciascuna interfaccia. |
-| `application/data-and-persistence.md` | Modelli, schema JSON, validazione, archiviazione locale, IndexedDB, importazione ed esportazione. |
-| `application/localization.md` | Catalogo `ciao-i18n`, identificatori dei messaggi, lingua predefinita e regole per aggiungere traduzioni. |
-| `application/ui.md` | Struttura delle schermate, componenti riutilizzabili, comportamento e coerenza tra Native e Web. |
+| `application/features.md` | Funzionalità e flussi di Ciao, Indovinello e To Do |
+| `application/data-and-persistence.md` | Modelli, schema JSON, validazione, persistenza nativa e IndexedDB |
+| `application/localization.md` | Catalogo `ciao-i18n`, identificatori, lingua predefinita e traduzioni |
+| `application/ui.md` | Schermate, componenti riutilizzabili e coerenza Native/Web |
 
 ### Operazioni, problemi e decisioni
 
-| Documento | Contenuto previsto |
+| Documento previsto | Contenuto |
 |---|---|
-| `operations/troubleshooting.md` | Procedure diagnostiche riproducibili e risoluzione dei problemi. |
-| `operations/known-issues.md` | Problemi aperti, sintomi, impatto, stato della diagnosi e workaround verificati. |
-| `operations/incident-history.md` | Registro degli incidenti tecnici significativi, con cronologia, causa verificata o ipotesi e soluzione. |
-| `decisions/decisions.md` | Decisioni architetturali e operative, motivazioni, alternative considerate e vincoli da rispettare. |
+| `operations/troubleshooting.md` | Diagnostica riproducibile e risoluzione dei problemi |
+| `operations/known-issues.md` | Problemi aperti, sintomi, impatto, stato e workaround verificati |
+| `operations/incident-history.md` | Registro degli incidenti tecnici significativi e delle relative evidenze |
+| `decisions/decisions.md` | Decisioni architetturali e operative, motivazioni e alternative |
 
-## Regole di scrittura e aggiornamento
+## Principi di manutenzione
 
 - **Descrivere lo stato reale:** verificare codice, manifest, script, task e configurazioni prima di scrivere una procedura.
 - **Separare fatti e ipotesi:** usare esplicitamente le etichette *verificato*, *osservato*, *ipotesi*, *pianificato* e *non verificato*.
-- **Registrare il contesto operativo:** indicare sistema operativo, percorso, comando, profilo, target e prerequisiti quando influenzano il risultato.
+- **Registrare il contesto operativo:** indicare sistema, percorso, comando, profilo, target e prerequisiti quando influenzano il risultato.
 - **Non nascondere le limitazioni:** una build riuscita su una piattaforma non prova il funzionamento sulle altre.
 - **Documentare le cause con evidenze:** non trasformare una correlazione o un sospetto in una causa certa.
 - **Aggiornare insieme al codice:** modifiche a moduli, API, dipendenze, task, script, directory, dati o flussi applicativi richiedono l'aggiornamento delle guide interessate.
-- **Evitare duplicazioni:** il README principale offre la panoramica; ogni guida specialistica deve avere un ambito preciso e rimandare agli argomenti correlati.
-- **Mantenere la tracciabilità:** per problemi e decisioni registrare quando possibile data, ambiente, commit o versione, evidenze e stato.
+- **Evitare duplicazioni:** il README principale offre la panoramica; ogni guida specialistica ha un ambito preciso e rimanda agli argomenti correlati.
 
-## Priorità di completamento
+## Priorità documentali successive
 
-1. Ricostruire e documentare la gestione dei file e degli artefatti, inclusi i percorsi effettivi e i problemi di filesystem/condivisione.
-2. Documentare workspace, crate, moduli e dipendenze effettive.
-3. Documentare task VS Code, script, toolchain e procedure di build/test.
-4. Completare le guide per piattaforma.
-5. Documentare funzionalità, persistenza, localizzazione, problemi storici e decisioni.
+1. Architettura generale e workspace/moduli.
+2. Ambienti di sviluppo, VS Code, build e test.
+3. Guide specifiche per le sei piattaforme.
+4. Funzionalità, persistenza, localizzazione e UI.
+5. Troubleshooting, problemi noti, cronologia degli incidenti e decisioni.
 
-L'indice è un piano documentale, non una dichiarazione che tutte le guide siano già state scritte o che tutte le procedure siano state verificate.
+Questo indice separa documenti disponibili e documenti ancora da redigere; non dichiara completate procedure che non sono state collaudate.
