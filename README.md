@@ -2,7 +2,7 @@
 
 Ciao-GUI è un'applicazione multipiattaforma sviluppata in Rust. Comprende un'interfaccia nativa basata su Slint e un'interfaccia Web basata su Leptos e WebAssembly. Le regole di dominio, i modelli dei dati e il catalogo dei messaggi sono condivisi tra le interfacce.
 
-Questo README presenta il progetto. Le guide tecniche e operative sono raccolte in [docs/README.md](docs/README.md), a partire dalla [guida di ripristino da zero](docs/development/recovery-from-zero.md).
+Questo README presenta il progetto. Le guide tecniche e operative sono raccolte in [docs/README.md](docs/README.md). Prima di una formattazione consultare [Backup e recupero dei dati locali](docs/operations/backup-and-recovery.md), quindi seguire il [Ripristino completo dell'ambiente](docs/development/recovery-from-zero.md).
 
 ## Piattaforme
 
@@ -88,8 +88,11 @@ Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao
 - [Workspace Cargo e dipendenze](docs/architecture/workspace.md)
 - [Moduli e responsabilità](docs/architecture/modules.md)
 
+**Backup e continuità**
+- [Backup e recupero dei dati locali](docs/operations/backup-and-recovery.md)
+
 **Sviluppo e manutenzione**
-- [Ripristino da zero](docs/development/recovery-from-zero.md)
+- [Ripristino completo da zero](docs/development/recovery-from-zero.md)
 - [Ambienti di sviluppo](docs/development/environments.md)
 - [Visual Studio Code](docs/development/vscode.md)
 - [Toolchain e dipendenze](docs/development/toolchains.md)
