@@ -108,8 +108,8 @@ La compilazione e l'installazione Android del progetto sono previste su Kubuntu/
 
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
 
-- Android SDK Platform 37;
-- Android SDK Build-Tools per API 37;
+- Android SDK Platform 37 (attualmente nel canale Preview);
+- Android SDK Build-Tools 37.0.0 stabile; la versione 35.0.0 o successiva è necessaria per l'allineamento APK a 16 KB supportato da cargo-apk2;
 - Android SDK Platform-Tools (`adb`);
 - Android Emulator, se si userà un AVD;
 - Android SDK Command-line Tools;
