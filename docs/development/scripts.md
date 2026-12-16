@@ -119,6 +119,7 @@ La task VS Code **Ciao-GUI: controllo ambiente** richiama lo script appropriato 
 ### Controlli Linux
 
 - `dpkg --audit` e `apt-get check` controllano lo stato del database e le dipendenze dei pacchetti.
+- `systemctl --failed` mostra le unità systemd in stato failed e `journalctl --verify` controlla la leggibilità/integrità dei journal disponibili.
 - Con gli indici APT già presenti, viene simulata la disponibilità di aggiornamenti per i soli pacchetti necessari a Ciao-GUI; non vengono aggiornati gli indici e non viene installato nulla.
 - Verifica la presenza dei pacchetti desktop e JDK 17 richiesti dalla guida toolchain.
 - Controlla Android SDK, Platform API 37, Build-Tools 36.0.0, NDK r30, JDK 17, ADB, Emulator, AVD e cargo-apk2 1.5.0.
