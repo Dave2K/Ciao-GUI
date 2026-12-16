@@ -124,7 +124,7 @@ Dopo aver reso disponibile sdkmanager, verificare ANDROID_HOME e procedere con i
 - Platform API 37 dal canale Beta/Preview;
 - Platform-Tools e ADB;
 - Emulator e Command-line Tools;
-- Build-Tools 36.0.0;
+- Build-Tools 37.0.0;
 - NDK r30 30.0.16248370;
 - JDK 17;
 - i target Rust Android per le ABI supportate;
