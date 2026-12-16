@@ -77,12 +77,13 @@ Lo script chiede Debug o Release e compila/avvia senza collegare un debugger. In
 
 ## 6. Verifica CI locale Windows
 
-Dalla root del repository, con MSVC e Rust configurati:
+Dalla root del repository, con MSVC e Rust configurati e la share SMB mappata su `W:`:
 
 ```powershell
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows'
 cargo test --locked --workspace
 cargo build --locked --release -p ciao-gui-native
 cargo build --locked -p ciao-gui-native
 ```
 
-Questi comandi verificano rispettivamente suite comune, build Native Release e build Native Debug. Per verificare l'avvio effettivo usare gli script/task run: una build riuscita non equivale a uno smoke test.
+Questi comandi verificano rispettivamente la suite comune, la build Native Release e la build Native Debug. La destinazione è la sottocartella Windows della radice condivisa, non la cache Cargo predefinita. Per verificare anche l'avvio effettivo usare gli script/task run: una build riuscita non equivale a uno smoke test.
