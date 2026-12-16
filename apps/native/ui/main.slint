@@ -773,7 +773,37 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Il pulsante di invio è ora integrato accanto al TextInput in GuessPage.
+        // Il numberPad iOS non include Return: offre Invio sopra la tastiera.
+        if root.show_keyboard_submit_button
+            && root.current_page == "Indovina un numero"
+            && root.virtual-keyboard-size.height > 0px: Rectangle {
+            x: parent.width - 132px;
+            y: parent.height - 54px;
+            width: 116px;
+            height: 42px;
+            z: 200;
+            border-radius: 9px;
+            background: AppTheme.primary;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: "Invio";
+                color: #ffffff;
+                font-size: 15px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.submit_guess(root.guess_input);
+                    root.dismiss_keyboard_token += 1;
+                }
+            }
+        }
+
 
         // Avviso di duplicato: riutilizza overlay e riquadro delle conferme To Do.
         if root.todo_duplicate_alert_open: Rectangle {
