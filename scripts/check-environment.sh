@@ -50,8 +50,10 @@ check_linux() {
   if has apt-get; then
     if apt-get check >/dev/null 2>&1; then
       ok "APT dipendenze coerenti"
+    elif [ "$(id -u)" -ne 0 ] && has sudo && sudo -n apt-get check >/dev/null 2>&1; then
+      ok "APT dipendenze coerenti (verifica sudo non interattiva)"
     elif [ "$(id -u)" -ne 0 ]; then
-      warn "Controllo dipendenze APT non verificabile senza privilegi root (eseguire sudo apt-get check)"
+      warn "Controllo dipendenze APT non verificabile senza privilegi root (sudo -n non disponibile)"
     else
       fail "APT rileva dipendenze non soddisfatte"
     fi
