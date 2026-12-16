@@ -51,12 +51,12 @@ Input e variabili:
 - profilo: Release o Debug, scelta interattiva;
 - destinazione: emulatore o dispositivo USB;
 - ANDROID_HOME / ANDROID_SDK_ROOT: root dell'SDK;
-- ANDROID_NDK_ROOT / NDK_HOME: NDK selezionato; se assenti cerca la versione installata più alta;
+- ANDROID_NDK_ROOT / NDK_HOME: NDK selezionato esplicitamente; se assenti usa la versione stabile r30 (30.0.16248370) e fallisce se non è installata;
 - ANDROID_JAVA_HOME: JDK 17;
 - ANDROID_AVD_NAME: AVD alternativo al default Medium_Phone_API_37.0;
 - CARGO_APK_RELEASE_KEYSTORE e relativa password: override della chiave locale di sviluppo.
 
-Prerequisiti: cargo-apk2 1.5.0, JDK 17 completo, SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo.
+Prerequisiti: cargo-apk2 1.5.0 (versione verificata dallo script), JDK 17 completo, SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo.
 
 Effetti:
 - può avviare l'emulatore e attende il completamento del boot;
