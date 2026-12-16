@@ -214,8 +214,9 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    // Su iOS l'invio è il pulsante-icona accanto al campo.
-    if !root.show_keyboard_submit_button: Button {
+    // Il pulsante Prova resta disponibile anche quando si usa il tastierino
+    // numerico su iOS/Android, senza digitare nel TextInput.
+    Button {
         text: "Prova";
         primary: true;
         width: 100%;
