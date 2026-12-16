@@ -63,6 +63,13 @@ else
 fi
 
 echo
+echo "==> Aggiornamento rustup"
+if rustup self update; then
+  echo "rustup aggiornato."
+else
+  echo "AVVISO: rustup è gestito da un package manager esterno o non può auto-aggiornarsi; verificare con il gestore che lo ha installato." >&2
+fi
+echo
 echo "==> Rust stable"
 rustup update stable
 rustup component add --toolchain stable rustfmt clippy
