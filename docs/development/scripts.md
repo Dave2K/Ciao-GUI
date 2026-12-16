@@ -117,6 +117,7 @@ Gli script di controllo non compilano e non modificano il sistema:
 | `scripts/check-environment.ps1` | Windows PowerShell 5.1+ | Verifica Windows, toolchain MSVC, Rust, Cargo, Trunk e VS Code |
 
 La task VS Code **Ciao-GUI: controllo ambiente** richiama lo script appropriato per l'host.
+Quando la CLI `code` è disponibile, entrambi gli script di controllo verificano anche la presenza dell'estensione ufficiale Codex (`openai.chatgpt`), insieme alle altre estensioni raccomandate.
 
 ### Controlli Linux
 
@@ -166,19 +167,20 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 - Aggiorna rustup quando l'installazione supporta l'auto-aggiornamento, Rust stable, rustfmt, clippy e i target WASM e Android.
 - Installa/aggiorna Trunk 0.22.2 e cargo-apk2 1.5.0.
 - Se trova Android CLI, aggiorna/installa platform-tools, emulator, Android SDK Platform 37.0 dal canale Beta, Build-Tools 37.0.0, NDK r30 LTS e Command-line Tools. Non invoca `sdkmanager --licenses`, segnalato come non necessario dal wrapper Android CLI corrente. Se Android CLI manca, può usare `sdkmanager` legacy per i pacchetti e per l'accettazione delle licenze mancanti.
+- Installa/aggiorna anche le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (`openai.chatgpt`), se la CLI `code` è disponibile.
 - Non installa Android Studio, non crea AVD e non aggiorna tutti i pacchetti APT del sistema.
 
 ### Aggiornamenti macOS
 
 - Aggiorna Homebrew e soltanto le formule XcodeGen, Python e ios-deploy.
 - Aggiorna rustup quando supportato, Rust stable, rustfmt, clippy, target WASM e target iOS adatti alla CPU host.
-- Installa/aggiorna Trunk 0.22.2 e le estensioni VS Code raccomandate, se la CLI `code` è disponibile.
+- Installa/aggiorna Trunk 0.22.2 e le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (`openai.chatgpt`), se la CLI `code` è disponibile.
 - Non aggiorna Xcode, macOS o i runtime Simulator: questi aggiornamenti restano sotto la gestione degli strumenti Apple.
 
 ### Aggiornamenti Windows
 
 - Aggiorna rustup quando supportato, Rust stable, rustfmt, clippy, target WASM e Trunk 0.22.2.
-- Installa/aggiorna le estensioni VS Code raccomandate, se la CLI `code` è disponibile.
+- Installa/aggiorna le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (`openai.chatgpt`), se la CLI `code` è disponibile.
 - Aggiorna Git tramite winget, se disponibile.
 - Aggiorna le installazioni di Visual Studio Build Tools contenenti MSVC tramite Visual Studio Installer. Per questa operazione occorre eseguire PowerShell come amministratore.
 - Non esegue Windows Update, non ripara Windows e non installa workload Visual Studio mancanti automaticamente.
