@@ -1,5 +1,7 @@
 # Gestione dei file e dell'area di lavoro
 
+Per il ruolo dei tre sistemi, i percorsi effettivi e l'ordine di lavoro condiviso, vedere anche [Ambienti di sviluppo](environments.md).
+
 ## Principio fondamentale
 
 Il repository contiene soltanto file sorgente e file di progetto versionati. Tutti gli output di compilazione, le cache degli strumenti e i risultati temporanei di packaging devono rimanere nella directory sorella Ciao-GUI-build.
