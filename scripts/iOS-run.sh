@@ -63,7 +63,7 @@ cd "$IOS_DIR"
 XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
 if command -v xcodegen >/dev/null 2>&1; then
     # Rigenera il progetto a partire da project.yml per tenere aggiornate le impostazioni.
-    xcodegen generate --spec project.yml --project "$XCODE_PROJECT"
+    xcodegen generate --spec project.yml --project "$IOS_DIR"
 elif [[ -d "$XCODE_PROJECT" ]]; then
     # Se XcodeGen non c'è, riusa un progetto già generato in precedenza.
     echo "XcodeGen non trovato: riuso il progetto Xcode già generato."
