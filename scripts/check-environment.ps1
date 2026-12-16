@@ -21,6 +21,15 @@ function Get-RustTargets {
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { Write-Fail "Root repository inattesa: $RepoDir" }
+if (Test-Command 'git') {
+    $gitRootOutput = & git -C $RepoDir rev-parse --show-toplevel 2>$null
+    if ($LASTEXITCODE -eq 0 -and $gitRootOutput) {
+        $gitRoot = (Resolve-Path $gitRootOutput.Trim()).Path
+        if ([string]::Equals($gitRoot, $RepoDir, [StringComparison]::OrdinalIgnoreCase)) {
+            Write-Ok 'Root Git corretta'
+        } else { Write-Fail "La root Git ($gitRoot) non coincide con il repository atteso ($RepoDir)." }
+    } else { Write-Fail "La cartella non appartiene a un repository Git: $RepoDir" }
+} else { Write-Fail 'Git non trovato nel PATH.' }
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or
     -not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) {
     Write-Fail 'Cargo.toml o Cargo.lock non trovato nella root del repository.'
