@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Aggiorna i componenti richiesti da Ciao-GUI sull'host corrente.
+# Non esegue un aggiornamento generale del sistema operativo.
+set -Eeuo pipefail
+
+YES=0
+for ARG in "$@"; do
+  case "$ARG" in --yes|-y) YES=1;; *) echo "Uso: $0 [--yes]" >&2; exit 2;; esac
+done
+HOST="$(uname -s)"
+case "$HOST" in Linux) HOST_LABEL="Kubuntu/Linux";; Darwin) HOST_LABEL="macOS";; *) echo "Su Windows usare update-environment.ps1" >&2; exit 1;; esac
+command -v rustup >/dev/null 2>&1 || { echo "rustup non trovato: installare prima Rust dal sito ufficiale https://rustup.rs/." >&2; exit 1; }
+command -v cargo >/dev/null 2>&1 || { echo "Cargo non trovato." >&2; exit 1; }
+
+echo "Ciao-GUI | aggiornamento componenti | $HOST_LABEL"
+echo
+if [ "$HOST" = Linux ]; then
+  cat <<'PLAN'
+Verranno aggiornati/installati soltanto:
+- pacchetti APT richiesti per Desktop e JDK 17;
+- Rust stable, rustfmt, clippy e target WebAssembly;
+- target Rust per tutte le ABI Android supportate;
+- Trunk 0.22.2 e cargo-apk2 1.5.0;
+- SDK command-line tools, platform-tools, emulator, Android API 37 Beta,
+  Build-Tools 36.0.0 e NDK r30 LTS (se sdkmanager è disponibile).
+PLAN
+else
+  cat <<'PLAN'
+Verranno aggiornati/installati soltanto:
+- formule Homebrew XcodeGen, Python e ios-deploy;
+- Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
+- Trunk 0.22.2;
+- estensioni VS Code raccomandate dal repository, se la CLI code è disponibile.
+Xcode e gli aggiornamenti di macOS restano gestiti dagli strumenti Apple.
+PLAN
+fi
+echo
+echo "Non saranno aggiornati tutti i pacchetti del sistema, non saranno rimossi file e non verranno eseguite riparazioni."
+if [ "$YES" -eq 0 ]; then
+  read -r -p "Per confermare digita AGGIORNA: " CONFIRM
+  [ "$CONFIRM" = AGGIORNA ] || { echo "Operazione annullata: nessuna modifica eseguita."; exit 0; }
+fi
+
+if [ "$HOST" = Linux ]; then
+  command -v apt-get >/dev/null 2>&1 || { echo "apt-get non disponibile" >&2; exit 1; }
+  command -v sudo >/dev/null 2>&1 || { echo "sudo non disponibile" >&2; exit 1; }
+  echo
+  echo "==> Pacchetti APT richiesti da Ciao-GUI"
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
+else
+  command -v brew >/dev/null 2>&1 || { echo "Homebrew non trovato. Installarlo dalla procedura ufficiale https://brew.sh/." >&2; exit 1; }
+  echo
+  echo "==> Aggiornamento Homebrew"
+  brew update
+  for FORMULA in xcodegen python ios-deploy; do
+    if brew list --formula --versions "$FORMULA" >/dev/null 2>&1; then
+      brew upgrade --formula "$FORMULA"
+    else
+      brew install --formula "$FORMULA"
+    fi
+  done
+fi
+
+echo
+echo "==> Rust stable"
+rustup update stable
+rustup component add --toolchain stable rustfmt clippy
+rustup target add --toolchain stable wasm32-unknown-unknown
+echo
+echo "==> Trunk 0.22.2"
+cargo +stable install --locked --version 0.22.2 --force trunk
+
+if command -v code >/dev/null 2>&1; then
+  echo
+  echo "==> Estensioni VS Code"
+  for EXT in rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
+    code --install-extension "$EXT" --force
+  done
+else
+  echo "AVVISO: CLI code assente; aggiornamento estensioni VS Code saltato." >&2
+fi
+
+if [ "$HOST" = Linux ]; then
+  echo
+  echo "==> Target Rust Android"
+  rustup target add --toolchain stable aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+  echo
+  echo "==> cargo-apk2 1.5.0"
+  cargo +stable install --locked --version 1.5.0 --force cargo-apk2
+  SDK="$ANDROID_HOME"
+  [ -n "$SDK" ] || SDK="$ANDROID_SDK_ROOT"
+  [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
+  SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
+  [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+  if [ -n "$SDKMANAGER" ]; then
+    echo
+    echo "==> Licenze Android SDK: potrebbero essere richieste conferme interattive"
+    "$SDKMANAGER" --sdk_root="$SDK" --licenses
+    echo
+    echo "==> Installazione/aggiornamento pacchetti Android richiesti"
+    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'cmdline-tools;latest' 'platform-tools' 'emulator' 'platforms;android-37'
+    "$SDKMANAGER" --sdk_root="$SDK" --install 'build-tools;36.0.0' 'ndk;30.0.16248370'
+  else
+    echo "AVVISO: sdkmanager non trovato; SDK/NDK non aggiornati. Installare Android SDK Command-line Tools e rilanciare." >&2
+  fi
+else
+  echo
+  echo "==> Target Rust iOS"
+  if [ "$(uname -m)" = x86_64 ]; then rustup target add --toolchain stable x86_64-apple-ios; else rustup target add --toolchain stable aarch64-apple-ios-sim; fi
+  rustup target add --toolchain stable aarch64-apple-ios
+fi
+
+echo
+echo "Aggiornamento dei componenti gestiti da Ciao-GUI completato."
+echo "Eseguire ora: bash scripts/check-environment.sh"
+echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."
