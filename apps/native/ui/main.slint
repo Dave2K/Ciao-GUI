@@ -37,7 +37,7 @@ export component MainWindow inherits Window {
     // Separa la visualizzazione dei pulsanti dall'uso del tastierino come input.
     in property <bool> use_custom_numeric_keypad: false;
     in property <bool> show_numeric_keypad_buttons: false;
-    // Mostra Invio sopra il numberPad nativo quando iOS apre la tastiera.
+    // Mostra il pulsante con icona di invio accanto al campo Indovinello su iOS.
     in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
@@ -363,6 +363,7 @@ export component MainWindow inherits Window {
                 dismiss_token: root.dismiss_keyboard_token;
                 use_custom_numeric_keypad: root.use_custom_numeric_keypad;
                 show_numeric_keypad_buttons: root.show_numeric_keypad_buttons;
+                show_keyboard_submit_button: root.show_keyboard_submit_button;
                 auto_focus_input: root.auto_focus_guess_input;
                 submit_guess(value) => {
                     root.submit_guess(value);
@@ -802,6 +803,7 @@ export component MainWindow inherits Window {
                 }
             }
         }
+
 
         // Avviso di duplicato: riutilizza overlay e riquadro delle conferme To Do.
         if root.todo_duplicate_alert_open: Rectangle {

@@ -45,6 +45,8 @@ export component GuessPage inherits VerticalLayout {
     in property <bool> use_custom_numeric_keypad;
     // Mostra i pulsanti numerici anche quando è attiva la tastiera di sistema iOS.
     in property <bool> show_numeric_keypad_buttons: false;
+    // Visualizza il pulsante con icona di invio accanto al campo (iOS).
+    in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_input: false;
     in property <bool> compact_header: false;
     callback submit_guess(string);
@@ -61,11 +63,26 @@ export component GuessPage inherits VerticalLayout {
     in-out property <int> dismiss_request_token: 0;
 
     public function dismiss_keyboard() {
+        // Evita che un autofocus ancora in attesa riapra la tastiera.
+        focus_timer.stop();
         root.dismiss_request_token += 1;
     }
 
     public function focus_input() {
         root.focus_request_token += 1;
+    }
+
+    // Mantiene il focus dopo l'invio solo sulle piattaforme desktop.
+    // Su iOS il focus mantiene visibile la tastiera virtuale.
+    public function submit_and_update_focus(value: string) {
+        root.submit_guess(value);
+        if root.auto_focus_input
+            && !root.use_custom_numeric_keypad
+            && !root.show_numeric_keypad_buttons {
+            root.focus_input();
+        } else {
+            root.dismiss_keyboard();
+        }
     }
 
     public function append_digit(digit: string) {
@@ -75,25 +92,28 @@ export component GuessPage inherits VerticalLayout {
     }
 
     changed auto_focus_input => {
+        focus_timer.stop();
         if root.auto_focus_input && !root.use_custom_numeric_keypad {
-            root.focus_input();
+            focus_timer.start();
         }
     }
 
     init => {
         if root.auto_focus_input && !root.use_custom_numeric_keypad {
-            root.focus_input();
+            focus_timer.start();
         }
     }
 
     // Il componente viene creato dopo il cambio pagina: attendi che sia montato
     // nella finestra prima di trasferire il focus al campo numerico.
     focus_timer := Timer {
-        interval: 80ms;
-        running: root.auto_focus_input && !root.use_custom_numeric_keypad;
+        interval: 200ms;
+        running: false;
         triggered => {
             self.running = false;
-            root.focus_input();
+            if root.auto_focus_input && !root.use_custom_numeric_keypad {
+                root.focus_input();
+            }
         }
     }
 
@@ -111,25 +131,49 @@ export component GuessPage inherits VerticalLayout {
         color: AppTheme.text-muted;
     }
 
-    // Nessun focus automatico su mobile: la tastiera di sistema appare
-    // solo quando l'utente tocca il campo. Invio la chiude dopo il tentativo.
-    DarkTextField {
-        cross-axis-self-alignment: stretch;
-        input-type: InputType.number;
-        read-only: false;
-        dismiss_token: root.dismiss_token + root.dismiss_request_token;
-        focus_token: root.focus_request_token;
-        text <=> root.guess_input;
-        placeholder-text: "La tua ipotesi";
+    // Su iOS il pulsante di invio resta accanto al campo, anche quando
+    // la tastiera è chiusa. Il tap invia l'ipotesi e rimuove il focus dal TextInput.
+    HorizontalLayout {
+        width: 100%;
+        height: 46px;
+        spacing: 8px;
 
-        accepted(text) => {
-            root.submit_guess(text);
-            if root.use_custom_numeric_keypad {
-                root.dismiss_keyboard();
-            } else if root.auto_focus_input {
-                root.focus_input();
-            } else {
-                root.dismiss_keyboard();
+        DarkTextField {
+            horizontal-stretch: 1;
+            cross-axis-self-alignment: stretch;
+            input-type: InputType.number;
+            read-only: false;
+            dismiss_token: root.dismiss_token + root.dismiss_request_token;
+            focus_token: root.focus_request_token;
+            text <=> root.guess_input;
+            placeholder-text: "La tua ipotesi";
+
+            accepted(text) => {
+                root.submit_and_update_focus(text);
+            }
+        }
+
+        if root.show_keyboard_submit_button: Rectangle {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            background: AppTheme.primary;
+            accessible-role: button;
+
+            Image {
+                x: 13px;
+                y: 13px;
+                width: 20px;
+                height: 20px;
+                source: @image-url("../../shared/assets/icons/send.svg");
+                accessible-role: none;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.submit_and_update_focus(root.guess_input);
+                }
             }
         }
     }
@@ -170,19 +214,14 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
+    // Il pulsante Prova resta disponibile anche quando si usa il tastierino
+    // numerico su iOS/Android, senza digitare nel TextInput.
     Button {
         text: "Prova";
         primary: true;
         width: 100%;
         clicked => {
-            root.submit_guess(root.guess_input);
-            if root.use_custom_numeric_keypad {
-                root.dismiss_keyboard();
-            } else if root.auto_focus_input {
-                root.focus_input();
-            } else {
-                root.dismiss_keyboard();
-            }
+            root.submit_and_update_focus(root.guess_input);
         }
     }
 
