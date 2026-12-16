@@ -1,5 +1,7 @@
 # Script del repository: chiamanti, parametri ed effetti
 
+Per le procedure complete di compilazione e avvio vedere [Build e avvio](build-and-run.md); per i livelli di verifica consultare [Test e verifiche locali](testing.md).
+
 Questa guida descrive il comportamento implementato. Gli script non vanno considerati tutti equivalenti: alcuni avviano un'applicazione, altri compilano e installano su un dispositivo, altri si limitano a preparare directory.
 
 ## Principi di sicurezza
