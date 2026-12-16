@@ -1,9 +1,8 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn main() {
-    // Incorpora nel binario il momento in cui Cargo compila il crate nativo.
+    // Incorpora nel WebAssembly il momento in cui Cargo compila il crate Web.
     println!("cargo:rustc-env=CIAO_GUI_BUILD_TIMESTAMP={}", build_timestamp_utc());
-
 }
 
 /// Restituisce la data UTC senza dipendere da comandi o librerie specifiche del sistema.
