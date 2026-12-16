@@ -1,16 +1,22 @@
 # Setup Windows
 
-## Prerequisiti
+## Prerequisiti e installazione
 
-- Windows 10/11 a 64 bit.
-- Rust stable tramite rustup, con target MSVC host.
-- Visual Studio Build Tools / Visual Studio con workload **Desktop development with C++**, MSVC toolset e Windows SDK compatibile.
-- PowerShell 7.6 o successivo per gli script di preparazione documentati.
-- VS Code con Rust Analyzer e Slint; CodeLLDB è raccomandato per il debug desktop.
+1. Installare **Visual Studio 2022 o successivo** oppure i Build Tools, includendo il workload **Desktop development with C++**, MSVC toolset x64/x86 e Windows SDK. La guida ufficiale Rust/MSVC è [qui](https://rust-lang.github.io/rustup/installation/windows-msvc.html); Microsoft ha anche una [guida Rust per Windows](https://learn.microsoft.com/en-us/windows/dev-environment/rust/setup).
+2. Installare Rustup da [rust-lang.org/install](https://rust-lang.org/install) oppure con WinGet:
 
-Installare i componenti C++ usando il Visual Studio Installer e verificare che il prompt/ambiente MSVC sia disponibile. Non sostituire il toolchain MSVC con GNU senza una decisione tecnica e una build verificata.
+```powershell
+winget install Rustlang.Rustup
+rustup default stable
+rustup component add rustfmt clippy
+```
+
+3. Installare PowerShell 7.6+ per gli script di preparazione documentati.
+4. Installare VS Code e le estensioni consigliate dal workspace.
 
 ## Verifica
+
+Aprire un nuovo Developer PowerShell / terminale configurato da Visual Studio:
 
 ```powershell
 rustc --version
@@ -20,7 +26,7 @@ cl
 pwsh --version
 ```
 
-Se `cl` non è riconosciuto, aprire un terminale configurato da Visual Studio (Developer PowerShell) o verificare l'installazione del workload C++.
+Se `cl` non è riconosciuto, verificare il workload C++ e usare un Developer PowerShell. Non sostituire il toolchain MSVC con GNU senza una decisione tecnica e una build verificata.
 
 ## Build e avvio
 
