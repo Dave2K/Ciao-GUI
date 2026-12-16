@@ -21,6 +21,7 @@ Verranno aggiornati/installati soltanto:
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
 - Trunk 0.22.2 e cargo-apk2 1.5.0;
+- estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
 - Android CLI (oppure sdkmanager legacy), platform-tools, emulator, Android API 37.0 dal canale Beta,
   Build-Tools 37.0.0 e NDK r30 LTS.
 PLAN
@@ -30,7 +31,7 @@ Verranno aggiornati/installati soltanto:
 - formule Homebrew XcodeGen, Python e ios-deploy;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
 - Trunk 0.22.2;
-- estensioni VS Code raccomandate dal repository, se la CLI code è disponibile.
+- estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
 Xcode e gli aggiornamenti di macOS restano gestiti dagli strumenti Apple.
 PLAN
 fi
@@ -81,7 +82,7 @@ cargo +stable install --locked --version 0.22.2 --force trunk
 if command -v code >/dev/null 2>&1; then
   echo
   echo "==> Estensioni VS Code"
-  for EXT in rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
+  for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
     code --install-extension "$EXT" --force
   done
 else
