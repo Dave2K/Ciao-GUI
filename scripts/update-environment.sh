@@ -21,7 +21,7 @@ Verranno aggiornati/installati soltanto:
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust per tutte le ABI Android supportate;
 - Trunk 0.22.2 e cargo-apk2 1.5.0;
-- SDK command-line tools, platform-tools, emulator, Android API 37 Beta,
+- SDK command-line tools, platform-tools, emulator, Android API 37 dal canale Preview,
   Build-Tools 37.0.0 e NDK r30 LTS (se sdkmanager è disponibile).
 PLAN
 else
@@ -107,7 +107,7 @@ if [ "$HOST" = Linux ]; then
     echo
     echo "==> Installazione/aggiornamento pacchetti Android richiesti"
     "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator'
-    # Il canale Beta viene usato esclusivamente per la Platform API 37 richiesta dal manifest.
+    # Il canale Preview viene usato esclusivamente per la Platform API 37 richiesta dal manifest.
     "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37'
     "$SDKMANAGER" --sdk_root="$SDK" --install 'build-tools;37.0.0' 'ndk;30.0.16248370'
   else
