@@ -90,10 +90,9 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 require_command adb
 
-if ! cargo apk2 --version >/dev/null 2>&1; then
+if ! APK2_VERSION_OUTPUT="$(cargo apk2 --version 2>&1)"; then
     fail "cargo-apk2 non è installato o non supporta --version. Installa la versione richiesta con: cargo install --locked cargo-apk2 --version 1.5.0"
 fi
-APK2_VERSION_OUTPUT="$(cargo apk2 --version 2>&1)"
 if ! grep -Eq '(^|[[:space:]])1\\.5\\.0([[:space:]]|$)' <<< "$APK2_VERSION_OUTPUT"; then
     fail "Versione cargo-apk2 richiesta: 1.5.0. Trovata: $APK2_VERSION_OUTPUT. Installa con: cargo install --locked cargo-apk2 --version 1.5.0"
 fi
@@ -177,7 +176,7 @@ echo "Dispositivo: $DEVICE_ID"
 echo "ABI Android: $ANDROID_ABI"
 echo "Target Rust: $RUST_TARGET"
 echo "SDK: $ANDROID_HOME"
-echo "NDK: $ANDROID_NDK_ROOT"
+echo "NDK: $ANDROID_NDK_ROOT (versione $NDK_VERSION)"
 echo "JDK Android: $JAVA_HOME (Java 17)"
 echo "Output: $CARGO_TARGET_DIR"
 
