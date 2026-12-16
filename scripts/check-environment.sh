@@ -12,7 +12,8 @@ has() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n==== %s ====\n' "$*"; }
 
 check_rust() {
-  section "Rust e workspace"
+  section "Git, Rust e workspace"
+  has git && ok "$(git --version)" || warn "Git non trovato nel PATH"
   if ! has rustup || ! has cargo || ! has rustc; then warn "Rust/rustup incompleto"; return; fi
   RV="$(rustc --version | awk '{print $2}')"
   RV_OK="$(awk -v version="$RV" 'BEGIN { split(version, v, "."); if ((v[1]+0) > 1 || ((v[1]+0) == 1 && (v[2]+0) >= 95)) print "yes"; else print "no" }')"
@@ -46,6 +47,13 @@ check_linux() {
     [ -z "$AUDIT" ] && ok "dpkg senza pacchetti incompleti" || fail "dpkg segnala pacchetti incompleti: $AUDIT"
   fi
   if has apt-get; then apt-get check >/dev/null 2>&1 && ok "APT dipendenze coerenti" || fail "APT rileva dipendenze non soddisfatte"; fi
+  if has systemctl; then
+    FAILED_UNITS="$(systemctl --failed --no-legend --plain 2>/dev/null || true)"
+    [ -z "$FAILED_UNITS" ] && ok "Nessuna unità systemd in stato failed" || warn "Unità systemd failed: $(echo "$FAILED_UNITS" | tr '\\n' ' ')"
+  fi
+  if has journalctl; then
+    journalctl --verify >/dev/null 2>&1 && ok "Journal systemd integro" || warn "journalctl --verify segnala errori o non può leggere tutti i journal"
+  fi
   PKGS="build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk"
   MISSING=""
   for PKG in $PKGS; do
