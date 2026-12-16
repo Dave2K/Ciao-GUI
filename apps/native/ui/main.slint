@@ -37,7 +37,7 @@ export component MainWindow inherits Window {
     // Separa la visualizzazione dei pulsanti dall'uso del tastierino come input.
     in property <bool> use_custom_numeric_keypad: false;
     in property <bool> show_numeric_keypad_buttons: false;
-    // Mostra Invio sopra il numberPad nativo quando iOS apre la tastiera.
+    // Mostra il pulsante con icona di invio accanto al campo Indovinello su iOS.
     in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
@@ -363,6 +363,7 @@ export component MainWindow inherits Window {
                 dismiss_token: root.dismiss_keyboard_token;
                 use_custom_numeric_keypad: root.use_custom_numeric_keypad;
                 show_numeric_keypad_buttons: root.show_numeric_keypad_buttons;
+                show_keyboard_submit_button: root.show_keyboard_submit_button;
                 auto_focus_input: root.auto_focus_guess_input;
                 submit_guess(value) => {
                     root.submit_guess(value);
@@ -772,36 +773,7 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Il numberPad iOS non include Return: offre Invio sopra la tastiera.
-        if root.show_keyboard_submit_button
-            && root.current_page == "Indovina un numero"
-            && root.virtual-keyboard-size.height > 0px: Rectangle {
-            x: parent.width - 132px;
-            y: parent.height - 54px;
-            width: 116px;
-            height: 42px;
-            z: 200;
-            border-radius: 9px;
-            background: AppTheme.primary;
-
-            Text {
-                width: 100%;
-                height: 100%;
-                text: "Invio";
-                color: #ffffff;
-                font-size: 15px;
-                font-weight: 700;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.submit_guess(root.guess_input);
-                    root.dismiss_keyboard_token += 1;
-                }
-            }
-        }
+        // Il pulsante di invio è ora integrato accanto al TextInput in GuessPage.
 
         // Avviso di duplicato: riutilizza overlay e riquadro delle conferme To Do.
         if root.todo_duplicate_alert_open: Rectangle {
