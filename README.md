@@ -90,6 +90,8 @@ Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao
 
 **Sviluppo e manutenzione**
 - [Ripristino da zero](docs/development/recovery-from-zero.md)
+- [Ambienti di sviluppo](docs/development/environments.md)
+- [Visual Studio Code](docs/development/vscode.md)
 - [Toolchain e dipendenze](docs/development/toolchains.md)
 - [Repository e condivisioni](docs/development/file-management.md)
 - [Struttura degli artefatti](docs/development/build-artifacts.md)
