@@ -1,6 +1,6 @@
 # Ciao-GUI
 
-Applicazione desktop scritta in Rust con interfaccia Slint. Il workspace separa la logica condivisa (`ciao-core`) dall'applicazione nativa (`ciao-gui-native`) e dall'applicazione Web.
+Applicazione multipiattaforma sperimentale scritta in Rust. **Ciao-GUI è il progetto pilota (“scuola”)**: serve a sperimentare architettura, interfacce, toolchain, build, debugging, test e distribuzione su più sistemi operativi, individuando in anticipo problemi e soluzioni da riutilizzare in un progetto multipiattaforma molto più grande. Non è il prodotto finale di quel progetto più ampio. Il workspace separa la logica condivisa (`ciao-core`), la localizzazione (`ciao-i18n`), l'applicazione nativa Slint (`ciao-gui-native`) e l'applicazione Web Leptos (`ciao-gui-web`).
 
 ## Struttura
 
@@ -140,7 +140,7 @@ Gli script desktop compilano e avviano l'app con Cargo. Android installa e avvia
 
 ## Test della logica condivisa
 
-In VS Code esegui l'attività `Ciao-GUI: test ciao-core`; usa la stessa destinazione esterna delle build desktop.
+In VS Code esegui l'attività `Ciao-GUI: test workspace (unit + integration + doctest)`. Il comando equivalente è `cargo test --locked --workspace`: include test unitari, d'integrazione e doctest di tutti i crate. L'attività precedente `Ciao-GUI: test ciao-core` resta disponibile per eseguire i test di quel singolo crate. Le destinazioni di build restano esterne al repository.
 
 ## Android
 
@@ -174,3 +174,235 @@ L'archivio viene salvato automaticamente e resta privato del singolo dispositivo
 I pulsanti **Importa** ed **Esporta** trasferiscono l'archivio nel formato JSON versionato. L'importazione sostituisce l'archivio presente sul dispositivo dopo una richiesta di conferma; il file viene validato prima di essere salvato. Le versioni native utilizzano il selettore documenti del sistema operativo, anche su Android e iOS. La Web UI utilizza il selettore file del browser e scarica `todo.json`.
 
 I dati To Do non vengono salvati nel repository Git e non vengono sincronizzati automaticamente tra dispositivi.
+
+
+---
+
+# Stato del progetto pilota “scuola”
+
+> Questa sezione è il registro tecnico di riferimento del progetto. Deve permettere a un nuovo collaboratore (o a una futura sessione di assistenza senza memoria delle conversazioni precedenti) di capire perché esiste il repository, cosa contiene, cosa è stato verificato e da dove riprendere.
+
+## 1. Scopo e perimetro
+
+Ciao-GUI è stato creato deliberatamente come **progetto pilota**. Le schermate e le funzioni dimostrative (saluto, gioco e To Do) sono il mezzo per esercitare casi tecnici reali, non il fine commerciale o funzionale del lavoro.
+
+Gli obiettivi dell'esperimento sono:
+
+- verificare una base Rust organizzata in workspace e crate con responsabilità separate;
+- condividere dominio e regole tra interfacce diverse senza duplicarle;
+- mantenere interfacce Native e Web distinte, ma coerenti;
+- costruire per Linux, Windows, macOS, WebAssembly, Android e iOS;
+- verificare procedure ripetibili di build, avvio, debug e test da VS Code e dagli strumenti specifici di ciascuna piattaforma;
+- isolare gli artefatti di build per sistema operativo, evitando contaminazioni tra target;
+- provare persistenza locale e import/export di dati;
+- automatizzare i controlli in GitHub Actions;
+- documentare gli ostacoli incontrati (toolchain, debugger, filesystem condivisi, SDK, firma e deployment) e le relative soluzioni.
+
+**Il risultato da portare nel progetto multipiattaforma più grande è soprattutto l'esperienza tecnica e l'architettura verificata.** Il progetto più grande non è specificato in questo repository: non dedurne requisiti, dominio o funzionalità non documentati. Ciao-GUI non contiene automaticamente il prodotto, i dati o le specifiche di quel progetto.
+
+## 2. Funzionalità applicative già presenti
+
+### Schermata Ciao
+
+- L'utente inserisce un nome e attiva il saluto.
+- La logica di preparazione del saluto è in `ciao-core`, indipendente dall'interfaccia.
+- L'esito è strutturato (`GreetingOutcome`) e il testo viene prodotto da `ciao-i18n`.
+
+### Gioco Indovinello
+
+- Gioco numerico con valore da indovinare nell'intervallo 1–100.
+- Gestisce input non valido, valore fuori intervallo, tentativo troppo basso, troppo alto e risposta corretta.
+- `GuessGame` conserva lo stato e il conteggio dei tentativi in `ciao-core`.
+- Il generatore casuale è fornito dal livello applicativo, così il dominio condiviso non dipende da una specifica piattaforma.
+- Native e Web usano lo stesso motore di gioco; i messaggi sono localizzati tramite `ciao-i18n`.
+
+### To Do
+
+- Schermata disponibile nelle interfacce Native e Web.
+- Archivio organizzato in gruppi e attività.
+- Creazione di gruppi e attività; selezione; completamento/riapertura delle attività; eliminazione con richiesta di conferma.
+- Controllo di nomi di gruppo duplicati e testo attività duplicato all'interno dello stesso gruppo.
+- Le attività completate rimangono visibili e barrate.
+- Importazione ed esportazione di un archivio JSON versionato; il contenuto importato viene validato prima della sostituzione dell'archivio corrente.
+- La persistenza è locale al dispositivo/browser: non esiste sincronizzazione automatica tra dispositivi né un backend cloud.
+- Web usa IndexedDB; le versioni native usano le directory private/dati dell'applicazione descritte nella sezione “Schermata To Do e archiviazione locale”.
+- Le interfacce Native usano il selettore documenti del sistema operativo; Web usa il selettore file del browser e il download del JSON.
+
+Nella Web UI sono presenti viste desktop e mobile. Le azioni condivise sono centralizzate in `apps/web/src/todo/commands.rs`; le differenze di interazione restano intenzionali: nella vista desktop selezionare un gruppo lo lascia aperto, mentre nella vista mobile il tocco sul gruppo ne alterna apertura e chiusura.
+
+## 3. Architettura e responsabilità
+
+Il workspace radice contiene quattro membri principali:
+
+| Componente | Responsabilità |
+|---|---|
+| `crates/ciao-core` | Modelli, regole e risultati del dominio; nessun testo UI e nessuna dipendenza dall'interfaccia grafica. |
+| `crates/ciao-i18n` | Conversione di esiti/errori strutturati in messaggi localizzati. |
+| `apps/native` (`ciao-gui-native`) | Interfaccia Slint e integrazione con le API specifiche di desktop, Android e iOS. |
+| `apps/web` (`ciao-gui-web`) | Interfaccia Web Leptos compilata in WebAssembly e confezionata con Trunk. |
+
+Principi architetturali sperimentati:
+
+1. Il dominio non conosce Slint, Leptos, browser o sistema operativo.
+2. Le interfacce traducono gli eventi dell'utente in chiamate al dominio e visualizzano risultati strutturati.
+3. I testi non sono incorporati nelle regole di business: sono centralizzati in `ciao-i18n`.
+4. Le funzionalità condivise devono avere un'unica implementazione, mentre le differenze di UX specifiche della piattaforma restano nelle rispettive viste.
+5. Il contratto pubblico del core viene verificato anche da test d'integrazione esterni al modulo sorgente.
+
+La lingua implementata al momento è soltanto italiano (`it-IT`), predefinito. Non esiste ancora un selettore lingua né un catalogo di traduzioni aggiuntive.
+
+## 4. Piattaforme e modalità di esecuzione
+
+Il progetto include percorsi di build per:
+
+- **Linux desktop** – applicazione Native Slint.
+- **Windows desktop** – applicazione Native Slint.
+- **macOS desktop** – applicazione Native Slint.
+- **Web** – client Leptos/WebAssembly servito e confezionato con Trunk.
+- **Android** – APK nativo tramite Rust, Android SDK/NDK e `cargo-apk2`.
+- **iOS** – progetto Xcode generato con XcodeGen, build per simulatore e dispositivo.
+
+Le piattaforme mobili riutilizzano il crate Native e il dominio comune; non sono due implementazioni separate delle regole applicative.
+
+### Debugger per piattaforma
+
+- **Linux/Windows/macOS desktop:** VS Code + CodeLLDB, configurazione `Ciao-GUI: Debug desktop (CodeLLDB)`, con simboli Rust Debug.
+- **WebAssembly:** Chrome + debugger JavaScript di VS Code + estensione WebAssembly DWARF Debugging. La configurazione Debug usa `Trunk.debug.toml` e `index.debug.html` per conservare i simboli DWARF e disabilitare `wasm-opt`; la pagina standard/Release rimane ottimizzata.
+- **Android:** lo script prepara, installa e avvia l'app; il collegamento del debugger al processo Android è un passaggio separato e usa gli strumenti LLDB dell'ambiente Android.
+- **iOS:** Xcode/LLDB gestisce avvio e breakpoint; VS Code richiama lo script che prepara la build e apre il progetto Xcode.
+
+Non si deve assumere che un solo debugger funzioni per tutti i target: desktop, WebAssembly, Android e iOS hanno flussi distinti.
+
+## 5. Build e organizzazione degli artefatti
+
+Gli output sono intenzionalmente fuori dal repository, nella directory sorella `Ciao-GUI-build`. Le destinazioni previste sono:
+
+- `linux/`, `windows/`, `macos/` per Native desktop;
+- `web/` per Cargo WebAssembly e output Trunk;
+- `android/` per Android;
+- `ios/cargo/` e `ios/xcode/` per Cargo e DerivedData Xcode;
+- `cargo/` come destinazione Cargo predefinita per comandi manuali non instradati a una piattaforma.
+
+Le task VS Code e gli script impostano `CARGO_TARGET_DIR` per il target. Questa separazione è importante: non spostare nuovamente tutti gli artefatti in un unico `target/` condiviso e non committare directory di build/cache nel repository.
+
+Il workspace Cargo usa resolver 2, Rust edition 2024 e dichiara `rust-version = "1.95"`. Il profilo dev conserva simboli DWARF (`debug = 2`, `strip = "none"`) necessari al debugging iOS. La toolchain di sviluppo usata nelle sessioni recenti è Rust stable 1.100.0.
+
+## 6. Script e task VS Code
+
+Gli script di piattaforma sono nella directory `scripts/`:
+
+- `linuxOS-run.sh`
+- `macOS-run.sh`
+- `windowsOS-run.ps1`
+- `webOS-run.sh`
+- `androidOS-run.sh`
+- `iOS-run.sh`
+- `prepare-build.sh` e `prepare-build.ps1` per predisporre le directory di build.
+
+Gli script interattivi desktop consentono di scegliere Debug o Release; gli script Web, Android e iOS gestiscono il flusso specifico del target. Per requisiti e prerequisiti aggiornati fare riferimento alle sezioni specifiche sopra e agli script stessi: non copiare comandi di installazione non più verificati.
+
+Le task principali definite in `.vscode/tasks.json` includono:
+
+- build desktop Debug;
+- run desktop Release;
+- server Web Debug e Release;
+- Android (script interattivo);
+- iOS Debug e Release;
+- test del solo `ciao-core`;
+- test completo del workspace;
+- check Native;
+- check WebAssembly;
+- task aggregata `Ciao-GUI: verifica modularizzazione`, che esegue in sequenza test workspace, check Native e check WebAssembly.
+
+La configurazione F5 desktop usa CodeLLDB. La configurazione Web Debug avvia Trunk in background e Chrome. Per Android e iOS le task delegano agli script e agli strumenti nativi della piattaforma.
+
+## 7. Problemi reali incontrati e lezioni apprese
+
+### Windows e filesystem condiviso VirtIOFS/SMB
+
+Durante le build Windows avviate da una cartella condivisa (`Z:`) si sono verificati errori di I/O/accesso, incluso `0xc0000006 (STATUS_IN_PAGE_ERROR)` durante la compilazione di dipendenze come `i-slint-common`, oltre a errori di accesso negato su script/proc-macro. La diagnosi ha indicato che il filesystem condiviso non è un luogo affidabile per tutti gli artefatti eseguibili e le cache di compilazione.
+
+La soluzione operativa adottata è mantenere un **clone locale Windows** in `C:\Users\Davide\source\repos\Ciao-GUI`; la copia condivisa resta in `Z:\repos\Ciao-GUI`. Non eseguire build Windows dalla share solo perché è visibile: usare il clone su `C:` per codice e compilazione locale. La directory degli artefatti Windows è separata (`Ciao-GUI-build\windows`, configurata nella task VS Code sul volume di build dedicato). Non cancellare indiscriminatamente cache Cargo per tentare di risolvere errori di I/O: prima identificare il percorso effettivamente usato da `CARGO_TARGET_DIR`.
+
+### Debugging Rust su Windows
+
+È stato affrontato un problema di visualizzazione/ispezione delle variabili Rust in CodeLLDB. Il problema riguardava i formatter LLDB, non la logica applicativa. Nelle sessioni di verifica risultava disponibile CodeLLDB 1.12.3 e il miglioramento a monte di Rust/LLDB per i formatter; mantenere aggiornati toolchain e debugger quando si ripresentano problemi di ispezione.
+
+### WebAssembly
+
+Il debug WebAssembly richiede simboli DWARF presenti nel modulo distribuito. Per questo la configurazione Debug è separata da quella Release. Un breakpoint Rust Web può risolversi in modo asincrono dopo il caricamento del modulo: se il primo arresto non viene agganciato, attendere il caricamento e ricaricare la pagina o riavviare la sessione. CodeLLDB non è il debugger da usare per il target WebAssembly.
+
+### iOS
+
+La generazione del progetto Xcode è automatizzata tramite XcodeGen. La build CI verifica sia il target simulatore sia quello dispositivo senza firma. Il deployment/debug su un iPhone reale richiede invece configurazione Xcode, pairing/autorizzazione, Team ID e provisioning/signing appropriati; iOS 15/16 e iOS 17+ possono richiedere percorsi di installazione differenti. Questi passaggi sono descritti nella sezione iOS e non sono sostituiti dalla sola build CI.
+
+### Android
+
+La CI compila un APK Release usando Android SDK/NDK e una chiave temporanea generata durante il job. Questo verifica la compilazione, non la pubblicazione su store né la firma di produzione. Il flusso locale richiede SDK, NDK, JDK 17 e `cargo-apk2`.
+
+## 8. Test automatici e copertura
+
+Nel branch documentato dalla PR #5 la suite Rust del workspace comprende:
+
+- **14 test unitari:** 3 per il gioco, 4 per l'archivio To Do, 4 per la localizzazione e 3 per le decisioni dei comandi To Do Web;
+- **14 test d'integrazione:** contratto dell'API pubblica di `ciao-core`, in `crates/ciao-core/tests/public_api.rs`;
+- **3 doctest:** esempi documentati in `ciao-core` e `ciao-i18n`.
+
+Totale: **31 test** eseguiti da `cargo test --locked --workspace`.
+
+Questa suite verifica dominio, validazione, serializzazione/contratto pubblico, localizzazione e alcune decisioni dei comandi Web. **Non equivale a test end-to-end delle interfacce.** Al momento non risultano test automatici browser E2E della Web UI né test automatici d'interazione della UI Native. I flussi interattivi su browser, desktop, Android e iOS richiedono quindi prove manuali dedicate.
+
+## 9. CI GitHub Actions
+
+Il workflow `.github/workflows/ci.yml` viene eseguito su pull request e sui push a `main`. Controlla:
+
+1. Linux: test workspace, build Native Release, build WebAssembly Release e packaging Web con Trunk;
+2. Windows: build Native Release;
+3. macOS: build Native Release;
+4. Android: build APK Release;
+5. iOS: build Release per simulatore e dispositivo.
+
+**Ultimo risultato registrato per la PR #5:** workflow CI run **63**, run ID `49678140346`, sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job risultano completati con esito `success`. La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici.
+
+Link al run: https://github.com/Dave2K/Ciao-GUI/actions/runs/49678140346
+
+## 10. Stato Git e punto esatto di ripresa
+
+Stato verificato il **16 dicembre 2026**:
+
+- repository: `Dave2K/Ciao-GUI`;
+- branch di lavoro: `refactor/web-todo-shared-actions`;
+- PR: [#5 – Centralizza le azioni condivise del To Do Web](https://github.com/Dave2K/Ciao-GUI/pull/5);
+- commit head verificato: `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
+- base `main`: `fc05b9e1baa3105de52cbd352b9f411667e11143`;
+- PR aperta, in stato Draft, non integrata;
+- la CI del commit indicato è verde (run 63).
+
+La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native.
+
+**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il branch locale di sviluppo è già stato portato su `refactor/web-todo-shared-actions` e allineato al commit sopra indicato.
+
+## 11. Attività ancora da completare
+
+1. Eseguire una revisione finale del diff della PR #5 e verificare manualmente i flussi To Do Web desktop e mobile.
+2. Decidere se la PR può passare da Draft a Ready for review.
+3. Solo dopo approvazione esplicita, integrare la PR in `main`.
+4. Dopo l'integrazione, verificare il nuovo stato di `main` e la CI sul commit risultante.
+5. Pianificare una matrice di test manuali o automatizzati per le interazioni UI Native e Web; la suite Rust non copre ancora tali interazioni.
+6. Completare la verifica pratica dei flussi Debug/Release sui target e dispositivi reali che interessano.
+7. Prima di dichiarare una versione stabile: revisione dipendenze, documentazione, packaging, firma e strategia di release/tag.
+
+Non considerare il progetto pronto per una release solo perché la CI di compilazione è verde.
+
+## 12. Come riprendere il lavoro in una nuova sessione
+
+Prima di intervenire sul repository:
+
+1. leggere questo README e verificare il branch/commit correnti;
+2. controllare lo stato aggiornato della PR #5 e della CI, senza assumere che gli SHA o gli esiti riportati sopra siano ancora gli ultimi;
+3. leggere il diff reale prima di proporre modifiche;
+4. rispettare la separazione tra clone Windows locale e cartella condivisa;
+5. non eseguire `cargo clean` o cancellare cache senza una diagnosi precisa;
+6. non modificare `main`, non integrare PR e non creare release/tag senza richiesta e approvazione esplicite.
+
+Il README descrive lo stato al momento dell'ultimo aggiornamento, non sostituisce la verifica del repository e dei workflow correnti.
