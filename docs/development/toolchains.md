@@ -44,7 +44,7 @@ Il backend desktop Linux usa Winit con FemtoVG. Winit supporta X11 e Wayland; il
 ~~~bash
 sudo apt update
 sudo apt install --no-install-recommends \
-  build-essential pkg-config \
+  build-essential pkg-config git curl \
   libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev \
   libwayland-dev libxkbcommon-dev libfontconfig-dev
 ~~~
@@ -107,6 +107,14 @@ Non è necessario installare manualmente `wasm-bindgen-cli`: Trunk può ricavare
 La compilazione e l'installazione Android del progetto sono previste su Kubuntu/Linux.
 
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
+
+Installare anche il JDK 17. Su Kubuntu è disponibile tramite APT:
+
+~~~bash
+sudo apt install openjdk-17-jdk
+~~~
+
+In alternativa si può usare un JDK 17 incluso in Android Studio, impostando `ANDROID_JAVA_HOME` al suo percorso. Lo script controlla che `java` e `javac` siano entrambi della major 17.
 
 - Android SDK Platform 37 (attualmente nel canale Preview);
 - Android SDK Build-Tools 37.0.0 stabile; la versione 35.0.0 o successiva è necessaria per l'allineamento APK a 16 KB supportato da cargo-apk2;
