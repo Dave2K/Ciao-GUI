@@ -318,11 +318,11 @@ La configurazione F5 desktop usa CodeLLDB. La configurazione Web Debug avvia Tru
 
 ## 7. Problemi reali incontrati e lezioni apprese
 
-### Windows e filesystem condiviso VirtIOFS/SMB
+### Condivisione di rete SMB e filesystem
 
-Durante le build Windows avviate da una cartella condivisa (`Z:`) si sono verificati errori di I/O/accesso, incluso `0xc0000006 (STATUS_IN_PAGE_ERROR)` durante la compilazione di dipendenze come `i-slint-common`, oltre a errori di accesso negato su script/proc-macro. La diagnosi ha indicato che il filesystem condiviso non è un luogo affidabile per tutti gli artefatti eseguibili e le cache di compilazione.
+VirtIOFS è disabilitato e non va usato per questo progetto. La modalità di lavoro prevista è la condivisione di rete **SMB**, già utilizzata con macOS e adottata anche per Windows: repository `Ciao-GUI` e cartella `Ciao-GUI-build` vengono raggiunti attraverso la share, senza mantenere cloni locali del repository o directory locali di compilazione come percorso operativo standard.
 
-La soluzione operativa adottata è mantenere un **clone locale Windows** in `C:\Users\Davide\source\repos\Ciao-GUI`; la copia condivisa resta in `Z:\repos\Ciao-GUI`. Non eseguire build Windows dalla share solo perché è visibile: usare il clone su `C:` per codice e compilazione locale. La directory degli artefatti Windows è separata (`Ciao-GUI-build\windows`, configurata nella task VS Code sul volume di build dedicato). Non cancellare indiscriminatamente cache Cargo per tentare di risolvere errori di I/O: prima identificare il percorso effettivamente usato da `CARGO_TARGET_DIR`.
+Tutti i sistemi compilano nella stessa radice condivisa `Ciao-GUI-build`, usando le sottocartelle specifiche del target (`linux`, `windows`, `macos`, `web`, `android`, `ios/cargo` e `ios/xcode`). Non creare una seconda radice di build locale su Windows o macOS e non configurare `CARGO_TARGET_DIR` fuori da questa struttura. Evitare build simultanee che scrivano nella medesima sottocartella/target; target distinti mantengono invece i propri artefatti separati. Se si verificano errori di I/O, prima verificare il percorso SMB e il `CARGO_TARGET_DIR` effettivo, senza cancellare indiscriminatamente le cache Cargo.
 
 ### Problemi CodeLLDB
 
@@ -402,7 +402,7 @@ Prima di intervenire sul repository:
 1. leggere questo README e verificare il branch/commit correnti;
 2. controllare lo stato aggiornato della PR #5 e della CI, senza assumere che gli SHA o gli esiti riportati sopra siano ancora gli ultimi;
 3. leggere il diff reale prima di proporre modifiche;
-4. rispettare la separazione tra clone Windows locale e cartella condivisa;
+4. usare SMB per accedere al repository e alla cartella di build condivisa `Ciao-GUI-build` da Kubuntu, Windows e macOS;
 5. non eseguire `cargo clean` o cancellare cache senza una diagnosi precisa;
 6. non modificare `main`, non integrare PR e non creare release/tag senza richiesta e approvazione esplicite.
 
