@@ -1,176 +1,129 @@
 # Ciao-GUI
 
-Applicazione desktop scritta in Rust con interfaccia Slint. Il workspace separa la logica condivisa (`ciao-core`) dall'applicazione nativa (`ciao-gui-native`) e dall'applicazione Web.
+Ciao-GUI è un'applicazione multipiattaforma sviluppata in Rust. Il progetto comprende un'interfaccia nativa basata su Slint e un'interfaccia Web basata su Leptos/WebAssembly. La logica di dominio, i messaggi e i dati condivisi sono organizzati in crate separati per ridurre la duplicazione e mantenere coerenti le funzionalità tra le piattaforme.
 
-## Struttura
+Questo README è il punto d'ingresso del progetto: descrive cosa contiene il repository, le sue parti principali, il modello generale di sviluppo e dove trovare le informazioni operative. I dettagli completi e le procedure specifiche sono raccolti nella directory [`docs/`](docs/README.md).
 
-```text
-Ciao-GUI/
-├── Cargo.toml                    # Workspace Cargo con tutti i pacchetti
-├── crates/
-│   ├── ciao-core/src/lib.rs       # Modelli e regole condivise, senza testi UI
-│   └── ciao-i18n/src/lib.rs       # Catalogo dei messaggi e lingua predefinita
-├── apps/
-│   ├── native/
-│   │   ├── build.rs                 # Compila i file Slint durante la build
-│   │   ├── src/
-│   │   │   ├── main.rs              # Avvio del programma nativo
-│   │   │   ├── lib.rs               # Eventi UI e logica Rust della partita
-│   │   │   └── logging.rs           # Log ed errori
-│   │   └── ui/
-│   │       ├── main.slint           # Finestra, navigazione e stato condiviso
-│   │       ├── components/          # Controlli Slint riutilizzabili
-│   │       └── pages/               # Una schermata per file
-│   └── web/                         # Applicazione Web Leptos
-├── scripts/                         # Script di avvio e preparazione per OS
-└── .vscode/                         # Task VS Code per build e avvio Release
-```
+## Obiettivi e piattaforme
 
-## Percorso consigliato per leggere il codice
+Il progetto è organizzato per poter sviluppare e verificare le applicazioni nei rispettivi ambienti:
 
-Per seguire un'operazione completa, parti dall'interfaccia e continua verso la logica:
+| Piattaforma | Implementazione | Ambiente di build previsto |
+|---|---|---|
+| Linux desktop | Native / Slint | Kubuntu |
+| Windows desktop | Native / Slint | VM Windows |
+| macOS desktop | Native / Slint | VM macOS |
+| Android | Native / Slint | Kubuntu con Android SDK/NDK |
+| iOS | Native / Slint | macOS con Xcode |
+| Web | Leptos / WebAssembly | Ambiente con Rust, target WASM e Trunk |
 
-1. `apps/native/ui/main.slint` crea la finestra, conserva lo stato condiviso e decide quale schermata mostrare.
-2. `apps/native/ui/pages/ciao_page.slint` e `guess_page.slint` descrivono i contenuti e trasformano le azioni dell'utente in callback.
-3. `apps/native/src/lib.rs` registra le callback Slint e collega l'interfaccia nativa alla logica condivisa.
-4. `crates/ciao-core/src/lib.rs` espone gli esiti strutturati di `prepare_greeting`, le regole `GuessGame` e il modello To Do condiviso; i test verificano il comportamento e lo schema JSON.
-5. `crates/ciao-i18n/src/lib.rs` converte gli esiti e gli errori strutturati nei messaggi dell'interfaccia. Al momento contiene soltanto il catalogo italiano, centralizzato per Native e Web.
+Le VM Windows e macOS sono ambienti di compilazione e test, non destinazioni per spostare stabilmente il progetto o i suoi artefatti fuori dall'area di lavoro condivisa. La configurazione concreta dei volumi e dei percorsi è descritta nella documentazione di gestione dei file.
 
-I componenti visivi riutilizzabili sono in `apps/native/ui/components/`: `dark_text_field.slint` disegna i campi di testo e `sidebar_item.slint` disegna le voci del menu.
+## Funzionalità applicative
 
-### Come funziona il collegamento Slint–Rust
+Le funzionalità presenti nel progetto comprendono:
 
-In Slint una proprietà `in` arriva dal componente genitore ed è usata in sola lettura; `in-out` può essere letta e aggiornata dal componente. L'operatore `<=>` collega due proprietà: quando cambia il testo nel campo, cambia anche la proprietà conservata in `MainWindow`.
+- **Ciao**: raccolta e normalizzazione del nome e presentazione del saluto.
+- **Indovinello**: gioco numerico con validazione dell'input, conteggio dei tentativi e avvio di una nuova partita dopo la vittoria.
+- **To Do**: gruppi e attività, completamento/riapertura, eliminazione, importazione ed esportazione di un archivio JSON.
+- **Localizzazione**: catalogo centralizzato dei messaggi; la lingua attualmente configurata è italiano (`it-IT`).
 
-Le `callback` fanno il percorso opposto: la schermata le attiva, `MainWindow` le inoltra e Rust si registra con `window.on_greet(...)` o `window.on_submit_guess(...)`. Rust aggiorna poi proprietà come `greeting` e `game_message`, che Slint ridisegna automaticamente.
+La persistenza To Do è locale alla piattaforma: directory dati dell'applicazione nelle versioni native e IndexedDB nel browser. I dati non vengono sincronizzati automaticamente tra dispositivi. I dettagli del formato e dei comportamenti sono documentati in [`docs/application/`](docs/README.md#applicazione-e-dati).
 
-Nel gioco Web e Native usano entrambe `GuessGame::submit_guess()` in `ciao-core`. Il crate condiviso valida l'input, confronta il numero e conta i tentativi, restituendo un `GuessOutcome` strutturato. Ogni interfaccia fornisce il generatore casuale; `ciao-i18n` traduce gli esiti del saluto e del gioco nel testo da mostrare. Anche il To Do usa errori di dominio strutturati (`TodoError`), tradotti dallo stesso catalogo condiviso. La lingua predefinita è italiano (`it-IT`): non sono state aggiunte altre traduzioni né un selettore di lingua.
+## Architettura del repository
 
-### Concetti Rust usati nel programma
+La radice è un workspace Cargo (resolver 2, Rust edition 2024). I membri dichiarati nel `Cargo.toml` sono:
 
-- **Workspace e crate:** `Cargo.toml` alla radice elenca i pacchetti; `ciao-core`, `ciao-gui-native` e `ciao-gui-web` sono crate distinti.
-- **Funzioni e prestiti:** `prepare_greeting(&str)` normalizza il nome e restituisce un `GreetingOutcome`; `ciao-i18n` lo converte nel testo dell'interfaccia.
-- **Closure e `move`:** le callback conservano lo stato necessario tra un evento e l'altro; `GuessGame` mantiene lo stato della partita nel crate condiviso.
-- **`Option` e handle deboli:** `window.as_weak().upgrade()` controlla se la finestra esiste ancora prima di aggiornarla.
-- **`Result`:** `run()` può terminare correttamente o restituire un errore del backend grafico.
-- **Enum e `match`:** `GuessOutcome` rappresenta input non valido, numero fuori intervallo, tentativo troppo alto o basso e vittoria.
+| Percorso | Package | Responsabilità |
+|---|---|---|
+| `crates/ciao-core` | `ciao-core` | Modelli, regole di dominio, validazione e gestione dei dati condivisi; non contiene testi specifici dell'interfaccia. |
+| `crates/ciao-i18n` | `ciao-i18n` | Catalogo dei messaggi e lingua predefinita, condivisi tra Native e Web. |
+| `apps/native` | `ciao-gui-native` | Applicazione nativa Slint per desktop e dispositivi mobili. |
+| `apps/web` | `ciao-gui-web` | Applicazione Web Leptos con rendering CSR e target WebAssembly. |
 
-I commenti in italiano nei file sorgente spiegano i passaggi e il motivo delle scelte principali. Il README offre la mappa d'insieme; i commenti locali aiutano a capire ogni componente mentre lo si legge.
+La root contiene inoltre:
 
-## Directory di compilazione
+- `crates/robius-android-env`: patch locale del crate usato per adattare l'accesso all'ambiente Android.
+- `apps/shared`: risorse condivise utilizzate dalle interfacce.
+- `scripts/`: procedure di build, avvio e preparazione delle directory.
+- `.vscode/`: task, configurazioni di debug e raccomandazioni per le estensioni.
+- `.cargo/config.toml`: destinazione Cargo predefinita esterna al repository.
 
-Gli artefatti di compilazione vengono salvati fuori dal repository, nella cartella sorella `Ciao-GUI-build`. La struttura prevista è:
+Per il dettaglio dei flussi tra interfaccia, crate di dominio e localizzazione consultare [Architettura](docs/README.md#architettura).
 
-```text
-repos/
-├── Ciao-GUI/
-└── Ciao-GUI-build/
-    ├── cargo/                 # destinazione predefinita per Cargo diretto
-    ├── linux/
-    ├── macos/
-    ├── windows/
-    ├── web/
-    ├── android/
-    └── ios/
-        ├── cargo/
-        └── xcode/
-```
+## Repository sorgente e directory di build
 
-Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` direttamente nella cartella del sistema operativo (`linux`, `macos` o `windows`). Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`).
+Il progetto distingue deliberatamente i sorgenti dagli artefatti generati:
 
-Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazione predefinita per i comandi Cargo lanciati direttamente dalla root. Questa è una destinazione comune di ripiego: per mantenere separate anche le build desktop avviate manualmente, usa gli script di avvio, le attività VS Code oppure imposta esplicitamente `CARGO_TARGET_DIR` sulla cartella della piattaforma. Rust Analyzer usa la destinazione predefinita di Cargo, salvo una configurazione specifica dell'editor.
+- **`Ciao-GUI/`** è il repository Git: contiene codice, risorse, configurazioni, script e documentazione.
+- **`Ciao-GUI-build/`** è una directory sorella esterna al repository: contiene output Cargo, distribuzioni Trunk, artefatti Android e dati di build Xcode.
 
-Gli script `prepare-build.sh` e `prepare-build.ps1` creano in anticipo l'intera struttura. Non è obbligatorio eseguirli: gli strumenti creano le cartelle necessarie durante la compilazione. Gli script di avvio rispettano un eventuale `CARGO_TARGET_DIR` già definito nell'ambiente; per Android è possibile cambiare anche la radice con `CIAO_BUILD_ROOT`.
+La directory di build è esterna per evitare di versionare artefatti generati e per consentire agli ambienti di sviluppo di lavorare sui sorgenti condivisi mantenendo gli output nell'area di lavoro condivisa. Non è una seconda copia dei sorgenti e non deve essere trattata come un repository Git.
 
-## Build e debug con VS Code
+La configurazione attualmente presente nel repository imposta:
 
-### Desktop: debug con CodeLLDB
+- Cargo diretto: `../Ciao-GUI-build/cargo` tramite `.cargo/config.toml`.
+- Build desktop lanciate dalle task/script: `Ciao-GUI-build/linux`, `macos` o `windows`.
+- Android: `Ciao-GUI-build/android`.
+- iOS: `Ciao-GUI-build/ios/cargo` per Cargo e `Ciao-GUI-build/ios/xcode` per DerivedData.
+- Web: al momento le task e lo script configurano la directory comune `Ciao-GUI-build/web` e la distribuzione Trunk in `web/dist`.
 
-La configurazione **Ciao-GUI: Debug desktop (CodeLLDB)** è condivisa da Linux, Windows e macOS. Apri **Esegui e debug**, selezionala e premi **F5**. VS Code esegue prima la task `Ciao-GUI: build desktop Debug`, poi avvia il binario con CodeLLDB e i simboli Rust.
+**Nota importante sul Web:** la configurazione presente nel repository non separa ancora gli artefatti Web per sistema operativo. È stata riscontrata un'interferenza durante build eseguite da ambienti diversi sulla stessa directory condivisa; su Windows è comparso un errore di accesso negato durante la scrittura di un artefatto Cargo WebAssembly e su macOS Trunk ha incontrato file AppleDouble `._*` durante l'applicazione della distribuzione. La separazione futura in sottodirectory per sistema operativo è una modifica pianificata, non ancora applicata. Non assumere che la cartella Web sia già stata pulita o riorganizzata.
 
-Il percorso del binario viene adattato automaticamente al sistema operativo:
+Gli script `prepare-build.sh` e `prepare-build.ps1` creano le directory previste senza spostare i sorgenti. Non sono script di pulizia. Non cancellare manualmente directory della build mentre Cargo, Trunk o Xcode sono in esecuzione.
 
-- Linux: `../Ciao-GUI-build/linux/debug/ciao-gui-native`
-- Windows: `../Ciao-GUI-build/windows/debug/ciao-gui-native.exe`
-- macOS: `../Ciao-GUI-build/macos/debug/ciao-gui-native`
+Per percorsi effettivi, volumi condivisi, variabili d'ambiente, regole di pulizia e cronologia dei problemi consultare [Gestione dei file e degli artefatti](docs/README.md#gestione-dei-file-e-degli-artefatti).
 
-Le build Debug e Release restano separate. Per avviare direttamente l'app senza debugger usa **Terminale > Esegui attività > Ciao-GUI: run desktop Debug** oppure `Ciao-GUI: run desktop Release`. Per compilare senza avviare, scegli `Ciao-GUI: build desktop Debug` o `Ciao-GUI: build desktop Release`. La configurazione **Esegui e debug > Ciao-GUI: Debug desktop (CodeLLDB)** resta disponibile per usare i breakpoint. La task `Ciao-GUI: test ciao-core` esegue i test della logica condivisa.
+## Build, esecuzione e test
 
-### Web: debug Rust/WebAssembly in Chrome
+Le procedure automatizzate sono mantenute negli script e nelle task del workspace:
 
-Installa l'estensione VS Code **WebAssembly DWARF Debugging** (`ms-vscode.wasm-dwarf-debugging`), consigliata dal workspace. La configurazione `Ciao-GUI: Debug Web (Chrome + DWARF)` avvia automaticamente la task Trunk in background e apre Chrome su [http://127.0.0.1:8080](http://127.0.0.1:8080).
+- Desktop: `scripts/linuxOS-run.sh`, `scripts/macOS-run.sh`, `scripts/windowsOS-run.ps1`.
+- Web: `scripts/webOS-run.sh`, che avvia Trunk e il server locale sulla porta 8080.
+- Android: `scripts/androidOS-run.sh`, che seleziona dispositivo/emulatore, compila, installa e avvia l'app.
+- iOS: `scripts/iOS-run.sh`, che usa Xcode per compilare e installare su simulatore o iPhone; il flusso Debug affida l'avvio e i breakpoint a Xcode/LLDB.
+- Preparazione directory: `scripts/prepare-build.sh` e `scripts/prepare-build.ps1`.
 
-I simboli DWARF devono arrivare fino al modulo WebAssembly finale. Per non appesantire le build Release, la configurazione Debug usa `apps/web/Trunk.debug.toml` e `index.debug.html`: il tag Rust di quest'ultimo usa `data-keep-debug` e disabilita `wasm-opt` con `data-wasm-opt="0"`. La pagina normale `index.html`, usata dalle build standard e Release, resta senza queste opzioni. Il debugger JavaScript integrato in VS Code si collega a Chrome; l'estensione DWARF gli permette di risalire dal codice WebAssembly alle righe Rust. Non usare CodeLLDB per questo target.
+In VS Code, le task e le configurazioni di debug sono definite in `.vscode/tasks.json` e `.vscode/launch.json`. Tra le verifiche disponibili nel file attuale ci sono i test di `ciao-core`, il check Native e il check WebAssembly; la task aggregata di modularizzazione li esegue in sequenza. Queste definizioni vanno sempre verificate nel file prima di eseguire o documentare una procedura, perché possono cambiare.
 
-Apri `apps/web/src/main.rs`, imposta un breakpoint dentro il gestore `on:submit` del form Ciao e avvia **Esegui e debug > Ciao-GUI: Debug Web (Chrome + DWARF)** con **F5**. Dopo il caricamento della pagina, inserisci un nome e premi **Saluta**: il gestore deve fermarsi sulla riga Rust. I breakpoint WebAssembly possono essere risolti in modo asincrono; se il primo arresto viene perso, ricarica la pagina o riavvia la sessione dopo che il modulo è stato caricato.
-
-La task Trunk rimane attiva in background; per arrestare il server usa **Terminale > Termina attività** oppure interrompi il terminale della task. Gli artefatti Cargo e l'output Trunk restano in `../Ciao-GUI-build/web`.
-
-Per provare la versione ottimizzata senza simboli Debug, esegui **Terminale > Esegui attività > Ciao-GUI: serve Web Release**. Usa `index.html` e `trunk serve --release`; anche questa task resta attiva fino a Ctrl+C.
-
-### Android
-
-Esegui `Ciao-GUI: Android (script interattivo)` su Kubuntu o macOS. Quando lo script chiede il profilo, scegli **2) Debug**, poi seleziona emulatore o dispositivo. Lo script compila, installa e avvia l'APK Debug. La task non collega automaticamente un debugger VS Code al processo Android: per il debug nativo usa gli strumenti LLDB dell'ambiente Android.
-
-Lo script Android attuale è Bash; su Windows la task segnala che va eseguita da Kubuntu o macOS.
-
-### iOS
-
-Su macOS esegui `Ciao-GUI: iOS Debug (script + Xcode)`. Seleziona **2) Debug** e poi simulatore o iPhone. Lo script prepara la build Debug e apre il progetto Xcode; avvia l'app da Xcode con lo scheme `Ciao-GUI` per usare LLDB e i breakpoint Rust. Il debug iOS resta quindi gestito da Xcode, non da CodeLLDB in VS Code.
-
-Tutte le task che compilano impostano `CARGO_TARGET_DIR` sulla cartella esterna del target, così Windows, macOS, Linux, Web, Android e iOS non condividono accidentalmente gli stessi artefatti. I comandi Cargo lanciati direttamente dalla root continuano invece a usare la destinazione predefinita `../Ciao-GUI-build/cargo`:
+Esempi di comandi Cargo dalla root:
 
 ```sh
-cargo build --release --package ciao-gui-native --bin ciao-gui-native
-cargo run --release --package ciao-gui-native --bin ciao-gui-native
+cargo test -p ciao-core
+cargo check -p ciao-gui-native
+cargo check -p ciao-gui-web --target wasm32-unknown-unknown
 ```
 
-## Script di avvio per sistema operativo
+I comandi diretti rispettano `.cargo/config.toml`, salvo override di `CARGO_TARGET_DIR`. Per compilazioni e avvii multipiattaforma preferire gli script o le task, che selezionano la directory di output prevista per il sistema.
 
-Ogni script `targetOS-run` propone la scelta tra Release e Debug (Release è la scelta predefinita):
+Build, check, test e avvio sono operazioni diverse: un `cargo check` non produce necessariamente un eseguibile installabile e il superamento dei test di `ciao-core` non dimostra da solo il corretto funzionamento di tutte le interfacce. La matrice di verifica per piattaforma sarà descritta nella guida dedicata.
 
-- Linux: `bash scripts/linuxOS-run.sh`
-- macOS: `bash scripts/macOS-run.sh`
-- Windows PowerShell: `pwsh -NoProfile -File .\scripts\windowsOS-run.ps1`
-- Android: `bash scripts/androidOS-run.sh`
-- iOS (simulatore o iPhone): `bash scripts/iOS-run.sh`
-- Web: `bash scripts/webOS-run.sh`
+## Documentazione
 
-Gli script desktop compilano e avviano l'app con Cargo. Android installa e avvia l'APK sul dispositivo o emulatore scelto. iOS genera il progetto Xcode con XcodeGen, compila il profilo selezionato e installa l'app sul simulatore o sull'iPhone scelto. Lo script Web compila con Trunk e avvia il server locale sulla porta 8080. GDB e CodeLLDB non vengono avviati dagli script.
+La documentazione è progettata come riferimento autonomo per sviluppatori e strumenti AI: deve permettere di ricostruire architettura, percorsi, procedure, decisioni e problemi senza dipendere dalla memoria delle conversazioni.
 
-## Test della logica condivisa
+L'indice [`docs/README.md`](docs/README.md) spiega lo scopo dei singoli documenti e organizza le guide per argomento:
 
-In VS Code esegui l'attività `Ciao-GUI: test ciao-core`; usa la stessa destinazione esterna delle build desktop.
+- **Architettura**: struttura del workspace, crate, moduli, dipendenze e flussi applicativi.
+- **Gestione dei file e degli artefatti**: rapporto tra repository e directory di build, volumi condivisi, percorsi per OS, output e regole di manutenzione.
+- **Ambienti e strumenti**: Kubuntu, VM Windows e macOS, toolchain, SDK e prerequisiti.
+- **Build e test**: script, task VS Code, Debug/Release, CI locali e matrice delle verifiche.
+- **Piattaforme**: procedure e particolarità Linux, Windows, macOS, Android, iOS e Web.
+- **Applicazione**: funzionalità, persistenza, formato dei dati e localizzazione.
+- **Diagnostica**: errori osservati, cause dimostrate, ipotesi, soluzioni e problemi aperti.
+- **Decisioni**: vincoli e motivazioni delle scelte progettuali.
 
-## Android
+I documenti specialistici verranno completati progressivamente. Finché una guida non è presente, il file sorgente o la configurazione effettiva resta il riferimento per il comportamento corrente.
 
-Lo script `scripts/androidOS-run.sh` richiede Android SDK, Android NDK, JDK 17 e `cargo-apk2`.
+## Regole di manutenzione
 
-## iOS
+1. Il codice e le configurazioni del ramo di lavoro sono la fonte dello stato implementato; la documentazione non deve descrivere come completata una modifica soltanto pianificata.
+2. Ogni modifica a script, task, percorsi, dipendenze, formati dati o comportamento applicativo richiede l'aggiornamento della documentazione interessata.
+3. Distinguere sempre fatti verificati, configurazione presente, problemi osservati, cause confermate, ipotesi e interventi pianificati.
+4. Non spostare build o cache su dischi locali per comodità senza una decisione esplicita: l'area di lavoro condivisa è parte del modello operativo del progetto.
+5. Non cancellare artefatti o directory condivise senza aver verificato che nessun processo di build sia attivo e che il percorso da eliminare sia quello corretto.
+6. Non introdurre branch, commit, push o modifiche automatiche al repository come parte di una semplice procedura di verifica senza che il flusso di lavoro lo richieda.
 
-Lo script `scripts/iOS-run.sh` richiede macOS, Xcode e Python 3. Permette di scegliere tra un simulatore e un iPhone fisico collegato. Rileva gli iPhone con `xcrun xcdevice list`, così include anche i dispositivi legacy che non compaiono come disponibili in `devicectl`. In Debug apre il progetto Xcode con lo scheme condiviso `Ciao-GUI` e lascia a Xcode/LLDB l'avvio dell'app; seleziona il dispositivo e premi **Run** per usare i breakpoint. Il profilo Rust Debug conserva i simboli DWARF. In Release, per installare e avviare l'app su iOS 15 o 16 serve `ios-deploy` (`brew install ios-deploy`); da iOS 17 in poi usa `devicectl`. Se XcodeGen non è installato, lo script riutilizza il progetto Xcode già generato e aggiorna comunque lo scheme Debug.
+## Stato della documentazione
 
-Per un iPhone reale, collegalo e sbloccalo. In Xcode apri **Window > Devices and Simulators**, seleziona l'iPhone e completa l'abbinamento e l'autorizzazione fino a quando il dispositivo risulta disponibile. Attiva Modalità sviluppatore solo se Xcode la richiede. Xcode deve avere un account Apple configurato; lo script usa il Team ID predefinito `2VLQ828PGJ` (modificabile con `DEVELOPMENT_TEAM`). Per iOS 15/16 riutilizza il provisioning profile già creato da Xcode GUI, se presente; per iOS 17 e successivi usa la firma automatica di Xcode. Durante la compilazione viene installato anche il target Rust `aarch64-apple-ios` se manca.
-
-Su Mac Intel il renderer iOS usa Skia. Se non è disponibile un binario Skia precompilato, Cargo lo compila dai sorgenti: in quel caso servono anche Clang, Python 3 e Ninja (`ninja --version` deve funzionare nel Terminale e nella fase di build Xcode).
-
-## Web
-
-Lo script `scripts/webOS-run.sh` richiede Trunk e il target Rust `wasm32-unknown-unknown`. Se mancano, installali con `cargo install trunk --locked` e `rustup target add wasm32-unknown-unknown`. Lo script chiede il profilo, avvia `trunk serve` e mantiene attiva la compilazione automatica; l'app è disponibile su `http://127.0.0.1:8080`. L'interfaccia Web riproduce le schermate desktop Ciao e Indovinello, compresi il menu laterale, la palette scura e la foto di presentazione. Trunk documenta il comando `serve` come server con compilazione e aggiornamento automatici nella [guida ufficiale](https://trunk-rs.github.io/trunk/guide/commands/).
-
-
-## Schermata To Do e archiviazione locale
-
-La schermata **To Do** è disponibile dal menu laterale nelle versioni native e Web. I gruppi contengono attività che possono essere completate o riaperte; le attività completate restano visibili e barrate.
-
-L'archivio viene salvato automaticamente e resta privato del singolo dispositivo:
-
-- **Linux:** directory dati locale dell'utente, normalmente `~/.local/share/ciao-gui/todo.json`.
-- **Windows:** directory dati locale dell'applicazione sotto `%LOCALAPPDATA%/Dave2K/Ciao-GUI/data/todo.json`.
-- **macOS:** directory dati dell'applicazione in `~/Library/Application Support`.
-- **Android e iOS:** directory privata dell'applicazione.
-- **Web:** IndexedDB del browser, separato per sito e browser.
-
-I pulsanti **Importa** ed **Esporta** trasferiscono l'archivio nel formato JSON versionato. L'importazione sostituisce l'archivio presente sul dispositivo dopo una richiesta di conferma; il file viene validato prima di essere salvato. Le versioni native utilizzano il selettore documenti del sistema operativo, anche su Android e iOS. La Web UI utilizza il selettore file del browser e scarica `todo.json`.
-
-I dati To Do non vengono salvati nel repository Git e non vengono sincronizzati automaticamente tra dispositivi.
+Questo README definisce la panoramica generale e l'indice documentale. Le guide specialistiche indicate in `docs/README.md` sono da completare e verificare rispetto ai file effettivi del repository e agli ambienti in uso.
