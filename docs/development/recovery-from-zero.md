@@ -141,7 +141,7 @@ CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo test --locked -p c
 CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo check --locked -p ciao-gui-native
 ~~~
 
-Questi sono controlli Cargo; non sostituiscono la build iOS, Android o Web. Per le verifiche complete consultare [Testing](testing.md) e le guide di piattaforma.
+Questi sono controlli Cargo; non sostituiscono la build iOS, Android o Web. Per le verifiche complete consultare la guida Test e verifiche locali, ancora pianificata e indicata nell'[indice documentazione](../README.md), insieme alle guide di piattaforma quando disponibili.
 
 ## 7. Riprendere lo sviluppo
 
