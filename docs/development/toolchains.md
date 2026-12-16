@@ -21,6 +21,7 @@ Le fonti da consultare in caso di modifica sono:
 | cargo-apk2 | 1.5.0 esatto; lo script Android controlla la versione |
 | Java per Android | JDK 17; vincolo imposto dallo script Ciao-GUI |
 | Android SDK | target API 37 (Android 17 Beta), min API 26 |
+| Android Build-Tools | Non fissati; scegliere una versione stabile disponibile tramite SDK Manager e verificare gli strumenti effettivamente installati |
 | Android NDK | r30, revisione 30.0.16248370: LTS ufficiale corrente; r31 è Beta |
 | Xcode | Deve essere compatibile con il macOS guest e con la versione iOS dei dispositivi da installare/debuggare |
 | XcodeGen | Obbligatorio per generare il progetto iOS da `project.yml`; la versione non è ancora bloccata dallo script |
@@ -34,6 +35,8 @@ Riferimenti ufficiali:
 - [Cargo: campo rust-version](https://doc.rust-lang.org/cargo/reference/rust-version.html)
 - [Slint: requisiti per iniziare](https://docs.slint.dev/latest/docs/slint/guide/getting-started/)
 - [Trunk: configurazione](https://trunk-rs.github.io/trunk/guide/configuration/index.html)
+- [Leptos 0.8.23](https://docs.rs/crate/leptos/0.8.23)
+- [Slint 1.19.1](https://docs.rs/crate/slint/1.19.1)
 
 ## Kubuntu: desktop, Web e Android
 
@@ -157,6 +160,10 @@ Riferimenti:
 - [Slint API Android: variabili d'ambiente e cargo-apk2](https://docs.slint.dev/latest/docs/rust/slint/android/)
 - [cargo-apk2](https://github.com/slint-ui/cargo-apk2)
 - [Android NDK: release supportate](https://github.com/android/ndk/wiki)
+- [Android SDK Platform release notes](https://developer.android.com/tools/releases/platforms)
+- [Android 17 release notes](https://developer.android.com/about/versions/17/release-notes)
+- [Android SDK Build-Tools release notes](https://developer.android.com/tools/releases/build-tools)
+- [Android NDK downloads](https://developer.android.com/ndk/downloads)
 
 ## Windows VM: desktop e Web
 
