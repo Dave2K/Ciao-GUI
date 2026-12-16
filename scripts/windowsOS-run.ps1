@@ -1,27 +1,24 @@
-# Avvia l'app nativa Windows con il profilo Cargo scelto dall'utente.
-# Lo script esegue il programma senza collegare un debugger.
+#requires -Version 5.1
+# Compila e avvia l'app nativa desktop su Windows.
 $ErrorActionPreference = 'Stop'
 
-if ($env:OS -ne 'Windows_NT') {
-    throw 'Questo script va eseguito su Windows.'
-}
+if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$ProjectName = Split-Path -Leaf $RepoDir
-$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) "$ProjectName-build"
-# Usa una destinazione condivisa per gli artefatti, salvo override dell'ambiente.
-if ([string]::IsNullOrWhiteSpace($env:CARGO_TARGET_DIR)) {
-    $env:CARGO_TARGET_DIR = Join-Path $BuildRoot 'windows'
+if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
+$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+$CargoTargetDir = Join-Path $BuildRoot 'windows/native/cargo'
+if (-not (Test-Path -LiteralPath $CargoTargetDir -PathType Container)) {
+    throw 'Directory build assente. Esegui prima: powershell.exe -NoProfile -File scripts/setup-build.ps1'
 }
+if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.lock non trovato.' }
 
-# Un Invio senza valore seleziona Release.
+$env:CARGO_TARGET_DIR = $CargoTargetDir
 Write-Host 'Profilo di esecuzione:'
 Write-Host '  1) Release'
 Write-Host '  2) Debug'
 $ProfileChoice = Read-Host 'Seleziona [1/2] (default 1)'
-if ([string]::IsNullOrWhiteSpace($ProfileChoice)) {
-    $ProfileChoice = '1'
-}
+if ([string]::IsNullOrWhiteSpace($ProfileChoice)) { $ProfileChoice = '1' }
 
 switch ($ProfileChoice) {
     '1' { $ProfileArgs = @('--release'); $ProfileName = 'Release' }
@@ -29,8 +26,7 @@ switch ($ProfileChoice) {
     default { throw 'Scelta non valida.' }
 }
 
+Set-Location $RepoDir
 Write-Host "Avvio Ciao-GUI Windows ($ProfileName)"
-cargo run @ProfileArgs --package ciao-gui-native --bin ciao-gui-native
-if ($LASTEXITCODE -ne 0) {
-    exit $LASTEXITCODE
-}
+& cargo run --locked @ProfileArgs --package ciao-gui-native --bin ciao-gui-native
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
