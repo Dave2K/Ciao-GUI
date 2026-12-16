@@ -104,3 +104,85 @@ apps/native/ios/ensure_debug_scheme.py viene eseguito da iOS-run.sh dopo la gene
 Gli script scripts/prepare-build.sh e scripts/prepare-build.ps1 sono stati rimossi. Creavano il vecchio schema piatto con directory cargo, linux, macos, windows, web, android e ios, che non isolava correttamente gli output Web e non rappresenta più il layout operativo.
 
 Non richiamare le loro copie presenti in backup o in vecchie istruzioni.
+
+## Controllo dell'ambiente
+
+Gli script di controllo non compilano e non modificano il sistema:
+
+| File | Sistema | Operazione |
+|---|---|---|
+| `scripts/check-environment.sh` | Kubuntu/Linux e macOS | Verifica prerequisiti, versioni, target Rust, workspace e integrità del sistema dove previsto |
+| `scripts/check-environment.ps1` | Windows PowerShell 5.1+ | Verifica Windows, toolchain MSVC, Rust, Cargo, Trunk e VS Code |
+
+La task VS Code **Ciao-GUI: controllo ambiente** richiama lo script appropriato per l'host.
+
+### Controlli Linux
+
+- `dpkg --audit` e `apt-get check` controllano lo stato del database e le dipendenze dei pacchetti.
+- Con gli indici APT già presenti, viene simulata la disponibilità di aggiornamenti per i soli pacchetti necessari a Ciao-GUI; non vengono aggiornati gli indici e non viene installato nulla.
+- Verifica la presenza dei pacchetti desktop e JDK 17 richiesti dalla guida toolchain.
+- Controlla Android SDK, Platform API 37, Build-Tools 36.0.0, NDK r30, JDK 17, ADB, Emulator, AVD e cargo-apk2 1.5.0.
+- Controlla Rust, componenti rustfmt/clippy, target WebAssembly e target Android, Trunk e metadati Cargo con `--locked`.
+
+Il controllo Android è dettagliato: un messaggio di avviso non significa necessariamente che la build desktop sia bloccata. Per esempio, un NDK mancante riguarda Android, non Native Linux.
+
+### Controlli macOS
+
+- `diskutil verifyVolume /` esegue la verifica del filesystem del volume di avvio senza ripararlo.
+- Verifica che sia selezionata l'installazione completa di Xcode e che siano presenti XcodeGen, Python 3 e OpenSSL.
+- Controlla i target Rust iOS per dispositivo e simulatore.
+- Mostra gli aggiornamenti Homebrew disponibili per XcodeGen, Python e ios-deploy e l'elenco degli aggiornamenti software Apple tramite `softwareupdate --list`.
+
+La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati.
+
+### Controlli Windows
+
+- Da PowerShell amministratore esegue `DISM /Online /Cleanup-Image /ScanHealth` e `sfc /verifyonly`: entrambi sono controlli, non comandi di riparazione.
+- Verifica Visual Studio Build Tools con componente MSVC C++, Windows SDK e disponibilità di `cl.exe` e `link.exe` nel PATH corrente.
+- Controlla Rust, Cargo, MSRV, componenti, target WASM, Trunk e coerenza del workspace.
+- Elenca lo stato di Git e Visual Studio tramite winget e controlla le estensioni VS Code raccomandate.
+
+Per eseguire DISM e SFC occorre aprire PowerShell come amministratore. Senza elevazione lo script avvisa e continua con gli altri controlli.
+
+Il codice di uscita è 0 se non sono stati rilevati errori bloccanti e 1 se uno o più controlli hanno segnalato errori. Le avvertenze indicano requisiti opzionali o componenti mancanti non bloccanti per ogni piattaforma.
+
+## Aggiornamento dei componenti
+
+Gli script di aggiornamento installano o aggiornano soltanto le toolchain e i componenti elencati qui. Non eseguono un aggiornamento generale del sistema operativo e non eliminano cache o dati.
+
+| File | Sistema | Componenti gestiti |
+|---|---|---|
+| `scripts/update-environment.sh` | Kubuntu/Linux e macOS | APT/Homebrew specifici per Ciao-GUI, Rust stable, target, Trunk e componenti piattaforma |
+| `scripts/update-environment.ps1` | Windows PowerShell 5.1+ | Rust stable, target WebAssembly, Trunk, estensioni VS Code, Git e Visual Studio Build Tools |
+
+La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host corrente. Per impostazione predefinita, lo script chiede di digitare esattamente `AGGIORNA` prima di intervenire. La conferma può essere saltata solo invocando esplicitamente Bash con `--yes` oppure PowerShell con `-Yes`; non è l'impostazione della task VS Code.
+
+### Aggiornamenti Kubuntu/Linux
+
+- Aggiorna gli indici APT e installa/aggiorna esclusivamente i pacchetti nominati nello script: strumenti di compilazione desktop, librerie di sviluppo documentate e JDK 17.
+- Aggiorna Rust stable, rustfmt, clippy e i target WASM e Android.
+- Installa/aggiorna Trunk 0.22.2 e cargo-apk2 1.5.0.
+- Se trova `sdkmanager`, aggiorna/installa command-line tools, platform-tools, emulator, Android API 37 Beta, Build-Tools 36.0.0 e NDK r30 LTS. Le licenze SDK possono richiedere un'ulteriore conferma interattiva.
+- Non installa Android Studio, non crea AVD e non aggiorna tutti i pacchetti APT del sistema.
+
+### Aggiornamenti macOS
+
+- Aggiorna Homebrew e soltanto le formule XcodeGen, Python e ios-deploy.
+- Aggiorna Rust stable, rustfmt, clippy, target WASM e target iOS adatti alla CPU host.
+- Installa/aggiorna Trunk 0.22.2 e le estensioni VS Code raccomandate, se la CLI `code` è disponibile.
+- Non aggiorna Xcode, macOS o i runtime Simulator: questi aggiornamenti restano sotto la gestione degli strumenti Apple.
+
+### Aggiornamenti Windows
+
+- Aggiorna Rust stable, rustfmt, clippy, target WASM e Trunk 0.22.2.
+- Installa/aggiorna le estensioni VS Code raccomandate, se la CLI `code` è disponibile.
+- Aggiorna Git tramite winget, se disponibile.
+- Aggiorna le installazioni di Visual Studio Build Tools contenenti MSVC tramite Visual Studio Installer. Per questa operazione occorre eseguire PowerShell come amministratore.
+- Non esegue Windows Update, non ripara Windows e non installa workload Visual Studio mancanti automaticamente.
+
+### Limiti e sicurezza
+
+Un aggiornamento può interrompersi dopo aver aggiornato alcuni componenti: gli script non effettuano rollback automatico. In caso di errore, leggere il primo comando fallito, eseguire nuovamente il controllo ambiente e correggere solo il componente interessato.
+
+Questi script non sostituiscono i controlli dell'integrità hardware, il backup o gli strumenti di ripristino del sistema operativo. Il controllo ambiente è non distruttivo; lo script di aggiornamento è invece modificativo e va avviato soltanto dopo aver esaminato l'elenco delle operazioni.
+
