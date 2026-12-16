@@ -53,7 +53,7 @@ if [[ -z "${ANDROID_NDK_ROOT:-}" && -z "${NDK_HOME:-}" ]]; then
     # Preferiamo una versione stabile e nota: non selezionare automaticamente
     # una beta/preview solo perché il suo numero è più alto.
     NDK_CANDIDATE="$ANDROID_HOME/ndk/30.0.16248370"
-    [[ -d "$NDK_CANDIDATE" ]] || fail "Android NDK r30 (30.0.16248370) non trovato. Installalo con sdkmanager --install \"ndk;30.0.16248370\" oppure imposta ANDROID_NDK_ROOT su una versione installata e verificata."
+    [[ -d "$NDK_CANDIDATE" ]] || fail "Android NDK r30 (30.0.16248370) non trovato. Installalo con android --sdk=\"$ANDROID_HOME\" sdk install ndk/30.0.16248370 oppure imposta ANDROID_NDK_ROOT su una versione installata e verificata."
     export ANDROID_NDK_ROOT="$NDK_CANDIDATE"
 else
     export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$NDK_HOME}"
