@@ -120,7 +120,7 @@ Da Kubuntu:
 
 ~~~bash
 cd /home/davide/My_Workspace/repos/Ciao-GUI
-CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core
+CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo check --locked -p ciao-gui-native
 ~~~
 
@@ -129,7 +129,7 @@ Da Windows:
 ~~~powershell
 Set-Location W:\repos\Ciao-GUI
 $env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\native\cargo'
-cargo test --locked -p ciao-core
+cargo test --locked -p ciao-core -p ciao-i18n
 cargo check --locked -p ciao-gui-native
 ~~~
 
@@ -141,7 +141,7 @@ CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo test --locked -p c
 CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo check --locked -p ciao-gui-native
 ~~~
 
-Questi sono controlli Cargo; non sostituiscono la build iOS, Android o Web. Per le verifiche complete consultare la guida Test e verifiche locali, ancora pianificata e indicata nell'[indice documentazione](../README.md), insieme alle guide di piattaforma quando disponibili.
+Questi sono controlli Cargo; non sostituiscono la build iOS, Android o Web. Per il dettaglio dei test e delle verifiche manuali consultare [Test e verifiche locali](testing.md) e [Build e avvio](build-and-run.md).
 
 ## 7. Riprendere lo sviluppo
 
