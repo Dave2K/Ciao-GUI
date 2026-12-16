@@ -17,7 +17,7 @@ echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
-case "\${PROFILE_CHOICE:-1}" in
+case "${PROFILE_CHOICE:-1}" in
     1) PROFILE_ARGS=(--release); PROFILE_NAME="Release" ;;
     2) PROFILE_ARGS=(); PROFILE_NAME="Debug" ;;
     *) fail "Scelta non valida." ;;
@@ -25,4 +25,4 @@ esac
 
 cd "$REPO_DIR"
 echo "Avvio Ciao-GUI macOS ($PROFILE_NAME)"
-cargo run --locked "\${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui-native
+cargo run --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui-native
