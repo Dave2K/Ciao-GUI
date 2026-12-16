@@ -135,6 +135,7 @@ pub(super) fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
             group_id: group.id.clone().into(),
             task_id: "".into(),
             label: group.name.clone().into(),
+            task_count: i32::try_from(group.tasks.len()).unwrap_or(i32::MAX),
             is_group: true,
             completed: false,
         };
@@ -146,6 +147,7 @@ pub(super) fn refresh_todo_window(window: &MainWindow, archive: &TodoArchive) {
                 group_id: group.id.clone().into(),
                 task_id: task.id.clone().into(),
                 label: task.text.clone().into(),
+                task_count: 0,
                 is_group: false,
                 completed: task.completed,
             });
@@ -171,6 +173,7 @@ pub(super) fn refresh_todo_task_rows(window: &MainWindow, archive: &TodoArchive,
                     group_id: group.id.clone().into(),
                     task_id: task.id.clone().into(),
                     label: task.text.clone().into(),
+                    task_count: 0,
                     is_group: false,
                     completed: task.completed,
                 })
