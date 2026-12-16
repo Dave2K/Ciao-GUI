@@ -15,6 +15,14 @@ use todo::{TodoDialogs, TodoPage, TodoState};
 /// Componente radice della pagina Web.
 #[component]
 fn App() -> impl IntoView {
+    // Profilo e timestamp vengono incorporati nel WebAssembly durante la build.
+    let build_profile = if cfg!(debug_assertions) {
+        "DEBUG".to_owned()
+    } else {
+        "RELEASE".to_owned()
+    };
+    let build_timestamp = env!("CIAO_GUI_BUILD_TIMESTAMP").to_owned();
+
     // Stato della schermata Ciao e dei messaggi mostrati sotto ai controlli.
     let (name, set_name) = signal(String::new());
     let (greeting, set_greeting) = signal(String::new());
@@ -76,6 +84,8 @@ fn App() -> impl IntoView {
                             greet_source=greet_source
                             set_greet_source=set_greet_source
                             name_input=name_input
+                            build_profile=build_profile.clone()
+                            build_timestamp=build_timestamp.clone()
                         />
                     </Show>
 
