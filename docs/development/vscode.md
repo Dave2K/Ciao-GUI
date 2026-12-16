@@ -22,12 +22,15 @@ Il file .vscode/extensions.json propone queste estensioni:
 
 | ID estensione | Utilizzo |
 |---|---|
+| `openai.chatgpt` | Codex di OpenAI: agente di programmazione nell'editor per chat, modifica, revisione e anteprima delle modifiche |
 | rust-lang.rust-analyzer | Analisi del codice Rust, diagnostica e supporto Cargo |
 | Slint.slint | Evidenziazione e supporto ai file UI Slint |
 | vadimcn.vscode-lldb | Debug nativo Rust tramite CodeLLDB |
 | ms-vscode.wasm-dwarf-debugging | Supporto ai simboli DWARF per il debug WebAssembly |
 
 VS Code mostra le raccomandazioni quando si apre il repository. Il file elenca suggerimenti: non installa automaticamente le estensioni.
+
+Per usare Codex, installare l'estensione ufficiale [Codex – OpenAI's coding agent](https://marketplace.visualstudio.com/items?itemName=OpenAI.chatgpt) (`openai.chatgpt`) e accedere con il proprio account ChatGPT. Codex è incluso anche nei piani Free e Go, con limiti d'uso variabili; **Codex Cloud** non è incluso nei piani Free e Go. L'estensione IDE è il client locale e non richiede Codex Cloud. Riferimenti: [guida ufficiale Codex per IDE](https://developers.openai.com/codex/ide) e [disponibilità per piano ChatGPT](https://help.openai.com/it-it/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 Per il debug Web la configurazione usa anche il debugger Chrome di VS Code, con tipo pwa-chrome. È necessario avere un browser Chrome/Chromium compatibile installato.
 
