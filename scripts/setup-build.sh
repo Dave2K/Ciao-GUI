@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Crea la struttura esterna degli artefatti Ciao-GUI senza cancellare o spostare file.
+set -Eeuo pipefail
+
+fail() { printf 'ERRORE: %s\n' "$*" >&2; exit 1; }
+
+case "$(uname -s)" in
+    Linux) HOST_OS="linux" ;;
+    Darwin) HOST_OS="macos" ;;
+    *) fail "Sistema non supportato: $(uname -s). Su Windows usa setup-build.ps1." ;;
+esac
+
+command -v git >/dev/null 2>&1 || fail "Git non è installato o non è nel PATH."
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+REPO_DIR="$(git -C "$SCRIPT_DIR/.." rev-parse --show-toplevel 2>/dev/null)" || fail "La cartella non appartiene a un repository Git."
+REPO_DIR="$(cd -- "$REPO_DIR" && pwd -P)"
+
+[[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "La root del repository deve chiamarsi Ciao-GUI: $REPO_DIR"
+[[ -f "$REPO_DIR/Cargo.toml" && -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.toml o Cargo.lock non trovato nella root del repository."
+
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+[[ ! -L "$BUILD_ROOT" ]] || fail "La directory di build è un collegamento simbolico: $BUILD_ROOT. Non verrà seguita automaticamente."
+if [[ -e "$BUILD_ROOT" && ! -d "$BUILD_ROOT" ]]; then
+    fail "Esiste un elemento che non è una directory: $BUILD_ROOT"
+fi
+
+ensure_directory() {
+    local relative="$1" current="$BUILD_ROOT" part
+    local parts=()
+    IFS='/' read -r -a parts <<< "$relative"
+    for part in "\${parts[@]}"; do
+        current="$current/$part"
+        [[ ! -L "$current" ]] || fail "Collegamento simbolico non previsto: $current"
+        if [[ -e "$current" && ! -d "$current" ]]; then
+            fail "Il percorso esiste ma non è una directory: $current"
+        fi
+        mkdir -p -- "$current"
+    done
+}
+
+# I target-dir sono separati per host: nessun artefatto Cargo viene condiviso tra OS.
+while IFS= read -r relative; do
+    [[ -n "$relative" ]] && ensure_directory "$relative"
+done <<'DIRECTORIES'
+linux/native/cargo
+linux/rust-analyzer
+linux/web/cargo
+linux/web/dist
+linux/android/cargo
+windows/native/cargo
+windows/rust-analyzer
+windows/web/cargo
+windows/web/dist
+macos/native/cargo
+macos/rust-analyzer
+macos/web/cargo
+macos/web/dist
+macos/ios/cargo
+macos/ios/xcode
+DIRECTORIES
+
+printf '\nStruttura Ciao-GUI-build pronta.\n'
+printf 'Repository: %s\nDirectory artefatti: %s\nHost corrente: %s\n' "$REPO_DIR" "$BUILD_ROOT" "$HOST_OS"
+printf 'Cargo Native: %s/%s/native/cargo\n' "$BUILD_ROOT" "$HOST_OS"
+printf 'Cargo Web: %s/%s/web/cargo\n' "$BUILD_ROOT" "$HOST_OS"
+if [[ "$HOST_OS" == "linux" ]]; then
+    printf 'Cargo Android: %s/linux/android/cargo\n' "$BUILD_ROOT"
+else
+    printf 'Cargo iOS: %s/macos/ios/cargo\n' "$BUILD_ROOT"
+    printf 'DerivedData Xcode: %s/macos/ios/xcode\n' "$BUILD_ROOT"
+fi
+printf '\nNessun file esistente è stato eliminato, spostato o sovrascritto.\n'
+printf 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.\n'
