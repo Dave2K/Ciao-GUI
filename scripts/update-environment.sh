@@ -19,10 +19,10 @@ if [ "$HOST" = Linux ]; then
 Verranno aggiornati/installati soltanto:
 - pacchetti APT richiesti per Desktop e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
-- target Rust per tutte le ABI Android supportate;
+- target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
 - Trunk 0.22.2 e cargo-apk2 1.5.0;
-- SDK command-line tools, platform-tools, emulator, Android API 37 dal canale Beta/Preview,
-  Build-Tools 37.0.0 e NDK r30 LTS (se sdkmanager è disponibile).
+- Android CLI (oppure sdkmanager legacy), platform-tools, emulator, Android API 37.0 dal canale Beta,
+  Build-Tools 37.0.0 e NDK r30 LTS.
 PLAN
 else
   cat <<'PLAN'
@@ -90,28 +90,48 @@ fi
 
 if [ "$HOST" = Linux ]; then
   echo
-  echo "==> Target Rust Android"
-  rustup target add --toolchain stable aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+  echo "==> Target Rust Android (ABI comuni: ARM64 e x86_64)"
+  rustup target add --toolchain stable aarch64-linux-android x86_64-linux-android
   echo
   echo "==> cargo-apk2 1.5.0"
   cargo +stable install --locked --version 1.5.0 --force cargo-apk2
   SDK="${ANDROID_HOME:-}"
   [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
+  ANDROID_CLI="$(command -v android 2>/dev/null || true)"
+  [ -n "$ANDROID_CLI" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/android" ] || ANDROID_CLI="$SDK/cmdline-tools/latest/bin/android"
+  if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
+    ANDROID_CLI="$(find "$SDK/cmdline-tools" -type f -name android -perm /111 -print -quit 2>/dev/null || true)"
+  fi
   SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
   [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-  if [ -n "$SDKMANAGER" ]; then
+
+  if [ -n "$ANDROID_CLI" ]; then
     echo
-    echo "==> Licenze Android SDK: potrebbero essere richieste conferme interattive"
+    echo "==> Gestione pacchetti tramite Android CLI"
+    if [ -n "$SDKMANAGER" ]; then
+      echo "==> Verifica/accettazione licenze Android SDK"
+      "$SDKMANAGER" --sdk_root="$SDK" --licenses
+    else
+      echo "Le licenze non ancora accettate potranno essere richieste durante l'installazione."
+    fi
+    echo
+    echo "==> Installazione/aggiornamento pacchetti Android stabili"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install platform-tools emulator build-tools/37.0.0 ndk/30.0.16248370
+    echo
+    echo "==> Installazione/aggiornamento Android SDK Platform 37.0 (canale Beta)"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install --beta platforms/android-37.0
+    echo
+    echo "==> Aggiornamento Android SDK Command-line Tools"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install cmdline-tools/latest
+  elif [ -n "$SDKMANAGER" ]; then
+    echo
+    echo "AVVISO: Android CLI non trovato; uso sdkmanager legacy, deprecato per la gestione dei pacchetti." >&2
     "$SDKMANAGER" --sdk_root="$SDK" --licenses
-    echo
-    echo "==> Installazione/aggiornamento pacchetti Android richiesti"
-    "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator'
-    # Il canale Beta/Preview (channel 1 di sdkmanager) viene usato esclusivamente per la Platform API 37 richiesta dal manifest.
-    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37'
-    "$SDKMANAGER" --sdk_root="$SDK" --install 'build-tools;37.0.0' 'ndk;30.0.16248370'
+    "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator' 'build-tools;37.0.0' 'ndk;30.0.16248370'
+    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37.0'
   else
-    echo "AVVISO: sdkmanager non trovato; SDK/NDK non aggiornati. Installare Android SDK Command-line Tools e rilanciare." >&2
+    echo "AVVISO: Android CLI e sdkmanager non trovati; SDK/NDK non aggiornati. Installare gli Android SDK Command-line Tools e rilanciare." >&2
   fi
 else
   echo
