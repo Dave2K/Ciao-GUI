@@ -302,7 +302,7 @@ Le corrispondenti task VS Code sono **Ciao-GUI: controllo ambiente** e **Ciao-GU
 
 Il controllo non installa, aggiorna, rimuove o ripara componenti.
 
-- **Kubuntu/Linux:** controlla `dpkg --audit`, `apt-get check`, pacchetti richiesti, aggiornamenti APT simulati per il solo elenco di pacchetti Ciao-GUI, Rust, target, Cargo metadata, Trunk e componenti Android.
+- **Kubuntu/Linux:** controlla `dpkg --audit`, `apt-get check`, unità systemd fallite e integrità leggibile dei journal con `journalctl --verify`; verifica i pacchetti richiesti, gli aggiornamenti APT simulati per il solo elenco di pacchetti Ciao-GUI, Rust, target, Cargo metadata, Trunk e componenti Android.
 - **macOS:** verifica il filesystem del volume di avvio con `diskutil verifyVolume /`, l'installazione Xcode selezionata, i tool iOS, i target Rust e gli aggiornamenti Homebrew/Apple disponibili.
 - **Windows:** se PowerShell è elevato, esegue `DISM /Online /Cleanup-Image /ScanHealth` e `sfc /verifyonly`, oltre a verificare MSVC, Windows SDK, Rust, Cargo, Trunk, Git e VS Code.
 
