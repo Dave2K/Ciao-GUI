@@ -290,7 +290,7 @@
         "args": [
           "-NoProfile",
           "-Command",
-          "Write-Error 'La procedura Android si esegue esclusivamente su Kubuntu/Linux.'"
+          "Write-Error 'La procedura Android si esegue esclusivamente su Kubuntu/Linux.'; exit 1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -333,7 +333,7 @@
         "args": [
           "-NoProfile",
           "-Command",
-          "Write-Error 'Il debug iOS richiede macOS e Xcode.'"
+          "Write-Error 'Il debug iOS richiede macOS e Xcode.'; exit 1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -375,7 +375,7 @@
         "args": [
           "-NoProfile",
           "-Command",
-          "Write-Error 'La build iOS Release richiede macOS e Xcode.'"
+          "Write-Error 'La build iOS Release richiede macOS e Xcode.'; exit 1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
