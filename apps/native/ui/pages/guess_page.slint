@@ -45,6 +45,8 @@ export component GuessPage inherits VerticalLayout {
     in property <bool> use_custom_numeric_keypad;
     // Mostra i pulsanti numerici anche quando è attiva la tastiera di sistema iOS.
     in property <bool> show_numeric_keypad_buttons: false;
+    // Il comando per alternare la tastiera serve al tastierino Android, non a iOS.
+    in property <bool> show_keyboard_toggle_button: false;
     in property <bool> keyboard_visible: false;
     in property <bool> auto_focus_input: false;
     in property <bool> compact_header: false;
@@ -163,7 +165,7 @@ export component GuessPage inherits VerticalLayout {
             }
         }
 
-        if root.show_numeric_keypad_buttons: Rectangle {
+        if root.show_keyboard_toggle_button: Rectangle {
             width: 46px;
             height: 46px;
             border-radius: 10px;

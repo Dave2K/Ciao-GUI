@@ -37,6 +37,7 @@ export component MainWindow inherits Window {
     // Separa la visualizzazione dei pulsanti dall'uso del tastierino come input.
     in property <bool> use_custom_numeric_keypad: false;
     in property <bool> show_numeric_keypad_buttons: false;
+    in property <bool> show_keyboard_toggle_button: false;
     // Mostra Invio sopra il numberPad nativo quando iOS apre la tastiera.
     in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_ciao_input: false;
@@ -364,6 +365,7 @@ export component MainWindow inherits Window {
                 dismiss_token: root.dismiss_keyboard_token;
                 use_custom_numeric_keypad: root.use_custom_numeric_keypad;
                 show_numeric_keypad_buttons: root.show_numeric_keypad_buttons;
+                show_keyboard_toggle_button: root.show_keyboard_toggle_button;
                 keyboard_visible: root.virtual-keyboard-size.height > 0px;
                 auto_focus_input: root.auto_focus_guess_input;
                 submit_guess(value) => {

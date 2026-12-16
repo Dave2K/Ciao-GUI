@@ -349,12 +349,10 @@ if [[ "$DESTINATION_KIND" == "simulator" ]]; then
     xcrun simctl launch "$DEVICE_ID" com.dave2k.ciaogui
 else
     if [[ "$INSTALL_METHOD" == "ios-deploy" ]]; then
-        # ios-deploy installa l'app da -b; -d aggiunge l'avvio tramite LLDB.
-        # In Release installiamo senza debugger: su iOS 15 si apre poi l'icona
-        # dell'app sull'iPhone. In Debug proviamo l'avvio LLDB e usiamo Xcode GUI
-        # come fallback se la vecchia connessione di debug non parte.
+        # ios-deploy avvia l'app tramite LLDB; --justlaunch chiude LLDB
+        # dopo l'avvio, lasciando l'app in esecuzione anche in configurazione Release.
         if [[ "$CONFIGURATION" == "Release" ]]; then
-            ios-deploy --id "$DEVICE_ID" --bundle "$STAGED_APP_PATH" --no-wifi
+            ios-deploy --id "$DEVICE_ID" --bundle "$STAGED_APP_PATH" --debug --justlaunch --no-wifi
         elif ! ios-deploy --id "$DEVICE_ID" --bundle "$STAGED_APP_PATH" --debug --justlaunch --no-wifi; then
             echo "Avviso: ios-deploy non è riuscito ad avviare Ciao-GUI tramite LLDB."
             echo "Apro Xcode per avviare la configurazione Debug."
@@ -371,7 +369,7 @@ else
 fi
 
 if [[ "$DESTINATION_KIND" == "device" && "$INSTALL_METHOD" == "ios-deploy" && "$CONFIGURATION" == "Release" ]]; then
-    echo "Ciao-GUI iOS Release installata su $DEVICE_NAME. Apri l'app dall'iPhone."
+    echo "Ciao-GUI iOS Release installata e avviata su $DEVICE_NAME."
 else
     echo "Ciao-GUI iOS $CONFIGURATION avviata su $DEVICE_NAME."
 fi

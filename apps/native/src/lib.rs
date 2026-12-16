@@ -70,6 +70,7 @@ fn run_inner(
     // per mostrare la tastiera di sistema e visualizza anche i pulsanti numerici.
     window.set_use_custom_numeric_keypad(cfg!(target_os = "android"));
     window.set_show_numeric_keypad_buttons(cfg!(any(target_os = "ios", target_os = "android")));
+    window.set_show_keyboard_toggle_button(cfg!(target_os = "android"));
     window.set_show_keyboard_submit_button(cfg!(target_os = "ios"));
     // Ciao mette sempre il nome a fuoco quando la schermata diventa attiva.
     window.set_auto_focus_ciao_input(true);
