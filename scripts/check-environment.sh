@@ -47,7 +47,15 @@ check_linux() {
     AUDIT="$(dpkg --audit 2>&1 || true)"
     [ -z "$AUDIT" ] && ok "dpkg senza pacchetti incompleti" || fail "dpkg segnala pacchetti incompleti: $AUDIT"
   fi
-  if has apt-get; then apt-get check >/dev/null 2>&1 && ok "APT dipendenze coerenti" || fail "APT rileva dipendenze non soddisfatte"; fi
+  if has apt-get; then
+    if apt-get check >/dev/null 2>&1; then
+      ok "APT dipendenze coerenti"
+    elif [ "$(id -u)" -ne 0 ]; then
+      warn "Controllo dipendenze APT non verificabile senza privilegi root (eseguire sudo apt-get check)"
+    else
+      fail "APT rileva dipendenze non soddisfatte"
+    fi
+  fi
   if has systemctl; then
     if FAILED_UNITS="$(systemctl --failed --no-legend --plain 2>/dev/null)"; then
       [ -z "$FAILED_UNITS" ] && ok "Nessuna unità systemd in stato failed" || warn "Unità systemd failed: $(echo "$FAILED_UNITS" | tr '\n' ' ')"
