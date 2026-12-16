@@ -30,6 +30,8 @@ Il file .vscode/extensions.json propone queste estensioni:
 
 VS Code mostra le raccomandazioni quando si apre il repository. Il file elenca suggerimenti: non installa automaticamente le estensioni.
 
+Su macOS, se il controllo ambiente segnala che la CLI `code` non è disponibile, l'estensione può comunque essere installata e usata dall'interfaccia grafica. Per rendere disponibile il comando e consentire allo script di elencare le estensioni, aprire la Command Palette (`⌘⇧P)) ed eseguire **Shell Command: Install 'code' command in PATH**. Aprire poi un nuovo terminale e verificare con `code --version` e `code --list-extensions`.
+
 Per usare Codex, installare l'estensione ufficiale [Codex – OpenAI's coding agent](https://marketplace.visualstudio.com/items?itemName=OpenAI.chatgpt) (`openai.chatgpt`) e accedere con il proprio account ChatGPT. Codex è incluso anche nei piani Free e Go, con limiti d'uso variabili; **Codex Cloud** non è incluso nei piani Free e Go. L'estensione IDE è il client locale e non richiede Codex Cloud. Riferimenti: [guida ufficiale Codex per IDE](https://developers.openai.com/codex/ide) e [disponibilità per piano ChatGPT](https://help.openai.com/it-it/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 Per il debug Web la configurazione usa anche il debugger Chrome di VS Code, con tipo pwa-chrome. È necessario avere un browser Chrome/Chromium compatibile installato.
