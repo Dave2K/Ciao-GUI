@@ -112,7 +112,7 @@ La compilazione e l'installazione Android del progetto sono previste su Kubuntu/
 Installare Android Studio oppure gli Android SDK Command-line Tools e, tramite SDK Manager, questi componenti:
 
 - Android SDK Platform 37 (Android 17, attualmente nel canale Beta);
-- Android SDK Build-Tools, installati tramite SDK Manager. Non fissiamo `37.0.0`: la documentazione ufficiale consultata indica `36.0.0` come versione stabile di riferimento e non documenta `37.0.0` come stable. La versione effettivamente disponibile va rilevata dallo SDK Manager;
+- Android SDK Build-Tools, installati tramite SDK Manager. Non fissiamo `37.0.0`: la documentazione ufficiale usa `36.0.0` nell'esempio di configurazione e non documenta `37.0.0` come stable. La versione effettivamente disponibile va rilevata dallo SDK Manager;
 - Android SDK Platform-Tools (`adb`);
 - Android Emulator, se si userà un AVD;
 - Android SDK Command-line Tools;
