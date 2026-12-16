@@ -124,8 +124,8 @@ La task VS Code **Ciao-GUI: controllo ambiente** richiama lo script appropriato 
 - `systemctl --failed` mostra le unità systemd in stato failed e `journalctl --verify` controlla la leggibilità/integrità dei journal disponibili.
 - Con gli indici APT già presenti, viene simulata la disponibilità di aggiornamenti per i soli pacchetti necessari a Ciao-GUI; non vengono aggiornati gli indici e non viene installato nulla.
 - Verifica la presenza dei pacchetti desktop e JDK 17 richiesti dalla guida toolchain.
-- Controlla Android SDK, Platform API 37, Build-Tools 37.0.0, NDK r30, JDK 17, ADB, Emulator, AVD e cargo-apk2 1.5.0.
-- Controlla Rust, componenti rustfmt/clippy, target WebAssembly e target Android, Trunk e metadati Cargo con `--locked`.
+- Controlla Android SDK, Platform API 37.0, Build-Tools 37.0.0, NDK r30, JDK 17, ADB, Emulator, AVD e cargo-apk2 1.5.0.
+- Controlla Rust, componenti rustfmt/clippy, target WebAssembly e presenza di almeno un target Android; il run script verifica poi il target corrispondente all'ABI effettivamente selezionata. Controlla inoltre Trunk e metadati Cargo con `--locked`.
 
 Il controllo Android è dettagliato: un messaggio di avviso non significa necessariamente che la build desktop sia bloccata. Per esempio, un NDK mancante riguarda Android, non Native Linux.
 
@@ -165,7 +165,7 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 - Aggiorna gli indici APT e installa/aggiorna esclusivamente i pacchetti nominati nello script: strumenti di compilazione desktop, librerie di sviluppo documentate e JDK 17.
 - Aggiorna rustup quando l'installazione supporta l'auto-aggiornamento, Rust stable, rustfmt, clippy e i target WASM e Android.
 - Installa/aggiorna Trunk 0.22.2 e cargo-apk2 1.5.0.
-- Se trova `sdkmanager`, aggiorna/installa command-line tools, platform-tools, emulator, Android API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30 LTS. Le licenze SDK possono richiedere un'ulteriore conferma interattiva.
+- Se trova Android CLI, aggiorna/installa platform-tools, emulator, Android SDK Platform 37.0 dal canale Beta, Build-Tools 37.0.0, NDK r30 LTS e Command-line Tools. Usa `sdkmanager --licenses` soltanto per accettare le licenze, se disponibile; se Android CLI manca, può usare `sdkmanager` legacy per i pacchetti. Le licenze possono richiedere una conferma interattiva.
 - Non installa Android Studio, non crea AVD e non aggiorna tutti i pacchetti APT del sistema.
 
 ### Aggiornamenti macOS
