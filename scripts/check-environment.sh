@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Controllo non distruttivo di integrità OS e prerequisiti Ciao-GUI.
 set -u
+set -o pipefail
 ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
 PASS=0
 WARN=0
@@ -48,8 +49,11 @@ check_linux() {
   fi
   if has apt-get; then apt-get check >/dev/null 2>&1 && ok "APT dipendenze coerenti" || fail "APT rileva dipendenze non soddisfatte"; fi
   if has systemctl; then
-    FAILED_UNITS="$(systemctl --failed --no-legend --plain 2>/dev/null || true)"
-    [ -z "$FAILED_UNITS" ] && ok "Nessuna unità systemd in stato failed" || warn "Unità systemd failed: $(echo "$FAILED_UNITS" | tr '\n' ' ')"
+    if FAILED_UNITS="$(systemctl --failed --no-legend --plain 2>/dev/null)"; then
+      [ -z "$FAILED_UNITS" ] && ok "Nessuna unità systemd in stato failed" || warn "Unità systemd failed: $(echo "$FAILED_UNITS" | tr '\n' ' ')"
+    else
+      warn "Impossibile interrogare lo stato delle unità systemd"
+    fi
   fi
   if has journalctl; then
     journalctl --verify >/dev/null 2>&1 && ok "Journal systemd integro" || warn "journalctl --verify segnala errori o non può leggere tutti i journal"
