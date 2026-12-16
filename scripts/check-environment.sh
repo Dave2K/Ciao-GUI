@@ -99,14 +99,21 @@ check_linux() {
     JCV="$("$JAVAC_BIN" -version 2>&1 | awk '{split($2,a,"."); print a[1]}')"
     [ "$JV" = 17 ] && [ "$JCV" = 17 ] && ok "JDK 17" || warn "JDK richiesto 17; rilevati java $JV / javac $JCV"
   else warn "JDK 17 non trovato"; fi
+  ANDROID_CLI="$(command -v android 2>/dev/null || true)"
+  [ -n "$ANDROID_CLI" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/android" ] || ANDROID_CLI="$SDK/cmdline-tools/latest/bin/android"
+  if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
+    ANDROID_CLI="$(find "$SDK/cmdline-tools" -type f -name android -perm /111 -print -quit 2>/dev/null || true)"
+  fi
   SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
   [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-  if [ -n "$SDKMANAGER" ]; then
-    ok "sdkmanager disponibile"
-    echo "Verifica dei pacchetti Android richiesta completata tramite i controlli mirati di SDK, Platform API, Build-Tools e NDK."
-    echo "Elenco aggiornamenti omesso: il wrapper sdkmanager recente ignora --newer e stampa l'intero catalogo."
-  else warn "sdkmanager non trovato"; fi
-  [ -f "$SDK/platforms/android-37/android.jar" ] && ok "Android Platform API 37 presente" || warn "Android Platform API 37 assente (pacchetto nella sezione Preview SDK, richiesto dal manifest)"
+  if [ -n "$ANDROID_CLI" ]; then
+    ok "Android CLI disponibile"
+  elif [ -n "$SDKMANAGER" ]; then
+    warn "Android CLI non trovato; disponibile solo sdkmanager legacy (deprecato)"
+  else
+    warn "Android CLI e sdkmanager non trovati"
+  fi
+  [ -f "$SDK/platforms/android-37.0/android.jar" ] && ok "Android SDK Platform 37.0 presente" || warn "Android SDK Platform 37.0 assente (pacchetto Beta richiesto dal manifest)"
   [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || warn "Build-Tools 37.0.0 assenti"
   ADB="$(command -v adb 2>/dev/null || true)"
   [ -n "$ADB" ] || [ ! -x "$SDK/platform-tools/adb" ] || ADB="$SDK/platform-tools/adb"
@@ -122,9 +129,17 @@ check_linux() {
   APK2="$(cargo apk2 --version 2>&1 || true)"
   echo "$APK2" | grep -Eq '(^|[[:space:]])1[.]5[.]0([[:space:]]|$)' && ok "cargo-apk2 1.5.0" || warn "cargo-apk2 1.5.0 non disponibile"
   TARGETS="$(rustup target list --installed 2>/dev/null || true)"
+  ANDROID_TARGETS_PRESENT=""
   for TARGET in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
-    echo "$TARGETS" | grep -Fxq "$TARGET" || warn "Target Android mancante: $TARGET"
+    if printf '%s\n' "$TARGETS" | grep -Fxq "$TARGET"; then
+      ANDROID_TARGETS_PRESENT="$ANDROID_TARGETS_PRESENT $TARGET"
+    fi
   done
+  if [ -n "$ANDROID_TARGETS_PRESENT" ]; then
+    ok "Target Rust Android installati:$ANDROID_TARGETS_PRESENT (il run script verifica l'ABI selezionata)"
+  else
+    warn "Nessun target Rust Android installato; androidOS-run.sh richiede il target specifico dell'ABI scelta"
+  fi
 }
 
 check_macos() {
