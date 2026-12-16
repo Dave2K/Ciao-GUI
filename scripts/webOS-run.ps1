@@ -28,7 +28,22 @@ foreach ($Command in @('cargo', 'rustup', 'trunk')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "Comando '$Command' non trovato." }
 }
 $TrunkVersionOutput = (& trunk --version | Out-String).Trim()
-if ($TrunkVersionOutput -notmatch '0\.22\.2') {
+if ($TrunkVersionOutput -notmatch '^trunk 0\.22\.2) {
+    throw "Versione Trunk richiesta: 0.22.2. Versione trovata: $TrunkVersionOutput. Installa con: cargo install trunk --version 0.22.2 --locked"
+}
+$InstalledTargets = & rustup target list --installed
+if ($LASTEXITCODE -ne 0 -or $InstalledTargets -notcontains 'wasm32-unknown-unknown') {
+    throw 'Target WASM mancante. Installa con: rustup target add wasm32-unknown-unknown'
+}
+
+Set-Location $WebDir
+if ($Profile -eq 'Debug') {
+    & trunk --config Trunk.debug.toml serve
+} else {
+    & trunk --config Trunk.toml serve --release
+}
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+) {
     throw "Versione Trunk richiesta: 0.22.2. Versione trovata: $TrunkVersionOutput. Installa con: cargo install trunk --version 0.22.2 --locked"
 }
 $InstalledTargets = & rustup target list --installed
