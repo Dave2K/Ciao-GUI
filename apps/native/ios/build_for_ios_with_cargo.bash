@@ -1,6 +1,7 @@
 #!/bin/bash
 # Script di compilazione richiamato dalla fase postCompile del progetto Xcode.
 # Xcode fornisce configurazione, architetture e percorsi dell'app da completare.
+set -Eeuo pipefail
 
 export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
@@ -9,11 +10,15 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 cd "$REPO_ROOT" || exit 1
 
-BUILD_ROOT="$(dirname -- "$REPO_ROOT")/$(basename -- "$REPO_ROOT")-build"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$BUILD_ROOT/ios/cargo}"
-mkdir -p "$CARGO_TARGET_DIR" || exit 1
+BUILD_ROOT="$(dirname -- "$REPO_ROOT")/Ciao-GUI-build"
+export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
+[[ -d "$CARGO_TARGET_DIR" ]] || { echo "Directory iOS Cargo assente. Esegui prima scripts/setup-build.sh." >&2; exit 1; }
+: "${PLATFORM_NAME:?Xcode non ha definito PLATFORM_NAME}"
+: "${ARCHS:?Xcode non ha definito ARCHS}"
+: "${TARGET_BUILD_DIR:?Xcode non ha definito TARGET_BUILD_DIR}"
+: "${EXECUTABLE_PATH:?Xcode non ha definito EXECUTABLE_PATH}"
 
-BINARY="$1"
+BINARY="${1:-}"
 if [ -z "$BINARY" ]; then
     echo "ERRORE: nome binario Cargo mancante"
     exit 1
@@ -74,18 +79,14 @@ for ARCH in $ARCHS; do
 
     echo "Compilazione $BINARY per $CARGO_TARGET"
 
-    # Il target per iPhone reale (aarch64-apple-ios) è diverso da quello
-    # del simulatore e potrebbe non essere ancora presente nella toolchain.
+    # I target Rust si installano nella configurazione iniziale, non durante la build.
     if ! command -v rustup >/dev/null 2>&1; then
         echo "ERRORE: rustup non trovato nel PATH di Xcode" >&2
         exit 1
     fi
     if ! rustup target list --installed | grep -Fxq "$CARGO_TARGET"; then
-        echo "Target Rust $CARGO_TARGET assente: lo installo con rustup."
-        rustup target add "$CARGO_TARGET" || {
-            echo "ERRORE: installazione del target Rust $CARGO_TARGET fallita" >&2
-            exit 1
-        }
+        echo "ERRORE: target Rust $CARGO_TARGET assente. Esegui: rustup target add $CARGO_TARGET" >&2
+        exit 1
     fi
 
     # Il profilo viene scelto nello script iOS-run e arriva qui da Xcode.
