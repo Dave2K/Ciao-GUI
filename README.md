@@ -93,6 +93,8 @@ Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao
 - [Ambienti di sviluppo](docs/development/environments.md)
 - [Visual Studio Code](docs/development/vscode.md)
 - [Toolchain e dipendenze](docs/development/toolchains.md)
+- [Build e avvio](docs/development/build-and-run.md)
+- [Test e verifiche locali](docs/development/testing.md)
 - [Repository e condivisioni](docs/development/file-management.md)
 - [Struttura degli artefatti](docs/development/build-artifacts.md)
 - [Script](docs/development/scripts.md)
