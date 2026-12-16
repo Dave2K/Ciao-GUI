@@ -59,7 +59,7 @@ I commenti in italiano nei file sorgente spiegano i passaggi e il motivo delle s
 
 ## Directory di compilazione
 
-Gli artefatti di compilazione vengono salvati fuori dal repository, nella cartella sorella `Ciao-GUI-build`. La struttura prevista è:
+Gli artefatti di compilazione vengono salvati fuori dal repository, nella cartella condivisa `Ciao-GUI-build`, accessibile da Kubuntu, Windows e macOS tramite SMB. **Tutti i sistemi e tutti i target usano questa stessa cartella di build condivisa**: non si creano directory di build locali separate per ciascuna macchina o VM. All'interno della radice condivisa restano sottodirectory distinte per target, secondo questa struttura:
 
 ```text
 repos/
@@ -76,9 +76,9 @@ repos/
         └── xcode/
 ```
 
-Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` direttamente nella cartella del sistema operativo (`linux`, `macos` o `windows`). Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`).
+Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` nella sottodirectory della piattaforma all'interno della stessa `Ciao-GUI-build` condivisa (`linux`, `macos` o `windows`). Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`). Sono sottodirectory della radice condivisa, non directory locali indipendenti.
 
-Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazione predefinita per i comandi Cargo lanciati direttamente dalla root. Questa è una destinazione comune di ripiego: per mantenere separate anche le build desktop avviate manualmente, usa gli script di avvio, le attività VS Code oppure imposta esplicitamente `CARGO_TARGET_DIR` sulla cartella della piattaforma. Rust Analyzer usa la destinazione predefinita di Cargo, salvo una configurazione specifica dell'editor.
+Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazione predefinita per i comandi Cargo lanciati direttamente dalla root. Questa è una destinazione comune di ripiego; per indirizzare una build manuale a un target specifico, usa gli script di avvio, le attività VS Code oppure imposta esplicitamente `CARGO_TARGET_DIR` sulla relativa sottocartella di `Ciao-GUI-build`. Rust Analyzer usa la destinazione predefinita di Cargo, salvo una configurazione specifica dell'editor.
 
 Gli script `prepare-build.sh` e `prepare-build.ps1` creano in anticipo l'intera struttura. Non è obbligatorio eseguirli: gli strumenti creano le cartelle necessarie durante la compilazione. Gli script di avvio rispettano un eventuale `CARGO_TARGET_DIR` già definito nell'ambiente; per Android è possibile cambiare anche la radice con `CIAO_BUILD_ROOT`.
 
@@ -118,7 +118,7 @@ Lo script Android attuale è Bash; su Windows la task segnala che va eseguita da
 
 Su macOS esegui `Ciao-GUI: iOS Debug (script + Xcode)`. Seleziona **2) Debug** e poi simulatore o iPhone. Lo script prepara la build Debug e apre il progetto Xcode; avvia l'app da Xcode con lo scheme `Ciao-GUI` per usare LLDB e i breakpoint Rust. Il debug iOS resta quindi gestito da Xcode, non da CodeLLDB in VS Code.
 
-Tutte le task che compilano impostano `CARGO_TARGET_DIR` sulla cartella esterna del target, così Windows, macOS, Linux, Web, Android e iOS non condividono accidentalmente gli stessi artefatti. I comandi Cargo lanciati direttamente dalla root continuano invece a usare la destinazione predefinita `../Ciao-GUI-build/cargo`:
+Tutte le task che compilano impostano `CARGO_TARGET_DIR` sulla sottocartella del target dentro la stessa `Ciao-GUI-build` condivisa, così Linux, Windows, macOS, Web, Android e iOS usano percorsi distinti all'interno della radice comune. I comandi Cargo lanciati direttamente dalla root continuano invece a usare la destinazione predefinita `../Ciao-GUI-build/cargo`:
 
 ```sh
 cargo build --release --package ciao-gui-native --bin ciao-gui-native
@@ -193,7 +193,7 @@ Gli obiettivi dell'esperimento sono:
 - mantenere interfacce Native e Web distinte, ma coerenti;
 - costruire per Linux, Windows, macOS, WebAssembly, Android e iOS;
 - verificare procedure ripetibili di build, avvio, debug e test da VS Code e dagli strumenti specifici di ciascuna piattaforma;
-- isolare gli artefatti di build per sistema operativo, evitando contaminazioni tra target;
+- mantenere un'unica radice condivisa `Ciao-GUI-build` per gli artefatti di tutti i sistemi, con sottocartelle distinte per target;
 - provare persistenza locale e import/export di dati;
 - automatizzare i controlli in GitHub Actions;
 - documentare gli ostacoli incontrati (toolchain, debugger, filesystem condivisi, SDK, firma e deployment) e le relative soluzioni.
@@ -275,7 +275,7 @@ Non si deve assumere che un solo debugger funzioni per tutti i target: desktop, 
 
 ## 5. Build e organizzazione degli artefatti
 
-Gli output sono intenzionalmente fuori dal repository, nella directory sorella `Ciao-GUI-build`. Le destinazioni previste sono:
+Gli output sono intenzionalmente fuori dal repository, nella directory sorella `Ciao-GUI-build`. Le destinazioni previste, tutte sotto la stessa radice condivisa `Ciao-GUI-build`, sono:
 
 - `linux/`, `windows/`, `macos/` per Native desktop;
 - `web/` per Cargo WebAssembly e output Trunk;
@@ -283,7 +283,7 @@ Gli output sono intenzionalmente fuori dal repository, nella directory sorella `
 - `ios/cargo/` e `ios/xcode/` per Cargo e DerivedData Xcode;
 - `cargo/` come destinazione Cargo predefinita per comandi manuali non instradati a una piattaforma.
 
-Le task VS Code e gli script impostano `CARGO_TARGET_DIR` per il target. Questa separazione è importante: non spostare nuovamente tutti gli artefatti in un unico `target/` condiviso e non committare directory di build/cache nel repository.
+Le task VS Code e gli script impostano `CARGO_TARGET_DIR` sulla sottocartella del target dentro `Ciao-GUI-build`. La radice è condivisa tra i sistemi tramite SMB, mentre le sottocartelle mantengono separati gli artefatti specifici di ciascun target. Non committare directory di build/cache nel repository.
 
 Il workspace Cargo usa resolver 2, Rust edition 2024 e dichiara `rust-version = "1.95"`. Il profilo dev conserva simboli DWARF (`debug = 2`, `strip = "none"`) necessari al debugging iOS. La toolchain di sviluppo usata nelle sessioni recenti è Rust stable 1.100.0.
 
