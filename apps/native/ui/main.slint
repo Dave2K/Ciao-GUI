@@ -364,6 +364,7 @@ export component MainWindow inherits Window {
                 dismiss_token: root.dismiss_keyboard_token;
                 use_custom_numeric_keypad: root.use_custom_numeric_keypad;
                 show_numeric_keypad_buttons: root.show_numeric_keypad_buttons;
+                keyboard_visible: root.virtual-keyboard-size.height > 0px;
                 auto_focus_input: root.auto_focus_guess_input;
                 submit_guess(value) => {
                     root.submit_guess(value);

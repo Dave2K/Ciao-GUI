@@ -45,6 +45,7 @@ export component GuessPage inherits VerticalLayout {
     in property <bool> use_custom_numeric_keypad;
     // Mostra i pulsanti numerici anche quando è attiva la tastiera di sistema iOS.
     in property <bool> show_numeric_keypad_buttons: false;
+    in property <bool> keyboard_visible: false;
     in property <bool> auto_focus_input: false;
     in property <bool> compact_header: false;
     callback submit_guess(string);
@@ -66,6 +67,18 @@ export component GuessPage inherits VerticalLayout {
 
     public function focus_input() {
         root.focus_request_token += 1;
+    }
+
+    // Alterna la tastiera di sistema senza interferire con il tastierino numerico
+    // interno, che resta disponibile sulle piattaforme mobili.
+    public function toggle_keyboard() {
+        if root.keyboard_visible {
+            root.dismiss_keyboard();
+        } else {
+            root.dismiss_keyboard();
+            keyboard_toggle_timer.stop();
+            keyboard_toggle_timer.start();
+        }
     }
 
     public function append_digit(digit: string) {
@@ -97,6 +110,17 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
+    // Attende il completamento del clear-focus prima di richiedere nuovamente
+    // il focus, così il backend mobile può riaprire la tastiera virtuale.
+    keyboard_toggle_timer := Timer {
+        interval: 200ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.focus_input();
+        }
+    }
+
     if !root.compact_header: Text {
         text: "Indovina il numero!";
         font-size: 25px;
@@ -113,23 +137,67 @@ export component GuessPage inherits VerticalLayout {
 
     // Nessun focus automatico su mobile: la tastiera di sistema appare
     // solo quando l'utente tocca il campo. Invio la chiude dopo il tentativo.
-    DarkTextField {
-        cross-axis-self-alignment: stretch;
-        input-type: InputType.number;
-        read-only: false;
-        dismiss_token: root.dismiss_token + root.dismiss_request_token;
-        focus_token: root.focus_request_token;
-        text <=> root.guess_input;
-        placeholder-text: "La tua ipotesi";
+    HorizontalLayout {
+        width: 100%;
+        spacing: 8px;
 
-        accepted(text) => {
-            root.submit_guess(text);
-            if root.use_custom_numeric_keypad {
-                root.dismiss_keyboard();
-            } else if root.auto_focus_input {
-                root.focus_input();
-            } else {
-                root.dismiss_keyboard();
+        DarkTextField {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            input-type: InputType.number;
+            read-only: false;
+            dismiss_token: root.dismiss_token + root.dismiss_request_token;
+            focus_token: root.focus_request_token;
+            text <=> root.guess_input;
+            placeholder-text: "La tua ipotesi";
+
+            accepted(text) => {
+                root.submit_guess(text);
+                if root.use_custom_numeric_keypad {
+                    root.dismiss_keyboard();
+                } else if root.auto_focus_input {
+                    root.focus_input();
+                } else {
+                    root.dismiss_keyboard();
+                }
+            }
+        }
+
+        if root.show_numeric_keypad_buttons: Rectangle {
+            width: 46px;
+            height: 46px;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: root.keyboard_visible
+                ? AppTheme.primary
+                : AppTheme.border;
+            background: root.keyboard_visible
+                ? AppTheme.surface-selected
+                : AppTheme.surface-muted;
+
+            Image {
+                x: 11px;
+                y: 11px;
+                width: 24px;
+                height: 24px;
+                source: @image-url("../../../shared/assets/icons/keyboard.svg");
+                colorize: root.keyboard_visible
+                    ? AppTheme.primary
+                    : AppTheme.text-muted;
+                accessible-label: root.keyboard_visible
+                    ? "Nascondi tastiera virtuale"
+                    : "Mostra tastiera virtuale";
+            }
+
+            TouchArea {
+                x: 0px;
+                y: 0px;
+                width: 100%;
+                height: 100%;
+                mouse-cursor: pointer;
+                clicked => {
+                    root.toggle_keyboard();
+                }
             }
         }
     }
