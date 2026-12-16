@@ -65,6 +65,8 @@ Gli script ufficiali sono:
 
 La compilazione iOS richiama apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali di ogni script.
 
+Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire `bash scripts/check-environment.sh` su Kubuntu/macOS o `powershell.exe -NoProfile -File scripts/check-environment.ps1` su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
+
 Le attività VS Code sono verifiche locali. Il repository non contiene attualmente workflow GitHub Actions: non è prevista una CI remota che compili automaticamente tutte le piattaforme.
 
 ## Come riprendere il lavoro
