@@ -89,10 +89,10 @@ check_linux() {
   [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
   if [ -n "$SDKMANAGER" ]; then
     ok "sdkmanager disponibile"
-    echo "Pacchetti SDK aggiornabili (canale fino a Beta):"
+    echo "Pacchetti SDK aggiornabili (canale fino a Preview):"
     "$SDKMANAGER" --sdk_root="$SDK" --list --newer --channel=1 2>&1 | sed 's/^/  /' || warn "sdkmanager --list non riuscito"
   else warn "sdkmanager non trovato"; fi
-  [ -f "$SDK/platforms/android-37/android.jar" ] && ok "Android Platform API 37 presente" || warn "Android Platform API 37 assente (Beta, richiesta dal manifest)"
+  [ -f "$SDK/platforms/android-37/android.jar" ] && ok "Android Platform API 37 presente" || warn "Android Platform API 37 assente (pacchetto nella sezione Preview SDK, richiesto dal manifest)"
   [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || warn "Build-Tools 37.0.0 assenti"
   ADB="$(command -v adb 2>/dev/null || true)"
   [ -n "$ADB" ] || [ ! -x "$SDK/platform-tools/adb" ] || ADB="$SDK/platform-tools/adb"
