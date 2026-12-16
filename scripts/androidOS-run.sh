@@ -42,9 +42,6 @@ esac
 
 require_command cargo
 require_command rustup
-require_command java
-require_command javac
-require_command keytool
 
 # Trova SDK e NDK: possono essere forniti dall'ambiente o rilevati dai percorsi
 # convenzionali dell'Android SDK installato localmente.
@@ -69,11 +66,14 @@ NDK_VERSION="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$ANDROID_NDK_
 [[ -n "$NDK_VERSION" ]] || fail "Impossibile leggere la versione NDK da $ANDROID_NDK_ROOT/source.properties"
 
 # D8/R8 usato da cargo-apk2 non supporta ancora classi Java 25.
-# Per il packaging Android selezioniamo un JDK 17 completo (java + javac).
+# Risolviamo prima il JDK indicato esplicitamente, senza pretendere che sia già
+# presente nel PATH. In assenza di ANDROID_JAVA_HOME ricaviamo il JDK da javac.
 if [[ -n "${ANDROID_JAVA_HOME:-}" ]]; then
     JAVA_HOME_CANDIDATE="$ANDROID_JAVA_HOME"
 else
-    JAVAC_BIN="$(readlink -f "$(command -v javac)")"
+    JAVAC_PATH="$(command -v javac || true)"
+    [[ -n "$JAVAC_PATH" ]] || fail "JDK 17 non trovato. Installa OpenJDK 17 oppure imposta ANDROID_JAVA_HOME."
+    JAVAC_BIN="$(readlink -f "$JAVAC_PATH")"
     JAVA_HOME_CANDIDATE="$(dirname "$(dirname "$JAVAC_BIN")")"
 fi
 
@@ -191,6 +191,7 @@ if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; t
     DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
     mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
     if [[ ! -f "$DEBUG_KEYSTORE" ]]; then
+        require_command keytool
         echo
         echo "==> Creazione keystore locale per la firma di sviluppo"
         keytool -genkeypair -v \
