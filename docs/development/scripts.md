@@ -1,6 +1,6 @@
 # Script del repository: chiamanti, parametri ed effetti
 
-Per le procedure complete di compilazione e avvio vedere [Build e avvio](build-and-run.md); per i livelli di verifica consultare [Test e verifiche locali](testing.md).
+Per il ripristino completo dopo una formattazione vedere [Ripristino completo dell'ambiente](recovery-from-zero.md); prima della formattazione consultare [Backup e recupero dei dati locali](../operations/backup-and-recovery.md). Per le procedure di compilazione e avvio vedere [Build e avvio](build-and-run.md); per i livelli di verifica consultare [Test e verifiche locali](testing.md).
 
 Questa guida descrive il comportamento implementato. Gli script non vanno considerati tutti equivalenti: alcuni avviano un'applicazione, altri compilano e installano su un dispositivo, altri si limitano a preparare directory.
 
