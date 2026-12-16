@@ -71,12 +71,15 @@ repos/
     ├── windows/
     ├── web/
     ├── android/
-    └── ios/
-        ├── cargo/
-        └── xcode/
+    ├── ios/
+    │   ├── cargo/
+    │   └── xcode/
+    └── ci/
+        ├── cargo/               # cache dedicata alla CI Linux locale
+        └── web-dist/            # pacchetto Web prodotto da Trunk
 ```
 
-Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` nella sottodirectory della piattaforma all'interno della stessa `Ciao-GUI-build` condivisa (`linux`, `macos` o `windows`). Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`). Sono sottodirectory della radice condivisa, non directory locali indipendenti.
+Gli script desktop e le attività VS Code impostano `CARGO_TARGET_DIR` nella sottocartella della piattaforma all'interno della stessa `Ciao-GUI-build` condivisa (`linux`, `macos` o `windows`). Web usa `web` sia per gli artefatti Cargo sia per l'output finale di Trunk; Android usa `android`; iOS separa gli artefatti Cargo (`ios/cargo`) dai dati DerivedData di Xcode (`ios/xcode`). La CI locale Linux usa una zona isolata `ci/cargo` e `ci/web-dist`, per non sovrapporsi alle normali build di sviluppo. Sono tutte sottodirectory della radice condivisa, non directory locali indipendenti.
 
 Il file `.cargo/config.toml` definisce `../Ciao-GUI-build/cargo` come destinazione predefinita per i comandi Cargo lanciati direttamente dalla root. Questa è una destinazione comune di ripiego; per indirizzare una build manuale a un target specifico, usa gli script di avvio, le attività VS Code oppure imposta esplicitamente `CARGO_TARGET_DIR` sulla relativa sottocartella di `Ciao-GUI-build`. Rust Analyzer usa la destinazione predefinita di Cargo, salvo una configurazione specifica dell'editor.
 
@@ -376,35 +379,88 @@ Il workflow `.github/workflows/ci.yml` viene eseguito su pull request e sui push
 4. Android: build APK Release;
 5. iOS: build Release per simulatore e dispositivo.
 
-**Ultimo risultato CI completato e verificato:** workflow run **63**, run ID `49678140346`, sul commit di implementazione `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job risultano completati con esito `success`. Successivamente sono stati aggiunti aggiornamenti documentali; verificare il commit head corrente della PR prima di riprendere il lavoro. Al momento della stesura non è ancora comparso un nuovo run CI associato a quest'ultimo commit: il risultato verde del run 63 non va quindi attribuito al commit documentale. La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici.
+**Ultima CI completata con successo verificata:** run ID `49678140346`, sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`; tutti e cinque i job hanno completato gli step previsti con esito `success`. Questo dimostra che la base di codice a quel commit superava la pipeline, non che i commit successivi siano stati verificati.
 
-Link al run: https://github.com/Dave2K/Ciao-GUI/actions/runs/49678140346
+**Problema infrastrutturale osservato il 16 dicembre 2026:** il run `49685083682`, avviato sul commit `6537fec0b365cd5b65d8ff6abd53644c30e6165a`, è terminato con `failure` in tutti e cinque i job dopo circa due secondi. L'API GitHub riportava per ciascun job `runner_id: 0`, nome runner vuoto e lista `steps` vuota: i job non risultano essere arrivati all'esecuzione su un runner. Questo **non è un errore di compilazione/test dimostrato**; la causa precisa dell'allocazione mancata non è stata accertata e non va attribuita automaticamente a billing o codice. Prima di dichiarare verde la PR occorre verificare un nuovo run sul commit corrente e risolvere l'accesso/assegnazione dei runner GitHub Actions.
+
+La CI non esegue test UI end-to-end e non verifica installazione, firma di produzione o funzionamento su dispositivi fisici. Il controllo locale Linux descritto qui sotto offre una verifica indipendente del job Linux/WebAssembly, ma non sostituisce i job degli altri sistemi.
+
+### Riprodurre localmente il job Linux + WebAssembly su Kubuntu
+
+Il file `scripts/ci-local.sh` riproduce in locale i passaggi del job **Release builds (Linux + WebAssembly)** di `.github/workflows/ci.yml`, nell'ordine:
+
+1. `cargo test --locked --workspace`;
+2. `cargo build --locked --release -p ciao-gui-native`;
+3. `cargo build --locked --release -p ciao-gui-web --target wasm32-unknown-unknown`;
+4. `trunk build --release` dalla directory `apps/web`.
+
+Prima di eseguirlo servono Rust stable tramite rustup, il target `wasm32-unknown-unknown`, `pkg-config`, i pacchetti di sviluppo Linux usati dal workflow e **Trunk 0.22.2**. Lo script controlla la presenza degli strumenti, del target e della versione Trunk; **non installa pacchetti, non cambia la toolchain e non cancella cache**.
+
+Pacchetti Linux richiesti dal workflow (installali solo se mancanti):
+
+```bash
+sudo apt-get update
+sudo apt-get install --yes \\
+  pkg-config \\
+  libfontconfig1-dev \\
+  libfreetype6-dev \\
+  libgl1-mesa-dev \\
+  libegl1-mesa-dev \\
+  libvulkan-dev \\
+  libwayland-dev \\
+  libx11-dev \\
+  libx11-xcb-dev \\
+  libxcb1-dev \\
+  libxcb-render0-dev \\
+  libxcb-shape0-dev \\
+  libxcb-xfixes0-dev \\
+  libxcursor-dev \\
+  libxrandr-dev \\
+  libxi-dev \\
+  libxinerama-dev \\
+  libxkbcommon-dev \\
+  libxkbcommon-x11-dev
+rustup target add --toolchain stable wasm32-unknown-unknown
+cargo install trunk --locked --version 0.22.2
+```
+
+Allineare/installare Trunk solo quando la versione presente non è 0.22.2; in quel caso Cargo potrebbe richiedere `--force` per sostituire una versione già installata. Poi, dalla root del repository:
+
+```bash
+bash scripts/ci-local.sh
+```
+
+La script salva Cargo e il pacchetto Trunk in `Ciao-GUI-build/ci/cargo` e `Ciao-GUI-build/ci/web-dist`, separati dalle normali directory `linux/` e `web/`. Non avvia l'interfaccia e non esegue test interattivi. Evita di lanciare contemporaneamente più istanze della CI locale sulla stessa directory `ci/cargo`.
+
+Questa riproduzione copre il job Linux + WebAssembly. Il job Android può essere riprodotto separatamente su Linux solo dopo aver predisposto JDK 17, Android SDK (platform 37 e build-tools 37.0.0), NDK 27.2.12479018, target Rust Android e `cargo-apk2`, seguendo gli stessi passaggi in `.github/workflows/ci.yml`. I job Windows richiedono un ambiente Windows; macOS e iOS richiedono macOS/Xcode. Non è possibile certificare questi target eseguendo soltanto la CI su Kubuntu.
 
 ## 10. Stato Git e punto esatto di ripresa
 
-Stato verificato il **16 dicembre 2026**:
+Stato verificato il **16 dicembre 2026**, prima dell'aggiunta della procedura CI locale:
 
 - repository: `Dave2K/Ciao-GUI`;
 - branch di lavoro: `refactor/web-todo-shared-actions`;
 - PR: [#5 – Centralizza le azioni condivise del To Do Web](https://github.com/Dave2K/Ciao-GUI/pull/5);
-- commit che conteneva l'implementazione e ha superato la CI: `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
-- ultimo commit del branch prima di questo aggiornamento: `7c6682c1a0db956a9eb8a0d24ae6ea763d49b645`;
+- commit HEAD di partenza di questo aggiornamento: `6537fec0b365cd5b65d8ff6abd53644c30e6165a`;
 - base `main`: `fc05b9e1baa3105de52cbd352b9f411667e11143`;
-- PR aperta, in stato Draft, non integrata;
-- la CI del commit indicato è verde (run 63).
+- PR aperta, in stato Draft, non integrata; GitHub riportava `mergeable: true`, ma `mergeable_state: unstable`;
+- la PR comprendeva 29 commit e 10 file modificati al momento della verifica;
+- ultimo run CI verde: `49678140346` sul commit `00454ab8b0c14be801dd05bbc597c4710452ce3e`;
+- run successivo sul commit `6537fec0...`: `49685083682`, fallito prima dell'assegnazione di un runner, come descritto nella sezione CI;
+- `main` resta ferma al commit `fc05b9e1baa3105de52cbd352b9f411667e11143`.
 
-La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native.
+La PR #5 centralizza le azioni condivise di selezione, espansione e richiesta di eliminazione nella To Do Web e aggiunge test per le decisioni dei comandi. Non cambia il modello dati, lo schema JSON, la persistenza, l'import/export o il livello Native. L'aggiornamento di questo documento e lo script CI locale sono interventi di supporto alla verifica.
 
-**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il checkout locale era stato allineato al commit `00454ab8...` prima dell'aggiornamento del README; per ricevere gli ultimi aggiornamenti occorre sincronizzare il branch locale con `origin/refactor/web-todo-shared-actions`.
+**Vincolo operativo: non integrare la PR e non modificare `main` senza approvazione esplicita dell'utente.** Il checkout locale deve essere sincronizzato con `origin/refactor/web-todo-shared-actions` prima di eseguire le nuove verifiche; non assumere che il commit del checkout sia già aggiornato.
 
 ## 11. Attività ancora da completare
 
-1. Eseguire una revisione finale del diff della PR #5 e verificare manualmente i flussi To Do Web desktop e mobile.
-2. Decidere se la PR può passare da Draft a Ready for review.
-3. Solo dopo approvazione esplicita, integrare la PR in `main`.
-4. Dopo l'integrazione, verificare il nuovo stato di `main` e la CI sul commit risultante.
-5. Pianificare una matrice di test manuali o automatizzati per le interazioni UI Native e Web; la suite Rust non copre ancora tali interazioni.
-6. Completare la verifica pratica dei flussi Debug/Release sui target e dispositivi reali che interessano.
+1. **Eseguire la CI Linux + WebAssembly locale** con `bash scripts/ci-local.sh` sul branch/commit aggiornato; conservare l'esito e i log utili nel registro di lavoro.
+2. **Verifica interattiva a cura dell'utente:** provare la To Do Web nelle viste desktop e mobile, incluse creazione, selezione, completamento, eliminazione con conferma, duplicati e persistenza/import-export.
+3. Completare la verifica manuale Debug/Release sui target disponibili: Linux, Windows, macOS, Web, Android, iOS Simulator ed eventualmente iPhone fisico. Registrare separatamente i target non disponibili.
+4. Risolvere o chiarire l'errore di assegnazione runner GitHub Actions e ottenere una CI verde sul commit HEAD corrente. Il run verde sul commit `00454ab8...` non vale per i commit successivi.
+5. Dopo i controlli, eseguire una revisione finale del diff e decidere se la PR può passare da Draft a Ready for review.
+6. Solo dopo approvazione esplicita dell'utente, integrare la PR in `main`; dopo l'integrazione verificare il commit risultante e la relativa CI.
 7. Prima di dichiarare una versione stabile: revisione dipendenze, documentazione, packaging, firma e strategia di release/tag.
 
 Non considerare il progetto pronto per una release solo perché la CI di compilazione è verde.
@@ -413,11 +469,15 @@ Non considerare il progetto pronto per una release solo perché la CI di compila
 
 Prima di intervenire sul repository:
 
-1. leggere questo README e verificare il branch/commit correnti;
-2. controllare lo stato aggiornato della PR #5 e della CI, senza assumere che gli SHA o gli esiti riportati sopra siano ancora gli ultimi;
-3. leggere il diff reale prima di proporre modifiche;
-4. usare SMB per accedere al repository e alla cartella di build condivisa `Ciao-GUI-build` da Kubuntu, Windows e macOS;
-5. non eseguire `cargo clean` o cancellare cache senza una diagnosi precisa;
-6. non modificare `main`, non integrare PR e non creare release/tag senza richiesta e approvazione esplicite.
+1. leggere questo README e verificare con GitHub il branch, il commit HEAD, il commit base e lo stato della PR #5; non usare gli SHA storici come se fossero necessariamente correnti;
+2. controllare l'ultima CI, distinguendo gli errori di compilazione/test dai job che non hanno mai ricevuto un runner;
+3. leggere il diff reale della PR prima di proporre o applicare modifiche;
+4. usare SMB per accedere al repository e alla cartella di build condivisa `Ciao-GUI-build` da Kubuntu, Windows e macOS; non proporre VirtIOFS, che è stato disabilitato dopo i problemi documentati;
+5. usare `bash scripts/ci-local.sh` per riprodurre il job Linux + WebAssembly, dopo aver verificato i prerequisiti; non confondere questo controllo con la CI multipiattaforma completa;
+6. non eseguire `cargo clean` o cancellare cache senza una diagnosi precisa; non eseguire build simultanee nella stessa sottodirectory di `Ciao-GUI-build`;
+7. non modificare `main`, non integrare PR e non creare release/tag senza richiesta e approvazione esplicite;
+8. mantenere nel README sintomi, cause dimostrate, workaround, stato e istruzioni per evitare di ripetere problemi già riscontrati; distinguere sempre fatti verificati da ipotesi e prove ancora da eseguire.
+
+Il README è la memoria tecnica persistente del progetto, ma non sostituisce la verifica dei dati dinamici di GitHub e dell'ambiente effettivamente disponibile. Aggiornare le sezioni di stato quando una verifica viene eseguita, non prima.
 
 Il README descrive lo stato al momento dell'ultimo aggiornamento, non sostituisce la verifica del repository e dei workflow correnti.
