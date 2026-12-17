@@ -1,333 +1,398 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="608" viewBox="0 0 1200 608">
-<defs><linearGradient id="gearMetal" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#fbfdff"/><stop offset="18%" stop-color="#dceaf7"/>
-<stop offset="42%" stop-color="#a8c3de"/><stop offset="68%" stop-color="#6c91b7"/>
-<stop offset="100%" stop-color="#345675"/></linearGradient>
-<linearGradient id="gearFace" x1="12%" y1="0%" x2="88%" y2="100%">
-<stop offset="0%" stop-color="#f0f7ff"/><stop offset="46%" stop-color="#c1d5e9"/>
-<stop offset="100%" stop-color="#7899b8"/></linearGradient>
-<linearGradient id="gearHub" x1="0%" y1="0%" x2="100%" y2="100%">
-<stop offset="0%" stop-color="#ffffff"/><stop offset="48%" stop-color="#a9c2da"/>
-<stop offset="100%" stop-color="#527799"/></linearGradient><g id="large-gear">
-<path d="M -5.69 -21.25 L -3.56 -21.71 L -3.24 -26.20 L -2.27 -27.91 L 2.27 -27.91 L 3.24 -26.20 L 3.56 -21.71 L 5.69 -21.25 L 5.69 -21.25 L 7.78 -20.58 L 10.29 -24.31 L 11.99 -25.30 L 15.92 -23.03 L 15.91 -21.07 L 13.93 -17.02 L 15.56 -15.56 L 15.56 -15.56 L 17.02 -13.93 L 21.07 -15.91 L 23.03 -15.92 L 25.30 -11.99 L 24.31 -10.29 L 20.58 -7.78 L 21.25 -5.69 L 21.25 -5.69 L 21.71 -3.56 L 26.20 -3.24 L 27.91 -2.27 L 27.91 2.27 L 26.20 3.24 L 21.71 3.56 L 21.25 5.69 L 21.25 5.69 L 20.58 7.78 L 24.31 10.29 L 25.30 11.99 L 23.03 15.92 L 21.07 15.91 L 17.02 13.93 L 15.56 15.56 L 15.56 15.56 L 13.93 17.02 L 15.91 21.07 L 15.92 23.03 L 11.99 25.30 L 10.29 24.31 L 7.78 20.58 L 5.69 21.25 L 5.69 21.25 L 3.56 21.71 L 3.24 26.20 L 2.27 27.91 L -2.27 27.91 L -3.24 26.20 L -3.56 21.71 L -5.69 21.25 L -5.69 21.25 L -7.78 20.58 L -10.29 24.31 L -11.99 25.30 L -15.92 23.03 L -15.91 21.07 L -13.93 17.02 L -15.56 15.56 L -15.56 15.56 L -17.02 13.93 L -21.07 15.91 L -23.03 15.92 L -25.30 11.99 L -24.31 10.29 L -20.58 7.78 L -21.25 5.69 L -21.25 5.69 L -21.71 3.56 L -26.20 3.24 L -27.91 2.27 L -27.91 -2.27 L -26.20 -3.24 L -21.71 -3.56 L -21.25 -5.69 L -21.25 -5.69 L -20.58 -7.78 L -24.31 -10.29 L -25.30 -11.99 L -23.03 -15.92 L -21.07 -15.91 L -17.02 -13.93 L -15.56 -15.56 L -15.56 -15.56 L -13.93 -17.02 L -15.91 -21.07 L -15.92 -23.03 L -11.99 -25.30 L -10.29 -24.31 L -7.78 -20.58 L -5.69 -21.25 Z" fill="#17344f" opacity="0.22" transform="translate(0 1.5)"/>
-<path d="M -5.69 -21.25 L -3.56 -21.71 L -3.24 -26.20 L -2.27 -27.91 L 2.27 -27.91 L 3.24 -26.20 L 3.56 -21.71 L 5.69 -21.25 L 5.69 -21.25 L 7.78 -20.58 L 10.29 -24.31 L 11.99 -25.30 L 15.92 -23.03 L 15.91 -21.07 L 13.93 -17.02 L 15.56 -15.56 L 15.56 -15.56 L 17.02 -13.93 L 21.07 -15.91 L 23.03 -15.92 L 25.30 -11.99 L 24.31 -10.29 L 20.58 -7.78 L 21.25 -5.69 L 21.25 -5.69 L 21.71 -3.56 L 26.20 -3.24 L 27.91 -2.27 L 27.91 2.27 L 26.20 3.24 L 21.71 3.56 L 21.25 5.69 L 21.25 5.69 L 20.58 7.78 L 24.31 10.29 L 25.30 11.99 L 23.03 15.92 L 21.07 15.91 L 17.02 13.93 L 15.56 15.56 L 15.56 15.56 L 13.93 17.02 L 15.91 21.07 L 15.92 23.03 L 11.99 25.30 L 10.29 24.31 L 7.78 20.58 L 5.69 21.25 L 5.69 21.25 L 3.56 21.71 L 3.24 26.20 L 2.27 27.91 L -2.27 27.91 L -3.24 26.20 L -3.56 21.71 L -5.69 21.25 L -5.69 21.25 L -7.78 20.58 L -10.29 24.31 L -11.99 25.30 L -15.92 23.03 L -15.91 21.07 L -13.93 17.02 L -15.56 15.56 L -15.56 15.56 L -17.02 13.93 L -21.07 15.91 L -23.03 15.92 L -25.30 11.99 L -24.31 10.29 L -20.58 7.78 L -21.25 5.69 L -21.25 5.69 L -21.71 3.56 L -26.20 3.24 L -27.91 2.27 L -27.91 -2.27 L -26.20 -3.24 L -21.71 -3.56 L -21.25 -5.69 L -21.25 -5.69 L -20.58 -7.78 L -24.31 -10.29 L -25.30 -11.99 L -23.03 -15.92 L -21.07 -15.91 L -17.02 -13.93 L -15.56 -15.56 L -15.56 -15.56 L -13.93 -17.02 L -15.91 -21.07 L -15.92 -23.03 L -11.99 -25.30 L -10.29 -24.31 L -7.78 -20.58 L -5.69 -21.25 Z" fill="url(#gearMetal)" stroke="#294a6b" stroke-width="1.15" stroke-linejoin="round"/>
-<circle r="20.7" fill="url(#gearFace)" stroke="#eaf4ff" stroke-width="0.9"/>
-<circle r="18.8" fill="none" stroke="#52789d" stroke-width="0.65" opacity="0.7"/>
-<g fill="#426789" stroke="#e2effb" stroke-width="0.8">
-<circle cx="14.1" cy="0" r="2.55"/><circle cx="0" cy="14.1" r="2.55"/>
-<circle cx="-14.1" cy="0" r="2.55"/><circle cx="0" cy="-14.1" r="2.55"/>
-</g>
-<g fill="#a9c4df" opacity="0.85">
-<circle cx="13.55" cy="-0.65" r="0.75"/><circle cx="-0.55" cy="13.45" r="0.75"/>
-<circle cx="-14.65" cy="-0.65" r="0.75"/><circle cx="-0.55" cy="-14.75" r="0.75"/>
-</g>
-<circle r="8.3" fill="url(#gearHub)" stroke="#294a6b" stroke-width="1"/>
-<circle r="5.65" fill="#7998b8" stroke="#e6f1fc" stroke-width="0.85"/>
-<circle r="3.45" fill="#263f59" stroke="#aac7e2" stroke-width="0.9"/>
-<circle cx="-1.15" cy="-1.35" r="0.95" fill="#f3f8ff" opacity="0.78"/>
-</g><g id="small-gear">
-<path d="M -8.42 -20.33 L -5.30 -21.35 L -4.84 -25.95 L -3.40 -27.79 L 3.40 -27.79 L 4.84 -25.95 L 5.30 -21.35 L 8.42 -20.33 L 8.42 -20.33 L 11.35 -18.85 L 14.92 -21.78 L 17.25 -22.06 L 22.06 -17.25 L 21.78 -14.92 L 18.85 -11.35 L 20.33 -8.42 L 20.33 -8.42 L 21.35 -5.30 L 25.95 -4.84 L 27.79 -3.40 L 27.79 3.40 L 25.95 4.84 L 21.35 5.30 L 20.33 8.42 L 20.33 8.42 L 18.85 11.35 L 21.78 14.92 L 22.06 17.25 L 17.25 22.06 L 14.92 21.78 L 11.35 18.85 L 8.42 20.33 L 8.42 20.33 L 5.30 21.35 L 4.84 25.95 L 3.40 27.79 L -3.40 27.79 L -4.84 25.95 L -5.30 21.35 L -8.42 20.33 L -8.42 20.33 L -11.35 18.85 L -14.92 21.78 L -17.25 22.06 L -22.06 17.25 L -21.78 14.92 L -18.85 11.35 L -20.33 8.42 L -20.33 8.42 L -21.35 5.30 L -25.95 4.84 L -27.79 3.40 L -27.79 -3.40 L -25.95 -4.84 L -21.35 -5.30 L -20.33 -8.42 L -20.33 -8.42 L -18.85 -11.35 L -21.78 -14.92 L -22.06 -17.25 L -17.25 -22.06 L -14.92 -21.78 L -11.35 -18.85 L -8.42 -20.33 Z" fill="#17344f" opacity="0.22" transform="translate(0 1.5)"/>
-<path d="M -8.42 -20.33 L -5.30 -21.35 L -4.84 -25.95 L -3.40 -27.79 L 3.40 -27.79 L 4.84 -25.95 L 5.30 -21.35 L 8.42 -20.33 L 8.42 -20.33 L 11.35 -18.85 L 14.92 -21.78 L 17.25 -22.06 L 22.06 -17.25 L 21.78 -14.92 L 18.85 -11.35 L 20.33 -8.42 L 20.33 -8.42 L 21.35 -5.30 L 25.95 -4.84 L 27.79 -3.40 L 27.79 3.40 L 25.95 4.84 L 21.35 5.30 L 20.33 8.42 L 20.33 8.42 L 18.85 11.35 L 21.78 14.92 L 22.06 17.25 L 17.25 22.06 L 14.92 21.78 L 11.35 18.85 L 8.42 20.33 L 8.42 20.33 L 5.30 21.35 L 4.84 25.95 L 3.40 27.79 L -3.40 27.79 L -4.84 25.95 L -5.30 21.35 L -8.42 20.33 L -8.42 20.33 L -11.35 18.85 L -14.92 21.78 L -17.25 22.06 L -22.06 17.25 L -21.78 14.92 L -18.85 11.35 L -20.33 8.42 L -20.33 8.42 L -21.35 5.30 L -25.95 4.84 L -27.79 3.40 L -27.79 -3.40 L -25.95 -4.84 L -21.35 -5.30 L -20.33 -8.42 L -20.33 -8.42 L -18.85 -11.35 L -21.78 -14.92 L -22.06 -17.25 L -17.25 -22.06 L -14.92 -21.78 L -11.35 -18.85 L -8.42 -20.33 Z" fill="url(#gearMetal)" stroke="#294a6b" stroke-width="1.15" stroke-linejoin="round"/>
-<circle r="20.7" fill="url(#gearFace)" stroke="#eaf4ff" stroke-width="0.9"/>
-<circle r="18.8" fill="none" stroke="#52789d" stroke-width="0.65" opacity="0.7"/>
-<g fill="#426789" stroke="#e2effb" stroke-width="0.8">
-<circle cx="14.1" cy="0" r="2.55"/><circle cx="0" cy="14.1" r="2.55"/>
-<circle cx="-14.1" cy="0" r="2.55"/><circle cx="0" cy="-14.1" r="2.55"/>
-</g>
-<g fill="#a9c4df" opacity="0.85">
-<circle cx="13.55" cy="-0.65" r="0.75"/><circle cx="-0.55" cy="13.45" r="0.75"/>
-<circle cx="-14.65" cy="-0.65" r="0.75"/><circle cx="-0.55" cy="-14.75" r="0.75"/>
-</g>
-<circle r="8.3" fill="url(#gearHub)" stroke="#294a6b" stroke-width="1"/>
-<circle r="5.65" fill="#7998b8" stroke="#e6f1fc" stroke-width="0.85"/>
-<circle r="3.45" fill="#263f59" stroke="#aac7e2" stroke-width="0.9"/>
-<circle cx="-1.15" cy="-1.35" r="0.95" fill="#f3f8ff" opacity="0.78"/>
-</g></defs><g transform="translate(0 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(0.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(22.50) scale(0.64)"/>
-</g><g transform="translate(100 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(7.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(11.25) scale(0.64)"/>
-</g><g transform="translate(200 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(15.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(0.00) scale(0.64)"/>
-</g><g transform="translate(300 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(22.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-11.25) scale(0.64)"/>
-</g><g transform="translate(400 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(30.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-22.50) scale(0.64)"/>
-</g><g transform="translate(500 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(37.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-33.75) scale(0.64)"/>
-</g><g transform="translate(600 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(45.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-45.00) scale(0.64)"/>
-</g><g transform="translate(700 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(52.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-56.25) scale(0.64)"/>
-</g><g transform="translate(800 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(60.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-67.50) scale(0.64)"/>
-</g><g transform="translate(900 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(67.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-78.75) scale(0.64)"/>
-</g><g transform="translate(1000 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(75.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-90.00) scale(0.64)"/>
-</g><g transform="translate(1100 0)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(82.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-101.25) scale(0.64)"/>
-</g><g transform="translate(0 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(90.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-112.50) scale(0.64)"/>
-</g><g transform="translate(100 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(97.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-123.75) scale(0.64)"/>
-</g><g transform="translate(200 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(105.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-135.00) scale(0.64)"/>
-</g><g transform="translate(300 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(112.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-146.25) scale(0.64)"/>
-</g><g transform="translate(400 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(120.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-157.50) scale(0.64)"/>
-</g><g transform="translate(500 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(127.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-168.75) scale(0.64)"/>
-</g><g transform="translate(600 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(135.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-180.00) scale(0.64)"/>
-</g><g transform="translate(700 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(142.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-191.25) scale(0.64)"/>
-</g><g transform="translate(800 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(150.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-202.50) scale(0.64)"/>
-</g><g transform="translate(900 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(157.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-213.75) scale(0.64)"/>
-</g><g transform="translate(1000 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(165.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-225.00) scale(0.64)"/>
-</g><g transform="translate(1100 76)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(172.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-236.25) scale(0.64)"/>
-</g><g transform="translate(0 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(180.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-247.50) scale(0.64)"/>
-</g><g transform="translate(100 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(187.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-258.75) scale(0.64)"/>
-</g><g transform="translate(200 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(195.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-270.00) scale(0.64)"/>
-</g><g transform="translate(300 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(202.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-281.25) scale(0.64)"/>
-</g><g transform="translate(400 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(210.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-292.50) scale(0.64)"/>
-</g><g transform="translate(500 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(217.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-303.75) scale(0.64)"/>
-</g><g transform="translate(600 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(225.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-315.00) scale(0.64)"/>
-</g><g transform="translate(700 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(232.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-326.25) scale(0.64)"/>
-</g><g transform="translate(800 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(240.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-337.50) scale(0.64)"/>
-</g><g transform="translate(900 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(247.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-348.75) scale(0.64)"/>
-</g><g transform="translate(1000 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(255.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-360.00) scale(0.64)"/>
-</g><g transform="translate(1100 152)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(262.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-371.25) scale(0.64)"/>
-</g><g transform="translate(0 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(270.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-382.50) scale(0.64)"/>
-</g><g transform="translate(100 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(277.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-393.75) scale(0.64)"/>
-</g><g transform="translate(200 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(285.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-405.00) scale(0.64)"/>
-</g><g transform="translate(300 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(292.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-416.25) scale(0.64)"/>
-</g><g transform="translate(400 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(300.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-427.50) scale(0.64)"/>
-</g><g transform="translate(500 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(307.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-438.75) scale(0.64)"/>
-</g><g transform="translate(600 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(315.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-450.00) scale(0.64)"/>
-</g><g transform="translate(700 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(322.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-461.25) scale(0.64)"/>
-</g><g transform="translate(800 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(330.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-472.50) scale(0.64)"/>
-</g><g transform="translate(900 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(337.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-483.75) scale(0.64)"/>
-</g><g transform="translate(1000 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(345.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-495.00) scale(0.64)"/>
-</g><g transform="translate(1100 228)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(352.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-506.25) scale(0.64)"/>
-</g><g transform="translate(0 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(360.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-517.50) scale(0.64)"/>
-</g><g transform="translate(100 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(367.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-528.75) scale(0.64)"/>
-</g><g transform="translate(200 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(375.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-540.00) scale(0.64)"/>
-</g><g transform="translate(300 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(382.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-551.25) scale(0.64)"/>
-</g><g transform="translate(400 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(390.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-562.50) scale(0.64)"/>
-</g><g transform="translate(500 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(397.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-573.75) scale(0.64)"/>
-</g><g transform="translate(600 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(405.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-585.00) scale(0.64)"/>
-</g><g transform="translate(700 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(412.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-596.25) scale(0.64)"/>
-</g><g transform="translate(800 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(420.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-607.50) scale(0.64)"/>
-</g><g transform="translate(900 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(427.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-618.75) scale(0.64)"/>
-</g><g transform="translate(1000 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(435.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-630.00) scale(0.64)"/>
-</g><g transform="translate(1100 304)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(442.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-641.25) scale(0.64)"/>
-</g><g transform="translate(0 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(450.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-652.50) scale(0.64)"/>
-</g><g transform="translate(100 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(457.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-663.75) scale(0.64)"/>
-</g><g transform="translate(200 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(465.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-675.00) scale(0.64)"/>
-</g><g transform="translate(300 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(472.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-686.25) scale(0.64)"/>
-</g><g transform="translate(400 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(480.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-697.50) scale(0.64)"/>
-</g><g transform="translate(500 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(487.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-708.75) scale(0.64)"/>
-</g><g transform="translate(600 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(495.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-720.00) scale(0.64)"/>
-</g><g transform="translate(700 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(502.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-731.25) scale(0.64)"/>
-</g><g transform="translate(800 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(510.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-742.50) scale(0.64)"/>
-</g><g transform="translate(900 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(517.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-753.75) scale(0.64)"/>
-</g><g transform="translate(1000 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(525.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-765.00) scale(0.64)"/>
-</g><g transform="translate(1100 380)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(532.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-776.25) scale(0.64)"/>
-</g><g transform="translate(0 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(540.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-787.50) scale(0.64)"/>
-</g><g transform="translate(100 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(547.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-798.75) scale(0.64)"/>
-</g><g transform="translate(200 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(555.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-810.00) scale(0.64)"/>
-</g><g transform="translate(300 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(562.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-821.25) scale(0.64)"/>
-</g><g transform="translate(400 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(570.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-832.50) scale(0.64)"/>
-</g><g transform="translate(500 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(577.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-843.75) scale(0.64)"/>
-</g><g transform="translate(600 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(585.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-855.00) scale(0.64)"/>
-</g><g transform="translate(700 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(592.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-866.25) scale(0.64)"/>
-</g><g transform="translate(800 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(600.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-877.50) scale(0.64)"/>
-</g><g transform="translate(900 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(607.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-888.75) scale(0.64)"/>
-</g><g transform="translate(1000 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(615.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-900.00) scale(0.64)"/>
-</g><g transform="translate(1100 456)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(622.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-911.25) scale(0.64)"/>
-</g><g transform="translate(0 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(630.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-922.50) scale(0.64)"/>
-</g><g transform="translate(100 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(637.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-933.75) scale(0.64)"/>
-</g><g transform="translate(200 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(645.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-945.00) scale(0.64)"/>
-</g><g transform="translate(300 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(652.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-956.25) scale(0.64)"/>
-</g><g transform="translate(400 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(660.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-967.50) scale(0.64)"/>
-</g><g transform="translate(500 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(667.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-978.75) scale(0.64)"/>
-</g><g transform="translate(600 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(675.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-990.00) scale(0.64)"/>
-</g><g transform="translate(700 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(682.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-1001.25) scale(0.64)"/>
-</g><g transform="translate(800 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(690.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-1012.50) scale(0.64)"/>
-</g><g transform="translate(900 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(697.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-1023.75) scale(0.64)"/>
-</g><g transform="translate(1000 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(705.00)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-1035.00) scale(0.64)"/>
-</g><g transform="translate(1100 532)">
-<use xlink:href="#large-gear" transform="translate(34 38) rotate(712.50)"/>
-<use xlink:href="#small-gear" transform="translate(75 38) rotate(-1046.25) scale(0.64)"/>
-</g></svg>
+<defs>
+  <g id="gear-large" fill="#ffffff" stroke="#1769d2" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M -4.66 -17.39 L -3.19 -17.72 L -2.87 -21.81 L 2.87 -21.81 L 3.19 -17.72 L 4.66 -17.39 L 4.66 -17.39 L 6.10 -16.94 L 8.42 -20.33 L 13.39 -17.45 L 11.62 -13.75 L 12.73 -12.73 L 12.73 -12.73 L 13.75 -11.62 L 17.45 -13.39 L 20.33 -8.42 L 16.94 -6.10 L 17.39 -4.66 L 17.39 -4.66 L 17.72 -3.19 L 21.81 -2.87 L 21.81 2.87 L 17.72 3.19 L 17.39 4.66 L 17.39 4.66 L 16.94 6.10 L 20.33 8.42 L 17.45 13.39 L 13.75 11.62 L 12.73 12.73 L 12.73 12.73 L 11.62 13.75 L 13.39 17.45 L 8.42 20.33 L 6.10 16.94 L 4.66 17.39 L 4.66 17.39 L 3.19 17.72 L 2.87 21.81 L -2.87 21.81 L -3.19 17.72 L -4.66 17.39 L -4.66 17.39 L -6.10 16.94 L -8.42 20.33 L -13.39 17.45 L -11.62 13.75 L -12.73 12.73 L -12.73 12.73 L -13.75 11.62 L -17.45 13.39 L -20.33 8.42 L -16.94 6.10 L -17.39 4.66 L -17.39 4.66 L -17.72 3.19 L -21.81 2.87 L -21.81 -2.87 L -17.72 -3.19 L -17.39 -4.66 L -17.39 -4.66 L -16.94 -6.10 L -20.33 -8.42 L -17.45 -13.39 L -13.75 -11.62 L -12.73 -12.73 L -12.73 -12.73 L -11.62 -13.75 L -13.39 -17.45 L -8.42 -20.33 L -6.10 -16.94 L -4.66 -17.39 Z"/>
+    <circle r="9.4" fill="#e5efff" stroke="#1769d2" stroke-width="2"/>
+    <circle r="4.3" fill="#ffffff" stroke="#1769d2" stroke-width="1.8"/>
+  </g>
+  <g id="gear-small" fill="#ffffff" stroke="#1769d2" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M -4.78 -11.55 L -3.30 -12.06 L -3.12 -15.69 L 3.12 -15.69 L 3.30 -12.06 L 4.78 -11.55 L 4.78 -11.55 L 6.19 -10.86 L 8.89 -13.30 L 13.30 -8.89 L 10.86 -6.19 L 11.55 -4.78 L 11.55 -4.78 L 12.06 -3.30 L 15.69 -3.12 L 15.69 3.12 L 12.06 3.30 L 11.55 4.78 L 11.55 4.78 L 10.86 6.19 L 13.30 8.89 L 8.89 13.30 L 6.19 10.86 L 4.78 11.55 L 4.78 11.55 L 3.30 12.06 L 3.12 15.69 L -3.12 15.69 L -3.30 12.06 L -4.78 11.55 L -4.78 11.55 L -6.19 10.86 L -8.89 13.30 L -13.30 8.89 L -10.86 6.19 L -11.55 4.78 L -11.55 4.78 L -12.06 3.30 L -15.69 3.12 L -15.69 -3.12 L -12.06 -3.30 L -11.55 -4.78 L -11.55 -4.78 L -10.86 -6.19 L -13.30 -8.89 L -8.89 -13.30 L -6.19 -10.86 L -4.78 -11.55 Z"/>
+    <circle r="6.4" fill="#e5efff" stroke="#1769d2" stroke-width="1.8"/>
+    <circle r="3" fill="#ffffff" stroke="#1769d2" stroke-width="1.6"/>
+  </g>
+</defs>
+<g transform="translate(0 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(0.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(22.50)"/>
+  </g>
+<g transform="translate(100 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(7.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(11.25)"/>
+  </g>
+<g transform="translate(200 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(15.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(0.00)"/>
+  </g>
+<g transform="translate(300 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(22.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-11.25)"/>
+  </g>
+<g transform="translate(400 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(30.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-22.50)"/>
+  </g>
+<g transform="translate(500 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(37.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-33.75)"/>
+  </g>
+<g transform="translate(600 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(45.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-45.00)"/>
+  </g>
+<g transform="translate(700 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(52.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-56.25)"/>
+  </g>
+<g transform="translate(800 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(60.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-67.50)"/>
+  </g>
+<g transform="translate(900 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(67.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-78.75)"/>
+  </g>
+<g transform="translate(1000 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(75.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-90.00)"/>
+  </g>
+<g transform="translate(1100 0)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(82.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-101.25)"/>
+  </g>
+<g transform="translate(0 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(90.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-112.50)"/>
+  </g>
+<g transform="translate(100 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(97.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-123.75)"/>
+  </g>
+<g transform="translate(200 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(105.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-135.00)"/>
+  </g>
+<g transform="translate(300 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(112.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-146.25)"/>
+  </g>
+<g transform="translate(400 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(120.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-157.50)"/>
+  </g>
+<g transform="translate(500 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(127.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-168.75)"/>
+  </g>
+<g transform="translate(600 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(135.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-180.00)"/>
+  </g>
+<g transform="translate(700 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(142.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-191.25)"/>
+  </g>
+<g transform="translate(800 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(150.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-202.50)"/>
+  </g>
+<g transform="translate(900 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(157.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-213.75)"/>
+  </g>
+<g transform="translate(1000 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(165.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-225.00)"/>
+  </g>
+<g transform="translate(1100 76)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(172.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-236.25)"/>
+  </g>
+<g transform="translate(0 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(180.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-247.50)"/>
+  </g>
+<g transform="translate(100 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(187.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-258.75)"/>
+  </g>
+<g transform="translate(200 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(195.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-270.00)"/>
+  </g>
+<g transform="translate(300 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(202.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-281.25)"/>
+  </g>
+<g transform="translate(400 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(210.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-292.50)"/>
+  </g>
+<g transform="translate(500 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(217.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-303.75)"/>
+  </g>
+<g transform="translate(600 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(225.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-315.00)"/>
+  </g>
+<g transform="translate(700 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(232.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-326.25)"/>
+  </g>
+<g transform="translate(800 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(240.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-337.50)"/>
+  </g>
+<g transform="translate(900 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(247.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-348.75)"/>
+  </g>
+<g transform="translate(1000 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(255.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-360.00)"/>
+  </g>
+<g transform="translate(1100 152)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(262.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-371.25)"/>
+  </g>
+<g transform="translate(0 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(270.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-382.50)"/>
+  </g>
+<g transform="translate(100 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(277.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-393.75)"/>
+  </g>
+<g transform="translate(200 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(285.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-405.00)"/>
+  </g>
+<g transform="translate(300 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(292.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-416.25)"/>
+  </g>
+<g transform="translate(400 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(300.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-427.50)"/>
+  </g>
+<g transform="translate(500 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(307.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-438.75)"/>
+  </g>
+<g transform="translate(600 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(315.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-450.00)"/>
+  </g>
+<g transform="translate(700 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(322.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-461.25)"/>
+  </g>
+<g transform="translate(800 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(330.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-472.50)"/>
+  </g>
+<g transform="translate(900 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(337.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-483.75)"/>
+  </g>
+<g transform="translate(1000 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(345.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-495.00)"/>
+  </g>
+<g transform="translate(1100 228)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(352.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-506.25)"/>
+  </g>
+<g transform="translate(0 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(360.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-517.50)"/>
+  </g>
+<g transform="translate(100 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(367.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-528.75)"/>
+  </g>
+<g transform="translate(200 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(375.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-540.00)"/>
+  </g>
+<g transform="translate(300 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(382.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-551.25)"/>
+  </g>
+<g transform="translate(400 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(390.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-562.50)"/>
+  </g>
+<g transform="translate(500 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(397.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-573.75)"/>
+  </g>
+<g transform="translate(600 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(405.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-585.00)"/>
+  </g>
+<g transform="translate(700 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(412.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-596.25)"/>
+  </g>
+<g transform="translate(800 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(420.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-607.50)"/>
+  </g>
+<g transform="translate(900 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(427.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-618.75)"/>
+  </g>
+<g transform="translate(1000 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(435.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-630.00)"/>
+  </g>
+<g transform="translate(1100 304)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(442.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-641.25)"/>
+  </g>
+<g transform="translate(0 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(450.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-652.50)"/>
+  </g>
+<g transform="translate(100 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(457.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-663.75)"/>
+  </g>
+<g transform="translate(200 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(465.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-675.00)"/>
+  </g>
+<g transform="translate(300 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(472.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-686.25)"/>
+  </g>
+<g transform="translate(400 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(480.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-697.50)"/>
+  </g>
+<g transform="translate(500 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(487.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-708.75)"/>
+  </g>
+<g transform="translate(600 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(495.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-720.00)"/>
+  </g>
+<g transform="translate(700 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(502.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-731.25)"/>
+  </g>
+<g transform="translate(800 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(510.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-742.50)"/>
+  </g>
+<g transform="translate(900 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(517.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-753.75)"/>
+  </g>
+<g transform="translate(1000 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(525.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-765.00)"/>
+  </g>
+<g transform="translate(1100 380)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(532.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-776.25)"/>
+  </g>
+<g transform="translate(0 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(540.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-787.50)"/>
+  </g>
+<g transform="translate(100 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(547.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-798.75)"/>
+  </g>
+<g transform="translate(200 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(555.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-810.00)"/>
+  </g>
+<g transform="translate(300 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(562.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-821.25)"/>
+  </g>
+<g transform="translate(400 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(570.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-832.50)"/>
+  </g>
+<g transform="translate(500 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(577.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-843.75)"/>
+  </g>
+<g transform="translate(600 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(585.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-855.00)"/>
+  </g>
+<g transform="translate(700 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(592.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-866.25)"/>
+  </g>
+<g transform="translate(800 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(600.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-877.50)"/>
+  </g>
+<g transform="translate(900 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(607.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-888.75)"/>
+  </g>
+<g transform="translate(1000 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(615.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-900.00)"/>
+  </g>
+<g transform="translate(1100 456)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(622.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-911.25)"/>
+  </g>
+<g transform="translate(0 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(630.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-922.50)"/>
+  </g>
+<g transform="translate(100 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(637.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-933.75)"/>
+  </g>
+<g transform="translate(200 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(645.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-945.00)"/>
+  </g>
+<g transform="translate(300 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(652.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-956.25)"/>
+  </g>
+<g transform="translate(400 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(660.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-967.50)"/>
+  </g>
+<g transform="translate(500 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(667.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-978.75)"/>
+  </g>
+<g transform="translate(600 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(675.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-990.00)"/>
+  </g>
+<g transform="translate(700 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(682.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-1001.25)"/>
+  </g>
+<g transform="translate(800 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(690.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-1012.50)"/>
+  </g>
+<g transform="translate(900 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(697.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-1023.75)"/>
+  </g>
+<g transform="translate(1000 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(705.00)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-1035.00)"/>
+  </g>
+<g transform="translate(1100 532)">
+    <use xlink:href="#gear-large" transform="translate(33 38) rotate(712.50)"/>
+    <use xlink:href="#gear-small" transform="translate(67 38) rotate(-1046.25)"/>
+  </g>
+</svg>
