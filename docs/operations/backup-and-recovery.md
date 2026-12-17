@@ -151,7 +151,7 @@ Non procedere basandosi soltanto sul fatto che una cartella di backup esista: ve
 
 ## 10. Google Drive: credenziali e nuova autorizzazione
 
-Questa procedura descrive l'integrazione Google Drive attualmente disponibile nell'applicazione Native su **Kubuntu/Linux e Windows**. Non si applica ancora a macOS, Android, iOS o Web: il supporto per questi target deve essere implementato separatamente.
+Questa procedura descrive l'integrazione Google Drive attualmente disponibile nell'applicazione Native su **Kubuntu/Linux, Windows e macOS**. Non si applica ancora ad Android, iOS o Web: il supporto per questi target deve essere implementato separatamente.
 
 ### Prima della formattazione
 
@@ -177,13 +177,13 @@ Non copiare questi file nella cartella condivisa dei sorgenti e non aggiungerli 
 
 ### Dopo il ripristino
 
-1. Avviare Ciao-GUI Native su Kubuntu/Linux o Windows.
+1. Avviare Ciao-GUI Native su Kubuntu/Linux, Windows o macOS.
 2. Aprire To Do e avviare Importa da Google Drive.
 3. Se il portachiavi del sistema conserva ancora il refresh token valido, l'applicazione può riutilizzarlo.
 4. Se il token non è presente, è stato perso con la reinstallazione o Google richiede una nuova autorizzazione, seguire l'avviso mostrato da Ciao-GUI e completare l'accesso nel browser.
 5. Tornare all'applicazione e completare l'importazione di `Ciao-GUI-ToDo.json`. L'archivio locale viene sostituito soltanto dopo la conferma e la validazione del JSON.
 
-Il refresh token è conservato nel portachiavi del sistema: Secret Service su Linux e Windows Credential Manager su Windows. La presente procedura non richiede un backup manuale del token. Se il portachiavi non è stato ripristinato o non contiene più una credenziale valida, effettuare una nuova autorizzazione Google dall'applicazione.
+Il refresh token è conservato nel portachiavi del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS. La presente procedura non richiede un backup manuale del token. Se il portachiavi non è stato ripristinato o non contiene più una credenziale valida, effettuare una nuova autorizzazione Google dall'applicazione.
 
 Per i dettagli del primo collegamento OAuth, del file remoto e del comportamento di importazione/esportazione vedere [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
 
