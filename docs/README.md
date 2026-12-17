@@ -26,6 +26,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository condiviso, percorsi e regole operative | Configurazione documentata; ripristino automatico dei mount non collaudato |
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
 | [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive | Prima implementazione Linux; collaudo operativo da completare |
+| [Traduzioni dei widget Slint](development/slint-translations.md) | Localizzazione italiana dei menu contestuali dei widget standard, con traduzioni incorporate | Implementazione introdotta; test visivo Windows da completare |
 | [Build e avvio](development/build-and-run.md) | Procedure Native desktop, Web, Android e iOS; profili, destinazioni e output | Procedure descritte dal codice degli script; prove multipiattaforma non certificate |
 | [Test e verifiche locali](development/testing.md) | Test presenti, controlli Cargo, verifiche manuali e matrice piattaforme | Test e task inventariati; nessuna esecuzione dichiarata in questa revisione |
 
