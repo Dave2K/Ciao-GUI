@@ -66,11 +66,17 @@ pub(super) fn todo_storage_path() -> Result<PathBuf, String> {
 /// Carica l'archivio all'avvio senza sostituire i dati in caso di errore.
 pub(super) fn load_todo_archive() -> Result<TodoArchive, String> {
     let path = todo_storage_path()?;
+    load_todo_archive_from_path(&path)
+}
+
+/// Legge un percorso già individuato; separata per verificare il recupero senza toccare
+/// la directory dati reale dell'utente nei test.
+fn load_todo_archive_from_path(path: &std::path::Path) -> Result<TodoArchive, String> {
     if !path.exists() {
         return Ok(TodoArchive::new());
     }
 
-    let json = fs::read_to_string(&path)
+    let json = fs::read_to_string(path)
         .map_err(|error| format!("lettura archivio locale fallita: {error}"))?;
     TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
 }
@@ -95,5 +101,56 @@ pub(super) fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
                 Err(format!("salvataggio dell'archivio fallito: {first_error}"))
             }
         }
+    }
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn temporary_archive_path() -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("orologio di sistema valido")
+            .as_nanos();
+        std::env::temp_dir().join(format!(
+            "ciao-gui-todo-load-test-{}-{nonce}.json",
+            std::process::id()
+        ))
+    }
+
+    #[test]
+    fn archivio_non_valido_non_puo_essere_sostituito_da_una_modifica() {
+        let path = temporary_archive_path();
+        let original = br#"{"schema_version":99,"groups":[]}"#;
+        fs::write(&path, original).expect("scrittura archivio di test");
+
+        assert!(load_todo_archive_from_path(&path).is_err());
+
+        let state = Arc::new(Mutex::new(TodoArchive::new()));
+        let storage_ready = AtomicBool::new(false);
+        let update = update_todo_archive(&state, &storage_ready, |archive| {
+            archive.add_group("Spesa")
+        });
+
+        assert!(matches!(update, Err(TodoActionError::Internal(_))));
+        assert_eq!(
+            fs::read(&path).expect("lettura archivio di test"),
+            original,
+            "il file originale deve restare identico dopo un errore di caricamento"
+        );
+
+        fs::remove_file(path).expect("rimozione archivio di test");
+    }
+
+    #[test]
+    fn archivio_assente_equivale_a_un_nuovo_archivio_vuoto() {
+        let path = temporary_archive_path();
+        assert_eq!(
+            load_todo_archive_from_path(&path).expect("archivio assente"),
+            TodoArchive::new()
+        );
     }
 }
