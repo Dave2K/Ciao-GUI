@@ -99,9 +99,6 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                         class="todo-button"
                                         href=move || {
                                             if !todo_archive_writable.get() {
-                                                set_todo_status.set(
-                                                    "Esportazione non disponibile: archivio locale non caricato. Importa un archivio JSON valido.".to_owned()
-                                                );
                                                 return "#".to_owned();
                                             }
                                             match todo_archive.get().to_json() {
