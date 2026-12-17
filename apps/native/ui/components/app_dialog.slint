@@ -1,0 +1,135 @@
+import { AppTheme } from "../theme.slint";
+
+// Dialogo modale riutilizzabile per avvisi, errori, informazioni e conferme.
+// La schermata chiamante mantiene la proprietà dello stato e delle azioni.
+export component AppDialog inherits Rectangle {
+    in property <bool> opened: false;
+    in property <string> heading;
+    in property <string> message;
+    in property <string> detail;
+    in property <string> primary_label: "OK";
+    in property <string> secondary_label: "Annulla";
+    in property <bool> show_secondary: false;
+    in property <color> accent_color: AppTheme.primary;
+    in property <length> dialog_max_width: 380px;
+    in property <length> dialog_width: 0px;
+    in property <length> dialog_height: 0px;
+
+    callback accepted();
+    callback cancelled();
+
+    visible: root.opened;
+    width: root.dialog_width;
+    height: root.dialog_height;
+    background: AppTheme.scrim;
+
+    // Il velo blocca i tocchi sui contenuti sottostanti.
+    TouchArea {
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: Math.min(parent.width - 40px, root.dialog_max_width);
+        height: root.detail.is-empty
+            ? (root.show_secondary ? 176px : 156px)
+            : (root.show_secondary ? 278px : 258px);
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: AppTheme.border;
+        background: AppTheme.surface;
+        z: 1;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 12px;
+            alignment: center;
+            cross-axis-alignment: stretch;
+
+            Text {
+                width: 100%;
+                text: root.heading;
+                color: root.accent_color;
+                font-size: 18px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+
+            Text {
+                width: 100%;
+                text: root.message;
+                color: AppTheme.text;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+
+            if !root.detail.is-empty: Text {
+                width: 100%;
+                text: "Dettaglio: " + root.detail;
+                color: AppTheme.text-muted;
+                font-size: 12px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                width: 100%;
+                height: 42px;
+                spacing: 10px;
+
+                if root.show_secondary: Rectangle {
+                    horizontal-stretch: 1;
+                    height: 42px;
+                    border-radius: 9px;
+                    background: AppTheme.surface-selected;
+
+                    Text {
+                        width: 100%;
+                        height: 100%;
+                        text: root.secondary_label;
+                        color: AppTheme.text;
+                        font-size: 14px;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.cancelled();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 42px;
+                    border-radius: 9px;
+                    background: root.accent_color;
+
+                    Text {
+                        width: 100%;
+                        height: 100%;
+                        text: root.primary_label;
+                        color: #ffffff;
+                        font-size: 14px;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.accepted();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

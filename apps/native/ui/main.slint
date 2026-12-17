@@ -2,6 +2,7 @@ import { CiaoPage } from "pages/ciao_page.slint";
 import { GuessPage } from "pages/guess_page.slint";
 import { TodoPage, TodoRow } from "pages/todo_page.slint";
 import { SidebarItem } from "components/sidebar_item.slint";
+import { AppDialog } from "components/app_dialog.slint";
 import { AppTheme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -629,202 +630,52 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Modale di conferma: oscura tutta la finestra e blocca i tocchi sottostanti.
-        if root.todo_confirm_delete_open: Rectangle {
-            x: 0px;
-            y: 0px;
+        // Conferma eliminazione tramite il componente condiviso.
+        AppDialog {
             z: 100;
-            background: AppTheme.scrim;
-
-            TouchArea {
+            opened: root.todo_confirm_delete_open;
+            heading: "Conferma eliminazione";
+            message: root.todo_selected_task_id.is-empty
+                ? "Eliminare il gruppo e tutte le attività?"
+                : "Eliminare l'attività selezionata?";
+            primary_label: "Conferma";
+            secondary_label: "Annulla";
+            show_secondary: true;
+            accent_color: AppTheme.danger;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 360px;
+            accepted => {
+                root.todo_confirm_delete_open = false;
+                root.delete_todo_selection(
+                    root.todo_selected_group_id,
+                    root.todo_selected_task_id
+                );
             }
-
-            Rectangle {
-                width: Math.min(parent.width - 40px, 360px);
-                height: 176px;
-                border-radius: 16px;
-                border-width: 1px;
-                border-color: AppTheme.border;
-                background: AppTheme.surface;
-                z: 1;
-
-                VerticalLayout {
-                    padding: 18px;
-                    spacing: 12px;
-                    alignment: center;
-                    cross-axis-alignment: stretch;
-
-                    Text {
-                        width: 100%;
-                        text: "Conferma eliminazione";
-                        color: AppTheme.text;
-                        font-size: 18px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                    }
-
-                    Text {
-                        width: 100%;
-                        text: root.todo_selected_task_id.is-empty
-                            ? "Eliminare il gruppo e tutte le attività?"
-                            : "Eliminare l'attività selezionata?";
-                        color: AppTheme.text-muted;
-                        font-size: 14px;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-
-                    HorizontalLayout {
-                        width: 100%;
-                        height: 42px;
-                        spacing: 10px;
-
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 42px;
-                            border-radius: 9px;
-                            background: AppTheme.surface-selected;
-                            Text {
-                                width: 100%;
-                                height: 100%;
-                                text: "Annulla";
-                                color: AppTheme.text;
-                                font-size: 14px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.todo_confirm_delete_open = false; }
-                            }
-                        }
-
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 42px;
-                            border-radius: 9px;
-                            background: AppTheme.danger;
-                            Text {
-                                width: 100%;
-                                height: 100%;
-                                text: "Conferma";
-                                color: #ffffff;
-                                font-size: 14px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    root.todo_confirm_delete_open = false;
-                                    root.delete_todo_selection(
-                                        root.todo_selected_group_id,
-                                        root.todo_selected_task_id
-                                    );
-                                }
-                            }
-                        }
-                    }
-                }
+            cancelled => {
+                root.todo_confirm_delete_open = false;
             }
         }
         
-        // Modale di conferma importazione: stesso overlay e centratura dell'eliminazione.
-        if root.todo_confirm_import_open: Rectangle {
-            x: 0px;
-            y: 0px;
+        // Conferma importazione tramite il componente condiviso.
+        AppDialog {
             z: 100;
-            background: AppTheme.scrim;
-
-            TouchArea {
+            opened: root.todo_confirm_import_open;
+            heading: "Conferma importazione";
+            message: "L'importazione sostituirà l'archivio locale. Vuoi continuare?";
+            primary_label: "Continua";
+            secondary_label: "Annulla";
+            show_secondary: true;
+            accent_color: AppTheme.primary;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 360px;
+            accepted => {
+                root.todo_confirm_import_open = false;
+                root.import_todo();
             }
-
-            Rectangle {
-                width: Math.min(parent.width - 40px, 360px);
-                height: 176px;
-                border-radius: 16px;
-                border-width: 1px;
-                border-color: AppTheme.border;
-                background: AppTheme.surface;
-                z: 1;
-
-                VerticalLayout {
-                    padding: 18px;
-                    spacing: 12px;
-                    alignment: center;
-                    cross-axis-alignment: stretch;
-
-                    Text {
-                        width: 100%;
-                        text: "Conferma importazione";
-                        color: AppTheme.text;
-                        font-size: 18px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                    }
-
-                    Text {
-                        width: 100%;
-                        text: "L'importazione sostituirà l'archivio locale. Vuoi continuare?";
-                        color: AppTheme.text-muted;
-                        font-size: 14px;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-
-                    HorizontalLayout {
-                        width: 100%;
-                        height: 42px;
-                        spacing: 10px;
-
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 42px;
-                            border-radius: 9px;
-                            background: AppTheme.surface-selected;
-                            Text {
-                                width: 100%;
-                                height: 100%;
-                                text: "Annulla";
-                                color: AppTheme.text;
-                                font-size: 14px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { root.todo_confirm_import_open = false; }
-                            }
-                        }
-
-                        Rectangle {
-                            horizontal-stretch: 1;
-                            height: 42px;
-                            border-radius: 9px;
-                            background: AppTheme.primary;
-                            Text {
-                                width: 100%;
-                                height: 100%;
-                                text: "Continua";
-                                color: #ffffff;
-                                font-size: 14px;
-                                font-weight: 700;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    root.todo_confirm_import_open = false;
-                                    root.import_todo();
-                                }
-                            }
-                        }
-                    }
-                }
+            cancelled => {
+                root.todo_confirm_import_open = false;
             }
         }
 
@@ -860,155 +711,39 @@ export component MainWindow inherits Window {
         }
 
 
-        // Avviso di duplicato: riutilizza overlay e riquadro delle conferme To Do.
-        if root.todo_duplicate_alert_open: Rectangle {
-            x: 0px;
-            y: 0px;
+        // Dialogo di avviso per un gruppo o un'attività già presenti.
+        AppDialog {
             z: 120;
-            background: AppTheme.scrim;
-
-            TouchArea {
-            }
-
-            Rectangle {
-                width: Math.min(parent.width - 40px, 360px);
-                height: 156px;
-                border-radius: 16px;
-                border-width: 1px;
-                border-color: AppTheme.border;
-                background: AppTheme.surface;
-                z: 1;
-
-                VerticalLayout {
-                    padding: 18px;
-                    spacing: 12px;
-                    alignment: center;
-                    cross-axis-alignment: stretch;
-
-                    Text {
-                        width: 100%;
-                        text: "Elemento già presente";
-                        color: AppTheme.text;
-                        font-size: 18px;
-                        font-weight: 700;
-                        horizontal-alignment: center;
-                    }
-
-                    Text {
-                        width: 100%;
-                        text: root.todo_status;
-                        color: AppTheme.text-muted;
-                        font-size: 14px;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
-                        wrap: word-wrap;
-                    }
-
-                    Rectangle {
-                        width: 100%;
-                        height: 42px;
-                        border-radius: 9px;
-                        background: AppTheme.primary;
-                        Text {
-                            width: 100%;
-                            height: 100%;
-                            text: "OK";
-                            color: #ffffff;
-                            font-size: 14px;
-                            font-weight: 700;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => {
-                                root.todo_duplicate_alert_open = false;
-                                root.todo_status = "";
-                                root.todo_duplicate_scroll_token += 1;
-                            }
-                        }
-                    }
-                }
+            opened: root.todo_duplicate_alert_open;
+            heading: "Elemento già presente";
+            message: root.todo_status;
+            primary_label: "OK";
+            accent_color: AppTheme.primary;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 360px;
+            accepted => {
+                root.todo_duplicate_alert_open = false;
+                root.todo_status = "";
+                root.todo_duplicate_scroll_token += 1;
             }
         }
 
-        // Avviso bloccante quando l'archivio locale To Do non è stato caricato.
-        if root.todo_storage_error_open: Rectangle {
-            x: 0px;
-            y: 0px;
+        // Dialogo bloccante quando l'archivio locale To Do non è disponibile.
+        AppDialog {
             z: 130;
-            background: AppTheme.scrim;
-
-            TouchArea {
-            }
-
-            Rectangle {
-                width: Math.min(parent.width - 40px, 430px);
-                height: 258px;
-                border-radius: 16px;
-                border-width: 1px;
-                border-color: AppTheme.border;
-                background: AppTheme.surface;
-                z: 1;
-
-                VerticalLayout {
-                    padding: 18px;
-                    spacing: 12px;
-                    alignment: center;
-                    cross-axis-alignment: stretch;
-
-                    Text {
-                        width: 100%;
-                        text: "Archivio To Do non disponibile";
-                        color: AppTheme.danger;
-                        font-size: 18px;
-                        font-weight: 750;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-
-                    Text {
-                        width: 100%;
-                        text: "L'archivio locale non è stato caricato. Per proteggere i dati, le modifiche e l'esportazione sono disabilitate. Importa un archivio JSON valido per recuperare il To Do.";
-                        color: AppTheme.text;
-                        font-size: 14px;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-
-                    Text {
-                        width: 100%;
-                        text: "Dettaglio: " + root.todo_storage_error_message;
-                        color: AppTheme.text-muted;
-                        font-size: 12px;
-                        horizontal-alignment: center;
-                        wrap: word-wrap;
-                    }
-
-                    Rectangle {
-                        width: 100%;
-                        height: 42px;
-                        border-radius: 9px;
-                        background: AppTheme.primary;
-                        Text {
-                            width: 100%;
-                            height: 100%;
-                            text: "Ho capito";
-                            color: #ffffff;
-                            font-size: 14px;
-                            font-weight: 700;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => {
-                                root.todo_storage_error_open = false;
-                                root.todo_storage_error_acknowledged = true;
-                            }
-                        }
-                    }
-                }
+            opened: root.todo_storage_error_open;
+            heading: "Archivio To Do non disponibile";
+            message: "L'archivio locale non è stato caricato. Per proteggere i dati, le modifiche e l'esportazione sono disabilitate. Importa un archivio JSON valido per recuperare il To Do.";
+            detail: root.todo_storage_error_message;
+            primary_label: "Ho capito";
+            accent_color: AppTheme.danger;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_storage_error_open = false;
+                root.todo_storage_error_acknowledged = true;
             }
         }
     }
