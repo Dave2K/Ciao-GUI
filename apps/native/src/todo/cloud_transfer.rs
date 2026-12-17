@@ -200,6 +200,7 @@ fn start_import(
         return;
     }
     if let Some(window) = window.upgrade() {
+        window.set_todo_cloud_import_in_progress(true);
         window.set_todo_status("Download da Google Drive in corso…".into());
     }
 
@@ -240,6 +241,7 @@ fn start_import(
                     }
                     Err(error) => Err(error),
                 };
+                window.set_todo_cloud_import_in_progress(false);
                 window.set_todo_cloud_actions_busy(false);
                 match outcome {
                     Ok(message) => window.set_todo_status(message.into()),
@@ -251,6 +253,7 @@ fn start_import(
     if let Err(error) = spawn_result {
         busy.store(false, Ordering::Release);
         if let Some(window) = spawn_error_window.upgrade() {
+            window.set_todo_cloud_import_in_progress(false);
             window.set_todo_cloud_actions_busy(false);
             show_cloud_error(
                 &window,
