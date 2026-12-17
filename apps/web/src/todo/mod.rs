@@ -188,7 +188,16 @@ impl TodoState {
         // Dopo la creazione di un gruppo, il campo attività viene montato
         // dalla vista selezionata e riceve il focus tramite questo effetto.
         Effect::new(move |_| {
-            let _focus_request = todo_task_focus_request.get();
+            let focus_request = todo_task_focus_request.get();
+
+            // Il valore iniziale è zero: non spostare il focus quando il campo
+            // viene montato per la prima volta (ad esempio selezionando un
+            // gruppo duplicato mentre è aperta la relativa finestra di avviso).
+            // Il focus viene assegnato soltanto dopo una creazione riuscita.
+            if focus_request == 0 {
+                return;
+            }
+
             // I due campi esistono entrambi nel DOM, ma uno è nascosto dal layout responsive.
             // Il browser ignora focus() sul campo non visibile.
             if let Some(input) = todo_task_input_mobile_ref.get() {
