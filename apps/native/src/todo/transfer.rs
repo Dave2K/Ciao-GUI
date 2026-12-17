@@ -1,6 +1,12 @@
 //! Importazione ed esportazione JSON dell'archivio To Do.
 
-use std::{fs, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}};
+use std::{
+    fs,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+};
 
 use ciao_core::TodoArchive;
 use robius_file_picker::FileDialog;
