@@ -542,7 +542,7 @@ export component TodoPage inherits VerticalLayout {
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
-                                
+                                root.toggle_task(row.group_id, row.task_id);
                             }
                         }
                         if !row.is_group && row.group_id == root.selected_group_id: Image {
@@ -865,6 +865,7 @@ export component TodoPage inherits VerticalLayout {
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
+                        root.toggle_task(row.group_id, row.task_id);
                     }
                 }
 

@@ -464,6 +464,12 @@ input {
   background: #2563eb;
 }
 
+.todo-check:focus-visible,
+.todo-task-label:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
 .todo-task-label {
   min-width: 0;
   flex: 1;

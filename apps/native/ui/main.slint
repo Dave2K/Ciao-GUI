@@ -96,10 +96,20 @@ export component MainWindow inherits Window {
     keyboard_handler := FocusScope {
         width: 100%;
         height: 100%;
-        // Invio agisce sulla modale attiva e non raggiunge i campi sottostanti.
-        // Per le conferme esegue l'azione primaria; per l'avviso lo chiude.
+        // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Return && root.todo_duplicate_alert_open) {
+            if (event.text == Key.Escape && root.todo_duplicate_alert_open) {
+                root.todo_duplicate_alert_open = false;
+                root.todo_status = "";
+                root.todo_duplicate_scroll_token += 1;
+                accept
+            } else if (event.text == Key.Escape && root.todo_confirm_delete_open) {
+                root.todo_confirm_delete_open = false;
+                accept
+            } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
+                root.todo_confirm_import_open = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_duplicate_alert_open) {
                 root.todo_duplicate_alert_open = false;
                 root.todo_status = "";
                 root.todo_duplicate_scroll_token += 1;

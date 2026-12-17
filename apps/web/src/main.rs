@@ -67,11 +67,18 @@ fn App() -> impl IntoView {
     });
 
         let todo_focus_state = todo_state.clone();
+        let todo_keyboard_state = todo_state.clone();
         todo_state.install_focus_effect(current_page);
 
     view! {
         <main class="app-shell">
-            <section class="app-window" aria-label="Ciao-GUI">
+            <section
+                class="app-window"
+                aria-label="Ciao-GUI"
+                on:keydown=move |event: web_sys::KeyboardEvent| {
+                    todo::handle_todo_dialog_keydown(event, &todo_keyboard_state);
+                }
+            >
                 <div class="page-content" class:ciao-page-active=move || current_page.get() == "Ciao" class:todo-page-active=move || current_page.get() == "To Do">
                     <Show when=move || current_page.get() == "Ciao" fallback=|| ()>
                         <CiaoPage

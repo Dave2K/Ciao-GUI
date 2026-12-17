@@ -219,6 +219,8 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                             let task_id_for_duplicate_highlight = task.id.clone();
                                             let task_dom_id = format!("todo-task-desktop-{}", task.id);
                                             let group_id_for_toggle = group_id_for_task_actions.clone();
+                                            let group_id_for_label_toggle = group_id_for_task_actions.clone();
+                                            let task_id_for_label_toggle = task.id.clone();
                                             let group_id_for_select = group_id_for_task_actions.clone();
                                             let group_id_for_selection_class = group_id_for_task_actions.clone();
                                             let group_id_for_class = group_id_for_task_actions.clone();
@@ -287,6 +289,22 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                             set_todo_selected_group_id.set(group_id_for_select.clone());
                                                             set_todo_selected_task_id.set(task_id_for_select.clone());
                                                             set_todo_expanded_group_id.set(group_id_for_select.clone());
+                                                        }
+                                                        on:keydown=move |event: web_sys::KeyboardEvent| {
+                                                            if event.key() == "Enter" || event.key() == " " {
+                                                                event.prevent_default();
+                                                                event.stop_propagation();
+                                                                toggle_todo_task(
+                                                                    todo_archive,
+                                                                    set_todo_archive,
+                                                                    set_todo_status,
+                                                                    set_todo_selected_group_id,
+                                                                    set_todo_selected_task_id,
+                                                                    set_todo_expanded_group_id,
+                                                                    &group_id_for_label_toggle,
+                                                                    &task_id_for_label_toggle,
+                                                                );
+                                                            }
                                                         }
                                                     >
                                                         {task.text.clone()}

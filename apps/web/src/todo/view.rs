@@ -196,6 +196,8 @@ pub(super) fn TodoMobileRow(
     let group_id_for_pressed = StoredValue::new(row.group_id.clone());
     let group_id_for_check_label = StoredValue::new(row.group_id.clone());
     let group_id_for_toggle = StoredValue::new(row.group_id.clone());
+    let group_id_for_label_toggle = StoredValue::new(row.group_id.clone());
+    let task_id_for_label_toggle = StoredValue::new(row.task_id.clone());
     let group_id_for_icon = StoredValue::new(row.group_id.clone());
     let group_id_for_completed_class = StoredValue::new(row.group_id.clone());
     let group_id_for_selected_class = StoredValue::new(row.group_id.clone());
@@ -340,6 +342,24 @@ pub(super) fn TodoMobileRow(
                         set_selected_group_id.set(group_id_for_select.get_value());
                         set_selected_task_id.set(task_id_for_select.get_value());
                         set_expanded_group_id.set(group_id_for_select.get_value());
+                    }
+                    on:keydown=move |event: web_sys::KeyboardEvent| {
+                        if event.key() == "Enter" || event.key() == " " {
+                            event.prevent_default();
+                            event.stop_propagation();
+                            let group_id = group_id_for_label_toggle.get_value();
+                            let task_id = task_id_for_label_toggle.get_value();
+                            toggle_todo_task(
+                                archive,
+                                set_archive,
+                                set_status,
+                                set_selected_group_id,
+                                set_selected_task_id,
+                                set_expanded_group_id,
+                                &group_id,
+                                &task_id,
+                            );
+                        }
                     }
                 >
                     {task_label.get_value()}

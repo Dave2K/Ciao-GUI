@@ -4,12 +4,13 @@ use leptos::{html, prelude::*};
 
 use super::{persist_todo_archive, todo_error_message, trigger_todo_duplicate_highlight, TodoState};
 
-/// Gestisce Invio quando il focus si trova nella finestra di dialogo.
-fn handle_todo_dialog_keydown(
+/// Gestisce Invio ed Esc per le finestre modali del To Do.
+pub(crate) fn handle_todo_dialog_keydown(
     event: web_sys::KeyboardEvent,
     state: &TodoState,
 ) {
-    if event.key() != "Enter" {
+    let key = event.key();
+    if key != "Enter" && key != "Escape" {
         return;
     }
 
@@ -25,31 +26,35 @@ fn handle_todo_dialog_keydown(
     event.prevent_default();
     event.stop_propagation();
 
+    let confirm = key == "Enter";
+
     if delete_open {
-        let (group_id, task_id) = delete_request;
-        let mut archive = state.todo_archive.get();
-        let result = if task_id.is_empty() {
-            archive.delete_group(&group_id)
-        } else {
-            archive.delete_task(&group_id, &task_id)
-        };
-        match result {
-            Ok(()) => {
-                if task_id.is_empty() {
-                    state.set_todo_selected_group_id.set(String::new());
-                    state.set_todo_selected_task_id.set(String::new());
-                    state.set_todo_expanded_group_id.set(String::new());
-                } else if state.todo_selected_group_id.get() == group_id
-                    && state.todo_selected_task_id.get() == task_id {
-                    state.set_todo_selected_task_id.set(String::new());
+        if confirm {
+            let (group_id, task_id) = delete_request;
+            let mut archive = state.todo_archive.get();
+            let result = if task_id.is_empty() {
+                archive.delete_group(&group_id)
+            } else {
+                archive.delete_task(&group_id, &task_id)
+            };
+            match result {
+                Ok(()) => {
+                    if task_id.is_empty() {
+                        state.set_todo_selected_group_id.set(String::new());
+                        state.set_todo_selected_task_id.set(String::new());
+                        state.set_todo_expanded_group_id.set(String::new());
+                    } else if state.todo_selected_group_id.get() == group_id
+                        && state.todo_selected_task_id.get() == task_id {
+                        state.set_todo_selected_task_id.set(String::new());
+                    }
+                    persist_todo_archive(
+                        archive,
+                        state.set_todo_archive,
+                        state.set_todo_status,
+                    );
                 }
-                persist_todo_archive(
-                    archive,
-                    state.set_todo_archive,
-                    state.set_todo_status,
-                );
+                Err(error) => state.set_todo_status.set(todo_error_message(&error)),
             }
-            Err(error) => state.set_todo_status.set(todo_error_message(&error)),
         }
         state.set_todo_delete_request.set((String::new(), String::new()));
     } else if duplicate_open {
@@ -59,19 +64,16 @@ fn handle_todo_dialog_keydown(
         trigger_todo_duplicate_highlight(target, state.set_todo_duplicate_highlight);
     } else if import_open {
         state.set_todo_import_confirm_open.set(false);
-        if let Some(input) = state.todo_import_input.get() {
-            input.click();
+        if confirm {
+            if let Some(input) = state.todo_import_input.get() {
+                input.click();
+            }
         }
     }
 }
 
 #[component]
 pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
-    // StoredValue rende riutilizzabile lo stato nei callback Fn richiesti da Leptos.
-    let delete_key_state = StoredValue::new(state.clone());
-    let duplicate_key_state = StoredValue::new(state.clone());
-    let import_key_state = StoredValue::new(state.clone());
-
     let delete_dialog_ref = NodeRef::<html::Section>::new();
     let duplicate_dialog_ref = NodeRef::<html::Section>::new();
     let import_dialog_ref = NodeRef::<html::Section>::new();
@@ -131,10 +133,6 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         aria-labelledby="todo-confirm-title"
                         tabindex="-1"
                         node_ref=delete_dialog_ref
-                        on:keydown=move |event: web_sys::KeyboardEvent| {
-                            let key_state = delete_key_state.clone().get_value();
-                            handle_todo_dialog_keydown(event, &key_state);
-                        }
                     >
                         <h2 id="todo-confirm-title">"Conferma eliminazione"</h2>
                         <p>
@@ -196,10 +194,6 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         aria-labelledby="todo-duplicate-title"
                         tabindex="-1"
                         node_ref=duplicate_dialog_ref
-                        on:keydown=move |event: web_sys::KeyboardEvent| {
-                            let key_state = duplicate_key_state.clone().get_value();
-                            handle_todo_dialog_keydown(event, &key_state);
-                        }
                     >
                         <h2 id="todo-duplicate-title">"Elemento già presente"</h2>
                         <p>{move || todo_status.get()}</p>
@@ -228,10 +222,6 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         aria-labelledby="todo-import-confirm-title"
                         tabindex="-1"
                         node_ref=import_dialog_ref
-                        on:keydown=move |event: web_sys::KeyboardEvent| {
-                            let key_state = import_key_state.clone().get_value();
-                            handle_todo_dialog_keydown(event, &key_state);
-                        }
                     >
                         <h2 id="todo-import-confirm-title">"Conferma importazione"</h2>
                         <p>"L'importazione sostituirà l'archivio locale. Vuoi continuare?"</p>
