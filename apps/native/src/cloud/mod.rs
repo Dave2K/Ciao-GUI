@@ -25,6 +25,7 @@ use std::{
 use url::Url;
 
 const CLIENT_ID_FILE: &str = "google-drive-client-id";
+const CLIENT_SECRET_FILE: &str = "google-drive-client-secret";
 const TOKEN_STORE_SERVICE: &str = "com.dave2k.Ciao-GUI";
 const TOKEN_STORE_ACCOUNT: &str = "google-drive-refresh-token";
 const DRIVE_FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
@@ -110,13 +111,30 @@ pub(crate) fn download_todo_json() -> Result<String, String> {
     )
 }
 
-fn access_token(client: &Client) -> Result<String, String> {
-    let client_id = read_client_id()?;
+/// Restituisce true quando non è ancora presente un refresh token nel portachiavi.
+/// Verifica anche la configurazione OAuth prima di mostrare l'avviso del browser.
+pub(crate) fn authorization_required() -> Result<bool, String> {
+    let _ = read_client_id()?;
+    let _ = read_client_secret()?;
     let entry = token_entry()?;
 
     match entry.get_password() {
-        Ok(refresh_token) => refresh_access_token(client, &client_id, &refresh_token),
-        Err(KeyringError::NoEntry) => authorize(client, &client_id, &entry),
+        Ok(_) => Ok(false),
+        Err(KeyringError::NoEntry) => Ok(true),
+        Err(error) => Err(format!("Lettura del portachiavi desktop fallita: {error}")),
+    }
+}
+
+fn access_token(client: &Client) -> Result<String, String> {
+    let client_id = read_client_id()?;
+    let client_secret = read_client_secret()?;
+    let entry = token_entry()?;
+
+    match entry.get_password() {
+        Ok(refresh_token) => {
+            refresh_access_token(client, &client_id, &client_secret, &refresh_token)
+        }
+        Err(KeyringError::NoEntry) => authorize(client, &client_id, &client_secret, &entry),
         Err(error) => Err(format!("Lettura del portachiavi desktop fallita: {error}")),
     }
 }
@@ -149,6 +167,34 @@ fn read_client_id() -> Result<String, String> {
     Ok(value.to_owned())
 }
 
+fn read_client_secret() -> Result<String, String> {
+    if let Ok(value) = env::var("CIAO_GUI_GOOGLE_CLIENT_SECRET") {
+        let value = value.trim();
+        if !value.is_empty() {
+            return Ok(value.to_owned());
+        }
+    }
+
+    let directories = robius_directories::ProjectDirs::from("com", "Dave2K", "Ciao-GUI")
+        .ok_or_else(|| "Directory di configurazione Ciao-GUI non individuabile.".to_owned())?;
+    let path: PathBuf = directories.config_dir().join(CLIENT_SECRET_FILE);
+    let value = fs::read_to_string(&path).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            format!(
+                "Client Secret Google non configurato. Crea il file {} seguendo docs/development/google-drive-proof-of-concept.md.",
+                path.display()
+            )
+        } else {
+            format!("Lettura del Client Secret Google fallita: {error}")
+        }
+    })?;
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(format!("Il file {} è vuoto.", path.display()));
+    }
+    Ok(value.to_owned())
+}
+
 fn token_entry() -> Result<Entry, String> {
     Entry::new(TOKEN_STORE_SERVICE, TOKEN_STORE_ACCOUNT)
         .map_err(|error| format!("Portachiavi Secret Service non disponibile: {error}"))
@@ -169,12 +215,14 @@ fn clear_refresh_token() {
 fn refresh_access_token(
     client: &Client,
     client_id: &str,
+    client_secret: &str,
     refresh_token: &str,
 ) -> Result<String, String> {
     let response = client
         .post(TOKEN_ENDPOINT)
         .form(&[
             ("client_id", client_id),
+            ("client_secret", client_secret),
             ("refresh_token", refresh_token),
             ("grant_type", "refresh_token"),
         ])
@@ -205,7 +253,12 @@ fn refresh_access_token(
     Ok(tokens.access_token)
 }
 
-fn authorize(client: &Client, client_id: &str, entry: &Entry) -> Result<String, String> {
+fn authorize(
+    client: &Client,
+    client_id: &str,
+    client_secret: &str,
+    entry: &Entry,
+) -> Result<String, String> {
     let listener = TcpListener::bind("127.0.0.1:0")
         .map_err(|error| format!("Avvio del callback OAuth locale fallito: {error}"))?;
     listener
@@ -252,6 +305,7 @@ fn authorize(client: &Client, client_id: &str, entry: &Entry) -> Result<String, 
         .post(TOKEN_ENDPOINT)
         .form(&[
             ("client_id", client_id),
+            ("client_secret", client_secret),
             ("code", code.as_str()),
             ("code_verifier", verifier.as_str()),
             ("grant_type", "authorization_code"),
