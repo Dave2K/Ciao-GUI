@@ -17,8 +17,8 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // TextEdit mantiene un viewport compatto e consente di scorrere e selezionare
-    // anche messaggi lunghi senza troncarli.
+    // Le altezze seguono la lunghezza dei contenuti; TextEdit viene usato
+    // esclusivamente per i dialoghi di errore, dove serve copiare i dettagli.
     property <length> message_height:
         root.message.character-count <= 45 ? 18px
         : root.message.character-count <= 90 ? 36px
