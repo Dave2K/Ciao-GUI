@@ -1,4 +1,5 @@
 import { AppTheme } from "../theme.slint";
+import { TextEdit } from "std-widgets.slint";
 
 // Dialogo modale riutilizzabile per avvisi, errori, informazioni e conferme.
 // La schermata chiamante mantiene la proprietà dello stato e delle azioni.
@@ -16,8 +17,8 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Le altezze seguono la lunghezza dei contenuti. Anche gli errori usano
-    // Text, così il testo rimane visibile in modo uniforme su tutti i backend.
+    // Le altezze seguono la lunghezza dei contenuti; TextEdit viene usato
+    // esclusivamente per i dialoghi di errore, dove serve copiare i dettagli.
     property <length> message_height:
         root.message.character-count <= 45 ? 18px
         : root.message.character-count <= 90 ? 36px
@@ -88,15 +89,14 @@ export component AppDialog inherits Rectangle {
                 overflow: elide;
             }
 
-            if root.is_error: Text {
+            // Gli errori restano selezionabili e copiabili senza poter essere modificati.
+            if root.is_error: TextEdit {
                 width: 100%;
                 height: root.message_height;
                 text: root.message;
-                color: AppTheme.text;
+                read-only: true;
                 wrap: word-wrap;
                 font-size: 14px;
-                horizontal-alignment: left;
-                vertical-alignment: center;
             }
 
             if !root.is_error: Text {
@@ -110,15 +110,13 @@ export component AppDialog inherits Rectangle {
                 vertical-alignment: center;
             }
 
-            if root.is_error && !root.detail.is-empty: Text {
+            if root.is_error && !root.detail.is-empty: TextEdit {
                 width: 100%;
                 height: root.detail_height;
                 text: "Dettaglio: " + root.detail;
-                color: AppTheme.text;
+                read-only: true;
                 wrap: word-wrap;
                 font-size: 12px;
-                horizontal-alignment: left;
-                vertical-alignment: center;
             }
 
             if !root.is_error && !root.detail.is-empty: Text {
