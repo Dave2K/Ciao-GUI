@@ -25,4 +25,8 @@ esac
 
 cd "$REPO_DIR"
 echo "Avvio Ciao-GUI macOS ($PROFILE_NAME)"
-cargo run --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    cargo run --locked --release --package ciao-gui-native --bin ciao-gui
+else
+    cargo run --locked --package ciao-gui-native --bin ciao-gui
+fi
