@@ -10,7 +10,7 @@ mod guess;
 mod todo;
 use ciao::CiaoPage;
 use guess::{random_number, GuessPage};
-use todo::{handle_todo_dialog_keydown, TodoDialogs, TodoPage, TodoState};
+use todo::{TodoDialogs, TodoPage, TodoState};
 
 /// Componente radice della pagina Web.
 #[component]
@@ -67,18 +67,11 @@ fn App() -> impl IntoView {
     });
 
         let todo_focus_state = todo_state.clone();
-        let todo_keydown_state = todo_state.clone();
         todo_state.install_focus_effect(current_page);
 
     view! {
         <main class="app-shell">
-            <section
-                class="app-window"
-                aria-label="Ciao-GUI"
-                on:keydown:capture=move |event: web_sys::KeyboardEvent| {
-                    handle_todo_dialog_keydown(event, &todo_keydown_state);
-                }
-            >
+            <section class="app-window" aria-label="Ciao-GUI">
                 <div class="page-content" class:ciao-page-active=move || current_page.get() == "Ciao" class:todo-page-active=move || current_page.get() == "To Do">
                     <Show when=move || current_page.get() == "Ciao" fallback=|| ()>
                         <CiaoPage
