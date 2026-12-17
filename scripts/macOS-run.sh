@@ -25,4 +25,4 @@ esac
 
 cd "$REPO_DIR"
 echo "Avvio Ciao-GUI macOS ($PROFILE_NAME)"
-cargo run --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui-native
+cargo run --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
