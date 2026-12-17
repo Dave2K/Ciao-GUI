@@ -44,6 +44,30 @@ struct TokenResponse {
 }
 
 #[derive(Deserialize)]
+struct OAuthErrorResponse {
+    error: Option<String>,
+    error_description: Option<String>,
+}
+
+fn oauth_error_message(operation: &str, status: reqwest::StatusCode, body: &str) -> String {
+    if let Ok(details) = serde_json::from_str::<OAuthErrorResponse>(body) {
+        let code = details.error.unwrap_or_else(|| "errore OAuth".to_owned());
+        let description = details.error_description.unwrap_or_default();
+        if description.is_empty() {
+            return format!("{operation} (HTTP {status}, {code}).");
+        }
+        return format!("{operation} (HTTP {status}, {code}): {description}");
+    }
+
+    let body_detail = body.chars().take(240).collect::<String>();
+    if body_detail.is_empty() {
+        format!("{operation} (HTTP {status}).")
+    } else {
+        format!("{operation} (HTTP {status}): {body_detail}")
+    }
+}
+
+#[derive(Deserialize)]
 struct FileList {
     #[serde(default)]
     files: Vec<DriveFile>,
@@ -162,12 +186,17 @@ fn refresh_access_token(
         let body = response.text().unwrap_or_default();
         if status == reqwest::StatusCode::BAD_REQUEST && body.contains("invalid_grant") {
             clear_refresh_token();
-            return Err(
-                "Autorizzazione Google scaduta o revocata. Ripeti l'operazione per collegare nuovamente l'account."
-                    .to_owned(),
-            );
+            return Err(oauth_error_message(
+                "Autorizzazione Google scaduta o revocata",
+                status,
+                &body,
+            ));
         }
-        return Err(format!("Aggiornamento dell'autorizzazione Google fallito: HTTP {status}."));
+        return Err(oauth_error_message(
+            "Aggiornamento dell'autorizzazione Google fallito",
+            status,
+            &body,
+        ));
     }
 
     let tokens: TokenResponse = response
@@ -186,7 +215,7 @@ fn authorize(client: &Client, client_id: &str, entry: &Entry) -> Result<String, 
         .local_addr()
         .map_err(|error| format!("Lettura della porta OAuth locale fallita: {error}"))?
         .port();
-    let redirect_uri = format!("http://127.0.0.1:{port}/");
+    let redirect_uri = format!("http://127.0.0.1:{port}");
 
     let mut verifier_bytes = [0_u8; 32];
     OsRng.fill_bytes(&mut verifier_bytes);
@@ -232,9 +261,12 @@ fn authorize(client: &Client, client_id: &str, entry: &Entry) -> Result<String, 
         .map_err(|error| format!("Scambio del codice OAuth fallito: {error}"))?;
 
     if !response.status().is_success() {
-        return Err(format!(
-            "Google non ha accettato il codice di autorizzazione: HTTP {}.",
-            response.status()
+        let status = response.status();
+        let body = response.text().unwrap_or_default();
+        return Err(oauth_error_message(
+            "Google non ha accettato il codice di autorizzazione",
+            status,
+            &body,
         ));
     }
 
@@ -327,7 +359,7 @@ fn read_callback_request(
 
 fn send_browser_response(stream: &mut TcpStream, success: bool) {
     let body = if success {
-        "<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><title>Ciao-GUI</title><body><h2>Google Drive collegato</h2><p>Puoi chiudere questa scheda e tornare a Ciao-GUI.</p></body></html>"
+        "<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><title>Ciao-GUI</title><body><h2>Codice di autorizzazione ricevuto</h2><p>Torna a Ciao-GUI: l'app sta completando il collegamento.</p></body></html>"
     } else {
         "<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><title>Ciao-GUI</title><body><h2>Autorizzazione non completata</h2><p>Torna a Ciao-GUI per verificare il messaggio.</p></body></html>"
     };
