@@ -1,0 +1,64 @@
+# Problemi noti e debito tecnico
+
+Questo documento raccoglie problemi osservati e aree che richiedono una revisione, ma che non bloccano il normale sviluppo. Le voci restano aperte finché il comportamento non è stato riprodotto, corretto e verificato sulle piattaforme interessate.
+
+## Convenzioni
+
+- **Priorità bassa / non urgente**: problema da tenere tracciato, senza pianificare ora un intervento.
+- **Da verificare**: il comportamento è stato segnalato, ma non è stata completata una verifica riproducibile.
+- **In revisione**: esiste una modifica nel codice, ma non è ancora dimostrato che risolva il problema in tutti i contesti.
+
+Non considerare una modifica pubblicata come una correzione verificata: servono build e prove pratiche.
+
+## Interazione da tastiera dell'interfaccia
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto – revisione complessiva da pianificare |
+| Priorità | **Bassa / non urgente** |
+| Ambito | To Do, dialoghi e controlli dell'interfaccia Native e Web |
+| Segnalazione | 17 dicembre 2026 |
+| Riferimento iniziale | Commit `4321586` – scorciatoie tastiera To Do |
+
+### Contesto e sintomi osservati
+
+La gestione da tastiera è cresciuta per correzioni puntuali, senza una definizione unica e verificata del comportamento atteso per tutti i controlli. Sono stati segnalati i seguenti casi:
+
+1. **Completamento delle attività:** il controllo di spunta non risultava attivabile in modo affidabile da tastiera. È stata aggiunta una gestione di Invio e Spazio al testo dell'attività nelle viste Web e un'attivazione tramite il componente di navigazione da tastiera nella UI nativa. Queste modifiche sono un tentativo da verificare, non una conferma di risoluzione.
+2. **Finestre di dialogo To Do:** focus, Invio e annullamento con Esc non hanno avuto un comportamento uniforme. Il codice attuale gestisce Invio/Esc per le modali applicative di avviso duplicato, conferma eliminazione e conferma importazione; la gestione Web è collegata al contenitore principale dell'applicazione. Anche questo comportamento richiede una prova end-to-end.
+3. **Primo avviso di gruppo duplicato:** è stato segnalato un caso intermittente che si presenta entrando per la prima volta in To Do e inserendo subito un gruppo già esistente. Premendo Invio, il testo dell'avviso cambia da «Esiste già un gruppo con questo nome.» a «Inserisci il testo dell'attività.». È stata introdotta una modifica per evitare che il campo Nuova attività riceva il focus automaticamente al primo montaggio, ma la segnalazione deve rimanere aperta finché non viene riprodotta o esclusa con una verifica mirata.
+4. **Importazione ed esportazione:** occorre distinguere le modali disegnate dall'applicazione dai selettori di file. La conferma di importazione è una modale applicativa; il selettore del file è invece gestito dal browser o dal sistema operativo. L'esportazione Web avvia un download, mentre l'esportazione nativa apre il selettore di salvataggio del sistema. La navigazione e i comandi interni di queste finestre esterne non sono controllati dai gestori di tastiera dell'applicazione.
+
+### Decisione
+
+Non estendere ora le scorciatoie in modo indiscriminato. La gestione completa della tastiera va riesaminata in un'attività dedicata, con priorità bassa, decidendo controllo per controllo se un comando da tastiera sia realmente utile e coerente con la piattaforma.
+
+Le modifiche già presenti nel commit `4321586` sono da considerare **in attesa di validazione**. Non costituiscono ancora una specifica definitiva né una certificazione di parità tra Native e Web.
+
+### Perimetro della futura revisione
+
+La revisione dovrà inventariare almeno:
+
+- ordine di navigazione con Tab e Shift+Tab e indicazione visibile del focus;
+- semantica e attivazione di pulsanti, checkbox, righe di attività e gruppi;
+- uso coerente di Invio e Spazio, evitando che un tasto attivi anche controlli sottostanti o invii involontariamente un campo;
+- navigazione con frecce, dove utile, senza interferire con input e scorrimento;
+- comportamento di Esc e Invio nelle modali, inclusi focus iniziale, contenimento del focus e ripristino del focus alla chiusura;
+- differenze tra layout Web desktop/mobile e UI nativa sulle piattaforme supportate;
+- etichette accessibili e feedback visivo per i controlli raggiunti da tastiera;
+- confine tra modali applicative e finestre di dialogo esterne del browser/sistema operativo.
+
+### Criteri per considerare chiusa la voce
+
+La voce potrà essere chiusa dopo aver definito una piccola specifica per i controlli, implementato soltanto i comportamenti ritenuti sensati e verificato almeno:
+
+- che ogni controllo dichiarato raggiungibile da tastiera abbia un focus visibile;
+- che Invio e Spazio eseguano una sola azione coerente con il controllo;
+- che le modali non lascino arrivare i tasti ai campi sottostanti e che Esc annulli senza eseguire l'azione primaria;
+- che la chiusura di una modale non lasci il focus perso o in una posizione inattesa;
+- che i campi di testo mantengano il proprio comportamento di digitazione e invio;
+- che le prove distinguano chiaramente Web, Native e finestre esterne del sistema.
+
+### Nota di manutenzione
+
+Quando la revisione verrà pianificata, aggiornare questa voce con i casi riprodotti, le decisioni prese, le piattaforme effettivamente provate e i commit che risolvono ciascun problema. Non rimuovere la voce sulla sola base della presenza di gestori `keydown` nel sorgente.

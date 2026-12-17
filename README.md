@@ -88,8 +88,9 @@ Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao
 - [Workspace Cargo e dipendenze](docs/architecture/workspace.md)
 - [Moduli e responsabilità](docs/architecture/modules.md)
 
-**Backup e continuità**
+**Operazioni e manutenzione**
 - [Backup e recupero dei dati locali](docs/operations/backup-and-recovery.md)
+- [Problemi noti e debito tecnico](docs/operations/known-issues.md)
 
 **Sviluppo e manutenzione**
 - [Ripristino completo da zero](docs/development/recovery-from-zero.md)

@@ -30,11 +30,12 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 I documenti distinguono la verifica statica del codice dalle prove operative sui sistemi. La presenza di una guida non significa che la procedura sia stata provata su tutte le piattaforme.
 
-### Backup e continuità
+### Backup, problemi noti e continuità
 
 | Documento | Ambito | Stato |
 |---|---|---|
 | [Backup e recupero dei dati locali](operations/backup-and-recovery.md) | Dati To Do, sorgenti non committati, VM, chiavi e impostazioni da salvare prima della formattazione | Inventario documentato; ripristino completo non collaudato |
+| [Problemi noti e debito tecnico](operations/known-issues.md) | Problemi aperti, sintomi osservati, priorità e verifiche future | Registro iniziale; voci da verificare |
 
 ## Documenti ancora da redigere
 
@@ -65,7 +66,6 @@ Le voci seguenti descrivono il piano documentale: non sono link a file già pres
 | Documento previsto | Contenuto |
 |---|---|
 | operations/troubleshooting.md | Diagnostica riproducibile e risoluzione dei problemi |
-| operations/known-issues.md | Problemi aperti, sintomi, impatto, stato e workaround verificati |
 | operations/incident-history.md | Registro degli incidenti tecnici significativi e delle relative evidenze |
 | decisions/decisions.md | Decisioni architetturali e operative, motivazioni e alternative |
 
