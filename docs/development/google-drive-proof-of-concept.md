@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** integrazione Native presente su Linux, Windows e macOS. Su macOS l'avvio Debug è stato confermato; in Release è stata osservata una richiesta di password di macOS durante Import/Export Cloud, registrata come anomalia aperta.  
+**Stato:** integrazione Native presente su Linux, Windows e macOS. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente da parte di macOS; l'anomalia è aperta.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -118,7 +118,7 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 5. Interruzione della rete durante l'operazione: il contenuto locale deve restare invariato.
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
-8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. In **Release**, durante Import/Export Cloud, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt Release è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
+8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
 9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
@@ -129,10 +129,10 @@ L'integrazione Native Google Drive è presente anche su macOS. Le osservazioni r
 
 | Profilo | Risultato osservato |
 |---|---|
-| **Debug** | L'utente ha confermato l'avvio dell'app Native senza l'anomalia della password. |
-| **Release** | Durante Import/Export Cloud macOS mostra una finestra di sistema che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita. |
+| **Debug** | Durante Import/Export Cloud macOS mostra una finestra di sistema che richiede la password dell'utente. La password è stata inserita e l'operazione è proseguita. |
+| **Release** | Durante Import/Export Cloud macOS mostra una finestra di sistema che richiede la password dell'utente. La password è stata inserita e l'operazione è proseguita. |
 
-La richiesta è stata osservata soltanto con Release. Non è stato identificato con certezza il componente che la genera. Il progetto usa il Portachiavi macOS per conservare il refresh token, quindi Keychain Services è un possibile punto da verificare, non una causa dimostrata.
+La richiesta è quindi presente in entrambi i profili. Non è stato identificato con certezza il componente che la genera. Il progetto usa il Portachiavi macOS per conservare il refresh token, quindi Keychain Services è un possibile punto da verificare, non una causa dimostrata.
 
 Queste osservazioni documentano l'integrazione e il comportamento rilevato, ma non costituiscono da sole una certificazione dell'intero flusso OAuth end-to-end. Restano da registrare con un esito esplicito l'apertura del browser, il callback locale, il salvataggio/recupero del refresh token e la correttezza dei dati dopo esportazione e importazione.
 
