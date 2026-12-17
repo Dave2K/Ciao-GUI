@@ -10,6 +10,34 @@ Questo documento raccoglie problemi osservati e aree che richiedono una revision
 
 Non considerare una modifica pubblicata come una correzione verificata: servono build e prove pratiche.
 
+## Applicazione Web su macOS
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto – differito dopo la Fase 1 dell'audit |
+| Priorità | **Bassa / non bloccante per la prosecuzione dell'audit** |
+| Ambito | Applicazione Web eseguita su macOS |
+| Segnalazione | 17 dicembre 2026 |
+| Riferimento | Fase 1 – stabilizzazione e baseline |
+
+### Contesto
+
+Durante la verifica della baseline, l'unica anomalia residua segnalata riguarda l'applicazione Web su macOS. La Fase 1 viene considerata conclusa; questo caso viene escluso temporaneamente dai blocchi e mantenuto nel registro dei problemi noti.
+
+La segnalazione disponibile non contiene ancora dettagli sufficienti per descrivere in modo affidabile il sintomo, le condizioni di riproduzione, il browser coinvolto o la causa. Non viene quindi formulata alcuna diagnosi e non si considera il problema risolto.
+
+### Decisione
+
+Rinviare l'analisi e la correzione. Il problema non blocca l'avvio della Fase 2 dell'audit del codice. La voce rimane aperta fino a una riproduzione controllata e a una verifica della correzione.
+
+### Informazioni da raccogliere quando verrà ripreso
+
+- versione di macOS e browser;
+- passaggi minimi per riprodurre il problema;
+- comportamento effettivo e comportamento atteso;
+- eventuali messaggi della console del browser;
+- esito di una nuova prova dopo l'eventuale correzione.
+
 ## Interazione da tastiera dell'interfaccia
 
 | Campo | Valore |
