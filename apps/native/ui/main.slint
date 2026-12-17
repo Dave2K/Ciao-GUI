@@ -685,6 +685,9 @@ export component MainWindow inherits Window {
 
         // Conferma eliminazione tramite il componente condiviso.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 100;
             opened: root.todo_confirm_delete_open;
             heading: "Conferma eliminazione";
@@ -712,6 +715,9 @@ export component MainWindow inherits Window {
         
         // Conferma importazione tramite il componente condiviso.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 100;
             opened: root.todo_confirm_import_open;
             heading: "Conferma importazione";
@@ -772,6 +778,9 @@ export component MainWindow inherits Window {
 
         // Dialogo di avviso per un gruppo o un'attività già presenti.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 120;
             opened: root.todo_duplicate_alert_open;
             heading: "Elemento già presente";
@@ -790,6 +799,9 @@ export component MainWindow inherits Window {
 
         // Avvisa prima di aprire il browser di sistema per il primo collegamento.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 135;
             opened: root.todo_cloud_auth_notice_open;
             heading: "Collegamento Google Drive";
@@ -813,6 +825,9 @@ export component MainWindow inherits Window {
 
         // Conferma visiva quando l'archivio è stato caricato correttamente.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 145;
             opened: root.todo_cloud_export_success_open;
             heading: "Esportazione completata";
@@ -852,8 +867,12 @@ export component MainWindow inherits Window {
         // Gli errori cloud sono critici: devono interrompere subito il flusso
         // con un message box, senza affidarsi alla sola barra di stato.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 140;
             opened: root.todo_cloud_error_open;
+            is_error: true;
             heading: "Errore Google Drive";
             message: "L'operazione su Google Drive non è riuscita.";
             detail: root.todo_cloud_error_message;
@@ -869,8 +888,12 @@ export component MainWindow inherits Window {
 
         // Dialogo bloccante quando l'archivio locale To Do non è disponibile.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 130;
             opened: root.todo_storage_error_open;
+            is_error: true;
             heading: "Archivio To Do non disponibile";
             message: "L'archivio locale non è stato caricato. Per proteggere i dati, le modifiche e l'esportazione sono disabilitate. Importa un archivio JSON valido per recuperare il To Do.";
             detail: root.todo_storage_error_message;
