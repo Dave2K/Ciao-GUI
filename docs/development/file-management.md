@@ -48,6 +48,21 @@ git config --local core.filemode false
 
 La configurazione --local risiede in .git/config, che è condiviso tramite SMB: vale quindi anche quando Git viene usato da Kubuntu o Windows sulla stessa working tree. Git ignorerà le variazioni del bit eseguibile rilevate dal filesystem; per registrare intenzionalmente una modifica del modo eseguibile usare git update-index --chmod=+x -- percorso o git update-index --chmod=-x -- percorso. Il controllo ambiente macOS verifica la configurazione, ma non la imposta automaticamente.
 
+### Normalizzazione dei terminatori di riga tra Windows, Kubuntu e macOS
+
+Il repository usa `.gitattributes` per normalizzare i file di testo a LF sia nell'indice Git sia nei working tree. I file binari vengono lasciati invariati. `.editorconfig` e `.vscode/settings.json` impostano LF anche per il salvataggio dei file dagli editor.
+
+Questa regola evita che il passaggio tra Windows e Linux trasformi interi file da LF a CRLF e li presenti come modifiche locali. Non sostituisce la configurazione dei permessi sul mount SMB macOS descritta sopra: sono due problemi distinti.
+
+Per diagnosticare il formato effettivo usare:
+
+~~~bash
+git ls-files --eol
+git check-attr text eol -- apps/native/src/lib.rs apps/native/ui/main.slint scripts/linuxOS-run.sh
+~~~
+
+Con gli attributi applicati, i file di testo devono riportare `attr/text eol=lf`; il working tree normalizzato deve risultare `w/lf`. Non creare commit delle sole modifiche di fine riga. Se `git diff --ignore-space-at-eol --stat` non mostra differenze e `git diff --summary` non mostra cambi di modalità, le modifiche locali possono essere ripristinate dal contenuto già registrato nell'indice prima di aggiornare il branch.
+
 ## Operazioni Git
 
 Il normale flusso è:
