@@ -66,6 +66,10 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Il file locale viene salvato con la procedura atomica già usata da To Do; lo stato in memoria viene sostituito soltanto dopo il salvataggio riuscito.
 - Un errore di rete, OAuth, download, validazione o scrittura locale non sostituisce l'archivio in memoria.
 - Le operazioni di rete vengono eseguite su un thread di lavoro e non bloccano il ciclo eventi Slint.
+- Durante **esportazione** e **importazione** viene mostrata una finestra modale di attesa non interrompibile, con indicatore animato (spinner/ingranaggio) e testo esplicito: **Esportazione in corso** oppure **Importazione in corso**.
+- La finestra di attesa viene aperta prima dell'avvio del lavoro in background e rimane visibile fino alla ricezione dell'esito. Al termine viene chiusa e viene mostrato il normale messaggio di completamento o di errore.
+- Durante il trasferimento non è possibile chiudere la finestra di attesa con Esc. In questa versione Ciao-GUI non offre un comando **Annulla**: l'operazione prosegue fino al completamento o alla segnalazione di errore.
+- La UI resta reattiva perché il trasferimento viene eseguito fuori dal ciclo eventi; la finestra modale comunica chiaramente che l'app sta lavorando.
 - Non c'è sincronizzazione automatica: l'utente decide quando esportare o importare.
 - La prima implementazione espone i pulsanti cloud soltanto su Linux desktop. Gli altri target e la UI Web restano invariati.
 
@@ -87,8 +91,9 @@ Eseguire le verifiche in quest'ordine:
 1. Esportazione iniziale: compare un solo `Ciao-GUI-ToDo.json` nella root.
 2. Modifica locale ed esportazione successiva: il contenuto remoto cambia e non viene creato un secondo backup.
 3. Importazione: il contenuto remoto sostituisce il locale soltanto dopo conferma e validazione.
-4. Interruzione della rete durante l'operazione: il contenuto locale deve restare invariato.
-5. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
-6. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
+4. Durante importazione ed esportazione verificare che la finestra modale compaia subito, mostri l'indicatore animato, resti visibile per tutta l'operazione e venga chiusa prima del messaggio finale.
+5. Interruzione della rete durante l'operazione: il contenuto locale deve restare invariato.
+6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
+7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
