@@ -1,6 +1,13 @@
 //! Persistenza locale dell'archivio To Do.
 
-use std::{fs, path::PathBuf, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex}};
+use std::{
+    fs,
+    path::PathBuf,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
+};
 
 use ciao_core::{TodoArchive, TodoError};
 
@@ -137,8 +144,8 @@ mod tests {
 
         assert!(matches!(update, Err(TodoActionError::Internal(_))));
         assert_eq!(
-            fs::read(&path).expect("lettura archivio di test"),
-            original,
+            fs::read(&path).expect("lettura archivio di test").as_slice(),
+            original.as_slice(),
             "il file originale deve restare identico dopo un errore di caricamento"
         );
 
