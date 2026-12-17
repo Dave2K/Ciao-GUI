@@ -10,7 +10,7 @@ mod layout_diagnostics;
 mod guess;
 mod todo;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 mod cloud;
 
 #[cfg(target_os = "android")]
@@ -61,7 +61,7 @@ fn run_inner(
     }
 
     logging::info(format_args!("Finestra Slint creata"));
-    window.set_todo_cloud_actions_visible(cfg!(target_os = "linux"));
+    window.set_todo_cloud_actions_visible(cfg!(any(target_os = "linux", target_os = "windows")));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
         "DEBUG"
