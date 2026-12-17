@@ -36,6 +36,7 @@ I documenti distinguono la verifica statica del codice dalle prove operative sui
 |---|---|---|
 | [Backup e recupero dei dati locali](operations/backup-and-recovery.md) | Dati To Do, sorgenti non committati, VM, chiavi e impostazioni da salvare prima della formattazione | Inventario documentato; ripristino completo non collaudato |
 | [Problemi noti e debito tecnico](operations/known-issues.md) | Problemi aperti, sintomi osservati, priorità e verifiche future | Registro iniziale; voci da verificare |
+| [Audit Fase 2 – revisione del codice](operations/audit-phase-2.md) | Rilievi statici su dominio, persistenza, import/export e integrazioni di piattaforma | Revisione statica; rilievi da verificare/correggere |
 
 ## Documenti ancora da redigere
 
