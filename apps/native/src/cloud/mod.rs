@@ -343,11 +343,12 @@ fn open_system_browser(url: &str) -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
-        // start è un comando interno di cmd.exe; le virgolette proteggono
-        // i parametri della query OAuth (che possono contenere '&').
+        // start è un comando interno di cmd.exe. Escape degli '&' nella
+        // query OAuth per evitare che cmd li interpreti come separatori.
+        let escaped_url = url.replace('&', "^&");
         Command::new("cmd.exe")
             .args(["/C", "start", ""])
-            .arg(format!("\"{url}\""))
+            .arg(escaped_url)
             .spawn()
             .map_err(|error| {
                 format!("Apertura del browser di sistema fallita (Windows): {error}")
