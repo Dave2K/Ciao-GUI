@@ -75,6 +75,7 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_cloud_error_open: false;
     in-out property <string> todo_cloud_error_message;
     in-out property <bool> todo_cloud_auth_notice_open: false;
+    in-out property <bool> todo_cloud_export_success_open: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -117,7 +118,10 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Escape && root.todo_cloud_auth_notice_open) {
+            if (event.text == Key.Escape && root.todo_cloud_export_success_open) {
+                root.todo_cloud_export_success_open = false;
+                accept
+            } else if (event.text == Key.Escape && root.todo_cloud_auth_notice_open) {
                 root.todo_cloud_auth_notice_open = false;
                 root.cancel_todo_cloud_operation();
                 accept
@@ -139,6 +143,9 @@ export component MainWindow inherits Window {
             } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
                 root.todo_cloud_import_pending = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_cloud_export_success_open) {
+                root.todo_cloud_export_success_open = false;
                 accept
             } else if (event.text == Key.Return && root.todo_cloud_auth_notice_open) {
                 root.todo_cloud_auth_notice_open = false;
@@ -795,6 +802,23 @@ export component MainWindow inherits Window {
             cancelled => {
                 root.todo_cloud_auth_notice_open = false;
                 root.cancel_todo_cloud_operation();
+            }
+        }
+
+        // Conferma visiva quando l'archivio è stato caricato correttamente.
+        AppDialog {
+            z: 145;
+            opened: root.todo_cloud_export_success_open;
+            heading: "Esportazione completata";
+            message: "L'archivio To Do è stato caricato correttamente su Google Drive.";
+            detail: "File: Ciao-GUI-ToDo.json";
+            primary_label: "OK";
+            accent_color: AppTheme.primary;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_cloud_export_success_open = false;
             }
         }
 
