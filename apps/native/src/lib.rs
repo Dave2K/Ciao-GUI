@@ -10,7 +10,7 @@ mod layout_diagnostics;
 mod guess;
 mod todo;
 
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 mod cloud;
 
 #[cfg(target_os = "android")]
@@ -83,7 +83,11 @@ fn run_inner(
             logging::info(format_args!("{full_message}"));
         }
     });
-    window.set_todo_cloud_actions_visible(cfg!(any(target_os = "linux", target_os = "windows")));
+    window.set_todo_cloud_actions_visible(cfg!(any(
+        target_os = "linux",
+        target_os = "windows",
+        target_os = "macos"
+    )));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
         "DEBUG"
