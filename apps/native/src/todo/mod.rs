@@ -50,11 +50,8 @@ pub(super) fn connect(window: &MainWindow) {
     };
     if let Some(error) = load_error {
         crate::logging::error(format_args!("Archivio To Do non disponibile: {error}"));
-        window.set_todo_status(
-            format!(
-                "Archivio locale non disponibile: {error}. Importa un archivio JSON valido per riattivare le modifiche."
-            )
-            .into(),
+        window.set_todo_storage_error_message(
+            format!("Caricamento archivio locale fallito: {error}").into(),
         );
     }
 
