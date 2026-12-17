@@ -1,12 +1,12 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Ciao-GUI\\n"
-"Language: it\\n"
-"Language-Team: Italian\\n"
-"MIME-Version: 1.0\\n"
-"Content-Type: text/plain; charset=UTF-8\\n"
-"Content-Transfer-Encoding: 8bit\\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\\n"
+"Project-Id-Version: Ciao-GUI\n"
+"Language: it\n"
+"Language-Team: Italian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 # TextEditBase è il componente comune usato dagli stili desktop Fluent,
 # Material, Cosmic e Qt di Slint.
