@@ -165,9 +165,12 @@ fn start_export(
             let _ = worker_window.upgrade_in_event_loop(move |window| {
                 window.set_todo_cloud_actions_busy(false);
                 match result {
-                    Ok(()) => window.set_todo_status(
-                        "Archivio To Do esportato su Google Drive.".into()
-                    ),
+                    Ok(()) => {
+                        window.set_todo_status(
+                            "Archivio To Do esportato su Google Drive.".into()
+                        );
+                        window.set_todo_cloud_export_success_open(true);
+                    },
                     Err(error) => show_cloud_error(&window, error),
                 }
             });
