@@ -79,12 +79,16 @@ pub(super) fn load_todo_archive() -> Result<TodoArchive, String> {
 /// Legge un percorso già individuato; separata per verificare il recupero senza toccare
 /// la directory dati reale dell'utente nei test.
 fn load_todo_archive_from_path(path: &std::path::Path) -> Result<TodoArchive, String> {
-    if !path.exists() {
-        return Ok(TodoArchive::new());
-    }
+    let json = match fs::read_to_string(path) {
+        Ok(json) => json,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(TodoArchive::new());
+        }
+        Err(error) => {
+            return Err(format!("lettura archivio locale fallita: {error}"));
+        }
+    };
 
-    let json = fs::read_to_string(path)
-        .map_err(|error| format!("lettura archivio locale fallita: {error}"))?;
     TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
 }
 
