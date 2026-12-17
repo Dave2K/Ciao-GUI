@@ -264,7 +264,6 @@ fn start_import(
 }
 
 fn show_cloud_error(window: &MainWindow, message: String) {
-    crate::logging::error(format_args!("Operazione Google Drive fallita: {message}"));
     window.set_todo_status(message.clone().into());
     window.set_todo_cloud_error_message(message.into());
     window.set_todo_cloud_error_open(true);
