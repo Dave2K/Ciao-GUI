@@ -89,7 +89,9 @@ export component AppDialog inherits Rectangle {
                 overflow: elide;
             }
 
-            TextEdit {
+            // Solo gli errori espongono testo selezionabile e copiabile,
+            // così i dialoghi informativi e di conferma restano semplici notifiche.
+            if root.is_error: TextEdit {
                 width: 100%;
                 height: root.message_height;
                 text: root.message;
@@ -98,13 +100,31 @@ export component AppDialog inherits Rectangle {
                 font-size: 14px;
             }
 
-            if !root.detail.is-empty: TextEdit {
+            if !root.is_error: Text {
+                width: 100%;
+                height: root.message_height;
+                text: root.message;
+                wrap: word-wrap;
+                font-size: 14px;
+                vertical-alignment: center;
+            }
+
+            if root.is_error && !root.detail.is-empty: TextEdit {
                 width: 100%;
                 height: root.detail_height;
                 text: "Dettaglio: " + root.detail;
                 read-only: true;
                 wrap: word-wrap;
                 font-size: 12px;
+            }
+
+            if !root.is_error && !root.detail.is-empty: Text {
+                width: 100%;
+                height: root.detail_height;
+                text: "Dettaglio: " + root.detail;
+                wrap: word-wrap;
+                font-size: 12px;
+                vertical-alignment: center;
             }
 
             HorizontalLayout {
