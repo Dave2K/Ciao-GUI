@@ -122,3 +122,17 @@ Eseguire le verifiche in quest'ordine:
 9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
+
+## 7. Osservazione di collaudo macOS — richiesta password in Release
+
+Durante le operazioni di importazione ed esportazione Google Drive su macOS è stata osservata una richiesta di password mostrata direttamente da macOS:
+
+- il comportamento si presenta con la build **Release**;
+- con la build **Debug** non è stato osservato;
+- durante le prove la password dell'utente macOS è stata sempre inserita quando richiesta;
+- l'operazione è quindi proseguita dopo aver autorizzato la richiesta.
+
+La causa non è ancora identificata. Poiché il refresh token viene conservato nel Portachiavi macOS, la richiesta potrebbe essere collegata all'accesso a Keychain Services, ma questo collegamento non è ancora verificato.
+
+**Da investigare:** confrontare il comportamento Debug/Release e identificare quale accesso o autorizzazione provoca il prompt di macOS. Non considerare il prompt un errore OAuth di Google e non rimuovere o aggirare la protezione del Portachiavi senza aver prima individuato la causa.
+
