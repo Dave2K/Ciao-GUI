@@ -11,7 +11,7 @@ export component AppDialog inherits Rectangle {
     in property <string> secondary_label: "Annulla";
     in property <bool> show_secondary: false;
     in property <color> accent_color: AppTheme.primary;
-    in property <length> preferred_width: 380px;
+    in property <length> dialog_max_width: 380px;
 
     callback accepted();
     callback cancelled();
@@ -28,7 +28,7 @@ export component AppDialog inherits Rectangle {
     Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        width: Math.min(parent.width - 40px, root.preferred_width);
+        width: Math.min(parent.width - 40px, root.dialog_max_width);
         height: root.detail.is-empty
             ? (root.show_secondary ? 196px : 176px)
             : (root.show_secondary ? 258px : 238px);
