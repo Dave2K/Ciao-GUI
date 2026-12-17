@@ -65,6 +65,9 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_confirm_delete_open: false;
     in-out property <bool> todo_confirm_import_open: false;
     in-out property <bool> todo_duplicate_alert_open: false;
+    in-out property <bool> todo_storage_error_open: false;
+    in-out property <bool> todo_storage_error_acknowledged: false;
+    in-out property <string> todo_storage_error_message;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -89,6 +92,11 @@ export component MainWindow inherits Window {
 
     changed current_page => {
         root.set_numeric_keyboard(root.current_page == "Indovina un numero");
+        if root.current_page == "To Do"
+            && !root.todo_storage_error_message.is-empty
+            && !root.todo_storage_error_acknowledged {
+            root.todo_storage_error_open = true;
+        }
     }
 
     forward-focus: keyboard_handler;
@@ -98,7 +106,11 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Escape && root.todo_duplicate_alert_open) {
+            if (event.text == Key.Escape && root.todo_storage_error_open) {
+                root.todo_storage_error_open = false;
+                root.todo_storage_error_acknowledged = true;
+                accept
+            } else if (event.text == Key.Escape && root.todo_duplicate_alert_open) {
                 root.todo_duplicate_alert_open = false;
                 root.todo_status = "";
                 root.todo_duplicate_scroll_token += 1;
@@ -108,6 +120,10 @@ export component MainWindow inherits Window {
                 accept
             } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_storage_error_open) {
+                root.todo_storage_error_open = false;
+                root.todo_storage_error_acknowledged = true;
                 accept
             } else if (event.text == Key.Return && root.todo_duplicate_alert_open) {
                 root.todo_duplicate_alert_open = false;
@@ -909,6 +925,86 @@ export component MainWindow inherits Window {
                                 root.todo_duplicate_alert_open = false;
                                 root.todo_status = "";
                                 root.todo_duplicate_scroll_token += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Avviso bloccante quando l'archivio locale To Do non è stato caricato.
+        if root.todo_storage_error_open: Rectangle {
+            x: 0px;
+            y: 0px;
+            z: 130;
+            background: AppTheme.scrim;
+
+            TouchArea {
+            }
+
+            Rectangle {
+                width: Math.min(parent.width - 40px, 430px);
+                height: 258px;
+                border-radius: 16px;
+                border-width: 1px;
+                border-color: AppTheme.border;
+                background: AppTheme.surface;
+                z: 1;
+
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 12px;
+                    alignment: center;
+                    cross-axis-alignment: stretch;
+
+                    Text {
+                        width: 100%;
+                        text: "Archivio To Do non disponibile";
+                        color: AppTheme.danger;
+                        font-size: 18px;
+                        font-weight: 750;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "L'archivio locale non è stato caricato. Per proteggere i dati, le modifiche e l'esportazione sono disabilitate. Importa un archivio JSON valido per recuperare il To Do.";
+                        color: AppTheme.text;
+                        font-size: 14px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    Text {
+                        width: 100%;
+                        text: "Dettaglio: " + root.todo_storage_error_message;
+                        color: AppTheme.text-muted;
+                        font-size: 12px;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        height: 42px;
+                        border-radius: 9px;
+                        background: AppTheme.primary;
+                        Text {
+                            width: 100%;
+                            height: 100%;
+                            text: "Ho capito";
+                            color: #ffffff;
+                            font-size: 14px;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.todo_storage_error_open = false;
+                                root.todo_storage_error_acknowledged = true;
                             }
                         }
                     }
