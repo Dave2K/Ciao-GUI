@@ -1,9 +1,11 @@
 import { AppTheme } from "../theme.slint";
+import { TextEdit } from "std-widgets.slint";
 
 // Dialogo modale riutilizzabile per avvisi, errori, informazioni e conferme.
 // La schermata chiamante mantiene la proprietà dello stato e delle azioni.
 export component AppDialog inherits Rectangle {
     in property <bool> opened: false;
+    in property <bool> is_error: false;
     in property <string> heading;
     in property <string> message;
     in property <string> detail;
@@ -34,6 +36,13 @@ export component AppDialog inherits Rectangle {
 
     callback accepted();
     callback cancelled();
+    callback presented(string, string, string, bool);
+
+    changed opened => {
+        if root.opened {
+            root.presented(root.heading, root.message, root.detail, root.is_error);
+        }
+    }
 
     visible: root.opened;
     width: root.dialog_width;
@@ -81,30 +90,28 @@ export component AppDialog inherits Rectangle {
                 overflow: elide;
             }
 
-            Text {
+            TextEdit {
                 width: 100%;
                 height: root.message_height;
                 text: root.message;
+                read-only: true;
+                wrap: word-wrap;
                 color: AppTheme.text;
                 font-size: 14px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                wrap: word-wrap;
-                max-lines: 5;
-                overflow: elide;
+                selection-background-color: AppTheme.primary;
+                selection-foreground-color: #ffffff;
             }
 
-            if !root.detail.is-empty: Text {
+            if !root.detail.is-empty: TextEdit {
                 width: 100%;
                 height: root.detail_height;
                 text: "Dettaglio: " + root.detail;
+                read-only: true;
+                wrap: word-wrap;
                 color: AppTheme.text-muted;
                 font-size: 12px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                wrap: word-wrap;
-                max-lines: 6;
-                overflow: elide;
+                selection-background-color: AppTheme.primary;
+                selection-foreground-color: #ffffff;
             }
 
             HorizontalLayout {
