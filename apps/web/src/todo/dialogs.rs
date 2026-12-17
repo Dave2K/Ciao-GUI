@@ -1,11 +1,11 @@
 //! Dialoghi di conferma e avvisi del To Do Web.
 
-use leptos::prelude::*;
+use leptos::{html, prelude::*};
 
 use super::{persist_todo_archive, todo_error_message, trigger_todo_duplicate_highlight, TodoState};
 
 /// Gestisce Invio nella fase di cattura, prima che il tasto raggiunga i controlli sottostanti.
-pub(super) fn handle_todo_dialog_keydown(
+fn handle_todo_dialog_keydown(
     event: web_sys::KeyboardEvent,
     state: &TodoState,
 ) {
@@ -67,6 +67,45 @@ pub(super) fn handle_todo_dialog_keydown(
 
 #[component]
 pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
+    let delete_key_state = state.clone();
+    let duplicate_key_state = state.clone();
+    let import_key_state = state.clone();
+
+    let delete_dialog_ref = NodeRef::<html::Section>::new();
+    let duplicate_dialog_ref = NodeRef::<html::Section>::new();
+    let import_dialog_ref = NodeRef::<html::Section>::new();
+
+    // Ogni finestra riceve davvero il focus quando viene montata.
+    let delete_focus_ref = delete_dialog_ref.clone();
+    let delete_focus_request = state.todo_delete_request;
+    Effect::new(move |_| {
+        if !delete_focus_request.get().0.is_empty() {
+            if let Some(dialog) = delete_focus_ref.get() {
+                let _ = dialog.focus();
+            }
+        }
+    });
+
+    let duplicate_focus_ref = duplicate_dialog_ref.clone();
+    let duplicate_focus_request = state.todo_duplicate_alert_open;
+    Effect::new(move |_| {
+        if duplicate_focus_request.get() {
+            if let Some(dialog) = duplicate_focus_ref.get() {
+                let _ = dialog.focus();
+            }
+        }
+    });
+
+    let import_focus_ref = import_dialog_ref.clone();
+    let import_focus_request = state.todo_import_confirm_open;
+    Effect::new(move |_| {
+        if import_focus_request.get() {
+            if let Some(dialog) = import_focus_ref.get() {
+                let _ = dialog.focus();
+            }
+        }
+    });
+
     let TodoState {
         todo_archive, set_todo_archive,
         todo_selected_group_id, set_todo_selected_group_id,
@@ -89,6 +128,11 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         role="alertdialog"
                         aria-modal="true"
                         aria-labelledby="todo-confirm-title"
+                        tabindex="-1"
+                        node_ref=delete_dialog_ref
+                        on:keydown=move |event: web_sys::KeyboardEvent| {
+                            handle_todo_dialog_keydown(event, &delete_key_state);
+                        }
                     >
                         <h2 id="todo-confirm-title">"Conferma eliminazione"</h2>
                         <p>
@@ -148,6 +192,11 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         role="alertdialog"
                         aria-modal="true"
                         aria-labelledby="todo-duplicate-title"
+                        tabindex="-1"
+                        node_ref=duplicate_dialog_ref
+                        on:keydown=move |event: web_sys::KeyboardEvent| {
+                            handle_todo_dialog_keydown(event, &duplicate_key_state);
+                        }
                     >
                         <h2 id="todo-duplicate-title">"Elemento già presente"</h2>
                         <p>{move || todo_status.get()}</p>
@@ -174,6 +223,11 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         role="alertdialog"
                         aria-modal="true"
                         aria-labelledby="todo-import-confirm-title"
+                        tabindex="-1"
+                        node_ref=import_dialog_ref
+                        on:keydown=move |event: web_sys::KeyboardEvent| {
+                            handle_todo_dialog_keydown(event, &import_key_state);
+                        }
                     >
                         <h2 id="todo-import-confirm-title">"Conferma importazione"</h2>
                         <p>"L'importazione sostituirà l'archivio locale. Vuoi continuare?"</p>
