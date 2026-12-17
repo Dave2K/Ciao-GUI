@@ -1,6 +1,6 @@
 //! Primo provider cloud Native: trasferimento di un file JSON con Google Drive.
 //!
-//! Il modulo è compilato su Linux e Windows desktop. L'API esposta ai
+//! Il modulo è compilato su Linux, Windows e macOS desktop. L'API esposta ai
 //! moduli applicativi è limitata a upload/download: non contiene logica To Do,
 //! navigazione, cartelle o sincronizzazione.
 
@@ -352,6 +352,16 @@ fn open_system_browser(url: &str) -> Result<(), String> {
             .spawn()
             .map_err(|error| {
                 format!("Apertura del browser di sistema fallita (Windows): {error}")
+            })?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(url)
+            .spawn()
+            .map_err(|error| {
+                format!("Apertura del browser di sistema fallita (macOS, open): {error}")
             })?;
     }
 
