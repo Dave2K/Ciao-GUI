@@ -66,7 +66,8 @@ export component AppBusyDialog inherits Rectangle {
                     width: 100px;
                     height: 76px;
                     source: @image-url("../../../shared/assets/icons/gears-animation.svg");
-                    source-clip-x: Math.mod(root.animation_frame, 12) * 100;
+                    image-fit: fill;
+                    source-clip-x: mod(root.animation_frame, 12) * 100;
                     source-clip-y: Math.floor(root.animation_frame / 12) * 76;
                     source-clip-width: 100;
                     source-clip-height: 76;
