@@ -45,7 +45,7 @@ pub(super) fn connect(
             Ok(json) => json,
             Err(error) => {
                 if let Some(window) = export_window.upgrade() {
-                    window.set_todo_status(error.into());
+                    show_cloud_error(&window, error);
                 }
                 return;
             }
@@ -66,20 +66,24 @@ pub(super) fn connect(
             .spawn(move || {
                 let result = cloud::upload_todo_json(&json);
                 worker_busy.store(false, Ordering::Release);
-                let message = match result {
-                    Ok(()) => "Archivio To Do esportato su Google Drive.".to_owned(),
-                    Err(error) => error,
-                };
                 let _ = worker_window.upgrade_in_event_loop(move |window| {
                     window.set_todo_cloud_actions_busy(false);
-                    window.set_todo_status(message.into());
+                    match result {
+                        Ok(()) => window.set_todo_status(
+                            "Archivio To Do esportato su Google Drive.".into()
+                        ),
+                        Err(error) => show_cloud_error(&window, error),
+                    }
                 });
             });
         if let Err(error) = spawn_result {
             export_busy.store(false, Ordering::Release);
             if let Some(window) = spawn_error_window.upgrade() {
                 window.set_todo_cloud_actions_busy(false);
-                window.set_todo_status(format!("Avvio dell'esportazione cloud fallito: {error}").into());
+                show_cloud_error(
+                    &window,
+                    format!("Avvio dell'esportazione cloud fallito: {error}"),
+                );
             }
         }
     });
@@ -109,7 +113,7 @@ pub(super) fn connect(
                     TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
                 });
                 let _ = worker_window.upgrade_in_event_loop(move |window| {
-                    let message = match result {
+                    let outcome = match result {
                         Ok(archive) => {
                             let selected_group_id = sorted_todo_groups(&archive)
                                 .first()
@@ -120,27 +124,27 @@ pub(super) fn connect(
                                 .map(|group| group.tasks.len())
                                 .sum::<usize>();
 
-                            match save_todo_archive(&archive) {
-                                Ok(()) => {
-                                    *state.lock().expect("lock archivio To Do") = archive.clone();
-                                    storage_ready.store(true, Ordering::Release);
-                                    window.set_todo_storage_error_message("".into());
-                                    window.set_todo_storage_error_open(false);
-                                    window.set_todo_storage_error_acknowledged(false);
-                                    refresh_todo_window(&window, &archive);
-                                    window.set_todo_selected_group_id(selected_group_id.into());
-                                    window.set_todo_selected_task_id("".into());
-                                    format!(
-                                        "Importazione da Google Drive completata: {group_count} gruppi e {task_count} attività."
-                                    )
-                                }
-                                Err(error) => error,
-                            }
+                            save_todo_archive(&archive).map(|()| {
+                                *state.lock().expect("lock archivio To Do") = archive.clone();
+                                storage_ready.store(true, Ordering::Release);
+                                window.set_todo_storage_error_message("".into());
+                                window.set_todo_storage_error_open(false);
+                                window.set_todo_storage_error_acknowledged(false);
+                                refresh_todo_window(&window, &archive);
+                                window.set_todo_selected_group_id(selected_group_id.into());
+                                window.set_todo_selected_task_id("".into());
+                                format!(
+                                    "Importazione da Google Drive completata: {group_count} gruppi e {task_count} attività."
+                                )
+                            })
                         }
-                        Err(error) => error,
+                        Err(error) => Err(error),
                     };
                     window.set_todo_cloud_actions_busy(false);
-                    window.set_todo_status(message.into());
+                    match outcome {
+                        Ok(message) => window.set_todo_status(message.into()),
+                        Err(error) => show_cloud_error(&window, error),
+                    }
                 });
                 worker_busy.store(false, Ordering::Release);
             });
@@ -148,10 +152,20 @@ pub(super) fn connect(
             import_busy.store(false, Ordering::Release);
             if let Some(window) = spawn_error_window.upgrade() {
                 window.set_todo_cloud_actions_busy(false);
-                window.set_todo_status(format!("Avvio dell'importazione cloud fallito: {error}").into());
+                show_cloud_error(
+                    &window,
+                    format!("Avvio dell'importazione cloud fallito: {error}"),
+                );
             }
         }
     });
+}
+
+fn show_cloud_error(window: &MainWindow, message: String) {
+    crate::logging::error(format_args!("Operazione Google Drive fallita: {message}"));
+    window.set_todo_status(message.clone().into());
+    window.set_todo_cloud_error_message(message.into());
+    window.set_todo_cloud_error_open(true);
 }
 
 fn begin_operation(window: &slint::Weak<MainWindow>, busy: &AtomicBool) -> bool {
