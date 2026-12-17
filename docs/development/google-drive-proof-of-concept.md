@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** implementazione Native/Linux e Windows; autenticazione e trasferimenti Windows devono essere collaudati.  
+**Stato:** implementazione Native/Linux, Windows e macOS; il target macOS è in fase di collaudo.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -31,17 +31,17 @@ Riferimenti ufficiali:
 - [Scope OAuth specifici di Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 - [Ricerca dei file Drive e appProperties](https://developers.google.com/workspace/drive/api/guides/search-files)
 
-## 2. Configurazione locale su Linux e Windows
+## 2. Configurazione locale su Linux, Windows e macOS
 
-I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Su Linux crea i file in `~/.config/ciao-gui/` (con permessi limitati); su Windows usa la directory di configurazione restituita da `ProjectDirs` (`%APPDATA%\\Dave2K\\Ciao-GUI\\config`). I nomi dei file restano `google-drive-client-id` e `google-drive-client-secret`.
+I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Su Linux crea i file in `~/.config/ciao-gui/` (con permessi limitati); su Windows e macOS usa la directory di configurazione restituita da `ProjectDirs` per `com.Dave2K.Ciao-GUI`. I nomi dei file restano `google-drive-client-id` e `google-drive-client-secret`.
 
 È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
 
-Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux e Windows Credential Manager su Windows. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
+Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
 
 ## 3. Primo utilizzo
 
-1. Avvia Ciao-GUI Native su Linux oppure Windows.
+1. Avvia Ciao-GUI Native su Linux, Windows oppure macOS.
 2. Apri To Do.
 3. Usa il pulsante cloud con freccia verso l'alto (**Esporta su Google Drive**).
 4. Prima dell'apertura del browser, Ciao-GUI mostra un message box che spiega come proseguire. Conferma con **Apri browser**.
@@ -59,12 +59,12 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Il file locale viene salvato con la procedura atomica già usata da To Do; lo stato in memoria viene sostituito soltanto dopo il salvataggio riuscito.
 - Un errore di rete, OAuth, download, validazione o scrittura locale non sostituisce l'archivio in memoria.
 - Le operazioni di rete vengono eseguite su un thread di lavoro e non bloccano il ciclo eventi Slint.
-- Durante **esportazione** e **importazione** viene mostrata una finestra modale di attesa non interrompibile, con indicatore animato (spinner/ingranaggio) e testo esplicito: **Esportazione in corso** oppure **Importazione in corso**.
+- Durante **esportazione** e **importazione** viene mostrata una finestra modale di attesa non interrompibile, con l'immagine statica degli ingranaggi (senza animazione) e testo esplicito: **Esportazione in corso** oppure **Importazione in corso**.
 - La finestra di attesa viene aperta prima dell'avvio del lavoro in background e rimane visibile fino alla ricezione dell'esito. Al termine viene chiusa e viene mostrato il normale messaggio di completamento o di errore.
 - Durante il trasferimento non è possibile chiudere la finestra di attesa con Esc. In questa versione Ciao-GUI non offre un comando **Annulla**: l'operazione prosegue fino al completamento o alla segnalazione di errore.
 - La UI resta reattiva perché il trasferimento viene eseguito fuori dal ciclo eventi; la finestra modale comunica chiaramente che l'app sta lavorando.
 - Non c'è sincronizzazione automatica: l'utente decide quando esportare o importare.
-- I pulsanti cloud sono esposti su Linux e Windows desktop. Su Linux il browser di sistema viene aperto tramite `xdg-open`; su Windows viene usato il comando di sistema `start` per aprire il browser predefinito. macOS, Android, iOS e UI Web restano invariati.
+- I pulsanti cloud sono esposti su Linux, Windows e macOS desktop. Il browser predefinito viene aperto tramite `xdg-open` su Linux, `start` su Windows e `open` su macOS. Android, iOS e UI Web restano invariati.
 
 ## 5. Nota sulle modalità OAuth
 
@@ -84,9 +84,10 @@ Eseguire le verifiche in quest'ordine:
 1. Esportazione iniziale: compare un solo `Ciao-GUI-ToDo.json` nella root.
 2. Modifica locale ed esportazione successiva: il contenuto remoto cambia e non viene creato un secondo backup.
 3. Importazione: il contenuto remoto sostituisce il locale soltanto dopo conferma e validazione.
-4. Durante importazione ed esportazione verificare che la finestra modale compaia subito, mostri l'indicatore animato, resti visibile per tutta l'operazione e venga chiusa prima del messaggio finale.
+4. Durante importazione ed esportazione verificare che la finestra modale compaia subito, mostri l'ingranaggio statico, resti visibile per tutta l'operazione e venga chiusa prima del messaggio finale.
 5. Interruzione della rete durante l'operazione: il contenuto locale deve restare invariato.
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
+8. Su macOS: verificare l'apertura del browser predefinito con `open`, il ritorno OAuth al callback locale e il salvataggio/lettura del refresh token nel Portachiavi.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
