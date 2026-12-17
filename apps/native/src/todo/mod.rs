@@ -7,7 +7,7 @@ mod storage;
 mod transfer;
 mod view;
 
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 mod cloud_transfer;
 
 use slint::ComponentHandle;
