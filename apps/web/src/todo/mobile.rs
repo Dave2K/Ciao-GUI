@@ -12,7 +12,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
     let add_task_click_state = state.clone();
 
     let TodoState {
-        todo_archive, set_todo_archive,
+        todo_archive, set_todo_archive, todo_archive_writable,
         todo_group_input, set_todo_group_input, todo_group_input_mobile_ref,
         todo_task_input, set_todo_task_input,
         todo_task_input_mobile_ref,
@@ -94,6 +94,7 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
                         <TodoMobileRow
                             row=row
                             archive=todo_archive
+                            archive_writable=todo_archive_writable
                             set_archive=set_todo_archive
                             set_status=set_todo_status
                             expanded_group_id=todo_expanded_group_id
