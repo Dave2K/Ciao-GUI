@@ -104,7 +104,8 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         class="todo-confirm-dialog"
                         role="alertdialog"
                         aria-modal="true"
-                        aria-labelledby="todo-confirm-title"                    >
+                        aria-labelledby="todo-confirm-title"
+                    >
                         <h2 id="todo-confirm-title">"Conferma eliminazione"</h2>
                         <p>
                             {move || {
@@ -162,7 +163,8 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         class="todo-confirm-dialog"
                         role="alertdialog"
                         aria-modal="true"
-                        aria-labelledby="todo-duplicate-title"                    >
+                        aria-labelledby="todo-duplicate-title"
+                    >
                         <h2 id="todo-duplicate-title">"Elemento già presente"</h2>
                         <p>{move || todo_status.get()}</p>
                         <div class="todo-confirm-actions">
@@ -187,7 +189,8 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         class="todo-confirm-dialog"
                         role="alertdialog"
                         aria-modal="true"
-                        aria-labelledby="todo-import-confirm-title"                    >
+                        aria-labelledby="todo-import-confirm-title"
+                    >
                         <h2 id="todo-import-confirm-title">"Conferma importazione"</h2>
                         <p>"L'importazione sostituirà l'archivio locale. Vuoi continuare?"</p>
                         <div class="todo-confirm-actions">
