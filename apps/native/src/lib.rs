@@ -52,6 +52,15 @@ fn run_inner(
         error
     })?;
 
+    // La lingua dell'applicazione è italiana. La traduzione viene selezionata
+    // dopo la creazione del primo componente, come richiesto dall'API Slint.
+    match slint::select_bundled_translation("it") {
+        Ok(()) => logging::info(format_args!("Traduzioni dei widget Slint selezionate: it")),
+        Err(error) => logging::error(format_args!(
+            "Selezione delle traduzioni italiane Slint fallita: {error}"
+        )),
+    }
+
     // Le dimensioni minime proteggono i controlli desktop, ma non devono
     // imporre una larghezza/altezza minima alla finestra Android o iOS.
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
