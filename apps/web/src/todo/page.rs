@@ -11,6 +11,7 @@ use super::{save_todo_archive, todo_error_message, DesktopTodoWorkspace, MobileT
 pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
     let TodoState {
         todo_archive, set_todo_archive,
+        todo_archive_writable, set_todo_archive_writable,
         set_todo_expanded_group_id,
         set_todo_selected_group_id, set_todo_selected_task_id,
         set_todo_import_confirm_open,
@@ -65,6 +66,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                                                     set_todo_selected_group_id.set(selected_group_id);
                                                                     set_todo_selected_task_id.set(String::new());
                                                                     set_todo_archive.set(archive);
+                                                                    set_todo_archive_writable.set(true);
                                                                     set_todo_status.set(format!(
                                                                         "Archivio importato: {group_count} gruppi e {task_count} attività."
                                                                     ));
@@ -96,6 +98,12 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                     <a
                                         class="todo-button"
                                         href=move || {
+                                            if !todo_archive_writable.get() {
+                                                set_todo_status.set(
+                                                    "Esportazione non disponibile: archivio locale non caricato. Importa un archivio JSON valido.".to_owned()
+                                                );
+                                                return "#".to_owned();
+                                            }
                                             match todo_archive.get().to_json() {
                                                 Ok(json) => match js_sys::encode_uri_component(&json).as_string() {
                                                     Some(encoded) => format!(
