@@ -104,8 +104,10 @@ export component AppDialog inherits Rectangle {
                 width: 100%;
                 height: root.message_height;
                 text: root.message;
+                color: AppTheme.text;
                 wrap: word-wrap;
                 font-size: 14px;
+                horizontal-alignment: left;
                 vertical-alignment: center;
             }
 
@@ -122,8 +124,10 @@ export component AppDialog inherits Rectangle {
                 width: 100%;
                 height: root.detail_height;
                 text: "Dettaglio: " + root.detail;
+                color: AppTheme.text;
                 wrap: word-wrap;
                 font-size: 12px;
+                horizontal-alignment: left;
                 vertical-alignment: center;
             }
 
