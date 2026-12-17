@@ -52,6 +52,10 @@ fn run_inner(
         error
     })?;
 
+    // La UI applicativa usa il tema chiaro: allinea anche la palette interna
+    // dei widget Slint, in particolare TextEdit usato nei MessageBox di errore.
+    window.invoke_set_widget_color_scheme_light();
+
     // La lingua dell'applicazione è italiana. La traduzione viene selezionata
     // dopo la creazione del primo componente, come richiesto dall'API Slint.
     match slint::select_bundled_translation("it") {
