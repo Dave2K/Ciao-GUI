@@ -5,7 +5,7 @@ import { SidebarItem } from "components/sidebar_item.slint";
 import { AppDialog } from "components/app_dialog.slint";
 import { AppBusyDialog } from "components/app_busy_dialog.slint";
 import { AppTheme } from "theme.slint";
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, Palette } from "std-widgets.slint";
 
 // Espone la palette a Rust per la futura preferenza persistente del tema.
 export { AppTheme }
@@ -79,6 +79,12 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_cloud_export_success_open: false;
     in-out property <bool> todo_cloud_export_in_progress: false;
     in-out property <bool> todo_cloud_import_in_progress: false;
+
+    // Ciao-GUI usa una palette applicativa chiara. Anche i widget standard
+    // Slint devono usare lo schema chiaro, indipendentemente dal tema del sistema.
+    public function set_widget_color_scheme_light() {
+        Palette.color-scheme = ColorScheme.light;
+    }
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
