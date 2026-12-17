@@ -151,6 +151,7 @@ fn start_export(
         return;
     }
     if let Some(window) = window.upgrade() {
+        window.set_todo_cloud_export_in_progress(true);
         window.set_todo_status("Esportazione su Google Drive in corso…".into());
     }
 
@@ -163,6 +164,7 @@ fn start_export(
             let result = cloud::upload_todo_json(&json);
             worker_busy.store(false, Ordering::Release);
             let _ = worker_window.upgrade_in_event_loop(move |window| {
+                window.set_todo_cloud_export_in_progress(false);
                 window.set_todo_cloud_actions_busy(false);
                 match result {
                     Ok(()) => {
@@ -178,6 +180,7 @@ fn start_export(
     if let Err(error) = spawn_result {
         busy.store(false, Ordering::Release);
         if let Some(window) = spawn_error_window.upgrade() {
+            window.set_todo_cloud_export_in_progress(false);
             window.set_todo_cloud_actions_busy(false);
             show_cloud_error(
                 &window,
