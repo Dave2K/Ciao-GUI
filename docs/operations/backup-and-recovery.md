@@ -170,6 +170,7 @@ Dopo la reinstallazione, ricreare i due file con i nomi esatti:
 |---|---|---|
 | Kubuntu/Linux | `~/.config/ciao-gui/` | `google-drive-client-id` e `google-drive-client-secret` |
 | Windows | `%APPDATA%\\Dave2K\\Ciao-GUI\\config\\` | `google-drive-client-id` e `google-drive-client-secret` |
+| macOS | Directory restituita da `ProjectDirs` per `com.Dave2K.Ciao-GUI` | `google-drive-client-id` e `google-drive-client-secret` |
 
 Ogni file deve contenere il valore corrispondente, senza intestazioni o virgolette aggiuntive. In alternativa, è possibile ripristinare le due variabili d'ambiente indicate sopra; quando sono valorizzate, hanno precedenza sui file.
 
