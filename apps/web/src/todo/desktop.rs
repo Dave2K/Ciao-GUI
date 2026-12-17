@@ -15,7 +15,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
     let add_task_click_state = StoredValue::new(state.clone());
 
     let TodoState {
-        todo_archive, set_todo_archive,
+        todo_archive, set_todo_archive, todo_archive_writable,
         todo_group_input, set_todo_group_input, todo_group_input_ref,
         todo_task_input, set_todo_task_input,
         todo_task_input_ref,
@@ -260,6 +260,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                         on:click=move |_| {
                                                             toggle_todo_task(
                                                                 todo_archive,
+                                                                todo_archive_writable,
                                                                 set_todo_archive,
                                                                 set_todo_status,
                                                                 set_todo_selected_group_id,
@@ -296,6 +297,7 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
                                                                 event.stop_propagation();
                                                                 toggle_todo_task(
                                                                     todo_archive,
+                                                                    todo_archive_writable,
                                                                     set_todo_archive,
                                                                     set_todo_status,
                                                                     set_todo_selected_group_id,
