@@ -20,7 +20,7 @@ La configurazione va eseguita nel proprio progetto Google Cloud:
 3. In **Google Auth Platform**, configura l'app in modalità **Personal** se la userai esclusivamente con il tuo account Google. È la scelta consigliata per questa prova: non richiede verifica OAuth e non ha la scadenza dei sette giorni prevista per i refresh token delle app External in Testing.
 4. In Data Access richiedi soltanto lo scope `https://www.googleapis.com/auth/drive.file`.
 5. Crea un client OAuth di tipo **Desktop app** (Google Auth Platform > Clients > Create client).
-6. Copia il **Client ID** generato. Il client secret delle applicazioni desktop non è usato da questa implementazione e non deve essere inserito nella configurazione locale.
+6. Copia sia il **Client ID** sia il **Client Secret** generati. Per le app desktop Google considera il client un client pubblico: il secret non può essere mantenuto riservato e la protezione del flusso si basa su PKCE. Questa implementazione invia comunque il client secret all'endpoint token, perché il servizio OAuth può rifiutare lo scambio del codice quando il parametro manca.
 
 **Attenzione:** la modalità Personal consente l'autorizzazione soltanto all'account Google che ha creato l'app. Se in futuro Ciao-GUI dovrà essere usato da altri account, scegli invece **External** e aggiungi gli account di prova in Audience > Test users. Un progetto già configurato come External non può essere convertito in Personal: in quel caso crea un progetto separato.
 
@@ -33,15 +33,16 @@ Riferimenti ufficiali:
 
 ## 2. Configurazione locale su Kubuntu
 
-Il Client ID non è una password, ma resta una configurazione locale e non deve essere inserito nel repository. Crea il file letto dall'app:
+I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Crea i file con permessi limitati:
 
 ~~~bash
 mkdir -p ~/.config/ciao-gui
-printf '%s\n' 'INSERISCI_QUI_IL_CLIENT_ID.apps.googleusercontent.com' > ~/.config/ciao-gui/google-drive-client-id
-chmod 600 ~/.config/ciao-gui/google-drive-client-id
+printf '%s\\n' 'INSERISCI_QUI_IL_CLIENT_ID.apps.googleusercontent.com' > ~/.config/ciao-gui/google-drive-client-id
+printf '%s\\n' 'INSERISCI_QUI_IL_CLIENT_SECRET' > ~/.config/ciao-gui/google-drive-client-secret
+chmod 600 ~/.config/ciao-gui/google-drive-client-id ~/.config/ciao-gui/google-drive-client-secret
 ~~~
 
-È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` come variabile d'ambiente al posto del file. Non inserire mai refresh token, access token o password nel file di configurazione.
+È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
 
 Il refresh token viene conservato nel portachiavi Secret Service del desktop. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile o non è sbloccato, l'operazione termina con un errore esplicito.
 
@@ -50,8 +51,9 @@ Il refresh token viene conservato nel portachiavi Secret Service del desktop. No
 1. Avvia Ciao-GUI Native su Kubuntu.
 2. Apri To Do.
 3. Usa il pulsante cloud con freccia verso l'alto (**Esporta su Google Drive**).
-4. Il browser di sistema si apre sulla schermata di consenso Google. Accedi con il test user configurato e concedi l'accesso richiesto.
-5. Al termine torna a Ciao-GUI: l'archivio viene caricato nella root di Drive come `Ciao-GUI-ToDo.json`.
+4. Prima dell'apertura del browser, Ciao-GUI mostra un message box che spiega come proseguire. Conferma con **Apri browser**.
+5. Il browser predefinito del sistema si apre sulla schermata di consenso Google. Accedi con l'account autorizzato e concedi l'accesso richiesto.
+6. Dopo il consenso, torna alla finestra di Ciao-GUI senza chiuderla e attendi il messaggio di esito. L'archivio viene caricato nella root di Drive come `Ciao-GUI-ToDo.json`.
 
 La prima esportazione è il modo previsto per creare il backup remoto. L'importazione da Drive, prima che il file esista, restituisce un messaggio di file non presente.
 
