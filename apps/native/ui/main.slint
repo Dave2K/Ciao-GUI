@@ -78,6 +78,7 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_cloud_auth_notice_open: false;
     in-out property <bool> todo_cloud_export_success_open: false;
     in-out property <bool> todo_cloud_export_in_progress: false;
+    in-out property <bool> todo_cloud_import_in_progress: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -120,7 +121,7 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (root.todo_cloud_export_in_progress) {
+            if (root.todo_cloud_export_in_progress || root.todo_cloud_import_in_progress) {
                 accept
             } else if (event.text == Key.Escape && root.todo_cloud_export_success_open) {
                 root.todo_cloud_export_success_open = false;
@@ -832,6 +833,16 @@ export component MainWindow inherits Window {
             opened: root.todo_cloud_export_in_progress;
             heading: "Esportazione in corso";
             message: "Caricamento dell'archivio To Do su Google Drive…";
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 400px;
+        }
+        // Stato modale durante il download e l'importazione da Google Drive.
+        AppBusyDialog {
+            z: 150;
+            opened: root.todo_cloud_import_in_progress;
+            heading: "Importazione in corso";
+            message: "Download e aggiornamento dell'archivio To Do da Google Drive…";
             dialog_width: root.width;
             dialog_height: root.height;
             dialog_max_width: 400px;
