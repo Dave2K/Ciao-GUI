@@ -28,7 +28,9 @@ pub(super) fn schedule_group_focus_if_empty(
         }
 
         if let Some(window) = weak_window.upgrade() {
-            if window.get_current_page().to_string() == "To Do" {
+            if window.get_current_page().to_string() == "To Do"
+                && !window.get_todo_storage_error_open()
+            {
                 window.set_todo_focus_group_token(
                     window.get_todo_focus_group_token() + 1
                 );
