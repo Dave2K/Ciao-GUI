@@ -11,7 +11,8 @@ build = "build.rs"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "ciao-gui-native"
+# Nome distinto dalla libreria per evitare la collisione dei file PDB su Windows.
+name = "ciao-gui"
 path = "src/main.rs"
 
 [dependencies]
