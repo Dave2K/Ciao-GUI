@@ -4,10 +4,16 @@ fn main() {
     // Incorpora nel binario il momento in cui Cargo compila il crate nativo.
     println!("cargo:rustc-env=CIAO_GUI_BUILD_TIMESTAMP={}", build_timestamp_utc());
 
-    // Compila il progetto Slint prima di compilare il codice Rust.
-    // Passare la cartella, invece del singolo file .slint, permette a slint-build
-    // di leggere slint-project.json e usare l'edizione Slint configurata lì.
-    slint_build::compile(".").expect("Impossibile compilare l'interfaccia Slint");
+    // Le traduzioni Slint sono incorporate nel binario: non richiedono Gettext
+    // installato sul sistema e funzionano anche sui target dove Gettext non è pratico.
+    println!("cargo:rerun-if-changed=translations");
+    let compiler_config = slint_build::CompilerConfiguration::new()
+        .with_bundled_translations("translations");
+
+    // Passare la cartella permette a slint-build di leggere slint-project.json
+    // e usare l'edizione Slint configurata lì.
+    slint_build::compile_with_config(".", compiler_config)
+        .expect("Impossibile compilare l'interfaccia Slint");
 }
 
 /// Restituisce la data UTC senza dipendere da comandi o librerie specifiche del sistema.
