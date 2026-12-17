@@ -1,5 +1,4 @@
 import { AppTheme } from "../theme.slint";
-import { TextEdit } from "std-widgets.slint";
 
 // Dialogo modale riutilizzabile per avvisi, errori, informazioni e conferme.
 // La schermata chiamante mantiene la proprietà dello stato e delle azioni.
@@ -17,8 +16,8 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Le altezze seguono la lunghezza dei contenuti; TextEdit viene usato
-    // esclusivamente per i dialoghi di errore, dove serve copiare i dettagli.
+    // Le altezze seguono la lunghezza dei contenuti. Anche gli errori usano
+    // Text, così il testo rimane visibile in modo uniforme su tutti i backend.
     property <length> message_height:
         root.message.character-count <= 45 ? 18px
         : root.message.character-count <= 90 ? 36px
@@ -89,15 +88,15 @@ export component AppDialog inherits Rectangle {
                 overflow: elide;
             }
 
-            // Solo gli errori espongono testo selezionabile e copiabile,
-            // così i dialoghi informativi e di conferma restano semplici notifiche.
-            if root.is_error: TextEdit {
+            if root.is_error: Text {
                 width: 100%;
                 height: root.message_height;
                 text: root.message;
-                read-only: true;
+                color: AppTheme.text;
                 wrap: word-wrap;
                 font-size: 14px;
+                horizontal-alignment: left;
+                vertical-alignment: center;
             }
 
             if !root.is_error: Text {
@@ -111,13 +110,15 @@ export component AppDialog inherits Rectangle {
                 vertical-alignment: center;
             }
 
-            if root.is_error && !root.detail.is-empty: TextEdit {
+            if root.is_error && !root.detail.is-empty: Text {
                 width: 100%;
                 height: root.detail_height;
                 text: "Dettaglio: " + root.detail;
-                read-only: true;
+                color: AppTheme.text;
                 wrap: word-wrap;
                 font-size: 12px;
+                horizontal-alignment: left;
+                vertical-alignment: center;
             }
 
             if !root.is_error && !root.detail.is-empty: Text {
