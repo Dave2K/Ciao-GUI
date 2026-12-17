@@ -41,6 +41,14 @@ Le azioni restano quelle native del widget Slint: la traduzione non sostituisce 
 
 Questa integrazione riguarda le stringhe dei widget standard marcate da Slint con `@tr`. Non sostituisce il catalogo `ciao-i18n` e non traduce automaticamente i normali testi applicativi.
 
+## MessageBox: testo copiabile e logging
+
+I dialoghi applicativi condivisi usano `TextEdit` in sola lettura per il messaggio e per l'eventuale dettaglio tecnico. L'utente può quindi selezionare il testo con il mouse e copiarlo con il menu contestuale italiano oppure con `Ctrl+C`, senza poterlo modificare.
+
+Ogni apertura di un `AppDialog` attiva il callback centralizzato `presented` in `apps/native/ui/main.slint`. `apps/native/src/lib.rs` registra titolo, messaggio e dettaglio nel log: livello `ERROR` per i dialoghi di errore e `INFO` per gli altri. Il logging non dipende dal fatto che l'utente copi il messaggio.
+
+Su Windows è stata verificata la registrazione effettiva dell'errore Google Drive relativo al Client ID mancante: il file di sessione conteneva titolo del MessageBox, messaggio e dettaglio tecnico completo. La guida [Build e avvio](build-and-run.md) descrive i percorsi dei log.
+
 ## Estendere le traduzioni
 
 Per aggiungere una lingua:
