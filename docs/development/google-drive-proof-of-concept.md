@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** implementazione Native/Linux, Windows e macOS; il target macOS è in fase di collaudo.  
+**Stato:** integrazione Native presente su Linux, Windows e macOS. Su macOS l'avvio Debug è stato confermato; in Release è stata osservata una richiesta di password di macOS durante Import/Export Cloud, registrata come anomalia aperta.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -109,7 +109,7 @@ Riferimenti ufficiali:
 
 ## 6. Collaudo previsto
 
-Eseguire le verifiche in quest'ordine:
+La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da completare o da registrare con un esito riproducibile. Una build o un avvio riuscito non certifica da solo l'intero flusso OAuth e il trasferimento dei dati.
 
 1. Esportazione iniziale: compare un solo `Ciao-GUI-ToDo.json` nella root.
 2. Modifica locale ed esportazione successiva: il contenuto remoto cambia e non viene creato un secondo backup.
@@ -118,21 +118,23 @@ Eseguire le verifiche in quest'ordine:
 5. Interruzione della rete durante l'operazione: il contenuto locale deve restare invariato.
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
-8. Su macOS: verificare l'apertura del browser predefinito con `open`, il ritorno OAuth al callback locale e il salvataggio/lettura del refresh token nel Portachiavi.
+8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. In **Release**, durante Import/Export Cloud, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt Release è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
 9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
 
-## 7. Osservazione di collaudo macOS — richiesta password in Release
+## 7. Collaudo macOS — stato Debug e Release
 
-Durante le operazioni di importazione ed esportazione Google Drive su macOS è stata osservata una richiesta di password mostrata direttamente da macOS:
+L'integrazione Native Google Drive è presente anche su macOS. Le osservazioni raccolte durante il collaudo sono:
 
-- il comportamento si presenta con la build **Release**;
-- con la build **Debug** non è stato osservato;
-- durante le prove la password dell'utente macOS è stata sempre inserita quando richiesta;
-- l'operazione è quindi proseguita dopo aver autorizzato la richiesta.
+| Profilo | Risultato osservato |
+|---|---|
+| **Debug** | L'utente ha confermato l'avvio dell'app Native senza l'anomalia della password. |
+| **Release** | Durante Import/Export Cloud macOS mostra una finestra di sistema che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita. |
 
-La causa non è ancora identificata. Poiché il refresh token viene conservato nel Portachiavi macOS, la richiesta potrebbe essere collegata all'accesso a Keychain Services, ma questo collegamento non è ancora verificato.
+La richiesta è stata osservata soltanto con Release. Non è stato identificato con certezza il componente che la genera. Il progetto usa il Portachiavi macOS per conservare il refresh token, quindi Keychain Services è un possibile punto da verificare, non una causa dimostrata.
 
-**Da investigare:** confrontare il comportamento Debug/Release e identificare quale accesso o autorizzazione provoca il prompt di macOS. Non considerare il prompt un errore OAuth di Google e non rimuovere o aggirare la protezione del Portachiavi senza aver prima individuato la causa.
+Queste osservazioni documentano l'integrazione e il comportamento rilevato, ma non costituiscono da sole una certificazione dell'intero flusso OAuth end-to-end. Restano da registrare con un esito esplicito l'apertura del browser, il callback locale, il salvataggio/recupero del refresh token e la correttezza dei dati dopo esportazione e importazione.
+
+**Azione aperta:** confrontare Debug e Release per identificare l'origine della richiesta di password, mantenendo attiva la protezione nativa di macOS. Non eliminare il prompt né introdurre un fallback in chiaro prima di averne compreso la causa. Il problema è tracciato anche in [Problemi noti](../operations/known-issues.md).
 
