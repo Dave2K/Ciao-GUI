@@ -92,7 +92,7 @@ Xcode gli fornisce CONFIGURATION, PLATFORM_NAME, ARCHS, TARGET_BUILD_DIR ed EXEC
 1. controlla il contesto Xcode e macos/ios/cargo;
 2. determina il target Rust per simulatore o dispositivo e l'architettura host;
 3. richiede che il target sia già installato;
-4. esegue cargo build per ciao-gui-native;
+4. esegue cargo build per il binario ciao-gui;
 5. copia o unisce con lipo l'eseguibile nella posizione prevista da Xcode.
 
 Non installa target Rust e non crea una cache alternativa.
