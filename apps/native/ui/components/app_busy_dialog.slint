@@ -1,0 +1,76 @@
+import { AppTheme } from "../theme.slint";
+
+// Modale non interrompibile per le operazioni che richiedono un'attesa.
+export component AppBusyDialog inherits Rectangle {
+    in property <bool> opened: false;
+    in property <string> heading;
+    in property <string> message;
+    in property <length> dialog_max_width: 380px;
+    in property <length> dialog_width: 0px;
+    in property <length> dialog_height: 0px;
+
+    visible: root.opened;
+    width: root.dialog_width;
+    height: root.dialog_height;
+    background: AppTheme.scrim;
+
+    // Blocca i tocchi sui contenuti sottostanti finché l'operazione non termina.
+    TouchArea {
+    }
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: Math.min(parent.width - 40px, root.dialog_max_width);
+        height: 164px;
+        border-radius: 16px;
+        border-width: 1px;
+        border-color: AppTheme.border;
+        background: AppTheme.surface;
+        z: 1;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            alignment: center;
+            cross-axis-alignment: stretch;
+
+            Text {
+                width: 100%;
+                height: 26px;
+                text: root.heading;
+                color: AppTheme.primary;
+                font-size: 18px;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            HorizontalLayout {
+                width: 100%;
+                height: 76px;
+                spacing: 12px;
+                alignment: center;
+                cross-axis-alignment: center;
+
+                Image {
+                    width: 100px;
+                    height: 76px;
+                    source: @image-url("../../../shared/assets/icons/gears.svg");
+                    accessible-role: none;
+                }
+
+                Text {
+                    horizontal-stretch: 1;
+                    height: 64px;
+                    text: root.message;
+                    color: AppTheme.text;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    max-lines: 2;
+                }
+            }
+        }
+    }
+}

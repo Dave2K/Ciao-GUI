@@ -82,6 +82,8 @@ export component TodoPage inherits VerticalLayout {
     in property <int> dismiss_token;
     in property <bool> keyboard_visible: false;
     in property <bool> compact_header: false;
+    in property <bool> cloud_actions_visible: false;
+    in property <bool> cloud_actions_busy: false;
     in-out property <string> selected_group_id;
     in-out property <string> selected_task_id;
     in property <int> focus_task_token: 0;
@@ -104,6 +106,8 @@ export component TodoPage inherits VerticalLayout {
     callback delete_selection(string, string);
     callback import_clicked();
     callback export_clicked();
+    callback import_cloud_clicked();
+    callback export_cloud_clicked();
     callback group_selection_changed(string);
 
     min-width: 0px;
@@ -187,6 +191,42 @@ export component TodoPage inherits VerticalLayout {
             }
             TodoKeyboardTarget {
                 activated => { root.export_clicked(); }
+            }
+        }
+        if root.cloud_actions_visible && !root.keyboard_visible: Rectangle {
+            width: 44px;
+            height: 42px;
+            border-radius: 10px;
+            background: AppTheme.surface;
+            border-width: 1px;
+            border-color: AppTheme.border;
+            Image {
+                x: 11px; y: 10px; width: 22px; height: 22px;
+                source: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                colorize: AppTheme.primary;
+                accessible-role: none;
+            }
+            TodoKeyboardTarget {
+                action_enabled: !root.cloud_actions_busy;
+                activated => { root.import_cloud_clicked(); }
+            }
+        }
+        if root.cloud_actions_visible && !root.keyboard_visible: Rectangle {
+            width: 44px;
+            height: 42px;
+            border-radius: 10px;
+            background: AppTheme.surface;
+            border-width: 1px;
+            border-color: AppTheme.border;
+            Image {
+                x: 11px; y: 10px; width: 22px; height: 22px;
+                source: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                colorize: AppTheme.primary;
+                accessible-role: none;
+            }
+            TodoKeyboardTarget {
+                action_enabled: !root.cloud_actions_busy;
+                activated => { root.export_cloud_clicked(); }
             }
         }
     }

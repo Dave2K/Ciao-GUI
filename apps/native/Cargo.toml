@@ -11,7 +11,8 @@ build = "build.rs"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
-name = "ciao-gui-native"
+# Nome distinto dalla libreria per evitare la collisione dei file PDB su Windows.
+name = "ciao-gui"
 path = "src/main.rs"
 
 [dependencies]
@@ -30,6 +31,14 @@ slint = { version = "=1.19.1", default-features = false, features = ["std", "com
 
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Accesso Google Drive: OAuth desktop, client HTTP e portachiavi Secret Service.
+base64 = "=0.22.1"
+keyring = "=4.2.0"
+reqwest = { version = "=0.13.5", features = ["blocking", "form", "json", "query"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = "=0.10.9"
+url = "=2.5.9"
 # winit gestisce la finestra; femtovg disegna l'interfaccia su Linux.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
 
@@ -42,10 +51,26 @@ robius-android-env = "=0.2.0"
 slint = { version = "=1.19.1", default-features = false, features = ["backend-android-activity-06", "renderer-software"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
+# Accesso Google Drive: OAuth desktop, client HTTP e Windows Credential Manager.
+base64 = "=0.22.1"
+keyring = "=4.2.0"
+reqwest = { version = "=0.13.5", features = ["blocking", "form", "json", "query"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = "=0.10.9"
+url = "=2.5.9"
 # Windows usa winit e il renderer software.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-software"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+# Accesso Google Drive: OAuth desktop, client HTTP e portachiavi macOS Keychain.
+base64 = "=0.22.1"
+keyring = "=4.2.0"
+reqwest = { version = "=0.13.5", features = ["blocking", "form", "json", "query"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = "=0.10.9"
+url = "=2.5.9"
 # macOS usa winit e femtovg, come la configurazione Linux.
 slint = { version = "=1.19.1", default-features = false, features = ["backend-winit", "renderer-femtovg"] }
 

@@ -28,5 +28,5 @@ switch ($ProfileChoice) {
 
 Set-Location $RepoDir
 Write-Host "Avvio Ciao-GUI Windows ($ProfileName)"
-& cargo run --locked @ProfileArgs --package ciao-gui-native --bin ciao-gui-native
+& cargo run --locked @ProfileArgs --package ciao-gui-native --bin ciao-gui
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

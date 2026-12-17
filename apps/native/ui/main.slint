@@ -3,8 +3,9 @@ import { GuessPage } from "pages/guess_page.slint";
 import { TodoPage, TodoRow } from "pages/todo_page.slint";
 import { SidebarItem } from "components/sidebar_item.slint";
 import { AppDialog } from "components/app_dialog.slint";
+import { AppBusyDialog } from "components/app_busy_dialog.slint";
 import { AppTheme } from "theme.slint";
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, Palette } from "std-widgets.slint";
 
 // Espone la palette a Rust per la futura preferenza persistente del tema.
 export { AppTheme }
@@ -42,6 +43,9 @@ export component MainWindow inherits Window {
     in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
+    in property <bool> todo_cloud_actions_visible: false;
+    in-out property <bool> todo_cloud_actions_busy: false;
+    in-out property <bool> todo_cloud_import_pending: false;
     in property <[TodoRow]> todo_rows: [];
     in property <[TodoRow]> todo_group_rows: [];
     in property <[TodoRow]> todo_task_rows: [];
@@ -69,6 +73,18 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_storage_error_open: false;
     in-out property <bool> todo_storage_error_acknowledged: false;
     in-out property <string> todo_storage_error_message;
+    in-out property <bool> todo_cloud_error_open: false;
+    in-out property <string> todo_cloud_error_message;
+    in-out property <bool> todo_cloud_auth_notice_open: false;
+    in-out property <bool> todo_cloud_export_success_open: false;
+    in-out property <bool> todo_cloud_export_in_progress: false;
+    in-out property <bool> todo_cloud_import_in_progress: false;
+
+    // Ciao-GUI usa una palette applicativa chiara. Anche i widget standard
+    // Slint devono usare lo schema chiaro, indipendentemente dal tema del sistema.
+    public function set_widget_color_scheme_light() {
+        Palette.color-scheme = ColorScheme.light;
+    }
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -85,11 +101,16 @@ export component MainWindow inherits Window {
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
+    callback import_todo_cloud();
+    callback export_todo_cloud();
+    callback continue_todo_cloud_operation();
+    callback cancel_todo_cloud_operation();
     callback request_todo_group_focus();
     // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
     callback report_ciao_layout(float, float, float, float, float, float, float, float);
     // Su iOS seleziona il layout UIKit numerico solo nella schermata Indovinello.
     callback set_numeric_keyboard(bool);
+    callback log_message_dialog(string, string, string, bool);
 
     changed current_page => {
         root.set_numeric_keyboard(root.current_page == "Indovina un numero");
@@ -107,7 +128,19 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Escape && root.todo_storage_error_open) {
+            if (root.todo_cloud_export_in_progress || root.todo_cloud_import_in_progress) {
+                accept
+            } else if (event.text == Key.Escape && root.todo_cloud_export_success_open) {
+                root.todo_cloud_export_success_open = false;
+                accept
+            } else if (event.text == Key.Escape && root.todo_cloud_auth_notice_open) {
+                root.todo_cloud_auth_notice_open = false;
+                root.cancel_todo_cloud_operation();
+                accept
+            } else if (event.text == Key.Escape && root.todo_cloud_error_open) {
+                root.todo_cloud_error_open = false;
+                accept
+            } else if (event.text == Key.Escape && root.todo_storage_error_open) {
                 root.todo_storage_error_open = false;
                 root.todo_storage_error_acknowledged = true;
                 accept
@@ -121,6 +154,17 @@ export component MainWindow inherits Window {
                 accept
             } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
+                root.todo_cloud_import_pending = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_cloud_export_success_open) {
+                root.todo_cloud_export_success_open = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_cloud_auth_notice_open) {
+                root.todo_cloud_auth_notice_open = false;
+                root.continue_todo_cloud_operation();
+                accept
+            } else if (event.text == Key.Return && root.todo_cloud_error_open) {
+                root.todo_cloud_error_open = false;
                 accept
             } else if (event.text == Key.Return && root.todo_storage_error_open) {
                 root.todo_storage_error_open = false;
@@ -140,7 +184,12 @@ export component MainWindow inherits Window {
                 accept
             } else if (event.text == Key.Return && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
-                root.import_todo();
+                if root.todo_cloud_import_pending {
+                    root.todo_cloud_import_pending = false;
+                    root.import_todo_cloud();
+                } else {
+                    root.import_todo();
+                }
                 accept
             } else {
                 reject
@@ -440,6 +489,8 @@ export component MainWindow inherits Window {
                 group_input <=> root.todo_group_input;
                 task_input <=> root.todo_task_input;
                 status: root.todo_status;
+                cloud_actions_visible: root.todo_cloud_actions_visible;
+                cloud_actions_busy: root.todo_cloud_actions_busy;
                 dismiss_token: root.dismiss_keyboard_token;
                 keyboard_visible: root.virtual-keyboard-size.height > 0px;
                 selected_group_id <=> root.todo_selected_group_id;
@@ -460,8 +511,16 @@ export component MainWindow inherits Window {
                 navigate_group_selection(direction) => { root.navigate_todo_group(direction); }
                 group_selection_changed(group_id) => { root.todo_group_selection_changed(group_id); }
                 delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
-                import_clicked => { root.todo_confirm_import_open = true; }
+                import_clicked => {
+                    root.todo_cloud_import_pending = false;
+                    root.todo_confirm_import_open = true;
+                }
                 export_clicked => { root.export_todo(); }
+                import_cloud_clicked => {
+                    root.todo_cloud_import_pending = true;
+                    root.todo_confirm_import_open = true;
+                }
+                export_cloud_clicked => { root.export_todo_cloud(); }
             }
             }
 
@@ -632,6 +691,9 @@ export component MainWindow inherits Window {
 
         // Conferma eliminazione tramite il componente condiviso.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 100;
             opened: root.todo_confirm_delete_open;
             heading: "Conferma eliminazione";
@@ -659,6 +721,9 @@ export component MainWindow inherits Window {
         
         // Conferma importazione tramite il componente condiviso.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 100;
             opened: root.todo_confirm_import_open;
             heading: "Conferma importazione";
@@ -672,10 +737,16 @@ export component MainWindow inherits Window {
             dialog_max_width: 360px;
             accepted => {
                 root.todo_confirm_import_open = false;
-                root.import_todo();
+                if root.todo_cloud_import_pending {
+                    root.todo_cloud_import_pending = false;
+                    root.import_todo_cloud();
+                } else {
+                    root.import_todo();
+                }
             }
             cancelled => {
                 root.todo_confirm_import_open = false;
+                root.todo_cloud_import_pending = false;
             }
         }
 
@@ -713,6 +784,9 @@ export component MainWindow inherits Window {
 
         // Dialogo di avviso per un gruppo o un'attività già presenti.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 120;
             opened: root.todo_duplicate_alert_open;
             heading: "Elemento già presente";
@@ -729,10 +803,103 @@ export component MainWindow inherits Window {
             }
         }
 
+        // Avvisa prima di aprire il browser di sistema per il primo collegamento.
+        AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
+            z: 135;
+            opened: root.todo_cloud_auth_notice_open;
+            heading: "Collegamento Google Drive";
+            message: "Per continuare, completa l'autorizzazione nel browser predefinito che si aprirà. Dopo aver concesso l'accesso, torna a questa finestra e attendi il messaggio di esito. Non chiudere Ciao-GUI.";
+            primary_label: "Apri browser";
+            secondary_label: "Annulla";
+            show_secondary: true;
+            accent_color: AppTheme.primary;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_cloud_auth_notice_open = false;
+                root.continue_todo_cloud_operation();
+            }
+            cancelled => {
+                root.todo_cloud_auth_notice_open = false;
+                root.cancel_todo_cloud_operation();
+            }
+        }
+
+        // Conferma visiva quando l'archivio è stato caricato correttamente.
+        AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
+            z: 145;
+            opened: root.todo_cloud_export_success_open;
+            heading: "Esportazione completata";
+            message: "L'archivio To Do è stato caricato correttamente su Google Drive.";
+            detail: "File: Ciao-GUI-ToDo.json";
+            primary_label: "OK";
+            accent_color: AppTheme.primary;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_cloud_export_success_open = false;
+            }
+        }
+
+        // Stato modale durante il caricamento su Google Drive.
+        AppBusyDialog {
+            z: 150;
+            opened: root.todo_cloud_export_in_progress;
+            heading: "Esportazione in corso";
+            message: "Caricamento dell'archivio To Do su Google Drive…";
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 400px;
+        }
+        // Stato modale durante il download e l'importazione da Google Drive.
+        AppBusyDialog {
+            z: 150;
+            opened: root.todo_cloud_import_in_progress;
+            heading: "Importazione in corso";
+            message: "Download e aggiornamento dell'archivio To Do da Google Drive…";
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 400px;
+        }
+
+        // Gli errori cloud sono critici: devono interrompere subito il flusso
+        // con un message box, senza affidarsi alla sola barra di stato.
+        AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
+            z: 140;
+            opened: root.todo_cloud_error_open;
+            is_error: true;
+            heading: "Errore Google Drive";
+            message: "L'operazione su Google Drive non è riuscita.";
+            detail: root.todo_cloud_error_message;
+            primary_label: "OK";
+            accent_color: AppTheme.danger;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_cloud_error_open = false;
+            }
+        }
+
         // Dialogo bloccante quando l'archivio locale To Do non è disponibile.
         AppDialog {
+            presented(heading, message, detail, is_error) => {
+                root.log_message_dialog(heading, message, detail, is_error);
+            }
             z: 130;
             opened: root.todo_storage_error_open;
+            is_error: true;
             heading: "Archivio To Do non disponibile";
             message: "L'archivio locale non è stato caricato. Per proteggere i dati, le modifiche e l'esportazione sono disabilitate. Importa un archivio JSON valido per recuperare il To Do.";
             detail: root.todo_storage_error_message;

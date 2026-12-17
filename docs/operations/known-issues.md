@@ -90,3 +90,35 @@ La voce potrà essere chiusa dopo aver definito una piccola specifica per i cont
 ### Nota di manutenzione
 
 Quando la revisione verrà pianificata, aggiornare questa voce con i casi riprodotti, le decisioni prese, le piattaforme effettivamente provate e i commit che risolvono ciascun problema. Non rimuovere la voce sulla sola base della presenza di gestori `keydown` nel sorgente.
+
+
+## Google Drive Native su macOS — richiesta password in Release
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — causa non identificata |
+| Priorità | Da valutare dopo la diagnosi |
+| Ambito | Importazione/esportazione Google Drive, Native macOS |
+| Segnalazione | 17 dicembre 2026 |
+| Riferimento | [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md), sezione 7 |
+
+### Contesto e sintomo
+
+Durante Import/Export Cloud la build **Release** mostra una finestra di sistema macOS che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita.
+
+Il comportamento è stato segnalato soltanto in Release; con Debug non è stato osservato. L'avvio dell'app Native in Debug è stato confermato.
+
+### Stato della diagnosi
+
+Il progetto prevede la conservazione del refresh token nel Portachiavi macOS tramite Keychain Services. Questo rende il Portachiavi un possibile elemento da esaminare, ma non dimostra che sia l'origine esatta della finestra: non sono stati acquisiti il testo completo del prompt né altri elementi sufficienti a identificare il processo o la risorsa protetta.
+
+Non classificare la richiesta come errore OAuth Google e non considerare il problema risolto soltanto perché la password viene accettata.
+
+### Verifiche da eseguire
+
+- acquisire il testo completo della finestra macOS e identificare l'elemento per cui viene richiesta l'autorizzazione;
+- confrontare l'accesso al Portachiavi tra Debug e Release;
+- verificare separatamente il flusso browser/callback OAuth e il salvataggio/recupero del refresh token;
+- registrare l'esito effettivo di esportazione e importazione, inclusa la verifica del contenuto remoto e locale.
+
+Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio in chiaro del token come workaround.

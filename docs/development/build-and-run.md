@@ -46,7 +46,7 @@ Non condividere una directory Cargo tra sistemi operativi. Non copiare cache o b
 
 ## 3. Native desktop
 
-Il package compilato è ciao-gui-native, binario ciao-gui-native. Gli script desktop usano Cargo con --locked e scelgono la directory di output del sistema corrente.
+Il package Cargo resta ciao-gui-native; il target eseguibile desktop si chiama ciao-gui, distinto dalla libreria ciao_gui_native per evitare collisioni nei simboli di debug PDB su Windows. Gli script desktop usano Cargo con --locked e scelgono la directory di output del sistema corrente.
 
 ### Kubuntu / Linux
 

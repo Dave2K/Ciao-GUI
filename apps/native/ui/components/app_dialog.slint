@@ -1,9 +1,11 @@
 import { AppTheme } from "../theme.slint";
+import { TextEdit } from "std-widgets.slint";
 
 // Dialogo modale riutilizzabile per avvisi, errori, informazioni e conferme.
 // La schermata chiamante mantiene la proprietà dello stato e delle azioni.
 export component AppDialog inherits Rectangle {
     in property <bool> opened: false;
+    in property <bool> is_error: false;
     in property <string> heading;
     in property <string> message;
     in property <string> detail;
@@ -15,8 +17,31 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
+    // Le altezze seguono la lunghezza dei contenuti; TextEdit viene usato
+    // esclusivamente per i dialoghi di errore, dove serve copiare i dettagli.
+    property <length> message_height:
+        root.message.character-count <= 45 ? 18px
+        : root.message.character-count <= 90 ? 36px
+        : root.message.character-count <= 135 ? 54px
+        : root.message.character-count <= 180 ? 72px
+        : 90px;
+    property <length> detail_height:
+        root.detail.character-count <= 55 ? 18px
+        : root.detail.character-count <= 110 ? 36px
+        : root.detail.character-count <= 165 ? 54px
+        : root.detail.character-count <= 220 ? 72px
+        : root.detail.character-count <= 275 ? 90px
+        : 108px;
+
     callback accepted();
     callback cancelled();
+    callback presented(string, string, string, bool);
+
+    changed opened => {
+        if root.opened {
+            root.presented(root.heading, root.message, root.detail, root.is_error);
+        }
+    }
 
     visible: root.opened;
     width: root.dialog_width;
@@ -31,9 +56,14 @@ export component AppDialog inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         width: Math.min(parent.width - 40px, root.dialog_max_width);
-        height: root.detail.is-empty
-            ? (root.show_secondary ? 176px : 156px)
-            : (root.show_secondary ? 278px : 258px);
+        // Card height includes the explicit text blocks, layout spacing,
+        // padding and the fixed action row. It is also clamped to the viewport.
+        height: Math.min(
+            parent.height - 32px,
+            root.detail.is-empty
+                ? 144px + root.message_height
+                : 156px + root.message_height + root.detail_height
+        );
         border-radius: 16px;
         border-width: 1px;
         border-color: AppTheme.border;
@@ -43,36 +73,61 @@ export component AppDialog inherits Rectangle {
         VerticalLayout {
             padding: 18px;
             spacing: 12px;
-            alignment: center;
+            alignment: start;
             cross-axis-alignment: stretch;
 
             Text {
                 width: 100%;
+                height: 24px;
                 text: root.heading;
                 color: root.accent_color;
                 font-size: 18px;
                 font-weight: 700;
                 horizontal-alignment: center;
-                wrap: word-wrap;
+                vertical-alignment: center;
+                max-lines: 1;
+                overflow: elide;
             }
 
-            Text {
+            // Gli errori restano selezionabili e copiabili senza poter essere modificati.
+            if root.is_error: TextEdit {
                 width: 100%;
+                height: root.message_height;
+                text: root.message;
+                read-only: true;
+                wrap: word-wrap;
+                font-size: 14px;
+            }
+
+            if !root.is_error: Text {
+                width: 100%;
+                height: root.message_height;
                 text: root.message;
                 color: AppTheme.text;
-                font-size: 14px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
                 wrap: word-wrap;
+                font-size: 14px;
+                horizontal-alignment: left;
+                vertical-alignment: center;
             }
 
-            if !root.detail.is-empty: Text {
+            if root.is_error && !root.detail.is-empty: TextEdit {
                 width: 100%;
+                height: root.detail_height;
                 text: "Dettaglio: " + root.detail;
-                color: AppTheme.text-muted;
-                font-size: 12px;
-                horizontal-alignment: center;
+                read-only: true;
                 wrap: word-wrap;
+                font-size: 12px;
+            }
+
+            if !root.is_error && !root.detail.is-empty: Text {
+                width: 100%;
+                height: root.detail_height;
+                text: "Dettaglio: " + root.detail;
+                color: AppTheme.text;
+                wrap: word-wrap;
+                font-size: 12px;
+                horizontal-alignment: left;
+                vertical-alignment: center;
             }
 
             HorizontalLayout {
@@ -91,10 +146,12 @@ export component AppDialog inherits Rectangle {
                         height: 100%;
                         text: root.secondary_label;
                         color: AppTheme.text;
-                        font-size: 14px;
+                        font-size: 13px;
                         font-weight: 600;
                         horizontal-alignment: center;
                         vertical-alignment: center;
+                        max-lines: 1;
+                        overflow: elide;
                     }
 
                     TouchArea {
@@ -116,10 +173,12 @@ export component AppDialog inherits Rectangle {
                         height: 100%;
                         text: root.primary_label;
                         color: #ffffff;
-                        font-size: 14px;
+                        font-size: 13px;
                         font-weight: 700;
                         horizontal-alignment: center;
                         vertical-alignment: center;
+                        max-lines: 1;
+                        overflow: elide;
                     }
 
                     TouchArea {

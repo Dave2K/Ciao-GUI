@@ -1,0 +1,60 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Ciao-GUI\n"
+"Language: it\n"
+"Language-Team: Italian\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# TextEditBase è il componente comune usato dagli stili desktop Fluent,
+# Material, Cosmic e Qt di Slint.
+msgctxt "TextEditBase"
+msgid "Undo"
+msgstr "Annulla"
+
+msgctxt "TextEditBase"
+msgid "Redo"
+msgstr "Ripeti"
+
+msgctxt "TextEditBase"
+msgid "Cut"
+msgstr "Taglia"
+
+msgctxt "TextEditBase"
+msgid "Copy"
+msgstr "Copia"
+
+msgctxt "TextEditBase"
+msgid "Paste"
+msgstr "Incolla"
+
+msgctxt "TextEditBase"
+msgid "Select All"
+msgstr "Seleziona tutto"
+
+# Il widget Cupertino usa un componente TextEdit autonomo.
+msgctxt "TextEdit"
+msgid "Undo"
+msgstr "Annulla"
+
+msgctxt "TextEdit"
+msgid "Redo"
+msgstr "Ripeti"
+
+msgctxt "TextEdit"
+msgid "Cut"
+msgstr "Taglia"
+
+msgctxt "TextEdit"
+msgid "Copy"
+msgstr "Copia"
+
+msgctxt "TextEdit"
+msgid "Paste"
+msgstr "Incolla"
+
+msgctxt "TextEdit"
+msgid "Select All"
+msgstr "Seleziona tutto"

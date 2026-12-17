@@ -1,0 +1,140 @@
+# Prima integrazione Google Drive
+
+**Stato:** integrazione Native presente su Linux, Windows e macOS. Su macOS l'avvio Debug è stato confermato; in Release è stata osservata una richiesta di password di macOS durante Import/Export Cloud, registrata come anomalia aperta.  
+**Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
+
+## Obiettivo
+
+La prova verifica separatamente autenticazione Google, trasferimento HTTPS, individuazione stabile del file remoto e validazione dell'archivio. Non introduce sincronizzazione automatica, merge, cronologia, cartelle o navigazione del Drive.
+
+Il file creato dall'applicazione si chiama **Ciao-GUI-ToDo.json** e rimane nella root del Drive. Ciao-GUI lo riconosce tramite una proprietà privata `appProperties`, oltre al percorso nella root, così le esportazioni successive aggiornano il file già creato invece di cercare il backup soltanto per nome.
+
+Il nome è riservato al backup creato da Ciao-GUI. Un file creato manualmente con lo stesso nome non diventa automaticamente il backup gestito dall'app.
+
+## 1. Configurazione Google Cloud
+
+La configurazione va eseguita nel proprio progetto Google Cloud:
+
+1. Crea un nuovo progetto Google Cloud dedicato a Ciao-GUI.
+2. Nella API Library abilita **Google Drive API**.
+3. In **Google Auth Platform**, configura l'app in modalità **Personal** se la userai esclusivamente con il tuo account Google. È la scelta consigliata per questa prova: non richiede verifica OAuth e non ha la scadenza dei sette giorni prevista per i refresh token delle app External in Testing.
+4. In Data Access richiedi soltanto lo scope `https://www.googleapis.com/auth/drive.file`.
+5. Crea un client OAuth di tipo **Desktop app** (Google Auth Platform > Clients > Create client).
+6. Copia sia il **Client ID** sia il **Client Secret** generati. Per le app desktop Google considera il client un client pubblico: il secret non può essere mantenuto riservato e la protezione del flusso si basa su PKCE. Questa implementazione invia comunque il client secret all'endpoint token, perché il servizio OAuth può rifiutare lo scambio del codice quando il parametro manca.
+
+**Attenzione:** la modalità Personal consente l'autorizzazione soltanto all'account Google che ha creato l'app. Se in futuro Ciao-GUI dovrà essere usato da altri account, scegli invece **External** e aggiungi gli account di prova in Audience > Test users. Un progetto già configurato come External non può essere convertito in Personal: in quel caso crea un progetto separato.
+
+Riferimenti ufficiali:
+- [Guida introduttiva a Google Auth Platform e modalità Personal](https://support.google.com/cloud/answer/15544987)
+- [Gestione del pubblico e stato di pubblicazione](https://support.google.com/cloud/answer/15549945)
+- [OAuth 2.0 per applicazioni desktop](https://developers.google.com/identity/protocols/oauth2/native-app)
+- [Scope OAuth specifici di Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+- [Ricerca dei file Drive e appProperties](https://developers.google.com/workspace/drive/api/guides/search-files)
+
+## 2. Configurazione locale su Linux, Windows e macOS
+
+I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Su Linux crea i file in `~/.config/ciao-gui/` (con permessi limitati); su Windows e macOS usa la directory di configurazione restituita da `ProjectDirs` per `com.Dave2K.Ciao-GUI`. I nomi dei file restano `google-drive-client-id` e `google-drive-client-secret`.
+
+
+### Script per inserire le credenziali
+
+Per evitare la creazione manuale dei file sono disponibili due helper interattivi:
+
+| Script | Stato | Comportamento |
+|---|---|---|
+| `scripts/configure-google-drive-macos.sh` | **Testato su macOS** | Chiede Client ID e Client Secret; il secret non viene mostrato mentre viene digitato. |
+| `scripts/configure-google-drive-windows.ps1` | **Non testato su Windows** | Implementazione PowerShell 5.1+; chiede il Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
+
+Entrambi creano o aggiornano i due file nella directory prevista dal codice Ciao-GUI. Se un valore è già presente, lasciare vuoto il relativo input per conservarlo. I file vengono scritti in UTF-8 senza BOM. Gli helper non avviano Ciao-GUI, non effettuano l'accesso a Google e non generano refresh token.
+
+Dalla root del repository, su macOS:
+
+```bash
+clear
+bash scripts/configure-google-drive-macos.sh
+```
+
+Dalla root del repository, su Windows PowerShell:
+
+```powershell
+Clear-Host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-google-drive-windows.ps1
+```
+
+Lo script Windows è stato aggiunto come implementazione da collaudare: fino a una prova su Windows va considerato **non testato**. Il test deve verificare percorso effettivo, creazione/sostituzione dei due file, ACL, input nascosto del secret e compatibilità PowerShell 5.1.
+
+Su Linux, in assenza di uno script dedicato, creare manualmente i due file in `~/.config/ciao-gui/` e limitarne i permessi all'utente proprietario.
+
+È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
+
+Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
+
+## 3. Primo utilizzo
+
+1. Avvia Ciao-GUI Native su Linux, Windows oppure macOS.
+2. Apri To Do.
+3. Usa il pulsante cloud con freccia verso l'alto (**Esporta su Google Drive**).
+4. Prima dell'apertura del browser, Ciao-GUI mostra un message box che spiega come proseguire. Conferma con **Apri browser**.
+5. Il browser predefinito del sistema si apre sulla schermata di consenso Google. Accedi con l'account autorizzato e concedi l'accesso richiesto.
+6. Dopo il consenso, torna alla finestra di Ciao-GUI senza chiuderla e attendi il messaggio di esito. L'archivio viene caricato nella root di Drive come `Ciao-GUI-ToDo.json`.
+
+La prima esportazione è il modo previsto per creare il backup remoto. L'importazione da Drive, prima che il file esista, restituisce un messaggio di file non presente.
+
+## 4. Comportamento e protezioni
+
+- Le esportazioni successive aggiornano il file associato all'app e alla proprietà privata `ciaoGuiBackup=todo-v1`.
+- Se la ricerca trova più file contrassegnati nella root, l'operazione si interrompe senza modificare alcun file.
+- L'importazione richiede conferma perché sostituisce l'archivio locale.
+- Il JSON scaricato viene validato da `TodoArchive` prima di essere salvato localmente.
+- Il file locale viene salvato con la procedura atomica già usata da To Do; lo stato in memoria viene sostituito soltanto dopo il salvataggio riuscito.
+- Un errore di rete, OAuth, download, validazione o scrittura locale non sostituisce l'archivio in memoria.
+- Le operazioni di rete vengono eseguite su un thread di lavoro e non bloccano il ciclo eventi Slint.
+- Durante **esportazione** e **importazione** viene mostrata una finestra modale di attesa non interrompibile, con l'immagine statica degli ingranaggi (senza animazione) e testo esplicito: **Esportazione in corso** oppure **Importazione in corso**.
+- La finestra di attesa viene aperta prima dell'avvio del lavoro in background e rimane visibile fino alla ricezione dell'esito. Al termine viene chiusa e viene mostrato il normale messaggio di completamento o di errore.
+- Durante il trasferimento non è possibile chiudere la finestra di attesa con Esc. In questa versione Ciao-GUI non offre un comando **Annulla**: l'operazione prosegue fino al completamento o alla segnalazione di errore.
+- La UI resta reattiva perché il trasferimento viene eseguito fuori dal ciclo eventi; la finestra modale comunica chiaramente che l'app sta lavorando.
+- Non c'è sincronizzazione automatica: l'utente decide quando esportare o importare.
+- I pulsanti cloud sono esposti su Linux, Windows e macOS desktop. Il browser predefinito viene aperto tramite `xdg-open` su Linux, `start` su Windows e `open` su macOS. Android, iOS e UI Web restano invariati.
+
+## 5. Nota sulle modalità OAuth
+
+La modalità **Personal** è adatta a un'installazione privata legata all'account che ha creato l'app: non richiede verifica OAuth e non è soggetta alla scadenza di sette giorni dei token di prova.
+
+Con un'app **External** lasciata in stato **Testing**, invece, Google fa scadere dopo sette giorni le autorizzazioni e i refresh token degli utenti di prova, salvo il caso in cui siano richiesti soltanto gli scope base di identità. Per distribuire l'app ad altri account si dovrà valutare il passaggio a **In production** e gli eventuali requisiti di verifica applicabili agli scope richiesti.
+
+Riferimenti ufficiali:
+- [Google Auth Platform: modalità Personal](https://support.google.com/cloud/answer/15544987)
+- [Google Auth Platform: stato Testing e scadenza](https://support.google.com/cloud/answer/15549945)
+- [Scadenza dei refresh token e limiti di OAuth](https://developers.google.com/identity/protocols/oauth2#expiration).
+
+## 6. Collaudo previsto
+
+La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da completare o da registrare con un esito riproducibile. Una build o un avvio riuscito non certifica da solo l'intero flusso OAuth e il trasferimento dei dati.
+
+1. Esportazione iniziale: compare un solo `Ciao-GUI-ToDo.json` nella root.
+2. Modifica locale ed esportazione successiva: il contenuto remoto cambia e non viene creato un secondo backup.
+3. Importazione: il contenuto remoto sostituisce il locale soltanto dopo conferma e validazione.
+4. Durante importazione ed esportazione verificare che la finestra modale compaia subito, mostri l'ingranaggio statico, resti visibile per tutta l'operazione e venga chiusa prima del messaggio finale.
+5. Interruzione della rete durante l'operazione: il contenuto locale deve restare invariato.
+6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
+7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
+8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. In **Release**, durante Import/Export Cloud, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt Release è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
+9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
+
+Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
+
+## 7. Collaudo macOS — stato Debug e Release
+
+L'integrazione Native Google Drive è presente anche su macOS. Le osservazioni raccolte durante il collaudo sono:
+
+| Profilo | Risultato osservato |
+|---|---|
+| **Debug** | L'utente ha confermato l'avvio dell'app Native senza l'anomalia della password. |
+| **Release** | Durante Import/Export Cloud macOS mostra una finestra di sistema che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita. |
+
+La richiesta è stata osservata soltanto con Release. Non è stato identificato con certezza il componente che la genera. Il progetto usa il Portachiavi macOS per conservare il refresh token, quindi Keychain Services è un possibile punto da verificare, non una causa dimostrata.
+
+Queste osservazioni documentano l'integrazione e il comportamento rilevato, ma non costituiscono da sole una certificazione dell'intero flusso OAuth end-to-end. Restano da registrare con un esito esplicito l'apertura del browser, il callback locale, il salvataggio/recupero del refresh token e la correttezza dei dati dopo esportazione e importazione.
+
+**Azione aperta:** confrontare Debug e Release per identificare l'origine della richiesta di password, mantenendo attiva la protezione nativa di macOS. Non eliminare il prompt né introdurre un fallback in chiaro prima di averne compreso la causa. Il problema è tracciato anche in [Problemi noti](../operations/known-issues.md).
+

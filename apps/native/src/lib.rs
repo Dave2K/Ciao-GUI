@@ -10,6 +10,9 @@ mod layout_diagnostics;
 mod guess;
 mod todo;
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+mod cloud;
+
 #[cfg(target_os = "android")]
 mod android;
 
@@ -49,6 +52,19 @@ fn run_inner(
         error
     })?;
 
+    // La UI applicativa usa il tema chiaro: allinea anche la palette interna
+    // dei widget Slint, in particolare TextEdit usato nei MessageBox di errore.
+    window.invoke_set_widget_color_scheme_light();
+
+    // La lingua dell'applicazione è italiana. La traduzione viene selezionata
+    // dopo la creazione del primo componente, come richiesto dall'API Slint.
+    match slint::select_bundled_translation("it") {
+        Ok(()) => logging::info(format_args!("Traduzioni dei widget Slint selezionate: it")),
+        Err(error) => logging::error(format_args!(
+            "Selezione delle traduzioni italiane Slint fallita: {error}"
+        )),
+    }
+
     // Le dimensioni minime proteggono i controlli desktop, ma non devono
     // imporre una larghezza/altezza minima alla finestra Android o iOS.
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -58,6 +74,24 @@ fn run_inner(
     }
 
     logging::info(format_args!("Finestra Slint creata"));
+    window.on_log_message_dialog(|heading, message, detail, is_error| {
+        let detail = detail.to_string();
+        let full_message = if detail.is_empty() {
+            format!("MessageBox [{}]: {}", heading, message)
+        } else {
+            format!("MessageBox [{}]: {} | Dettaglio: {}", heading, message, detail)
+        };
+        if is_error {
+            logging::error(format_args!("{full_message}"));
+        } else {
+            logging::info(format_args!("{full_message}"));
+        }
+    });
+    window.set_todo_cloud_actions_visible(cfg!(any(
+        target_os = "linux",
+        target_os = "windows",
+        target_os = "macos"
+    )));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
         "DEBUG"
