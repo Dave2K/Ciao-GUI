@@ -74,6 +74,7 @@ export component MainWindow inherits Window {
     in-out property <string> todo_storage_error_message;
     in-out property <bool> todo_cloud_error_open: false;
     in-out property <string> todo_cloud_error_message;
+    in-out property <bool> todo_cloud_auth_notice_open: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -92,6 +93,8 @@ export component MainWindow inherits Window {
     callback export_todo();
     callback import_todo_cloud();
     callback export_todo_cloud();
+    callback continue_todo_cloud_operation();
+    callback cancel_todo_cloud_operation();
     callback request_todo_group_focus();
     // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
     callback report_ciao_layout(float, float, float, float, float, float, float, float);
@@ -114,7 +117,11 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Escape && root.todo_cloud_error_open) {
+            if (event.text == Key.Escape && root.todo_cloud_auth_notice_open) {
+                root.todo_cloud_auth_notice_open = false;
+                root.cancel_todo_cloud_operation();
+                accept
+            } else if (event.text == Key.Escape && root.todo_cloud_error_open) {
                 root.todo_cloud_error_open = false;
                 accept
             } else if (event.text == Key.Escape && root.todo_storage_error_open) {
@@ -132,6 +139,10 @@ export component MainWindow inherits Window {
             } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
                 root.todo_cloud_import_pending = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_cloud_auth_notice_open) {
+                root.todo_cloud_auth_notice_open = false;
+                root.continue_todo_cloud_operation();
                 accept
             } else if (event.text == Key.Return && root.todo_cloud_error_open) {
                 root.todo_cloud_error_open = false;
@@ -761,6 +772,29 @@ export component MainWindow inherits Window {
                 root.todo_duplicate_alert_open = false;
                 root.todo_status = "";
                 root.todo_duplicate_scroll_token += 1;
+            }
+        }
+
+        // Avvisa prima di aprire il browser di sistema per il primo collegamento.
+        AppDialog {
+            z: 135;
+            opened: root.todo_cloud_auth_notice_open;
+            heading: "Collegamento Google Drive";
+            message: "Per continuare, completa l'autorizzazione nel browser predefinito che si aprirà. Dopo aver concesso l'accesso, torna a questa finestra e attendi il messaggio di esito. Non chiudere Ciao-GUI.";
+            primary_label: "Apri browser";
+            secondary_label: "Annulla";
+            show_secondary: true;
+            accent_color: AppTheme.primary;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_cloud_auth_notice_open = false;
+                root.continue_todo_cloud_operation();
+            }
+            cancelled => {
+                root.todo_cloud_auth_notice_open = false;
+                root.cancel_todo_cloud_operation();
             }
         }
 
