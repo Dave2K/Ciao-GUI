@@ -1,6 +1,6 @@
 //! Callback To Do per selezione e modifiche dell'archivio.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{atomic::AtomicBool, Arc, Mutex};
 
 use ciao_core::{TodoArchive, TodoError};
 use slint::ComponentHandle;
@@ -12,7 +12,11 @@ use super::view::{
     refresh_todo_task_rows, refresh_todo_window, select_duplicate_group, select_duplicate_task,
 };
 
-pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>>) {
+pub(super) fn connect(
+    window: &MainWindow,
+    todo_archive: &Arc<Mutex<TodoArchive>>,
+    storage_ready: &Arc<AtomicBool>,
+) {
 
     let selection_state = Arc::clone(todo_archive);
     let selection_window = window.as_weak();
@@ -25,9 +29,10 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
     });
 
     let add_group_state = Arc::clone(todo_archive);
+    let add_group_storage_ready = Arc::clone(storage_ready);
     let add_group_window = window.as_weak();
     window.on_add_todo_group(move |name| {
-        let result = update_todo_archive(&add_group_state, |archive| {
+        let result = update_todo_archive(&add_group_state, &add_group_storage_ready, |archive| {
             archive.add_group(name.as_str())
         });
         if let Some(window) = add_group_window.upgrade() {
@@ -59,9 +64,10 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
     });
 
     let add_task_state = Arc::clone(todo_archive);
+    let add_task_storage_ready = Arc::clone(storage_ready);
     let add_task_window = window.as_weak();
     window.on_add_todo_task(move |group_id, text| {
-        let result = update_todo_archive(&add_task_state, |archive| {
+        let result = update_todo_archive(&add_task_state, &add_task_storage_ready, |archive| {
             archive.add_task(group_id.as_str(), text.as_str())
         });
         if let Some(window) = add_task_window.upgrade() {
@@ -88,9 +94,10 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
     });
 
     let toggle_state = Arc::clone(todo_archive);
+    let toggle_storage_ready = Arc::clone(storage_ready);
     let toggle_window = window.as_weak();
     window.on_toggle_todo_task(move |group_id, task_id| {
-        let result = update_todo_archive(&toggle_state, |archive| {
+        let result = update_todo_archive(&toggle_state, &toggle_storage_ready, |archive| {
             archive.toggle_task(group_id.as_str(), task_id.as_str())
         });
         if let Some(window) = toggle_window.upgrade() {
@@ -109,9 +116,10 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
     });
 
     let delete_state = Arc::clone(todo_archive);
+    let delete_storage_ready = Arc::clone(storage_ready);
     let delete_window = window.as_weak();
     window.on_delete_todo_selection(move |group_id, task_id| {
-        let result = update_todo_archive(&delete_state, |archive| {
+        let result = update_todo_archive(&delete_state, &delete_storage_ready, |archive| {
             if task_id.is_empty() {
                 archive.delete_group(group_id.as_str())
             } else {
