@@ -1,6 +1,6 @@
 //! Primo provider cloud Native: trasferimento di un file JSON con Google Drive.
 //!
-//! Il modulo è attualmente compilato solo su Linux desktop. L'API esposta ai
+//! Il modulo è compilato su Linux e Windows desktop. L'API esposta ai
 //! moduli applicativi è limitata a upload/download: non contiene logica To Do,
 //! navigazione, cartelle o sincronizzazione.
 
@@ -197,7 +197,7 @@ fn read_client_secret() -> Result<String, String> {
 
 fn token_entry() -> Result<Entry, String> {
     Entry::new(TOKEN_STORE_SERVICE, TOKEN_STORE_ACCOUNT)
-        .map_err(|error| format!("Portachiavi Secret Service non disponibile: {error}"))
+        .map_err(|error| format!("Portachiavi del sistema non disponibile: {error}"))
 }
 
 fn save_refresh_token(entry: &Entry, refresh_token: &str) -> Result<(), String> {
@@ -293,12 +293,7 @@ fn authorize(
         .append_pair("access_type", "offline")
         .append_pair("prompt", "consent");
 
-    Command::new("xdg-open")
-        .arg(authorization_url.as_str())
-        .spawn()
-        .map_err(|error| {
-            format!("Apertura del browser di sistema fallita (xdg-open): {error}")
-        })?;
+    open_system_browser(authorization_url.as_str())?;
 
     let code = wait_for_authorization_code(listener, &state)?;
     let response = client
@@ -333,6 +328,33 @@ fn authorize(
     })?;
     save_refresh_token(entry, &refresh_token)?;
     Ok(tokens.access_token)
+}
+
+fn open_system_browser(url: &str) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        Command::new("xdg-open")
+            .arg(url)
+            .spawn()
+            .map_err(|error| {
+                format!("Apertura del browser di sistema fallita (xdg-open): {error}")
+            })?;
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        // start è un comando interno di cmd.exe; le virgolette proteggono
+        // i parametri della query OAuth (che possono contenere '&').
+        Command::new("cmd.exe")
+            .args(["/C", "start", ""])
+            .arg(format!("\"{url}\""))
+            .spawn()
+            .map_err(|error| {
+                format!("Apertura del browser di sistema fallita (Windows): {error}")
+            })?;
+    }
+
+    Ok(())
 }
 
 fn wait_for_authorization_code(
