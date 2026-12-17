@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** prima implementazione Native/Linux; autenticazione e trasferimenti devono essere collaudati su Kubuntu.  
+**Stato:** implementazione Native/Linux e Windows; autenticazione e trasferimenti Windows devono essere collaudati.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -31,24 +31,17 @@ Riferimenti ufficiali:
 - [Scope OAuth specifici di Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
 - [Ricerca dei file Drive e appProperties](https://developers.google.com/workspace/drive/api/guides/search-files)
 
-## 2. Configurazione locale su Kubuntu
+## 2. Configurazione locale su Linux e Windows
 
-I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Crea i file con permessi limitati:
-
-~~~bash
-mkdir -p ~/.config/ciao-gui
-printf '%s\\n' 'INSERISCI_QUI_IL_CLIENT_ID.apps.googleusercontent.com' > ~/.config/ciao-gui/google-drive-client-id
-printf '%s\\n' 'INSERISCI_QUI_IL_CLIENT_SECRET' > ~/.config/ciao-gui/google-drive-client-secret
-chmod 600 ~/.config/ciao-gui/google-drive-client-id ~/.config/ciao-gui/google-drive-client-secret
-~~~
+I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Su Linux crea i file in `~/.config/ciao-gui/` (con permessi limitati); su Windows usa la directory di configurazione restituita da `ProjectDirs` (`%APPDATA%\\Dave2K\\Ciao-GUI\\config`). I nomi dei file restano `google-drive-client-id` e `google-drive-client-secret`.
 
 È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
 
-Il refresh token viene conservato nel portachiavi Secret Service del desktop. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile o non è sbloccato, l'operazione termina con un errore esplicito.
+Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux e Windows Credential Manager su Windows. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
 
 ## 3. Primo utilizzo
 
-1. Avvia Ciao-GUI Native su Kubuntu.
+1. Avvia Ciao-GUI Native su Linux oppure Windows.
 2. Apri To Do.
 3. Usa il pulsante cloud con freccia verso l'alto (**Esporta su Google Drive**).
 4. Prima dell'apertura del browser, Ciao-GUI mostra un message box che spiega come proseguire. Conferma con **Apri browser**.
@@ -71,7 +64,7 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Durante il trasferimento non è possibile chiudere la finestra di attesa con Esc. In questa versione Ciao-GUI non offre un comando **Annulla**: l'operazione prosegue fino al completamento o alla segnalazione di errore.
 - La UI resta reattiva perché il trasferimento viene eseguito fuori dal ciclo eventi; la finestra modale comunica chiaramente che l'app sta lavorando.
 - Non c'è sincronizzazione automatica: l'utente decide quando esportare o importare.
-- La prima implementazione espone i pulsanti cloud soltanto su Linux desktop. Gli altri target e la UI Web restano invariati.
+- I pulsanti cloud sono esposti su Linux e Windows desktop. Su Linux il browser di sistema viene aperto tramite `xdg-open`; su Windows viene usato il comando di sistema `start` per aprire il browser predefinito. macOS, Android, iOS e UI Web restano invariati.
 
 ## 5. Nota sulle modalità OAuth
 
