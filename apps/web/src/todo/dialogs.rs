@@ -67,9 +67,10 @@ fn handle_todo_dialog_keydown(
 
 #[component]
 pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
-    let delete_key_state = state.clone();
-    let duplicate_key_state = state.clone();
-    let import_key_state = state.clone();
+    // StoredValue rende riutilizzabile lo stato nei callback Fn richiesti da Leptos.
+    let delete_key_state = StoredValue::new(state.clone());
+    let duplicate_key_state = StoredValue::new(state.clone());
+    let import_key_state = StoredValue::new(state.clone());
 
     let delete_dialog_ref = NodeRef::<html::Section>::new();
     let duplicate_dialog_ref = NodeRef::<html::Section>::new();
@@ -131,7 +132,8 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         tabindex="-1"
                         node_ref=delete_dialog_ref
                         on:keydown=move |event: web_sys::KeyboardEvent| {
-                            handle_todo_dialog_keydown(event, &delete_key_state);
+                            let key_state = delete_key_state.clone().get_value();
+                            handle_todo_dialog_keydown(event, &key_state);
                         }
                     >
                         <h2 id="todo-confirm-title">"Conferma eliminazione"</h2>
@@ -195,7 +197,8 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         tabindex="-1"
                         node_ref=duplicate_dialog_ref
                         on:keydown=move |event: web_sys::KeyboardEvent| {
-                            handle_todo_dialog_keydown(event, &duplicate_key_state);
+                            let key_state = duplicate_key_state.clone().get_value();
+                            handle_todo_dialog_keydown(event, &key_state);
                         }
                     >
                         <h2 id="todo-duplicate-title">"Elemento già presente"</h2>
@@ -226,7 +229,8 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                         tabindex="-1"
                         node_ref=import_dialog_ref
                         on:keydown=move |event: web_sys::KeyboardEvent| {
-                            handle_todo_dialog_keydown(event, &import_key_state);
+                            let key_state = import_key_state.clone().get_value();
+                            handle_todo_dialog_keydown(event, &key_state);
                         }
                     >
                         <h2 id="todo-import-confirm-title">"Conferma importazione"</h2>
