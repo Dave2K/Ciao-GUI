@@ -132,7 +132,7 @@ Il file .vscode/launch.json definisce due configurazioni.
 - Terminale: integrato in VS Code.
 - Sorgenti: Rust.
 
-Il percorso del binario cambia per sistema operativo: Linux usa linux/native/cargo/debug/ciao-gui-native, Windows usa windows/native/cargo/debug/ciao-gui-native.exe e macOS usa macos/native/cargo/debug/ciao-gui-native.
+Il package Cargo si chiama ciao-gui-native, mentre il target eseguibile desktop è ciao-gui. Il percorso del binario cambia per sistema operativo: Linux usa linux/native/cargo/debug/ciao-gui, Windows usa windows/native/cargo/debug/ciao-gui.exe e macOS usa macos/native/cargo/debug/ciao-gui.
 
 La configurazione avvia il binario in Debug e non ferma l'esecuzione all'ingresso del processo. Per usare i breakpoint, aprire la vista Run and Debug e selezionare la configurazione desktop.
 
