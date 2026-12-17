@@ -61,6 +61,7 @@ Le voci seguenti descrivono il piano documentale: non sono link a file già pres
 | application/data-and-persistence.md | Modelli, schema JSON, validazione, persistenza nativa e IndexedDB |
 | application/localization.md | Catalogo ciao-i18n, identificatori, lingua predefinita e traduzioni |
 | application/ui.md | Schermate, componenti riutilizzabili e coerenza Native/Web |
+| application/settings.md | Voce **Opzioni/Impostazioni**: preferenze applicative, logging abilitato/disabilitato e modalità incrementale con file di log separati per sessione, conservazione e rotazione dei file precedenti |
 
 ### Operazioni, problemi e decisioni
 
