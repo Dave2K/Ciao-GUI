@@ -555,6 +555,12 @@ input {
   text-align: center;
 }
 
+/* Rende visibile il focus iniziale assegnato alla finestra modale. */
+.todo-confirm-dialog:focus {
+  outline: 3px solid #93c5fd;
+  outline-offset: 4px;
+}
+
 .todo-confirm-dialog h2 {
   margin: 0 0 10px;
   color: #f8fafc;
