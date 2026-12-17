@@ -68,6 +68,9 @@ pub(super) fn connect(
                                 Ok(()) => {
                                     *state.lock().expect("lock archivio To Do") = archive.clone();
                                     callback_storage_ready.store(true, Ordering::Release);
+                                    window.set_todo_storage_error_message("".into());
+                                    window.set_todo_storage_error_open(false);
+                                    window.set_todo_storage_error_acknowledged(false);
                                     refresh_todo_window(&window, &archive);
                                     window.set_todo_selected_group_id(selected_group_id.into());
                                     window.set_todo_selected_task_id("".into());
@@ -95,9 +98,7 @@ pub(super) fn connect(
     window.on_export_todo(move || {
         if !export_storage_ready.load(Ordering::Acquire) {
             if let Some(window) = export_window.upgrade() {
-                window.set_todo_status(
-                    "Esportazione non disponibile: importa prima un archivio JSON valido.".into(),
-                );
+                window.set_todo_storage_error_open(true);
             }
             return;
         }
