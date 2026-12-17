@@ -10,6 +10,13 @@ use super::{
 
 /// Crea un gruppo e aggiorna selezione, focus e persistenza.
 pub(super) fn add_group(state: &TodoState) {
+    if !state.todo_archive_writable.get() {
+        state.set_todo_status.set(
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+        );
+        return;
+    }
+
     let mut archive = state.todo_archive.get();
     let name = state.todo_group_input.get();
 
@@ -23,6 +30,7 @@ pub(super) fn add_group(state: &TodoState) {
                 .update(|request| *request += 1);
             persist_todo_archive(
                 archive,
+                state.todo_archive_writable,
                 state.set_todo_archive,
                 state.set_todo_status,
             );
@@ -46,6 +54,13 @@ pub(super) fn add_group(state: &TodoState) {
 
 /// Crea un'attività nel gruppo indicato e aggiorna selezione e persistenza.
 pub(super) fn add_task(state: &TodoState, group_id: &str) {
+    if !state.todo_archive_writable.get() {
+        state.set_todo_status.set(
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+        );
+        return;
+    }
+
     if group_id.is_empty() {
         return;
     }
@@ -60,6 +75,7 @@ pub(super) fn add_task(state: &TodoState, group_id: &str) {
             state.set_todo_task_input.set(String::new());
             persist_todo_archive(
                 archive,
+                state.todo_archive_writable,
                 state.set_todo_archive,
                 state.set_todo_status,
             );
@@ -85,6 +101,7 @@ pub(super) fn add_task(state: &TodoState, group_id: &str) {
 /// Inverte lo stato di un'attività e aggiorna in modo uniforme entrambe le viste.
 pub(super) fn toggle_todo_task(
     archive_signal: ReadSignal<TodoArchive>,
+    archive_writable: ReadSignal<bool>,
     set_archive: WriteSignal<TodoArchive>,
     set_status: WriteSignal<String>,
     set_selected_group_id: WriteSignal<String>,
@@ -93,6 +110,13 @@ pub(super) fn toggle_todo_task(
     group_id: &str,
     task_id: &str,
 ) {
+    if !archive_writable.get() {
+        set_status.set(
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+        );
+        return;
+    }
+
     let mut archive = archive_signal.get();
 
     match archive.toggle_task(group_id, task_id) {
@@ -100,7 +124,7 @@ pub(super) fn toggle_todo_task(
             set_selected_group_id.set(group_id.to_owned());
             set_selected_task_id.set(task_id.to_owned());
             set_expanded_group_id.set(group_id.to_owned());
-            persist_todo_archive(archive, set_archive, set_status);
+            persist_todo_archive(archive, archive_writable, set_archive, set_status);
         }
         Err(error) => set_status.set(todo_error_message(&error)),
     }

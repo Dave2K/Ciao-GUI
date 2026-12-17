@@ -175,6 +175,7 @@ pub(super) fn trigger_todo_duplicate_highlight(
 pub(super) fn TodoMobileRow(
     row: TodoListRow,
     archive: ReadSignal<TodoArchive>,
+    archive_writable: ReadSignal<bool>,
     set_archive: WriteSignal<TodoArchive>,
     set_status: WriteSignal<String>,
     expanded_group_id: ReadSignal<String>,
@@ -321,6 +322,7 @@ pub(super) fn TodoMobileRow(
                         let task_id = task_id_for_toggle.get_value();
                         toggle_todo_task(
                             archive,
+                            archive_writable,
                             set_archive,
                             set_status,
                             set_selected_group_id,
@@ -351,6 +353,7 @@ pub(super) fn TodoMobileRow(
                             let task_id = task_id_for_label_toggle.get_value();
                             toggle_todo_task(
                                 archive,
+                                archive_writable,
                                 set_archive,
                                 set_status,
                                 set_selected_group_id,

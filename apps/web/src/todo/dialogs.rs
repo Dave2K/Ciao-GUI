@@ -29,6 +29,12 @@ pub(crate) fn handle_todo_dialog_keydown(
     let confirm = key == "Enter";
 
     if delete_open {
+        if confirm && !state.todo_archive_writable.get() {
+            state.set_todo_status.set(
+                "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+            );
+            return;
+        }
         if confirm {
             let (group_id, task_id) = delete_request;
             let mut archive = state.todo_archive.get();
@@ -49,6 +55,7 @@ pub(crate) fn handle_todo_dialog_keydown(
                     }
                     persist_todo_archive(
                         archive,
+                        state.todo_archive_writable,
                         state.set_todo_archive,
                         state.set_todo_status,
                     );
@@ -110,7 +117,7 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
     });
 
     let TodoState {
-        todo_archive, set_todo_archive,
+        todo_archive, set_todo_archive, todo_archive_writable,
         todo_selected_group_id, set_todo_selected_group_id,
         todo_selected_task_id, set_todo_selected_task_id,
         set_todo_expanded_group_id,
@@ -157,6 +164,13 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                                 on:click=move |_| {
                                     let (group_id, task_id) = todo_delete_request.get();
                                     if group_id.is_empty() { return; }
+                                    if !todo_archive_writable.get() {
+                                        set_todo_status.set(
+                                            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+                                        );
+                                        set_todo_delete_request.set((String::new(), String::new()));
+                                        return;
+                                    }
                                     let mut archive = todo_archive.get();
                                     let result = if task_id.is_empty() {
                                         archive.delete_group(&group_id)
@@ -173,7 +187,7 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                                                 && todo_selected_task_id.get() == task_id {
                                                 set_todo_selected_task_id.set(String::new());
                                             }
-                                            persist_todo_archive(archive, set_todo_archive, set_todo_status);
+                                            persist_todo_archive(archive, todo_archive_writable, set_todo_archive, set_todo_status);
                                         }
                                         Err(error) => set_todo_status.set(todo_error_message(&error)),
                                     }
