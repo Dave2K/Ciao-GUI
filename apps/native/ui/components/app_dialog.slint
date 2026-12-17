@@ -12,13 +12,15 @@ export component AppDialog inherits Rectangle {
     in property <bool> show_secondary: false;
     in property <color> accent_color: AppTheme.primary;
     in property <length> dialog_max_width: 380px;
+    in property <length> dialog_width: 0px;
+    in property <length> dialog_height: 0px;
 
     callback accepted();
     callback cancelled();
 
     visible: root.opened;
-    width: parent.width;
-    height: parent.height;
+    width: root.dialog_width;
+    height: root.dialog_height;
     background: AppTheme.scrim;
 
     // Il velo blocca i tocchi sui contenuti sottostanti.
