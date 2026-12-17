@@ -80,9 +80,17 @@ pub(super) async fn save_todo_archive(archive: &TodoArchive) -> Result<(), Strin
 /// Aggiorna subito la UI e persiste in modo asincrono.
 pub(super) fn persist_todo_archive(
     archive: TodoArchive,
+    archive_writable: ReadSignal<bool>,
     set_archive: WriteSignal<TodoArchive>,
     set_status: WriteSignal<String>,
 ) {
+    if !archive_writable.get() {
+        set_status.set(
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+        );
+        return;
+    }
+
     set_archive.set(archive.clone());
     set_status.set("Salvataggio locale…".to_owned());
     spawn_local(async move {
