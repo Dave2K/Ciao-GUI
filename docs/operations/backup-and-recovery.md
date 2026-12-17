@@ -18,6 +18,7 @@ Questa guida accompagna [Ripristino dell'ambiente da zero](../development/recove
 | Impostazioni utente VS Code | Settings JSON, keybindings e profili personalizzati, se necessari | Le estensioni consigliate sono reinstallabili dal repository |
 | Configurazione shell | ~/.profile, ~/.bashrc o equivalenti, solo per le personalizzazioni non ricavabili dalla guida | In parte |
 | AVD Android | Nome e configurazione dell'AVD; eseguire un backup dell'immagine solo se serve conservarne lo stato | L'AVD può essere ricreato; lo stato locale non si ricava dal repository |
+| Configurazione Google Drive | Conservare Client ID e Client Secret OAuth fuori dal repository, preferibilmente in un backup cifrato; ripristinarli nei file di configurazione o nelle variabili d'ambiente | Si possono ricreare solo mantenendo accesso al progetto Google Cloud e al relativo client OAuth |
 
 ## 2. Salvare gli archivi To Do
 
@@ -141,7 +142,49 @@ Prima di iniziare la formattazione, controllare che:
 - ogni archivio To Do richiesto sia stato esportato e copiato fuori dal sistema da formattare;
 - i dischi e le configurazioni delle VM siano inclusi nel backup o siano ricostruibili;
 - le chiavi e i profili di firma necessari siano recuperabili;
+- per Google Drive, il Client ID e il Client Secret siano recuperabili e l'archivio remoto `Ciao-GUI-ToDo.json` sia stato verificato;
 - le impostazioni utente importanti siano state conservate;
 - il backup sia leggibile da un altro percorso o dispositivo.
 
 Non procedere basandosi soltanto sul fatto che una cartella di backup esista: verificare i file essenziali e, dove possibile, aprire o ripristinare una copia di prova.
+
+
+## 10. Google Drive: credenziali e nuova autorizzazione
+
+Questa procedura descrive l'integrazione Google Drive attualmente disponibile nell'applicazione Native su **Kubuntu/Linux e Windows**. Non si applica ancora a macOS, Android, iOS o Web: il supporto per questi target deve essere implementato separatamente.
+
+### Prima della formattazione
+
+1. Da Ciao-GUI, eseguire un'esportazione su Google Drive e verificare il messaggio di completamento.
+2. Accedere a Google Drive e controllare che nella root sia presente il file `Ciao-GUI-ToDo.json`.
+3. Conservare il **Client ID** e il **Client Secret** del client OAuth configurato nel progetto Google Cloud. Sono dati di configurazione dell'applicazione: conservarli fuori dal repository, preferibilmente in un archivio di backup cifrato.
+4. Annotare se l'applicazione usa i file di configurazione oppure le variabili d'ambiente `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET`.
+
+Non salvare nel repository Client ID, Client Secret, access token o refresh token. Il Client Secret di un'applicazione desktop è associato a un client OAuth pubblico e non può essere considerato un segreto confidenziale; mantenerlo comunque fuori dal repository evita di versionare configurazioni locali. Non è necessario esportare o copiare manualmente il refresh token.
+
+### Dove ripristinare la configurazione
+
+Dopo la reinstallazione, ricreare i due file con i nomi esatti:
+
+| Sistema | Directory di configurazione | File |
+|---|---|---|
+| Kubuntu/Linux | `~/.config/ciao-gui/` | `google-drive-client-id` e `google-drive-client-secret` |
+| Windows | `%APPDATA%\\Dave2K\\Ciao-GUI\\config\\` | `google-drive-client-id` e `google-drive-client-secret` |
+
+Ogni file deve contenere il valore corrispondente, senza intestazioni o virgolette aggiuntive. In alternativa, è possibile ripristinare le due variabili d'ambiente indicate sopra; quando sono valorizzate, hanno precedenza sui file.
+
+Non copiare questi file nella cartella condivisa dei sorgenti e non aggiungerli a Git. Se si ripristinano le variabili d'ambiente, inserirle nella configurazione utente locale appropriata e non in script versionati.
+
+### Dopo il ripristino
+
+1. Avviare Ciao-GUI Native su Kubuntu/Linux o Windows.
+2. Aprire To Do e avviare Importa da Google Drive.
+3. Se il portachiavi del sistema conserva ancora il refresh token valido, l'applicazione può riutilizzarlo.
+4. Se il token non è presente, è stato perso con la reinstallazione o Google richiede una nuova autorizzazione, seguire l'avviso mostrato da Ciao-GUI e completare l'accesso nel browser.
+5. Tornare all'applicazione e completare l'importazione di `Ciao-GUI-ToDo.json`. L'archivio locale viene sostituito soltanto dopo la conferma e la validazione del JSON.
+
+Il refresh token è conservato nel portachiavi del sistema: Secret Service su Linux e Windows Credential Manager su Windows. La presente procedura non richiede un backup manuale del token. Se il portachiavi non è stato ripristinato o non contiene più una credenziale valida, effettuare una nuova autorizzazione Google dall'applicazione.
+
+Per i dettagli del primo collegamento OAuth, del file remoto e del comportamento di importazione/esportazione vedere [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
+
+Se Google Drive non è disponibile o non è ancora implementato sul target da ripristinare, usare l'esportazione JSON locale dell'applicazione e conservare il file su un supporto esterno.
