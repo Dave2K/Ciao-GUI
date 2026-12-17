@@ -1,0 +1,172 @@
+//! Importazione ed esportazione esplicite dell'archivio To Do su Google Drive.
+
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc, Mutex,
+};
+use std::thread;
+
+use ciao_core::TodoArchive;
+use slint::ComponentHandle;
+
+use crate::{cloud, MainWindow};
+use super::{
+    messages::todo_error_message,
+    storage::save_todo_archive,
+    view::{refresh_todo_window, sorted_todo_groups},
+};
+
+pub(super) fn connect(
+    window: &MainWindow,
+    todo_archive: &Arc<Mutex<TodoArchive>>,
+    storage_ready: &Arc<AtomicBool>,
+) {
+    let operation_busy = Arc::new(AtomicBool::new(false));
+
+    let export_state = Arc::clone(todo_archive);
+    let export_storage_ready = Arc::clone(storage_ready);
+    let export_busy = Arc::clone(&operation_busy);
+    let export_window = window.as_weak();
+    window.on_export_todo_cloud(move || {
+        if !export_storage_ready.load(Ordering::Acquire) {
+            if let Some(window) = export_window.upgrade() {
+                window.set_todo_storage_error_open(true);
+            }
+            return;
+        }
+
+        let json = match export_state.lock() {
+            Ok(archive) => archive
+                .to_json()
+                .map_err(|error| todo_error_message(&error)),
+            Err(_) => Err("Archivio To Do bloccato da un errore interno.".to_owned()),
+        };
+        let json = match json {
+            Ok(json) => json,
+            Err(error) => {
+                if let Some(window) = export_window.upgrade() {
+                    window.set_todo_status(error.into());
+                }
+                return;
+            }
+        };
+
+        if !begin_operation(&export_window, &export_busy) {
+            return;
+        }
+        if let Some(window) = export_window.upgrade() {
+            window.set_todo_status("Esportazione su Google Drive in corso…".into());
+        }
+
+        let worker_window = export_window.clone();
+        let spawn_error_window = export_window.clone();
+        let worker_busy = Arc::clone(&export_busy);
+        let spawn_result = thread::Builder::new()
+            .name("ciao-gui-google-drive-export".to_owned())
+            .spawn(move || {
+                let result = cloud::upload_todo_json(&json);
+                worker_busy.store(false, Ordering::Release);
+                let message = match result {
+                    Ok(()) => "Archivio To Do esportato su Google Drive.".to_owned(),
+                    Err(error) => error,
+                };
+                let _ = worker_window.upgrade_in_event_loop(move |window| {
+                    window.set_todo_cloud_actions_busy(false);
+                    window.set_todo_status(message.into());
+                });
+            });
+        if let Err(error) = spawn_result {
+            export_busy.store(false, Ordering::Release);
+            if let Some(window) = spawn_error_window.upgrade() {
+                window.set_todo_cloud_actions_busy(false);
+                window.set_todo_status(format!("Avvio dell'esportazione cloud fallito: {error}").into());
+            }
+        }
+    });
+
+    let import_state = Arc::clone(todo_archive);
+    let import_storage_ready = Arc::clone(storage_ready);
+    let import_busy = Arc::clone(&operation_busy);
+    let import_window = window.as_weak();
+    window.on_import_todo_cloud(move || {
+        if !begin_operation(&import_window, &import_busy) {
+            return;
+        }
+        if let Some(window) = import_window.upgrade() {
+            window.set_todo_status("Download da Google Drive in corso…".into());
+        }
+
+        let worker_window = import_window.clone();
+        let spawn_error_window = import_window.clone();
+        let worker_busy = Arc::clone(&import_busy);
+        let state = Arc::clone(&import_state);
+        let storage_ready = Arc::clone(&import_storage_ready);
+
+        let spawn_result = thread::Builder::new()
+            .name("ciao-gui-google-drive-import".to_owned())
+            .spawn(move || {
+                let result = cloud::download_todo_json().and_then(|json| {
+                    TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
+                });
+                let _ = worker_window.upgrade_in_event_loop(move |window| {
+                    let message = match result {
+                        Ok(archive) => {
+                            let selected_group_id = sorted_todo_groups(&archive)
+                                .first()
+                                .map(|group| group.id.clone())
+                                .unwrap_or_default();
+                            let group_count = archive.groups.len();
+                            let task_count = archive.groups.iter()
+                                .map(|group| group.tasks.len())
+                                .sum::<usize>();
+
+                            match save_todo_archive(&archive) {
+                                Ok(()) => {
+                                    *state.lock().expect("lock archivio To Do") = archive.clone();
+                                    storage_ready.store(true, Ordering::Release);
+                                    window.set_todo_storage_error_message("".into());
+                                    window.set_todo_storage_error_open(false);
+                                    window.set_todo_storage_error_acknowledged(false);
+                                    refresh_todo_window(&window, &archive);
+                                    window.set_todo_selected_group_id(selected_group_id.into());
+                                    window.set_todo_selected_task_id("".into());
+                                    format!(
+                                        "Importazione da Google Drive completata: {group_count} gruppi e {task_count} attività."
+                                    )
+                                }
+                                Err(error) => error,
+                            }
+                        }
+                        Err(error) => error,
+                    };
+                    window.set_todo_cloud_actions_busy(false);
+                    window.set_todo_status(message.into());
+                });
+                worker_busy.store(false, Ordering::Release);
+            });
+        if let Err(error) = spawn_result {
+            import_busy.store(false, Ordering::Release);
+            if let Some(window) = spawn_error_window.upgrade() {
+                window.set_todo_cloud_actions_busy(false);
+                window.set_todo_status(format!("Avvio dell'importazione cloud fallito: {error}").into());
+            }
+        }
+    });
+}
+
+fn begin_operation(window: &slint::Weak<MainWindow>, busy: &AtomicBool) -> bool {
+    if busy
+        .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+        .is_err()
+    {
+        if let Some(window) = window.upgrade() {
+            window.set_todo_status("È già in corso un'operazione Google Drive.".into());
+        }
+        return false;
+    }
+
+    if let Some(window) = window.upgrade() {
+        window.set_todo_cloud_actions_busy(true);
+    }
+    true
+}

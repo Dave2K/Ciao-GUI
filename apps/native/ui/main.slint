@@ -42,6 +42,9 @@ export component MainWindow inherits Window {
     in property <bool> show_keyboard_submit_button: false;
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
+    in property <bool> todo_cloud_actions_visible: false;
+    in-out property <bool> todo_cloud_actions_busy: false;
+    in-out property <bool> todo_cloud_import_pending: false;
     in property <[TodoRow]> todo_rows: [];
     in property <[TodoRow]> todo_group_rows: [];
     in property <[TodoRow]> todo_task_rows: [];
@@ -85,6 +88,8 @@ export component MainWindow inherits Window {
     callback delete_todo_selection(string, string);
     callback import_todo();
     callback export_todo();
+    callback import_todo_cloud();
+    callback export_todo_cloud();
     callback request_todo_group_focus();
     // Invia a Rust le geometrie della finestra, dell'area disponibile e del pannello Ciao.
     callback report_ciao_layout(float, float, float, float, float, float, float, float);
@@ -121,6 +126,7 @@ export component MainWindow inherits Window {
                 accept
             } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
+                root.todo_cloud_import_pending = false;
                 accept
             } else if (event.text == Key.Return && root.todo_storage_error_open) {
                 root.todo_storage_error_open = false;
@@ -140,7 +146,12 @@ export component MainWindow inherits Window {
                 accept
             } else if (event.text == Key.Return && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
-                root.import_todo();
+                if root.todo_cloud_import_pending {
+                    root.todo_cloud_import_pending = false;
+                    root.import_todo_cloud();
+                } else {
+                    root.import_todo();
+                }
                 accept
             } else {
                 reject
@@ -440,6 +451,8 @@ export component MainWindow inherits Window {
                 group_input <=> root.todo_group_input;
                 task_input <=> root.todo_task_input;
                 status: root.todo_status;
+                cloud_actions_visible: root.todo_cloud_actions_visible;
+                cloud_actions_busy: root.todo_cloud_actions_busy;
                 dismiss_token: root.dismiss_keyboard_token;
                 keyboard_visible: root.virtual-keyboard-size.height > 0px;
                 selected_group_id <=> root.todo_selected_group_id;
@@ -460,8 +473,16 @@ export component MainWindow inherits Window {
                 navigate_group_selection(direction) => { root.navigate_todo_group(direction); }
                 group_selection_changed(group_id) => { root.todo_group_selection_changed(group_id); }
                 delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
-                import_clicked => { root.todo_confirm_import_open = true; }
+                import_clicked => {
+                    root.todo_cloud_import_pending = false;
+                    root.todo_confirm_import_open = true;
+                }
                 export_clicked => { root.export_todo(); }
+                import_cloud_clicked => {
+                    root.todo_cloud_import_pending = true;
+                    root.todo_confirm_import_open = true;
+                }
+                export_cloud_clicked => { root.export_todo_cloud(); }
             }
             }
 
@@ -672,10 +693,16 @@ export component MainWindow inherits Window {
             dialog_max_width: 360px;
             accepted => {
                 root.todo_confirm_import_open = false;
-                root.import_todo();
+                if root.todo_cloud_import_pending {
+                    root.todo_cloud_import_pending = false;
+                    root.import_todo_cloud();
+                } else {
+                    root.import_todo();
+                }
             }
             cancelled => {
                 root.todo_confirm_import_open = false;
+                root.todo_cloud_import_pending = false;
             }
         }
 
