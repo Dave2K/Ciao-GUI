@@ -1,6 +1,8 @@
 import { AppTheme } from "../theme.slint";
 
 // Modale non interrompibile per le operazioni che richiedono un'attesa.
+// L'ingranaggio usa fotogrammi SVG: la rotazione dell'elemento UI non è
+// supportata dal renderer software usato su Windows e Android.
 export component AppBusyDialog inherits Rectangle {
     in property <bool> opened: false;
     in property <string> heading;
@@ -8,6 +10,11 @@ export component AppBusyDialog inherits Rectangle {
     in property <length> dialog_max_width: 380px;
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
+
+    // animation-tick() continua a ridisegnare il fotogramma anche con
+    // l'opzione di accessibilità "Effetti di animazione" attiva.
+    property <duration> animation_phase:
+        root.opened ? mod(animation-tick(), 720ms) : 0ms;
 
     visible: root.opened;
     width: root.dialog_width;
@@ -53,19 +60,32 @@ export component AppBusyDialog inherits Rectangle {
                 alignment: center;
                 cross-axis-alignment: center;
 
-                Text {
+                Image {
                     width: 38px;
                     height: 38px;
-                    text: "⚙";
-                    color: AppTheme.primary;
-                    font-size: 34px;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    // animation-tick() mantiene la rotazione continua a ogni
-                    // fotogramma, senza dipendere dal riavvio di un animate block.
-                    transform-rotation: root.opened
-                        ? mod(animation-tick(), 900ms) / 900ms * 360deg
-                        : 0deg;
+                    source: root.animation_phase < 60ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-00.svg")
+                        : root.animation_phase < 120ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-01.svg")
+                        : root.animation_phase < 180ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-02.svg")
+                        : root.animation_phase < 240ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-03.svg")
+                        : root.animation_phase < 300ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-04.svg")
+                        : root.animation_phase < 360ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-05.svg")
+                        : root.animation_phase < 420ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-06.svg")
+                        : root.animation_phase < 480ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-07.svg")
+                        : root.animation_phase < 540ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-08.svg")
+                        : root.animation_phase < 600ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-09.svg")
+                        : root.animation_phase < 660ms
+                        ? @image-url("../../../shared/assets/icons/gear-frame-10.svg")
+                        : @image-url("../../../shared/assets/icons/gear-frame-11.svg");
                 }
 
                 Text {
