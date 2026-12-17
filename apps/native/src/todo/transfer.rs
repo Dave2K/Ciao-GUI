@@ -32,6 +32,9 @@ pub(super) fn connect(
     window.on_import_todo(move || {
         let state = Arc::clone(&import_state);
         let weak = import_window.clone();
+        // La callback esterna è FnMut: crea una nuova Arc per ogni apertura
+        // del selettore, così la callback asincrona interna può acquisirla.
+        let callback_storage_ready = Arc::clone(&import_storage_ready);
         let picker = FileDialog::new()
             .add_filter("Archivio To Do JSON", &["json"])
             .pick_file(move |result| {
@@ -64,7 +67,7 @@ pub(super) fn connect(
                             match save_todo_archive(&archive) {
                                 Ok(()) => {
                                     *state.lock().expect("lock archivio To Do") = archive.clone();
-                                    import_storage_ready.store(true, Ordering::Release);
+                                    callback_storage_ready.store(true, Ordering::Release);
                                     refresh_todo_window(&window, &archive);
                                     window.set_todo_selected_group_id(selected_group_id.into());
                                     window.set_todo_selected_task_id("".into());
