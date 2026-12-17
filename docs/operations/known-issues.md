@@ -92,7 +92,7 @@ La voce potrà essere chiusa dopo aver definito una piccola specifica per i cont
 Quando la revisione verrà pianificata, aggiornare questa voce con i casi riprodotti, le decisioni prese, le piattaforme effettivamente provate e i commit che risolvono ciascun problema. Non rimuovere la voce sulla sola base della presenza di gestori `keydown` nel sorgente.
 
 
-## Google Drive Native su macOS — richiesta password in Release
+## Google Drive Native su macOS — richiesta password in Debug e Release
 
 | Campo | Valore |
 |---|---|
@@ -104,9 +104,7 @@ Quando la revisione verrà pianificata, aggiornare questa voce con i casi riprod
 
 ### Contesto e sintomo
 
-Durante Import/Export Cloud la build **Release** mostra una finestra di sistema macOS che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita.
-
-Il comportamento è stato segnalato soltanto in Release; con Debug non è stato osservato. L'avvio dell'app Native in Debug è stato confermato.
+Durante Import/Export Cloud, sia la build **Debug** sia la build **Release** mostrano una finestra di sistema macOS che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita. L'avvio dell'app Native in Debug è stato inoltre confermato.
 
 ### Stato della diagnosi
 
