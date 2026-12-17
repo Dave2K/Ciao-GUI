@@ -7,7 +7,7 @@ mod storage;
 mod transfer;
 mod view;
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 mod cloud_transfer;
 
 use slint::ComponentHandle;
@@ -89,6 +89,6 @@ pub(super) fn connect(window: &MainWindow) {
     actions::connect(window, &todo_archive, &storage_ready);
     navigation::connect(window, &todo_archive);
     transfer::connect(window, &todo_archive, &storage_ready);
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     cloud_transfer::connect(window, &todo_archive, &storage_ready);
 }
