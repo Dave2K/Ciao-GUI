@@ -16,7 +16,7 @@ use ciao_i18n::{todo_error_message as catalog_todo_error_message, Locale};
 
 use commands::{add_group, add_task, toggle_todo_task};
 use desktop::DesktopTodoWorkspace;
-pub(super) use dialogs::{handle_todo_dialog_keydown, TodoDialogs};
+pub(super) use dialogs::TodoDialogs;
 use mobile::MobileTodoWorkspace;
 pub(super) use page::TodoPage;
 use storage::{load_todo_archive, persist_todo_archive, save_todo_archive};
