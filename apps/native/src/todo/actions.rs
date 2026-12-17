@@ -1,6 +1,6 @@
 //! Callback To Do per selezione e modifiche dell'archivio.
 
-use std::sync::{atomic::AtomicBool, Arc, Mutex};
+use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
 
 use ciao_core::{TodoArchive, TodoError};
 use slint::ComponentHandle;
@@ -50,7 +50,7 @@ pub(super) fn connect(
                 }
                 Err(error) => {
                     let is_duplicate = matches!(&error, TodoActionError::Domain(TodoError::DuplicateGroupName));
-                    window.set_todo_status(error.message().into());
+                    report_todo_action_error(&window, &error, &add_group_storage_ready);
                     if is_duplicate {
                         dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_group_state.lock() {
@@ -80,7 +80,7 @@ pub(super) fn connect(
                 }
                 Err(error) => {
                     let is_duplicate = matches!(&error, TodoActionError::Domain(TodoError::DuplicateTaskText));
-                    window.set_todo_status(error.message().into());
+                    report_todo_action_error(&window, &error, &add_task_storage_ready);
                     if is_duplicate {
                         dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_task_state.lock() {
@@ -110,7 +110,7 @@ pub(super) fn connect(
                         if completed { "Attività completata." } else { "Attività riaperta." }.into()
                     );
                 }
-                Err(error) => window.set_todo_status(error.message().into()),
+                Err(error) => report_todo_action_error(&window, &error, &toggle_storage_ready),
             }
         }
     });
@@ -147,11 +147,23 @@ pub(super) fn connect(
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_status("Elemento eliminato.".into());
                 }
-                Err(error) => window.set_todo_status(error.message().into()),
+                Err(error) => report_todo_action_error(&window, &error, &delete_storage_ready),
             }
         }
     });
 
+}
+
+fn report_todo_action_error(
+    window: &MainWindow,
+    error: &TodoActionError,
+    storage_ready: &AtomicBool,
+) {
+    if !storage_ready.load(Ordering::Acquire) {
+        window.set_todo_storage_error_open(true);
+    } else {
+        window.set_todo_status(error.message().into());
+    }
 }
 
 /// Chiude la tastiera virtuale quando un duplicato viene rilevato su mobile.
