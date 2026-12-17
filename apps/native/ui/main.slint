@@ -72,6 +72,8 @@ export component MainWindow inherits Window {
     in-out property <bool> todo_storage_error_open: false;
     in-out property <bool> todo_storage_error_acknowledged: false;
     in-out property <string> todo_storage_error_message;
+    in-out property <bool> todo_cloud_error_open: false;
+    in-out property <string> todo_cloud_error_message;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -112,7 +114,10 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Escape && root.todo_storage_error_open) {
+            if (event.text == Key.Escape && root.todo_cloud_error_open) {
+                root.todo_cloud_error_open = false;
+                accept
+            } else if (event.text == Key.Escape && root.todo_storage_error_open) {
                 root.todo_storage_error_open = false;
                 root.todo_storage_error_acknowledged = true;
                 accept
@@ -127,6 +132,9 @@ export component MainWindow inherits Window {
             } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
                 root.todo_confirm_import_open = false;
                 root.todo_cloud_import_pending = false;
+                accept
+            } else if (event.text == Key.Return && root.todo_cloud_error_open) {
+                root.todo_cloud_error_open = false;
                 accept
             } else if (event.text == Key.Return && root.todo_storage_error_open) {
                 root.todo_storage_error_open = false;
@@ -753,6 +761,24 @@ export component MainWindow inherits Window {
                 root.todo_duplicate_alert_open = false;
                 root.todo_status = "";
                 root.todo_duplicate_scroll_token += 1;
+            }
+        }
+
+        // Gli errori cloud sono critici: devono interrompere subito il flusso
+        // con un message box, senza affidarsi alla sola barra di stato.
+        AppDialog {
+            z: 140;
+            opened: root.todo_cloud_error_open;
+            heading: "Errore Google Drive";
+            message: "L'operazione su Google Drive non è riuscita.";
+            detail: root.todo_cloud_error_message;
+            primary_label: "OK";
+            accent_color: AppTheme.danger;
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 430px;
+            accepted => {
+                root.todo_cloud_error_open = false;
             }
         }
 
