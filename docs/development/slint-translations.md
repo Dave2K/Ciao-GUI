@@ -51,7 +51,7 @@ Ogni apertura di un `AppDialog` attiva il callback centralizzato `presented` in 
 
 ## Dialoghi di attesa e animazione
 
-`AppBusyDialog` è il componente condiviso per le attese di esportazione e importazione. L'ingranaggio animato deve essere visibile su tutte le piattaforme supportate. Poiché il renderer software usato su Windows e Android non supporta le trasformazioni degli elementi UI, la rotazione viene realizzata aggiornando i fotogrammi SVG tramite `animation-tick()`, non tramite `transform-rotation`.
+`AppBusyDialog` è il componente condiviso per le attese di esportazione e importazione. L'indicatore usa `apps/shared/assets/icons/gears-animation.svg`, un unico foglio SVG con 96 fotogrammi: due ingranaggi metallici intrecciati, uno grande a 12 denti e uno piccolo a 8, che ruotano in direzioni opposte. Il ciclo dura 4,8 secondi (due giri del grande e tre del piccolo), con aggiornamento ogni 50 ms. `Image.source-clip-x/y` seleziona il fotogramma, così l'animazione resta compatibile con il renderer software di Windows e Android, senza dipendere da `transform-rotation` o da GIF animate.
 
 Su Windows è stata verificata la registrazione effettiva dell'errore Google Drive relativo al Client ID mancante: il file di sessione conteneva titolo del MessageBox, messaggio e dettaglio tecnico completo. La guida [Build e avvio](build-and-run.md) descrive i percorsi dei log.
 
