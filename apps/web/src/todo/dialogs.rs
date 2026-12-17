@@ -4,7 +4,7 @@ use leptos::{html, prelude::*};
 
 use super::{persist_todo_archive, todo_error_message, trigger_todo_duplicate_highlight, TodoState};
 
-/// Gestisce Invio nella fase di cattura, prima che il tasto raggiunga i controlli sottostanti.
+/// Gestisce Invio quando il focus si trova nella finestra di dialogo.
 fn handle_todo_dialog_keydown(
     event: web_sys::KeyboardEvent,
     state: &TodoState,
