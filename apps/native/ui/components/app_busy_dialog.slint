@@ -61,14 +61,11 @@ export component AppBusyDialog inherits Rectangle {
                     font-size: 34px;
                     horizontal-alignment: center;
                     vertical-alignment: center;
-                    transform-rotation: root.opened ? 360deg : 0deg;
-
-                    animate transform-rotation {
-                        duration: 900ms;
-                        easing: linear;
-                        iteration-count: -1;
-                        enabled: root.opened;
-                    }
+                    // animation-tick() mantiene la rotazione continua a ogni
+                    // fotogramma, senza dipendere dal riavvio di un animate block.
+                    transform-rotation: root.opened
+                        ? mod(animation-tick(), 900ms) / 900ms * 360deg
+                        : 0deg;
                 }
 
                 Text {
