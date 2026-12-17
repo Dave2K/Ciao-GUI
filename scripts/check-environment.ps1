@@ -22,12 +22,14 @@ function Get-RustTargets {
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { Write-Fail "Root repository inattesa: $RepoDir" }
 if (Test-Command 'git') {
-    $gitRootOutput = & git -C $RepoDir rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -eq 0 -and $gitRootOutput) {
-        $gitRoot = (Resolve-Path $gitRootOutput.Trim()).Path
-        if ([string]::Equals($gitRoot, $RepoDir, [StringComparison]::OrdinalIgnoreCase)) {
-            Write-Ok 'Root Git corretta'
-        } else { Write-Fail "La root Git ($gitRoot) non coincide con il repository atteso ($RepoDir)." }
+    # Verifica la root senza confrontare percorsi assoluti: una condivisione SMB
+    # puo essere raggiunta sia tramite unita mappata (es. W:) sia tramite UNC.
+    $gitPrefixOutput = & git -C $RepoDir rev-parse --show-prefix 2>$null
+    $gitPrefixExitCode = $LASTEXITCODE
+    if ($gitPrefixExitCode -eq 0 -and -not $gitPrefixOutput) {
+        Write-Ok 'Root Git corretta'
+    } elseif ($gitPrefixExitCode -eq 0) {
+        Write-Fail "La cartella attesa non coincide con la root Git (percorso relativo: $gitPrefixOutput)."
     } else { Write-Fail "La cartella non appartiene a un repository Git: $RepoDir" }
 } else { Write-Fail 'Git non trovato nel PATH.' }
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or
