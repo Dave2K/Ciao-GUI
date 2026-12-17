@@ -61,6 +61,21 @@ fn run_inner(
     }
 
     logging::info(format_args!("Finestra Slint creata"));
+    window.on_log_message_dialog(|heading, message, detail, is_error| {
+        let level = if is_error { "ERROR" } else { "INFO" };
+        let detail = detail.to_string();
+        let full_message = if detail.is_empty() {
+            format!("MessageBox [{}]: {}", heading, message)
+        } else {
+            format!("MessageBox [{}]: {} | Dettaglio: {}", heading, message, detail)
+        };
+        if is_error {
+            logging::error(format_args!("{full_message}"));
+        } else {
+            logging::info(format_args!("{full_message}"));
+        }
+        let _ = level;
+    });
     window.set_todo_cloud_actions_visible(cfg!(any(target_os = "linux", target_os = "windows")));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
