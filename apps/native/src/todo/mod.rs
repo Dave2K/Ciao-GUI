@@ -10,7 +10,7 @@ mod view;
 use slint::ComponentHandle;
 
 use crate::MainWindow;
-use self::storage::{load_todo_archive, todo_storage_path};
+use self::storage::load_todo_archive;
 use self::view::refresh_todo_window;
 
 /// Richiede il focus dopo che l'aggiornamento dell'archivio e del layout è stato applicato.
@@ -38,14 +38,30 @@ pub(super) fn schedule_group_focus_if_empty(
 }
 
 pub(super) fn connect(window: &MainWindow) {
-    // Archivio locale: una copia privata per ogni installazione del programma.
-    let todo_archive = std::sync::Arc::new(std::sync::Mutex::new(load_todo_archive()));
+    // Un archivio non leggibile resta bloccato: non deve essere sostituito
+    // accidentalmente da un archivio vuoto al primo salvataggio successivo.
+    let loaded_archive = load_todo_archive();
+    let storage_ready = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
+        loaded_archive.is_ok(),
+    ));
+    let (initial_archive, load_error) = match loaded_archive {
+        Ok(archive) => (archive, None),
+        Err(error) => (ciao_core::TodoArchive::new(), Some(error)),
+    };
+    if let Some(error) = load_error {
+        crate::logging::error(format_args!("Archivio To Do non disponibile: {error}"));
+        window.set_todo_status(
+            format!(
+                "Archivio locale non disponibile: {error}. Importa un archivio JSON valido per riattivare le modifiche."
+            )
+            .into(),
+        );
+    }
+
+    let todo_archive = std::sync::Arc::new(std::sync::Mutex::new(initial_archive));
     {
         let archive = todo_archive.lock().expect("lock archivio To Do");
         refresh_todo_window(window, &archive);
-        if let Err(error) = todo_storage_path() {
-            window.set_todo_status(format!("Archivio locale non disponibile: {error}").into());
-        }
     }
 
     let focus_group_window = window.as_weak();
@@ -68,7 +84,7 @@ pub(super) fn connect(window: &MainWindow) {
         );
     });
 
-    actions::connect(window, &todo_archive);
+    actions::connect(window, &todo_archive, &storage_ready);
     navigation::connect(window, &todo_archive);
-    transfer::connect(window, &todo_archive);
+    transfer::connect(window, &todo_archive, &storage_ready);
 }
