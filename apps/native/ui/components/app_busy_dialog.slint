@@ -1,8 +1,6 @@
 import { AppTheme } from "../theme.slint";
 
 // Modale non interrompibile per le operazioni che richiedono un'attesa.
-// Il foglio SVG contiene 96 fotogrammi: due ingranaggi metallici che si
-// innestano e ruotano in direzioni opposte, compatibili con il renderer software.
 export component AppBusyDialog inherits Rectangle {
     in property <bool> opened: false;
     in property <string> heading;
@@ -11,12 +9,6 @@ export component AppBusyDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Un ciclo dura 4,8 secondi: 2 giri dell'ingranaggio grande e 3 del piccolo.
-    // animation-tick() continua anche quando il sistema richiede animazioni ridotte.
-    property <duration> animation_phase:
-        root.opened ? mod(animation-tick(), 4800ms) : 0ms;
-    property <int> animation_frame:
-        Math.floor(root.animation_phase / 50ms);
 
     visible: root.opened;
     width: root.dialog_width;
@@ -65,11 +57,7 @@ export component AppBusyDialog inherits Rectangle {
                 Image {
                     width: 100px;
                     height: 76px;
-                    source: @image-url("../../../shared/assets/icons/gears-animation.svg");
-                    source-clip-x: Math.mod(root.animation_frame, 12) * 100;
-                    source-clip-y: Math.floor(root.animation_frame / 12) * 76;
-                    source-clip-width: 100;
-                    source-clip-height: 76;
+                    source: @image-url("../../../shared/assets/icons/gears.svg");
                     accessible-role: none;
                 }
 
