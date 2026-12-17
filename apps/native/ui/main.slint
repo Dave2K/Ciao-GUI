@@ -869,7 +869,7 @@ export component MainWindow inherits Window {
             message: root.todo_status;
             primary_label: "OK";
             accent_color: AppTheme.warning;
-            preferred_width: 360px;
+            dialog_max_width: 360px;
             accepted => {
                 root.todo_duplicate_alert_open = false;
                 root.todo_status = "";
@@ -886,7 +886,7 @@ export component MainWindow inherits Window {
             detail: root.todo_storage_error_message;
             primary_label: "Ho capito";
             accent_color: AppTheme.danger;
-            preferred_width: 430px;
+            dialog_max_width: 430px;
             accepted => {
                 root.todo_storage_error_open = false;
                 root.todo_storage_error_acknowledged = true;
