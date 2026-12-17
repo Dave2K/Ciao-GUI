@@ -1,8 +1,8 @@
 import { AppTheme } from "../theme.slint";
 
 // Modale non interrompibile per le operazioni che richiedono un'attesa.
-// L'ingranaggio usa fotogrammi SVG: la rotazione dell'elemento UI non è
-// supportata dal renderer software usato su Windows e Android.
+// Il foglio SVG contiene 96 fotogrammi: due ingranaggi metallici che si
+// innestano e ruotano in direzioni opposte, compatibili con il renderer software.
 export component AppBusyDialog inherits Rectangle {
     in property <bool> opened: false;
     in property <string> heading;
@@ -11,10 +11,12 @@ export component AppBusyDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // animation-tick() continua a ridisegnare il fotogramma anche con
-    // l'opzione di accessibilità "Effetti di animazione" attiva.
+    // Un ciclo dura 4,8 secondi: 2 giri dell'ingranaggio grande e 3 del piccolo.
+    // animation-tick() continua anche quando il sistema richiede animazioni ridotte.
     property <duration> animation_phase:
-        root.opened ? mod(animation-tick(), 720ms) : 0ms;
+        root.opened ? mod(animation-tick(), 4800ms) : 0ms;
+    property <int> animation_frame:
+        Math.floor(root.animation_phase / 50ms);
 
     visible: root.opened;
     width: root.dialog_width;
@@ -55,42 +57,25 @@ export component AppBusyDialog inherits Rectangle {
 
             HorizontalLayout {
                 width: 100%;
-                height: 42px;
+                height: 76px;
                 spacing: 12px;
                 alignment: center;
                 cross-axis-alignment: center;
 
                 Image {
-                    width: 38px;
-                    height: 38px;
-                    source: root.animation_phase < 60ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-00.svg")
-                        : root.animation_phase < 120ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-01.svg")
-                        : root.animation_phase < 180ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-02.svg")
-                        : root.animation_phase < 240ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-03.svg")
-                        : root.animation_phase < 300ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-04.svg")
-                        : root.animation_phase < 360ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-05.svg")
-                        : root.animation_phase < 420ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-06.svg")
-                        : root.animation_phase < 480ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-07.svg")
-                        : root.animation_phase < 540ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-08.svg")
-                        : root.animation_phase < 600ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-09.svg")
-                        : root.animation_phase < 660ms
-                        ? @image-url("../../../shared/assets/icons/gear-frame-10.svg")
-                        : @image-url("../../../shared/assets/icons/gear-frame-11.svg");
+                    width: 100px;
+                    height: 76px;
+                    source: @image-url("../../../shared/assets/icons/gears-animation.svg");
+                    source-clip-x: Math.mod(root.animation_frame, 12) * 100;
+                    source-clip-y: Math.floor(root.animation_frame / 12) * 76;
+                    source-clip-width: 100;
+                    source-clip-height: 76;
+                    accessible-role: none;
                 }
 
                 Text {
                     horizontal-stretch: 1;
-                    height: 42px;
+                    height: 64px;
                     text: root.message;
                     color: AppTheme.text;
                     font-size: 14px;
