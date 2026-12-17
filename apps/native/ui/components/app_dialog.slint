@@ -17,9 +17,8 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Text heights are estimated conservatively from their character counts.
-    // Slint's wrapped Text preferred-height remains its single-line preferred size,
-    // so explicit heights are required to keep the action row inside the panel.
+    // TextEdit mantiene un viewport compatto e consente di scorrere e selezionare
+    // anche messaggi lunghi senza troncarli.
     property <length> message_height:
         root.message.character-count <= 45 ? 18px
         : root.message.character-count <= 90 ? 36px
