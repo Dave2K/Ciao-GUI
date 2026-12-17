@@ -3,6 +3,7 @@ import { GuessPage } from "pages/guess_page.slint";
 import { TodoPage, TodoRow } from "pages/todo_page.slint";
 import { SidebarItem } from "components/sidebar_item.slint";
 import { AppDialog } from "components/app_dialog.slint";
+import { AppBusyDialog } from "components/app_busy_dialog.slint";
 import { AppTheme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -76,6 +77,7 @@ export component MainWindow inherits Window {
     in-out property <string> todo_cloud_error_message;
     in-out property <bool> todo_cloud_auth_notice_open: false;
     in-out property <bool> todo_cloud_export_success_open: false;
+    in-out property <bool> todo_cloud_export_in_progress: false;
 
     // Le callback sono il confine tra Slint e Rust: qui vengono dichiarate,
     // mentre la loro implementazione è registrata in lib.rs.
@@ -118,7 +120,9 @@ export component MainWindow inherits Window {
         height: 100%;
         // Invio conferma; Esc annulla la modale attiva senza agire sul contenuto sottostante.
         capture-key-pressed(event) => {
-            if (event.text == Key.Escape && root.todo_cloud_export_success_open) {
+            if (root.todo_cloud_export_in_progress) {
+                accept
+            } else if (event.text == Key.Escape && root.todo_cloud_export_success_open) {
                 root.todo_cloud_export_success_open = false;
                 accept
             } else if (event.text == Key.Escape && root.todo_cloud_auth_notice_open) {
@@ -820,6 +824,17 @@ export component MainWindow inherits Window {
             accepted => {
                 root.todo_cloud_export_success_open = false;
             }
+        }
+
+        // Stato modale durante il caricamento su Google Drive.
+        AppBusyDialog {
+            z: 150;
+            opened: root.todo_cloud_export_in_progress;
+            heading: "Esportazione in corso";
+            message: "Caricamento dell'archivio To Do su Google Drive…";
+            dialog_width: root.width;
+            dialog_height: root.height;
+            dialog_max_width: 400px;
         }
 
         // Gli errori cloud sono critici: devono interrompere subito il flusso
