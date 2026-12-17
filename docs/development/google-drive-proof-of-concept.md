@@ -35,6 +35,36 @@ Riferimenti ufficiali:
 
 I due valori OAuth sono configurazioni locali e non devono essere inseriti nel repository. Su Linux crea i file in `~/.config/ciao-gui/` (con permessi limitati); su Windows e macOS usa la directory di configurazione restituita da `ProjectDirs` per `com.Dave2K.Ciao-GUI`. I nomi dei file restano `google-drive-client-id` e `google-drive-client-secret`.
 
+
+### Script per inserire le credenziali
+
+Per evitare la creazione manuale dei file sono disponibili due helper interattivi:
+
+| Script | Stato | Comportamento |
+|---|---|---|
+| `scripts/configure-google-drive-macos.sh` | **Testato su macOS** | Chiede Client ID e Client Secret; il secret non viene mostrato mentre viene digitato. |
+| `scripts/configure-google-drive-windows.ps1` | **Non testato su Windows** | Implementazione PowerShell 5.1+; chiede il Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
+
+Entrambi creano o aggiornano i due file nella directory prevista dal codice Ciao-GUI. Se un valore è già presente, lasciare vuoto il relativo input per conservarlo. I file vengono scritti in UTF-8 senza BOM. Gli helper non avviano Ciao-GUI, non effettuano l'accesso a Google e non generano refresh token.
+
+Dalla root del repository, su macOS:
+
+```bash
+clear
+bash scripts/configure-google-drive-macos.sh
+```
+
+Dalla root del repository, su Windows PowerShell:
+
+```powershell
+Clear-Host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-google-drive-windows.ps1
+```
+
+Lo script Windows è stato aggiunto come implementazione da collaudare: fino a una prova su Windows va considerato **non testato**. Il test deve verificare percorso effettivo, creazione/sostituzione dei due file, ACL, input nascosto del secret e compatibilità PowerShell 5.1.
+
+Su Linux, in assenza di uno script dedicato, creare manualmente i due file in `~/.config/ciao-gui/` e limitarne i permessi all'utente proprietario.
+
 È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
 
 Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
@@ -89,5 +119,6 @@ Eseguire le verifiche in quest'ordine:
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 8. Su macOS: verificare l'apertura del browser predefinito con `open`, il ritorno OAuth al callback locale e il salvataggio/lettura del refresh token nel Portachiavi.
+9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
