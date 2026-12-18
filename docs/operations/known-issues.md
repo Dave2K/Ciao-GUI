@@ -155,6 +155,7 @@ Valutare GitHub Pages come possibile hosting gratuito e HTTPS per il frontend st
 
 - verificare se il frontend Web può essere pubblicato come contenuto statico;
 - distinguere il frontend dal backend Rust e individuare dove dovrà essere eseguito il backend, se necessario;
+- il client Web usa ora un backend OAuth/Google Drive locale su Kubuntu (`127.0.0.1:8081`); per GitHub Pages servirà un backend remoto HTTPS separato, non raggiungibile tramite loopback e con credenziali mantenute lato server;
 - verificare routing, risorse e percorsi compatibili con la pubblicazione sotto il percorso del repository;
 - definire il dominio/origine definitivo prima di creare o configurare il client OAuth Google Web;
 - aggiornare origini JavaScript autorizzate e URI di reindirizzamento OAuth solo dopo aver definito il flusso effettivo;
