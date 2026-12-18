@@ -4,14 +4,20 @@ export global AppResponsive {
     // Oltre questa larghezza la navigazione diventa una sidebar persistente.
     in-out property <length> navigation-breakpoint: 860px;
 
-    // Oltre questa larghezza To Do usa due pannelli affiancati.
+    // Il Web passa a due pannelli To Do soltanto fuori dalla fascia compatta desktop.
     in-out property <length> todo-columns-breakpoint: 700px;
+    in-out property <length> todo-compact-desktop-max-width: 955px;
 
-    // Geometria condivisa della navigazione e dell'area contenuto.
-    in-out property <length> sidebar-width: 210px;
+    // La testata To Do va a capo quando titolo e barra azioni non entrano insieme.
+    in-out property <length> todo-header-wrap-breakpoint: 1050px;
+
+    // Geometria della navigazione: il Web restringe la sidebar nella fascia media.
+    in-out property <length> sidebar-width: 232px;
+    in-out property <length> compact-sidebar-width: 198px;
 
     // Gerarchia tipografica e comandi della versione Web desktop.
     in-out property <length> desktop-heading-size: 34px;
+    in-out property <length> compact-heading-size: 26px;
     in-out property <length> desktop-supporting-text-size: 14px;
     in-out property <length> desktop-action-button-width: 104px;
     in-out property <length> desktop-action-icon-size: 18px;
