@@ -9,7 +9,10 @@ component TodoKeyboardTarget inherits FocusScope {
     in property <bool> action_enabled: true;
     in property <bool> focus_when_selected: false;
     in property <bool> navigate_with_arrows: false;
+    // Consente di distinguere il clic del puntatore dall'attivazione da tastiera.
+    in property <bool> separate_pointer_action: false;
     callback activated();
+    callback pointer_clicked();
     callback navigate(int);
 
     width: 100%;
@@ -56,7 +59,14 @@ component TodoKeyboardTarget inherits FocusScope {
         height: 100%;
         enabled: root.action_enabled;
         mouse-cursor: pointer;
-        clicked => { root.focus(); root.activated(); }
+        clicked => {
+            root.focus();
+            if root.separate_pointer_action {
+                root.pointer_clicked();
+            } else {
+                root.activated();
+            }
+        }
     }
 }
 
@@ -584,15 +594,22 @@ export component TodoPage inherits VerticalLayout {
                             background: AppTheme.text-subtle;
                         }
                         if !row.is_group && row.group_id == root.selected_group_id: TodoKeyboardTarget {
+                            separate_pointer_action: true;
                             navigate_with_arrows: true;
                             navigate(direction) => { root.navigate_task_selection(direction); }
                             focus_when_selected: root.selected_task_id == row.task_id;
                             x: 38px;
                             width: parent.width - 82px;
                             height: 100%;
+                            pointer_clicked => {
+                                root.selected_group_id = row.group_id;
+                                root.selected_task_id = row.task_id;
+                                root.expanded_group_id = row.group_id;
+                            }
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
+                                root.expanded_group_id = row.group_id;
                                 root.toggle_task(row.group_id, row.task_id);
                             }
                         }
@@ -907,15 +924,22 @@ export component TodoPage inherits VerticalLayout {
 
                 if !row.is_group: TodoKeyboardTarget {
                     action_enabled: root.expanded_group_id == row.group_id;
+                    separate_pointer_action: true;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_task_selection(direction); }
                     focus_when_selected: root.selected_task_id == row.task_id;
                     x: 34px;
                     width: parent.width - 76px;
                     height: 100%;
+                    pointer_clicked => {
+                        root.selected_group_id = row.group_id;
+                        root.selected_task_id = row.task_id;
+                        root.expanded_group_id = row.group_id;
+                    }
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
+                        root.expanded_group_id = row.group_id;
                         root.toggle_task(row.group_id, row.task_id);
                     }
                 }
