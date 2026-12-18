@@ -530,6 +530,7 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
     match result {
         Ok(value) => send_json(&mut stream, 200, &value, Some(allowed_origin)),
         Err(error) => {
+            eprintln!("Backend Google Drive: {method} {path} non riuscito: {error}");
             let status = if error.contains("non è collegato") {
                 401
             } else {
