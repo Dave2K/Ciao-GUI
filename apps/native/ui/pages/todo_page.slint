@@ -196,9 +196,14 @@ export component TodoPage inherits VerticalLayout {
 
     // Testata larga: titolo a sinistra e barra comandi a destra.
     // Tutti i pulsanti mantengono icona e dicitura, come nel Web.
-    if !root.stacked_header: HorizontalLayout {
-        width: 100%;
-        spacing: 14px;
+    if !root.stacked_header: Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #ff3030;
+        background: transparent;
+        HorizontalLayout {
+spacing: 14px;
         alignment: center;
 
         VerticalLayout {
@@ -245,22 +250,21 @@ export component TodoPage inherits VerticalLayout {
                 activated => { root.export_cloud_clicked(); }
             }
         }
-    Rectangle {
-        x: 0px;
-        y: 0px;
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
-        border-width: 2px;
-        border-color: #ff3030;
-    }
+    
+    
+        }
     }
 
     // Testata adattabile: il titolo mantiene la propria riga e i comandi
     // vanno a capo in due colonne, come il flex-wrap della versione Web.
-    if root.stacked_header: VerticalLayout {
-        width: 100%;
-        spacing: 10px;
+    if root.stacked_header: Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #ff3030;
+        background: transparent;
+        VerticalLayout {
+spacing: 10px;
         alignment: start;
         cross-axis-alignment: stretch;
 
@@ -357,15 +361,9 @@ export component TodoPage inherits VerticalLayout {
                 }
             }
         }
-    Rectangle {
-        x: 0px;
-        y: 0px;
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
-        border-width: 2px;
-        border-color: #ff3030;
-    }
+    
+    
+        }
     }
 
     // Desktop: gruppi e attività sono pannelli indipendenti.
@@ -767,13 +765,27 @@ export component TodoPage inherits VerticalLayout {
     }
 
     // Mobile: stessa logica e stessi dati, in una sola colonna scorrevole.
-    if root.compact_layout: VerticalLayout {
+    if root.compact_layout: Rectangle {
+        horizontal-stretch: 1;
+        vertical-stretch: 1;
+        min-width: 0px;
+        min-height: 0px;
+        border-width: 2px;
+        border-color: #287bff;
+        background: transparent;
+        VerticalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 9px;
         alignment: stretch;
         cross-axis-alignment: stretch;
 
+        Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #20b85a;
+        background: transparent;
         HorizontalLayout {
             spacing: 6px;
             group_field_mobile := DarkTextField {
@@ -799,17 +811,17 @@ export component TodoPage inherits VerticalLayout {
                     activated => { root.add_group(root.group_input); }
                 }
             }
-        Rectangle {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-            background: transparent;
-            border-width: 2px;
-            border-color: #20b85a;
+        
+        
         }
-        }
+    }
 
+        Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #ff9f1c;
+        background: transparent;
         HorizontalLayout {
             spacing: 6px;
             task_field_mobile := DarkTextField {
@@ -844,23 +856,25 @@ export component TodoPage inherits VerticalLayout {
                     activated => { root.add_task(root.selected_group_id, root.task_input); }
                 }
             }
-        Rectangle {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-            background: transparent;
-            border-width: 2px;
-            border-color: #ff9f1c;
+        
+        
         }
-        }
+    }
 
         Rectangle {
             height: 1px;
             background: AppTheme.border;
         }
 
-        if root.rows.length > 0: HorizontalLayout {
+        if root.rows.length > 0: Rectangle {
+        horizontal-stretch: 1;
+        vertical-stretch: 1;
+        min-width: 0px;
+        min-height: 0px;
+        border-width: 2px;
+        border-color: #d12cff;
+        background: transparent;
+        HorizontalLayout {
                     vertical-stretch: 1;
                     min-height: 0px;
                     spacing: 6px;
@@ -1132,25 +1146,13 @@ export component TodoPage inherits VerticalLayout {
                     visible-height: mobile_rows_list.visible-height;
                     content-y <=> mobile_rows_list.content-y;
                 }
-        Rectangle {
-            x: 0px;
-            y: 0px;
-            width: parent.width;
-            height: parent.height;
-            background: transparent;
-            border-width: 2px;
-            border-color: #d12cff;
+        
+        
         }
-        }
-    Rectangle {
-        x: 0px;
-        y: 0px;
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
-        border-width: 2px;
-        border-color: #287bff;
     }
+    
+    
+        }
     }
 
     // Gli errori di duplicazione restano visibili anche su mobile mentre
