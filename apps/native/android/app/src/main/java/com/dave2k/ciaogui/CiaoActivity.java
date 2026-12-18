@@ -1,8 +1,10 @@
 package com.dave2k.ciaogui;
 
+import android.accounts.Account;
 import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.SharedPreferences;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
@@ -22,6 +24,9 @@ public final class CiaoActivity extends NativeActivity {
     private static final int REQUEST_GOOGLE_DRIVE_AUTH = 0xCA10;
     private static final String DRIVE_FILE_SCOPE =
             "https://www.googleapis.com/auth/drive.file";
+    private static final String GOOGLE_ACCOUNT_TYPE = "com.google";
+    private static final String AUTH_PREFERENCES = "ciao_gui_google_authorization";
+    private static final String KEY_GOOGLE_ACCOUNT_NAME = "google_account_name";
 
     private final Object authorizationLock = new Object();
     private CountDownLatch authorizationLatch;
@@ -57,9 +62,17 @@ public final class CiaoActivity extends NativeActivity {
     }
 
     private void beginGoogleDriveAuthorization() {
-        AuthorizationRequest request = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(new Scope(DRIVE_FILE_SCOPE)))
-                .build();
+        AuthorizationRequest.Builder requestBuilder = AuthorizationRequest.builder()
+                .setRequestedScopes(Collections.singletonList(new Scope(DRIVE_FILE_SCOPE)));
+
+        // Dopo la prima autorizzazione riutilizza l'account scelto dall'utente.
+        // Il valore è salvato nelle preferenze private dell'app; non è un token.
+        Account savedAccount = loadSavedGoogleAccount();
+        if (savedAccount != null) {
+            requestBuilder.setAccount(savedAccount);
+        }
+
+        AuthorizationRequest request = requestBuilder.build();
 
         Identity.getAuthorizationClient(this)
                 .authorize(request)
@@ -71,6 +84,7 @@ public final class CiaoActivity extends NativeActivity {
 
     private void handleAuthorizationResult(AuthorizationResult result) {
         if (!result.hasResolution()) {
+            rememberAuthorizedAccount(result);
             String accessToken = result.getAccessToken();
             if (accessToken == null || accessToken.isEmpty()) {
                 completeAuthorization("ERROR: Google non ha restituito un access token per Drive.");
@@ -113,6 +127,7 @@ public final class CiaoActivity extends NativeActivity {
         try {
             AuthorizationResult result =
                     Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+            rememberAuthorizedAccount(result);
             String accessToken = result.getAccessToken();
             if (accessToken == null || accessToken.isEmpty()) {
                 completeAuthorization("ERROR: Google non ha restituito un access token per Drive.");
@@ -122,6 +137,46 @@ public final class CiaoActivity extends NativeActivity {
         } catch (Exception error) {
             completeAuthorization("ERROR: Lettura del risultato di autorizzazione Google fallita: "
                     + error.getMessage());
+        }
+    }
+
+
+    private Account loadSavedGoogleAccount() {
+        SharedPreferences preferences =
+                getSharedPreferences(AUTH_PREFERENCES, MODE_PRIVATE);
+        String accountName = preferences.getString(KEY_GOOGLE_ACCOUNT_NAME, null);
+        if (accountName == null || accountName.trim().isEmpty()) {
+            return null;
+        }
+        return new Account(accountName, GOOGLE_ACCOUNT_TYPE);
+    }
+
+    /**
+     * AuthorizationResult non espone direttamente l'Account Android.
+     * Google mantiene questa conversione di compatibilità per i client che
+     * devono ancora usare GoogleSignInAccount/Account con AuthorizationClient.
+     */
+    @SuppressWarnings("deprecation")
+    private void rememberAuthorizedAccount(AuthorizationResult result) {
+        try {
+            com.google.android.gms.auth.api.signin.GoogleSignInAccount legacyAccount =
+                    result.toGoogleSignInAccount();
+            Account account = legacyAccount == null ? null : legacyAccount.getAccount();
+            if (account == null || account.name == null || account.name.trim().isEmpty()) {
+                android.util.Log.w("Ciao-GUI",
+                        "Google non ha esposto l'account selezionato; la selezione verrà riproposta.");
+                return;
+            }
+
+            getSharedPreferences(AUTH_PREFERENCES, MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_GOOGLE_ACCOUNT_NAME, account.name)
+                    .apply();
+            android.util.Log.i("Ciao-GUI",
+                    "Account Google selezionato salvato per le autorizzazioni successive.");
+        } catch (RuntimeException error) {
+            android.util.Log.w("Ciao-GUI",
+                    "Impossibile memorizzare l'account Google selezionato.", error);
         }
     }
 
