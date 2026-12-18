@@ -119,9 +119,19 @@ file "$APP_BUNDLE/Contents/MacOS/ciao-gui" | grep -q 'Mach-O' || fail "L'eseguib
 
 # Aggiorna la registrazione LaunchServices per evitare che resti memorizzata
 # la precedente icona generica associata allo stesso bundle identifier.
-LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
-if [[ -x "$LSREGISTER" ]]; then
+LSREGISTER=""
+for candidate in \
+    "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/LaunchServices.framework/Versions/A/Support/lsregister" \
+    "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"; do
+    if [[ -x "$candidate" ]]; then
+        LSREGISTER="$candidate"
+        break
+    fi
+done
+if [[ -n "$LSREGISTER" ]]; then
     "$LSREGISTER" -f "$APP_BUNDLE" || echo "AVVISO: registrazione LaunchServices non riuscita."
+else
+    echo "AVVISO: lsregister non trovato; macOS registrerà il bundle al primo avvio."
 fi
 touch "$APP_BUNDLE"
 
