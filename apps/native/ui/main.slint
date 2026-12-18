@@ -404,7 +404,7 @@ export component MainWindow inherits Window {
 
                 // Il pannello Ciao può arrivare a 680 px e resta centrato nell'area utile:
                 // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
-                width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
+                preferred-width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
                 max-width: AppResponsive.ciao-max-width;
                 cross-axis-self-alignment: center;
                 spacing: 14px;
@@ -466,7 +466,7 @@ export component MainWindow inherits Window {
             if root.current_page == "Indovina un numero": GuessPage {
                 // Stessa larghezza effettiva di Ciao: si centra nell'area di lavoro,
                 // senza dipendere dalla larghezza calcolata dal layout genitore.
-                width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
+                preferred-width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
                 max-width: AppResponsive.guess-max-width;
                 cross-axis-self-alignment: center;
                 compact_header: root.width <= AppResponsive.navigation-breakpoint;
