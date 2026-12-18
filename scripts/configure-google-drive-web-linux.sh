@@ -12,9 +12,9 @@ fail() {
 }
 
 [[ "$(uname -s)" == "Linux" ]] || fail "Questo script va eseguito su Linux."
-[[ -n "\${HOME:-}" ]] || fail "La variabile HOME non è disponibile."
+[[ -n "${HOME:-}" ]] || fail "La variabile HOME non è disponibile."
 
-if [[ -n "\${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" == /* ]]; then
+if [[ -n "${XDG_CONFIG_HOME:-}" && "$XDG_CONFIG_HOME" == /* ]]; then
     CONFIG_HOME="$XDG_CONFIG_HOME"
 else
     CONFIG_HOME="$HOME/.config"
@@ -55,7 +55,7 @@ else
     printf 'Client ID OAuth Web: '
 fi
 IFS= read -r entered_id
-client_id="\${entered_id:-$existing_id}"
+client_id="${entered_id:-$existing_id}"
 
 [[ -n "$client_id" ]] || fail "Il Client ID è obbligatorio. Nessun file è stato modificato."
 [[ ! "$client_id" =~ [[:space:]] ]] || fail "Il Client ID contiene spazi o caratteri di a-capo."
@@ -69,7 +69,7 @@ else
 fi
 IFS= read -r -s entered_secret
 printf '\n'
-client_secret="\${entered_secret:-$existing_secret}"
+client_secret="${entered_secret:-$existing_secret}"
 
 [[ -n "$client_secret" ]] || fail "Il Client Secret è obbligatorio. Nessun file è stato modificato."
 [[ ! "$client_secret" =~ [[:space:]] ]] || fail "Il Client Secret contiene spazi o caratteri di a-capo."
