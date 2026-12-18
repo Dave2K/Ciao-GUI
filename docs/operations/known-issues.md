@@ -234,18 +234,18 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 - verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
 - verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
 
-## Interfaccia desktop — aggiungere le icone
+## Interfaccia desktop — icona mancante
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da definire e implementare |
+| Stato | Aperto — da implementare |
 | Priorità | Da valutare |
 | Ambito | Versione Native desktop |
 | Segnalazione | 18 dicembre 2026 |
 
 ### Problema e intervento richiesto
 
-Completare la versione desktop inserendo le icone previste nell'interfaccia. Le icone da aggiungere e le relative posizioni dovranno essere individuate durante l'intervento, verificando la coerenza con il layout e con le altre versioni dell'applicazione.
+Nell'interfaccia Native desktop manca un'icona prevista. Individuare il controllo a cui appartiene e inserirla nella posizione corretta, mantenendo coerenza con le altre versioni dell'applicazione. La voce resta aperta fino alla verifica visiva della versione desktop.
 
 
 
