@@ -95,7 +95,7 @@ export component TodoPage inherits VerticalLayout {
     in property <int> duplicate_scroll_token: 0;
     in property <int> task_list_row_index: -1;
     in property <int> group_list_row_index: -1;
-    private property <bool> was_two_panel_layout: true;
+    private property <bool> was_two_panel_layout: !root.compact_layout;
     private property <bool> mobile_scroll_pending: false;
     private property <int> mobile_scroll_attempts: 0;
 
