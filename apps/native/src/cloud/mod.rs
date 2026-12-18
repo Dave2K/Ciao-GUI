@@ -110,8 +110,23 @@ struct DriveFile {
 }
 
 fn http_client() -> Result<Client, String> {
-    Client::builder()
-        .timeout(Duration::from_secs(60))
+    let mut builder = Client::builder().timeout(Duration::from_secs(60));
+
+    // Reqwest 0.13 usa su Android rustls-platform-verifier per i certificati
+    // di sistema. Tale verificatore richiede inizializzazione JNI e componente
+    // Kotlin; l'app usa NativeActivity Java. Per Drive usiamo quindi il bundle
+    // Mozilla incluso, senza dipendere da un contesto Android non inizializzato.
+    #[cfg(target_os = "android")]
+    {
+        let certificates = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+            .iter()
+            .map(|certificate| reqwest::Certificate::from_der(certificate.as_ref()))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| format!("Preparazione dei certificati TLS Android fallita: {error}"))?;
+        builder = builder.tls_certs_only(certificates);
+    }
+
+    builder
         .build()
         .map_err(|error| format!("Inizializzazione del client HTTP fallita: {error}"))
 }
