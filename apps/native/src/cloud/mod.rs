@@ -117,14 +117,14 @@ fn http_client() -> Result<Client, String> {
     // Kotlin; l'app usa NativeActivity Java. Per Drive usiamo quindi il bundle
     // Mozilla incluso, senza dipendere da un contesto Android non inizializzato.
     #[cfg(target_os = "android")]
-    {
+    let builder = {
         let certificates = webpki_root_certs::TLS_SERVER_ROOT_CERTS
             .iter()
             .map(|certificate| reqwest::Certificate::from_der(certificate.as_ref()))
             .collect::<Result<Vec<_>, _>>()
             .map_err(|error| format!("Preparazione dei certificati TLS Android fallita: {error}"))?;
-        builder = builder.tls_certs_only(certificates);
-    }
+        builder.tls_certs_only(certificates)
+    };
 
     builder
         .build()
