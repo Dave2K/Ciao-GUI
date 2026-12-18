@@ -1258,3 +1258,22 @@ body { color: var(--text); }
     background: var(--surface);
   }
 }
+
+
+/* Indicatore modale per autenticazione e trasferimenti Google Drive Web. */
+.todo-drive-progress { width: min(100%, 380px); }
+.todo-drive-spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto 16px;
+  border: 3px solid #475569;
+  border-top-color: #60a5fa;
+  border-radius: 50%;
+  animation: todo-drive-spin 800ms linear infinite;
+}
+@keyframes todo-drive-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .todo-drive-spinner { animation: none; }
+}
