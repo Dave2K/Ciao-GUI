@@ -76,9 +76,7 @@ export component GuessPage inherits VerticalLayout {
     // Su iOS il focus mantiene visibile la tastiera virtuale.
     public function submit_and_update_focus(value: string) {
         root.submit_guess(value);
-        if root.auto_focus_input
-            && !root.use_custom_numeric_keypad
-            && !root.show_numeric_keypad_buttons {
+        if root.auto_focus_input && !root.use_custom_numeric_keypad {
             root.focus_input();
         } else {
             root.dismiss_keyboard();
