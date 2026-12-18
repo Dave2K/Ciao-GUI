@@ -31,14 +31,18 @@ echo "  1) Release"
 echo "  2) Debug"
 read -r -p "Seleziona [1/2] (default 1): " PROFILE_CHOICE
 case "${PROFILE_CHOICE:-1}" in
-    1) PROFILE_ARGS=(--release); PROFILE_NAME="Release"; PROFILE_DIR="release" ;;
-    2) PROFILE_ARGS=(); PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
+    1) PROFILE_NAME="Release"; PROFILE_DIR="release" ;;
+    2) PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
     *) fail "Scelta non valida." ;;
 esac
 
 cd "$REPO_DIR"
 echo "Compilazione Ciao-GUI macOS ($PROFILE_NAME)"
-cargo build --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    cargo build --locked --release --package ciao-gui-native --bin ciao-gui
+else
+    cargo build --locked --package ciao-gui-native --bin ciao-gui
+fi
 APP_EXECUTABLE="$CARGO_TARGET_DIR/$PROFILE_DIR/ciao-gui"
 [[ -x "$APP_EXECUTABLE" ]] || fail "Eseguibile compilato non trovato: $APP_EXECUTABLE"
 
@@ -62,7 +66,7 @@ icon_512x512.png:512
 icon_512x512@2x.png:1024
 ICON_SIZES
 
-iconutil --convert icns --output "$APP_BUNDLE/Contents/Resources/AppIcon.icns" "$ICONSET_DIR"
+iconutil -c icns -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns" "$ICONSET_DIR"
 rm -rf "$ICONSET_DIR"
 
 cp -p "$APP_EXECUTABLE" "$APP_BUNDLE/Contents/MacOS/ciao-gui"
