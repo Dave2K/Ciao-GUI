@@ -120,9 +120,8 @@ pub(super) fn request_google_drive_access_token() -> Result<String, String> {
                 jni::jni_sig!(() -> java.lang.String),
                 &[],
             )?;
-            let value = JString::from(value.l()?);
-            let text = env.get_string(&value)?;
-            Ok(text.to_string_lossy().into_owned())
+            let value = JString::cast_local(env, value.l()?)?;
+            value.try_to_string(env)
         })
         .map_err(|error| format!("Chiamata al bridge OAuth Android fallita: {error}"))?;
 
