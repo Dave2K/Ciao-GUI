@@ -223,7 +223,7 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Desktop usa OAuth con browser di sistema e callback loopback; iOS usa `ASWebAuthenticationSession`, PKCE e Keychain.
 - Android usa Google Play Services `AuthorizationClient` per richiedere lo scope `drive.file`. L'SDK restituisce access token temporanei e, alle operazioni successive, tenta il recupero silenzioso o richiede nuovamente il consenso.
 - Il client OAuth Android è associato in Google Cloud al package `com.dave2k.ciaogui` e all'impronta SHA-1 del certificato. L'app non legge né incorpora Client ID o Client Secret Android e non conserva un refresh token Android.
-- La UI Web espone i comandi Collega Drive, Importa da Drive ed Esporta su Drive. Su Kubuntu il client usa Google Identity Services Code Model in popup e un backend locale su loopback; Client Secret e refresh token restano sul server e nel portachiavi Linux.
+- La UI Web espone i comandi Collega Drive, Importa da Drive ed Esporta su Drive. Su Kubuntu e Windows il client usa Google Identity Services Code Model in popup e un backend locale su loopback; Client Secret e refresh token restano sul backend e nel portachiavi nativo del sistema.
 
 ## 5. Nota sulle modalità OAuth
 
@@ -238,7 +238,7 @@ Riferimenti ufficiali:
 
 ## 6. Collaudo previsto
 
-La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da completare o da registrare con un esito riproducibile. Una build o un avvio riuscito non certifica da solo l'intero flusso OAuth e il trasferimento dei dati.
+La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da completare o da registrare con un esito riproducibile. Il collaudo Web su Windows è stato confermato con esito positivo il 18 dicembre 2026. Restano comunque distinte le prove di resilienza e gli scenari limite elencati sotto.
 
 1. Esportazione iniziale: compare un solo `Ciao-GUI-ToDo.json` nella root.
 2. Modifica locale ed esportazione successiva: il contenuto remoto cambia e non viene creato un secondo backup.
@@ -248,7 +248,7 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
-9. Su Windows: helper credenziali eseguito con successo; verificare il build e l'avvio automatico del backend, il popup GIS, lo scambio del codice e la persistenza/lettura del refresh token in Windows Credential Manager.
+9. **Windows Web: OK (18 dicembre 2026).** Collaudo dell'esecuzione Web su Windows confermato con esito positivo. Anche l'helper delle credenziali OAuth Web è stato eseguito con successo e il backend viene avviato da `scripts/webOS-run.ps1`. Le verifiche di resilienza e degli scenari limite restano quelle elencate nei punti 1–7.
 10. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
 11. Su Web/Kubuntu: verificare l'avvio automatico del backend locale, il caricamento del Client ID, il consenso tramite popup GIS, lo scambio del codice nel backend e la persistenza del refresh token nel portachiavi Linux.
 12. Su Web/Kubuntu e Windows: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche credenziali mancanti, revoca, indisponibilità del backend e arresto del processo backend all'uscita da Trunk.
