@@ -31,11 +31,6 @@
         }
     }
 
-    UIWindow *applicationWindow = application.windows.firstObject;
-    if (applicationWindow != nil) {
-        return applicationWindow;
-    }
-
     return [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
 }
 
