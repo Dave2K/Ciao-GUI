@@ -198,6 +198,8 @@ export component TodoPage inherits VerticalLayout {
     // Tutti i pulsanti mantengono icona e dicitura, come nel Web.
     if !root.stacked_header: Rectangle {
         horizontal-stretch: 1;
+
+        vertical-stretch: 0;
         min-width: 0px;
         border-width: 2px;
         border-color: #ff3030;
@@ -259,6 +261,8 @@ spacing: 14px;
     // vanno a capo in due colonne, come il flex-wrap della versione Web.
     if root.stacked_header: Rectangle {
         horizontal-stretch: 1;
+
+        vertical-stretch: 0;
         min-width: 0px;
         border-width: 2px;
         border-color: #ff3030;
@@ -782,6 +786,8 @@ spacing: 10px;
 
         Rectangle {
         horizontal-stretch: 1;
+
+        vertical-stretch: 0;
         min-width: 0px;
         border-width: 2px;
         border-color: #20b85a;
@@ -818,6 +824,8 @@ spacing: 10px;
 
         Rectangle {
         horizontal-stretch: 1;
+
+        vertical-stretch: 0;
         min-width: 0px;
         border-width: 2px;
         border-color: #ff9f1c;
