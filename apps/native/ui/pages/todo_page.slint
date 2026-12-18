@@ -76,16 +76,19 @@ component TodoHeaderActionButton inherits Rectangle {
     in property <string> label;
     in property <image> icon;
     in property <bool> action_enabled: true;
+    in property <bool> icon_only: false;
+    in property <bool> expand_to_fill: false;
     callback activated();
 
-    preferred-width: 104px;
+    preferred-width: root.icon_only ? 42px : 104px;
+    horizontal-stretch: root.expand_to_fill ? 1 : 0;
     min-width: 0px;
     height: 42px;
     border-radius: 10px;
     background: root.action_enabled ? AppTheme.primary : AppTheme.surface-muted;
 
     Image {
-        x: 13px;
+        x: root.icon_only ? (parent.width - 18px) / 2 : 13px;
         y: 12px;
         width: 18px;
         height: 18px;
@@ -95,6 +98,7 @@ component TodoHeaderActionButton inherits Rectangle {
     }
 
     Text {
+        visible: !root.icon_only;
         x: 40px;
         width: parent.width - 48px;
         height: parent.height;
@@ -232,23 +236,27 @@ spacing: 14px;
 
             TodoHeaderActionButton {
                 label: "Importa";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
             TodoHeaderActionButton {
                 label: "Esporta";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
-                label: "Drive ↓";
+                label: "GDrive ↓";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
                 activated => { root.import_cloud_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
-                label: "Drive ↑";
+                label: "GDrive ↑";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
@@ -298,23 +306,27 @@ spacing: 10px;
             alignment: start;
             TodoHeaderActionButton {
                 label: "Importa";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
             TodoHeaderActionButton {
                 label: "Esporta";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
-                label: "Drive ↓";
+                label: "GDrive ↓";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
                 activated => { root.import_cloud_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
-                label: "Drive ↑";
+                label: "GDrive ↑";
+                    icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
@@ -329,16 +341,18 @@ spacing: 10px;
                 spacing: 8px;
                 alignment: center;
                 TodoHeaderActionButton {
-                    horizontal-stretch: 1;
+                    expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
                     label: "Importa";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/import.svg");
                     activated => { root.import_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    horizontal-stretch: 1;
+                    expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
                     label: "Esporta";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/export.svg");
                     action_enabled: root.group_rows.length > 0;
                     activated => { root.export_clicked(); }
@@ -350,17 +364,19 @@ spacing: 10px;
                 spacing: 8px;
                 alignment: center;
                 TodoHeaderActionButton {
-                    horizontal-stretch: 1;
+                    expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
-                    label: "Drive ↓";
+                    label: "GDrive ↓";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                     action_enabled: !root.cloud_actions_busy;
                     activated => { root.import_cloud_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    horizontal-stretch: 1;
+                    expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
-                    label: "Drive ↑";
+                    label: "GDrive ↑";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                     action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                     activated => { root.export_cloud_clicked(); }
