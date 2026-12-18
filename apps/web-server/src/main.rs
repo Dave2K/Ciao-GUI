@@ -6,7 +6,7 @@
 use ciao_core::TodoArchive;
 use keyring::{Entry, Error as KeyringError};
 use reqwest::blocking::{Client, Response};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{json, Value};
 use robius_directories::ProjectDirs;
 use std::{
@@ -34,15 +34,6 @@ const BACKUP_PROPERTY_KEY: &str = "ciaoGuiBackup";
 const BACKUP_PROPERTY_VALUE: &str = "todo-v1";
 const MAX_REQUEST_BODY: usize = 1_048_576;
 
-#[derive(Debug)]
-struct HttpRequest {
-    method: String,
-    path: String,
-    headers: HashMap<String, String>,
-    body: Vec<u8>,
-}
-
-#[derive(Serialize)]
 struct ApiError {
     error: String,
 }
