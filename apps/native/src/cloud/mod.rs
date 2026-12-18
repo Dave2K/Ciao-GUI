@@ -4,18 +4,21 @@
 //! moduli applicativi è limitata a upload/download: non contiene logica To Do,
 //! navigazione, cartelle o sincronizzazione.
 
+#[cfg(not(target_os = "android"))]
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use keyring::{Entry, Error as KeyringError};
+#[cfg(not(target_os = "android"))]
 use rand::{rngs::OsRng, RngCore};
 use reqwest::blocking::Client;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
+#[cfg(not(target_os = "android"))]
 use sha2::{Digest, Sha256};
-use std::{
-    collections::HashMap,
-    time::{Duration, SystemTime, UNIX_EPOCH},
-};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+#[cfg(not(target_os = "android"))]
+use std::collections::HashMap;
 
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use std::{
@@ -35,6 +38,7 @@ use std::ffi::{CStr, CString};
 #[cfg(target_os = "ios")]
 use std::os::raw::c_char;
 
+#[cfg(not(target_os = "android"))]
 use url::Url;
 
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
@@ -321,6 +325,12 @@ fn clear_refresh_token() {
     }
 }
 
+#[cfg(target_os = "android")]
+fn clear_refresh_token() {
+    // Android usa Google Play Services e non conserva refresh token nativi.
+}
+
+#[cfg(not(target_os = "android"))]
 fn refresh_access_token(
     client: &Client,
     client_id: &str,
