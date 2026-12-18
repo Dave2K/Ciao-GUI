@@ -17,9 +17,8 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Gli errori usano misure reali del TextInput con lo stesso wrapping
-    // del TextEdit. Il TextEdit visibile cresce fino al limite dell'area
-    // disponibile; oltre quel limite Slint mostra la scrollbar verticale.
+    // Un TextEdit di misura separato rileva l'altezza del testo dopo il wrapping.
+    // Il TextEdit visibile cresce fino al limite disponibile e poi scorre.
     property <length> max_error_text_height:
         Math.min(
             560px,
@@ -29,9 +28,15 @@ export component AppDialog inherits Rectangle {
             )
         );
     property <length> measured_message_height:
-        Math.max(50px, error_message_measure.preferred-height + 28px);
+        Math.max(
+            50px,
+            error_message_measure.content-height + (50px - error_message_measure.visible-height)
+        );
     property <length> measured_detail_height:
-        Math.max(50px, error_detail_measure.preferred-height + 28px);
+        Math.max(
+            50px,
+            error_detail_measure.content-height + (50px - error_detail_measure.visible-height)
+        );
 
     property <length> message_height:
         root.is_error
@@ -118,35 +123,32 @@ export component AppDialog inherits Rectangle {
         background: AppTheme.surface;
         z: 1;
 
-        // Misuratori invisibili: TextInput.preferred-height riflette il testo
-        // realmente disposto alla larghezza disponibile, inclusi i ritorni a capo.
-        // Si usa la stessa larghezza interna del TextEdit (padding e scrollbar).
-        error_message_measure := TextInput {
+        // Misuratori invisibili: sono TextEdit separati con la stessa
+        // larghezza, font e wrapping dei campi visibili. content-height misura
+        // il testo disposto; visible-height permette di recuperare il padding
+        // interno senza assumere valori diversi tra gli stili nativi.
+        error_message_measure := TextEdit {
             x: 18px;
             y: 18px;
-            width: parent.width - 72px;
-            height: 1px;
+            width: parent.width - 36px;
+            height: 50px;
             visible: false;
             text: root.message;
-            single-line: false;
-            wrap: word-wrap;
             read-only: true;
+            wrap: word-wrap;
             font-size: 14px;
-            font-weight: 400;
         }
 
-        error_detail_measure := TextInput {
+        error_detail_measure := TextEdit {
             x: 18px;
             y: 18px;
-            width: parent.width - 72px;
-            height: 1px;
+            width: parent.width - 36px;
+            height: 50px;
             visible: false;
             text: "Dettaglio: " + root.detail;
-            single-line: false;
-            wrap: word-wrap;
             read-only: true;
+            wrap: word-wrap;
             font-size: 12px;
-            font-weight: 400;
         }
 
         VerticalLayout {
