@@ -238,7 +238,7 @@ try {
     Write-Host "  $ClientSecretFile"
     Write-Host 'ACL: accesso completo consentito soltanto all''utente corrente, a SYSTEM e agli amministratori locali.'
     Write-Host 'Il Client Secret non e'' stato mostrato ne'' aggiunto al repository.'
-    Write-Host 'Nota: questo helper salva le credenziali; il backend Google Drive Web automatico su Windows non e'' ancora disponibile.'
+    Write-Host 'Nota: il backend Google Drive Web viene compilato e avviato da scripts/webOS-run.ps1.'
     Write-Host ''
 }
 finally {
