@@ -849,7 +849,7 @@ spacing: 10px;
         // Con la lista presente, questa assorbe lo spazio libero.
         // Senza righe, i campi restano alla loro altezza naturale e lo spazio
         // residuo rimane sotto di loro invece di distribuirsi sui contenitori.
-        alignment: root.rows.length > 0 ? stretch : start;
+        alignment: stretch;
         cross-axis-alignment: stretch;
 
         Rectangle {
@@ -942,7 +942,7 @@ spacing: 10px;
             background: AppTheme.border;
         }
 
-        if root.rows.length > 0: Rectangle {
+        Rectangle {
         horizontal-stretch: 1;
         vertical-stretch: 1;
         min-width: 0px;
