@@ -221,7 +221,9 @@ export component MainWindow inherits Window {
             if root.width > AppResponsive.navigation-breakpoint: Rectangle {
             x: 0px;
             y: 0px;
-            width: AppResponsive.sidebar-width;
+            width: root.width <= 1120px
+                ? AppResponsive.compact-sidebar-width
+                : AppResponsive.sidebar-width;
             height: 100%;
             background: AppTheme.surface;
             border-color: AppTheme.border;
@@ -293,9 +295,13 @@ export component MainWindow inherits Window {
         }
 
         main_content := ScrollView {
-            x: root.width > AppResponsive.navigation-breakpoint ? AppResponsive.sidebar-width : 0px;
+            x: root.width > AppResponsive.navigation-breakpoint
+                ? (root.width <= 1120px ? AppResponsive.compact-sidebar-width : AppResponsive.sidebar-width)
+                : 0px;
             y: 0px;
-            width: root.width - (root.width > AppResponsive.navigation-breakpoint ? AppResponsive.sidebar-width : 0px);
+            width: root.width - (root.width > AppResponsive.navigation-breakpoint
+                ? (root.width <= 1120px ? AppResponsive.compact-sidebar-width : AppResponsive.sidebar-width)
+                : 0px);
             height: 100%;
             vertical-scrollbar-policy: ScrollBarPolicy.as-needed;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
@@ -432,10 +438,12 @@ export component MainWindow inherits Window {
                     font-size: 11px;
                 }
 
-                if root.width > AppResponsive.navigation-breakpoint: Text {
+                Text {
                     width: 100%;
                     text: "Ciao-GUI";
-                    font-size: AppResponsive.desktop-heading-size;
+                    font-size: root.width > AppResponsive.navigation-breakpoint
+                        ? AppResponsive.desktop-heading-size
+                        : AppResponsive.compact-heading-size;
                     font-weight: 700;
                     horizontal-alignment: center;
                     color: AppTheme.text;
@@ -490,8 +498,10 @@ export component MainWindow inherits Window {
 
             if root.current_page == "To Do": TodoPage {
                 vertical-stretch: 1;
-                compact_header: root.width <= AppResponsive.navigation-breakpoint;
-                compact_layout: root.width <= AppResponsive.todo-columns-breakpoint;
+                stacked_header: root.width <= AppResponsive.todo-header-wrap-breakpoint;
+                compact_layout: root.width <= AppResponsive.todo-columns-breakpoint
+                    || (root.width >= AppResponsive.navigation-breakpoint
+                        && root.width <= AppResponsive.todo-compact-desktop-max-width);
                 rows: root.todo_rows;
                 group_rows: root.todo_group_rows;
                 task_rows: root.todo_task_rows;
