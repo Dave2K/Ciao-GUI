@@ -92,19 +92,19 @@ La voce potrà essere chiusa dopo aver definito una piccola specifica per i cont
 Quando la revisione verrà pianificata, aggiornare questa voce con i casi riprodotti, le decisioni prese, le piattaforme effettivamente provate e i commit che risolvono ciascun problema. Non rimuovere la voce sulla sola base della presenza di gestori `keydown` nel sorgente.
 
 
-## Google Drive Native su macOS — richiesta password in Debug e Release
+## Google Drive Native su macOS — richiesta password durante importazione/esportazione Cloud
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — causa non identificata |
+| Stato | Aperto — da sistemare; causa non identificata |
 | Priorità | Da valutare dopo la diagnosi |
-| Ambito | Importazione/esportazione Google Drive, Native macOS |
+| Ambito | **Solo** importazione/esportazione tramite Google Drive (Cloud), Native macOS; esclusi import/export di file locali e altre funzioni |
 | Segnalazione | 17 dicembre 2026 |
 | Riferimento | [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md), sezione 7 |
 
 ### Contesto e sintomo
 
-Durante Import/Export Cloud, sia la build **Debug** sia la build **Release** mostrano una finestra di sistema macOS che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita. L'avvio dell'app Native in Debug è stato inoltre confermato.
+Durante l'importazione o l'esportazione **Google Drive (Cloud)**, sia la build **Debug** sia la build **Release** mostrano una finestra di sistema macOS che richiede la password dell'utente. Il problema riguarda esclusivamente questi trasferimenti Cloud: non si riferisce all'importazione/esportazione di file locali né ad altre funzioni dell'app. La password è stata inserita a ogni richiesta e l'operazione è proseguita.
 
 ### Stato della diagnosi
 
