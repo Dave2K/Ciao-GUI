@@ -19,7 +19,8 @@ android {
         applicationId = "com.dave2k.ciaogui"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        // Deve superare il versionCode 16777472 delle installazioni cargo-apk precedenti.
+        versionCode = 16777473
         versionName = "0.1.0"
     }
 
