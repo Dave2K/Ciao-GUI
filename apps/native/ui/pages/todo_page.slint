@@ -272,159 +272,67 @@ spacing: 14px;
         }
     }
 
-    // Testata adattabile: il titolo mantiene la propria riga e i comandi
-    // vanno a capo in due colonne, come il flex-wrap della versione Web.
+    // Testata adattabile:
+    // - desktop compatto: testo a sinistra, azioni a destra e allineate in basso;
+    // - telefono: titolo sopra i comandi, che mantengono il layout mobile.
     if root.stacked_header: Rectangle {
         horizontal-stretch: 1;
-
         vertical-stretch: 0;
         min-width: 0px;
         border-width: 2px;
         border-color: #ff3030;
         background: transparent;
-        VerticalLayout {
-spacing: 10px;
-        alignment: start;
-        cross-axis-alignment: stretch;
 
-        VerticalLayout {
-            spacing: 4px;
-            if root.show_page_title: Text {
-                    text: "To Do";
-                font-size: AppResponsive.compact-heading-size;
-                font-weight: 800;
-                color: AppTheme.text;
-            }
-            Text {
-                text: "Finestra principale: \{(root.window_width / 1px).to-fixed(0)} × \{(root.window_height / 1px).to-fixed(0)} px";
-                font-size: AppResponsive.desktop-supporting-text-size;
-                color: AppTheme.text-muted;
-                wrap: word-wrap;
-            }
-        }
-
-        // Nella fascia desktop stretta i quattro comandi restano compatti
-        // alla larghezza naturale; solo sui display piccoli diventano due colonne.
         if !root.narrow_header: HorizontalLayout {
-            width: 100%;
-            spacing: 8px;
-            alignment: start;
-            TodoHeaderActionButton {
-                label: "Importa";
-
-                icon_only: root.icon_only_actions;
-                icon: @image-url("../../../shared/assets/icons/import.svg");
-                activated => { root.import_clicked(); }
-            }
-            TodoHeaderActionButton {
-                label: "Esporta";
-
-                icon_only: root.icon_only_actions;
-                icon: @image-url("../../../shared/assets/icons/export.svg");
-                action_enabled: root.group_rows.length > 0;
-                activated => { root.export_clicked(); }
-            }
-            if root.cloud_actions_visible: TodoHeaderActionButton {
-                label: "GDrive ↓";
-
-                icon_only: root.icon_only_actions;
-                icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
-                action_enabled: !root.cloud_actions_busy;
-                activated => { root.import_cloud_clicked(); }
-            }
-            if root.cloud_actions_visible: TodoHeaderActionButton {
-                label: "GDrive ↑";
-
-                icon_only: root.icon_only_actions;
-                icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
-                action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
-                activated => { root.export_cloud_clicked(); }
-            }
-        }
-
-        if root.narrow_header && root.icon_only_actions: HorizontalLayout {
-            // Android: tutti e quattro i comandi su una sola riga.
-            // I pulsanti si dividono lo spazio disponibile, senza grandi margini esterni.
-            width: 100%;
-            spacing: 6px;
+            spacing: 14px;
             alignment: stretch;
-            TodoHeaderActionButton {
-                expand_to_fill: true;
-                min-width: 0px;
-                label: "Importa";
-                icon_only: true;
-                icon: @image-url("../../../shared/assets/icons/import.svg");
-                activated => { root.import_clicked(); }
-            }
-            TodoHeaderActionButton {
-                expand_to_fill: true;
-                min-width: 0px;
-                label: "Esporta";
-                icon_only: true;
-                icon: @image-url("../../../shared/assets/icons/export.svg");
-                action_enabled: root.group_rows.length > 0;
-                activated => { root.export_clicked(); }
-            }
-            if root.cloud_actions_visible: TodoHeaderActionButton {
-                expand_to_fill: true;
-                min-width: 0px;
-                label: "GDrive ↓";
-                icon_only: true;
-                icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
-                action_enabled: !root.cloud_actions_busy;
-                activated => { root.import_cloud_clicked(); }
-            }
-            if root.cloud_actions_visible: TodoHeaderActionButton {
-                expand_to_fill: true;
-                min-width: 0px;
-                label: "GDrive ↑";
-                icon_only: true;
-                icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
-                action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
-                activated => { root.export_cloud_clicked(); }
-            }
-        }
+            cross-axis-alignment: end;
 
-        if root.narrow_header && !root.icon_only_actions: VerticalLayout {
-            width: 100%;
-            spacing: 8px;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 4px;
+                if root.show_page_title: Text {
+                    text: "To Do";
+                    font-size: AppResponsive.compact-heading-size;
+                    font-weight: 800;
+                    color: AppTheme.text;
+                }
+                Text {
+                    text: "Finestra principale: \\{(root.window_width / 1px).to-fixed(0)} × \\{(root.window_height / 1px).to-fixed(0)} px";
+                    font-size: AppResponsive.desktop-supporting-text-size;
+                    color: AppTheme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+
             HorizontalLayout {
-                width: 100%;
                 spacing: 8px;
-                alignment: center;
+                alignment: end;
+                cross-axis-alignment: end;
+
                 TodoHeaderActionButton {
-                    expand_to_fill: true;
-                    min-width: 0px;
                     label: "Importa";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/import.svg");
                     activated => { root.import_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    expand_to_fill: true;
-                    min-width: 0px;
                     label: "Esporta";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/export.svg");
                     action_enabled: root.group_rows.length > 0;
                     activated => { root.export_clicked(); }
                 }
-            }
-
-            if root.cloud_actions_visible: HorizontalLayout {
-                width: 100%;
-                spacing: 8px;
-                alignment: center;
-                TodoHeaderActionButton {
-                    expand_to_fill: true;
-                    min-width: 0px;
+                if root.cloud_actions_visible: TodoHeaderActionButton {
                     label: "GDrive ↓";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                     action_enabled: !root.cloud_actions_busy;
                     activated => { root.import_cloud_clicked(); }
                 }
-                TodoHeaderActionButton {
-                    expand_to_fill: true;
-                    min-width: 0px;
+                if root.cloud_actions_visible: TodoHeaderActionButton {
                     label: "GDrive ↑";
+                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                     action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                     activated => { root.export_cloud_clicked(); }
@@ -432,6 +340,116 @@ spacing: 10px;
             }
         }
 
+        if root.narrow_header: VerticalLayout {
+            spacing: 10px;
+            alignment: start;
+            cross-axis-alignment: stretch;
+
+            VerticalLayout {
+                spacing: 4px;
+                if root.show_page_title: Text {
+                    text: "To Do";
+                    font-size: AppResponsive.compact-heading-size;
+                    font-weight: 800;
+                    color: AppTheme.text;
+                }
+                Text {
+                    text: "Finestra principale: \\{(root.window_width / 1px).to-fixed(0)} × \\{(root.window_height / 1px).to-fixed(0)} px";
+                    font-size: AppResponsive.desktop-supporting-text-size;
+                    color: AppTheme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+
+            // Su Android i quattro comandi sono disposti su una sola riga.
+            if root.icon_only_actions: HorizontalLayout {
+                width: 100%;
+                spacing: 6px;
+                alignment: stretch;
+                TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "Importa";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/import.svg");
+                    activated => { root.import_clicked(); }
+                }
+                TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "Esporta";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/export.svg");
+                    action_enabled: root.group_rows.length > 0;
+                    activated => { root.export_clicked(); }
+                }
+                if root.cloud_actions_visible: TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "GDrive ↓";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                    action_enabled: !root.cloud_actions_busy;
+                    activated => { root.import_cloud_clicked(); }
+                }
+                if root.cloud_actions_visible: TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "GDrive ↑";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                    action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                    activated => { root.export_cloud_clicked(); }
+                }
+            }
+
+            // Sugli schermi stretti con etichette, i comandi restano su due righe.
+            if !root.icon_only_actions: VerticalLayout {
+                width: 100%;
+                spacing: 8px;
+                HorizontalLayout {
+                    width: 100%;
+                    spacing: 8px;
+                    alignment: center;
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "Importa";
+                        icon: @image-url("../../../shared/assets/icons/import.svg");
+                        activated => { root.import_clicked(); }
+                    }
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "Esporta";
+                        icon: @image-url("../../../shared/assets/icons/export.svg");
+                        action_enabled: root.group_rows.length > 0;
+                        activated => { root.export_clicked(); }
+                    }
+                }
+
+                if root.cloud_actions_visible: HorizontalLayout {
+                    width: 100%;
+                    spacing: 8px;
+                    alignment: center;
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "GDrive ↓";
+                        icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                        action_enabled: !root.cloud_actions_busy;
+                        activated => { root.import_cloud_clicked(); }
+                    }
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "GDrive ↑";
+                        icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                        action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                        activated => { root.export_cloud_clicked(); }
+                    }
+                }
+            }
         }
     }
 
