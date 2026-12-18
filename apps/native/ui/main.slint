@@ -488,6 +488,7 @@ export component MainWindow inherits Window {
                 width: 100%;
                 vertical-stretch: 1;
                 compact_header: root.width <= AppResponsive.navigation-breakpoint;
+                compact_layout: root.width <= AppResponsive.todo-columns-breakpoint;
                 rows: root.todo_rows;
                 group_rows: root.todo_group_rows;
                 task_rows: root.todo_task_rows;
