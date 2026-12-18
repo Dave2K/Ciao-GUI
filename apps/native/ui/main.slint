@@ -15,6 +15,9 @@ export { AppTheme }
 // gli eventi delle schermate alle callback gestite in apps/native/src/lib.rs.
 export component MainWindow inherits Window {
     title: "Ciao-GUI";
+    // Grafica canonica dell'app: icona finestra/taskbar sui desktop supportati.
+    // Android e iOS continuano a usare i propri cataloghi icona nativi.
+    icon: @image-url("../../../assets/branding/Robot italiano sorridente in primo piano ritagliato.png");
     preferred-width: 1080px;
     preferred-height: 720px;
     // I vincoli minimi vengono impostati da Rust solo sulle piattaforme desktop.
