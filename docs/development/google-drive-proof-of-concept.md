@@ -41,14 +41,15 @@ I due valori OAuth sono configurazioni locali e non devono essere inseriti nel r
 
 ### Script per inserire le credenziali
 
-Per evitare la creazione manuale dei file sono disponibili due helper interattivi:
+Per evitare la creazione manuale dei file sono disponibili helper interattivi:
 
 | Script | Stato | Comportamento |
 |---|---|---|
-| `scripts/configure-google-drive-macos.sh` | **Testato su macOS** | Chiede Client ID e Client Secret; il secret non viene mostrato mentre viene digitato. |
-| `scripts/configure-google-drive-windows.ps1` | **Non testato su Windows** | Implementazione PowerShell 5.1+; chiede il Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
+| `scripts/configure-google-drive-macos.sh` | **Testato su macOS** | Chiede Client ID e Client Secret Desktop; il secret non viene mostrato mentre viene digitato. |
+| `scripts/configure-google-drive-windows.ps1` | **Non testato su Windows** | Implementazione PowerShell 5.1+; chiede il Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali Desktop. |
+| `scripts/configure-google-drive-ios-macos.sh` | **Aggiunto; da collaudare su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
 
-Entrambi creano o aggiornano i due file nella directory prevista dal codice Ciao-GUI. Se un valore è già presente, lasciare vuoto il relativo input per conservarlo. I file vengono scritti in UTF-8 senza BOM. Gli helper non avviano Ciao-GUI, non effettuano l'accesso a Google e non generano refresh token.
+Gli helper Desktop creano o aggiornano i due file nella directory prevista dal codice Ciao-GUI. Se un valore è già presente, lasciare vuoto il relativo input per conservarlo. I file vengono scritti in UTF-8 senza BOM. Gli helper non avviano Ciao-GUI, non effettuano l'accesso a Google e non generano refresh token.
 
 Dalla root del repository, su macOS:
 
@@ -66,19 +67,41 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-goog
 
 Lo script Windows è stato aggiunto come implementazione da collaudare: fino a una prova su Windows va considerato **non testato**. Il test deve verificare percorso effettivo, creazione/sostituzione dei due file, ACL, input nascosto del secret e compatibilità PowerShell 5.1.
 
+Su macOS, il helper Desktop resta separato da quello iOS. Per configurare il solo Client ID OAuth iOS usare:
+
+```bash
+clear
+bash scripts/configure-google-drive-ios-macos.sh
+```
+
 Su Linux, in assenza di uno script dedicato, creare manualmente i due file in `~/.config/ciao-gui/` e limitarne i permessi all'utente proprietario.
 
 È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
 
 Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS e iOS. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
 
-Per iOS, il Client ID deve appartenere al client OAuth di tipo **iOS** (non al client Desktop). Sul Mac usato per compilare l'app crea il file:
+### Client OAuth iOS e configurazione del Mac di build
+
+Per iOS, il Client ID deve appartenere al client OAuth di tipo **iOS** creato nello stesso progetto Google Cloud e associato al bundle identifier `com.dave2k.ciaogui`. Non usare il Client ID Desktop e non creare o inserire un Client Secret iOS.
+
+Sul Mac usato per compilare l'app, dalla root del repository esegui:
+
+```bash
+clear
+bash scripts/configure-google-drive-ios-macos.sh
+```
+
+Lo script chiede il solo Client ID iOS e crea o aggiorna:
 
 ```text
 ~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id
 ```
 
-Inserisci nel file il solo Client ID iOS, senza Client Secret. Lo script di build Xcode lo incorpora nella build iOS e ne ricava lo schema di callback per `ASWebAuthenticationSession`. Il Client ID Desktop e il relativo Client Secret continuano a essere usati invariati dalle build desktop.
+Se il file contiene già un Client ID, premere Invio al prompt per mantenerlo. Lo script verifica il suffisso Google, scrive il file tramite sostituzione atomica e applica permessi 700 alla cartella di configurazione e 600 al file. Non modifica il repository e non stampa né richiede un Client Secret.
+
+Questa è soltanto una configurazione locale di **build**: il Mac non viene collegato all'account Google e non conserva il refresh token iOS. Durante la fase Cargo richiamata da Xcode, `apps/native/ios/build_for_ios_with_cargo.bash` legge il file ed esporta `CIAO_GUI_GOOGLE_IOS_CLIENT_ID`; il build script Rust lo incorpora nell'eseguibile iOS. Il Client ID Desktop e il relativo Client Secret continuano a essere usati invariati dalle build desktop.
+
+Dopo la configurazione, avvia la procedura iOS con `bash scripts/iOS-run.sh`. L'app installata sull'iPhone avvia l'autenticazione tramite `ASWebAuthenticationSession`; il refresh token viene conservato nel Keychain dell'iPhone, non sul Mac.
 
 ## 3. Primo utilizzo
 

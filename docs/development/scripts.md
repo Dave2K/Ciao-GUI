@@ -20,10 +20,11 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 
 | File | Sistema | Input | Effetto e stato |
 |---|---|---|---|
-| `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; input del secret nascosto; permessi cartella 700 e file 600. **Testato su macOS.** |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret, input interattivo | Crea/aggiorna i due file in `%APPDATA%\Dave2K\Ciao-GUI\config\`; input del secret nascosto e ACL ristrette. **Non testato su Windows.** |
+| `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; input del secret nascosto; permessi cartella 700 e file 600. **Testato su macOS.** |
+| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\Dave2K\Ciao-GUI\config\`; input del secret nascosto e ACL ristrette. **Non testato su Windows.** |
+| `scripts/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Aggiunto; da collaudare su macOS.** |
 
-Entrambi mantengono il valore già presente quando si lascia vuoto il relativo input. I file sono UTF-8 senza BOM e contengono esclusivamente Client ID e Client Secret. Lo script Windows è stato aggiunto come implementazione da collaudare: verificare percorso, creazione/sostituzione dei file, ACL e compatibilità PowerShell 5.1 prima di dichiararlo testato.
+Gli helper mantengono il valore già presente quando si lascia vuoto il relativo input. I file Desktop contengono Client ID e Client Secret; il file iOS contiene soltanto il Client ID iOS. Gli helper macOS applicano permessi 700 alla cartella di configurazione e 600 ai file. Lo script Windows resta da collaudare: verificare percorso, creazione/sostituzione dei file, ACL e compatibilità PowerShell 5.1 prima di dichiararlo testato.
 
 Per la configurazione Google Cloud, la directory attesa dal codice e la procedura del primo accesso vedere [Prima integrazione Google Drive](google-drive-proof-of-concept.md).
 
