@@ -10,7 +10,6 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/linux/android/cargo"
 PACKAGE_ID="com.dave2k.ciaogui"
-DEFAULT_AVD="Medium_Phone_API_37.0"
 
 fail() {
     echo "ERRORE: $*" >&2
@@ -108,27 +107,65 @@ DEVICE_KIND="${DEVICE_KIND:-1}"
 case "$DEVICE_KIND" in
     1)
         require_command emulator
-        DEVICES=()
-        while IFS= read -r DEVICE; do [[ -n "$DEVICE" ]] && DEVICES+=("$DEVICE"); done \
-            < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
-        if (("${#DEVICES[@]}" == 0)); then
-            AVD_NAME="${ANDROID_AVD_NAME:-$DEFAULT_AVD}"
+
+        # Mostra tutti gli AVD configurati e propone il primo come scelta predefinita.
+        mapfile -t AVDS < <(emulator -list-avds)
+        (("${#AVDS[@]}" > 0)) || fail "Nessun AVD configurato. Crea un emulatore da Android Studio Device Manager."
+
+        echo
+        echo "Emulatori AVD disponibili:"
+        for i in "${!AVDS[@]}"; do
+            printf '  %d) %s\n' "$((i + 1))" "${AVDS[$i]}"
+        done
+        read -r -p "Seleziona AVD [1-${#AVDS[@]}] (default 1): " AVD_CHOICE
+        AVD_CHOICE="${AVD_CHOICE:-1}"
+        [[ "$AVD_CHOICE" =~ ^[0-9]+$ ]] || fail "Selezione AVD non valida."
+        (( AVD_CHOICE >= 1 && AVD_CHOICE <= ${#AVDS[@]} )) || fail "Selezione AVD fuori intervallo."
+        AVD_NAME="${AVDS[$((AVD_CHOICE - 1))]}"
+
+        # Se l'AVD scelto è già avviato, riutilizza il suo seriale ADB.
+        find_selected_avd_device() {
+            local candidate running_avd
+            while IFS= read -r candidate; do
+                [[ -n "$candidate" ]] || continue
+                running_avd="$(adb -s "$candidate" emu avd name 2>/dev/null | sed -n '1p' | tr -d '\r' || true)"
+                if [[ "$running_avd" == "$AVD_NAME" ]]; then
+                    DEVICE_ID="$candidate"
+                    return 0
+                fi
+            done < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
+            return 1
+        }
+
+        DEVICE_ID=""
+        if ! find_selected_avd_device; then
             echo "Avvio emulatore: $AVD_NAME"
-            # Stacca l’emulatore dalla sessione della task VS Code: il processo deve
-            # restare attivo anche quando lo script termina. Quick Boot resta abilitato.
+            # Stacca l'emulatore dalla sessione della task VS Code: deve restare attivo
+            # anche quando lo script termina. Quick Boot resta abilitato.
             require_command setsid
             setsid -f emulator -avd "$AVD_NAME" </dev/null >/dev/null 2>&1
-            adb wait-for-device
-            for _ in {1..120}; do
-                BOOT_STATE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
-                [[ "$BOOT_STATE" == "1" ]] && break
+
+            # Attende che proprio l'AVD selezionato compaia su ADB.
+            for _ in {1..60}; do
+                if find_selected_avd_device; then
+                    break
+                fi
                 sleep 2
             done
-            [[ "${BOOT_STATE:-}" == "1" ]] || fail "L'emulatore non ha completato l'avvio."
-            DEVICES=()
-            while IFS= read -r DEVICE; do [[ -n "$DEVICE" ]] && DEVICES+=("$DEVICE"); done \
-                < <(adb devices | awk 'NR > 1 && $2 == "device" && $1 ~ /^emulator-/ {print $1}')
+        else
+            echo "Emulatore già avviato: $AVD_NAME ($DEVICE_ID)"
         fi
+
+        [[ -n "$DEVICE_ID" ]] || fail "L'AVD '$AVD_NAME' non è comparso su ADB entro 120 secondi."
+        adb -s "$DEVICE_ID" wait-for-device
+
+        for _ in {1..120}; do
+            BOOT_STATE="$(adb -s "$DEVICE_ID" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            [[ "$BOOT_STATE" == "1" ]] && break
+            sleep 2
+        done
+        [[ "${BOOT_STATE:-}" == "1" ]] || fail "L'emulatore '$AVD_NAME' non ha completato l'avvio."
+        DEVICES=("$DEVICE_ID")
         ;;
     2)
         DEVICES=()
