@@ -499,6 +499,8 @@ export component MainWindow inherits Window {
             if root.current_page == "To Do": TodoPage {
                 vertical-stretch: 1;
                 stacked_header: root.width <= AppResponsive.todo-header-wrap-breakpoint;
+                window_width: root.width;
+                window_height: root.height;
                 show_page_title: root.width >= AppResponsive.navigation-breakpoint;
                 narrow_header: root.width <= AppResponsive.todo-columns-breakpoint;
                 compact_layout: root.width <= AppResponsive.todo-columns-breakpoint
