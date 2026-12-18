@@ -269,7 +269,11 @@ Il Web resta il riferimento e non viene ridisegnato nell'ambito di questa attivi
 
 - Creato il global `AppResponsive` per centralizzare soglie e vincoli Native.
 - Allineata la sidebar persistente alla soglia Web di 860 px.
-- La modalità compatta To Do è determinata dalla larghezza della finestra principale e passata al componente, evitando decisioni basate soltanto sulla larghezza residua dopo la sidebar.
+- La modalità compatta To Do è determinata dalla larghezza della finestra principale e comprende la fascia desktop 860–955 px prevista dal Web.
+- La sidebar si adatta a 198 px nella fascia 860–1120 px e 232 px oltre 1120 px.
+- Ciao e Indovinello mantengono il titolo visibile a tutte le larghezze; cambiano dimensione e allineamento.
+- La testata To Do organizza titolo e comandi su una o più righe, mantenendo icone e diciture.
+- I comandi To Do si dispongono in due colonne sui display fino a 700 px e mantengono la larghezza naturale nella fascia desktop intermedia.
 - Ciao e Indovinello usano vincoli di larghezza massima e centratura invece di formule che sottraggono manualmente sidebar e margini.
 - To Do usa la larghezza dell'area contenuto.
 
