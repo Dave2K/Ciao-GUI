@@ -44,7 +44,7 @@ APP_EXECUTABLE="$CARGO_TARGET_DIR/$PROFILE_DIR/ciao-gui"
 
 # iconutil richiede un iconset con le dimensioni standard macOS.
 mkdir -p "$APP_ROOT"
-rm -rf -- "$ICONSET_DIR" "$APP_BUNDLE"
+rm -rf "$ICONSET_DIR" "$APP_BUNDLE"
 mkdir -p "$ICONSET_DIR" "$APP_BUNDLE/Contents/MacOS" "$APP_BUNDLE/Contents/Resources"
 
 while IFS=: read -r filename pixels; do
@@ -63,9 +63,9 @@ icon_512x512@2x.png:1024
 ICON_SIZES
 
 iconutil --convert icns --output "$APP_BUNDLE/Contents/Resources/AppIcon.icns" "$ICONSET_DIR"
-rm -rf -- "$ICONSET_DIR"
+rm -rf "$ICONSET_DIR"
 
-cp -p -- "$APP_EXECUTABLE" "$APP_BUNDLE/Contents/MacOS/ciao-gui"
+cp -p "$APP_EXECUTABLE" "$APP_BUNDLE/Contents/MacOS/ciao-gui"
 cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
