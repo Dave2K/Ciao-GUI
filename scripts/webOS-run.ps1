@@ -13,6 +13,14 @@ $WebDir = Join-Path $RepoDir 'apps/web'
 $BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/web/cargo'
 $TrunkBuildDist = Join-Path $BuildRoot 'windows/web/dist'
+$BackendExecutable = Join-Path $CargoTargetDir 'debug/ciao-gui-web-server.exe'
+$BackendLogDir = Join-Path $BuildRoot 'windows/web'
+$BackendStdoutLog = Join-Path $BackendLogDir 'google-drive-server.stdout.log'
+$BackendStderrLog = Join-Path $BackendLogDir 'google-drive-server.stderr.log'
+$BackendUrl = 'http://127.0.0.1:8081'
+$BackendProcess = $null
+$StartedBackend = $false
+$TrunkExitCode = 0
 
 foreach ($Path in @($CargoTargetDir, $TrunkBuildDist)) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
@@ -28,7 +36,7 @@ foreach ($Command in @('cargo', 'rustup', 'trunk')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "Comando '$Command' non trovato." }
 }
 $TrunkVersionOutput = (& trunk --version | Out-String).Trim()
-if ($TrunkVersionOutput -notmatch '^trunk 0\.22\.2$') {
+if ($LASTEXITCODE -ne 0 -or $TrunkVersionOutput -notmatch '^trunk 0\.22\.2$') {
     throw "Versione Trunk richiesta: 0.22.2. Versione trovata: $TrunkVersionOutput. Installa con: cargo install trunk --version 0.22.2 --locked"
 }
 $InstalledTargets = & rustup target list --installed
@@ -36,10 +44,94 @@ if ($LASTEXITCODE -ne 0 -or $InstalledTargets -notcontains 'wasm32-unknown-unkno
     throw 'Target WASM mancante. Installa con: rustup target add wasm32-unknown-unknown'
 }
 
-Set-Location $WebDir
-if ($Profile -eq 'Debug') {
-    & trunk --config Trunk.debug.toml serve
-} else {
-    & trunk --config Trunk.toml serve --release
+function Test-GoogleDriveBackend {
+    try {
+        $Response = Invoke-WebRequest -UseBasicParsing -Uri "$BackendUrl/api/health" -TimeoutSec 2
+        return ($Response.StatusCode -eq 200)
+    }
+    catch {
+        return $false
+    }
 }
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } 
+
+function Show-GoogleDriveBackendLogs {
+    foreach ($LogPath in @($BackendStdoutLog, $BackendStderrLog)) {
+        if (Test-Path -LiteralPath $LogPath -PathType Leaf) {
+            Write-Host ""
+            Write-Host "Log: $LogPath" -ForegroundColor Yellow
+            Get-Content -LiteralPath $LogPath
+        }
+    }
+}
+
+try {
+    if (Test-GoogleDriveBackend) {
+        Write-Host "Backend Google Drive gia' attivo su $BackendUrl"
+    }
+    else {
+        Set-Location $RepoDir
+        Write-Host 'Compilazione backend Google Drive locale per Windows...'
+        & cargo build --locked --package ciao-gui-web-server
+        if ($LASTEXITCODE -ne 0) {
+            throw "Compilazione backend Google Drive fallita (codice $LASTEXITCODE)."
+        }
+        if (-not (Test-Path -LiteralPath $BackendExecutable -PathType Leaf)) {
+            throw "Backend compilato ma eseguibile non trovato: $BackendExecutable"
+        }
+
+        foreach ($LogPath in @($BackendStdoutLog, $BackendStderrLog)) {
+            if (Test-Path -LiteralPath $LogPath -PathType Leaf) {
+                Remove-Item -LiteralPath $LogPath -Force
+            }
+        }
+
+        Write-Host "Avvio backend Google Drive su $BackendUrl..."
+        $BackendProcess = Start-Process -FilePath $BackendExecutable -WorkingDirectory $RepoDir -WindowStyle Hidden -PassThru -RedirectStandardOutput $BackendStdoutLog -RedirectStandardError $BackendStderrLog
+        $StartedBackend = $true
+
+        $BackendReady = $false
+        $StartupDeadline = [DateTime]::UtcNow.AddSeconds(12)
+        do {
+            if (Test-GoogleDriveBackend) {
+                $BackendReady = $true
+                break
+            }
+            $BackendProcess.Refresh()
+            if ($BackendProcess.HasExited) {
+                break
+            }
+            Start-Sleep -Milliseconds 200
+        } while ([DateTime]::UtcNow -lt $StartupDeadline)
+
+        if (-not $BackendReady) {
+            Show-GoogleDriveBackendLogs
+            throw "Backend Google Drive non disponibile su $BackendUrl. Controlla i log indicati sopra."
+        }
+
+        Write-Host "Backend Google Drive avviato su $BackendUrl"
+        Write-Host "Log backend: $BackendStdoutLog"
+        Write-Host "Log errori: $BackendStderrLog"
+    }
+
+    Set-Location $WebDir
+    if ($Profile -eq 'Debug') {
+        Write-Host 'Avvio Web Debug su http://127.0.0.1:8080'
+        & trunk --config Trunk.debug.toml serve
+    }
+    else {
+        Write-Host 'Avvio Web Release su http://127.0.0.1:8080'
+        & trunk --config Trunk.toml serve --release
+    }
+    $TrunkExitCode = $LASTEXITCODE
+}
+finally {
+    if ($StartedBackend -and $null -ne $BackendProcess) {
+        $BackendProcess.Refresh()
+        if (-not $BackendProcess.HasExited) {
+            Write-Host 'Arresto del backend Google Drive avviato da questo script...'
+            Stop-Process -Id $BackendProcess.Id -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
+if ($TrunkExitCode -ne 0) { exit $TrunkExitCode }
