@@ -20,8 +20,10 @@ Le fonti da consultare in caso di modifica sono:
 | Slint / slint-build | 1.19.1 esatto |
 | Leptos | 0.8.22 esatto nel repository; 0.8.23 è disponibile come aggiornamento stabile successivo, non ancora adottato |
 | Trunk | 0.22.2 esatto; configurato e controllato dagli script Web |
-| cargo-apk2 | 1.5.0 esatto; lo script Android controlla la versione |
-| Java per Android | JDK 17; vincolo imposto dallo script Ciao-GUI |
+| Android Gradle Plugin | 9.1.1; supporta compileSdk/targetSdk 37 |
+| Gradle | 9.3.1; distribuzione ufficiale scaricata e verificata dallo script Android |
+| Google Play Services Auth | 22.0.0; dipendenza Gradle per AuthorizationClient |
+| Java per Android | JDK 17; richiesto da AGP 9.1.1 e verificato dallo script Ciao-GUI |
 | Android SDK | target API 37 (Android 17; SDK package currently shown in the Preview section), min API 26 |
 | Android Build-Tools | 37.0.0; installata dall'updater e verificata dal controllo ambiente, coerente con la guida Android 17 SDK |
 | Android NDK | r30, revisione 30.0.16248370: LTS ufficiale corrente; r31 è Beta |
@@ -144,14 +146,7 @@ android --sdk="$ANDROID_HOME" sdk install --beta platforms/android-37.0
 
 La documentazione Android indica che `sdkmanager` è deprecato per la gestione dei pacchetti e raccomanda `android sdk`; gli script del repository privilegiano Android CLI e mantengono `sdkmanager` soltanto come fallback per installazioni precedenti e per l'accettazione delle licenze. Il canale Beta descrive la pubblicazione del pacchetto SDK, non lo stato di sviluppo del sistema operativo. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
-Installare cargo-apk2 alla versione esatta:
-
-~~~bash
-cargo install --locked cargo-apk2 --version 1.5.0
-cargo apk2 --version
-~~~
-
-Lo script verifica che sia installata la versione 1.5.0; la sola presenza del comando non è sufficiente.
+Non occorre installare cargo-apk2 per questa procedura. Lo script Android scarica la distribuzione ufficiale Gradle 9.3.1 in `Ciao-GUI-build/tools/gradle` e ne verifica il checksum SHA-256 prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1 e Google Play Services Auth 22.0.0 per `AuthorizationClient`; Gradle, cache e output restano fuori dal repository.
 
 Configurare l'ambiente in `~/.profile` o `~/.bashrc` (adattare il percorso del JDK se diverso):
 
@@ -171,8 +166,9 @@ Per la build Release locale, se non viene specificato `CARGO_APK_RELEASE_KEYSTOR
 
 Riferimenti:
 - [Slint Android](https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/)
-- [Slint API Android: variabili d'ambiente e cargo-apk2](https://docs.slint.dev/latest/docs/rust/slint/android/)
-- [cargo-apk2](https://github.com/slint-ui/cargo-apk2)
+- [Slint: packaging Android con cargo-ndk e Gradle](https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/)
+- [Android Gradle Plugin 9.1.1: compatibilità API 37 e Gradle 9.3.1](https://developer.android.com/build/releases/agp-9-1-0-release-notes)
+- [Google Play Services: AuthorizationClient](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationClient)
 - [Android NDK: release supportate](https://github.com/android/ndk/wiki)
 - [Android SDK Platform release notes](https://developer.android.com/tools/releases/platforms)
 - [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
@@ -309,7 +305,7 @@ rustup show
 cargo metadata --locked --no-deps --format-version 1
 ~~~
 
-Su Kubuntu verificare inoltre `adb`, `emulator`, `java -version`, `javac -version` e `cargo apk2 --version`; su macOS `xcodebuild`, `xcrun`, `xcodegen`, `python3` e `openssl`; su Windows `cl.exe` e `link.exe` da un terminale configurato per MSVC.
+Su Kubuntu verificare inoltre `adb`, `emulator`, `java -version` e `javac -version`; Gradle 9.3.1 viene predisposto automaticamente dallo script. Su macOS `xcodebuild`, `xcrun`, `xcodegen`, `python3` e `openssl`; su Windows `cl.exe` e `link.exe` da un terminale configurato per MSVC.
 
 ## Controllo dell'ambiente e aggiornamento
 
@@ -338,7 +334,7 @@ I controlli di filesystem e dei componenti Windows sono verifiche, non riparazio
 
 Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
 
-- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; cargo-apk2 1.5.0; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30.
+- **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30; Gradle 9.3.1 predisposto dallo script Android.
 - **macOS:** formule Homebrew XcodeGen e ios-deploy; Python 3 verificato separatamente; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.
 - **Windows:** Rust stable, componenti e target Web; Trunk 0.22.2; estensioni VS Code; Git tramite winget e Visual Studio Build Tools tramite Visual Studio Installer.
 

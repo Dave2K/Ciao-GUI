@@ -1,5 +1,6 @@
 //! Stato e coordinamento del flusso To Do Web.
 
+mod cloud;
 mod commands;
 mod desktop;
 mod dialogs;

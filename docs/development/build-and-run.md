@@ -159,12 +159,12 @@ bash scripts/androidOS-run.sh
 La procedura:
 1. chiede Release o Debug, con Release predefinito;
 2. individua Android SDK e NDK e richiede JDK 17;
-3. verifica cargo-apk2 1.5.0 e il target Rust necessario;
+3. scarica e verifica Gradle 9.3.1 in Ciao-GUI-build e controlla JDK 17;
 4. chiede emulatore o dispositivo USB;
 5. se non trova un emulatore già attivo, tenta di avviare l'AVD configurato;
 6. legge l'ABI del dispositivo e seleziona il target Rust corrispondente;
-7. compila, installa e avvia il package com.dave2k.ciaogui;
-8. verifica che il processo applicativo resti attivo e raccoglie logcat se l'avvio fallisce.
+7. compila la libreria Rust con il linker NDK e Gradle genera l'APK con Google Play Services;
+8. installa e avvia com.dave2k.ciaogui, verifica che il processo resti attivo e raccoglie logcat se l'avvio fallisce.
 
 ### Emulatore
 
@@ -191,7 +191,7 @@ Variabili principali:
 - ANDROID_AVD_NAME: AVD da avviare se necessario;
 - CARGO_APK_RELEASE_KEYSTORE e CARGO_APK_RELEASE_KEYSTORE_PASSWORD: firma Release locale alternativa.
 
-La task VS Code Ciao-GUI: Android (Kubuntu) richiama lo stesso script. Android non è previsto nelle VM Windows/macOS.
+La task VS Code Ciao-GUI: Android (Kubuntu) richiama lo stesso script. Il progetto Gradle è in apps/native/android; gli output Cargo, Gradle, JNI e le cache restano in Ciao-GUI-build. Android non è previsto nelle VM Windows/macOS.
 
 ## 6. iOS su macOS
 

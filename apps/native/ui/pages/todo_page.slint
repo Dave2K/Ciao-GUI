@@ -139,6 +139,7 @@ export component TodoPage inherits VerticalLayout {
     cross-axis-alignment: stretch;
 
     // Intestazione comune alle versioni desktop e mobile.
+    // I comandi restano accessibili anche con la tastiera aperta.
     HorizontalLayout {
         spacing: 10px;
         alignment: center;
@@ -159,7 +160,7 @@ export component TodoPage inherits VerticalLayout {
             }
         }
 
-        if !root.keyboard_visible: Rectangle {
+        Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
@@ -176,24 +177,29 @@ export component TodoPage inherits VerticalLayout {
                 activated => { root.import_clicked(); }
             }
         }
-        if !root.keyboard_visible: Rectangle {
+        Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
-            background: AppTheme.surface;
+            background: root.group_rows.length > 0
+                ? AppTheme.surface
+                : AppTheme.surface-muted;
             border-width: 1px;
             border-color: AppTheme.border;
             Image {
                 x: 11px; y: 10px; width: 22px; height: 22px;
                 source: @image-url("../../../shared/assets/icons/export.svg");
-                colorize: AppTheme.primary;
+                colorize: root.group_rows.length > 0
+                    ? AppTheme.primary
+                    : AppTheme.text-subtle;
                 accessible-role: none;
             }
             TodoKeyboardTarget {
+                action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
         }
-        if root.cloud_actions_visible && !root.keyboard_visible: Rectangle {
+        if root.cloud_actions_visible: Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
@@ -211,21 +217,25 @@ export component TodoPage inherits VerticalLayout {
                 activated => { root.import_cloud_clicked(); }
             }
         }
-        if root.cloud_actions_visible && !root.keyboard_visible: Rectangle {
+        if root.cloud_actions_visible: Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
-            background: AppTheme.surface;
+            background: root.group_rows.length > 0 && !root.cloud_actions_busy
+                ? AppTheme.surface
+                : AppTheme.surface-muted;
             border-width: 1px;
             border-color: AppTheme.border;
             Image {
                 x: 11px; y: 10px; width: 22px; height: 22px;
                 source: @image-url("../../../shared/assets/icons/cloud-upload.svg");
-                colorize: AppTheme.primary;
+                colorize: root.group_rows.length > 0 && !root.cloud_actions_busy
+                    ? AppTheme.primary
+                    : AppTheme.text-subtle;
                 accessible-role: none;
             }
             TodoKeyboardTarget {
-                action_enabled: !root.cloud_actions_busy;
+                action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
             }
         }

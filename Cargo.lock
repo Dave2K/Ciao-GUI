@@ -760,6 +760,7 @@ name = "ciao-gui-native"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "cc",
  "ciao-core",
  "ciao-i18n",
  "jni 0.22.4",
@@ -771,12 +772,14 @@ dependencies = [
  "robius-android-env",
  "robius-directories",
  "robius-file-picker",
+ "security-framework",
  "serde",
  "serde_json",
  "sha2 0.10.9",
  "slint",
  "slint-build",
  "url",
+ "webpki-root-certs",
 ]
 
 [[package]]
@@ -792,6 +795,18 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+]
+
+[[package]]
+name = "ciao-gui-web-server"
+version = "0.1.0"
+dependencies = [
+ "ciao-core",
+ "keyring",
+ "reqwest",
+ "robius-directories",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

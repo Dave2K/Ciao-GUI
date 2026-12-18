@@ -128,8 +128,7 @@ check_linux() {
     [ -n "$AVD" ] || AVD=Medium_Phone_API_37.0
     "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
   fi
-  APK2="$(cargo apk2 --version 2>&1 || true)"
-  echo "$APK2" | grep -Eq '(^|[[:space:]])1[.]5[.]0([[:space:]]|$)' && ok "cargo-apk2 1.5.0" || warn "cargo-apk2 1.5.0 non disponibile"
+  echo "Gradle 9.3.1 viene scaricato e verificato da androidOS-run.sh in Ciao-GUI-build al primo avvio."
   TARGETS="$(rustup target list --installed 2>/dev/null || true)"
   ANDROID_TARGETS_PRESENT=""
   for TARGET in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do

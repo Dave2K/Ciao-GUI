@@ -11,6 +11,28 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 cd "$REPO_ROOT" || exit 1
 
+IOS_CLIENT_ID_FILE="$HOME/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id"
+if [[ -f "$IOS_CLIENT_ID_FILE" ]]; then
+    CIAO_GUI_GOOGLE_IOS_CLIENT_ID="$(tr -d '\r\n' < "$IOS_CLIENT_ID_FILE")"
+    [[ -n "$CIAO_GUI_GOOGLE_IOS_CLIENT_ID" ]] || {
+        echo "ERRORE: il file $IOS_CLIENT_ID_FILE è vuoto." >&2
+        exit 1
+    }
+    export CIAO_GUI_GOOGLE_IOS_CLIENT_ID
+fi
+
+if [[ -n "${CIAO_GUI_GOOGLE_IOS_CLIENT_ID:-}" ]]; then
+    [[ "$CIAO_GUI_GOOGLE_IOS_CLIENT_ID" != *[[:space:]]* ]] || {
+        echo "ERRORE: il Client ID iOS contiene spazi o caratteri non validi." >&2
+        exit 1
+    }
+    [[ "$CIAO_GUI_GOOGLE_IOS_CLIENT_ID" == *.apps.googleusercontent.com ]] || {
+        echo "ERRORE: il Client ID iOS non ha il formato Google previsto." >&2
+        exit 1
+    }
+    export CIAO_GUI_GOOGLE_IOS_CLIENT_ID
+fi
+
 BUILD_ROOT="$(dirname -- "$REPO_ROOT")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
 [[ -d "$CARGO_TARGET_DIR" ]] || { echo "Directory iOS Cargo assente. Esegui prima scripts/setup-build.sh." >&2; exit 1; }
@@ -25,17 +47,16 @@ if [ -z "$BINARY" ]; then
     exit 1
 fi
 
-case "${CONFIGURATION:-Release}" in
+CONFIGURATION="${CONFIGURATION:-Release}"
+case "$CONFIGURATION" in
     Release)
-        CARGO_PROFILE_ARGS=(--release)
         PROFILE_DIR="release"
         ;;
     Debug)
-        CARGO_PROFILE_ARGS=()
         PROFILE_DIR="debug"
         ;;
     *)
-        echo "ERRORE: configurazione Xcode non supportata: ${CONFIGURATION}" >&2
+        echo "ERRORE: configurazione Xcode non supportata: $CONFIGURATION" >&2
         exit 1
         ;;
 esac
@@ -90,16 +111,20 @@ for ARCH in $ARCHS; do
         exit 1
     fi
 
-    # Il profilo viene scelto nello script iOS-run e arriva qui da Xcode.
-    cargo build \
-        --locked \
-        "${CARGO_PROFILE_ARGS[@]}" \
-        --manifest-path apps/native/Cargo.toml \
-        --target "$CARGO_TARGET" \
+    # Gli argomenti base sono sempre presenti. Aggiungere --release solo
+    # per Release evita di espandere un array vuoto con Bash macOS + set -u.
+    CARGO_BUILD_ARGS=(
+        --locked
+        --manifest-path apps/native/Cargo.toml
+        --target "$CARGO_TARGET"
         --bin "$BINARY"
+    )
+    if [[ "$CONFIGURATION" == "Release" ]]; then
+        CARGO_BUILD_ARGS+=(--release)
+    fi
 
-    if [ "$?" -ne 0 ]; then
-        echo "ERRORE: compilazione Cargo fallita"
+    if ! cargo build "${CARGO_BUILD_ARGS[@]}"; then
+        echo "ERRORE: compilazione Cargo fallita" >&2
         exit 1
     fi
 

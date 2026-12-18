@@ -92,19 +92,19 @@ La voce potrà essere chiusa dopo aver definito una piccola specifica per i cont
 Quando la revisione verrà pianificata, aggiornare questa voce con i casi riprodotti, le decisioni prese, le piattaforme effettivamente provate e i commit che risolvono ciascun problema. Non rimuovere la voce sulla sola base della presenza di gestori `keydown` nel sorgente.
 
 
-## Google Drive Native su macOS — richiesta password in Debug e Release
+## Google Drive Native su macOS — richiesta password durante importazione/esportazione Cloud
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — causa non identificata |
+| Stato | Aperto — da sistemare; causa non identificata |
 | Priorità | Da valutare dopo la diagnosi |
-| Ambito | Importazione/esportazione Google Drive, Native macOS |
+| Ambito | **Solo** importazione/esportazione tramite Google Drive (Cloud), Native macOS; esclusi import/export di file locali e altre funzioni |
 | Segnalazione | 17 dicembre 2026 |
 | Riferimento | [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md), sezione 7 |
 
 ### Contesto e sintomo
 
-Durante Import/Export Cloud, sia la build **Debug** sia la build **Release** mostrano una finestra di sistema macOS che richiede la password dell'utente. La password è stata inserita a ogni richiesta e l'operazione è proseguita. L'avvio dell'app Native in Debug è stato inoltre confermato.
+Durante l'importazione o l'esportazione **Google Drive (Cloud)**, sia la build **Debug** sia la build **Release** mostrano una finestra di sistema macOS che richiede la password dell'utente. Il problema riguarda esclusivamente questi trasferimenti Cloud: non si riferisce all'importazione/esportazione di file locali né ad altre funzioni dell'app. La password è stata inserita a ogni richiesta e l'operazione è proseguita.
 
 ### Stato della diagnosi
 
@@ -120,3 +120,130 @@ Non classificare la richiesta come errore OAuth Google e non considerare il prob
 - registrare l'esito effettivo di esportazione e importazione, inclusa la verifica del contenuto remoto e locale.
 
 Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio in chiaro del token come workaround.
+
+## To Do — dimensioni di MessageBox e TextEdit
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da sistemare |
+| Priorità | Da valutare |
+| Ambito | Applicazione Ciao-GUI, gestione To Do e finestre di dialogo |
+| Segnalazione | 18 dicembre 2026 |
+
+### Problema
+
+La finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
+
+## Applicazione Web — valutare pubblicazione con GitHub Pages
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da valutare; non pianificato |
+| Priorità | Da valutare |
+| Ambito | Distribuzione del client Web |
+| Segnalazione | 18 dicembre 2026 |
+
+### Situazione attuale
+
+Attualmente il client Web viene utilizzato tramite il server locale eseguito su Kubuntu. Non è prevista, in questa fase, una pubblicazione pubblica.
+
+### Obiettivo futuro
+
+Valutare GitHub Pages come possibile hosting gratuito e HTTPS per il frontend statico di Ciao-GUI, ad esempio tramite un indirizzo del tipo `https://dave2k.github.io/Ciao-GUI/`.
+
+### Aspetti da verificare
+
+- verificare se il frontend Web può essere pubblicato come contenuto statico;
+- distinguere il frontend dal backend Rust e individuare dove dovrà essere eseguito il backend, se necessario;
+- il client Web usa ora un backend OAuth/Google Drive locale su Kubuntu (`127.0.0.1:8081`); per GitHub Pages servirà un backend remoto HTTPS separato, non raggiungibile tramite loopback e con credenziali mantenute lato server;
+- verificare routing, risorse e percorsi compatibili con la pubblicazione sotto il percorso del repository;
+- definire il dominio/origine definitivo prima di creare o configurare il client OAuth Google Web;
+- aggiornare origini JavaScript autorizzate e URI di reindirizzamento OAuth solo dopo aver definito il flusso effettivo;
+- valutare una pubblicazione automatica tramite GitHub Actions.
+
+La valutazione di GitHub Pages è un'attività futura: non sostituisce il server locale Kubuntu attualmente utilizzato e non comporta una migrazione immediata.
+
+## Applicazione Web — trasformazione in PWA
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da progettare |
+| Priorità | Da valutare |
+| Ambito | Applicazione Web |
+| Segnalazione | 18 dicembre 2026 |
+
+### Obiettivo
+
+Valutare e documentare gli interventi necessari per rendere installabile la versione Web di Ciao-GUI come Progressive Web App (PWA).
+
+### Aspetti da analizzare
+
+- manifest Web App: nome, icone, colori e modalità di visualizzazione;
+- service worker e strategia di caching delle risorse;
+- comportamento offline e limiti delle funzionalità che richiedono rete;
+- installazione e aggiornamento su browser desktop e dispositivi mobili;
+- gestione degli aggiornamenti della PWA senza lasciare l'utente su una versione incoerente;
+- verifica del funzionamento delle funzionalità esistenti, inclusi importazione/esportazione e OAuth Google Drive.
+
+La voce è una richiesta di analisi e progettazione: non implica che la PWA sia già supportata né stabilisce in anticipo una strategia tecnica.
+
+## Google Drive Web — backend locale e flusso OAuth da collaudare
+
+| Campo | Valore |
+|---|---|
+| Stato | In revisione — implementazione aggiunta; build e verifica funzionale pendenti |
+| Priorità | Da verificare |
+| Ambito | Client Web su Kubuntu/Linux |
+| Segnalazione | 18 dicembre 2026 |
+
+### Intervento presente
+
+Il client Web espone i comandi per collegare Google Drive, importare il backup e esportare l'archivio To Do. Il flusso usa Google Identity Services Code Model in popup e un backend Rust locale su loopback. Il backend conserva il Client Secret in un file di configurazione protetto e il refresh token nel portachiavi Linux; il browser non riceve segreti o token.
+
+Lo script di avvio Web avvia il backend su `127.0.0.1:8081` e Trunk su `127.0.0.1:8080`. L'avvio automatico è previsto soltanto su Kubuntu/Linux.
+
+### Verifiche da eseguire
+
+- completare la build del nuovo package `ciao-gui-web-server` e del crate Web WASM;
+- verificare il popup OAuth, lo scambio del codice, il salvataggio del refresh token e i successivi rinnovi;
+- verificare esportazione iniziale, aggiornamento dello stesso backup e importazione con conferma;
+- verificare che un backup non valido o un errore di rete non alterino l'archivio IndexedDB;
+- verificare avvio e arresto del backend tramite `scripts/webOS-run.sh`.
+
+Non considerare l'integrazione completata prima delle prove su Kubuntu e Google Drive.
+
+## Android — rinnovo del token Google Drive dopo HTTP 401
+
+| Campo | Valore |
+|---|---|
+| Stato | In revisione — implementato; compilazione Release e verifica funzionale pendenti |
+| Priorità | Da verificare |
+| Ambito | Importazione/esportazione Google Drive su Android |
+| Segnalazione | 18 dicembre 2026 |
+
+### Intervento
+
+Quando una richiesta a Google Drive restituisce HTTP 401 Unauthorized, l'app elimina dalla cache di Google Play Services il token rifiutato, richiede un nuovo token per l'account Google già selezionato e ripete l'operazione una sola volta.
+
+La selezione dell'account è già stata verificata separatamente in Debug e Release. Questa voce riguarda esclusivamente il recupero automatico dopo un HTTP 401.
+
+### Verifiche da eseguire
+
+- completare una build Android Release;
+- verificare importazione ed esportazione Google Drive;
+- verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
+- verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
+
+## Interfaccia desktop — aggiungere le icone
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da definire e implementare |
+| Priorità | Da valutare |
+| Ambito | Versione Native desktop |
+| Segnalazione | 18 dicembre 2026 |
+
+### Problema e intervento richiesto
+
+Completare la versione desktop inserendo le icone previste nell'interfaccia. Le icone da aggiungere e le relative posizioni dovranno essere individuate durante l'intervento, verificando la coerenza con il layout e con le altre versioni dell'applicazione.
+

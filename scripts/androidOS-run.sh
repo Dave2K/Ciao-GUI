@@ -27,7 +27,7 @@ echo " Ciao-GUI | Android build-run"
 echo "=================================================="
 
 echo
-# cargo-apk2 usa `debug/` per il profilo predefinito e `release/` con --release.
+# Cargo usa `debug/` per il profilo predefinito e `release/` con --release.
 echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"
@@ -64,7 +64,7 @@ export ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
 NDK_VERSION="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$ANDROID_NDK_ROOT/source.properties")"
 [[ -n "$NDK_VERSION" ]] || fail "Impossibile leggere la versione NDK da $ANDROID_NDK_ROOT/source.properties"
 
-# D8/R8 usato da cargo-apk2 non supporta ancora classi Java 25.
+# D8/R8 viene eseguito con il JDK 17 selezionato esplicitamente dal progetto.
 # Risolviamo prima il JDK indicato esplicitamente, senza pretendere che sia già
 # presente nel PATH. In assenza di ANDROID_JAVA_HOME ricaviamo il JDK da javac.
 if [[ -n "${ANDROID_JAVA_HOME:-}" ]]; then
@@ -89,12 +89,38 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 require_command adb
 
-if ! APK2_VERSION_OUTPUT="$(cargo apk2 --version 2>&1)"; then
-    fail "cargo-apk2 non è installato o non supporta --version. Installa la versione richiesta con: cargo install --locked cargo-apk2 --version 1.5.0"
+# Gradle e AGP sono isolati nella directory Ciao-GUI-build.
+# AGP 9.1.1 richiede Gradle 9.3.1 e JDK 17; la distribuzione è verificata SHA-256.
+GRADLE_VERSION="9.3.1"
+GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
+GRADLE_ROOT="$BUILD_ROOT/tools/gradle"
+GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
+GRADLE_BIN="$GRADLE_HOME/bin/gradle"
+require_command curl
+require_command unzip
+require_command sha256sum
+
+if [[ ! -x "$GRADLE_BIN" ]]; then
+    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/downloads"
+    GRADLE_ARCHIVE="$BUILD_ROOT/downloads/gradle-$GRADLE_VERSION-bin.zip"
+    GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
+    if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
+        rm -f "$GRADLE_ARCHIVE" "$GRADLE_TEMP"
+        echo
+        echo "==> Download Gradle $GRADLE_VERSION (distribuzione ufficiale)"
+        curl --fail --location --retry 3 --connect-timeout 20 \
+            "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
+            --output "$GRADLE_TEMP"
+        printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_TEMP" | sha256sum --check --status || \
+            fail "Checksum SHA-256 della distribuzione Gradle non valido."
+        mv "$GRADLE_TEMP" "$GRADLE_ARCHIVE"
+    fi
+    unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
 fi
-if ! grep -Eq '(^|[[:space:]])1\.5\.0([[:space:]]|$)' <<< "$APK2_VERSION_OUTPUT"; then
-    fail "Versione cargo-apk2 richiesta: 1.5.0. Trovata: $APK2_VERSION_OUTPUT. Installa con: cargo install --locked cargo-apk2 --version 1.5.0"
-fi
+[[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non è stato predisposto correttamente."
+export GRADLE_USER_HOME="$BUILD_ROOT/linux/android/gradle-home"
+export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/linux/android/gradle/app"
+export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/linux/android/jniLibs"
 
 # Dopo aver preparato gli strumenti, la persona sceglie emulatore o dispositivo.
 echo
@@ -245,20 +271,58 @@ fi
 [[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory Cargo non disponibile: $CARGO_TARGET_DIR"
 cd "$REPO_DIR"
 
-echo
-echo "==> Compilazione, installazione e avvio Ciao-GUI Android ($PROFILE_NAME)"
-# cargo-apk2 run seleziona l'Activity con intent MAIN dal manifest,
-# installa l'APK appena creato e la avvia sul dispositivo scelto.
-if [[ "$PROFILE_NAME" == "Release" ]]; then
-    cargo apk2 run --release --package ciao-gui-native --target "$RUST_TARGET" \
-        --device "$DEVICE_ID" --no-logcat
-else
-    cargo apk2 run --package ciao-gui-native --target "$RUST_TARGET" \
-        --device "$DEVICE_ID" --no-logcat
-fi
+# Seleziona il linker Clang NDK per l'ABI effettivamente scelta.
+NDK_TOOLCHAIN_BIN="$ANDROID_NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin"
+case "$RUST_TARGET" in
+    aarch64-linux-android) ANDROID_LINKER="$NDK_TOOLCHAIN_BIN/aarch64-linux-android26-clang" ;;
+    armv7-linux-androideabi) ANDROID_LINKER="$NDK_TOOLCHAIN_BIN/armv7a-linux-androideabi26-clang" ;;
+    x86_64-linux-android) ANDROID_LINKER="$NDK_TOOLCHAIN_BIN/x86_64-linux-android26-clang" ;;
+    i686-linux-android) ANDROID_LINKER="$NDK_TOOLCHAIN_BIN/i686-linux-android26-clang" ;;
+esac
+[[ -x "$ANDROID_LINKER" ]] || fail "Linker NDK non trovato: $ANDROID_LINKER"
+TARGET_ENV="$(printf '%s' "$RUST_TARGET" | tr '[:lower:]-' '[:upper:]_')"
+LINKER_VARIABLE="CARGO_TARGET_${TARGET_ENV}_LINKER"
+export "$LINKER_VARIABLE=$ANDROID_LINKER"
+export CC="$ANDROID_LINKER"
+export AR="$NDK_TOOLCHAIN_BIN/llvm-ar"
+export PATH="$NDK_TOOLCHAIN_BIN:$PATH"
 
-# cargo-apk2 conferma l'installazione e l'avvio; verifichiamo che il processo
-# dell'app resti attivo e raccogliamo log utili se termina subito.
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory Cargo non disponibile: $CARGO_TARGET_DIR"
+cd "$REPO_DIR"
+
+echo
+echo "==> Compilazione Rust Android ($PROFILE_NAME)"
+CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/apps/native/Cargo.toml" --package ciao-gui-native --lib --target "$RUST_TARGET")
+PROFILE_DIR="debug"
+GRADLE_VARIANT="Debug"
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    CARGO_BUILD_ARGS+=(--release)
+    PROFILE_DIR="release"
+    GRADLE_VARIANT="Release"
+fi
+cargo "${CARGO_BUILD_ARGS[@]}"
+
+RUST_LIBRARY="$CARGO_TARGET_DIR/$RUST_TARGET/$PROFILE_DIR/libciao_gui_native.so"
+[[ -s "$RUST_LIBRARY" ]] || fail "Libreria Rust Android non trovata: $RUST_LIBRARY"
+mkdir -p "$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI"
+cp -- "$RUST_LIBRARY" "$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI/libciao_gui_native.so"
+
+echo
+echo "==> Creazione APK con Gradle $GRADLE_VERSION ($GRADLE_VARIANT)"
+GRADLE_TASK="assemble$GRADLE_VARIANT"
+"$GRADLE_BIN" --no-daemon --console=plain \
+    --project-cache-dir "$BUILD_ROOT/linux/android/gradle-project-cache" \
+    -p "$REPO_DIR/apps/native/android" ":app:$GRADLE_TASK"
+
+APK_PATH="$CIAO_GUI_ANDROID_GRADLE_BUILD_DIR/outputs/apk/${GRADLE_VARIANT,,}/app-${GRADLE_VARIANT,,}.apk"
+[[ -s "$APK_PATH" ]] || fail "APK non trovato dopo la build Gradle: $APK_PATH"
+
+echo
+echo "==> Installazione APK su $DEVICE_ID"
+adb -s "$DEVICE_ID" install -r "$APK_PATH"
+adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
+adb -s "$DEVICE_ID" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 >/dev/null
+
 APP_RUNNING=0
 for _ in {1..10}; do
     if [[ -n "$(adb -s "$DEVICE_ID" shell pidof "$PACKAGE_ID" 2>/dev/null | tr -d '\r')" ]]; then
@@ -274,7 +338,7 @@ if (( APP_RUNNING == 0 )); then
     adb -s "$DEVICE_ID" logcat -d -t 500 | \
         grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
         tail -n 120 >&2 || true
-    fail "Ciao-GUI non è rimasta in esecuzione dopo cargo-apk2 run."
+    fail "Ciao-GUI non è rimasta in esecuzione dopo l'installazione Gradle."
 fi
 
 echo

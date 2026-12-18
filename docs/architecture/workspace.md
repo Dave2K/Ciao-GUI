@@ -110,7 +110,7 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | Native / Slint | \`apps/native/build.rs\`, \`slint-project.json\`, \`ui/\` | Compilazione dichiarativa della UI in codice Rust |
 | Web / Leptos | \`apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
 | iOS | \`apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
-| Android | metadati Android in \`apps/native/Cargo.toml\` | Configurazione del package e della NativeActivity per cargo-apk2 |
+| Android | `apps/native/android/` e `scripts/androidOS-run.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 
 Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory esterna \`Ciao-GUI-build\`. La loro organizzazione è descritta in [Gestione degli artefatti](../development/build-artifacts.md).
 

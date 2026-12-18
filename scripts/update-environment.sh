@@ -20,7 +20,7 @@ Verranno aggiornati/installati soltanto:
 - pacchetti APT richiesti per Desktop e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
-- Trunk 0.22.2 e cargo-apk2 1.5.0;
+- Trunk 0.22.2; Gradle 9.3.1 viene predisposto da androidOS-run.sh in Ciao-GUI-build;
 - estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
 - Android CLI (oppure sdkmanager legacy), platform-tools, emulator, Android API 37.0 dal canale Beta,
   Build-Tools 37.0.0 e NDK r30 LTS.
@@ -93,9 +93,6 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Target Rust Android (ABI comuni: ARM64 e x86_64)"
   rustup target add --toolchain stable aarch64-linux-android x86_64-linux-android
-  echo
-  echo "==> cargo-apk2 1.5.0"
-  cargo +stable install --locked --version 1.5.0 --force cargo-apk2
   SDK="${ANDROID_HOME:-}"
   [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"

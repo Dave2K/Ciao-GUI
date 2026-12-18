@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 # Configura le credenziali OAuth Google Drive per Ciao-GUI su Windows.
 # STATO: NON TESTATO SU WINDOWS. Verificare il comportamento sul target Windows.
 # Il Client Secret viene richiesto con input nascosto e non viene stampato.
@@ -52,8 +52,33 @@ function Install-StagedFile {
         [Parameter(Mandatory = $true)][string]$DestinationPath
     )
 
+    $TemporaryPath = [System.IO.Path]::GetFullPath($TemporaryPath)
+    $DestinationPath = [System.IO.Path]::GetFullPath($DestinationPath)
+
     if ([System.IO.File]::Exists($DestinationPath)) {
-        [System.IO.File]::Replace($TemporaryPath, $DestinationPath, $null)
+        # File.Replace riceve un percorso di backup valido nella stessa cartella.
+        # Il backup viene eliminato dopo la sostituzione del file.
+        $BackupName = '.' + [System.IO.Path]::GetFileName($DestinationPath) + '.' + [Guid]::NewGuid().ToString('N') + '.bak'
+        $BackupPath = [System.IO.Path]::Combine(
+            [System.IO.Path]::GetDirectoryName($DestinationPath),
+            $BackupName
+        )
+
+        try {
+            [System.IO.File]::Replace($TemporaryPath, $DestinationPath, $BackupPath)
+        }
+        catch {
+            throw "Impossibile sostituire '$DestinationPath' dal file temporaneo '$TemporaryPath'. Dettaglio: $($_.Exception.Message)"
+        }
+
+        if ([System.IO.File]::Exists($BackupPath)) {
+            try {
+                [System.IO.File]::Delete($BackupPath)
+            }
+            catch {
+                Write-Warning "Sostituzione completata, ma il backup temporaneo non è stato eliminato: '$BackupPath'. Dettaglio: $($_.Exception.Message)"
+            }
+        }
     }
     else {
         [System.IO.File]::Move($TemporaryPath, $DestinationPath)
@@ -101,6 +126,7 @@ try {
     Write-Host ''
     Write-Host 'Incolla le credenziali del client OAuth di tipo Desktop app creato in Google Cloud.'
     Write-Host 'Lascia vuoto un campo per mantenere il valore già salvato.'
+    Write-Host 'Le credenziali non vengono verificate con Google: puoi inserire valori errati per i test.'
     Write-Host ''
 
     if ([string]::IsNullOrEmpty($ExistingId)) {

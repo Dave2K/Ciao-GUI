@@ -1,0 +1,602 @@
+//! Backend locale per OAuth e trasferimenti Google Drive del client Web.
+//!
+//! Il processo ascolta soltanto su loopback. Il Client Secret e il refresh token
+//! non vengono mai inviati al browser né incorporati nel bundle WebAssembly.
+
+use ciao_core::TodoArchive;
+use keyring::{Entry, Error as KeyringError};
+use reqwest::blocking::{Client, Response};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use robius_directories::ProjectDirs;
+use std::{
+    collections::HashMap,
+    fs,
+    io::{BufRead, BufReader, Read, Write},
+    net::{TcpListener, TcpStream},
+    path::PathBuf,
+    thread,
+    time::Duration,
+};
+
+const LISTEN_ADDRESS: &str = "127.0.0.1:8081";
+const DEFAULT_WEB_ORIGIN: &str = "http://127.0.0.1:8080";
+const CLIENT_ID_FILE: &str = "google-drive-web-client-id";
+const CLIENT_SECRET_FILE: &str = "google-drive-web-client-secret";
+const TOKEN_STORE_SERVICE: &str = "com.dave2k.Ciao-GUI.Web";
+const TOKEN_STORE_ACCOUNT: &str = "google-drive-refresh-token";
+const DRIVE_FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
+const AUTH_TOKEN_ENDPOINT: &str = "https://oauth2.googleapis.com/token";
+const FILES_ENDPOINT: &str = "https://www.googleapis.com/drive/v3/files";
+const UPLOAD_ENDPOINT: &str = "https://www.googleapis.com/upload/drive/v3/files";
+const BACKUP_FILE_NAME: &str = "Ciao-GUI-ToDo.json";
+const BACKUP_PROPERTY_KEY: &str = "ciaoGuiBackup";
+const BACKUP_PROPERTY_VALUE: &str = "todo-v1";
+const MAX_REQUEST_BODY: usize = 1_048_576;
+
+struct ApiError {
+    error: String,
+}
+
+#[derive(Deserialize)]
+struct AuthCodeRequest {
+    code: String,
+}
+
+#[derive(Deserialize)]
+struct ExportRequest {
+    content: String,
+}
+
+#[derive(Deserialize)]
+struct TokenResponse {
+    access_token: String,
+    refresh_token: Option<String>,
+    scope: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct FileList {
+    #[serde(default)]
+    files: Vec<DriveFile>,
+}
+
+#[derive(Deserialize)]
+struct DriveFile {
+    id: String,
+}
+
+fn main() -> Result<(), String> {
+    let origin = web_origin();
+    let listener = TcpListener::bind(LISTEN_ADDRESS)
+        .map_err(|error| format!("Avvio del backend Web su {LISTEN_ADDRESS} fallito: {error}"))?;
+
+    println!("Backend Google Drive Web in ascolto su http://{LISTEN_ADDRESS}");
+    println!("Origine frontend autorizzata: {origin}");
+    if read_client_id().is_err() || read_client_secret().is_err() {
+        eprintln!(
+            "Credenziali OAuth Web non complete. Esegui scripts/configure-google-drive-web-linux.sh."
+        );
+    }
+
+    for incoming in listener.incoming() {
+        match incoming {
+            Ok(stream) => {
+                let allowed_origin = origin.clone();
+                thread::spawn(move || {
+                    if let Err(error) = handle_connection(stream, &allowed_origin) {
+                        eprintln!("Richiesta al backend Web non completata: {error}");
+                    }
+                });
+            }
+            Err(error) => eprintln!("Accettazione connessione Web fallita: {error}"),
+        }
+    }
+
+    Ok(())
+}
+
+fn web_origin() -> String {
+    std::env::var("CIAO_GUI_WEB_ORIGIN")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| DEFAULT_WEB_ORIGIN.to_owned())
+}
+
+fn config_path(file_name: &str) -> Result<PathBuf, String> {
+    let directories = ProjectDirs::from("com", "Dave2K", "Ciao-GUI")
+        .ok_or_else(|| "Directory di configurazione Ciao-GUI non individuabile.".to_owned())?;
+    Ok(directories.config_dir().join(file_name))
+}
+
+fn read_config_value(file_name: &str, environment_name: &str) -> Result<String, String> {
+    if let Ok(value) = std::env::var(environment_name) {
+        let value = value.trim();
+        if !value.is_empty() {
+            return Ok(value.to_owned());
+        }
+    }
+
+    let path = config_path(file_name)?;
+    let value = fs::read_to_string(&path).map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            format!(
+                "Configurazione OAuth Web mancante: {}. Esegui scripts/configure-google-drive-web-linux.sh.",
+                path.display()
+            )
+        } else {
+            format!("Lettura di {} fallita: {error}", path.display())
+        }
+    })?;
+    let value = value.trim();
+    if value.is_empty() {
+        return Err(format!("Il file {} è vuoto.", path.display()));
+    }
+    Ok(value.to_owned())
+}
+
+fn read_client_id() -> Result<String, String> {
+    read_config_value(CLIENT_ID_FILE, "CIAO_GUI_GOOGLE_WEB_CLIENT_ID")
+}
+
+fn read_client_secret() -> Result<String, String> {
+    read_config_value(CLIENT_SECRET_FILE, "CIAO_GUI_GOOGLE_WEB_CLIENT_SECRET")
+}
+
+fn token_entry() -> Result<Entry, String> {
+    Entry::new(TOKEN_STORE_SERVICE, TOKEN_STORE_ACCOUNT)
+        .map_err(|error| format!("Portachiavi del sistema non disponibile: {error}"))
+}
+
+fn read_refresh_token() -> Result<Option<String>, String> {
+    let entry = token_entry()?;
+    match entry.get_password() {
+        Ok(token) => Ok(Some(token)),
+        Err(KeyringError::NoEntry) => Ok(None),
+        Err(error) => Err(format!("Lettura del refresh token dal portachiavi fallita: {error}")),
+    }
+}
+
+fn save_refresh_token(token: &str) -> Result<(), String> {
+    token_entry()?
+        .set_password(token)
+        .map_err(|error| format!("Salvataggio del refresh token nel portachiavi fallito: {error}"))
+}
+
+fn clear_refresh_token() -> Result<(), String> {
+    match token_entry()?.delete_credential() {
+        Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
+        Err(error) => Err(format!("Eliminazione del refresh token dal portachiavi fallita: {error}")),
+    }
+}
+
+fn http_client() -> Result<Client, String> {
+    Client::builder()
+        .timeout(Duration::from_secs(60))
+        .build()
+        .map_err(|error| format!("Inizializzazione del client HTTP fallita: {error}"))
+}
+
+fn response_error(operation: &str, response: Response) -> String {
+    let status = response.status();
+    let body = response.text().unwrap_or_default();
+    let detail = body.chars().take(400).collect::<String>();
+    if detail.is_empty() {
+        format!("{operation} (HTTP {status}).")
+    } else {
+        format!("{operation} (HTTP {status}): {detail}")
+    }
+}
+
+fn exchange_authorization_code(code: &str) -> Result<(), String> {
+    let client_id = read_client_id()?;
+    let client_secret = read_client_secret()?;
+    let client = http_client()?;
+    let redirect_uri = web_origin();
+
+    let response = client
+        .post(AUTH_TOKEN_ENDPOINT)
+        .form(&[
+            ("client_id", client_id.as_str()),
+            ("client_secret", client_secret.as_str()),
+            ("code", code),
+            ("grant_type", "authorization_code"),
+            ("redirect_uri", redirect_uri.as_str()),
+        ])
+        .send()
+        .map_err(|error| format!("Connessione al servizio OAuth Google fallita: {error}"))?;
+
+    if !response.status().is_success() {
+        return Err(response_error(
+            "Google non ha accettato il codice di autorizzazione",
+            response,
+        ));
+    }
+
+    let tokens: TokenResponse = response
+        .json()
+        .map_err(|error| format!("Risposta OAuth Google non valida: {error}"))?;
+
+    if let Some(scope) = tokens.scope.as_deref() {
+        if !scope.split_whitespace().any(|value| value == DRIVE_FILE_SCOPE) {
+            return Err(
+                "Google non ha concesso il permesso richiesto per i file Drive di Ciao-GUI."
+                    .to_owned(),
+            );
+        }
+    }
+
+    if let Some(refresh_token) = tokens.refresh_token {
+        save_refresh_token(&refresh_token)?;
+    } else if read_refresh_token()?.is_none() {
+        return Err(
+            "Google non ha restituito un refresh token. Rimuovi l'accesso Ciao-GUI da https://myaccount.google.com/permissions e ripeti il collegamento."
+                .to_owned(),
+        );
+    }
+
+    Ok(())
+}
+
+fn access_token() -> Result<String, String> {
+    let client_id = read_client_id()?;
+    let client_secret = read_client_secret()?;
+    let refresh_token = read_refresh_token()?
+        .ok_or_else(|| "Google Drive non è collegato. Collega prima il tuo account Google.".to_owned())?;
+    let client = http_client()?;
+
+    let response = client
+        .post(AUTH_TOKEN_ENDPOINT)
+        .form(&[
+            ("client_id", client_id.as_str()),
+            ("client_secret", client_secret.as_str()),
+            ("refresh_token", refresh_token.as_str()),
+            ("grant_type", "refresh_token"),
+        ])
+        .send()
+        .map_err(|error| format!("Connessione al servizio OAuth Google fallita: {error}"))?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let body = response.text().unwrap_or_default();
+        if status == reqwest::StatusCode::BAD_REQUEST && body.contains("invalid_grant") {
+            let _ = clear_refresh_token();
+            return Err(
+                "Autorizzazione Google scaduta o revocata. Collega nuovamente il tuo account."
+                    .to_owned(),
+            );
+        }
+        let detail = body.chars().take(400).collect::<String>();
+        return Err(format!(
+            "Rinnovo dell'autorizzazione Google fallito (HTTP {status}): {detail}"
+        ));
+    }
+
+    let tokens: TokenResponse = response
+        .json()
+        .map_err(|error| format!("Risposta di rinnovo OAuth non valida: {error}"))?;
+    Ok(tokens.access_token)
+}
+
+fn api_config() -> Value {
+    match read_client_id() {
+        Ok(client_id) => json!({ "client_id": client_id }),
+        Err(_) => json!({ "client_id": null }),
+    }
+}
+
+fn api_status() -> Result<Value, String> {
+    let configured = read_client_id().is_ok() && read_client_secret().is_ok();
+    let connected = configured && read_refresh_token()?.is_some();
+    Ok(json!({ "configured": configured, "connected": connected }))
+}
+
+fn api_export(content: &str) -> Result<Value, String> {
+    TodoArchive::from_json(content)
+        .map_err(|error| format!("Archivio To Do non valido: {error:?}"))?;
+
+    let token = access_token()?;
+    upload_todo_json(&token, content)?;
+    Ok(json!({ "ok": true }))
+}
+
+fn api_import() -> Result<Value, String> {
+    let token = access_token()?;
+    let content = download_todo_json(&token)?;
+    let archive = TodoArchive::from_json(&content)
+        .map_err(|error| format!("Il backup Google Drive non è valido: {error:?}"))?;
+    let groups = archive.groups.len();
+    let tasks = archive.groups.iter().map(|group| group.tasks.len()).sum::<usize>();
+    Ok(json!({ "content": content, "groups": groups, "tasks": tasks }))
+}
+
+fn upload_todo_json(access_token: &str, content: &str) -> Result<(), String> {
+    let client = http_client()?;
+    match find_file_id(&client, access_token)? {
+        Some(file_id) => {
+            let response = client
+                .patch(format!("{UPLOAD_ENDPOINT}/{file_id}?uploadType=media"))
+                .bearer_auth(access_token)
+                .header(reqwest::header::CONTENT_TYPE, "application/json")
+                .body(content.to_owned())
+                .send()
+                .map_err(|error| format!("Aggiornamento del backup Google Drive fallito: {error}"))?;
+            if !response.status().is_success() {
+                return Err(response_error("Google Drive non ha consentito l'aggiornamento", response));
+            }
+        }
+        None => create_todo_file(&client, access_token, content)?,
+    }
+    Ok(())
+}
+
+fn download_todo_json(access_token: &str) -> Result<String, String> {
+    let client = http_client()?;
+    let file_id = find_file_id(&client, access_token)?
+        .ok_or_else(|| "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned())?;
+    let response = client
+        .get(format!("{FILES_ENDPOINT}/{file_id}?alt=media"))
+        .bearer_auth(access_token)
+        .send()
+        .map_err(|error| format!("Download da Google Drive fallito: {error}"))?;
+    if !response.status().is_success() {
+        return Err(response_error("Google Drive non ha consentito il download", response));
+    }
+    response
+        .text()
+        .map_err(|error| format!("Lettura del backup Google Drive fallita: {error}"))
+}
+
+fn find_file_id(client: &Client, access_token: &str) -> Result<Option<String>, String> {
+    let query = format!(
+        "appProperties has {{ key='{BACKUP_PROPERTY_KEY}' and value='{BACKUP_PROPERTY_VALUE}' }} and 'root' in parents and trashed=false"
+    );
+    let response = client
+        .get(FILES_ENDPOINT)
+        .bearer_auth(access_token)
+        .query(&[
+            ("q", query.as_str()),
+            ("pageSize", "2"),
+            ("fields", "files(id)"),
+        ])
+        .send()
+        .map_err(|error| format!("Ricerca del backup su Google Drive fallita: {error}"))?;
+    if !response.status().is_success() {
+        return Err(response_error("Google Drive non ha consentito la ricerca", response));
+    }
+    let files: FileList = response
+        .json()
+        .map_err(|error| format!("Risposta di ricerca Google Drive non valida: {error}"))?;
+
+    match files.files.len() {
+        0 => Ok(None),
+        1 => Ok(files.files.into_iter().next().map(|file| file.id)),
+        _ => Err(
+            "Sono presenti più backup Ciao-GUI contrassegnati nella root di Google Drive. Nessun file è stato modificato."
+                .to_owned(),
+        ),
+    }
+}
+
+fn create_todo_file(client: &Client, access_token: &str, content: &str) -> Result<(), String> {
+    let metadata = json!({
+        "name": BACKUP_FILE_NAME,
+        "mimeType": "application/json",
+        "parents": ["root"],
+        "appProperties": {
+            (BACKUP_PROPERTY_KEY): BACKUP_PROPERTY_VALUE
+        }
+    })
+    .to_string();
+
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    let boundary = format!("ciao_gui_web_{timestamp}");
+    let body = format!(
+        "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadata}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}\r\n--{boundary}--\r\n"
+    );
+
+    let response = client
+        .post(format!("{UPLOAD_ENDPOINT}?uploadType=multipart"))
+        .bearer_auth(access_token)
+        .header(
+            reqwest::header::CONTENT_TYPE,
+            format!("multipart/related; boundary={boundary}"),
+        )
+        .body(body)
+        .send()
+        .map_err(|error| format!("Creazione del backup Google Drive fallita: {error}"))?;
+    if !response.status().is_success() {
+        return Err(response_error("Google Drive non ha consentito la creazione del backup", response));
+    }
+    Ok(())
+}
+
+fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), String> {
+    stream
+        .set_read_timeout(Some(Duration::from_secs(30)))
+        .map_err(|error| format!("Impostazione timeout richiesta fallita: {error}"))?;
+    let mut reader = BufReader::new(
+        stream
+            .try_clone()
+            .map_err(|error| format!("Duplicazione connessione HTTP fallita: {error}"))?,
+    );
+    let mut request_line = String::new();
+    reader
+        .read_line(&mut request_line)
+        .map_err(|error| format!("Lettura richiesta HTTP fallita: {error}"))?;
+    if request_line.trim().is_empty() {
+        return Ok(());
+    }
+
+    let mut request_parts = request_line.split_whitespace();
+    let method = request_parts.next().unwrap_or_default().to_ascii_uppercase();
+    let path = request_parts
+        .next()
+        .unwrap_or("/")
+        .split('?')
+        .next()
+        .unwrap_or("/")
+        .to_owned();
+
+    let mut headers = HashMap::new();
+    loop {
+        let mut line = String::new();
+        reader
+            .read_line(&mut line)
+            .map_err(|error| format!("Lettura intestazioni HTTP fallita: {error}"))?;
+        if line == "\r\n" || line == "\n" || line.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = line.split_once(':') {
+            headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_owned());
+        }
+    }
+
+    let content_length = headers
+        .get("content-length")
+        .and_then(|value| value.parse::<usize>().ok())
+        .unwrap_or(0);
+    if content_length > MAX_REQUEST_BODY {
+        send_json(&mut stream, 413, &json!({ "error": "Richiesta troppo grande." }), None)?;
+        return Ok(());
+    }
+    let mut body = vec![0_u8; content_length];
+    reader
+        .read_exact(&mut body)
+        .map_err(|error| format!("Lettura corpo richiesta HTTP fallita: {error}"))?;
+    drop(reader);
+
+    let origin = headers.get("origin").map(String::as_str);
+    if method == "GET" && path == "/api/health" {
+        send_json(&mut stream, 200, &json!({ "ok": true }), None)?;
+        return Ok(());
+    }
+
+    if method == "OPTIONS" {
+        if origin != Some(allowed_origin) {
+            send_json(
+                &mut stream,
+                403,
+                &json!({ "error": "Origine Web non autorizzata." }),
+                None,
+            )?;
+        } else {
+            send_preflight(&mut stream, allowed_origin)?;
+        }
+        return Ok(());
+    }
+
+    if origin != Some(allowed_origin) {
+        send_json(
+            &mut stream,
+            403,
+            &json!({ "error": "Origine Web non autorizzata." }),
+            None,
+        )?;
+        return Ok(());
+    }
+
+    let result = match (method.as_str(), path.as_str()) {
+        ("GET", "/api/config") => Ok(api_config()),
+        ("GET", "/api/drive/status") => api_status(),
+        ("POST", "/api/oauth/code") => {
+            if headers.get("x-requested-with").map(String::as_str) != Some("XmlHttpRequest") {
+                Err("Richiesta OAuth non valida: intestazione anti-CSRF mancante.".to_owned())
+            } else {
+                serde_json::from_slice::<AuthCodeRequest>(&body)
+                    .map_err(|error| format!("Richiesta OAuth non valida: {error}"))
+                    .and_then(|request| exchange_authorization_code(&request.code))
+                    .map(|()| json!({ "ok": true }))
+            }
+        }
+        ("POST", "/api/drive/export") => serde_json::from_slice::<ExportRequest>(&body)
+            .map_err(|error| format!("Richiesta di esportazione non valida: {error}"))
+            .and_then(|request| api_export(&request.content)),
+        ("POST", "/api/drive/import") => api_import(),
+        _ => {
+            send_json(
+                &mut stream,
+                404,
+                &json!({ "error": "Endpoint non trovato." }),
+                Some(allowed_origin),
+            )?;
+            return Ok(());
+        }
+    };
+
+    match result {
+        Ok(value) => send_json(&mut stream, 200, &value, Some(allowed_origin)),
+        Err(error) => {
+            eprintln!("Backend Google Drive: {method} {path} non riuscito: {error}");
+            let status = if error.contains("non è collegato") {
+                401
+            } else {
+                400
+            };
+            send_json(
+                &mut stream,
+                status,
+                &ApiError { error }.into_value(),
+                Some(allowed_origin),
+            )
+        }
+    }
+}
+
+trait IntoValue {
+    fn into_value(self) -> Value;
+}
+
+impl IntoValue for ApiError {
+    fn into_value(self) -> Value {
+        json!({ "error": self.error })
+    }
+}
+
+fn send_preflight(stream: &mut TcpStream, origin: &str) -> Result<(), String> {
+    let response = format!(
+        "HTTP/1.1 204 No Content\r\nAccess-Control-Allow-Origin: {origin}\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, X-Requested-With\r\nAccess-Control-Max-Age: 600\r\nVary: Origin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+    );
+    stream
+        .write_all(response.as_bytes())
+        .map_err(|error| format!("Invio risposta CORS fallito: {error}"))
+}
+
+fn send_json(
+    stream: &mut TcpStream,
+    status: u16,
+    value: &Value,
+    origin: Option<&str>,
+) -> Result<(), String> {
+    let body = serde_json::to_vec(value)
+        .map_err(|error| format!("Serializzazione risposta HTTP fallita: {error}"))?;
+    let reason = match status {
+        200 => "OK",
+        204 => "No Content",
+        400 => "Bad Request",
+        401 => "Unauthorized",
+        403 => "Forbidden",
+        404 => "Not Found",
+        413 => "Payload Too Large",
+        500 => "Internal Server Error",
+        502 => "Bad Gateway",
+        _ => "Error",
+    };
+    let mut response = format!(
+        "HTTP/1.1 {status} {reason}\r\nContent-Type: application/json; charset=utf-8\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n",
+        body.len()
+    );
+    if let Some(origin) = origin {
+        response.push_str(&format!(
+            "Access-Control-Allow-Origin: {origin}\r\nVary: Origin\r\n"
+        ));
+    }
+    response.push_str("\r\n");
+    stream
+        .write_all(response.as_bytes())
+        .and_then(|()| stream.write_all(&body))
+        .map_err(|error| format!("Invio risposta HTTP fallito: {error}"))
+}

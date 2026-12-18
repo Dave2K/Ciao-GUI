@@ -1,18 +1,27 @@
 //! Primo provider cloud Native: trasferimento di un file JSON con Google Drive.
 //!
-//! Il modulo è compilato su Linux, Windows e macOS desktop. L'API esposta ai
+//! Il modulo è compilato su Linux, Windows, macOS e iOS. L'API esposta ai
 //! moduli applicativi è limitata a upload/download: non contiene logica To Do,
 //! navigazione, cartelle o sincronizzazione.
 
+#[cfg(not(target_os = "android"))]
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 use keyring::{Entry, Error as KeyringError};
+#[cfg(not(target_os = "android"))]
 use rand::{rngs::OsRng, RngCore};
 use reqwest::blocking::Client;
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
+#[cfg(not(target_os = "android"))]
 use sha2::{Digest, Sha256};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+#[cfg(not(target_os = "android"))]
+use std::collections::HashMap;
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 use std::{
-    collections::HashMap,
     env,
     fs,
     io::{BufRead, BufReader, Write},
@@ -20,16 +29,34 @@ use std::{
     path::PathBuf,
     process::Command,
     thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::Instant,
 };
+
+#[cfg(target_os = "ios")]
+use std::ffi::{CStr, CString};
+
+#[cfg(target_os = "ios")]
+use std::os::raw::c_char;
+
+#[cfg(not(target_os = "android"))]
 use url::Url;
 
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 const CLIENT_ID_FILE: &str = "google-drive-client-id";
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 const CLIENT_SECRET_FILE: &str = "google-drive-client-secret";
+#[cfg(target_os = "ios")]
+const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
+
+#[cfg(not(target_os = "android"))]
 const TOKEN_STORE_SERVICE: &str = "com.dave2k.Ciao-GUI";
+#[cfg(not(target_os = "android"))]
 const TOKEN_STORE_ACCOUNT: &str = "google-drive-refresh-token";
+#[cfg(not(target_os = "android"))]
 const DRIVE_FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
+#[cfg(not(target_os = "android"))]
 const AUTHORIZATION_ENDPOINT: &str = "https://accounts.google.com/o/oauth2/v2/auth";
+#[cfg(not(target_os = "android"))]
 const TOKEN_ENDPOINT: &str = "https://oauth2.googleapis.com/token";
 const FILES_ENDPOINT: &str = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD_ENDPOINT: &str = "https://www.googleapis.com/upload/drive/v3/files";
@@ -38,18 +65,21 @@ const BACKUP_FILE_NAME: &str = "Ciao-GUI-ToDo.json";
 const BACKUP_PROPERTY_KEY: &str = "ciaoGuiBackup";
 const BACKUP_PROPERTY_VALUE: &str = "todo-v1";
 
+#[cfg(not(target_os = "android"))]
 #[derive(Deserialize)]
 struct TokenResponse {
     access_token: String,
     refresh_token: Option<String>,
 }
 
+#[cfg(not(target_os = "android"))]
 #[derive(Deserialize)]
 struct OAuthErrorResponse {
     error: Option<String>,
     error_description: Option<String>,
 }
 
+#[cfg(not(target_os = "android"))]
 fn oauth_error_message(operation: &str, status: reqwest::StatusCode, body: &str) -> String {
     if let Ok(details) = serde_json::from_str::<OAuthErrorResponse>(body) {
         let code = details.error.unwrap_or_else(|| "errore OAuth".to_owned());
@@ -80,39 +110,91 @@ struct DriveFile {
 }
 
 fn http_client() -> Result<Client, String> {
-    Client::builder()
-        .timeout(Duration::from_secs(60))
+    let builder = Client::builder().timeout(Duration::from_secs(60));
+
+    // Reqwest 0.13 usa su Android rustls-platform-verifier per i certificati
+    // di sistema. Tale verificatore richiede inizializzazione JNI e componente
+    // Kotlin; l'app usa NativeActivity Java. Per Drive usiamo quindi il bundle
+    // Mozilla incluso, senza dipendere da un contesto Android non inizializzato.
+    #[cfg(target_os = "android")]
+    let builder = {
+        let certificates = webpki_root_certs::TLS_SERVER_ROOT_CERTS
+            .iter()
+            .map(|certificate| reqwest::Certificate::from_der(certificate.as_ref()))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|error| format!("Preparazione dei certificati TLS Android fallita: {error}"))?;
+        builder.tls_certs_only(certificates)
+    };
+
+    builder
         .build()
         .map_err(|error| format!("Inizializzazione del client HTTP fallita: {error}"))
 }
 
 pub(crate) fn upload_todo_json(content: &str) -> Result<(), String> {
     let client = http_client()?;
-    let access_token = access_token(&client)?;
-    upload_text_file(
-        &client,
-        &access_token,
-        BACKUP_FILE_NAME,
-        BACKUP_PROPERTY_KEY,
-        BACKUP_PROPERTY_VALUE,
-        "application/json",
-        content,
-    )
+    with_drive_access_token(&client, |client, access_token| {
+        upload_text_file(
+            client,
+            access_token,
+            BACKUP_FILE_NAME,
+            BACKUP_PROPERTY_KEY,
+            BACKUP_PROPERTY_VALUE,
+            "application/json",
+            content,
+        )
+    })
 }
 
 pub(crate) fn download_todo_json() -> Result<String, String> {
     let client = http_client()?;
-    let access_token = access_token(&client)?;
-    download_text_file(
-        &client,
-        &access_token,
-        BACKUP_PROPERTY_KEY,
-        BACKUP_PROPERTY_VALUE,
-    )
+    with_drive_access_token(&client, |client, access_token| {
+        download_text_file(
+            client,
+            access_token,
+            BACKUP_PROPERTY_KEY,
+            BACKUP_PROPERTY_VALUE,
+        )
+    })
+}
+
+#[cfg(not(target_os = "android"))]
+fn with_drive_access_token<T>(
+    client: &Client,
+    operation: impl Fn(&Client, &str) -> Result<T, String>,
+) -> Result<T, String> {
+    let access_token = access_token(client)?;
+    operation(client, &access_token)
+}
+
+#[cfg(target_os = "android")]
+fn with_drive_access_token<T>(
+    client: &Client,
+    operation: impl Fn(&Client, &str) -> Result<T, String>,
+) -> Result<T, String> {
+    let current_access_token = access_token(client)?;
+    match operation(client, &current_access_token) {
+        Ok(value) => Ok(value),
+        Err(error) if error.contains("401 Unauthorized") => {
+            crate::logging::warn(format_args!(
+                "Google Drive ha rifiutato il token Android (HTTP 401); rinnovo una sola volta."
+            ));
+            crate::android::clear_google_drive_access_token(&current_access_token)
+                .map_err(|clear_error| format!(
+                    "Google Drive ha rifiutato il token (HTTP 401) e la rimozione dalla cache è fallita: {clear_error}"
+                ))?;
+            let refreshed_token = access_token(client)?;
+            operation(client, &refreshed_token).map_err(|retry_error| format!(
+                "Google Drive ha rifiutato anche il token rinnovato: {retry_error}"
+            ))
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// Restituisce true quando non è ancora presente un refresh token nel portachiavi.
 /// Verifica anche la configurazione OAuth prima di mostrare l'avviso del browser.
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 pub(crate) fn authorization_required() -> Result<bool, String> {
     let _ = read_client_id()?;
     let _ = read_client_secret()?;
@@ -125,6 +207,20 @@ pub(crate) fn authorization_required() -> Result<bool, String> {
     }
 }
 
+#[cfg(target_os = "ios")]
+pub(crate) fn authorization_required() -> Result<bool, String> {
+    let _ = read_client_id()?;
+    Ok(stored_refresh_token()?.is_none())
+}
+
+/// Google Play Services stabilisce se il consenso è già disponibile.
+/// L'access token viene richiesto dal thread di lavoro quando serve.
+#[cfg(target_os = "android")]
+pub(crate) fn authorization_required() -> Result<bool, String> {
+    Ok(false)
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn access_token(client: &Client) -> Result<String, String> {
     let client_id = read_client_id()?;
     let client_secret = read_client_secret()?;
@@ -132,13 +228,30 @@ fn access_token(client: &Client) -> Result<String, String> {
 
     match entry.get_password() {
         Ok(refresh_token) => {
-            refresh_access_token(client, &client_id, &client_secret, &refresh_token)
+            refresh_access_token(client, &client_id, Some(&client_secret), &refresh_token)
         }
         Err(KeyringError::NoEntry) => authorize(client, &client_id, &client_secret, &entry),
         Err(error) => Err(format!("Lettura del portachiavi desktop fallita: {error}")),
     }
 }
 
+#[cfg(target_os = "ios")]
+fn access_token(client: &Client) -> Result<String, String> {
+    let client_id = read_client_id()?;
+
+    match stored_refresh_token()? {
+        Some(refresh_token) => refresh_access_token(client, &client_id, None, &refresh_token),
+        None => authorize_ios(client, &client_id),
+    }
+}
+
+/// Google AuthorizationClient restituisce un token temporaneo e gestisce i consensi successivi.
+#[cfg(target_os = "android")]
+fn access_token(_client: &Client) -> Result<String, String> {
+    crate::android::request_google_drive_access_token()
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn read_client_id() -> Result<String, String> {
     if let Ok(value) = env::var("CIAO_GUI_GOOGLE_CLIENT_ID") {
         let value = value.trim();
@@ -167,6 +280,23 @@ fn read_client_id() -> Result<String, String> {
     Ok(value.to_owned())
 }
 
+#[cfg(target_os = "ios")]
+fn read_client_id() -> Result<String, String> {
+    option_env!("CIAO_GUI_GOOGLE_IOS_CLIENT_ID")
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .ok_or_else(|| {
+            concat!(
+                "Client ID OAuth iOS non configurato. Sul Mac usato per la build crea il file ",
+                "~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id ",
+                "e ricompila Ciao-GUI per iOS."
+            )
+            .to_owned()
+        })
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn read_client_secret() -> Result<String, String> {
     if let Ok(value) = env::var("CIAO_GUI_GOOGLE_CLIENT_SECRET") {
         let value = value.trim();
@@ -195,39 +325,93 @@ fn read_client_secret() -> Result<String, String> {
     Ok(value.to_owned())
 }
 
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn token_entry() -> Result<Entry, String> {
     Entry::new(TOKEN_STORE_SERVICE, TOKEN_STORE_ACCOUNT)
         .map_err(|error| format!("Portachiavi del sistema non disponibile: {error}"))
 }
 
+#[cfg(target_os = "ios")]
+fn stored_refresh_token() -> Result<Option<String>, String> {
+    match security_framework::passwords::get_generic_password(
+        TOKEN_STORE_SERVICE,
+        TOKEN_STORE_ACCOUNT,
+    ) {
+        Ok(value) => String::from_utf8(value)
+            .map(Some)
+            .map_err(|error| format!("Il refresh token nel Portachiavi iOS non è UTF-8 valido: {error}")),
+        // errSecItemNotFound: non è ancora stato salvato alcun refresh token.
+        Err(error) if error.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
+        Err(error) => Err(format!("Lettura del Portachiavi iOS fallita: {error}")),
+    }
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn save_refresh_token(entry: &Entry, refresh_token: &str) -> Result<(), String> {
     entry
         .set_password(refresh_token)
         .map_err(|error| format!("Salvataggio nel portachiavi desktop fallito: {error}"))
 }
 
+#[cfg(target_os = "ios")]
+fn save_refresh_token(refresh_token: &str) -> Result<(), String> {
+    security_framework::passwords::set_generic_password(
+        TOKEN_STORE_SERVICE,
+        TOKEN_STORE_ACCOUNT,
+        refresh_token.as_bytes(),
+    )
+    .map_err(|error| format!("Salvataggio nel Portachiavi iOS fallito: {error}"))
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn clear_refresh_token() {
     if let Ok(entry) = token_entry() {
         let _ = entry.delete_credential();
     }
 }
 
+#[cfg(target_os = "ios")]
+fn clear_refresh_token() {
+    match security_framework::passwords::delete_generic_password(
+        TOKEN_STORE_SERVICE,
+        TOKEN_STORE_ACCOUNT,
+    ) {
+        Ok(()) => {}
+        Err(error) if error.code() == ERR_SEC_ITEM_NOT_FOUND => {}
+        Err(error) => crate::logging::error(format_args!(
+            "Eliminazione del refresh token dal Portachiavi iOS fallita: {error}"
+        )),
+    }
+}
+
+
+#[cfg(not(target_os = "android"))]
 fn refresh_access_token(
     client: &Client,
     client_id: &str,
-    client_secret: &str,
+    client_secret: Option<&str>,
     refresh_token: &str,
 ) -> Result<String, String> {
-    let response = client
-        .post(TOKEN_ENDPOINT)
-        .form(&[
-            ("client_id", client_id),
-            ("client_secret", client_secret),
-            ("refresh_token", refresh_token),
-            ("grant_type", "refresh_token"),
-        ])
-        .send()
-        .map_err(|error| format!("Connessione al servizio OAuth Google fallita: {error}"))?;
+    let response = match client_secret {
+        Some(client_secret) => client
+            .post(TOKEN_ENDPOINT)
+            .form(&[
+                ("client_id", client_id),
+                ("client_secret", client_secret),
+                ("refresh_token", refresh_token),
+                ("grant_type", "refresh_token"),
+            ])
+            .send(),
+        None => client
+            .post(TOKEN_ENDPOINT)
+            .form(&[
+                ("client_id", client_id),
+                ("refresh_token", refresh_token),
+                ("grant_type", "refresh_token"),
+            ])
+            .send(),
+    }
+    .map_err(|error| format!("Connessione al servizio OAuth Google fallita: {error}"))?;
 
     if !response.status().is_success() {
         let status = response.status();
@@ -253,6 +437,7 @@ fn refresh_access_token(
     Ok(tokens.access_token)
 }
 
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn authorize(
     client: &Client,
     client_id: &str,
@@ -330,6 +515,166 @@ fn authorize(
     Ok(tokens.access_token)
 }
 
+
+#[cfg(target_os = "ios")]
+unsafe extern "C" {
+    fn ciao_ios_authenticate(
+        url: *const c_char,
+        callback_scheme: *const c_char,
+        error_out: *mut *mut c_char,
+    ) -> *mut c_char;
+    fn ciao_ios_free_string(value: *mut c_char);
+}
+
+#[cfg(target_os = "ios")]
+fn authorize_ios(
+    client: &Client,
+    client_id: &str,
+) -> Result<String, String> {
+    let callback_scheme = ios_callback_scheme(client_id)?;
+    let redirect_uri = format!("{callback_scheme}:/oauth2redirect");
+
+    let mut verifier_bytes = [0_u8; 32];
+    OsRng.fill_bytes(&mut verifier_bytes);
+    let verifier = URL_SAFE_NO_PAD.encode(verifier_bytes);
+    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
+
+    let mut state_bytes = [0_u8; 32];
+    OsRng.fill_bytes(&mut state_bytes);
+    let state = URL_SAFE_NO_PAD.encode(state_bytes);
+
+    let mut authorization_url = Url::parse(AUTHORIZATION_ENDPOINT)
+        .map_err(|error| format!("URL OAuth Google non valido: {error}"))?;
+    authorization_url
+        .query_pairs_mut()
+        .append_pair("client_id", client_id)
+        .append_pair("redirect_uri", &redirect_uri)
+        .append_pair("response_type", "code")
+        .append_pair("scope", DRIVE_FILE_SCOPE)
+        .append_pair("state", &state)
+        .append_pair("code_challenge", &challenge)
+        .append_pair("code_challenge_method", "S256")
+        .append_pair("access_type", "offline")
+        .append_pair("prompt", "consent");
+
+    let callback = run_ios_authentication_session(
+        authorization_url.as_str(),
+        &callback_scheme,
+    )?;
+    let callback_url = Url::parse(&callback)
+        .map_err(|error| format!("Callback OAuth iOS non valido: {error}"))?;
+    if callback_url.scheme() != callback_scheme.as_str() {
+        return Err("Schema del callback OAuth iOS non corrispondente.".to_owned());
+    }
+    if callback_url.path() != "/oauth2redirect" {
+        return Err("Percorso del callback OAuth iOS non corrispondente.".to_owned());
+    }
+
+    let mut parameters = callback_url
+        .query_pairs()
+        .into_owned()
+        .collect::<HashMap<_, _>>();
+    if let Some(fragment) = callback_url.fragment() {
+        for (name, value) in url::form_urlencoded::parse(fragment.as_bytes()) {
+            parameters.insert(name.into_owned(), value.into_owned());
+        }
+    }
+    let received_state = parameters
+        .get("state")
+        .ok_or_else(|| "Callback OAuth iOS privo del parametro state.".to_owned())?;
+    if received_state != &state {
+        return Err("Verifica dello stato OAuth fallita.".to_owned());
+    }
+
+    if let Some(error) = parameters.get("error") {
+        return Err(if error == "access_denied" {
+            "Autorizzazione Google annullata dall'utente.".to_owned()
+        } else {
+            format!("Google ha interrotto l'autorizzazione: {error}.")
+        });
+    }
+
+    let code = parameters
+        .get("code")
+        .ok_or_else(|| "Google non ha restituito il codice di autorizzazione.".to_owned())?;
+
+    let response = client
+        .post(TOKEN_ENDPOINT)
+        .form(&[
+            ("client_id", client_id),
+            ("code", code.as_str()),
+            ("code_verifier", verifier.as_str()),
+            ("grant_type", "authorization_code"),
+            ("redirect_uri", redirect_uri.as_str()),
+        ])
+        .send()
+        .map_err(|error| format!("Scambio del codice OAuth iOS fallito: {error}"))?;
+
+    if !response.status().is_success() {
+        let status = response.status();
+        let body = response.text().unwrap_or_default();
+        return Err(oauth_error_message(
+            "Google non ha accettato il codice di autorizzazione iOS",
+            status,
+            &body,
+        ));
+    }
+
+    let tokens: TokenResponse = response
+        .json()
+        .map_err(|error| format!("Risposta OAuth Google non valida: {error}"))?;
+    let refresh_token = tokens.refresh_token.ok_or_else(|| {
+        "Google non ha restituito un refresh token. Ripeti l'autorizzazione e accetta l'accesso richiesto."
+            .to_owned()
+    })?;
+    save_refresh_token(&refresh_token)?;
+    Ok(tokens.access_token)
+}
+
+#[cfg(target_os = "ios")]
+fn ios_callback_scheme(client_id: &str) -> Result<String, String> {
+    let client_id_value = client_id
+        .strip_suffix(".apps.googleusercontent.com")
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "Il Client ID OAuth iOS non ha il formato previsto da Google.".to_owned())?;
+    Ok(format!("com.googleusercontent.apps.{client_id_value}"))
+}
+
+#[cfg(target_os = "ios")]
+fn run_ios_authentication_session(url: &str, callback_scheme: &str) -> Result<String, String> {
+    let url = CString::new(url)
+        .map_err(|error| format!("URL OAuth iOS non valido: {error}"))?;
+    let callback_scheme = CString::new(callback_scheme)
+        .map_err(|error| format!("Schema callback OAuth iOS non valido: {error}"))?;
+    let mut native_error: *mut c_char = std::ptr::null_mut();
+
+    let callback = unsafe {
+        ciao_ios_authenticate(url.as_ptr(), callback_scheme.as_ptr(), &mut native_error)
+    };
+
+    if !native_error.is_null() {
+        let message = unsafe { CStr::from_ptr(native_error) }
+            .to_string_lossy()
+            .into_owned();
+        unsafe { ciao_ios_free_string(native_error) };
+        if !callback.is_null() {
+            unsafe { ciao_ios_free_string(callback) };
+        }
+        return Err(message);
+    }
+
+    if callback.is_null() {
+        return Err("La sessione di autenticazione iOS non ha restituito un callback.".to_owned());
+    }
+
+    let value = unsafe { CStr::from_ptr(callback) }
+        .to_string_lossy()
+        .into_owned();
+    unsafe { ciao_ios_free_string(callback) };
+    Ok(value)
+}
+
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn open_system_browser(url: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
@@ -368,6 +713,7 @@ fn open_system_browser(url: &str) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn wait_for_authorization_code(
     listener: TcpListener,
     expected_state: &str,
@@ -420,6 +766,7 @@ fn wait_for_authorization_code(
     Err("Autorizzazione Google scaduta: nessun callback ricevuto entro 3 minuti.".to_owned())
 }
 
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn read_callback_request(
     stream: &mut TcpStream,
 ) -> Result<(String, HashMap<String, String>), String> {
@@ -444,6 +791,7 @@ fn read_callback_request(
     Ok((callback_url.path().to_owned(), parameters))
 }
 
+#[cfg(not(any(target_os = "ios", target_os = "android")))]
 fn send_browser_response(stream: &mut TcpStream, success: bool) {
     let body = if success {
         "<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><title>Ciao-GUI</title><body><h2>Codice di autorizzazione ricevuto</h2><p>Torna a Ciao-GUI: l'app sta completando il collegamento.</p></body></html>"
