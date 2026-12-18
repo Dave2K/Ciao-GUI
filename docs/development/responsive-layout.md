@@ -1,0 +1,62 @@
+# Layout responsive multi-target
+
+## Obiettivo
+
+Usare il client Web come riferimento di comportamento responsive e applicare gli stessi principi alle interfacce Native su Linux, Windows, macOS, Android e iOS, senza tentare di condividere il CSS con Slint.
+
+La logica applicativa resta in `ciao-core`; ogni UI conserva il proprio sistema di presentazione. Il Web continua a usare CSS Grid/Flexbox. I target Native usano i layout Slint e i relativi vincoli minimi, massimi e di stretch.
+
+## Breakpoint di riferimento
+
+I breakpoint principali riprendono quelli già presenti in `apps/web/style.css`:
+
+| Larghezza della finestra | Comportamento |
+|---|---|
+| Fino a 700 px | Modalità compatta: navigazione a drawer e To Do in una colonna |
+| Da 701 a 859 px | Navigazione a drawer; To Do può usare due pannelli quando lo spazio lo consente |
+| Da 860 px | Sidebar persistente; contenuto nell'area rimanente |
+
+I valori Native sono centralizzati in `apps/native/ui/responsive.slint`, nel global `AppResponsive`. Non duplicare numeri di breakpoint nei singoli componenti.
+
+La modalità compatta di To Do viene decisa dalla larghezza della finestra principale e passata alla pagina con `compact_layout`. Non deve essere dedotta dalla sola larghezza residua del pannello: con una sidebar persistente, quest'ultima è inevitabilmente più stretta della finestra.
+
+## Regole di implementazione
+
+1. Preferire `HorizontalLayout`, `VerticalLayout` e, quando appropriato, `FlexboxLayout` alle coordinate assolute per organizzare i controlli.
+2. Usare `horizontal-stretch` / `vertical-stretch` per distribuire lo spazio disponibile.
+3. Usare `min-width`, `min-height`, `max-width` e `max-height` per controllare la crescita e lo shrink dei pannelli.
+4. Usare larghezze massime per centrare i moduli Ciao e Indovinello; non calcolare la larghezza sottraendo a mano sidebar e margini.
+5. Riservare `x`, `y`, larghezze e altezze fisse a icone, affordance touch e sovrapposizioni che hanno una geometria intenzionale.
+6. Rispettare safe area e area effettivamente disponibile sopra la tastiera virtuale su Android e iOS.
+7. Non cambiare il layout Web già validato, salvo correzioni necessarie per mantenere coerenti le soglie documentate.
+
+## Stato dell'implementazione
+
+### Fase 1 — shell e soglie comuni
+
+- Aggiunto `AppResponsive` con i breakpoint Native e i vincoli di larghezza condivisi.
+- Allineata la soglia della sidebar Native a 860 px, come il Web.
+- La pagina To Do usa 700 px come soglia di modalità compatta, passata dalla finestra principale.
+- Ciao e Indovinello usano `max-width` e l'allineamento del layout per centrare i pannelli, anziché formule di larghezza basate sulle dimensioni della finestra.
+- La pagina To Do usa la larghezza disponibile dell'area contenuto.
+
+Questa fase è implementata sul branch `feat/responsive-layout-all-targets`; build Native e verifiche su dispositivi reali/emulati sono ancora da eseguire.
+
+### Fasi successive
+
+1. Rivedere le righe e le azioni To Do che usano coordinate relative come `parent.width - Npx`; mantenere hit-area touch adeguate e prevenire larghezze negative.
+2. Rendere elastici i controlli e i dialoghi con contenuti lunghi o finestre basse.
+3. Verificare comportamento della tastiera virtuale, safe area, orientamento e resize.
+4. Confrontare le schermate Web e Native a larghezze equivalenti e verificare le soglie attorno a 700 e 860 px.
+5. Eseguire build e test separati su desktop Linux/Windows/macOS, Android e iOS. Una build riuscita non sostituisce la verifica visiva e funzionale.
+
+## Matrice minima di verifica
+
+| Profilo | Dimensioni / condizione da provare |
+|---|---|
+| Desktop | Finestra larga, finestra ridotta sotto 860 px, larghezza minima consentita, altezza ridotta |
+| Tablet | Orientamento verticale e orizzontale, larghezze attorno a 700/860 px |
+| Smartphone | Ritratto, landscape, tastiera aperta nei campi Ciao/Indovinello/To Do |
+| Tutti | Testi lunghi, gruppi/attività numerosi, selezioni, dialoghi, scorrimento e safe area |
+
+Registrare per ogni test il target, le dimensioni logiche effettive, il profilo Debug/Release, il comportamento osservato e l'esito.
