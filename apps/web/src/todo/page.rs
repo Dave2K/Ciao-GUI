@@ -156,14 +156,20 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         set_drive_status.set("Esportazione su Google Drive in corso…".to_owned());
         let set_busy = set_drive_busy;
         let set_status = set_drive_status;
+        let set_connected = set_drive_connected;
         spawn_local(async move {
             match cloud::export(&json).await {
                 Ok(()) => set_status.set(
                     "Archivio To Do esportato su Google Drive.".to_owned(),
                 ),
-                Err(error) => set_status.set(format!(
-                    "Esportazione su Google Drive non riuscita: {error}"
-                )),
+                Err(error) => {
+                    if let Ok((_, connected)) = cloud::status().await {
+                        set_connected.set(connected);
+                    }
+                    set_status.set(format!(
+                        "Esportazione su Google Drive non riuscita: {error}"
+                    ));
+                }
             }
             set_busy.set(false);
         });
@@ -188,11 +194,17 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
 
         let set_busy = set_drive_busy;
         let set_status = set_drive_status;
+        let set_connected = set_drive_connected;
         spawn_local(async move {
             let result = match cloud::import().await {
                 Ok(json) => TodoArchive::from_json(&json)
                     .map_err(|error| todo_error_message(&error)),
-                Err(error) => Err(error),
+                Err(error) => {
+                    if let Ok((_, connected)) = cloud::status().await {
+                        set_connected.set(connected);
+                    }
+                    Err(error)
+                }
             };
 
             match result {
