@@ -1,6 +1,6 @@
 //! Diagnostica del layout della schermata Ciao.
 
-use crate::{logging, MainWindow};
+use crate::MainWindow;
 
 pub(super) fn connect(window: &MainWindow) {
     // La geometria viene scritta nel terminale Linux durante il ridimensionamento.
@@ -13,21 +13,28 @@ pub(super) fn connect(window: &MainWindow) {
     let top = panel_y;
     let bottom = area_height - panel_y - panel_height;
 
-    logging::info(format_args!(
-    "LAYOUT CIAO | finestra={:.0}x{:.0} | area={:.0}x{:.0} | pannello={:.0}x{:.0} | offset=({:.0},{:.0}) | margini L/R={:.0}/{:.0} T/B={:.0}/{:.0}",
-    window_width,
-    window_height,
-    area_width,
-    area_height,
-    panel_width,
-    panel_height,
-    panel_x,
-    panel_y,
-    left,
-    right,
-    top,
-    bottom
-    ));
+    // Temporaneamente disattivato: le dimensioni della finestra sono ora
+    // visualizzate direttamente nella testata ToDo durante i test.
+    // logging::info(format_args!(
+    // "LAYOUT CIAO | finestra={:.0}x{:.0} | area={:.0}x{:.0} | pannello={:.0}x{:.0} | offset=({:.0},{:.0}) | margini L/R={:.0}/{:.0} T/B={:.0}/{:.0}",
+    // window_width,
+    // window_height,
+    // area_width,
+    // area_height,
+    // panel_width,
+    // panel_height,
+    // panel_x,
+    // panel_y,
+    // left,
+    // right,
+    // top,
+    // bottom
+    // ));
+    let _ = (
+        window_width, window_height, area_width, area_height,
+        panel_width, panel_height, panel_x, panel_y,
+        left, right, top, bottom
+    );
     }
     },
     );
