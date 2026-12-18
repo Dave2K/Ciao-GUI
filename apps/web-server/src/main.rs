@@ -293,7 +293,7 @@ fn api_status() -> Result<Value, String> {
 
 fn api_export(content: &str) -> Result<Value, String> {
     TodoArchive::from_json(content)
-        .map_err(|error| format!("Archivio To Do non valido: {error}"))?;
+        .map_err(|error| format!("Archivio To Do non valido: {error:?}"))?;
 
     let token = access_token()?;
     upload_todo_json(&token, content)?;
@@ -304,7 +304,7 @@ fn api_import() -> Result<Value, String> {
     let token = access_token()?;
     let content = download_todo_json(&token)?;
     let archive = TodoArchive::from_json(&content)
-        .map_err(|error| format!("Il backup Google Drive non è valido: {error}"))?;
+        .map_err(|error| format!("Il backup Google Drive non è valido: {error:?}"))?;
     let groups = archive.groups.len();
     let tasks = archive.groups.iter().map(|group| group.tasks.len()).sum::<usize>();
     Ok(json!({ "content": content, "groups": groups, "tasks": tasks }))
