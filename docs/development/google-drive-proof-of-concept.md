@@ -57,6 +57,7 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 | `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Non testato su Windows** | Chiede Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
 | `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; compilazione e prova funzionale pendenti** | Chiede Client ID e Client Secret Web (input del secret nascosto) e salva entrambi localmente per il backend; non inserisce credenziali nel frontend. |
+| `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | **Aggiunto; da collaudare su Windows** | Chiede Client ID e Client Secret Web (input del secret nascosto) e crea i file OAuth Web distinti da quelli Desktop; applica ACL ristrette. Non installa il backend Web. |
 
 ### Client OAuth Web per il server locale Kubuntu
 
@@ -89,6 +90,26 @@ Avviando `bash scripts/webOS-run.sh` su Kubuntu, lo script compila e avvia il ba
 Le configurazioni Trunk Debug e Release inviano `Cross-Origin-Opener-Policy: same-origin-allow-popups`, necessario per la comunicazione con il popup OAuth Google.
 
 **Ambito attuale:** backend automatico e script di avvio sono predisposti per Kubuntu/Linux. L'avvio Web su macOS/Windows non avvia ancora questo backend. La futura pubblicazione statica su GitHub Pages richiederà un backend remoto dedicato; non si potrà pubblicare il Client Secret nella pagina statica.
+
+### Preparazione delle credenziali Web su Windows
+
+Dalla root del repository, in PowerShell, eseguire:
+
+```powershell
+Clear-Host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-google-drive-web-windows.ps1
+```
+
+Lo script chiede il Client ID e il Client Secret del client OAuth di tipo **Applicazione web**. Il Client Secret viene richiesto con input nascosto; premere Invio su un campo già configurato mantiene il valore esistente. I file vengono creati nella cartella di configurazione Windows:
+
+```text
+%APPDATA%\Dave2K\Ciao-GUI\config\google-drive-web-client-id
+%APPDATA%\Dave2K\Ciao-GUI\config\google-drive-web-client-secret
+```
+
+I due file Web hanno nomi distinti da `google-drive-client-id` e `google-drive-client-secret`, usati dall'integrazione Native Desktop. Lo script restringe le ACL della cartella e dei file all'utente corrente, a SYSTEM e agli amministratori locali. Non contatta Google, non mostra il Client Secret, non modifica il portachiavi e non aggiunge credenziali al repository.
+
+**Limite importante:** questo helper prepara soltanto i file locali. `scripts/webOS-run.ps1` avvia attualmente il frontend Trunk, ma non il backend Google Drive OAuth. Quindi la configurazione non rende ancora operative le funzioni Google Drive Web su Windows; il backend automatico resta disponibile soltanto su Kubuntu/Linux.
 
 Per i tre helper Desktop:
 - Inserire un nuovo valore sostituisce quello esistente; premere Invio senza digitare nulla mantiene il valore già salvato.
