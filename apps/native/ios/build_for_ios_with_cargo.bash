@@ -11,6 +11,28 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 cd "$REPO_ROOT" || exit 1
 
+IOS_CLIENT_ID_FILE="$HOME/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id"
+if [[ -f "$IOS_CLIENT_ID_FILE" ]]; then
+    CIAO_GUI_GOOGLE_IOS_CLIENT_ID="$(tr -d '\r\n' < "$IOS_CLIENT_ID_FILE")"
+    [[ -n "$CIAO_GUI_GOOGLE_IOS_CLIENT_ID" ]] || {
+        echo "ERRORE: il file $IOS_CLIENT_ID_FILE è vuoto." >&2
+        exit 1
+    }
+    export CIAO_GUI_GOOGLE_IOS_CLIENT_ID
+fi
+
+if [[ -n "${CIAO_GUI_GOOGLE_IOS_CLIENT_ID:-}" ]]; then
+    [[ "$CIAO_GUI_GOOGLE_IOS_CLIENT_ID" != *[[:space:]]* ]] || {
+        echo "ERRORE: il Client ID iOS contiene spazi o caratteri non validi." >&2
+        exit 1
+    }
+    [[ "$CIAO_GUI_GOOGLE_IOS_CLIENT_ID" == *.apps.googleusercontent.com ]] || {
+        echo "ERRORE: il Client ID iOS non ha il formato Google previsto." >&2
+        exit 1
+    }
+    export CIAO_GUI_GOOGLE_IOS_CLIENT_ID
+fi
+
 BUILD_ROOT="$(dirname -- "$REPO_ROOT")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
 [[ -d "$CARGO_TARGET_DIR" ]] || { echo "Directory iOS Cargo assente. Esegui prima scripts/setup-build.sh." >&2; exit 1; }

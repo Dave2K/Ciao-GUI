@@ -1,6 +1,28 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn main() {
+    // Il Client ID iOS è pubblico e viene letto dal build helper locale, senza
+    // inserirlo nel repository o riutilizzare il Client ID Desktop.
+    println!("cargo:rerun-if-env-changed=CIAO_GUI_GOOGLE_IOS_CLIENT_ID");
+    if let Ok(client_id) = std::env::var("CIAO_GUI_GOOGLE_IOS_CLIENT_ID") {
+        let client_id = client_id.trim();
+        if !client_id.is_empty() {
+            println!("cargo:rustc-env=CIAO_GUI_GOOGLE_IOS_CLIENT_ID={client_id}");
+        }
+    }
+
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
+        println!("cargo:rerun-if-changed=ios/ios_auth.m");
+        cc::Build::new()
+            .file("ios/ios_auth.m")
+            .flag("-fobjc-arc")
+            .flag("-fblocks")
+            .compile("ciao_ios_auth");
+        println!("cargo:rustc-link-lib=framework=AuthenticationServices");
+        println!("cargo:rustc-link-lib=framework=Foundation");
+        println!("cargo:rustc-link-lib=framework=UIKit");
+    }
+
     // Incorpora nel binario il momento in cui Cargo compila il crate nativo.
     println!("cargo:rustc-env=CIAO_GUI_BUILD_TIMESTAMP={}", build_timestamp_utc());
 

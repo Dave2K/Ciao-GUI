@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** integrazione Native presente su Linux, Windows e macOS. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente da parte di macOS; l'anomalia è aperta.  
+**Stato:** integrazione Native presente su Linux, Windows e macOS; porting iOS implementato nel branch `feat/ios-support`, in attesa di build e collaudo su dispositivo. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente da parte di macOS; l'anomalia è aperta.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -19,8 +19,11 @@ La configurazione va eseguita nel proprio progetto Google Cloud:
 2. Nella API Library abilita **Google Drive API**.
 3. In **Google Auth Platform**, configura l'app in modalità **Personal** se la userai esclusivamente con il tuo account Google. È la scelta consigliata per questa prova: non richiede verifica OAuth e non ha la scadenza dei sette giorni prevista per i refresh token delle app External in Testing.
 4. In Data Access richiedi soltanto lo scope `https://www.googleapis.com/auth/drive.file`.
-5. Crea un client OAuth di tipo **Desktop app** (Google Auth Platform > Clients > Create client).
-6. Copia sia il **Client ID** sia il **Client Secret** generati. Per le app desktop Google considera il client un client pubblico: il secret non può essere mantenuto riservato e la protezione del flusso si basa su PKCE. Questa implementazione invia comunque il client secret all'endpoint token, perché il servizio OAuth può rifiutare lo scambio del codice quando il parametro manca.
+5. Per Linux, Windows e macOS crea un client OAuth di tipo **Desktop app** (Google Auth Platform > Clients > Create client).
+6. Copia sia il **Client ID** sia il **Client Secret** generati.
+7. Per iOS crea, nello stesso progetto Google Cloud, un secondo client OAuth di tipo **iOS** e associa il bundle identifier **com.dave2k.ciaogui**. Il client iOS non usa un Client Secret; conserva soltanto il relativo Client ID.
+
+Per le app desktop Google considera il client un client pubblico: il secret non può essere mantenuto riservato e la protezione del flusso si basa su PKCE. Questa implementazione invia comunque il client secret all'endpoint token, perché il servizio OAuth può rifiutare lo scambio del codice quando il parametro manca.
 
 **Attenzione:** la modalità Personal consente l'autorizzazione soltanto all'account Google che ha creato l'app. Se in futuro Ciao-GUI dovrà essere usato da altri account, scegli invece **External** e aggiungi gli account di prova in Audience > Test users. Un progetto già configurato come External non può essere convertito in Personal: in quel caso crea un progetto separato.
 
@@ -67,16 +70,24 @@ Su Linux, in assenza di uno script dedicato, creare manualmente i due file in `~
 
 È possibile usare `CIAO_GUI_GOOGLE_CLIENT_ID` e `CIAO_GUI_GOOGLE_CLIENT_SECRET` come variabili d'ambiente al posto dei file. Non inserire mai refresh token, access token o password nel file di configurazione. Il Client Secret desktop non è un segreto confidenziale: non protegge l'app da sola e non sostituisce PKCE.
 
-Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
+Il refresh token viene conservato nel portachiavi nativo del sistema: Secret Service su Linux, Windows Credential Manager su Windows e Portachiavi (Keychain Services) su macOS e iOS. Non è previsto un fallback in chiaro su file: se il portachiavi non è disponibile, l'operazione termina con un errore esplicito.
+
+Per iOS, il Client ID deve appartenere al client OAuth di tipo **iOS** (non al client Desktop). Sul Mac usato per compilare l'app crea il file:
+
+```text
+~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id
+```
+
+Inserisci nel file il solo Client ID iOS, senza Client Secret. Lo script di build Xcode lo incorpora nella build iOS e ne ricava lo schema di callback per `ASWebAuthenticationSession`. Il Client ID Desktop e il relativo Client Secret continuano a essere usati invariati dalle build desktop.
 
 ## 3. Primo utilizzo
 
-1. Avvia Ciao-GUI Native su Linux, Windows oppure macOS.
+1. Avvia Ciao-GUI Native su Linux, Windows, macOS oppure iOS.
 2. Apri To Do.
 3. Usa il pulsante cloud con freccia verso l'alto (**Esporta su Google Drive**).
-4. Prima dell'apertura del browser, Ciao-GUI mostra un message box che spiega come proseguire. Conferma con **Apri browser**.
-5. Il browser predefinito del sistema si apre sulla schermata di consenso Google. Accedi con l'account autorizzato e concedi l'accesso richiesto.
-6. Dopo il consenso, torna alla finestra di Ciao-GUI senza chiuderla e attendi il messaggio di esito. L'archivio viene caricato nella root di Drive come `Ciao-GUI-ToDo.json`.
+4. Prima di avviare l'autenticazione, Ciao-GUI mostra un message box che spiega come proseguire. Conferma con **Apri browser**.
+5. Su Linux, Windows e macOS il browser predefinito del sistema si apre sulla schermata di consenso Google. Su iOS si apre la sessione di autenticazione protetta di sistema. Accedi con l'account autorizzato e concedi l'accesso richiesto.
+6. Dopo il consenso, il risultato torna automaticamente a Ciao-GUI; attendi il messaggio di esito. L'archivio viene caricato nella root di Drive come `Ciao-GUI-ToDo.json`.
 
 La prima esportazione è il modo previsto per creare il backup remoto. L'importazione da Drive, prima che il file esista, restituisce un messaggio di file non presente.
 
@@ -94,7 +105,7 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Durante il trasferimento non è possibile chiudere la finestra di attesa con Esc. In questa versione Ciao-GUI non offre un comando **Annulla**: l'operazione prosegue fino al completamento o alla segnalazione di errore.
 - La UI resta reattiva perché il trasferimento viene eseguito fuori dal ciclo eventi; la finestra modale comunica chiaramente che l'app sta lavorando.
 - Non c'è sincronizzazione automatica: l'utente decide quando esportare o importare.
-- I pulsanti cloud sono esposti su Linux, Windows e macOS desktop. Il browser predefinito viene aperto tramite `xdg-open` su Linux, `start` su Windows e `open` su macOS. Android, iOS e UI Web restano invariati.
+- I pulsanti cloud sono esposti su Linux, Windows, macOS e iOS Native. Il browser desktop viene aperto tramite `xdg-open` su Linux, `start` su Windows e `open` su macOS; iOS usa `ASWebAuthenticationSession` con callback sullo schema derivato dal Client ID iOS. Android e UI Web restano invariati.
 
 ## 5. Nota sulle modalità OAuth
 
@@ -120,6 +131,7 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
 9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
+10. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
 
