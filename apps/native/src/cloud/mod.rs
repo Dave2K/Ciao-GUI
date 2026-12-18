@@ -48,10 +48,15 @@ const CLIENT_SECRET_FILE: &str = "google-drive-client-secret";
 #[cfg(target_os = "ios")]
 const ERR_SEC_ITEM_NOT_FOUND: i32 = -25300;
 
+#[cfg(not(target_os = "android"))]
 const TOKEN_STORE_SERVICE: &str = "com.dave2k.Ciao-GUI";
+#[cfg(not(target_os = "android"))]
 const TOKEN_STORE_ACCOUNT: &str = "google-drive-refresh-token";
+#[cfg(not(target_os = "android"))]
 const DRIVE_FILE_SCOPE: &str = "https://www.googleapis.com/auth/drive.file";
+#[cfg(not(target_os = "android"))]
 const AUTHORIZATION_ENDPOINT: &str = "https://accounts.google.com/o/oauth2/v2/auth";
+#[cfg(not(target_os = "android"))]
 const TOKEN_ENDPOINT: &str = "https://oauth2.googleapis.com/token";
 const FILES_ENDPOINT: &str = "https://www.googleapis.com/drive/v3/files";
 const UPLOAD_ENDPOINT: &str = "https://www.googleapis.com/upload/drive/v3/files";
@@ -60,18 +65,21 @@ const BACKUP_FILE_NAME: &str = "Ciao-GUI-ToDo.json";
 const BACKUP_PROPERTY_KEY: &str = "ciaoGuiBackup";
 const BACKUP_PROPERTY_VALUE: &str = "todo-v1";
 
+#[cfg(not(target_os = "android"))]
 #[derive(Deserialize)]
 struct TokenResponse {
     access_token: String,
     refresh_token: Option<String>,
 }
 
+#[cfg(not(target_os = "android"))]
 #[derive(Deserialize)]
 struct OAuthErrorResponse {
     error: Option<String>,
     error_description: Option<String>,
 }
 
+#[cfg(not(target_os = "android"))]
 fn oauth_error_message(operation: &str, status: reqwest::StatusCode, body: &str) -> String {
     if let Ok(details) = serde_json::from_str::<OAuthErrorResponse>(body) {
         let code = details.error.unwrap_or_else(|| "errore OAuth".to_owned());
@@ -325,10 +333,6 @@ fn clear_refresh_token() {
     }
 }
 
-#[cfg(target_os = "android")]
-fn clear_refresh_token() {
-    // Android usa Google Play Services e non conserva refresh token nativi.
-}
 
 #[cfg(not(target_os = "android"))]
 fn refresh_access_token(
