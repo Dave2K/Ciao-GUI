@@ -342,7 +342,50 @@ spacing: 10px;
             }
         }
 
-        if root.narrow_header: VerticalLayout {
+        if root.narrow_header && root.icon_only_actions: HorizontalLayout {
+            // Android: tutti e quattro i comandi su una sola riga.
+            // I pulsanti si dividono lo spazio disponibile, senza grandi margini esterni.
+            width: 100%;
+            spacing: 6px;
+            alignment: stretch;
+            TodoHeaderActionButton {
+                expand_to_fill: true;
+                min-width: 0px;
+                label: "Importa";
+                icon_only: true;
+                icon: @image-url("../../../shared/assets/icons/import.svg");
+                activated => { root.import_clicked(); }
+            }
+            TodoHeaderActionButton {
+                expand_to_fill: true;
+                min-width: 0px;
+                label: "Esporta";
+                icon_only: true;
+                icon: @image-url("../../../shared/assets/icons/export.svg");
+                action_enabled: root.group_rows.length > 0;
+                activated => { root.export_clicked(); }
+            }
+            if root.cloud_actions_visible: TodoHeaderActionButton {
+                expand_to_fill: true;
+                min-width: 0px;
+                label: "GDrive ↓";
+                icon_only: true;
+                icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                action_enabled: !root.cloud_actions_busy;
+                activated => { root.import_cloud_clicked(); }
+            }
+            if root.cloud_actions_visible: TodoHeaderActionButton {
+                expand_to_fill: true;
+                min-width: 0px;
+                label: "GDrive ↑";
+                icon_only: true;
+                icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                activated => { root.export_cloud_clicked(); }
+            }
+        }
+
+        if root.narrow_header && !root.icon_only_actions: VerticalLayout {
             width: 100%;
             spacing: 8px;
             HorizontalLayout {
@@ -350,20 +393,16 @@ spacing: 10px;
                 spacing: 8px;
                 alignment: center;
                 TodoHeaderActionButton {
-                    expand_to_fill: !root.icon_only_actions;
+                    expand_to_fill: true;
                     min-width: 0px;
                     label: "Importa";
-
-                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/import.svg");
                     activated => { root.import_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    expand_to_fill: !root.icon_only_actions;
+                    expand_to_fill: true;
                     min-width: 0px;
                     label: "Esporta";
-
-                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/export.svg");
                     action_enabled: root.group_rows.length > 0;
                     activated => { root.export_clicked(); }
@@ -375,31 +414,23 @@ spacing: 10px;
                 spacing: 8px;
                 alignment: center;
                 TodoHeaderActionButton {
-                    expand_to_fill: !root.icon_only_actions;
+                    expand_to_fill: true;
                     min-width: 0px;
                     label: "GDrive ↓";
-
-                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                     action_enabled: !root.cloud_actions_busy;
                     activated => { root.import_cloud_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    expand_to_fill: !root.icon_only_actions;
+                    expand_to_fill: true;
                     min-width: 0px;
                     label: "GDrive ↑";
-
-                    icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                     action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                     activated => { root.export_cloud_clicked(); }
                 }
             }
         }
-    
-    
-        }
-    }
 
     // Desktop: gruppi e attività sono pannelli indipendenti.
     if !root.compact_layout: HorizontalLayout {
