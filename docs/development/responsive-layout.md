@@ -12,13 +12,23 @@ I breakpoint principali riprendono quelli già presenti in `apps/web/style.css`:
 
 | Larghezza della finestra | Comportamento |
 |---|---|
-| Fino a 700 px | Modalità compatta: navigazione a drawer e To Do in una colonna |
-| Da 701 a 859 px | Navigazione a drawer; To Do può usare due pannelli quando lo spazio lo consente |
-| Da 860 px | Sidebar persistente; contenuto nell'area rimanente |
+| Fino a 700 px | Navigazione a drawer; To Do in una colonna e barra comandi in due righe |
+| Da 701 a 859 px | Navigazione a drawer; To Do a due pannelli e testata comandi su più righe |
+| Da 860 a 955 px | Sidebar persistente; To Do in layout compatto a colonna singola |
+| Da 956 a 1050 px | Sidebar persistente; To Do a due pannelli, testata su due livelli |
+| Oltre 1050 px | Sidebar persistente; testata To Do su una riga con titolo e azioni affiancati |
 
-I valori Native sono centralizzati in `apps/native/ui/responsive.slint`, nel global `AppResponsive`. Non duplicare numeri di breakpoint nei singoli componenti.
+La sidebar Native usa 198 px nella fascia 860–1120 px e 232 px oltre 1120 px, come il Web. I valori Native sono centralizzati in `apps/native/ui/responsive.slint`, nel global `AppResponsive`. Non duplicare numeri di breakpoint nei singoli componenti.
 
-La modalità compatta di To Do viene decisa dalla larghezza della finestra principale e passata alla pagina con `compact_layout`. Non deve essere dedotta dalla sola larghezza residua del pannello: con una sidebar persistente, quest'ultima è inevitabilmente più stretta della finestra.
+La modalità compatta di To Do viene decisa dalla larghezza della finestra principale e passata alla pagina con `compact_layout`. Include la fascia desktop 860–955 px prevista dal Web. La testata To Do usa `stacked_header` e `narrow_header`, mantenendo sempre visibili le diciture dei pulsanti. Ciao e Indovina mantengono i titoli visibili anche in modalità compatta. Non dedurre il layout dalla sola larghezza residua del pannello: con una sidebar persistente, quest'ultima è inevitabilmente più stretta della finestra.
+
+## Composizione delle testate e dei comandi
+
+- Ciao e Indovina mantengono il titolo visibile a tutte le larghezze; dimensione e allineamento cambiano tra compatto e desktop.
+- Indovina usa una larghezza massima di 720 px, allineata alla pagina Web; Ciao mantiene 680 px.
+- La testata To Do non nasconde né titolo né diciture dei pulsanti. Oltre 1050 px titolo e barra azioni condividono la riga; sotto tale soglia il titolo passa sopra la barra.
+- Nella fascia desktop intermedia i quattro comandi Native mantengono la larghezza naturale. Sotto 700 px si dispongono in due colonne su due righe, conservando icona e testo.
+- La disposizione compatta del contenuto To Do segue anche la fascia Web 860–955 px, non soltanto il breakpoint mobile di 700 px.
 
 ## Regole di implementazione
 
