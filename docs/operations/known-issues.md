@@ -125,37 +125,34 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da sistemare |
-| Priorità | Da valutare |
-| Ambito | Applicazione Ciao-GUI, gestione To Do e finestre di dialogo |
+| Stato | **In revisione — prima implementazione aggiunta; build e prova Linux pendenti** |
+| Priorità | In corso |
+| Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
+| Branch | `feat/native-messagebox-foundation` |
 
 ### Problema
 
-La finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
+La finestra del MessageBox che contiene il TextEdit è troppo piccola e la stima precedente dell'altezza basata sul numero di caratteri non rappresenta correttamente le righe effettive dopo il wrapping.
 
-## To Do — scrollbar di Gruppi e Attività
+### Prima implementazione
 
-| Campo | Valore |
-|---|---|
-| Stato | Aperto — da riprodurre e sistemare |
-| Priorità | Da valutare |
-| Ambito | Elenchi To Do: Gruppi e Attività; comportamento della scrollbar |
-| Segnalazione | 19 dicembre 2026 |
+- Per i MessageBox di errore, l'altezza viene misurata usando un TextEdit di misura invisibile con la stessa larghezza, font e wrapping del campo visibile.
+- Il dialogo cresce in funzione dell'altezza effettiva del testo, tenendo conto dell'area verticale realmente disponibile.
+- L'area complessiva dedicata ai testi può crescere fino a un massimo di **560 px**; quando sono presenti sia messaggio sia dettaglio, lo spazio viene ripartito in proporzione alle rispettive altezze misurate.
+- Raggiunto il limite, il TextEdit visibile conserva il contenuto completo e usa la scrollbar verticale per consultare le parti non visibili.
+- Il dimensionamento dei dialoghi non di errore non viene modificato da questa prima tranche.
 
-### Problema
+### Verifiche da eseguire su Linux desktop
 
-La scrollbar degli elenchi di Gruppi e Attività presenta anomalie in prossimità del limite dello scorrimento (fine corsa). Il comportamento esatto e le condizioni che lo provocano devono ancora essere riprodotti e descritti con precisione.
+- completare la build Native e verificare che il layout Slint compili;
+- provare un errore OAuth con messaggio breve e dettaglio lungo;
+- verificare che il MessageBox cresca fino a mostrare una parte ampia del dettaglio senza lasciare troppo spazio inutilizzato;
+- verificare che, superato il limite, la scrollbar permetta di raggiungere l'inizio e la fine del testo;
+- verificare copia/selezione del testo e assenza di clipping;
+- controllare che il log registri il messaggio e i dettagli prima di mostrare il MessageBox.
 
-### Verifiche da eseguire
-
-- riprodurre separatamente il problema nell'elenco dei Gruppi e in quello delle Attività;
-- verificare il comportamento durante lo scorrimento fino all'inizio e alla fine del contenuto;
-- controllare se il difetto dipende da contenuti brevi/lunghi, ridimensionamento della finestra o aggiornamento dinamico degli elenchi;
-- identificare i target e le piattaforme interessati;
-- correggere il comportamento e verificare che la scrollbar raggiunga entrambi gli estremi senza blocchi, salti o disallineamenti.
-
-Non attribuire una causa prima di aver riprodotto il problema. La voce resta aperta fino alla correzione e alla verifica sui target interessati.
+La prima implementazione non è considerata risolta finché build e prove pratiche non sono state completate. Dopo la verifica Linux, ripetere i controlli sugli altri target Native interessati.
 
 
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
