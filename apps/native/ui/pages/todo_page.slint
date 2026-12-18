@@ -139,6 +139,7 @@ export component TodoPage inherits VerticalLayout {
     cross-axis-alignment: stretch;
 
     // Intestazione comune alle versioni desktop e mobile.
+    // I comandi restano accessibili anche con la tastiera aperta.
     HorizontalLayout {
         spacing: 10px;
         alignment: center;
@@ -159,7 +160,7 @@ export component TodoPage inherits VerticalLayout {
             }
         }
 
-        if !root.keyboard_visible: Rectangle {
+        Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
@@ -176,7 +177,7 @@ export component TodoPage inherits VerticalLayout {
                 activated => { root.import_clicked(); }
             }
         }
-        if !root.keyboard_visible: Rectangle {
+        Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
@@ -193,7 +194,7 @@ export component TodoPage inherits VerticalLayout {
                 activated => { root.export_clicked(); }
             }
         }
-        if root.cloud_actions_visible && !root.keyboard_visible: Rectangle {
+        if root.cloud_actions_visible: Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
@@ -211,7 +212,7 @@ export component TodoPage inherits VerticalLayout {
                 activated => { root.import_cloud_clicked(); }
             }
         }
-        if root.cloud_actions_visible && !root.keyboard_visible: Rectangle {
+        if root.cloud_actions_visible: Rectangle {
             width: 44px;
             height: 42px;
             border-radius: 10px;
