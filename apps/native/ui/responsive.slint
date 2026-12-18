@@ -1,0 +1,24 @@
+// Breakpoint e vincoli condivisi dalla UI Native su Desktop, Android e iOS.
+// I valori rispecchiano le soglie del layout Web in apps/web/style.css.
+export global AppResponsive {
+    // Oltre questa larghezza la navigazione diventa una sidebar persistente.
+    in-out property <length> navigation-breakpoint: 860px;
+
+    // Oltre questa larghezza To Do usa due pannelli affiancati.
+    in-out property <length> todo-columns-breakpoint: 700px;
+
+    // Geometria condivisa della navigazione e dell'area contenuto.
+    in-out property <length> sidebar-width: 210px;
+    in-out property <length> desktop-content-inset: 266px;
+    in-out property <length> compact-content-inset: 32px;
+
+    // Spaziature del contenuto e offset dell'header compatto.
+    in-out property <length> desktop-page-gutter: 28px;
+    in-out property <length> compact-page-gutter: 16px;
+    in-out property <length> compact-header-offset: 6px;
+    in-out property <length> compact-content-top-inset: 70px;
+
+    // Larghezze massime delle schermate centrate.
+    in-out property <length> ciao-max-width: 680px;
+    in-out property <length> guess-max-width: 560px;
+}
