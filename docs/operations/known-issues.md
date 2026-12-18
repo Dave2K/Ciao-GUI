@@ -187,6 +187,31 @@ Valutare e documentare gli interventi necessari per rendere installabile la vers
 
 La voce è una richiesta di analisi e progettazione: non implica che la PWA sia già supportata né stabilisce in anticipo una strategia tecnica.
 
+## Google Drive Web — backend locale e flusso OAuth da collaudare
+
+| Campo | Valore |
+|---|---|
+| Stato | In revisione — implementazione aggiunta; build e verifica funzionale pendenti |
+| Priorità | Da verificare |
+| Ambito | Client Web su Kubuntu/Linux |
+| Segnalazione | 18 dicembre 2026 |
+
+### Intervento presente
+
+Il client Web espone i comandi per collegare Google Drive, importare il backup e esportare l'archivio To Do. Il flusso usa Google Identity Services Code Model in popup e un backend Rust locale su loopback. Il backend conserva il Client Secret in un file di configurazione protetto e il refresh token nel portachiavi Linux; il browser non riceve segreti o token.
+
+Lo script di avvio Web avvia il backend su `127.0.0.1:8081` e Trunk su `127.0.0.1:8080`. L'avvio automatico è previsto soltanto su Kubuntu/Linux.
+
+### Verifiche da eseguire
+
+- completare la build del nuovo package `ciao-gui-web-server` e del crate Web WASM;
+- verificare il popup OAuth, lo scambio del codice, il salvataggio del refresh token e i successivi rinnovi;
+- verificare esportazione iniziale, aggiornamento dello stesso backup e importazione con conferma;
+- verificare che un backup non valido o un errore di rete non alterino l'archivio IndexedDB;
+- verificare avvio e arresto del backend tramite `scripts/webOS-run.sh`.
+
+Non considerare l'integrazione completata prima delle prove su Kubuntu e Google Drive.
+
 ## Android — rinnovo del token Google Drive dopo HTTP 401
 
 | Campo | Valore |
