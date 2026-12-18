@@ -94,7 +94,7 @@ fn run_inner(
         target_os = "ios",
         target_os = "android"
     )));
-    window.set_todo_icon_only_actions(cfg!(target_os = "android"));
+    window.set_todo_icon_only_actions(cfg!(any(target_os = "android", target_os = "ios")));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
         "DEBUG"
