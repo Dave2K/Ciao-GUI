@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Avvia il server Trunk in una cache isolata per il sistema operativo corrente.
+# Avvia il backend Google Drive locale (Linux) e il server Trunk per il client Web.
 set -Eeuo pipefail
 
 fail() { echo "ERRORE: $*" >&2; exit 1; }
@@ -41,6 +41,54 @@ if [[ -z "$PROFILE" ]]; then
         2) PROFILE="--debug" ;;
         *) fail "Scelta non valida." ;;
     esac
+fi
+
+API_PID=""
+API_LOG="$BUILD_ROOT/$HOST_OS/web/google-drive-server.log"
+cleanup_api() {
+    if [[ -n "$API_PID" ]] && kill -0 "$API_PID" 2>/dev/null; then
+        kill "$API_PID" 2>/dev/null || true
+        wait "$API_PID" 2>/dev/null || true
+    fi
+}
+trap cleanup_api EXIT
+
+if [[ "$HOST_OS" == "linux" ]]; then
+    require_command curl
+    mkdir -p "$(dirname -- "$API_LOG")"
+
+    if curl --silent --fail http://127.0.0.1:8081/api/health >/dev/null 2>&1; then
+        echo "Backend Google Drive già attivo su http://127.0.0.1:8081"
+    else
+        echo "Compilazione backend Google Drive locale..."
+        cargo build --locked --package ciao-gui-web-server
+        API_BINARY="$CARGO_TARGET_DIR/debug/ciao-gui-web-server"
+        [[ -x "$API_BINARY" ]] || fail "Backend compilato ma binario non trovato: $API_BINARY"
+        "$API_BINARY" >"$API_LOG" 2>&1 &
+        API_PID=$!
+
+        API_READY=0
+        for _ in {1..50}; do
+            if curl --silent --fail http://127.0.0.1:8081/api/health >/dev/null 2>&1; then
+                API_READY=1
+                break
+            fi
+            if ! kill -0 "$API_PID" 2>/dev/null; then
+                break
+            fi
+            sleep 0.1
+        done
+
+        if [[ "$API_READY" -ne 1 ]]; then
+            echo "Log backend:"
+            cat "$API_LOG" 2>/dev/null || true
+            fail "Backend Google Drive non si è avviato su 127.0.0.1:8081."
+        fi
+        echo "Backend Google Drive avviato su http://127.0.0.1:8081"
+        echo "Log backend: $API_LOG"
+    fi
+else
+    echo "Backend Google Drive locale automatico disponibile per ora soltanto su Kubuntu/Linux."
 fi
 
 cd "$WEB_DIR"
