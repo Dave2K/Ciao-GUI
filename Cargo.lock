@@ -779,6 +779,7 @@ dependencies = [
  "slint",
  "slint-build",
  "url",
+ "webpki-root-certs",
 ]
 
 [[package]]
