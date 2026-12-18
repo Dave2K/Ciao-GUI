@@ -147,7 +147,11 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Durante il trasferimento non è possibile chiudere la finestra di attesa con Esc. In questa versione Ciao-GUI non offre un comando **Annulla**: l'operazione prosegue fino al completamento o alla segnalazione di errore.
 - La UI resta reattiva perché il trasferimento viene eseguito fuori dal ciclo eventi; la finestra modale comunica chiaramente che l'app sta lavorando.
 - Non c'è sincronizzazione automatica: l'utente decide quando esportare o importare.
-- I pulsanti cloud sono esposti su Linux, Windows, macOS e iOS Native. Il browser desktop viene aperto tramite `xdg-open` su Linux, `start` su Windows e `open` su macOS; iOS usa `ASWebAuthenticationSession` con callback sullo schema derivato dal Client ID iOS. Android e UI Web restano invariati.
+- I pulsanti cloud Native riutilizzano la stessa logica di trasferimento JSON su Linux, Windows, macOS, iOS e Android.
+- Desktop usa OAuth con browser di sistema e callback loopback; iOS usa `ASWebAuthenticationSession`, PKCE e Keychain.
+- Android usa Google Play Services `AuthorizationClient` per richiedere lo scope `drive.file`. L'SDK restituisce access token temporanei e, alle operazioni successive, tenta il recupero silenzioso o richiede nuovamente il consenso.
+- Il client OAuth Android è associato in Google Cloud al package `com.dave2k.ciaogui` e all'impronta SHA-1 del certificato. L'app non legge né incorpora Client ID o Client Secret Android e non conserva un refresh token Android.
+- La UI Web resta invariata e non espone ancora i pulsanti cloud.
 
 ## 5. Nota sulle modalità OAuth
 

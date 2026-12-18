@@ -54,18 +54,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-goog
 
 Il test di credenziali errate è separato dal refresh token. Se nel portachiavi esiste già un refresh token, l'app usa le nuove credenziali per tentare di rinnovarlo; l'errore OAuth può quindi verificarsi prima dell'apertura del browser. Per i dettagli e il ripristino delle credenziali valide vedere [Prima integrazione Google Drive](google-drive-proof-of-concept.md).
 
-### Convenzioni per i futuri helper Web e Android
+### Configurazione OAuth per Web e Android
 
-Gli helper Desktop e iOS costituiscono una base di riferimento, non una scelta anticipata del tipo di client OAuth per Web o Android. Quando verranno implementati quei target:
-1. identificare prima il tipo di client OAuth e il flusso adatti alla piattaforma;
-2. usare file e nomi di configurazione coerenti con il codice che li legge, senza riutilizzare automaticamente le credenziali Desktop;
-3. accettare un nuovo valore per sostituire quello esistente e usare Invio per conservarlo;
-4. non eseguire una verifica remota delle credenziali durante la configurazione, così i test con valori errati restano possibili;
-5. non mostrare segreti nel terminale, non inserire credenziali nel repository e applicare permessi/ACL appropriati;
-6. non modificare refresh token o autorizzazioni conservati nel portachiavi;
-7. documentare percorso, effetti, comando di avvio e stato reale dei test per ogni sistema.
-
-La configurazione Web e Android verrà definita quando si affronteranno quei porting; questa sezione registra soltanto il comportamento comune da mantenere.
+- **Web:** la configurazione OAuth verrà definita quando sarà implementato l'accesso cloud nella versione Web.
+- **Android:** non è previsto un helper che salvi Client ID o Client Secret. Google Play Services `AuthorizationClient` usa package name e SHA-1 dell'app registrati in Google Cloud, gestisce il consenso e restituisce access token temporanei. Non viene conservato un refresh token locale.
+- Qualsiasi futura procedura di configurazione deve documentare con precisione i dati necessari e non deve copiare le credenziali Desktop su altre piattaforme.
 
 ## Script di preparazione
 
@@ -101,26 +94,27 @@ Entrambi richiedono cargo, rustup, Trunk 0.22.2 e il target wasm32-unknown-unkno
 
 ## Script Android
 
-scripts/androidOS-run.sh è previsto per Kubuntu/Linux. Non è un semplice comando Cargo: chiede profilo e destinazione, seleziona emulatore o dispositivo, determina l'ABI, compila, installa e avvia l'app.
+`scripts/androidOS-run.sh` è previsto per Kubuntu/Linux. Chiede profilo e destinazione, seleziona emulatore o dispositivo, determina l'ABI, compila la libreria Rust, crea l'APK con Gradle, installa e avvia l'app.
 
 Input e variabili:
 - profilo: Release o Debug, scelta interattiva;
 - destinazione: emulatore o dispositivo USB;
 - ANDROID_HOME / ANDROID_SDK_ROOT: root dell'SDK;
-- ANDROID_NDK_ROOT / NDK_HOME: NDK selezionato esplicitamente; se assenti usa la versione stabile r30 (30.0.16248370) e fallisce se non è installata;
+- ANDROID_NDK_ROOT / NDK_HOME: NDK selezionato esplicitamente; se assenti usa la versione stabile r30 (30.0.16248370);
 - ANDROID_JAVA_HOME: JDK 17;
 - ANDROID_AVD_NAME: AVD alternativo al default Medium_Phone_API_37.0;
 - CARGO_APK_RELEASE_KEYSTORE e relativa password: override della chiave locale di sviluppo.
 
-Prerequisiti: cargo-apk2 1.5.0 (versione verificata dallo script), JDK 17 completo, SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo.
+Prerequisiti: JDK 17, Android SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo. Lo script scarica Gradle 9.3.1 nella directory esterna `Ciao-GUI-build` e verifica il checksum ufficiale prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1.
 
 Effetti:
 - può avviare l'emulatore e attende il completamento del boot;
 - può creare una chiave di firma di sviluppo in ~/.android/debug.keystore se si sceglie Release e non è stata fornita un'altra chiave;
+- Cargo compila la libreria condivisa Rust; Gradle crea l'APK includendo Google Play Services;
 - installa e avvia il package com.dave2k.ciaogui;
 - raccoglie logcat in caso di mancato avvio.
 
-Non cancella la directory apk degli artefatti Cargo, non azzera il buffer logcat e non arresta preventivamente l'app esistente. La destinazione Cargo è linux/android/cargo.
+Gli output Cargo, Gradle, JNI e le cache restano sotto `Ciao-GUI-build`, fuori dal repository. Lo script non arresta preventivamente l'app esistente.
 
 ## Script iOS
 
@@ -179,7 +173,7 @@ Quando la CLI `code` è disponibile, entrambi gli script di controllo verificano
 - `systemctl --failed` mostra le unità systemd in stato failed e `journalctl --verify` controlla la leggibilità/integrità dei journal disponibili.
 - Con gli indici APT già presenti, viene simulata la disponibilità di aggiornamenti per i soli pacchetti necessari a Ciao-GUI; non vengono aggiornati gli indici e non viene installato nulla.
 - Verifica la presenza dei pacchetti desktop e JDK 17 richiesti dalla guida toolchain.
-- Controlla Android SDK, Platform API 37.0, Build-Tools 37.0.0, NDK r30, JDK 17, ADB, Emulator, AVD e cargo-apk2 1.5.0.
+- Controlla Android SDK, Platform API 37.0, Build-Tools 37.0.0, NDK r30, JDK 17, ADB, Emulator e AVD; Gradle viene predisposto dallo script Android.
 - Controlla Rust, componenti rustfmt/clippy, target WebAssembly e presenza di almeno un target Android; il run script verifica poi il target corrispondente all'ABI effettivamente selezionata. Controlla inoltre Trunk e metadati Cargo con `--locked`.
 
 Il controllo Android è dettagliato: un messaggio di avviso non significa necessariamente che la build desktop sia bloccata. Per esempio, un NDK mancante riguarda Android, non Native Linux.
@@ -222,7 +216,7 @@ La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host co
 
 - Aggiorna gli indici APT e installa/aggiorna esclusivamente i pacchetti nominati nello script: strumenti di compilazione desktop, librerie di sviluppo documentate e JDK 17.
 - Aggiorna rustup quando l'installazione supporta l'auto-aggiornamento, Rust stable, rustfmt, clippy e i target WASM e Android.
-- Installa/aggiorna Trunk 0.22.2 e cargo-apk2 1.5.0.
+- Installa/aggiorna Trunk 0.22.2; Gradle 9.3.1 viene predisposto dallo script Android.
 - Se trova Android CLI, aggiorna/installa platform-tools, emulator, Android SDK Platform 37.0 dal canale Beta, Build-Tools 37.0.0, NDK r30 LTS e Command-line Tools. Non invoca `sdkmanager --licenses`, segnalato come non necessario dal wrapper Android CLI corrente. Se Android CLI manca, può usare `sdkmanager` legacy per i pacchetti e per l'accettazione delle licenze mancanti.
 - Installa/aggiorna anche le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (`openai.chatgpt`), se la CLI `code` è disponibile.
 - Non installa Android Studio, non crea AVD e non aggiorna tutti i pacchetti APT del sistema.

@@ -98,7 +98,7 @@ Le toolchain sono diverse. Installare solo gli strumenti necessari al sistema co
 
 | Host | Funzioni | Componenti da predisporre |
 |---|---|---|
-| Kubuntu | Native Linux, Web, Android | Git, dipendenze desktop Linux, Rust stable, Trunk, Android SDK/NDK/JDK 17, cargo-apk2 |
+| Kubuntu | Native Linux, Web, Android | Git, dipendenze desktop Linux, Rust stable, Trunk, Android SDK/NDK/JDK 17; Gradle viene predisposto dallo script Android |
 | Windows VM | Native Windows, Web | Git, Visual Studio Build Tools con C++ e Windows SDK, Rust MSVC, Trunk |
 | macOS VM | Native macOS, Web, iOS | Xcode completo, Homebrew, Rust, XcodeGen, Python, OpenSSL, Trunk, target Rust iOS |
 
@@ -136,7 +136,7 @@ Dopo aver reso disponibile Android CLI, verificare ANDROID_HOME e procedere con 
 - NDK r30 30.0.16248370;
 - JDK 17;
 - i target Rust Android per le ABI effettivamente utilizzate (l'updater predispone ARM64 e x86_64; ARMv7 e x86 sono opzionali);
-- cargo-apk2 1.5.0.
+- Gradle 9.3.1 viene scaricato e verificato da `scripts/androidOS-run.sh` nella directory `Ciao-GUI-build`.
 
 Il manifest dichiara target API 37. La pagina ufficiale di setup SDK mostra Android Cinnamon Bun nella sezione Preview; il package path esposto da Android CLI è `platforms/android-37.0`, installato con `android sdk install --beta platforms/android-37.0`. L'updater usa questo package path e il canale Beta; se disponibile soltanto sdkmanager legacy usa `--channel=1` e il nome compatibile `platforms;android-37.0`. Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
 
@@ -310,7 +310,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/update-environme
 Per impostazione predefinita viene chiesto di digitare AGGIORNA. Leggere il riepilogo e confermare solo quando le operazioni previste sono chiare. Non aggiungere --yes o -Yes durante il primo ripristino: mantenere la conferma interattiva.
 
 Lo script aggiorna soltanto i componenti dichiarati nella guida Toolchain; non effettua l'aggiornamento generale del sistema operativo e non ripara Windows/macOS. In particolare:
-- Linux aggiorna i pacchetti APT nominati, Rust, Trunk, cargo-apk2 e i pacchetti SDK/NDK se Android CLI o sdkmanager legacy è disponibile;
+- Linux aggiorna i pacchetti APT nominati, Rust, Trunk e i pacchetti SDK/NDK se Android CLI o sdkmanager legacy è disponibile;
 - macOS aggiorna le formule XcodeGen e ios-deploy, Rust, Trunk e target iOS; verifica Python 3 senza installare la formula Homebrew Python. Xcode e macOS restano gestiti dagli strumenti Apple;
 - Windows aggiorna Rust, Trunk, estensioni VS Code e Git tramite winget; aggiorna Visual Studio Build Tools se un'installazione esistente viene rilevata.
 
@@ -461,7 +461,7 @@ Il ripristino è completo solo quando tutte le verifiche applicabili sono state 
 | Directory build | Ciao-GUI-build presente e separata per host e target |
 | Windows VM | MSVC e Windows SDK disponibili, check Native, avvio desktop e Web verificati |
 | macOS VM | Xcode selezionato, build Native, Web e build/install iOS verificati |
-| Android | SDK/NDK/JDK, cargo-apk2, AVD/dispositivo, installazione e avvio verificati |
+| Android | SDK/NDK/JDK, Gradle/AGP, AVD/dispositivo, installazione e avvio verificati |
 | Dati locali | Archivi To Do importati e controllati nelle destinazioni previste |
 | VS Code | Estensioni, rust-analyzer, task e configurazioni di debug disponibili |
 

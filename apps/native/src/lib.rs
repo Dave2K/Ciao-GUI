@@ -10,7 +10,7 @@ mod layout_diagnostics;
 mod guess;
 mod todo;
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "ios"))]
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android"))]
 mod cloud;
 
 #[cfg(target_os = "android")]
@@ -91,7 +91,8 @@ fn run_inner(
         target_os = "linux",
         target_os = "windows",
         target_os = "macos",
-        target_os = "ios"
+        target_os = "ios",
+        target_os = "android"
     )));
     window.set_build_timestamp(env!("CIAO_GUI_BUILD_TIMESTAMP").into());
     let build_profile = if cfg!(debug_assertions) {
