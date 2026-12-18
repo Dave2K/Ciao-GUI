@@ -503,7 +503,7 @@ export component MainWindow inherits Window {
                 window_width: root.width;
                 window_height: root.height;
                 show_page_title: root.width >= AppResponsive.navigation-breakpoint;
-                narrow_header: root.width <= AppResponsive.todo-columns-breakpoint;
+                narrow_header: root.width <= AppResponsive.todo-header-narrow-breakpoint;
                 compact_layout: root.width <= AppResponsive.todo-columns-breakpoint
                     || (root.width >= AppResponsive.navigation-breakpoint
                         && root.width <= AppResponsive.todo-compact-desktop-max-width);
