@@ -121,36 +121,18 @@ Non classificare la richiesta come errore OAuth Google e non considerare il prob
 
 Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio in chiaro del token come workaround.
 
-## To Do — importazione e MessageBox
+## To Do — dimensioni di MessageBox e TextEdit
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — chiusura del gruppo implementata in Native e Web; test pratici pendenti. MessageBox ancora aperto. |
+| Stato | Aperto — da sistemare |
 | Priorità | Da valutare |
 | Ambito | Applicazione Ciao-GUI, gestione To Do e finestre di dialogo |
 | Segnalazione | 18 dicembre 2026 |
 
-### Problemi da sistemare
-
-1. **Chiusura del gruppo aperto durante l'importazione — implementata, verifica pendente:** dopo una sostituzione riuscita dell'archivio, Native e Web azzerano selezione e gruppo espanso. La vista deve quindi rimanere senza un gruppo aperto, sia dopo importazione da file sia dopo importazione Google Drive su Native.
-2. **Dimensioni del MessageBox e del TextEdit:** la finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
-
-### Stato delle verifiche
-
-I due punti sono segnalazioni da correggere. Non è ancora stata definita né verificata una soluzione tecnica. Dopo l'intervento, provare l'importazione con un gruppo aperto e verificare il MessageBox con contenuti di testo di dimensioni differenti.
-
-## To Do — pulsanti di esportazione con lista gruppi vuota
-
-| Campo | Valore |
-|---|---|
-| Stato | In revisione — esportazioni disabilitate in Native e Web; test pratici pendenti. |
-| Priorità | Da valutare |
-| Ambito | To Do, esportazione dati |
-| Segnalazione | 18 dicembre 2026 |
-
 ### Problema
 
-Quando la lista dei gruppi To Do è vuota, i comandi di esportazione sono disabilitati in Native (JSON locale e Google Drive) e Web. I callback Native includono anche una protezione per ignorare un'eventuale richiesta di esportazione con archivio vuoto. Verificare che i comandi tornino disponibili quando viene creato o importato almeno un gruppo.
+La finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
 
 ## Applicazione Web — trasformazione in PWA
 
@@ -176,6 +158,28 @@ Valutare e documentare gli interventi necessari per rendere installabile la vers
 
 La voce è una richiesta di analisi e progettazione: non implica che la PWA sia già supportata né stabilisce in anticipo una strategia tecnica.
 
+## Android — rinnovo del token Google Drive dopo HTTP 401
+
+| Campo | Valore |
+|---|---|
+| Stato | In revisione — implementato; compilazione Release e verifica funzionale pendenti |
+| Priorità | Da verificare |
+| Ambito | Importazione/esportazione Google Drive su Android |
+| Segnalazione | 18 dicembre 2026 |
+
+### Intervento
+
+Quando una richiesta a Google Drive restituisce HTTP 401 Unauthorized, l'app elimina dalla cache di Google Play Services il token rifiutato, richiede un nuovo token per l'account Google già selezionato e ripete l'operazione una sola volta.
+
+La selezione dell'account è già stata verificata separatamente in Debug e Release. Questa voce riguarda esclusivamente il recupero automatico dopo un HTTP 401.
+
+### Verifiche da eseguire
+
+- completare una build Android Release;
+- verificare importazione ed esportazione Google Drive;
+- verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
+- verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
+
 ## Interfaccia desktop — aggiungere le icone
 
 | Campo | Valore |
@@ -189,21 +193,3 @@ La voce è una richiesta di analisi e progettazione: non implica che la PWA sia 
 
 Completare la versione desktop inserendo le icone previste nell'interfaccia. Le icone da aggiungere e le relative posizioni dovranno essere individuate durante l'intervento, verificando la coerenza con il layout e con le altre versioni dell'applicazione.
 
-## UI — indicatore di attività durante i trasferimenti
-
-| Campo | Valore |
-|---|---|
-| Stato | Aperto — da sistemare |
-| Priorità | Da valutare |
-| Ambito | Finestre di attesa durante importazione/esportazione |
-| Segnalazione | 18 dicembre 2026 |
-
-### Problema e intervento richiesto
-
-Sostituire l'immagine statica degli ingranaggi mostrata durante le operazioni di importazione ed esportazione con il controllo standard Slint che rappresenta un indicatore circolare di avanzamento indeterminato (cerchio che si colora/ruota senza indicare una percentuale).
-
-Mantenere la finestra di attesa e il testo che identifica l'operazione in corso. L'indicatore deve essere animato finché il trasferimento è attivo e scomparire alla conclusione, senza modificare la logica di importazione/esportazione.
-
-### Stato delle verifiche
-
-Voce da implementare e verificare sulle piattaforme Native supportate. Controllare che l'indicatore sia visibile durante entrambe le operazioni e che venga rimosso correttamente al termine o in caso di errore.
