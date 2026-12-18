@@ -46,6 +46,7 @@ slint = { version = "=1.19.1", default-features = false, features = ["backend-wi
 # Google Drive REST usa il client HTTP bloccante sul thread di lavoro.
 base64 = "=0.22.1"
 reqwest = { version = "=0.13.5", features = ["blocking", "form", "json", "query"] }
+webpki-root-certs = "=1.0.12"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 sha2 = "=0.10.9"
