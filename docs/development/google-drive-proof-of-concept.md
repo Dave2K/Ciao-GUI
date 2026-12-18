@@ -57,11 +57,11 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 | `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Non testato su Windows** | Chiede Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
 | `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; compilazione e prova funzionale pendenti** | Chiede Client ID e Client Secret Web (input del secret nascosto) e salva entrambi localmente per il backend; non inserisce credenziali nel frontend. |
-| `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | **Aggiunto; da collaudare su Windows** | Chiede Client ID e Client Secret Web (input del secret nascosto) e crea i file OAuth Web distinti da quelli Desktop; applica ACL ristrette. Non installa il backend Web. |
+| `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | **Eseguito con successo su Windows (18 dicembre 2026)** | Chiede Client ID e Client Secret Web (input del secret nascosto), crea i file OAuth Web distinti da quelli Desktop e applica ACL ristrette. Il backend viene avviato separatamente da `scripts/webOS-run.ps1`. |
 
-### Client OAuth Web per il server locale Kubuntu
+### Client OAuth Web per il backend locale su Kubuntu e Windows
 
-Il client Web usa Google Identity Services con il **Code Model in modalità popup**. Il browser riceve un codice temporaneo e lo inoltra al backend locale; il backend scambia il codice con Google, conserva il refresh token nel Portachiavi Linux e chiama le API Drive. Il Client Secret e i token non vengono mai inviati al browser né incorporati nel WebAssembly.
+Il client Web usa Google Identity Services con il **Code Model in modalità popup**. Il browser riceve un codice temporaneo e lo inoltra al backend locale; il backend scambia il codice con Google, conserva il refresh token nel portachiavi nativo del sistema (Secret Service su Linux e Windows Credential Manager su Windows) e chiama le API Drive. Il Client Secret e i token non vengono mai inviati al browser né incorporati nel WebAssembly.
 
 Per il client OAuth di tipo **Applicazione web** configurare in Google Cloud:
 
@@ -85,11 +85,29 @@ Lo script chiede il Client ID Web (premere Invio per mantenere quello già salva
 
 La directory ha permessi 700 e i due file 600. Il Client Secret deve essere copiato dalla sezione credenziali del client Web in Google Cloud; non inviarlo in chat e non inserirlo nel repository.
 
-Avviando `bash scripts/webOS-run.sh` su Kubuntu, lo script compila e avvia il backend Rust su `127.0.0.1:8081` e poi Trunk su `127.0.0.1:8080`. Il backend accetta richieste browser soltanto dall'origine locale prevista, verifica l'intestazione anti-CSRF richiesta dal popup OAuth, scambia il codice con Google e conserva il refresh token nel portachiavi del sistema. Il frontend riceve solo il Client ID pubblico e gli esiti delle operazioni.
+Avviando `bash scripts/webOS-run.sh` su Kubuntu, lo script compila e avvia il backend Rust su `127.0.0.1:8081` e poi Trunk su `127.0.0.1:8080`.
+
+Su Windows, dalla root del repository, usare PowerShell:
+
+```powershell
+Clear-Host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\webOS-run.ps1
+```
+
+Per avviare il frontend in Debug:
+
+```powershell
+Clear-Host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\webOS-run.ps1 -Profile Debug
+```
+
+Lo script Windows compila `ciao-gui-web-server` nel target Cargo Windows, avvia il backend su `127.0.0.1:8081`, ne verifica l'endpoint `/api/health` e poi avvia Trunk su `127.0.0.1:8080`. Se trova un backend già attivo e sano sulla porta 8081 lo riutilizza; alla chiusura di Trunk arresta soltanto il processo backend avviato da quella stessa esecuzione dello script. I log sono salvati in `Ciao-GUI-build/windows/web/google-drive-server.stdout.log` e `google-drive-server.stderr.log`.
+
+Il backend accetta richieste browser soltanto dall'origine locale prevista, verifica l'intestazione anti-CSRF richiesta dal popup OAuth, scambia il codice con Google e conserva il refresh token nel portachiavi del sistema. Il frontend riceve solo il Client ID pubblico e gli esiti delle operazioni.
 
 Le configurazioni Trunk Debug e Release inviano `Cross-Origin-Opener-Policy: same-origin-allow-popups`, necessario per la comunicazione con il popup OAuth Google.
 
-**Ambito attuale:** backend automatico e script di avvio sono predisposti per Kubuntu/Linux. L'avvio Web su macOS/Windows non avvia ancora questo backend. La futura pubblicazione statica su GitHub Pages richiederà un backend remoto dedicato; non si potrà pubblicare il Client Secret nella pagina statica.
+**Ambito attuale:** backend automatico e script di avvio sono predisposti per Kubuntu/Linux e Windows. L'avvio Web su macOS non avvia ancora questo backend. La futura pubblicazione statica su GitHub Pages richiederà un backend remoto dedicato; non si potrà pubblicare il Client Secret nella pagina statica.
 
 ### Preparazione delle credenziali Web su Windows
 
@@ -109,7 +127,7 @@ Lo script chiede il Client ID e il Client Secret del client OAuth di tipo **Appl
 
 I due file Web hanno nomi distinti da `google-drive-client-id` e `google-drive-client-secret`, usati dall'integrazione Native Desktop. Lo script restringe le ACL della cartella e dei file all'utente corrente, a SYSTEM e agli amministratori locali. Non contatta Google, non mostra il Client Secret, non modifica il portachiavi e non aggiunge credenziali al repository.
 
-**Limite importante:** questo helper prepara soltanto i file locali. `scripts/webOS-run.ps1` avvia attualmente il frontend Trunk, ma non il backend Google Drive OAuth. Quindi la configurazione non rende ancora operative le funzioni Google Drive Web su Windows; il backend automatico resta disponibile soltanto su Kubuntu/Linux.
+L'helper prepara soltanto i file locali e non contatta Google. Per avviare il servizio, `scripts/webOS-run.ps1` compila il backend Rust per Windows, ne verifica la disponibilità e avvia il frontend Trunk. Il backend legge i due file da questa stessa directory e conserva il refresh token nel Windows Credential Manager; non invia Client Secret o refresh token al browser. Se il backend non si avvia, controllare i due log in `Ciao-GUI-build/windows/web/`.
 
 Per i tre helper Desktop:
 - Inserire un nuovo valore sostituisce quello esistente; premere Invio senza digitare nulla mantiene il valore già salvato.
@@ -230,10 +248,10 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
-9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
+9. Su Windows: helper credenziali eseguito con successo; verificare il build e l'avvio automatico del backend, il popup GIS, lo scambio del codice e la persistenza/lettura del refresh token in Windows Credential Manager.
 10. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
 11. Su Web/Kubuntu: verificare l'avvio automatico del backend locale, il caricamento del Client ID, il consenso tramite popup GIS, lo scambio del codice nel backend e la persistenza del refresh token nel portachiavi Linux.
-12. Su Web/Kubuntu: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche la gestione di credenziali mancanti, revoca e indisponibilità del backend.
+12. Su Web/Kubuntu e Windows: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche credenziali mancanti, revoca, indisponibilità del backend e arresto del processo backend all'uscita da Trunk.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
 
