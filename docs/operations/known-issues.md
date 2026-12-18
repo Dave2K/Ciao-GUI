@@ -120,3 +120,21 @@ Non classificare la richiesta come errore OAuth Google e non considerare il prob
 - registrare l'esito effettivo di esportazione e importazione, inclusa la verifica del contenuto remoto e locale.
 
 Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio in chiaro del token come workaround.
+
+## To Do — importazione e MessageBox
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da sistemare |
+| Priorità | Da valutare |
+| Ambito | Applicazione Ciao-GUI, gestione To Do e finestre di dialogo |
+| Segnalazione | 18 dicembre 2026 |
+
+### Problemi da sistemare
+
+1. **Chiusura del gruppo aperto durante l'importazione:** quando viene eseguita un'importazione e risulta aperto un gruppo To Do, il gruppo aperto deve essere chiuso. Verificare che la chiusura avvenga in modo coerente al termine dell'importazione e che la vista non rimanga associata allo stato precedente ai dati importati.
+2. **Dimensioni del MessageBox e del TextEdit:** la finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
+
+### Stato delle verifiche
+
+I due punti sono segnalazioni da correggere. Non è ancora stata definita né verificata una soluzione tecnica. Dopo l'intervento, provare l'importazione con un gruppo aperto e verificare il MessageBox con contenuti di testo di dimensioni differenti.
