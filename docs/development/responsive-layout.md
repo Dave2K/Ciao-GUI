@@ -27,7 +27,8 @@ La modalità compatta di To Do viene decisa dalla larghezza della finestra princ
 - Ciao e Indovina mantengono il titolo visibile a tutte le larghezze; dimensione e allineamento cambiano tra compatto e desktop.
 - Indovina usa una larghezza massima di 720 px, allineata alla pagina Web; Ciao mantiene 680 px.
 - La testata To Do non nasconde né titolo né diciture dei pulsanti. Oltre 1050 px titolo e barra azioni condividono la riga; sotto tale soglia il titolo passa sopra la barra.
-- Nella fascia desktop intermedia i quattro comandi Native mantengono la larghezza naturale. Sotto 700 px si dispongono in due colonne su due righe, conservando icona e testo.
+- Nella fascia desktop intermedia i quattro comandi Native mantengono la larghezza naturale. Sotto 700 px, sugli altri target Native, si dispongono in due colonne su due righe, conservando icona e testo.
+- Su Android e iOS i quattro comandi To Do sono configurati come sole icone su un'unica riga, così da ridurre l'ingombro orizzontale sugli smartphone.
 - La disposizione compatta del contenuto To Do segue anche la fascia Web 860–955 px, non soltanto il breakpoint mobile di 700 px.
 
 ## Regole di implementazione
@@ -50,7 +51,9 @@ La modalità compatta di To Do viene decisa dalla larghezza della finestra princ
 - Ciao e Indovinello usano `max-width` e l'allineamento del layout per centrare i pannelli, anziché formule di larghezza basate sulle dimensioni della finestra.
 - La pagina To Do usa la larghezza disponibile dell'area contenuto.
 
-Questa fase è implementata sul branch `feat/responsive-layout-all-targets`; build Native e verifiche su dispositivi reali/emulati sono ancora da eseguire.
+Questa fase è implementata sul branch `feat/responsive-layout-all-targets`. La build iOS Release è stata completata e la UI To Do è stata verificata su iPhone reale il 18 dicembre 2026: i quattro comandi sono visibili su un'unica riga come sole icone. Questa verifica copre il comportamento dei comandi To Do su iOS, non l'intera matrice responsive.
+
+Restano da eseguire le build e le verifiche pratiche sugli altri target, oltre ai controlli completi di resize, dialoghi, safe area e tastiera virtuale.
 
 ### Fasi successive
 
@@ -58,7 +61,7 @@ Questa fase è implementata sul branch `feat/responsive-layout-all-targets`; bui
 2. Rendere elastici i controlli e i dialoghi con contenuti lunghi o finestre basse.
 3. Verificare comportamento della tastiera virtuale, safe area, orientamento e resize.
 4. Confrontare le schermate Web e Native a larghezze equivalenti e verificare le soglie attorno a 700 e 860 px.
-5. Eseguire build e test separati su desktop Linux/Windows/macOS, Android e iOS. Una build riuscita non sostituisce la verifica visiva e funzionale.
+5. Eseguire build e test separati su desktop Linux/Windows/macOS e Android; la build iOS Release e la prova To Do su iPhone sono già state superate il 18 dicembre 2026. Una build riuscita non sostituisce la verifica visiva e funzionale.
 
 ## Matrice minima di verifica
 
