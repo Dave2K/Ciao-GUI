@@ -2,6 +2,7 @@ import { ListView } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 import { AppTheme } from "../theme.slint";
 import { TodoScrollBar } from "../components/todo_scroll_bar.slint";
+import { AppResponsive } from "../responsive.slint";
 
 
  // Elemento cliccabile raggiungibile con Tab e attivabile con Invio o Spazio.
@@ -117,7 +118,7 @@ export component TodoPage inherits VerticalLayout {
     // già selezionato. I resize successivi in modalità compatta non annullano
     // una chiusura manuale eseguita dall'utente.
     changed width => {
-        if root.width > 700px {
+        if root.width > AppResponsive.todo-columns-breakpoint {
             root.was_two_panel_layout = true;
         } else {
             if root.was_two_panel_layout && !root.selected_group_id.is-empty {
@@ -242,7 +243,7 @@ export component TodoPage inherits VerticalLayout {
     }
 
     // Desktop: gruppi e attività sono pannelli indipendenti.
-    if root.width > 700px: HorizontalLayout {
+    if root.width > AppResponsive.todo-columns-breakpoint: HorizontalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 14px;
@@ -310,7 +311,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && root.duplicate_is_group && root.group_list_row_index >= 0 {
+                        if root.width > AppResponsive.todo-columns-breakpoint && root.duplicate_is_group && root.group_list_row_index >= 0 {
                             self.ensure-row-visible(root.group_list_row_index, ScrollBehavior.instant);
                         }
                     }
@@ -524,7 +525,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && root.task_list_row_index >= 0 && !root.selected_task_id.is-empty {
+                        if root.width > AppResponsive.todo-columns-breakpoint && root.task_list_row_index >= 0 && !root.selected_task_id.is-empty {
                             self.ensure-row-visible(root.task_list_row_index, ScrollBehavior.instant);
                         }
                     }
@@ -633,7 +634,7 @@ export component TodoPage inherits VerticalLayout {
     }
 
     // Mobile: stessa logica e stessi dati, in una sola colonna scorrevole.
-    if root.width <= 700px: VerticalLayout {
+    if root.width <= AppResponsive.todo-columns-breakpoint: VerticalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 9px;
@@ -721,7 +722,7 @@ export component TodoPage inherits VerticalLayout {
             // Ripete la richiesta mentre iOS completa dismiss tastiera e layout.
             // Non dipende da virtual-keyboard-size, che può aggiornarsi in ritardo.
             changed scroll_token => {
-                if root.width <= 700px && root.duplicate_row_index >= 0 {
+                if root.width <= AppResponsive.todo-columns-breakpoint && root.duplicate_row_index >= 0 {
                     root.mobile_scroll_pending = true;
                     root.mobile_scroll_attempts = 0;
                     mobile_scroll_timer.stop();
