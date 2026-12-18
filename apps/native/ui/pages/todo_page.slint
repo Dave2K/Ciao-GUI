@@ -77,10 +77,11 @@ component TodoHeaderActionButton inherits Rectangle {
     in property <image> icon;
     in property <bool> action_enabled: true;
     in property <bool> icon_only: false;
+    in property <bool> compact_width: false;
     in property <bool> expand_to_fill: false;
     callback activated();
 
-    preferred-width: root.icon_only ? 42px : 104px;
+    preferred-width: root.icon_only ? 42px : (root.compact_width ? 88px : 104px);
     horizontal-stretch: root.expand_to_fill ? 1 : 0;
     min-width: 0px;
     height: 42px;
@@ -88,7 +89,7 @@ component TodoHeaderActionButton inherits Rectangle {
     background: root.action_enabled ? AppTheme.primary : AppTheme.surface-muted;
 
     Image {
-        x: root.icon_only ? (parent.width - 18px) / 2 : 13px;
+        x: root.icon_only ? (parent.width - 18px) / 2 : (root.compact_width ? 8px : 13px);
         y: 12px;
         width: 18px;
         height: 18px;
@@ -99,12 +100,12 @@ component TodoHeaderActionButton inherits Rectangle {
 
     Text {
         visible: !root.icon_only;
-        x: 40px;
-        width: parent.width - 48px;
+        x: root.compact_width ? 31px : 40px;
+        width: parent.width - (root.compact_width ? 36px : 48px);
         height: parent.height;
         text: root.label;
         color: root.action_enabled ? #ffffff : AppTheme.text-subtle;
-        font-size: 13px;
+        font-size: root.compact_width ? 12px : 13px;
         font-weight: 700;
         vertical-alignment: center;
         overflow: elide;
@@ -215,13 +216,13 @@ export component TodoPage inherits VerticalLayout {
             width: 100%;
             spacing: 14px;
             alignment: stretch;
-            // Nella testata desktop larga, la barra azioni si appoggia
-            // al bordo inferiore della colonna titolo/dimensioni.
-            cross-axis-alignment: end;
+            cross-axis-alignment: stretch;
 
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 4px;
+            alignment: start;
+            cross-axis-alignment: start;
             if root.show_page_title: Text {
                     text: "To Do";
                 font-size: AppResponsive.desktop-heading-size;
@@ -298,6 +299,8 @@ export component TodoPage inherits VerticalLayout {
             VerticalLayout {
                 horizontal-stretch: 1;
                 spacing: 4px;
+                alignment: start;
+                cross-axis-alignment: start;
                 if root.show_page_title: Text {
                     text: "To Do";
                     font-size: AppResponsive.compact-heading-size;
@@ -318,12 +321,14 @@ export component TodoPage inherits VerticalLayout {
                 cross-axis-alignment: end;
 
                 TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
                     label: "Importa";
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/import.svg");
                     activated => { root.import_clicked(); }
                 }
                 TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
                     label: "Esporta";
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/export.svg");
@@ -331,6 +336,7 @@ export component TodoPage inherits VerticalLayout {
                     activated => { root.export_clicked(); }
                 }
                 if root.cloud_actions_visible: TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
                     label: "GDrive ↓";
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
@@ -338,6 +344,7 @@ export component TodoPage inherits VerticalLayout {
                     activated => { root.import_cloud_clicked(); }
                 }
                 if root.cloud_actions_visible: TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
                     label: "GDrive ↑";
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
