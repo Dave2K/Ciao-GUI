@@ -234,18 +234,32 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 - verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
 - verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
 
-## Interfaccia desktop — icona mancante
+## Icona applicazione Native desktop — verificata
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da implementare |
-| Priorità | Da valutare |
-| Ambito | Versione Native desktop |
+| Stato | **Completata — icona desktop verificata su Linux, Windows e macOS** |
+| Priorità | Risolta |
+| Ambito | Finestre Native Linux/Windows e bundle macOS; icone launcher Android/iOS preesistenti mantenute |
 | Segnalazione | 18 dicembre 2026 |
+| Verifica finale desktop | 18 dicembre 2026 |
 
-### Problema e intervento richiesto
+### Implementazione
 
-Nell'interfaccia Native desktop manca un'icona prevista. Individuare il controllo a cui appartiene e inserirla nella posizione corretta, mantenendo coerenza con le altre versioni dell'applicazione. La voce resta aperta fino alla verifica visiva della versione desktop.
+La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente in primo piano ritagliato.png`. Tutti i target usano la stessa illustrazione; i sistemi mobili mantengono i cataloghi e i ritagli nativi già configurati.
+
+- **Linux/X11 e Windows:** la finestra Slint usa la proprietà `Window.icon`.
+- **Linux/Wayland/KDE:** Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/linuxOS-run.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE associa l'icona corretta alla finestra.
+- **macOS:** `scripts/macOS-run.sh` genera il bundle `Ciao-GUI.app` sul disco locale, crea `Ciao-GUI.icns` dal PNG canonico, dichiara `CFBundleIconFile` e `PkgInfo`, valida il bundle e lo registra con LaunchServices prima dell'avvio. L'icona corretta è stata verificata in Finder e Dock.
+
+### Verifiche completate
+
+- **Linux/Kubuntu:** icona corretta verificata dall'utente.
+- **Windows:** icona corretta verificata dall'utente.
+- **macOS:** dopo la correzione del packaging, icona corretta verificata dall'utente in Finder e Dock.
+- **Android e iOS:** cataloghi icona nativi esistenti mantenuti invariati; questa attività non ne modifica il packaging.
+
+La voce è completata per i target desktop verificati: non sono necessari altri interventi sull'icona Linux, Windows o macOS.
 
 
 
