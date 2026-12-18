@@ -335,8 +335,10 @@ export component MainWindow inherits Window {
             // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
             padding-top: root.width <= AppResponsive.navigation-breakpoint
                 ? root.safe-area-insets.top + AppResponsive.compact-content-top-inset
-                : 18px;
-            padding-bottom: 24px;
+                : AppResponsive.desktop-content-top-inset;
+            padding-bottom: root.width <= AppResponsive.navigation-breakpoint
+                ? 24px
+                : AppResponsive.desktop-content-bottom-inset;
             padding-left: root.width > AppResponsive.navigation-breakpoint
                 ? AppResponsive.desktop-page-gutter
                 : AppResponsive.compact-page-gutter;
@@ -417,7 +419,7 @@ export component MainWindow inherits Window {
                     text: "PROFILO: " + root.build_profile;
                     horizontal-alignment: center;
                     color: AppTheme.warning;
-                    font-size: 12px;
+                    font-size: 11px;
                     font-weight: 700;
                 }
 
@@ -432,8 +434,8 @@ export component MainWindow inherits Window {
 
                 if root.width > AppResponsive.navigation-breakpoint: Text {
                     width: 100%;
-                    text: "Ciao Mondo";
-                    font-size: 25px;
+                    text: "Ciao-GUI";
+                    font-size: AppResponsive.desktop-heading-size;
                     font-weight: 700;
                     horizontal-alignment: center;
                     color: AppTheme.text;
