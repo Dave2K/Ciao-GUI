@@ -138,3 +138,40 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 ### Stato delle verifiche
 
 I due punti sono segnalazioni da correggere. Non è ancora stata definita né verificata una soluzione tecnica. Dopo l'intervento, provare l'importazione con un gruppo aperto e verificare il MessageBox con contenuti di testo di dimensioni differenti.
+
+## To Do — pulsanti di esportazione con lista gruppi vuota
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da sistemare |
+| Priorità | Da valutare |
+| Ambito | To Do, esportazione dati |
+| Segnalazione | 18 dicembre 2026 |
+
+### Problema
+
+Quando la lista dei gruppi To Do è vuota, i pulsanti di esportazione devono essere disabilitati. Verificare che lo stato disabilitato sia applicato correttamente in tutte le piattaforme interessate e che i pulsanti tornino disponibili quando esiste almeno un gruppo.
+
+## Applicazione Web — trasformazione in PWA
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da progettare |
+| Priorità | Da valutare |
+| Ambito | Applicazione Web |
+| Segnalazione | 18 dicembre 2026 |
+
+### Obiettivo
+
+Valutare e documentare gli interventi necessari per rendere installabile la versione Web di Ciao-GUI come Progressive Web App (PWA).
+
+### Aspetti da analizzare
+
+- manifest Web App: nome, icone, colori e modalità di visualizzazione;
+- service worker e strategia di caching delle risorse;
+- comportamento offline e limiti delle funzionalità che richiedono rete;
+- installazione e aggiornamento su browser desktop e dispositivi mobili;
+- gestione degli aggiornamenti della PWA senza lasciare l'utente su una versione incoerente;
+- verifica del funzionamento delle funzionalità esistenti, inclusi importazione/esportazione e OAuth Google Drive.
+
+La voce è una richiesta di analisi e progettazione: non implica che la PWA sia già supportata né stabilisce in anticipo una strategia tecnica.
