@@ -110,7 +110,7 @@ struct DriveFile {
 }
 
 fn http_client() -> Result<Client, String> {
-    let mut builder = Client::builder().timeout(Duration::from_secs(60));
+    let builder = Client::builder().timeout(Duration::from_secs(60));
 
     // Reqwest 0.13 usa su Android rustls-platform-verifier per i certificati
     // di sistema. Tale verificatore richiede inizializzazione JNI e componente
