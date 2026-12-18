@@ -630,21 +630,21 @@ export component MainWindow inherits Window {
             x: root.safe-area-insets.left + 12px;
             y: root.safe-area-insets.top + AppResponsive.compact-header-offset;
             width: parent.width - root.safe-area-insets.left - root.safe-area-insets.right - 24px;
-            height: 48px;
+            height: AppResponsive.compact-header-height;
             background: transparent;
 
             HorizontalLayout {
                 x: 0px;
                 y: 0px;
                 width: 100%;
-                height: 48px;
+                height: AppResponsive.compact-header-height;
                 spacing: 12px;
                 padding: 0px;
                 cross-axis-alignment: center;
 
                 Rectangle {
-                    width: 48px;
-                    height: 48px;
+                    width: AppResponsive.compact-header-height;
+                    height: AppResponsive.compact-header-height;
                     border-radius: 8px;
                     background: AppTheme.surface-muted;
 
@@ -684,7 +684,7 @@ export component MainWindow inherits Window {
                     // Un unico titolo per ogni schermata, nella stessa cella 48 px
                     // e sullo stesso asse verticale del pulsante hamburger.
                     horizontal-stretch: 1;
-                    height: 48px;
+                    height: AppResponsive.compact-header-height;
                     text: root.current_page == "Ciao"
                         ? "Ciao"
                         : (root.current_page == "Indovina un numero" ? "Indovinello" : "To Do");
