@@ -247,3 +247,38 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 
 Completare la versione desktop inserendo le icone previste nell'interfaccia. Le icone da aggiungere e le relative posizioni dovranno essere individuate durante l'intervento, verificando la coerenza con il layout e con le altre versioni dell'applicazione.
 
+
+
+## Layout responsive Native — allineamento al riferimento Web
+
+| Campo | Valore |
+|---|---|
+| Stato | In revisione — prima tranche implementata, build e verifiche multi-target pendenti |
+| Priorità | In corso sul branch dedicato |
+| Ambito | UI Native Linux, Windows, macOS, Android e iOS |
+| Segnalazione | 18 dicembre 2026 |
+| Branch | `feat/responsive-layout-all-targets` |
+
+### Obiettivo
+
+Portare Desktop e Mobile verso il comportamento adattivo già raggiunto dal client Web: pannelli elastici, layout che si riorganizzano in base allo spazio disponibile, breakpoint coerenti, contenuti scorrevoli e gestione corretta di safe area e tastiera virtuale.
+
+Il Web resta il riferimento e non viene ridisegnato nell'ambito di questa attività. La UI Native continua a usare Slint; non si tenta di replicare CSS Grid/Flexbox con coordinate fisse.
+
+### Prima tranche implementata
+
+- Creato il global `AppResponsive` per centralizzare soglie e vincoli Native.
+- Allineata la sidebar persistente alla soglia Web di 860 px.
+- La modalità compatta To Do è determinata dalla larghezza della finestra principale e passata al componente, evitando decisioni basate soltanto sulla larghezza residua dopo la sidebar.
+- Ciao e Indovinello usano vincoli di larghezza massima e centratura invece di formule che sottraggono manualmente sidebar e margini.
+- To Do usa la larghezza dell'area contenuto.
+
+### Da completare e verificare
+
+- rivedere le geometrie relative nelle righe To Do e nelle relative hit-area;
+- adattare i dialoghi a finestre basse e contenuti lunghi;
+- verificare safe area, orientamento e tastiera virtuale su Android/iOS;
+- verificare resize e larghezze intermedie su desktop;
+- eseguire build e prove pratiche su Linux, Windows, macOS, Android e iOS.
+
+Non considerare la voce risolta finché ogni target non è stato compilato e verificato nelle condizioni indicate in [Layout responsive multi-target](../development/responsive-layout.md).
