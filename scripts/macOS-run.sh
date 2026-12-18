@@ -68,7 +68,7 @@ icon_512x512.png:512
 icon_512x512@2x.png:1024
 ICON_SIZES
 
-iconutil -c icns -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns" "$ICONSET_DIR"
+iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET_DIR"
 
 cp -p "$APP_EXECUTABLE" "$APP_BUNDLE/Contents/MacOS/ciao-gui"
