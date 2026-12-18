@@ -22,7 +22,7 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 |---|---|---|---|
 | `scripts/configure-google-drive-linux.sh` | Linux | Client ID e Client Secret Desktop, input interattivo | Scrive in `$XDG_CONFIG_HOME/ciao-gui/` o `~/.config/ciao-gui/`; secret nascosto; directory 700 e file 600. **Smoke test isolato completato; da collaudare su Kubuntu.** |
 | `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; secret nascosto; directory 700 e file 600. **Testato su macOS.** |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\Dave2K\Ciao-GUI\config\`; secret nascosto e ACL ristrette. **Primo avvio verificato su Windows; rilevato e corretto un errore nella sostituzione dei file; collaudo di salvataggio ancora da completare.** |
+| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\Dave2K\Ciao-GUI\config\`; secret nascosto e ACL ristrette. **Primo avvio verificato su Windows; rilevato un errore nella sostituzione dei file; correzione introdotta, da verificare; collaudo di salvataggio ancora da completare.** |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Eseguito con successo su macOS.** |
 
 Comportamento comune degli helper Desktop:
