@@ -393,7 +393,7 @@ fn create_todo_file(client: &Client, access_token: &str, content: &str) -> Resul
         "mimeType": "application/json",
         "parents": ["root"],
         "appProperties": {
-            BACKUP_PROPERTY_KEY: BACKUP_PROPERTY_VALUE
+            (BACKUP_PROPERTY_KEY): BACKUP_PROPERTY_VALUE
         }
     })
     .to_string();
