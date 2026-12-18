@@ -101,6 +101,7 @@ try {
     Write-Host ''
     Write-Host 'Incolla le credenziali del client OAuth di tipo Desktop app creato in Google Cloud.'
     Write-Host 'Lascia vuoto un campo per mantenere il valore già salvato.'
+    Write-Host 'Le credenziali non vengono verificate con Google: puoi inserire valori errati per i test.'
     Write-Host ''
 
     if ([string]::IsNullOrEmpty($ExistingId)) {

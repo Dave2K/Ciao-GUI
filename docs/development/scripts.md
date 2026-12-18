@@ -16,17 +16,56 @@ Questa guida descrive il comportamento implementato. Gli script non vanno consid
 
 ## Configurazione credenziali Google Drive
 
-Gli helper sono strumenti manuali: non vengono richiamati dagli script di build o di avvio.
+Gli helper sono strumenti manuali: non vengono richiamati dagli script di build o di avvio. Configurano esclusivamente i file locali Client ID e Client Secret Desktop, oppure il Client ID iOS usato dalla build Mac.
 
 | File | Sistema | Input | Effetto e stato |
 |---|---|---|---|
-| `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; input del secret nascosto; permessi cartella 700 e file 600. **Testato su macOS.** |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\Dave2K\Ciao-GUI\config\`; input del secret nascosto e ACL ristrette. **Non testato su Windows.** |
-| `scripts/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Aggiunto; da collaudare su macOS.** |
+| `scripts/configure-google-drive-linux.sh` | Linux | Client ID e Client Secret Desktop, input interattivo | Scrive in `$XDG_CONFIG_HOME/ciao-gui/` o `~/.config/ciao-gui/`; secret nascosto; directory 700 e file 600. **Smoke test isolato completato; da collaudare su Kubuntu.** |
+| `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; secret nascosto; directory 700 e file 600. **Testato su macOS.** |
+| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\Dave2K\Ciao-GUI\config\`; secret nascosto e ACL ristrette. **Non testato su Windows.** |
+| `scripts/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Eseguito con successo su macOS.** |
 
-Gli helper mantengono il valore già presente quando si lascia vuoto il relativo input. I file Desktop contengono Client ID e Client Secret; il file iOS contiene soltanto il Client ID iOS. Gli helper macOS applicano permessi 700 alla cartella di configurazione e 600 ai file. Lo script Windows resta da collaudare: verificare percorso, creazione/sostituzione dei file, ACL e compatibilità PowerShell 5.1 prima di dichiararlo testato.
+Comportamento comune degli helper Desktop:
+- Un valore nuovo sostituisce quello esistente; lasciare vuoto il prompt mantiene il valore attuale.
+- I controlli locali verificano soltanto che i valori siano presenti e non contengano spazi/a-capo. Non viene effettuata una richiesta a Google per verificarli: è possibile inserire credenziali intenzionalmente errate per collaudare gli errori OAuth.
+- Il Client Secret non viene mostrato mentre viene digitato.
+- Gli helper modificano soltanto i file locali delle credenziali; non cancellano né modificano il refresh token nel portachiavi e non revocano l'accesso Google.
+- Linux e macOS usano directory con permessi 700 e file con permessi 600. Windows applica ACL ristrette all'utente corrente, a SYSTEM e agli amministratori locali.
 
-Per la configurazione Google Cloud, la directory attesa dal codice e la procedura del primo accesso vedere [Prima integrazione Google Drive](google-drive-proof-of-concept.md).
+Comandi dalla root del repository:
+
+Linux/Kubuntu:
+```bash
+clear
+bash scripts/configure-google-drive-linux.sh
+```
+
+macOS:
+```bash
+clear
+bash scripts/configure-google-drive-macos.sh
+```
+
+Windows PowerShell:
+```powershell
+Clear-Host
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-google-drive-windows.ps1
+```
+
+Il test di credenziali errate è separato dal refresh token. Se nel portachiavi esiste già un refresh token, l'app usa le nuove credenziali per tentare di rinnovarlo; l'errore OAuth può quindi verificarsi prima dell'apertura del browser. Per i dettagli e il ripristino delle credenziali valide vedere [Prima integrazione Google Drive](google-drive-proof-of-concept.md).
+
+### Convenzioni per i futuri helper Web e Android
+
+Gli helper Desktop e iOS costituiscono una base di riferimento, non una scelta anticipata del tipo di client OAuth per Web o Android. Quando verranno implementati quei target:
+1. identificare prima il tipo di client OAuth e il flusso adatti alla piattaforma;
+2. usare file e nomi di configurazione coerenti con il codice che li legge, senza riutilizzare automaticamente le credenziali Desktop;
+3. accettare un nuovo valore per sostituire quello esistente e usare Invio per conservarlo;
+4. non eseguire una verifica remota delle credenziali durante la configurazione, così i test con valori errati restano possibili;
+5. non mostrare segreti nel terminale, non inserire credenziali nel repository e applicare permessi/ACL appropriati;
+6. non modificare refresh token o autorizzazioni conservati nel portachiavi;
+7. documentare percorso, effetti, comando di avvio e stato reale dei test per ogni sistema.
+
+La configurazione Web e Android verrà definita quando si affronteranno quei porting; questa sezione registra soltanto il comportamento comune da mantenere.
 
 ## Script di preparazione
 

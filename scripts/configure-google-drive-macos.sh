@@ -31,7 +31,8 @@ chmod 700 "$APP_DIR"
 printf '\nConfigurazione Google Drive per Ciao-GUI\n'
 printf 'Cartella: %s\n\n' "$APP_DIR"
 printf 'Incolla le credenziali del client OAuth di tipo Desktop app creato in Google Cloud.\n'
-printf 'Lascia vuoto un campo per mantenere il valore già salvato.\n\n'
+printf 'Lascia vuoto un campo per mantenere il valore già salvato.\n'
+printf 'Le credenziali non vengono verificate con Google: puoi inserire valori errati per i test.\n\n'
 
 existing_id="$(read_existing "$CLIENT_ID_FILE")"
 if [[ -n "$existing_id" ]]; then
