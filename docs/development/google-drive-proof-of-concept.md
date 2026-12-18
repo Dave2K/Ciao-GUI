@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** integrazione Native presente su Linux, Windows e macOS; porting iOS implementato nel branch `feat/ios-support`, in attesa di build e collaudo su dispositivo. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente da parte di macOS; l'anomalia è aperta.  
+**Stato:** integrazione Native presente su Linux, Windows e macOS; il collaudo Windows Desktop è stato confermato con esito positivo il 18 dicembre 2026. Il porting iOS è implementato nel branch `feat/ios-support`, in attesa di build e collaudo su dispositivo. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente da parte di macOS; l'anomalia è aperta.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -238,7 +238,7 @@ Riferimenti ufficiali:
 
 ## 6. Collaudo previsto
 
-La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da completare o da registrare con un esito riproducibile. Il collaudo Web su Windows è stato confermato con esito positivo il 18 dicembre 2026. Restano comunque distinte le prove di resilienza e gli scenari limite elencati sotto.
+La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da completare o da registrare con un esito riproducibile. Windows Desktop e Web sono stati confermati con esito positivo il 18 dicembre 2026. Restano comunque distinte le prove di resilienza e gli scenari limite elencati sotto.
 
 1. Esportazione iniziale: compare un solo `Ciao-GUI-ToDo.json` nella root.
 2. Modifica locale ed esportazione successiva: il contenuto remoto cambia e non viene creato un secondo backup.
@@ -248,10 +248,11 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 6. Revoca dell'accesso Google: l'errore deve essere mostrato senza perdita dei dati locali; una nuova operazione deve consentire la riconnessione.
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
-9. **Windows Web: OK (18 dicembre 2026).** Collaudo dell'esecuzione Web su Windows confermato con esito positivo. Anche l'helper delle credenziali OAuth Web è stato eseguito con successo e il backend viene avviato da `scripts/webOS-run.ps1`. Le verifiche di resilienza e degli scenari limite restano quelle elencate nei punti 1–7.
-10. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
-11. Su Web/Kubuntu: verificare l'avvio automatico del backend locale, il caricamento del Client ID, il consenso tramite popup GIS, lo scambio del codice nel backend e la persistenza del refresh token nel portachiavi Linux.
-12. Su Web/Kubuntu e Windows: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche credenziali mancanti, revoca, indisponibilità del backend e arresto del processo backend all'uscita da Trunk.
+9. **Windows Desktop: OK (18 dicembre 2026).** Collaudo dell'app Native Windows confermato con esito positivo.
+10. **Windows Web: OK (18 dicembre 2026).** Collaudo dell'esecuzione Web su Windows confermato con esito positivo. Anche l'helper delle credenziali OAuth Web è stato eseguito con successo e il backend viene avviato da `scripts/webOS-run.ps1`. Le verifiche di resilienza e degli scenari limite restano quelle elencate nei punti 1–7.
+11. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
+12. Su Web/Kubuntu: verificare l'avvio automatico del backend locale, il caricamento del Client ID, il consenso tramite popup GIS, lo scambio del codice nel backend e la persistenza del refresh token nel portachiavi Linux.
+13. Su Web/Kubuntu e Windows: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche credenziali mancanti, revoca, indisponibilità del backend e arresto del processo backend all'uscita da Trunk.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
 
