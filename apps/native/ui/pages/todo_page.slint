@@ -215,7 +215,9 @@ export component TodoPage inherits VerticalLayout {
             width: 100%;
             spacing: 14px;
             alignment: stretch;
-            cross-axis-alignment: stretch;
+            // Nella testata desktop larga, la barra azioni si appoggia
+            // al bordo inferiore della colonna titolo/dimensioni.
+            cross-axis-alignment: end;
 
         VerticalLayout {
             horizontal-stretch: 1;
