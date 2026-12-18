@@ -56,6 +56,28 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 | `scripts/configure-google-drive-macos.sh` | macOS | **Testato su macOS** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
 | `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Non testato su Windows** | Chiede Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
+| `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; da eseguire e verificare su Kubuntu** | Chiede soltanto il Client ID Web e scrive `google-drive-web-client-id`; non richiede né salva un Client Secret. |
+
+### Client OAuth Web per il server locale Kubuntu
+
+Per il client Web creare in Google Cloud un client OAuth di tipo **Applicazione web**. Per l'attuale server locale Trunk, che ascolta su `http://127.0.0.1:8080`, registrare questa origine JavaScript autorizzata:
+
+```text
+http://127.0.0.1:8080
+```
+
+Non aggiungere un URI di reindirizzamento finché il flusso OAuth Web non lo richiede. Non usare il Client ID Desktop o iOS.
+
+Da Kubuntu, dalla root del repository, eseguire:
+
+```bash
+clear
+bash scripts/configure-google-drive-web-linux.sh
+```
+
+Lo script salva soltanto il Client ID Web in `$XDG_CONFIG_HOME/ciao-gui/google-drive-web-client-id`, oppure in `~/.config/ciao-gui/google-drive-web-client-id` se `XDG_CONFIG_HOME` non è impostata o non è assoluta. Applica permessi 700 alla directory e 600 al file. Premere Invio senza inserire un nuovo valore mantiene quello già presente.
+
+**Limite attuale:** questo helper salva la configurazione locale, ma non attiva ancora Google Drive nella UI Web. Il client Web non espone ancora i pulsanti Cloud e l'integrazione OAuth Web dovrà essere implementata separatamente. Il Client ID è un identificativo pubblico; non creare né inserire un Client Secret nel frontend.
 
 Per i tre helper Desktop:
 - Inserire un nuovo valore sostituisce quello esistente; premere Invio senza digitare nulla mantiene il valore già salvato.
