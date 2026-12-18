@@ -17,21 +17,69 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Le altezze seguono la lunghezza dei contenuti; TextEdit viene usato
-    // esclusivamente per i dialoghi di errore, dove serve copiare i dettagli.
+    // Gli errori usano misure reali del TextInput con lo stesso wrapping
+    // del TextEdit. Il TextEdit visibile cresce fino al limite dell'area
+    // disponibile; oltre quel limite Slint mostra la scrollbar verticale.
+    property <length> max_error_text_height:
+        Math.min(
+            560px,
+            Math.max(
+                root.detail.is-empty ? 50px : 100px,
+                root.height - (root.detail.is-empty ? 176px : 188px)
+            )
+        );
+    property <length> measured_message_height:
+        Math.max(50px, error_message_measure.preferred-height + 28px);
+    property <length> measured_detail_height:
+        Math.max(50px, error_detail_measure.preferred-height + 28px);
+
     property <length> message_height:
-        root.message.character-count <= 45 ? 18px
-        : root.message.character-count <= 90 ? 36px
-        : root.message.character-count <= 135 ? 54px
-        : root.message.character-count <= 180 ? 72px
-        : 90px;
+        root.is_error
+            ? (
+                root.detail.is-empty
+                    ? Math.min(root.measured_message_height, root.max_error_text_height)
+                    : (
+                        root.measured_message_height + root.measured_detail_height <= root.max_error_text_height
+                            ? root.measured_message_height
+                            : Math.min(
+                                Math.max(
+                                    50px,
+                                    root.max_error_text_height * (
+                                        root.measured_message_height
+                                        / (root.measured_message_height + root.measured_detail_height)
+                                    )
+                                ),
+                                root.max_error_text_height - 50px
+                            )
+                    )
+            )
+            : (
+                root.message.character-count <= 45 ? 18px
+                : root.message.character-count <= 90 ? 36px
+                : root.message.character-count <= 135 ? 54px
+                : root.message.character-count <= 180 ? 72px
+                : 90px
+            );
+
     property <length> detail_height:
-        root.detail.character-count <= 55 ? 18px
-        : root.detail.character-count <= 110 ? 36px
-        : root.detail.character-count <= 165 ? 54px
-        : root.detail.character-count <= 220 ? 72px
-        : root.detail.character-count <= 275 ? 90px
-        : 108px;
+        root.is_error
+            ? (
+                root.detail.is-empty
+                    ? 0px
+                    : (
+                        root.measured_message_height + root.measured_detail_height <= root.max_error_text_height
+                            ? root.measured_detail_height
+                            : root.max_error_text_height - root.message_height
+                    )
+            )
+            : (
+                root.detail.character-count <= 55 ? 18px
+                : root.detail.character-count <= 110 ? 36px
+                : root.detail.character-count <= 165 ? 54px
+                : root.detail.character-count <= 220 ? 72px
+                : root.detail.character-count <= 275 ? 90px
+                : 108px
+            );
 
     callback accepted();
     callback cancelled();
@@ -69,6 +117,37 @@ export component AppDialog inherits Rectangle {
         border-color: AppTheme.border;
         background: AppTheme.surface;
         z: 1;
+
+        // Misuratori invisibili: TextInput.preferred-height riflette il testo
+        // realmente disposto alla larghezza disponibile, inclusi i ritorni a capo.
+        // Si usa la stessa larghezza interna del TextEdit (padding e scrollbar).
+        error_message_measure := TextInput {
+            x: 18px;
+            y: 18px;
+            width: parent.width - 72px;
+            height: 1px;
+            visible: false;
+            text: root.message;
+            single-line: false;
+            wrap: word-wrap;
+            read-only: true;
+            font-size: 14px;
+            font-weight: 400;
+        }
+
+        error_detail_measure := TextInput {
+            x: 18px;
+            y: 18px;
+            width: parent.width - 72px;
+            height: 1px;
+            visible: false;
+            text: "Dettaglio: " + root.detail;
+            single-line: false;
+            wrap: word-wrap;
+            read-only: true;
+            font-size: 12px;
+            font-weight: 400;
+        }
 
         VerticalLayout {
             padding: 18px;
