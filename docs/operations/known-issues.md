@@ -238,7 +238,7 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — implementazione aggiunta; build e verifica visiva desktop pendenti |
+| Stato | In revisione — Linux e Windows verificati; nuova build e verifica macOS pendenti |
 | Priorità | Da verificare |
 | Ambito | Finestre Native Linux e Windows; bundle applicativo macOS |
 | Segnalazione | 18 dicembre 2026 |
@@ -254,9 +254,9 @@ La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente i
 
 ### Verifiche da eseguire
 
-- Linux: verificare icona su X11/Wayland nella barra titolo e nella taskbar del desktop utilizzato.
-- Windows: verificare icona nella barra titolo e nella taskbar.
-- macOS: avviare con `bash scripts/macOS-run.sh` e verificare icona di `Ciao-GUI.app` in Finder e Dock.
+- **Linux:** verificata dall'utente su Kubuntu; icona corretta.
+- **Windows:** verificata dall'utente; icona corretta.
+- **macOS:** il primo test mostrava l'icona generica dell'eseguibile; packaging aggiornato per generare e registrare correttamente `Ciao-GUI.app`. Ripetere build e verifica in Finder e Dock.
 - ricontrollare che l'immagine sia coerente con i launcher Android e iOS.
 
 Non chiudere la voce finché le verifiche desktop non sono state completate.
