@@ -135,6 +135,8 @@ export component TodoPage inherits VerticalLayout {
     in property <int> dismiss_token;
     in property <bool> keyboard_visible: false;
     in property <bool> stacked_header: false;
+    in property <length> window_width: 0px;
+    in property <length> window_height: 0px;
     in property <bool> show_page_title: true;
     in property <bool> narrow_header: false;
     in property <bool> compact_layout: false;
@@ -218,7 +220,7 @@ spacing: 14px;
                 color: AppTheme.text;
             }
             Text {
-                text: "Organizza le tue attività per gruppi.";
+                text: "Finestra principale: \\{(root.window_width / 1px).to-fixed(0)} × \\{(root.window_height / 1px).to-fixed(0)} px";
                 font-size: AppResponsive.desktop-supporting-text-size;
                 color: AppTheme.text-muted;
             }
@@ -281,7 +283,7 @@ spacing: 10px;
                 color: AppTheme.text;
             }
             Text {
-                text: "Organizza le tue attività per gruppi.";
+                text: "Finestra principale: \\{(root.window_width / 1px).to-fixed(0)} × \\{(root.window_height / 1px).to-fixed(0)} px";
                 font-size: AppResponsive.desktop-supporting-text-size;
                 color: AppTheme.text-muted;
                 wrap: word-wrap;
