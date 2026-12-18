@@ -249,7 +249,7 @@ La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente i
 
 - Su Linux/X11 e Windows la finestra Slint usa la proprietà `Window.icon`.
 - Su Linux/Wayland Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/linuxOS-run.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE può associare l'icona alla finestra invece di mostrare il segnaposto Wayland giallo.
-- Su macOS `scripts/macOS-run.sh` genera un bundle `.app` con `AppIcon.icns` derivato dallo stesso PNG e lo avvia tramite LaunchServices, così l'icona viene associata anche a Finder e Dock.
+- Su macOS `scripts/macOS-run.sh` genera un bundle `Ciao-GUI.app` con `Ciao-GUI.icns` derivato dallo stesso PNG, dichiara `CFBundleIconFile` e `PkgInfo`, valida il bundle e lo registra nuovamente con LaunchServices prima dell'avvio, così Finder e Dock possono associare l'icona corretta.
 - Android e iOS conservano i cataloghi icona nativi già presenti, con la stessa illustrazione e i ritagli richiesti dalle rispettive piattaforme.
 
 ### Verifiche da eseguire
