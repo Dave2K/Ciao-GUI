@@ -161,9 +161,11 @@ fn start_export(
     let spawn_result = thread::Builder::new()
         .name("ciao-gui-google-drive-export".to_owned())
         .spawn(move || {
-            let result = cloud::upload_todo_json(&json);
+            let result = run_cloud_operation("Esportazione Google Drive", || {
+                cloud::upload_todo_json(&json)
+            });
             worker_busy.store(false, Ordering::Release);
-            let _ = worker_window.upgrade_in_event_loop(move |window| {
+            if let Err(error) = worker_window.upgrade_in_event_loop(move |window| {
                 window.set_todo_cloud_export_in_progress(false);
                 window.set_todo_cloud_actions_busy(false);
                 match result {
@@ -175,7 +177,11 @@ fn start_export(
                     },
                     Err(error) => show_cloud_error(&window, error),
                 }
-            });
+            }) {
+                crate::logging::error(format_args!(
+                    "Aggiornamento della UI dopo l'esportazione cloud fallito: {error}"
+                ));
+            }
         });
     if let Err(error) = spawn_result {
         busy.store(false, Ordering::Release);
@@ -210,10 +216,13 @@ fn start_import(
     let spawn_result = thread::Builder::new()
         .name("ciao-gui-google-drive-import".to_owned())
         .spawn(move || {
-            let result = cloud::download_todo_json().and_then(|json| {
-                TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
+            let result = run_cloud_operation("Importazione Google Drive", || {
+                cloud::download_todo_json().and_then(|json| {
+                    TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
+                })
             });
-            let _ = worker_window.upgrade_in_event_loop(move |window| {
+            worker_busy.store(false, Ordering::Release);
+            if let Err(error) = worker_window.upgrade_in_event_loop(move |window| {
                 let outcome = match result {
                     Ok(archive) => {
                         let selected_group_id = sorted_todo_groups(&archive)
@@ -247,8 +256,11 @@ fn start_import(
                     Ok(message) => window.set_todo_status(message.into()),
                     Err(error) => show_cloud_error(&window, error),
                 }
-            });
-            worker_busy.store(false, Ordering::Release);
+            }) {
+                crate::logging::error(format_args!(
+                    "Aggiornamento della UI dopo l'importazione cloud fallito: {error}"
+                ));
+            }
         });
     if let Err(error) = spawn_result {
         busy.store(false, Ordering::Release);
@@ -263,7 +275,27 @@ fn start_import(
     }
 }
 
+fn run_cloud_operation<T>(
+    operation_name: &str,
+    operation: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(operation)) {
+        Ok(result) => result,
+        Err(payload) => {
+            let detail = payload
+                .downcast_ref::<String>()
+                .map(String::as_str)
+                .or_else(|| payload.downcast_ref::<&str>().copied())
+                .unwrap_or("dettagli non disponibili");
+            Err(format!(
+                "{operation_name} interrotta da un errore interno: {detail}"
+            ))
+        }
+    }
+}
+
 fn show_cloud_error(window: &MainWindow, message: String) {
+    crate::logging::error(format_args!("Errore Google Drive: {message}"));
     window.set_todo_status(message.clone().into());
     window.set_todo_cloud_error_message(message.into());
     window.set_todo_cloud_error_open(true);
