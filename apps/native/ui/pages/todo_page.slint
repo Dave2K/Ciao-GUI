@@ -135,6 +135,7 @@ export component TodoPage inherits VerticalLayout {
     in property <int> dismiss_token;
     in property <bool> keyboard_visible: false;
     in property <bool> stacked_header: false;
+    in property <bool> narrow_header: false;
     in property <bool> compact_layout: false;
     in property <bool> cloud_actions_visible: false;
     in property <bool> cloud_actions_busy: false;
@@ -269,42 +270,77 @@ export component TodoPage inherits VerticalLayout {
             }
         }
 
-        HorizontalLayout {
+        // Nella fascia desktop stretta i quattro comandi restano compatti
+        // alla larghezza naturale; solo sui display piccoli diventano due colonne.
+        if !root.narrow_header: HorizontalLayout {
             width: 100%;
             spacing: 8px;
-            alignment: center;
+            alignment: start;
             TodoHeaderActionButton {
-                button_width: (parent.width - 8px) / 2;
                 label: "Importa";
                 icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
             TodoHeaderActionButton {
-                button_width: (parent.width - 8px) / 2;
                 label: "Esporta";
                 icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
-        }
-
-        if root.cloud_actions_visible: HorizontalLayout {
-            width: 100%;
-            spacing: 8px;
-            alignment: center;
-            TodoHeaderActionButton {
-                button_width: (parent.width - 8px) / 2;
+            if root.cloud_actions_visible: TodoHeaderActionButton {
                 label: "Drive ↓";
                 icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
                 activated => { root.import_cloud_clicked(); }
             }
-            TodoHeaderActionButton {
-                button_width: (parent.width - 8px) / 2;
+            if root.cloud_actions_visible: TodoHeaderActionButton {
                 label: "Drive ↑";
                 icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
+            }
+        }
+
+        if root.narrow_header: VerticalLayout {
+            width: 100%;
+            spacing: 8px;
+            HorizontalLayout {
+                width: 100%;
+                spacing: 8px;
+                alignment: center;
+                TodoHeaderActionButton {
+                    button_width: (parent.width - 8px) / 2;
+                    label: "Importa";
+                    icon: @image-url("../../../shared/assets/icons/import.svg");
+                    activated => { root.import_clicked(); }
+                }
+                TodoHeaderActionButton {
+                    button_width: (parent.width - 8px) / 2;
+                    label: "Esporta";
+                    icon: @image-url("../../../shared/assets/icons/export.svg");
+                    action_enabled: root.group_rows.length > 0;
+                    activated => { root.export_clicked(); }
+                }
+            }
+
+            if root.cloud_actions_visible: HorizontalLayout {
+                width: 100%;
+                spacing: 8px;
+                alignment: center;
+                TodoHeaderActionButton {
+                    button_width: (parent.width - 8px) / 2;
+                    label: "Drive ↓";
+                    icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                    action_enabled: !root.cloud_actions_busy;
+                    activated => { root.import_cloud_clicked(); }
+                }
+                TodoHeaderActionButton {
+                    button_width: (parent.width - 8px) / 2;
+                    label: "Drive ↑";
+                    icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                    action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                    activated => { root.export_cloud_clicked(); }
+                }
             }
         }
     }
