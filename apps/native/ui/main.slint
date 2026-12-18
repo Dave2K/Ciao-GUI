@@ -218,7 +218,7 @@ export component MainWindow inherits Window {
 
         // La barra laterale resta separata dal contenuto sui desktop;
         // sui dispositivi stretti la navigazione passa al cassetto sovrapposto.
-            if root.width > AppResponsive.navigation-breakpoint: Rectangle {
+            if root.width >= AppResponsive.navigation-breakpoint: Rectangle {
             x: 0px;
             y: 0px;
             width: root.width <= 1120px
@@ -295,11 +295,11 @@ export component MainWindow inherits Window {
         }
 
         main_content := ScrollView {
-            x: root.width > AppResponsive.navigation-breakpoint
+            x: root.width >= AppResponsive.navigation-breakpoint
                 ? (root.width <= 1120px ? AppResponsive.compact-sidebar-width : AppResponsive.sidebar-width)
                 : 0px;
             y: 0px;
-            width: root.width - (root.width > AppResponsive.navigation-breakpoint
+            width: root.width - (root.width >= AppResponsive.navigation-breakpoint
                 ? (root.width <= 1120px ? AppResponsive.compact-sidebar-width : AppResponsive.sidebar-width)
                 : 0px);
             height: 100%;
@@ -311,7 +311,7 @@ export component MainWindow inherits Window {
             // Il ridimensionamento dell'area di lavoro produce una riga di log
             // anche quando il pannello Ciao mantiene la stessa dimensione.
             changed width => {
-                if root.current_page == "Ciao" && root.width > AppResponsive.navigation-breakpoint {
+                if root.current_page == "Ciao" && root.width >= AppResponsive.navigation-breakpoint {
                     root.report_ciao_layout(
                         root.width / 1px,
                         root.height / 1px,
@@ -325,7 +325,7 @@ export component MainWindow inherits Window {
                 }
             }
             changed height => {
-                if root.current_page == "Ciao" && root.width > AppResponsive.navigation-breakpoint {
+                if root.current_page == "Ciao" && root.width >= AppResponsive.navigation-breakpoint {
                     root.report_ciao_layout(
                         root.width / 1px,
                         root.height / 1px,
@@ -339,16 +339,16 @@ export component MainWindow inherits Window {
                 }
             }
             // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
-            padding-top: root.width <= AppResponsive.navigation-breakpoint
+            padding-top: root.width < AppResponsive.navigation-breakpoint
                 ? root.safe-area-insets.top + AppResponsive.compact-content-top-inset
                 : AppResponsive.desktop-content-top-inset;
-            padding-bottom: root.width <= AppResponsive.navigation-breakpoint
+            padding-bottom: root.width < AppResponsive.navigation-breakpoint
                 ? 24px
                 : AppResponsive.desktop-content-bottom-inset;
-            padding-left: root.width > AppResponsive.navigation-breakpoint
+            padding-left: root.width >= AppResponsive.navigation-breakpoint
                 ? AppResponsive.desktop-page-gutter
                 : AppResponsive.compact-page-gutter;
-            padding-right: root.width > AppResponsive.navigation-breakpoint
+            padding-right: root.width >= AppResponsive.navigation-breakpoint
                 ? AppResponsive.desktop-page-gutter
                 : AppResponsive.compact-page-gutter;
             spacing: 14px;
@@ -441,7 +441,7 @@ export component MainWindow inherits Window {
                 Text {
                     width: 100%;
                     text: "Ciao-GUI";
-                    font-size: root.width > AppResponsive.navigation-breakpoint
+                    font-size: root.width >= AppResponsive.navigation-breakpoint
                         ? AppResponsive.desktop-heading-size
                         : AppResponsive.compact-heading-size;
                     font-weight: 700;
@@ -479,7 +479,7 @@ export component MainWindow inherits Window {
                 preferred-width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
                 max-width: AppResponsive.guess-max-width;
                 cross-axis-self-alignment: center;
-                compact_header: root.width <= AppResponsive.navigation-breakpoint;
+                compact_header: root.width < AppResponsive.navigation-breakpoint;
                 guess_input <=> root.guess_input;
                 game_message: root.game_message;
                 dismiss_token: root.dismiss_keyboard_token;
@@ -636,7 +636,7 @@ export component MainWindow inherits Window {
         // cliccabile anche quando il cassetto è aperto.
         // Header mobile: hamburger e titolo condividono la stessa riga e lo stesso centro verticale.
         // La posizione superiore parte dalla safe area reale del dispositivo, non da un offset assoluto.
-        if root.width <= AppResponsive.navigation-breakpoint: Rectangle {
+        if root.width < AppResponsive.navigation-breakpoint: Rectangle {
             // Un solo layout orizzontale allinea hamburger e titolo sullo stesso asse.
             x: root.safe-area-insets.left + 12px;
             y: root.safe-area-insets.top + AppResponsive.compact-header-offset;
