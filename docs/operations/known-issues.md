@@ -234,18 +234,31 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 - verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
 - verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
 
-## Interfaccia desktop — icona mancante
+## Icona applicazione Native desktop
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da implementare |
-| Priorità | Da valutare |
-| Ambito | Versione Native desktop |
+| Stato | In revisione — implementazione aggiunta; build e verifica visiva desktop pendenti |
+| Priorità | Da verificare |
+| Ambito | Finestre Native Linux e Windows; bundle applicativo macOS |
 | Segnalazione | 18 dicembre 2026 |
 
-### Problema e intervento richiesto
+### Implementazione
 
-Nell'interfaccia Native desktop manca un'icona prevista. Individuare il controllo a cui appartiene e inserirla nella posizione corretta, mantenendo coerenza con le altre versioni dell'applicazione. La voce resta aperta fino alla verifica visiva della versione desktop.
+La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente in primo piano ritagliato.png`.
+
+- La finestra Slint usa la proprietà `Window.icon` per fornire l'immagine ai window manager desktop che supportano l'icona della finestra.
+- Su macOS `scripts/macOS-run.sh` genera un bundle `.app` con `AppIcon.icns` derivato dallo stesso PNG e lo avvia tramite LaunchServices, così l'icona viene associata anche a Finder e Dock.
+- Android e iOS conservano i cataloghi icona nativi già presenti, con la stessa illustrazione e i ritagli richiesti dalle rispettive piattaforme.
+
+### Verifiche da eseguire
+
+- Linux: verificare icona su X11/Wayland nella barra titolo e nella taskbar del desktop utilizzato.
+- Windows: verificare icona nella barra titolo e nella taskbar.
+- macOS: avviare con `bash scripts/macOS-run.sh` e verificare icona di `Ciao-GUI.app` in Finder e Dock.
+- ricontrollare che l'immagine sia coerente con i launcher Android e iOS.
+
+Non chiudere la voce finché le verifiche desktop non sono state completate.
 
 
 
