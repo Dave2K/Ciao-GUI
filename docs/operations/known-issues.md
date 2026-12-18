@@ -176,6 +176,19 @@ Valutare e documentare gli interventi necessari per rendere installabile la vers
 
 La voce è una richiesta di analisi e progettazione: non implica che la PWA sia già supportata né stabilisce in anticipo una strategia tecnica.
 
+## Interfaccia desktop — aggiungere le icone
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da definire e implementare |
+| Priorità | Da valutare |
+| Ambito | Versione Native desktop |
+| Segnalazione | 18 dicembre 2026 |
+
+### Problema e intervento richiesto
+
+Completare la versione desktop inserendo le icone previste nell'interfaccia. Le icone da aggiungere e le relative posizioni dovranno essere individuate durante l'intervento, verificando la coerenza con il layout e con le altre versioni dell'applicazione.
+
 ## UI — indicatore di attività durante i trasferimenti
 
 | Campo | Valore |
