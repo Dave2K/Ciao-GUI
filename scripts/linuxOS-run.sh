@@ -43,7 +43,7 @@ mkdir -p "$APPLICATIONS_DIR"
 # Le virgolette proteggono gli eventuali spazi nel percorso dell'eseguibile.
 desktop_exec_arg() {
     local value="$1"
-    value="$(printf '%s' "$value" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/\`/\\\`/g' -e 's/\$/\\$/g')"
+    value="$(printf '%s' "$value" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/`/\\`/g' -e 's/\$/\\$/g')"
     printf '"%s"' "$value"
 }
 
