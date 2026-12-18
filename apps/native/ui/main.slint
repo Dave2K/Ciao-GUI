@@ -5,6 +5,7 @@ import { SidebarItem } from "components/sidebar_item.slint";
 import { AppDialog } from "components/app_dialog.slint";
 import { AppBusyDialog } from "components/app_busy_dialog.slint";
 import { AppTheme } from "theme.slint";
+import { AppResponsive } from "responsive.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 
 // Espone la palette a Rust per la futura preferenza persistente del tema.
@@ -44,6 +45,7 @@ export component MainWindow inherits Window {
     in property <bool> auto_focus_ciao_input: false;
     in property <bool> auto_focus_guess_input: false;
     in property <bool> todo_cloud_actions_visible: false;
+    in property <bool> todo_icon_only_actions: false;
     in-out property <bool> todo_cloud_actions_busy: false;
     in-out property <bool> todo_cloud_import_pending: false;
     in property <[TodoRow]> todo_rows: [];
@@ -217,10 +219,12 @@ export component MainWindow inherits Window {
 
         // La barra laterale resta separata dal contenuto sui desktop;
         // sui dispositivi stretti la navigazione passa al cassetto sovrapposto.
-            if root.width > 760px: Rectangle {
+            if root.width >= AppResponsive.navigation-breakpoint: Rectangle {
             x: 0px;
             y: 0px;
-            width: 210px;
+            width: root.width <= 1120px
+                ? AppResponsive.compact-sidebar-width
+                : AppResponsive.sidebar-width;
             height: 100%;
             background: AppTheme.surface;
             border-color: AppTheme.border;
@@ -292,9 +296,13 @@ export component MainWindow inherits Window {
         }
 
         main_content := ScrollView {
-            x: root.width > 760px ? 210px : 0px;
+            x: root.width >= AppResponsive.navigation-breakpoint
+                ? (root.width <= 1120px ? AppResponsive.compact-sidebar-width : AppResponsive.sidebar-width)
+                : 0px;
             y: 0px;
-            width: root.width - (root.width > 760px ? 210px : 0px);
+            width: root.width - (root.width >= AppResponsive.navigation-breakpoint
+                ? (root.width <= 1120px ? AppResponsive.compact-sidebar-width : AppResponsive.sidebar-width)
+                : 0px);
             height: 100%;
             vertical-scrollbar-policy: ScrollBarPolicy.as-needed;
             horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
@@ -304,7 +312,7 @@ export component MainWindow inherits Window {
             // Il ridimensionamento dell'area di lavoro produce una riga di log
             // anche quando il pannello Ciao mantiene la stessa dimensione.
             changed width => {
-                if root.current_page == "Ciao" && root.width > 760px {
+                if root.current_page == "Ciao" && root.width >= AppResponsive.navigation-breakpoint {
                     root.report_ciao_layout(
                         root.width / 1px,
                         root.height / 1px,
@@ -318,7 +326,7 @@ export component MainWindow inherits Window {
                 }
             }
             changed height => {
-                if root.current_page == "Ciao" && root.width > 760px {
+                if root.current_page == "Ciao" && root.width >= AppResponsive.navigation-breakpoint {
                     root.report_ciao_layout(
                         root.width / 1px,
                         root.height / 1px,
@@ -332,12 +340,18 @@ export component MainWindow inherits Window {
                 }
             }
             // Su mobile il contenuto parte sotto l'header, rispettando la safe area Android.
-            padding-top: root.width <= 760px
-                ? root.safe-area-insets.top + 70px
-                : 18px;
-            padding-bottom: 24px;
-            padding-left: root.width > 760px ? 28px : 16px;
-            padding-right: root.width > 760px ? 28px : 16px;
+            padding-top: root.width < AppResponsive.navigation-breakpoint
+                ? root.safe-area-insets.top + AppResponsive.compact-content-top-inset
+                : AppResponsive.desktop-content-top-inset;
+            padding-bottom: root.width < AppResponsive.navigation-breakpoint
+                ? 24px
+                : AppResponsive.desktop-content-bottom-inset;
+            padding-left: root.width >= AppResponsive.navigation-breakpoint
+                ? AppResponsive.desktop-page-gutter
+                : AppResponsive.compact-page-gutter;
+            padding-right: root.width >= AppResponsive.navigation-breakpoint
+                ? AppResponsive.desktop-page-gutter
+                : AppResponsive.compact-page-gutter;
             spacing: 14px;
             alignment: root.current_page == "To Do"
                 ? LayoutAlignment.stretch
@@ -399,7 +413,8 @@ export component MainWindow inherits Window {
 
                 // Il pannello Ciao può arrivare a 680 px e resta centrato nell'area utile:
                 // 210 px di sidebar + 56 px di margini desktop, oppure 32 px su finestra stretta.
-                width: Math.min(680px, root.width - (root.width > 760px ? 266px : 32px));
+                preferred-width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
+                max-width: AppResponsive.ciao-max-width;
                 cross-axis-self-alignment: center;
                 spacing: 14px;
                 alignment: center;
@@ -411,7 +426,7 @@ export component MainWindow inherits Window {
                     text: "PROFILO: " + root.build_profile;
                     horizontal-alignment: center;
                     color: AppTheme.warning;
-                    font-size: 12px;
+                    font-size: 11px;
                     font-weight: 700;
                 }
 
@@ -424,10 +439,12 @@ export component MainWindow inherits Window {
                     font-size: 11px;
                 }
 
-                if root.width > 760px: Text {
+                Text {
                     width: 100%;
-                    text: "Ciao Mondo";
-                    font-size: 25px;
+                    text: "Ciao-GUI";
+                    font-size: root.width >= AppResponsive.navigation-breakpoint
+                        ? AppResponsive.desktop-heading-size
+                        : AppResponsive.compact-heading-size;
                     font-weight: 700;
                     horizontal-alignment: center;
                     color: AppTheme.text;
@@ -460,9 +477,10 @@ export component MainWindow inherits Window {
             if root.current_page == "Indovina un numero": GuessPage {
                 // Stessa larghezza effettiva di Ciao: si centra nell'area di lavoro,
                 // senza dipendere dalla larghezza calcolata dal layout genitore.
-                width: Math.min(560px, root.width - (root.width > 760px ? 266px : 32px));
+                preferred-width: main_content_content.width - main_content_content.padding-left - main_content_content.padding-right;
+                max-width: AppResponsive.guess-max-width;
                 cross-axis-self-alignment: center;
-                compact_header: root.width <= 760px;
+                compact_header: root.width < AppResponsive.navigation-breakpoint;
                 guess_input <=> root.guess_input;
                 game_message: root.game_message;
                 dismiss_token: root.dismiss_keyboard_token;
@@ -480,9 +498,15 @@ export component MainWindow inherits Window {
 
 
             if root.current_page == "To Do": TodoPage {
-                width: root.width > 760px ? root.width - 266px : root.width - 32px;
                 vertical-stretch: 1;
-                compact_header: root.width <= 760px;
+                stacked_header: root.width <= AppResponsive.todo-header-wrap-breakpoint;
+                window_width: root.width;
+                window_height: root.height;
+                show_page_title: root.width >= AppResponsive.navigation-breakpoint;
+                narrow_header: root.width <= AppResponsive.todo-header-narrow-breakpoint;
+                compact_layout: root.width <= AppResponsive.todo-columns-breakpoint
+                    || (root.width >= AppResponsive.navigation-breakpoint
+                        && root.width <= AppResponsive.todo-compact-desktop-max-width);
                 rows: root.todo_rows;
                 group_rows: root.todo_group_rows;
                 task_rows: root.todo_task_rows;
@@ -490,6 +514,7 @@ export component MainWindow inherits Window {
                 task_input <=> root.todo_task_input;
                 status: root.todo_status;
                 cloud_actions_visible: root.todo_cloud_actions_visible;
+                icon_only_actions: root.todo_icon_only_actions;
                 cloud_actions_busy: root.todo_cloud_actions_busy;
                 dismiss_token: root.dismiss_keyboard_token;
                 keyboard_visible: root.virtual-keyboard-size.height > 0px;
@@ -617,26 +642,26 @@ export component MainWindow inherits Window {
         // cliccabile anche quando il cassetto è aperto.
         // Header mobile: hamburger e titolo condividono la stessa riga e lo stesso centro verticale.
         // La posizione superiore parte dalla safe area reale del dispositivo, non da un offset assoluto.
-        if root.width <= 760px: Rectangle {
+        if root.width < AppResponsive.navigation-breakpoint: Rectangle {
             // Un solo layout orizzontale allinea hamburger e titolo sullo stesso asse.
             x: root.safe-area-insets.left + 12px;
-            y: root.safe-area-insets.top + 6px;
+            y: root.safe-area-insets.top + AppResponsive.compact-header-offset;
             width: parent.width - root.safe-area-insets.left - root.safe-area-insets.right - 24px;
-            height: 48px;
+            height: AppResponsive.compact-header-height;
             background: transparent;
 
             HorizontalLayout {
                 x: 0px;
                 y: 0px;
                 width: 100%;
-                height: 48px;
+                height: AppResponsive.compact-header-height;
                 spacing: 12px;
                 padding: 0px;
                 cross-axis-alignment: center;
 
                 Rectangle {
-                    width: 48px;
-                    height: 48px;
+                    width: AppResponsive.compact-header-height;
+                    height: AppResponsive.compact-header-height;
                     border-radius: 8px;
                     background: AppTheme.surface-muted;
 
@@ -676,7 +701,7 @@ export component MainWindow inherits Window {
                     // Un unico titolo per ogni schermata, nella stessa cella 48 px
                     // e sullo stesso asse verticale del pulsante hamburger.
                     horizontal-stretch: 1;
-                    height: 48px;
+                    height: AppResponsive.compact-header-height;
                     text: root.current_page == "Ciao"
                         ? "Ciao"
                         : (root.current_page == "Indovina un numero" ? "Indovinello" : "To Do");

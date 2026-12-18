@@ -247,3 +247,45 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 
 Completare la versione desktop inserendo le icone previste nell'interfaccia. Le icone da aggiungere e le relative posizioni dovranno essere individuate durante l'intervento, verificando la coerenza con il layout e con le altre versioni dell'applicazione.
 
+
+
+## Layout responsive Native — allineamento al riferimento Web
+
+| Campo | Valore |
+|---|---|
+| Stato | In revisione — prima tranche implementata; iOS Release e prova su iPhone superate; verifiche sugli altri target pendenti |
+| Priorità | In corso sul branch dedicato |
+| Ambito | UI Native Linux, Windows, macOS, Android e iOS |
+| Segnalazione | 18 dicembre 2026 |
+| Branch | `feat/responsive-layout-all-targets` |
+
+### Obiettivo
+
+Portare Desktop e Mobile verso il comportamento adattivo già raggiunto dal client Web: pannelli elastici, layout che si riorganizzano in base allo spazio disponibile, breakpoint coerenti, contenuti scorrevoli e gestione corretta di safe area e tastiera virtuale.
+
+Il Web resta il riferimento e non viene ridisegnato nell'ambito di questa attività. La UI Native continua a usare Slint; non si tenta di replicare CSS Grid/Flexbox con coordinate fisse.
+
+### Prima tranche implementata
+
+- Creato il global `AppResponsive` per centralizzare soglie e vincoli Native.
+- Allineata la sidebar persistente alla soglia Web di 860 px.
+- La modalità compatta To Do è determinata dalla larghezza della finestra principale e comprende la fascia desktop 860–955 px prevista dal Web.
+- La sidebar si adatta a 198 px nella fascia 860–1120 px e 232 px oltre 1120 px.
+- Ciao e Indovinello mantengono il titolo visibile a tutte le larghezze; cambiano dimensione e allineamento.
+- La testata To Do organizza titolo e comandi su una o più righe, mantenendo icone e diciture.
+- Sui target Android e iOS i quattro comandi To Do sono configurati come sole icone su un'unica riga, per contenere l'ingombro sugli smartphone.
+- Sugli altri target Native, i comandi To Do si dispongono in due colonne sui display fino a 700 px e mantengono la larghezza naturale nella fascia desktop intermedia.
+- Ciao e Indovinello usano vincoli di larghezza massima e centratura invece di formule che sottraggono manualmente sidebar e margini.
+- To Do usa la larghezza dell'area contenuto.
+
+### Da completare e verificare
+
+- rivedere le geometrie relative nelle righe To Do e nelle relative hit-area;
+- adattare i dialoghi a finestre basse e contenuti lunghi;
+- verificare safe area, orientamento e tastiera virtuale su Android/iOS;
+- verificare resize e larghezze intermedie su desktop;
+- **iOS:** build Release e prova su iPhone completate con esito positivo il 18 dicembre 2026; verificata la disposizione dei quattro comandi To Do come sole icone su un'unica riga.
+- completare build e prove pratiche su Linux, Windows, macOS e Android;
+- completare sugli altri target la verifica di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale.
+
+Non considerare la voce risolta finché ogni target non è stato compilato e verificato nelle condizioni indicate in [Layout responsive multi-target](../development/responsive-layout.md).

@@ -1,6 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 import { AppTheme } from "../theme.slint";
+import { AppResponsive } from "../responsive.slint";
 import { TodoScrollBar } from "../components/todo_scroll_bar.slint";
 
 
@@ -9,7 +10,10 @@ component TodoKeyboardTarget inherits FocusScope {
     in property <bool> action_enabled: true;
     in property <bool> focus_when_selected: false;
     in property <bool> navigate_with_arrows: false;
+    // Consente di distinguere il clic del puntatore dall'attivazione da tastiera.
+    in property <bool> separate_pointer_action: false;
     callback activated();
+    callback pointer_clicked();
     callback navigate(int);
 
     width: 100%;
@@ -56,7 +60,61 @@ component TodoKeyboardTarget inherits FocusScope {
         height: 100%;
         enabled: root.action_enabled;
         mouse-cursor: pointer;
-        clicked => { root.focus(); root.activated(); }
+        clicked => {
+            root.focus();
+            if root.separate_pointer_action {
+                root.pointer_clicked();
+            } else {
+                root.activated();
+            }
+        }
+    }
+}
+
+// Pulsante della barra comandi: icona, dicitura e stato restano sempre visibili.
+component TodoHeaderActionButton inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> action_enabled: true;
+    in property <bool> icon_only: false;
+    in property <bool> compact_width: false;
+    in property <bool> expand_to_fill: false;
+    callback activated();
+
+    preferred-width: root.icon_only ? 42px : (root.compact_width ? 88px : 104px);
+    horizontal-stretch: root.expand_to_fill ? 1 : 0;
+    min-width: 0px;
+    height: 42px;
+    border-radius: 10px;
+    background: root.action_enabled ? AppTheme.primary : AppTheme.surface-muted;
+
+    Image {
+        x: root.icon_only ? (parent.width - 18px) / 2 : (root.compact_width ? 8px : 13px);
+        y: 12px;
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        colorize: root.action_enabled ? #ffffff : AppTheme.text-subtle;
+        accessible-role: none;
+    }
+
+    Text {
+        visible: !root.icon_only;
+        x: root.compact_width ? 31px : 40px;
+        width: parent.width - (root.compact_width ? 36px : 48px);
+        height: parent.height;
+        text: root.label;
+        color: root.action_enabled ? #ffffff : AppTheme.text-subtle;
+        font-size: root.compact_width ? 12px : 13px;
+        font-weight: 700;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TodoKeyboardTarget {
+        action_enabled: root.action_enabled;
+        accessible-role: button;
+        activated => { root.activated(); }
     }
 }
 
@@ -81,8 +139,14 @@ export component TodoPage inherits VerticalLayout {
     in property <string> status;
     in property <int> dismiss_token;
     in property <bool> keyboard_visible: false;
-    in property <bool> compact_header: false;
+    in property <bool> stacked_header: false;
+    in property <length> window_width: 0px;
+    in property <length> window_height: 0px;
+    in property <bool> show_page_title: true;
+    in property <bool> narrow_header: false;
+    in property <bool> compact_layout: false;
     in property <bool> cloud_actions_visible: false;
+    in property <bool> icon_only_actions: false;
     in property <bool> cloud_actions_busy: false;
     in-out property <string> selected_group_id;
     in-out property <string> selected_task_id;
@@ -94,7 +158,7 @@ export component TodoPage inherits VerticalLayout {
     in property <int> duplicate_scroll_token: 0;
     in property <int> task_list_row_index: -1;
     in property <int> group_list_row_index: -1;
-    private property <bool> was_two_panel_layout: true;
+    private property <bool> was_two_panel_layout: !root.compact_layout;
     private property <bool> mobile_scroll_pending: false;
     private property <int> mobile_scroll_attempts: 0;
 
@@ -116,8 +180,8 @@ export component TodoPage inherits VerticalLayout {
     // Al passaggio dai due pannelli alla colonna singola espande il gruppo
     // già selezionato. I resize successivi in modalità compatta non annullano
     // una chiusura manuale eseguita dall'utente.
-    changed width => {
-        if root.width > 700px {
+    changed compact_layout => {
+        if !root.compact_layout {
             root.was_two_panel_layout = true;
         } else {
             if root.was_two_panel_layout && !root.selected_group_id.is-empty {
@@ -138,111 +202,277 @@ export component TodoPage inherits VerticalLayout {
     alignment: stretch;
     cross-axis-alignment: stretch;
 
-    // Intestazione comune alle versioni desktop e mobile.
-    // I comandi restano accessibili anche con la tastiera aperta.
-    HorizontalLayout {
-        spacing: 10px;
-        alignment: center;
+    // Testata larga: titolo a sinistra e barra comandi a destra.
+    // Tutti i pulsanti mantengono icona e dicitura, come nel Web.
+    if !root.stacked_header: Rectangle {
+        horizontal-stretch: 1;
+
+        vertical-stretch: 0;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #ff3030;
+        background: transparent;
+        HorizontalLayout {
+            width: 100%;
+            spacing: 14px;
+            alignment: stretch;
+            cross-axis-alignment: stretch;
 
         VerticalLayout {
             horizontal-stretch: 1;
-            spacing: 3px;
-            if !root.compact_header: Text {
-                text: "To Do";
-                font-size: 25px;
+            cross-axis-self-alignment: start;
+            spacing: 4px;
+            alignment: start;
+            cross-axis-alignment: start;
+            if root.show_page_title: Text {
+                    text: "To Do";
+                font-size: AppResponsive.desktop-heading-size;
                 font-weight: 800;
                 color: AppTheme.text;
             }
             Text {
-                text: "Organizza le tue attività per gruppi.";
-                font-size: 12px;
+                text: "Finestra principale: \{(root.window_width / 1px).to-fixed(0)} × \{(root.window_height / 1px).to-fixed(0)} px";
+                font-size: AppResponsive.desktop-supporting-text-size;
                 color: AppTheme.text-muted;
             }
         }
 
-        Rectangle {
-            width: 44px;
-            height: 42px;
-            border-radius: 10px;
-            background: AppTheme.surface;
-            border-width: 1px;
-            border-color: AppTheme.border;
-            Image {
-                x: 11px; y: 10px; width: 22px; height: 22px;
-                source: @image-url("../../../shared/assets/icons/import.svg");
-                colorize: AppTheme.primary;
-                accessible-role: none;
-            }
-            TodoKeyboardTarget {
+        HorizontalLayout {
+            cross-axis-self-alignment: end;
+            spacing: 8px;
+            alignment: end;
+            cross-axis-alignment: end;
+
+            TodoHeaderActionButton {
+                label: "Importa";
+
+                icon_only: root.icon_only_actions;
+                icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
-        }
-        Rectangle {
-            width: 44px;
-            height: 42px;
-            border-radius: 10px;
-            background: root.group_rows.length > 0
-                ? AppTheme.surface
-                : AppTheme.surface-muted;
-            border-width: 1px;
-            border-color: AppTheme.border;
-            Image {
-                x: 11px; y: 10px; width: 22px; height: 22px;
-                source: @image-url("../../../shared/assets/icons/export.svg");
-                colorize: root.group_rows.length > 0
-                    ? AppTheme.primary
-                    : AppTheme.text-subtle;
-                accessible-role: none;
-            }
-            TodoKeyboardTarget {
+            TodoHeaderActionButton {
+                label: "Esporta";
+
+                icon_only: root.icon_only_actions;
+                icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
-        }
-        if root.cloud_actions_visible: Rectangle {
-            width: 44px;
-            height: 42px;
-            border-radius: 10px;
-            background: AppTheme.surface;
-            border-width: 1px;
-            border-color: AppTheme.border;
-            Image {
-                x: 11px; y: 10px; width: 22px; height: 22px;
-                source: @image-url("../../../shared/assets/icons/cloud-download.svg");
-                colorize: AppTheme.primary;
-                accessible-role: none;
-            }
-            TodoKeyboardTarget {
+            if root.cloud_actions_visible: TodoHeaderActionButton {
+                label: "GDrive ↓";
+
+                icon_only: root.icon_only_actions;
+                icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
                 activated => { root.import_cloud_clicked(); }
             }
-        }
-        if root.cloud_actions_visible: Rectangle {
-            width: 44px;
-            height: 42px;
-            border-radius: 10px;
-            background: root.group_rows.length > 0 && !root.cloud_actions_busy
-                ? AppTheme.surface
-                : AppTheme.surface-muted;
-            border-width: 1px;
-            border-color: AppTheme.border;
-            Image {
-                x: 11px; y: 10px; width: 22px; height: 22px;
-                source: @image-url("../../../shared/assets/icons/cloud-upload.svg");
-                colorize: root.group_rows.length > 0 && !root.cloud_actions_busy
-                    ? AppTheme.primary
-                    : AppTheme.text-subtle;
-                accessible-role: none;
-            }
-            TodoKeyboardTarget {
+            if root.cloud_actions_visible: TodoHeaderActionButton {
+                label: "GDrive ↑";
+
+                icon_only: root.icon_only_actions;
+                icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
+            }
+        }
+    
+    
+        }
+    }
+
+    // Testata adattabile:
+    // - desktop compatto: testo a sinistra, azioni a destra e allineate in basso;
+    // - telefono: titolo sopra i comandi, che mantengono il layout mobile.
+    if root.stacked_header: Rectangle {
+        horizontal-stretch: 1;
+        vertical-stretch: 0;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #ff3030;
+        background: transparent;
+
+        if !root.narrow_header: HorizontalLayout {
+            width: 100%;
+            spacing: 14px;
+            alignment: stretch;
+            // Il testo resta in alto; i pulsanti si allineano in basso.
+            cross-axis-alignment: stretch;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                cross-axis-self-alignment: start;
+                spacing: 4px;
+                alignment: start;
+                cross-axis-alignment: start;
+                if root.show_page_title: Text {
+                    text: "To Do";
+                    font-size: AppResponsive.compact-heading-size;
+                    font-weight: 800;
+                    color: AppTheme.text;
+                }
+                Text {
+                    text: "Finestra principale: \{(root.window_width / 1px).to-fixed(0)} × \{(root.window_height / 1px).to-fixed(0)} px";
+                    font-size: AppResponsive.desktop-supporting-text-size;
+                    color: AppTheme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+
+            HorizontalLayout {
+                cross-axis-self-alignment: end;
+                spacing: 8px;
+                alignment: end;
+                cross-axis-alignment: end;
+
+                TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
+                    label: "Importa";
+                    icon_only: root.icon_only_actions;
+                    icon: @image-url("../../../shared/assets/icons/import.svg");
+                    activated => { root.import_clicked(); }
+                }
+                TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
+                    label: "Esporta";
+                    icon_only: root.icon_only_actions;
+                    icon: @image-url("../../../shared/assets/icons/export.svg");
+                    action_enabled: root.group_rows.length > 0;
+                    activated => { root.export_clicked(); }
+                }
+                if root.cloud_actions_visible: TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
+                    label: "GDrive ↓";
+                    icon_only: root.icon_only_actions;
+                    icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                    action_enabled: !root.cloud_actions_busy;
+                    activated => { root.import_cloud_clicked(); }
+                }
+                if root.cloud_actions_visible: TodoHeaderActionButton {
+                    compact_width: root.window_width <= 720px;
+                    label: "GDrive ↑";
+                    icon_only: root.icon_only_actions;
+                    icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                    action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                    activated => { root.export_cloud_clicked(); }
+                }
+            }
+        }
+
+        if root.narrow_header: VerticalLayout {
+            spacing: 10px;
+            alignment: start;
+            cross-axis-alignment: stretch;
+
+            VerticalLayout {
+                spacing: 4px;
+                if root.show_page_title: Text {
+                    text: "To Do";
+                    font-size: AppResponsive.compact-heading-size;
+                    font-weight: 800;
+                    color: AppTheme.text;
+                }
+                Text {
+                    text: "Finestra principale: \{(root.window_width / 1px).to-fixed(0)} × \{(root.window_height / 1px).to-fixed(0)} px";
+                    font-size: AppResponsive.desktop-supporting-text-size;
+                    color: AppTheme.text-muted;
+                    wrap: word-wrap;
+                }
+            }
+
+            // Su Android e iOS i quattro comandi sono disposti su una sola riga di icone.
+            if root.icon_only_actions: HorizontalLayout {
+                width: 100%;
+                spacing: 6px;
+                alignment: stretch;
+                TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "Importa";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/import.svg");
+                    activated => { root.import_clicked(); }
+                }
+                TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "Esporta";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/export.svg");
+                    action_enabled: root.group_rows.length > 0;
+                    activated => { root.export_clicked(); }
+                }
+                if root.cloud_actions_visible: TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "GDrive ↓";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                    action_enabled: !root.cloud_actions_busy;
+                    activated => { root.import_cloud_clicked(); }
+                }
+                if root.cloud_actions_visible: TodoHeaderActionButton {
+                    expand_to_fill: true;
+                    min-width: 0px;
+                    label: "GDrive ↑";
+                    icon_only: true;
+                    icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                    action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                    activated => { root.export_cloud_clicked(); }
+                }
+            }
+
+            // Sugli schermi stretti con etichette, i comandi restano su due righe.
+            if !root.icon_only_actions: VerticalLayout {
+                width: 100%;
+                spacing: 8px;
+                HorizontalLayout {
+                    width: 100%;
+                    spacing: 8px;
+                    alignment: center;
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "Importa";
+                        icon: @image-url("../../../shared/assets/icons/import.svg");
+                        activated => { root.import_clicked(); }
+                    }
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "Esporta";
+                        icon: @image-url("../../../shared/assets/icons/export.svg");
+                        action_enabled: root.group_rows.length > 0;
+                        activated => { root.export_clicked(); }
+                    }
+                }
+
+                if root.cloud_actions_visible: HorizontalLayout {
+                    width: 100%;
+                    spacing: 8px;
+                    alignment: center;
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "GDrive ↓";
+                        icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                        action_enabled: !root.cloud_actions_busy;
+                        activated => { root.import_cloud_clicked(); }
+                    }
+                    TodoHeaderActionButton {
+                        expand_to_fill: true;
+                        min-width: 0px;
+                        label: "GDrive ↑";
+                        icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                        action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                        activated => { root.export_cloud_clicked(); }
+                    }
+                }
             }
         }
     }
 
     // Desktop: gruppi e attività sono pannelli indipendenti.
-    if root.width > 700px: HorizontalLayout {
+    if !root.compact_layout: HorizontalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 14px;
@@ -310,7 +540,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && root.duplicate_is_group && root.group_list_row_index >= 0 {
+                        if !root.compact_layout && root.duplicate_is_group && root.group_list_row_index >= 0 {
                             self.ensure-row-visible(root.group_list_row_index, ScrollBehavior.instant);
                         }
                     }
@@ -524,7 +754,7 @@ export component TodoPage inherits VerticalLayout {
                     min-height: 0px;
                     property <int> scroll_token: root.duplicate_scroll_token;
                     changed scroll_token => {
-                        if root.width > 700px && root.task_list_row_index >= 0 && !root.selected_task_id.is-empty {
+                        if !root.compact_layout && root.task_list_row_index >= 0 && !root.selected_task_id.is-empty {
                             self.ensure-row-visible(root.task_list_row_index, ScrollBehavior.instant);
                         }
                     }
@@ -583,15 +813,22 @@ export component TodoPage inherits VerticalLayout {
                             background: AppTheme.text-subtle;
                         }
                         if !row.is_group && row.group_id == root.selected_group_id: TodoKeyboardTarget {
+                            separate_pointer_action: true;
                             navigate_with_arrows: true;
                             navigate(direction) => { root.navigate_task_selection(direction); }
                             focus_when_selected: root.selected_task_id == row.task_id;
                             x: 38px;
                             width: parent.width - 82px;
                             height: 100%;
+                            pointer_clicked => {
+                                root.selected_group_id = row.group_id;
+                                root.selected_task_id = row.task_id;
+                                root.expanded_group_id = row.group_id;
+                            }
                             activated => {
                                 root.selected_group_id = row.group_id;
                                 root.selected_task_id = row.task_id;
+                                root.expanded_group_id = row.group_id;
                                 root.toggle_task(row.group_id, row.task_id);
                             }
                         }
@@ -633,13 +870,31 @@ export component TodoPage inherits VerticalLayout {
     }
 
     // Mobile: stessa logica e stessi dati, in una sola colonna scorrevole.
-    if root.width <= 700px: VerticalLayout {
+    if root.compact_layout: Rectangle {
+        horizontal-stretch: 1;
+        vertical-stretch: 1;
+        min-width: 0px;
+        min-height: 0px;
+        border-width: 2px;
+        border-color: #287bff;
+        background: transparent;
+        VerticalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 9px;
+        // Il contenitore viola è sempre presente e assorbe lo spazio libero,
+        // anche quando la lista interna non contiene ancora elementi.
         alignment: stretch;
         cross-axis-alignment: stretch;
 
+        Rectangle {
+        horizontal-stretch: 1;
+
+        vertical-stretch: 0;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #20b85a;
+        background: transparent;
         HorizontalLayout {
             spacing: 6px;
             group_field_mobile := DarkTextField {
@@ -665,8 +920,19 @@ export component TodoPage inherits VerticalLayout {
                     activated => { root.add_group(root.group_input); }
                 }
             }
+        
+        
         }
+    }
 
+        Rectangle {
+        horizontal-stretch: 1;
+
+        vertical-stretch: 0;
+        min-width: 0px;
+        border-width: 2px;
+        border-color: #ff9f1c;
+        background: transparent;
         HorizontalLayout {
             spacing: 6px;
             task_field_mobile := DarkTextField {
@@ -701,13 +967,24 @@ export component TodoPage inherits VerticalLayout {
                     activated => { root.add_task(root.selected_group_id, root.task_input); }
                 }
             }
+        
+        
         }
+    }
 
         Rectangle {
             height: 1px;
             background: AppTheme.border;
         }
 
+        Rectangle {
+        horizontal-stretch: 1;
+        vertical-stretch: 1;
+        min-width: 0px;
+        min-height: 0px;
+        border-width: 2px;
+        border-color: #d12cff;
+        background: transparent;
         HorizontalLayout {
                     vertical-stretch: 1;
                     min-height: 0px;
@@ -721,7 +998,7 @@ export component TodoPage inherits VerticalLayout {
             // Ripete la richiesta mentre iOS completa dismiss tastiera e layout.
             // Non dipende da virtual-keyboard-size, che può aggiornarsi in ritardo.
             changed scroll_token => {
-                if root.width <= 700px && root.duplicate_row_index >= 0 {
+                if root.compact_layout && root.duplicate_row_index >= 0 {
                     root.mobile_scroll_pending = true;
                     root.mobile_scroll_attempts = 0;
                     mobile_scroll_timer.stop();
@@ -906,15 +1183,22 @@ export component TodoPage inherits VerticalLayout {
 
                 if !row.is_group: TodoKeyboardTarget {
                     action_enabled: root.expanded_group_id == row.group_id;
+                    separate_pointer_action: true;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_task_selection(direction); }
                     focus_when_selected: root.selected_task_id == row.task_id;
                     x: 34px;
                     width: parent.width - 76px;
                     height: 100%;
+                    pointer_clicked => {
+                        root.selected_group_id = row.group_id;
+                        root.selected_task_id = row.task_id;
+                        root.expanded_group_id = row.group_id;
+                    }
                     activated => {
                         root.selected_group_id = row.group_id;
                         root.selected_task_id = row.task_id;
+                        root.expanded_group_id = row.group_id;
                         root.toggle_task(row.group_id, row.task_id);
                     }
                 }
@@ -973,14 +1257,21 @@ export component TodoPage inherits VerticalLayout {
                     visible-height: mobile_rows_list.visible-height;
                     content-y <=> mobile_rows_list.content-y;
                 }
+        
+        
+        }
+    }
+    
+    
         }
     }
 
     // Gli errori di duplicazione restano visibili anche su mobile mentre
     // la tastiera è aperta, così l'utente capisce perché l'elemento non è stato creato.
-    if !root.keyboard_visible
-        || root.status == "Esiste già un gruppo con questo nome."
-        || root.status == "Esiste già un'attività con questo testo in questo gruppo.": Text {
+    if !root.status.is-empty
+        && (!root.keyboard_visible
+            || root.status == "Esiste già un gruppo con questo nome."
+            || root.status == "Esiste già un'attività con questo testo in questo gruppo."): Text {
         text: root.status;
         color: root.status == "Esiste già un gruppo con questo nome."
             || root.status == "Esiste già un'attività con questo testo in questo gruppo."

@@ -1,4 +1,5 @@
 import { AppTheme } from "../theme.slint";
+import { AppResponsive } from "../responsive.slint";
 import { Button } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 
@@ -76,9 +77,7 @@ export component GuessPage inherits VerticalLayout {
     // Su iOS il focus mantiene visibile la tastiera virtuale.
     public function submit_and_update_focus(value: string) {
         root.submit_guess(value);
-        if root.auto_focus_input
-            && !root.use_custom_numeric_keypad
-            && !root.show_numeric_keypad_buttons {
+        if root.auto_focus_input && !root.use_custom_numeric_keypad {
             root.focus_input();
         } else {
             root.dismiss_keyboard();
@@ -117,17 +116,24 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    if !root.compact_header: Text {
+    // Come nel Web, il titolo resta presente anche nelle finestre strette.
+    // Cambiano soltanto dimensione e allineamento in base allo spazio disponibile.
+    Text {
+        width: 100%;
         text: "Indovina il numero!";
-        font-size: 25px;
+        font-size: root.compact_header
+            ? AppResponsive.compact-heading-size
+            : AppResponsive.desktop-heading-size;
         font-weight: 700;
-        horizontal-alignment: center;
+        horizontal-alignment: root.compact_header ? center : left;
         color: AppTheme.text;
     }
 
     Text {
+        width: 100%;
         text: "Ho pensato a un numero da 1 a 100.";
-        horizontal-alignment: center;
+        font-size: AppResponsive.desktop-supporting-text-size;
+        horizontal-alignment: root.compact_header ? center : left;
         color: AppTheme.text-muted;
     }
 
@@ -220,14 +226,16 @@ export component GuessPage inherits VerticalLayout {
         text: "Prova";
         primary: true;
         width: 100%;
+        height: 46px;
         clicked => {
             root.submit_and_update_focus(root.guess_input);
         }
     }
 
     Text {
+        width: 100%;
         text: root.game_message;
-        horizontal-alignment: center;
+        horizontal-alignment: root.compact_header ? center : left;
         wrap: word-wrap;
         color: AppTheme.text;
         font-weight: 700;

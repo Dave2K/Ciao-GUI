@@ -66,6 +66,14 @@ struct DriveFile {
     id: String,
 }
 
+fn configuration_helper_command() -> &'static str {
+    if cfg!(windows) {
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\\scripts\\configure-google-drive-web-windows.ps1"
+    } else {
+        "bash scripts/configure-google-drive-web-linux.sh"
+    }
+}
+
 fn main() -> Result<(), String> {
     let origin = web_origin();
     let listener = TcpListener::bind(LISTEN_ADDRESS)
@@ -75,7 +83,8 @@ fn main() -> Result<(), String> {
     println!("Origine frontend autorizzata: {origin}");
     if read_client_id().is_err() || read_client_secret().is_err() {
         eprintln!(
-            "Credenziali OAuth Web non complete. Esegui scripts/configure-google-drive-web-linux.sh."
+            "Credenziali OAuth Web non complete. Esegui {}.",
+            configuration_helper_command()
         );
     }
 
@@ -121,8 +130,9 @@ fn read_config_value(file_name: &str, environment_name: &str) -> Result<String, 
     let value = fs::read_to_string(&path).map_err(|error| {
         if error.kind() == std::io::ErrorKind::NotFound {
             format!(
-                "Configurazione OAuth Web mancante: {}. Esegui scripts/configure-google-drive-web-linux.sh.",
-                path.display()
+                "Configurazione OAuth Web mancante: {}. Esegui {}.",
+                path.display(),
+                configuration_helper_command()
             )
         } else {
             format!("Lettura di {} fallita: {error}", path.display())

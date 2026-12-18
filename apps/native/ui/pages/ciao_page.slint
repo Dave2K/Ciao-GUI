@@ -1,4 +1,5 @@
 import { AppTheme } from "../theme.slint";
+import { AppResponsive } from "../responsive.slint";
 import { Button } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 
@@ -77,6 +78,8 @@ export component CiaoPage inherits VerticalLayout {
         text: "Inserisci il tuo nome";
         horizontal-alignment: center;
         color: AppTheme.text;
+        font-size: AppResponsive.desktop-supporting-text-size;
+        font-weight: 600;
     }
 
     name_input := DarkTextField {
@@ -95,6 +98,7 @@ export component CiaoPage inherits VerticalLayout {
         text: "Saluta";
         primary: true;
         width: 100%;
+        height: 46px;
         clicked => {
             root.greet(root.name, "PULSANTE");
             root.dismiss_keyboard();
