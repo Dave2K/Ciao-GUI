@@ -116,12 +116,16 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    if !root.compact_header: Text {
+    // Come nel Web, il titolo resta presente anche nelle finestre strette.
+    // Cambiano soltanto dimensione e allineamento in base allo spazio disponibile.
+    Text {
         width: 100%;
         text: "Indovina il numero!";
-        font-size: AppResponsive.desktop-heading-size;
+        font-size: root.compact_header
+            ? AppResponsive.compact-heading-size
+            : AppResponsive.desktop-heading-size;
         font-weight: 700;
-        horizontal-alignment: left;
+        horizontal-alignment: root.compact_header ? center : left;
         color: AppTheme.text;
     }
 
@@ -129,7 +133,7 @@ export component GuessPage inherits VerticalLayout {
         width: 100%;
         text: "Ho pensato a un numero da 1 a 100.";
         font-size: AppResponsive.desktop-supporting-text-size;
-        horizontal-alignment: left;
+        horizontal-alignment: root.compact_header ? center : left;
         color: AppTheme.text-muted;
     }
 
@@ -229,8 +233,9 @@ export component GuessPage inherits VerticalLayout {
     }
 
     Text {
+        width: 100%;
         text: root.game_message;
-        horizontal-alignment: center;
+        horizontal-alignment: root.compact_header ? center : left;
         wrap: word-wrap;
         color: AppTheme.text;
         font-weight: 700;
