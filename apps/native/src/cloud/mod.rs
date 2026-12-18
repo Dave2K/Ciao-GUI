@@ -172,14 +172,14 @@ fn with_drive_access_token<T>(
     client: &Client,
     operation: impl Fn(&Client, &str) -> Result<T, String>,
 ) -> Result<T, String> {
-    let access_token = access_token(client)?;
-    match operation(client, &access_token) {
+    let current_access_token = access_token(client)?;
+    match operation(client, &current_access_token) {
         Ok(value) => Ok(value),
         Err(error) if error.contains("401 Unauthorized") => {
             crate::logging::warn(format_args!(
                 "Google Drive ha rifiutato il token Android (HTTP 401); rinnovo una sola volta."
             ));
-            crate::android::clear_google_drive_access_token(&access_token)
+            crate::android::clear_google_drive_access_token(&current_access_token)
                 .map_err(|clear_error| format!(
                     "Google Drive ha rifiutato il token (HTTP 401) e la rimozione dalla cache è fallita: {clear_error}"
                 ))?;
