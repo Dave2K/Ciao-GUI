@@ -71,6 +71,48 @@ component TodoKeyboardTarget inherits FocusScope {
     }
 }
 
+// Pulsante della barra comandi: icona, dicitura e stato restano sempre visibili.
+component TodoHeaderActionButton inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> action_enabled: true;
+    in property <length> button_width: 104px;
+    callback activated();
+
+    width: root.button_width;
+    height: 42px;
+    border-radius: 10px;
+    background: root.action_enabled ? AppTheme.primary : AppTheme.surface-muted;
+
+    Image {
+        x: 13px;
+        y: 12px;
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        colorize: root.action_enabled ? #ffffff : AppTheme.text-subtle;
+        accessible-role: none;
+    }
+
+    Text {
+        x: 40px;
+        width: parent.width - 48px;
+        height: parent.height;
+        text: root.label;
+        color: root.action_enabled ? #ffffff : AppTheme.text-subtle;
+        font-size: 13px;
+        font-weight: 700;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    TodoKeyboardTarget {
+        action_enabled: root.action_enabled;
+        accessible-role: button;
+        activated => { root.activated(); }
+    }
+}
+
 export struct TodoRow {
     group_id: string,
     task_id: string,
@@ -92,7 +134,7 @@ export component TodoPage inherits VerticalLayout {
     in property <string> status;
     in property <int> dismiss_token;
     in property <bool> keyboard_visible: false;
-    in property <bool> compact_header: false;
+    in property <bool> stacked_header: false;
     in property <bool> compact_layout: false;
     in property <bool> cloud_actions_visible: false;
     in property <bool> cloud_actions_busy: false;
@@ -150,16 +192,17 @@ export component TodoPage inherits VerticalLayout {
     alignment: stretch;
     cross-axis-alignment: stretch;
 
-    // Intestazione comune alle versioni desktop e mobile.
-    // I comandi restano accessibili anche con la tastiera aperta.
-    HorizontalLayout {
-        spacing: root.compact_header ? 10px : 14px;
+    // Testata larga: titolo a sinistra e barra comandi a destra.
+    // Tutti i pulsanti mantengono icona e dicitura, come nel Web.
+    if !root.stacked_header: HorizontalLayout {
+        width: 100%;
+        spacing: 14px;
         alignment: center;
 
         VerticalLayout {
             horizontal-stretch: 1;
             spacing: 4px;
-            if !root.compact_header: Text {
+            Text {
                 text: "To Do";
                 font-size: AppResponsive.desktop-heading-size;
                 font-weight: 800;
@@ -167,156 +210,102 @@ export component TodoPage inherits VerticalLayout {
             }
             Text {
                 text: "Organizza le tue attività per gruppi.";
-                font-size: root.compact_header ? 12px : AppResponsive.desktop-supporting-text-size;
+                font-size: AppResponsive.desktop-supporting-text-size;
                 color: AppTheme.text-muted;
             }
         }
 
         HorizontalLayout {
-            spacing: root.compact_header ? 6px : 8px;
+            spacing: 8px;
             alignment: center;
 
-        Rectangle {
-            width: root.compact_header ? 44px : AppResponsive.desktop-action-button-width;
-            height: 42px;
-            border-radius: 10px;
-            background: root.compact_header ? AppTheme.surface : AppTheme.primary;
-            border-width: root.compact_header ? 1px : 0px;
-            border-color: AppTheme.border;
-            Image {
-                x: root.compact_header ? 11px : 13px;
-                y: root.compact_header ? 10px : 12px;
-                width: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                height: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                source: @image-url("../../../shared/assets/icons/import.svg");
-                colorize: root.compact_header ? AppTheme.primary : #ffffff;
-                accessible-role: none;
-            }
-            if !root.compact_header: Text {
-                x: 40px;
-                width: parent.width - 48px;
-                height: parent.height;
-                text: "Importa";
-                color: #ffffff;
-                font-size: 13px;
-                font-weight: 700;
-                vertical-alignment: center;
-            }
-            TodoKeyboardTarget {
-                accessible-role: button;
+            TodoHeaderActionButton {
+                label: "Importa";
+                icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
-        }
-        Rectangle {
-            width: root.compact_header ? 44px : AppResponsive.desktop-action-button-width;
-            height: 42px;
-            border-radius: 10px;
-            background: root.group_rows.length > 0
-                ? (root.compact_header ? AppTheme.surface : AppTheme.primary)
-                : AppTheme.surface-muted;
-            border-width: root.compact_header ? 1px : 0px;
-            border-color: AppTheme.border;
-            Image {
-                x: root.compact_header ? 11px : 13px;
-                y: root.compact_header ? 10px : 12px;
-                width: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                height: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                source: @image-url("../../../shared/assets/icons/export.svg");
-                colorize: root.group_rows.length > 0
-                    ? (root.compact_header ? AppTheme.primary : #ffffff)
-                    : AppTheme.text-subtle;
-                accessible-role: none;
-            }
-            if !root.compact_header: Text {
-                x: 40px;
-                width: parent.width - 48px;
-                height: parent.height;
-                text: "Esporta";
-                color: root.group_rows.length > 0 ? #ffffff : AppTheme.text-subtle;
-                font-size: 13px;
-                font-weight: 700;
-                vertical-alignment: center;
-            }
-            TodoKeyboardTarget {
+            TodoHeaderActionButton {
+                label: "Esporta";
+                icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
-                accessible-role: button;
                 activated => { root.export_clicked(); }
             }
-        }
-        if root.cloud_actions_visible: Rectangle {
-            width: root.compact_header ? 44px : AppResponsive.desktop-action-button-width;
-            height: 42px;
-            border-radius: 10px;
-            background: root.cloud_actions_busy
-                ? AppTheme.surface-muted
-                : (root.compact_header ? AppTheme.surface : AppTheme.primary);
-            border-width: root.compact_header ? 1px : 0px;
-            border-color: AppTheme.border;
-            Image {
-                x: root.compact_header ? 11px : 13px;
-                y: root.compact_header ? 10px : 12px;
-                width: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                height: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                source: @image-url("../../../shared/assets/icons/cloud-download.svg");
-                colorize: root.cloud_actions_busy
-                    ? AppTheme.text-subtle
-                    : (root.compact_header ? AppTheme.primary : #ffffff);
-                accessible-role: none;
-            }
-            if !root.compact_header: Text {
-                x: 40px;
-                width: parent.width - 48px;
-                height: parent.height;
-                text: "Drive ↓";
-                color: root.cloud_actions_busy ? AppTheme.text-subtle : #ffffff;
-                font-size: 13px;
-                font-weight: 700;
-                vertical-alignment: center;
-            }
-            TodoKeyboardTarget {
+            if root.cloud_actions_visible: TodoHeaderActionButton {
+                label: "Drive ↓";
+                icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
-                accessible-role: button;
                 activated => { root.import_cloud_clicked(); }
             }
-        }
-        if root.cloud_actions_visible: Rectangle {
-            width: root.compact_header ? 44px : AppResponsive.desktop-action-button-width;
-            height: 42px;
-            border-radius: 10px;
-            background: root.group_rows.length > 0 && !root.cloud_actions_busy
-                ? (root.compact_header ? AppTheme.surface : AppTheme.primary)
-                : AppTheme.surface-muted;
-            border-width: root.compact_header ? 1px : 0px;
-            border-color: AppTheme.border;
-            Image {
-                x: root.compact_header ? 11px : 13px;
-                y: root.compact_header ? 10px : 12px;
-                width: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                height: root.compact_header ? 22px : AppResponsive.desktop-action-icon-size;
-                source: @image-url("../../../shared/assets/icons/cloud-upload.svg");
-                colorize: root.group_rows.length > 0 && !root.cloud_actions_busy
-                    ? (root.compact_header ? AppTheme.primary : #ffffff)
-                    : AppTheme.text-subtle;
-                accessible-role: none;
-            }
-            if !root.compact_header: Text {
-                x: 40px;
-                width: parent.width - 48px;
-                height: parent.height;
-                text: "Drive ↑";
-                color: root.group_rows.length > 0 && !root.cloud_actions_busy
-                    ? #ffffff
-                    : AppTheme.text-subtle;
-                font-size: 13px;
-                font-weight: 700;
-                vertical-alignment: center;
-            }
-            TodoKeyboardTarget {
+            if root.cloud_actions_visible: TodoHeaderActionButton {
+                label: "Drive ↑";
+                icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
-                accessible-role: button;
                 activated => { root.export_cloud_clicked(); }
             }
         }
+    }
+
+    // Testata adattabile: il titolo mantiene la propria riga e i comandi
+    // vanno a capo in due colonne, come il flex-wrap della versione Web.
+    if root.stacked_header: VerticalLayout {
+        width: 100%;
+        spacing: 10px;
+        alignment: start;
+        cross-axis-alignment: stretch;
+
+        VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "To Do";
+                font-size: AppResponsive.compact-heading-size;
+                font-weight: 800;
+                color: AppTheme.text;
+            }
+            Text {
+                text: "Organizza le tue attività per gruppi.";
+                font-size: AppResponsive.desktop-supporting-text-size;
+                color: AppTheme.text-muted;
+                wrap: word-wrap;
+            }
+        }
+
+        HorizontalLayout {
+            width: 100%;
+            spacing: 8px;
+            alignment: center;
+            TodoHeaderActionButton {
+                button_width: (parent.width - 8px) / 2;
+                label: "Importa";
+                icon: @image-url("../../../shared/assets/icons/import.svg");
+                activated => { root.import_clicked(); }
+            }
+            TodoHeaderActionButton {
+                button_width: (parent.width - 8px) / 2;
+                label: "Esporta";
+                icon: @image-url("../../../shared/assets/icons/export.svg");
+                action_enabled: root.group_rows.length > 0;
+                activated => { root.export_clicked(); }
+            }
+        }
+
+        if root.cloud_actions_visible: HorizontalLayout {
+            width: 100%;
+            spacing: 8px;
+            alignment: center;
+            TodoHeaderActionButton {
+                button_width: (parent.width - 8px) / 2;
+                label: "Drive ↓";
+                icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
+                action_enabled: !root.cloud_actions_busy;
+                activated => { root.import_cloud_clicked(); }
+            }
+            TodoHeaderActionButton {
+                button_width: (parent.width - 8px) / 2;
+                label: "Drive ↑";
+                icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
+                action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
+                activated => { root.export_cloud_clicked(); }
+            }
         }
     }
 
