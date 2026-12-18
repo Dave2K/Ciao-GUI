@@ -134,6 +134,30 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 La finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
 
+## To Do — scrollbar di Gruppi e Attività
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da riprodurre e sistemare |
+| Priorità | Da valutare |
+| Ambito | Elenchi To Do: Gruppi e Attività; comportamento della scrollbar |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema
+
+La scrollbar degli elenchi di Gruppi e Attività presenta anomalie in prossimità del limite dello scorrimento (fine corsa). Il comportamento esatto e le condizioni che lo provocano devono ancora essere riprodotti e descritti con precisione.
+
+### Verifiche da eseguire
+
+- riprodurre separatamente il problema nell'elenco dei Gruppi e in quello delle Attività;
+- verificare il comportamento durante lo scorrimento fino all'inizio e alla fine del contenuto;
+- controllare se il difetto dipende da contenuti brevi/lunghi, ridimensionamento della finestra o aggiornamento dinamico degli elenchi;
+- identificare i target e le piattaforme interessati;
+- correggere il comportamento e verificare che la scrollbar raggiunga entrambi gli estremi senza blocchi, salti o disallineamenti.
+
+Non attribuire una causa prima di aver riprodotto il problema. La voce resta aperta fino alla correzione e alla verifica sui target interessati.
+
+
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
 
 | Campo | Valore |
