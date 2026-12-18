@@ -49,10 +49,6 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                                 };
                                                 match result {
                                                     Ok(archive) => {
-                                                        let selected_group_id = archive.groups
-                                                            .first()
-                                                            .map(|group| group.id.clone())
-                                                            .unwrap_or_default();
                                                         let group_count = archive.groups.len();
                                                         let task_count = archive.groups.iter()
                                                             .map(|group| group.tasks.len())
@@ -62,8 +58,10 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                                             match save_todo_archive(&archive).await {
                                                                 Ok(()) => {
                                                                     // Aggiorna la UI soltanto dopo aver persistito l'archivio.
-                                                                    set_todo_expanded_group_id.set(selected_group_id.clone());
-                                                                    set_todo_selected_group_id.set(selected_group_id);
+                                                                    // L'importazione sostituisce l'archivio: chiude ogni gruppo
+                                                                    // eventualmente aperto e azzera la selezione precedente.
+                                                                    set_todo_expanded_group_id.set(String::new());
+                                                                    set_todo_selected_group_id.set(String::new());
                                                                     set_todo_selected_task_id.set(String::new());
                                                                     set_todo_archive.set(archive);
                                                                     set_todo_archive_writable.set(true);
@@ -98,7 +96,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                     <a
                                         class="todo-button"
                                         href=move || {
-                                            if !todo_archive_writable.get() {
+                                            if !todo_archive_writable.get() || todo_archive.get().groups.is_empty() {
                                                 return "#".to_owned();
                                             }
                                             match todo_archive.get().to_json() {
@@ -122,6 +120,21 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                                         download="todo.json"
                                         aria-label="Esporta archivio"
                                         title="Esporta archivio"
+                                        aria-disabled=move || {
+                                            (!todo_archive_writable.get() || todo_archive.get().groups.is_empty()).to_string()
+                                        }
+                                        tabindex=move || {
+                                            if todo_archive_writable.get() && !todo_archive.get().groups.is_empty() {
+                                                "0"
+                                            } else {
+                                                "-1"
+                                            }
+                                        }
+                                        on:click=move |event| {
+                                            if !todo_archive_writable.get() || todo_archive.get().groups.is_empty() {
+                                                event.prevent_default();
+                                            }
+                                        }
                                     >
                                         <img class="todo-button-icon" src="assets/icons/export.svg" alt="" aria-hidden="true" />
                                         <span>"Esporta"</span>

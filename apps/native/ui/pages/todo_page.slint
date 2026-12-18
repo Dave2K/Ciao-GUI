@@ -181,16 +181,21 @@ export component TodoPage inherits VerticalLayout {
             width: 44px;
             height: 42px;
             border-radius: 10px;
-            background: AppTheme.surface;
+            background: root.group_rows.length > 0
+                ? AppTheme.surface
+                : AppTheme.surface-muted;
             border-width: 1px;
             border-color: AppTheme.border;
             Image {
                 x: 11px; y: 10px; width: 22px; height: 22px;
                 source: @image-url("../../../shared/assets/icons/export.svg");
-                colorize: AppTheme.primary;
+                colorize: root.group_rows.length > 0
+                    ? AppTheme.primary
+                    : AppTheme.text-subtle;
                 accessible-role: none;
             }
             TodoKeyboardTarget {
+                action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
         }
@@ -216,17 +221,21 @@ export component TodoPage inherits VerticalLayout {
             width: 44px;
             height: 42px;
             border-radius: 10px;
-            background: AppTheme.surface;
+            background: root.group_rows.length > 0 && !root.cloud_actions_busy
+                ? AppTheme.surface
+                : AppTheme.surface-muted;
             border-width: 1px;
             border-color: AppTheme.border;
             Image {
                 x: 11px; y: 10px; width: 22px; height: 22px;
                 source: @image-url("../../../shared/assets/icons/cloud-upload.svg");
-                colorize: AppTheme.primary;
+                colorize: root.group_rows.length > 0 && !root.cloud_actions_busy
+                    ? AppTheme.primary
+                    : AppTheme.text-subtle;
                 accessible-role: none;
             }
             TodoKeyboardTarget {
-                action_enabled: !root.cloud_actions_busy;
+                action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
             }
         }

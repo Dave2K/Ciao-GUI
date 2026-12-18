@@ -13,7 +13,7 @@ use crate::{cloud, MainWindow};
 use super::{
     messages::todo_error_message,
     storage::save_todo_archive,
-    view::{refresh_todo_window, sorted_todo_groups},
+    view::refresh_todo_window,
 };
 
 enum PendingCloudOperation {
@@ -43,6 +43,7 @@ pub(super) fn connect(
         }
 
         let json = match export_state.lock() {
+            Ok(archive) if archive.groups.is_empty() => return,
             Ok(archive) => archive
                 .to_json()
                 .map_err(|error| todo_error_message(&error)),
@@ -225,10 +226,6 @@ fn start_import(
             if let Err(error) = worker_window.upgrade_in_event_loop(move |window| {
                 let outcome = match result {
                     Ok(archive) => {
-                        let selected_group_id = sorted_todo_groups(&archive)
-                            .first()
-                            .map(|group| group.id.clone())
-                            .unwrap_or_default();
                         let group_count = archive.groups.len();
                         let task_count = archive.groups.iter()
                             .map(|group| group.tasks.len())
@@ -240,9 +237,12 @@ fn start_import(
                             window.set_todo_storage_error_message("".into());
                             window.set_todo_storage_error_open(false);
                             window.set_todo_storage_error_acknowledged(false);
-                            refresh_todo_window(&window, &archive);
-                            window.set_todo_selected_group_id(selected_group_id.into());
+                            // L'importazione sostituisce l'archivio: chiude ogni gruppo
+                            // eventualmente aperto e azzera la selezione precedente.
+                            window.set_todo_expanded_group_id("".into());
+                            window.set_todo_selected_group_id("".into());
                             window.set_todo_selected_task_id("".into());
+                            refresh_todo_window(&window, &archive);
                             format!(
                                 "Importazione da Google Drive completata: {group_count} gruppi e {task_count} attività."
                             )

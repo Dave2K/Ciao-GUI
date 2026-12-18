@@ -125,14 +125,14 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da sistemare |
+| Stato | In revisione — chiusura del gruppo implementata in Native e Web; test pratici pendenti. MessageBox ancora aperto. |
 | Priorità | Da valutare |
 | Ambito | Applicazione Ciao-GUI, gestione To Do e finestre di dialogo |
 | Segnalazione | 18 dicembre 2026 |
 
 ### Problemi da sistemare
 
-1. **Chiusura del gruppo aperto durante l'importazione:** quando viene eseguita un'importazione e risulta aperto un gruppo To Do, il gruppo aperto deve essere chiuso. Verificare che la chiusura avvenga in modo coerente al termine dell'importazione e che la vista non rimanga associata allo stato precedente ai dati importati.
+1. **Chiusura del gruppo aperto durante l'importazione — implementata, verifica pendente:** dopo una sostituzione riuscita dell'archivio, Native e Web azzerano selezione e gruppo espanso. La vista deve quindi rimanere senza un gruppo aperto, sia dopo importazione da file sia dopo importazione Google Drive su Native.
 2. **Dimensioni del MessageBox e del TextEdit:** la finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
 
 ### Stato delle verifiche
@@ -143,14 +143,14 @@ I due punti sono segnalazioni da correggere. Non è ancora stata definita né ve
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da sistemare |
+| Stato | In revisione — esportazioni disabilitate in Native e Web; test pratici pendenti. |
 | Priorità | Da valutare |
 | Ambito | To Do, esportazione dati |
 | Segnalazione | 18 dicembre 2026 |
 
 ### Problema
 
-Quando la lista dei gruppi To Do è vuota, i pulsanti di esportazione devono essere disabilitati. Verificare che lo stato disabilitato sia applicato correttamente in tutte le piattaforme interessate e che i pulsanti tornino disponibili quando esiste almeno un gruppo.
+Quando la lista dei gruppi To Do è vuota, i comandi di esportazione sono disabilitati in Native (JSON locale e Google Drive) e Web. I callback Native includono anche una protezione per ignorare un'eventuale richiesta di esportazione con archivio vuoto. Verificare che i comandi tornino disponibili quando viene creato o importato almeno un gruppo.
 
 ## Applicazione Web — trasformazione in PWA
 

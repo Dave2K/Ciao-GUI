@@ -15,7 +15,7 @@ use slint::ComponentHandle;
 use crate::MainWindow;
 use super::storage::save_todo_archive;
 use super::messages::todo_error_message;
-use super::view::{refresh_todo_window, sorted_todo_groups};
+use super::view::refresh_todo_window;
 
 pub(super) fn connect(
     window: &MainWindow,
@@ -51,12 +51,6 @@ pub(super) fn connect(
                 let _ = weak.upgrade_in_event_loop(move |window| {
                     match imported {
                         Ok(archive) => {
-                            // Seleziona il primo gruppo importato: il pannello delle
-                            // attività mostra subito i task senza richiedere un tocco.
-                            let selected_group_id = sorted_todo_groups(&archive)
-                                .first()
-                                .map(|group| group.id.clone())
-                                .unwrap_or_default();
                             let group_count = archive.groups.len();
                             let task_count = archive.groups.iter()
                                 .map(|group| group.tasks.len())
@@ -71,9 +65,12 @@ pub(super) fn connect(
                                     window.set_todo_storage_error_message("".into());
                                     window.set_todo_storage_error_open(false);
                                     window.set_todo_storage_error_acknowledged(false);
-                                    refresh_todo_window(&window, &archive);
-                                    window.set_todo_selected_group_id(selected_group_id.into());
+                                    // L'importazione sostituisce l'archivio: nessun gruppo
+                                    // deve rimanere selezionato o espanso nella vista aggiornata.
+                                    window.set_todo_expanded_group_id("".into());
+                                    window.set_todo_selected_group_id("".into());
                                     window.set_todo_selected_task_id("".into());
+                                    refresh_todo_window(&window, &archive);
                                     window.set_todo_status(
                                         format!("Importazione completata: {group_count} gruppi e {task_count} attività.").into()
                                     );
@@ -105,6 +102,9 @@ pub(super) fn connect(
 
         let json = {
             let archive = export_state.lock().expect("lock archivio To Do");
+            if archive.groups.is_empty() {
+                return;
+            }
             archive.to_json().map_err(|error| todo_error_message(&error))
         };
         let json = match json {
