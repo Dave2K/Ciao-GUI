@@ -45,6 +45,19 @@ fn run_inner(
 ) -> Result<(), slint::PlatformError> {
     logging::info(format_args!("Inizializzazione della finestra principale"));
 
+    // Su Wayland l'icona non viene impostata tramite Window.icon:
+    // il compositor la ricava dalla desktop entry con lo stesso app_id.
+    // linuxOS-run.sh installa ciao-gui.desktop prima di avviare il binario.
+    #[cfg(target_os = "linux")]
+    {
+        match slint::set_xdg_app_id("ciao-gui") {
+            Ok(()) => logging::info(format_args!("Wayland/XDG application ID impostato: ciao-gui")),
+            Err(error) => logging::warn(format_args!(
+                "Impostazione dell'XDG application ID fallita: {error}"
+            )),
+        }
+    }
+
     let window = MainWindow::new().map_err(|error| {
         logging::error(format_args!(
             "Creazione della finestra Slint fallita: {error}"
