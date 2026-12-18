@@ -134,6 +134,34 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 La finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
 
+## Applicazione Web — valutare pubblicazione con GitHub Pages
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da valutare; non pianificato |
+| Priorità | Da valutare |
+| Ambito | Distribuzione del client Web |
+| Segnalazione | 18 dicembre 2026 |
+
+### Situazione attuale
+
+Attualmente il client Web viene utilizzato tramite il server locale eseguito su Kubuntu. Non è prevista, in questa fase, una pubblicazione pubblica.
+
+### Obiettivo futuro
+
+Valutare GitHub Pages come possibile hosting gratuito e HTTPS per il frontend statico di Ciao-GUI, ad esempio tramite un indirizzo del tipo `https://dave2k.github.io/Ciao-GUI/`.
+
+### Aspetti da verificare
+
+- verificare se il frontend Web può essere pubblicato come contenuto statico;
+- distinguere il frontend dal backend Rust e individuare dove dovrà essere eseguito il backend, se necessario;
+- verificare routing, risorse e percorsi compatibili con la pubblicazione sotto il percorso del repository;
+- definire il dominio/origine definitivo prima di creare o configurare il client OAuth Google Web;
+- aggiornare origini JavaScript autorizzate e URI di reindirizzamento OAuth solo dopo aver definito il flusso effettivo;
+- valutare una pubblicazione automatica tramite GitHub Actions.
+
+La valutazione di GitHub Pages è un'attività futura: non sostituisce il server locale Kubuntu attualmente utilizzato e non comporta una migrazione immediata.
+
 ## Applicazione Web — trasformazione in PWA
 
 | Campo | Valore |
