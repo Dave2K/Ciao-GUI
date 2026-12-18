@@ -234,32 +234,32 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 - verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
 - verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
 
-## Icona applicazione Native desktop
+## Icona applicazione Native — tutti i target verificati
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — Linux e Windows verificati; nuova build e verifica macOS pendenti |
-| Priorità | Da verificare |
-| Ambito | Finestre Native Linux e Windows; bundle applicativo macOS |
+| Stato | **Completata — icona verificata su Linux, Windows e macOS** |
+| Priorità | Risolta |
+| Ambito | UI Native Linux, Windows, macOS, Android e iOS |
 | Segnalazione | 18 dicembre 2026 |
+| Verifica finale desktop | 18 dicembre 2026 |
 
 ### Implementazione
 
-La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente in primo piano ritagliato.png`.
+La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente in primo piano ritagliato.png`. Tutti i target usano la stessa illustrazione; i sistemi mobili mantengono i cataloghi e i ritagli nativi già configurati.
 
-- Su Linux/X11 e Windows la finestra Slint usa la proprietà `Window.icon`.
-- Su Linux/Wayland Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/linuxOS-run.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE può associare l'icona alla finestra invece di mostrare il segnaposto Wayland giallo.
-- Su macOS `scripts/macOS-run.sh` genera un bundle `Ciao-GUI.app` con `Ciao-GUI.icns` derivato dallo stesso PNG, dichiara `CFBundleIconFile` e `PkgInfo`, valida il bundle e lo registra nuovamente con LaunchServices prima dell'avvio, così Finder e Dock possono associare l'icona corretta.
-- Android e iOS conservano i cataloghi icona nativi già presenti, con la stessa illustrazione e i ritagli richiesti dalle rispettive piattaforme.
+- **Linux/X11 e Windows:** la finestra Slint usa la proprietà `Window.icon`.
+- **Linux/Wayland/KDE:** Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/linuxOS-run.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE associa l'icona corretta alla finestra.
+- **macOS:** `scripts/macOS-run.sh` genera il bundle `Ciao-GUI.app` sul disco locale, crea `Ciao-GUI.icns` dal PNG canonico, dichiara `CFBundleIconFile` e `PkgInfo`, valida il bundle e lo registra con LaunchServices prima dell'avvio. L'icona corretta è stata verificata in Finder e Dock.
 
-### Verifiche da eseguire
+### Verifiche completate
 
-- **Linux:** verificata dall'utente su Kubuntu; icona corretta.
-- **Windows:** verificata dall'utente; icona corretta.
-- **macOS:** il primo test mostrava l'icona generica dell'eseguibile; packaging aggiornato per generare e registrare correttamente `Ciao-GUI.app`. Ripetere build e verifica in Finder e Dock.
-- ricontrollare che l'immagine sia coerente con i launcher Android e iOS.
+- **Linux/Kubuntu:** icona corretta verificata dall'utente.
+- **Windows:** icona corretta verificata dall'utente.
+- **macOS:** dopo la correzione del packaging, icona corretta verificata dall'utente in Finder e Dock.
+- **Android e iOS:** mantenute le icone native esistenti, basate sulla stessa grafica sorgente.
 
-Non chiudere la voce finché le verifiche desktop non sono state completate.
+La voce è completata: non sono necessari altri interventi sull'icona applicativa.
 
 
 
