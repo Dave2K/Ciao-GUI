@@ -1,3 +1,4 @@
+import { Spinner } from "std-widgets.slint";
 import { AppTheme } from "../theme.slint";
 
 // Modale non interrompibile per le operazioni che richiedono un'attesa.
@@ -53,11 +54,10 @@ export component AppBusyDialog inherits Rectangle {
                 alignment: center;
                 cross-axis-alignment: center;
 
-                Image {
-                    width: 100px;
-                    height: 76px;
-                    source: @image-url("../../../shared/assets/icons/gears.svg");
-                    accessible-role: none;
+                Spinner {
+                    width: 52px;
+                    height: 52px;
+                    indeterminate: true;
                 }
 
                 Text {
