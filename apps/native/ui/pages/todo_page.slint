@@ -196,7 +196,7 @@ export component TodoPage inherits VerticalLayout {
 
     // Testata larga: titolo a sinistra e barra comandi a destra.
     // Tutti i pulsanti mantengono icona e dicitura, come nel Web.
-    if !root.stacked_header: HorizontalLayout {
+    if !root.stacked_header: todo_header_wide := HorizontalLayout {
         width: 100%;
         spacing: 14px;
         alignment: center;
@@ -249,7 +249,7 @@ export component TodoPage inherits VerticalLayout {
 
     // Testata adattabile: il titolo mantiene la propria riga e i comandi
     // vanno a capo in due colonne, come il flex-wrap della versione Web.
-    if root.stacked_header: VerticalLayout {
+    if root.stacked_header: todo_header_stacked := VerticalLayout {
         width: 100%;
         spacing: 10px;
         alignment: start;
@@ -749,14 +749,14 @@ export component TodoPage inherits VerticalLayout {
     }
 
     // Mobile: stessa logica e stessi dati, in una sola colonna scorrevole.
-    if root.compact_layout: VerticalLayout {
+    if root.compact_layout: todo_compact_content := VerticalLayout {
         vertical-stretch: 1;
         min-height: 0px;
         spacing: 9px;
         alignment: stretch;
         cross-axis-alignment: stretch;
 
-        HorizontalLayout {
+        todo_group_input_row := HorizontalLayout {
             spacing: 6px;
             group_field_mobile := DarkTextField {
                 horizontal-stretch: 1;
@@ -783,7 +783,7 @@ export component TodoPage inherits VerticalLayout {
             }
         }
 
-        HorizontalLayout {
+        todo_task_input_row := HorizontalLayout {
             spacing: 6px;
             task_field_mobile := DarkTextField {
                 horizontal-stretch: 1;
@@ -824,7 +824,7 @@ export component TodoPage inherits VerticalLayout {
             background: AppTheme.border;
         }
 
-        if root.rows.length > 0: HorizontalLayout {
+        if root.rows.length > 0: todo_list_container := HorizontalLayout {
                     vertical-stretch: 1;
                     min-height: 0px;
                     spacing: 6px;
@@ -1114,4 +1114,37 @@ export component TodoPage inherits VerticalLayout {
         horizontal-alignment: end;
         wrap: word-wrap;
     }
+    // DEBUG LAYOUT TEMPORANEO: contorni dei contenitori per identificare
+    // quale elemento occupa spazio verticale nella modalità compatta.
+    if !root.stacked_header: Rectangle {
+        x: todo_header_wide.x; y: todo_header_wide.y;
+        width: todo_header_wide.width; height: todo_header_wide.height;
+        background: transparent; border-width: 2px; border-color: #ff3030;
+    }
+    if root.stacked_header: Rectangle {
+        x: todo_header_stacked.x; y: todo_header_stacked.y;
+        width: todo_header_stacked.width; height: todo_header_stacked.height;
+        background: transparent; border-width: 2px; border-color: #ff3030;
+    }
+    if root.compact_layout: Rectangle {
+        x: todo_compact_content.x; y: todo_compact_content.y;
+        width: todo_compact_content.width; height: todo_compact_content.height;
+        background: transparent; border-width: 2px; border-color: #287bff;
+    }
+    if root.compact_layout: Rectangle {
+        x: todo_group_input_row.x; y: todo_group_input_row.y;
+        width: todo_group_input_row.width; height: todo_group_input_row.height;
+        background: transparent; border-width: 2px; border-color: #20b85a;
+    }
+    if root.compact_layout: Rectangle {
+        x: todo_task_input_row.x; y: todo_task_input_row.y;
+        width: todo_task_input_row.width; height: todo_task_input_row.height;
+        background: transparent; border-width: 2px; border-color: #ff9f1c;
+    }
+    if root.compact_layout && root.rows.length > 0: Rectangle {
+        x: todo_list_container.x; y: todo_list_container.y;
+        width: todo_list_container.width; height: todo_list_container.height;
+        background: transparent; border-width: 2px; border-color: #d12cff;
+    }
+
 }
