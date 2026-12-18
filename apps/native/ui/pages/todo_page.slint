@@ -76,10 +76,10 @@ component TodoHeaderActionButton inherits Rectangle {
     in property <string> label;
     in property <image> icon;
     in property <bool> action_enabled: true;
-    in property <length> button_width: 104px;
     callback activated();
 
-    width: root.button_width;
+    width: 104px;
+    min-width: 0px;
     height: 42px;
     border-radius: 10px;
     background: root.action_enabled ? AppTheme.primary : AppTheme.surface-muted;
@@ -309,13 +309,15 @@ export component TodoPage inherits VerticalLayout {
                 spacing: 8px;
                 alignment: center;
                 TodoHeaderActionButton {
-                    button_width: (parent.width - 8px) / 2;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
                     label: "Importa";
                     icon: @image-url("../../../shared/assets/icons/import.svg");
                     activated => { root.import_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    button_width: (parent.width - 8px) / 2;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
                     label: "Esporta";
                     icon: @image-url("../../../shared/assets/icons/export.svg");
                     action_enabled: root.group_rows.length > 0;
@@ -328,14 +330,16 @@ export component TodoPage inherits VerticalLayout {
                 spacing: 8px;
                 alignment: center;
                 TodoHeaderActionButton {
-                    button_width: (parent.width - 8px) / 2;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
                     label: "Drive ↓";
                     icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                     action_enabled: !root.cloud_actions_busy;
                     activated => { root.import_cloud_clicked(); }
                 }
                 TodoHeaderActionButton {
-                    button_width: (parent.width - 8px) / 2;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
                     label: "Drive ↑";
                     icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                     action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
