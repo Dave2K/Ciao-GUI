@@ -175,3 +175,22 @@ Valutare e documentare gli interventi necessari per rendere installabile la vers
 - verifica del funzionamento delle funzionalità esistenti, inclusi importazione/esportazione e OAuth Google Drive.
 
 La voce è una richiesta di analisi e progettazione: non implica che la PWA sia già supportata né stabilisce in anticipo una strategia tecnica.
+
+## UI — indicatore di attività durante i trasferimenti
+
+| Campo | Valore |
+|---|---|
+| Stato | Aperto — da sistemare |
+| Priorità | Da valutare |
+| Ambito | Finestre di attesa durante importazione/esportazione |
+| Segnalazione | 18 dicembre 2026 |
+
+### Problema e intervento richiesto
+
+Sostituire l'immagine statica degli ingranaggi mostrata durante le operazioni di importazione ed esportazione con il controllo standard Slint che rappresenta un indicatore circolare di avanzamento indeterminato (cerchio che si colora/ruota senza indicare una percentuale).
+
+Mantenere la finestra di attesa e il testo che identifica l'operazione in corso. L'indicatore deve essere animato finché il trasferimento è attivo e scomparire alla conclusione, senza modificare la logica di importazione/esportazione.
+
+### Stato delle verifiche
+
+Voce da implementare e verificare sulle piattaforme Native supportate. Controllare che l'indicatore sia visibile durante entrambe le operazioni e che venga rimosso correttamente al termine o in caso di errore.
