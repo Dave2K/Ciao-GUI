@@ -4,8 +4,6 @@ use js_sys::{Promise, Reflect};
 use wasm_bindgen::{prelude::*, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
-const API_BASE: &str = "http://127.0.0.1:8081/api";
-
 #[wasm_bindgen(inline_js = r#"
 const CIAO_GOOGLE_DRIVE_API = "http://127.0.0.1:8081/api";
 const CIAO_GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file";
