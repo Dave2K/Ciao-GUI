@@ -798,6 +798,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ciao-gui-web-server"
+version = "0.1.0"
+dependencies = [
+ "ciao-core",
+ "keyring",
+ "reqwest",
+ "robius-directories",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ciao-i18n"
 version = "0.1.0"
 dependencies = [
