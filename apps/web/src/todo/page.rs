@@ -402,6 +402,21 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                     {move || todo_status.get()}
                 </p>
 
+                <Show when=move || drive_busy.get() fallback=|| ()>
+                    <div class="todo-confirm-overlay">
+                        <section
+                            class="todo-confirm-dialog todo-drive-progress"
+                            role="status"
+                            aria-live="polite"
+                            aria-busy="true"
+                        >
+                            <div class="todo-drive-spinner" aria-hidden="true"></div>
+                            <h2>"Google Drive"</h2>
+                            <p>{move || drive_status.get()}</p>
+                        </section>
+                    </div>
+                </Show>
+
                 <Show when=move || drive_import_confirm_open.get() fallback=|| ()>
                     <div class="todo-confirm-overlay">
                         <section
