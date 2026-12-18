@@ -56,17 +56,20 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 | `scripts/configure-google-drive-macos.sh` | macOS | **Testato su macOS** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
 | `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Non testato su Windows** | Chiede Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
-| `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; da eseguire e verificare su Kubuntu** | Chiede soltanto il Client ID Web e scrive `google-drive-web-client-id`; non richiede né salva un Client Secret. |
+| `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; compilazione e prova funzionale pendenti** | Chiede Client ID e Client Secret Web (input del secret nascosto) e salva entrambi localmente per il backend; non inserisce credenziali nel frontend. |
 
 ### Client OAuth Web per il server locale Kubuntu
 
-Per il client Web creare in Google Cloud un client OAuth di tipo **Applicazione web**. Per l'attuale server locale Trunk, che ascolta su `http://127.0.0.1:8080`, registrare questa origine JavaScript autorizzata:
+Il client Web usa Google Identity Services con il **Code Model in modalità popup**. Il browser riceve un codice temporaneo e lo inoltra al backend locale; il backend scambia il codice con Google, conserva il refresh token nel Portachiavi Linux e chiama le API Drive. Il Client Secret e i token non vengono mai inviati al browser né incorporati nel WebAssembly.
 
-```text
-http://127.0.0.1:8080
-```
+Per il client OAuth di tipo **Applicazione web** configurare in Google Cloud:
 
-Non aggiungere un URI di reindirizzamento finché il flusso OAuth Web non lo richiede. Non usare il Client ID Desktop o iOS.
+| Campo | Valore |
+|---|---|
+| Origini JavaScript autorizzate | `http://127.0.0.1:8080` |
+| URI di reindirizzamento autorizzati | `http://127.0.0.1:8080` |
+
+Nel flusso popup Google usa come `redirect_uri` l'origine della pagina chiamante, quindi in questo caso è lo stesso indirizzo. L'URI va registrato anche tra quelli autorizzati perché il codice viene scambiato dal backend. Se era stato lasciato vuoto durante la creazione del client, aggiungere ora questo URI. Non aggiungere `/oauth2callback` o altri percorsi: non sono usati da questo flusso.
 
 Da Kubuntu, dalla root del repository, eseguire:
 
@@ -75,9 +78,17 @@ clear
 bash scripts/configure-google-drive-web-linux.sh
 ```
 
-Lo script salva soltanto il Client ID Web in `$XDG_CONFIG_HOME/ciao-gui/google-drive-web-client-id`, oppure in `~/.config/ciao-gui/google-drive-web-client-id` se `XDG_CONFIG_HOME` non è impostata o non è assoluta. Applica permessi 700 alla directory e 600 al file. Premere Invio senza inserire un nuovo valore mantiene quello già presente.
+Lo script chiede il Client ID Web (premere Invio per mantenere quello già salvato) e il Client Secret Web, richiesto senza mostrarlo nel terminale. Entrambi vengono salvati nella directory privata restituita da `ProjectDirs`, normalmente `~/.config/ciao-gui/`:
+- `google-drive-web-client-id`
+- `google-drive-web-client-secret`
 
-**Limite attuale:** questo helper salva la configurazione locale, ma non attiva ancora Google Drive nella UI Web. Il client Web non espone ancora i pulsanti Cloud e l'integrazione OAuth Web dovrà essere implementata separatamente. Il Client ID è un identificativo pubblico; non creare né inserire un Client Secret nel frontend.
+La directory ha permessi 700 e i due file 600. Il Client Secret deve essere copiato dalla sezione credenziali del client Web in Google Cloud; non inviarlo in chat e non inserirlo nel repository.
+
+Avviando `bash scripts/webOS-run.sh` su Kubuntu, lo script compila e avvia il backend Rust su `127.0.0.1:8081` e poi Trunk su `127.0.0.1:8080`. Il backend accetta richieste browser soltanto dall'origine locale prevista, verifica l'intestazione anti-CSRF richiesta dal popup OAuth, scambia il codice con Google e conserva il refresh token nel portachiavi del sistema. Il frontend riceve solo il Client ID pubblico e gli esiti delle operazioni.
+
+Le configurazioni Trunk Debug e Release inviano `Cross-Origin-Opener-Policy: same-origin-allow-popups`, necessario per la comunicazione con il popup OAuth Google.
+
+**Ambito attuale:** backend automatico e script di avvio sono predisposti per Kubuntu/Linux. L'avvio Web su macOS/Windows non avvia ancora questo backend. La futura pubblicazione statica su GitHub Pages richiederà un backend remoto dedicato; non si potrà pubblicare il Client Secret nella pagina statica.
 
 Per i tre helper Desktop:
 - Inserire un nuovo valore sostituisce quello esistente; premere Invio senza digitare nulla mantiene il valore già salvato.
@@ -173,7 +184,7 @@ La prima esportazione è il modo previsto per creare il backup remoto. L'importa
 - Desktop usa OAuth con browser di sistema e callback loopback; iOS usa `ASWebAuthenticationSession`, PKCE e Keychain.
 - Android usa Google Play Services `AuthorizationClient` per richiedere lo scope `drive.file`. L'SDK restituisce access token temporanei e, alle operazioni successive, tenta il recupero silenzioso o richiede nuovamente il consenso.
 - Il client OAuth Android è associato in Google Cloud al package `com.dave2k.ciaogui` e all'impronta SHA-1 del certificato. L'app non legge né incorpora Client ID o Client Secret Android e non conserva un refresh token Android.
-- La UI Web resta invariata e non espone ancora i pulsanti cloud.
+- La UI Web espone i comandi Collega Drive, Importa da Drive ed Esporta su Drive. Su Kubuntu il client usa Google Identity Services Code Model in popup e un backend locale su loopback; Client Secret e refresh token restano sul server e nel portachiavi Linux.
 
 ## 5. Nota sulle modalità OAuth
 
@@ -200,6 +211,8 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
 9. Su Windows: collaudare lo script di configurazione credenziali prima di considerare verificato il relativo helper; successivamente verificare percorso, ACL e salvataggio del refresh token in Windows Credential Manager.
 10. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
+11. Su Web/Kubuntu: verificare l'avvio automatico del backend locale, il caricamento del Client ID, il consenso tramite popup GIS, lo scambio del codice nel backend e la persistenza del refresh token nel portachiavi Linux.
+12. Su Web/Kubuntu: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche la gestione di credenziali mancanti, revoca e indisponibilità del backend.
 
 Solo dopo il superamento di queste prove si passerà al Cloud Browser e alla separazione di un'interfaccia comune per più provider.
 
