@@ -236,27 +236,31 @@ spacing: 14px;
 
             TodoHeaderActionButton {
                 label: "Importa";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
             TodoHeaderActionButton {
                 label: "Esporta";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
                 label: "GDrive ↓";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
                 activated => { root.import_cloud_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
                 label: "GDrive ↑";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
@@ -306,27 +310,31 @@ spacing: 10px;
             alignment: start;
             TodoHeaderActionButton {
                 label: "Importa";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/import.svg");
                 activated => { root.import_clicked(); }
             }
             TodoHeaderActionButton {
                 label: "Esporta";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/export.svg");
                 action_enabled: root.group_rows.length > 0;
                 activated => { root.export_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
                 label: "GDrive ↓";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                 action_enabled: !root.cloud_actions_busy;
                 activated => { root.import_cloud_clicked(); }
             }
             if root.cloud_actions_visible: TodoHeaderActionButton {
                 label: "GDrive ↑";
-                    icon_only: root.icon_only_actions;
+
+                icon_only: root.icon_only_actions;
                 icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                 action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
                 activated => { root.export_cloud_clicked(); }
@@ -344,6 +352,7 @@ spacing: 10px;
                     expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
                     label: "Importa";
+
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/import.svg");
                     activated => { root.import_clicked(); }
@@ -352,6 +361,7 @@ spacing: 10px;
                     expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
                     label: "Esporta";
+
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/export.svg");
                     action_enabled: root.group_rows.length > 0;
@@ -367,6 +377,7 @@ spacing: 10px;
                     expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
                     label: "GDrive ↓";
+
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-download.svg");
                     action_enabled: !root.cloud_actions_busy;
@@ -376,6 +387,7 @@ spacing: 10px;
                     expand_to_fill: !root.icon_only_actions;
                     min-width: 0px;
                     label: "GDrive ↑";
+
                     icon_only: root.icon_only_actions;
                     icon: @image-url("../../../shared/assets/icons/cloud-upload.svg");
                     action_enabled: root.group_rows.length > 0 && !root.cloud_actions_busy;
