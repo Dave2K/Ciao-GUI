@@ -7,6 +7,7 @@ import android.content.IntentSender;
 import android.content.SharedPreferences;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.common.api.Scope;
@@ -14,6 +15,8 @@ import com.google.android.gms.common.api.Scope;
 import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+
+import com.google.android.gms.tasks.Tasks;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -59,6 +62,35 @@ public final class CiaoActivity extends NativeActivity {
         return value == null
                 ? "ERROR: Google Play Services non ha restituito un risultato."
                 : value;
+    }
+
+    /**
+     * Rimuove dalla cache Play Services il token che Google Drive ha rifiutato.
+     * Il chiamante è un worker Rust, quindi l'attesa del Task non blocca la UI.
+     */
+    public String clearGoogleDriveAccessToken(String accessToken) {
+        if (accessToken == null || accessToken.trim().isEmpty()) {
+            return "ERROR: Token Google vuoto: impossibile eliminare la credenziale dalla cache.";
+        }
+
+        try {
+            ClearTokenRequest request = ClearTokenRequest.builder()
+                    .setToken(accessToken)
+                    .build();
+            Tasks.await(
+                    Identity.getAuthorizationClient(this).clearToken(request),
+                    60,
+                    TimeUnit.SECONDS);
+            android.util.Log.i("Ciao-GUI",
+                    "Token Google rifiutato rimosso dalla cache di Play Services.");
+            return "OK";
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            return "ERROR: Attesa della rimozione del token Google interrotta.";
+        } catch (Exception error) {
+            return "ERROR: Rimozione del token Google dalla cache fallita: "
+                    + error.getMessage();
+        }
     }
 
     private void beginGoogleDriveAuthorization() {

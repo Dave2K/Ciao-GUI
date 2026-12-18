@@ -134,6 +134,49 @@ pub(super) fn request_google_drive_access_token() -> Result<String, String> {
     Ok(response)
 }
 
+/// Elimina dalla cache Google Play Services un access token rifiutato da Drive.
+/// Va invocata dal worker cloud, mai dal thread UI.
+#[cfg(target_os = "android")]
+pub(super) fn clear_google_drive_access_token(access_token: &str) -> Result<(), String> {
+    use jni::{
+        objects::{JObject, JString},
+        refs::Global,
+    };
+
+    let vm_ptr = ANDROID_VM_PTR.load(Ordering::Acquire);
+    let activity_ptr = ANDROID_ACTIVITY_PTR.load(Ordering::Acquire);
+    if vm_ptr.is_null() || activity_ptr.is_null() {
+        return Err("Activity Android non disponibile per il rinnovo del token Google.".to_owned());
+    }
+
+    let vm = unsafe { jni::JavaVM::from_raw(vm_ptr.cast()) };
+    let response = vm
+        .attach_current_thread(|env| -> jni::errors::Result<String> {
+            let activity_ref = activity_ptr as jni::sys::jobject;
+            // Riferimento globale non posseduto, mantenuto da AndroidApp.
+            let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ref)? };
+            let token = env.new_string(access_token)?;
+            let token_object = JObject::from(token);
+            let value = env.call_method(
+                activity.as_ref(),
+                jni::jni_str!("clearGoogleDriveAccessToken"),
+                jni::jni_sig!((java.lang.String) -> java.lang.String),
+                &[(&token_object).into()],
+            )?;
+            let value = JString::cast_local(env, value.l()?)?;
+            value.try_to_string(env)
+        })
+        .map_err(|error| format!("Chiamata al bridge per eliminare il token Google fallita: {error}"))?;
+
+    if let Some(message) = response.strip_prefix("ERROR:") {
+        return Err(message.trim().to_owned());
+    }
+    if response != "OK" {
+        return Err("Il bridge Android non ha confermato la rimozione del token Google.".to_owned());
+    }
+    Ok(())
+}
+
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {

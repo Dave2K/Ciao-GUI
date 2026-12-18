@@ -133,27 +133,63 @@ fn http_client() -> Result<Client, String> {
 
 pub(crate) fn upload_todo_json(content: &str) -> Result<(), String> {
     let client = http_client()?;
-    let access_token = access_token(&client)?;
-    upload_text_file(
-        &client,
-        &access_token,
-        BACKUP_FILE_NAME,
-        BACKUP_PROPERTY_KEY,
-        BACKUP_PROPERTY_VALUE,
-        "application/json",
-        content,
-    )
+    with_drive_access_token(&client, |client, access_token| {
+        upload_text_file(
+            client,
+            access_token,
+            BACKUP_FILE_NAME,
+            BACKUP_PROPERTY_KEY,
+            BACKUP_PROPERTY_VALUE,
+            "application/json",
+            content,
+        )
+    })
 }
 
 pub(crate) fn download_todo_json() -> Result<String, String> {
     let client = http_client()?;
-    let access_token = access_token(&client)?;
-    download_text_file(
-        &client,
-        &access_token,
-        BACKUP_PROPERTY_KEY,
-        BACKUP_PROPERTY_VALUE,
-    )
+    with_drive_access_token(&client, |client, access_token| {
+        download_text_file(
+            client,
+            access_token,
+            BACKUP_PROPERTY_KEY,
+            BACKUP_PROPERTY_VALUE,
+        )
+    })
+}
+
+#[cfg(not(target_os = "android"))]
+fn with_drive_access_token<T>(
+    client: &Client,
+    operation: impl Fn(&Client, &str) -> Result<T, String>,
+) -> Result<T, String> {
+    let access_token = access_token(client)?;
+    operation(client, &access_token)
+}
+
+#[cfg(target_os = "android")]
+fn with_drive_access_token<T>(
+    client: &Client,
+    operation: impl Fn(&Client, &str) -> Result<T, String>,
+) -> Result<T, String> {
+    let access_token = access_token(client)?;
+    match operation(client, &access_token) {
+        Ok(value) => Ok(value),
+        Err(error) if error.contains("401 Unauthorized") => {
+            crate::logging::warn(format_args!(
+                "Google Drive ha rifiutato il token Android (HTTP 401); rinnovo una sola volta."
+            ));
+            crate::android::clear_google_drive_access_token(&access_token)
+                .map_err(|clear_error| format!(
+                    "Google Drive ha rifiutato il token (HTTP 401) e la rimozione dalla cache è fallita: {clear_error}"
+                ))?;
+            let refreshed_token = access_token(client)?;
+            operation(client, &refreshed_token).map_err(|retry_error| format!(
+                "Google Drive ha rifiutato anche il token rinnovato: {retry_error}"
+            ))
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// Restituisce true quando non è ancora presente un refresh token nel portachiavi.
