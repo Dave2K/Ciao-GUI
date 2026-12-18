@@ -1,4 +1,5 @@
 import { AppTheme } from "../theme.slint";
+import { AppResponsive } from "../responsive.slint";
 import { Button } from "std-widgets.slint";
 import { DarkTextField } from "../components/dark_text_field.slint";
 
@@ -116,16 +117,19 @@ export component GuessPage inherits VerticalLayout {
     }
 
     if !root.compact_header: Text {
+        width: 100%;
         text: "Indovina il numero!";
-        font-size: 25px;
+        font-size: AppResponsive.desktop-heading-size;
         font-weight: 700;
-        horizontal-alignment: center;
+        horizontal-alignment: left;
         color: AppTheme.text;
     }
 
     Text {
+        width: 100%;
         text: "Ho pensato a un numero da 1 a 100.";
-        horizontal-alignment: center;
+        font-size: AppResponsive.desktop-supporting-text-size;
+        horizontal-alignment: left;
         color: AppTheme.text-muted;
     }
 
@@ -218,6 +222,7 @@ export component GuessPage inherits VerticalLayout {
         text: "Prova";
         primary: true;
         width: 100%;
+        height: 46px;
         clicked => {
             root.submit_and_update_focus(root.guess_input);
         }
