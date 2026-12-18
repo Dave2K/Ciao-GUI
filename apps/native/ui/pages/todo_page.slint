@@ -824,7 +824,7 @@ export component TodoPage inherits VerticalLayout {
             background: AppTheme.border;
         }
 
-        HorizontalLayout {
+        if root.rows.length > 0: HorizontalLayout {
                     vertical-stretch: 1;
                     min-height: 0px;
                     spacing: 6px;
@@ -1101,9 +1101,10 @@ export component TodoPage inherits VerticalLayout {
 
     // Gli errori di duplicazione restano visibili anche su mobile mentre
     // la tastiera è aperta, così l'utente capisce perché l'elemento non è stato creato.
-    if !root.keyboard_visible
-        || root.status == "Esiste già un gruppo con questo nome."
-        || root.status == "Esiste già un'attività con questo testo in questo gruppo.": Text {
+    if !root.status.is-empty
+        && (!root.keyboard_visible
+            || root.status == "Esiste già un gruppo con questo nome."
+            || root.status == "Esiste già un'attività con questo testo in questo gruppo."): Text {
         text: root.status;
         color: root.status == "Esiste già un gruppo con questo nome."
             || root.status == "Esiste già un'attività con questo testo in questo gruppo."
