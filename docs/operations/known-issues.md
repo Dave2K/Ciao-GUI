@@ -234,13 +234,13 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 - verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
 - verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
 
-## Icona applicazione Native — tutti i target verificati
+## Icona applicazione Native desktop — verificata
 
 | Campo | Valore |
 |---|---|
-| Stato | **Completata — icona verificata su Linux, Windows e macOS** |
+| Stato | **Completata — icona desktop verificata su Linux, Windows e macOS** |
 | Priorità | Risolta |
-| Ambito | UI Native Linux, Windows, macOS, Android e iOS |
+| Ambito | Finestre Native Linux/Windows e bundle macOS; icone launcher Android/iOS preesistenti mantenute |
 | Segnalazione | 18 dicembre 2026 |
 | Verifica finale desktop | 18 dicembre 2026 |
 
@@ -257,9 +257,9 @@ La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente i
 - **Linux/Kubuntu:** icona corretta verificata dall'utente.
 - **Windows:** icona corretta verificata dall'utente.
 - **macOS:** dopo la correzione del packaging, icona corretta verificata dall'utente in Finder e Dock.
-- **Android e iOS:** mantenute le icone native esistenti, basate sulla stessa grafica sorgente.
+- **Android e iOS:** cataloghi icona nativi esistenti mantenuti invariati; questa attività non ne modifica il packaging.
 
-La voce è completata: non sono necessari altri interventi sull'icona applicativa.
+La voce è completata per i target desktop verificati: non sono necessari altri interventi sull'icona Linux, Windows o macOS.
 
 
 
