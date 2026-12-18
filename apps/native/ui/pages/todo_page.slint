@@ -212,8 +212,10 @@ export component TodoPage inherits VerticalLayout {
         border-color: #ff3030;
         background: transparent;
         HorizontalLayout {
-spacing: 14px;
-        alignment: center;
+            width: 100%;
+            spacing: 14px;
+            alignment: stretch;
+            cross-axis-alignment: stretch;
 
         VerticalLayout {
             horizontal-stretch: 1;
@@ -233,7 +235,8 @@ spacing: 14px;
 
         HorizontalLayout {
             spacing: 8px;
-            alignment: center;
+            alignment: end;
+            cross-axis-alignment: end;
 
             TodoHeaderActionButton {
                 label: "Importa";
@@ -284,9 +287,11 @@ spacing: 14px;
         background: transparent;
 
         if !root.narrow_header: HorizontalLayout {
+            width: 100%;
             spacing: 14px;
             alignment: stretch;
-            cross-axis-alignment: end;
+            // Il testo resta in alto; i pulsanti si allineano in basso.
+            cross-axis-alignment: stretch;
 
             VerticalLayout {
                 horizontal-stretch: 1;
