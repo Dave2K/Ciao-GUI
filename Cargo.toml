@@ -7,6 +7,7 @@ members = [
     "crates/ciao-i18n",
     "apps/native",
     "apps/web",
+    "apps/web-server",
 ]
 
 [workspace.package]
