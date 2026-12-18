@@ -68,21 +68,30 @@ icon_512x512.png:512
 icon_512x512@2x.png:1024
 ICON_SIZES
 
-iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
+# Il nome del file icona coincide con il nome del bundle .app.
+# CFBundleIconFile fa riferimento al nome completo, inclusa l'estensione.
+ICON_FILE="$APP_BUNDLE/Contents/Resources/Ciao-GUI.icns"
+iconutil -c icns -o "$ICON_FILE" "$ICONSET_DIR"
 rm -rf "$ICONSET_DIR"
+[[ -s "$ICON_FILE" ]] || fail "iconutil non ha creato l'icona: $ICON_FILE"
 
 cp -p "$APP_EXECUTABLE" "$APP_BUNDLE/Contents/MacOS/ciao-gui"
+chmod 755 "$APP_BUNDLE/Contents/MacOS/ciao-gui"
 cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>it</string>
     <key>CFBundleExecutable</key>
     <string>ciao-gui</string>
     <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
+    <string>Ciao-GUI.icns</string>
     <key>CFBundleIdentifier</key>
     <string>com.dave2k.ciaogui</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
     <key>CFBundleName</key>
     <string>Ciao-GUI</string>
     <key>CFBundleDisplayName</key>
@@ -99,7 +108,25 @@ cat > "$APP_BUNDLE/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
+# PkgInfo rende esplicito il tipo APPL anche ai componenti legacy di LaunchServices.
+printf 'APPL????' > "$APP_BUNDLE/Contents/PkgInfo"
+
+# Controlla struttura e proprietà prima di chiedere a LaunchServices di registrarla.
+plutil -lint "$APP_BUNDLE/Contents/Info.plist" >/dev/null || fail "Info.plist del bundle non valido."
+command -v file >/dev/null 2>&1 || fail "Comando 'file' non trovato."
+file "$ICON_FILE" | grep -q 'Mac OS X icon' || fail "Il file generato non è riconosciuto come icona macOS: $ICON_FILE"
+file "$APP_BUNDLE/Contents/MacOS/ciao-gui" | grep -q 'Mach-O' || fail "L'eseguibile nel bundle non è un binario Mach-O."
+
+# Aggiorna la registrazione LaunchServices per evitare che resti memorizzata
+# la precedente icona generica associata allo stesso bundle identifier.
+LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+if [[ -x "$LSREGISTER" ]]; then
+    "$LSREGISTER" -f "$APP_BUNDLE" || echo "AVVISO: registrazione LaunchServices non riuscita."
+fi
+touch "$APP_BUNDLE"
+
 echo "Bundle creato: $APP_BUNDLE"
+echo "Icona bundle: $ICON_FILE"
+echo "Info.plist: valido"
 echo "Avvio Ciao-GUI macOS ($PROFILE_NAME)"
-# LaunchServices carica così l'icona ICNS nel Dock e in Finder.
 open -n -W "$APP_BUNDLE"
