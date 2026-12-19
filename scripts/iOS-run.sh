@@ -84,6 +84,16 @@ CIAO_GUI_IOS_HELPER="$IOS_DIR/build_for_ios_with_cargo.bash" \
 CIAO_GUI_IOS_ASSETS="$IOS_DIR/Assets.xcassets" \
     xcodegen generate --spec "$IOS_DIR/project.yml" --project "$XCODE_PROJECT_DIR"
 
+# XcodeGen imposta INFOPLIST_FILE sul percorso relativo al progetto generato,
+# ma il plist versionato resta nei sorgenti. Copialo accanto al progetto Xcode
+# così ProcessInfoPlistFile trova l'input senza scrivere artefatti nel repository.
+INFO_PLIST_SOURCE="$IOS_DIR/Info.plist"
+INFO_PLIST_DEST="$XCODE_PROJECT_DIR/Info.plist"
+[[ -s "$INFO_PLIST_SOURCE" ]] || fail "Info.plist iOS non trovato o vuoto: $INFO_PLIST_SOURCE"
+ditto "$INFO_PLIST_SOURCE" "$INFO_PLIST_DEST"
+plutil -lint "$INFO_PLIST_DEST" >/dev/null || fail "Info.plist copiato nella build non valido: $INFO_PLIST_DEST"
+echo "Info.plist iOS copiato nella build: $INFO_PLIST_DEST"
+
 # XcodeGen 2.49 risolve la variabile nella spec, ma serializza il riferimento
 # al catalogo come path relativo alla root del progetto generato. Il progetto
 # vive in Ciao-GUI-build, mentre il catalogo versionato resta nei sorgenti.
