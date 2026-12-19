@@ -23,7 +23,7 @@ I percorsi devono risolvere alla stessa area condivisa. Se una lettera di unità
 ## Regole per i file
 
 - Sorgenti, manifest Cargo, asset originali, configurazioni e documentazione restano in Ciao-GUI.
-- Cache Cargo, distribuzione Trunk, DerivedData Xcode e output Android restano in Ciao-GUI-build.
+- Cache Cargo, distribuzione Trunk, progetto/DerivedData Xcode, bundle macOS, output Gradle/JNI Android, staging e log restano in Ciao-GUI-build. Ogni target ha una radice autonoma; Web resta sotto l'host compilatore.
 - Il repository non deve contenere cartelle target, dist o DerivedData generate.
 - Non trasferire manualmente binari o cache da una piattaforma all'altra.
 - Non riutilizzare una cache Cargo tra Linux, Windows e macOS.
@@ -78,6 +78,6 @@ Dopo una nuova installazione del PC, una nuova area di lavoro o la ricreazione d
 
 ## Vecchie directory
 
-Le vecchie strutture, per esempio Ciao-GUI-build/cargo, Ciao-GUI-build/web e le directory di build posizionate direttamente sotto linux, windows o macos, non vengono più usate dai nuovi script. Possono essere ancora presenti da compilazioni precedenti.
+Le vecchie strutture, per esempio Ciao-GUI-build/cargo, Ciao-GUI-build/web, Ciao-GUI-build/logs, linux/android e macos/ios, non vengono più usate dai nuovi script. Possono essere ancora presenti da compilazioni precedenti; non cancellarle senza aver verificato che non contengano dati da conservare.
 
 Il setup corrente non le cancella e non ne migra il contenuto. Non eliminarle in blocco: prima verificare che non contengano l'unica copia di un file che si intende conservare e che non siano usate da processi ancora attivi. La nuova struttura è descritta in build-artifacts.md.
