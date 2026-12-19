@@ -233,7 +233,7 @@ Per dispositivi iOS 15/16 la procedura Release richiede ios-deploy. Per iOS 17 e
 
 apps/native/ios/build_for_ios_with_cargo.bash è richiamato dalla fase postCompile di Xcode. Non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi di output; l'helper traduce l'architettura in target Rust, esegue Cargo e colloca l'eseguibile nel bundle.
 
-La directory DerivedData è Ciao-GUI-build/ios/xcode/DerivedData; Cargo usa Ciao-GUI-build/ios/cargo. Il target iOS è indipendente da macOS.
+Il progetto Xcode generato è Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj; DerivedData è Ciao-GUI-build/ios/xcode/DerivedData; la staging temporanea e Cargo restano sotto Ciao-GUI-build/ios. Il target iOS è indipendente da macOS e nessun progetto Xcode generato viene scritto dentro apps/native/ios.
 
 ## 7. Log diagnostici Native
 
