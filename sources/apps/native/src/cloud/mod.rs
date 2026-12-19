@@ -1000,7 +1000,7 @@ mod tests {
 
     #[test]
     fn drive_query_values_escape_backslashes_and_quotes() {
-        assert_eq!(escape_query_value(r#"folder\name'backup"#), r#"folder\\\name\\'backup"#);
+        assert_eq!(escape_query_value(r#"folder\name'backup"#), r#"folder\\name\'backup"#);
     }
 
     #[test]
