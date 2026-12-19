@@ -616,3 +616,30 @@ Non dichiarare Linux Web Debug/Release completati finché queste verifiche non s
 ### Criteri di chiusura
 
 La voce potrà essere chiusa dopo aver verificato i log Debug e Release per Web Windows, Android e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. Le verifiche Linux Web già concluse vanno registrate come evidenza completata e non ripetute.
+
+
+## Android — warning SDK XML e libreria nativa non strip-ata
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE** |
+| Priorità | Bassa — non bloccante per la build |
+| Ambito | Build Android Debug e Release su Kubuntu/Linux |
+| Segnalazione | 19 dicembre 2026 |
+
+### Avvisi osservati
+
+Durante le build Android Debug e Release entrambe concluse con successo e APK installato sull'emulatore, sono comparsi due avvisi che non hanno impedito compilazione, packaging o installazione:
+
+1. **Incompatibilità nella lettura SDK XML:** gli strumenti di build dichiarano di supportare SDK XML fino alla versione 3, ma hanno incontrato un file di versione 4. Il messaggio suggerisce un disallineamento tra le versioni di Android Studio, command-line tools e/o componenti SDK installati.
+2. **Libreria nativa non strip-ata:** durante il packaging Gradle non è riuscito a eseguire lo strip di `libciao_gui_native.so` e ha incluso la libreria così com'era nell'APK. La build è proseguita regolarmente.
+
+### Interventi da eseguire
+
+- rilevare le versioni effettive di Android Studio, Android SDK Command-line Tools, Build Tools, NDK e Gradle;
+- individuare quale componente SDK produce o legge il file XML versione 4 e verificare la compatibilità delle versioni installate;
+- diagnosticare perché lo strip di `libciao_gui_native.so` non riesce, acquisendo il dettaglio con l'output Gradle diagnostico;
+- verificare se la libreria richiede una configurazione specifica di strip o se l'inclusione non strip-ata è intenzionale e accettabile;
+- dopo eventuali correzioni, ripetere Debug e Release e verificare che gli avvisi siano eliminati oppure documentati con una motivazione tecnica.
+
+Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.
