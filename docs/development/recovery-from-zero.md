@@ -9,7 +9,7 @@ Il percorso operativo è deliberatamente ordinato:
 3. ripristinare la condivisione dei sorgenti;
 4. recuperare una sola working tree Git;
 5. installare le toolchain necessarie su ogni host;
-6. ricreare la directory locale `build/Ciao-GUI-build`;
+6. ricreare la directory locale `build`;
 7. configurare VS Code;
 8. verificare separatamente ogni piattaforma.
 
@@ -35,7 +35,7 @@ GitHub **non** ripristina:
 - impostazioni personali e variabili d'ambiente dell'utente;
 - cache Cargo, output Trunk, AVD e DerivedData.
 
-La directory build/Ciao-GUI-build è ricreabile e non è la copia di sicurezza dei sorgenti o dei dati applicativi.
+La directory build è ricreabile e non è la copia di sicurezza dei sorgenti o dei dati applicativi.
 
 ## 1. Ripristinare prima host, VM e condivisione
 
@@ -70,14 +70,14 @@ Il progetto usa una sola area di lavoro condivisa. I percorsi previsti sono:
 
 | Sistema | Repository | Directory build locale |
 |---|---|---|
-| Kubuntu host | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build/Ciao-GUI-build |
-| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\Ciao-GUI-build |
-| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build/Ciao-GUI-build |
+| Kubuntu host | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
+| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\build |
+| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 Ripristinare la condivisione in modo che:
 - Windows veda il repository in W:\Ciao-GUI;
 - macOS veda la stessa cartella in /Volumes/My_Workspace/Ciao-GUI;
-- la directory locale `build/Ciao-GUI-build` sia raggiungibile dagli stessi sistemi;
+- la directory locale `build` sia raggiungibile dagli stessi sistemi;
 - i tre percorsi mostrino gli stessi file, non cloni indipendenti.
 
 Kubuntu è il punto di riferimento per la working tree Git. Non creare una seconda copia del repository su disco locale nelle VM se il mount non è disponibile. Se il volume manca, fermarsi e correggere rete, condivisione o mapping.
@@ -136,7 +136,7 @@ Dopo aver reso disponibile Android CLI, verificare ANDROID_HOME e procedere con 
 - NDK r30 30.0.16248370;
 - JDK 17;
 - i target Rust Android per le ABI effettivamente utilizzate (l'updater predispone ARM64 e x86_64; ARMv7 e x86 sono opzionali);
-- Gradle 9.3.1 viene scaricato e verificato da `scripts/androidOS-run.sh` nella directory `build/Ciao-GUI-build`.
+- Gradle 9.3.1 viene scaricato e verificato da `scripts/androidOS-run.sh` nella directory `build`.
 
 Il manifest dichiara target API 37. La pagina ufficiale di setup SDK mostra Android Cinnamon Bun nella sezione Preview; il package path esposto da Android CLI è `platforms/android-37.0`, installato con `android sdk install --beta platforms/android-37.0`. L'updater usa questo package path e il canale Beta; se disponibile soltanto sdkmanager legacy usa `--channel=1` e il nome compatibile `platforms;android-37.0`. Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
 
@@ -254,9 +254,9 @@ Windows e macOS aprono la stessa root condivisa:
 
 Non eseguire git clone nelle VM. Non eseguire operazioni Git concorrenti dalla stessa working tree: completare commit, pull, checkout o merge da un sistema prima di usare Git da un altro.
 
-## 4. Ricreare la directory locale `build/Ciao-GUI-build`
+## 4. Ricreare la directory locale `build`
 
-`build/Ciao-GUI-build` è interna al repository ma esclusa da Git tramite `.gitignore`. Deve essere accessibile tramite gli stessi percorsi condivisi.
+`build` è interna al repository ma esclusa da Git tramite `.gitignore`. Deve essere accessibile tramite gli stessi percorsi condivisi.
 
 Dopo il clone iniziale, eseguire da Kubuntu:
 
@@ -273,9 +273,9 @@ Lo script crea le directory per:
 - iOS, progetto Xcode generato, DerivedData, staging e log;
 - cache rust-analyzer separate.
 
-La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `android/` e `ios/`. Web è l'unica eccezione e si trova sotto l'host compilatore (`linux/web`, `windows/web` o `macos/web`). Android non è dentro Linux; iOS non è dentro macOS. Su macOS non si usa una directory di build locale sotto `~/Library/Developer`: anche Native macOS e iOS compilano esclusivamente nella directory locale condivisa `build/Ciao-GUI-build`.
+La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `android/` e `ios/`. Web è l'unica eccezione e si trova sotto l'host compilatore (`linux/web`, `windows/web` o `macos/web`). Android non è dentro Linux; iOS non è dentro macOS. Su macOS non si usa una directory di build locale sotto `~/Library/Developer`: anche Native macOS e iOS compilano esclusivamente nella directory locale condivisa `build`.
 
-La directory è condivisa: se Windows e macOS vedono lo stesso build/Ciao-GUI-build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
+La directory è condivisa: se Windows e macOS vedono lo stesso build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
 
 ~~~powershell
 Set-Location W:\Ciao-GUI
@@ -292,7 +292,7 @@ cd /Volumes/My_Workspace/Ciao-GUI
 bash scripts/setup-build.sh
 ~~~
 
-Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera build/Ciao-GUI-build per correggere un errore di compilazione.
+Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera build per correggere un errore di compilazione.
 
 ## 5. Aggiornare i componenti gestiti dal repository
 
@@ -329,7 +329,7 @@ Gli aggiornamenti non sono transazionali: se un passaggio fallisce, quelli prece
 
 ## 6. Configurare VS Code su ogni host
 
-Installare VS Code in Kubuntu, Windows e macOS. Aprire la root del repository, non una sottocartella e non build/Ciao-GUI-build.
+Installare VS Code in Kubuntu, Windows e macOS. Aprire la root del repository, non una sottocartella e non build.
 
 Installare le estensioni consigliate dal file .vscode/extensions.json:
 - openai.chatgpt (Codex ufficiale OpenAI);
@@ -408,21 +408,21 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 
 ~~~bash
 cd /home/davide/My_Workspace/Ciao-GUI
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/native/cargo" cargo check --locked -p ciao-gui-native
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+CARGO_TARGET_DIR="build/target" cargo metadata --locked --no-deps --format-version 1
+CARGO_TARGET_DIR="build/target" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="build/target" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/target" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 ### Windows
 
 ~~~powershell
 Set-Location W:\Ciao-GUI
-$env:CARGO_TARGET_DIR = 'W:\Ciao-GUI\build\Ciao-GUI-build\windows\native\cargo'
+$env:CARGO_TARGET_DIR = 'W:\Ciao-GUI\build\build\windows\native\cargo'
 cargo metadata --locked --no-deps --format-version 1
 cargo test --locked -p ciao-core -p ciao-i18n
 cargo check --locked -p ciao-gui-native
-$env:CARGO_TARGET_DIR = 'W:\Ciao-GUI\build\Ciao-GUI-build\windows\web\cargo'
+$env:CARGO_TARGET_DIR = 'W:\Ciao-GUI\build\build\windows\web\cargo'
 cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
@@ -432,10 +432,10 @@ Eseguire questi comandi da Developer PowerShell for VS o da una sessione che abb
 
 ~~~bash
 cd /Volumes/My_Workspace/Ciao-GUI
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/native/cargo" cargo metadata --locked --no-deps --format-version 1
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/native/cargo" cargo check --locked -p ciao-gui-native
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+CARGO_TARGET_DIR="build/target" cargo metadata --locked --no-deps --format-version 1
+CARGO_TARGET_DIR="build/target" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="build/target" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/target" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 Questi comandi controllano manifest, test e compilazione dei package sull'host. Non sostituiscono le build complete, il packaging mobile, l'avvio GUI o i test manuali descritti in [Build e avvio](build-and-run.md) e [Test e verifiche locali](testing.md).
@@ -469,7 +469,7 @@ Il ripristino è completo solo quando tutte le verifiche applicabili sono state 
 |---|---|
 | Host Kubuntu | Repository corretto, toolchain Linux, check ambiente e test crate condivisi riusciti |
 | Condivisione | Kubuntu, Windows e macOS vedono lo stesso repository e lo stesso commit |
-| Directory build | build/Ciao-GUI-build presente e organizzata per target indipendenti (con Web sotto l'host compilatore) |
+| Directory build | build presente e organizzata per target indipendenti (con Web sotto l'host compilatore) |
 | Windows VM | MSVC e Windows SDK disponibili, check Native, avvio desktop e Web verificati |
 | macOS VM | Xcode selezionato, build Native, Web e build/install iOS verificati |
 | Android | SDK/NDK/JDK, Gradle/AGP, AVD/dispositivo, installazione e avvio verificati |
@@ -485,7 +485,7 @@ Annotare per ogni verifica la data, l'host, il target, la versione delle toolcha
 - Non compilare quando il mount W: o My_Workspace non è quello corretto.
 - Non usare la directory build predefinita target dentro il repository condiviso.
 - Non condividere cache Cargo o Trunk tra Linux, Windows e macOS.
-- Non cancellare l'intera build/Ciao-GUI-build per risolvere un errore generico.
+- Non cancellare l'intera build per risolvere un errore generico.
 - Non lanciare direttamente sources/apps/native/ios/build_for_ios_with_cargo.bash: è un helper richiamato da Xcode.
 - Non considerare la chiave debug Android una chiave di distribuzione.
 - Non salvare password, certificati o chiavi private nel repository.
