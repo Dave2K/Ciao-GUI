@@ -129,6 +129,14 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
 
 /// Determina la cartella dei log e crea un file esclusivo per questo avvio.
 fn open_log_file() -> io::Result<(PathBuf, File)> {
+    // Le app mobili non possono scrivere nella directory Ciao-GUI-build
+    // dell'host: i log runtime sono raccolti da Logcat (Android) o Xcode (iOS).
+    if cfg!(any(target_os = "android", target_os = "ios")) {
+        return Err(io::Error::other(
+            "su Android/iOS usare i log nativi del dispositivo (Logcat o console Xcode)",
+        ));
+    }
+
     // Prima scelta: cartella passata dall'ambiente. In assenza della variabile,
     // ricaviamo la cartella dell'eseguibile e risaliamo oltre `debug`/`release`.
     let log_directory = if let Some(directory) = std::env::var_os("CIAO_GUI_LOG_DIR") {
