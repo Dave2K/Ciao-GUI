@@ -24,7 +24,7 @@ XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
 XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
 DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
 export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
-mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
+mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$BUILD_ROOT/ios/logs" "$BUILD_ROOT/ios/staging"
 
 require_command xcodebuild
 require_command xcrun
