@@ -36,9 +36,10 @@ La root è un workspace Cargo (resolver 2, Rust edition 2024, MSRV dichiarata 1.
 | crates/ciao-i18n | ciao-i18n | Testi e messaggi localizzati condivisi |
 | apps/native | ciao-gui-native | UI Slint desktop, Android e iOS |
 | apps/web | ciao-gui-web | UI Leptos CSR e target WebAssembly |
+| apps/web-server | ciao-gui-web-server | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
 | crates/robius-android-env | robius-android-env | Adattamento locale usato dal packaging Android |
 
-I membri effettivi del workspace sono i primi quattro package della tabella. crates/robius-android-env è un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
+I membri effettivi del workspace sono i primi cinque package della tabella, incluso il backend Web. crates/robius-android-env è invece un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
 
 La panoramica dei livelli e dei confini applicativi è in [Architettura](docs/architecture/overview.md); la mappa dei singoli file e moduli è in [Moduli e responsabilità](docs/architecture/modules.md).
 
@@ -82,6 +83,8 @@ Le attività VS Code sono verifiche locali. Il repository non contiene attualmen
 Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao-GUI-build per risolvere un errore di compilazione.
 
 ## Documentazione tecnica
+
+Per una fotografia consolidata di funzionalità, verifiche, problemi aperti e roadmap consultare [Stato del progetto e roadmap](docs/project-status.md).
 
 **Architettura**
 - [Panoramica architetturale](docs/architecture/overview.md)
