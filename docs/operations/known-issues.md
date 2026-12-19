@@ -125,7 +125,7 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **In revisione — prova visiva positiva su Linux, macOS e iOS; verifiche residue sugli altri target e sul logging** |
+| Stato | **In revisione — prove visive positive su Linux, macOS e iOS; verifiche residue sugli altri target e sul logging** |
 | Priorità | In corso |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
@@ -147,14 +147,13 @@ La finestra del MessageBox che contiene il TextEdit è troppo piccola e la stima
 
 - **Linux desktop/Kubuntu:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
 - **macOS:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
-- **iOS/iPhone:** build e installazione di una versione di test priva del Client ID OAuth iOS; il MessageBox di configurazione mancante è stato visualizzato e giudicato positivo. Il Client ID originale deve essere ripristinato sul Mac e la build normale reinstallata.
+- **iOS/iPhone:** build e installazione della versione di test priva del Client ID OAuth iOS; MessageBox di configurazione mancante giudicato positivo. Client ID originale ripristinato sul Mac e build Release normale reinstallata; l'utente ha confermato che l'iPhone è OK.
 
 ### Verifiche ancora necessarie
 
 - verificare il dimensionamento e lo scorrimento su Windows e Android;
 - verificare selezione/copia del testo e assenza di clipping sui target rimanenti;
-- controllare in modo esplicito che i messaggi significativi e gli errori siano registrati nel log, con contesto e dettagli originali, prima di mostrare il MessageBox;
-- dopo il ripristino del Client ID iOS, completare la build Release e reinstallare la versione configurata normalmente.
+- controllare in modo esplicito che i messaggi significativi e gli errori siano registrati nel log, con contesto e dettagli originali, prima di mostrare il MessageBox.
 
 La prima implementazione non è considerata risolta finché le verifiche residue non sono state completate.
 
@@ -162,27 +161,29 @@ La prima implementazione non è considerata risolta finché le verifiche residue
 
 | Campo | Valore |
 |---|---|
-| Stato | **In revisione — scrollbar verificata su iPhone; altri target da verificare** |
+| Stato | **Aperto — problema riprodotto su iPhone quando sono presenti due gruppi** |
 | Priorità | Da valutare |
-| Ambito | Elenchi To Do: Gruppi e Attività; comportamento della scrollbar |
+| Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale |
 | Segnalazione | 19 dicembre 2026 |
 
-### Problema
+### Problema riprodotto
 
-Era stata segnalata un'anomalia della scrollbar degli elenchi di Gruppi e Attività in prossimità del limite dello scorrimento (fine corsa).
+Su iPhone il comportamento della scrollbar dipende dal numero di gruppi presenti:
 
-### Verifiche effettuate
+- con **due gruppi**, in prossimità della fine corsa si presenta un'anomalia;
+- con **un solo gruppo**, la scrollbar funziona correttamente.
 
-- **iPhone/iOS:** comportamento della scrollbar verificato dall'utente; esito positivo.
+La verifica precedente su iPhone va quindi precisata: il caso con un solo gruppo è regolare, ma il caso con due gruppi non è risolto.
 
 ### Verifiche da eseguire
 
-- riprodurre separatamente il problema nell'elenco dei Gruppi e in quello delle Attività sugli altri target;
-- verificare lo scorrimento fino all'inizio e alla fine del contenuto;
-- controllare contenuti brevi/lunghi, ridimensionamento della finestra e aggiornamento dinamico degli elenchi;
-- identificare eventuali piattaforme ancora interessate e correggere solo i casi riproducibili.
+- riprodurre il caso su iPhone mantenendo due gruppi nell'elenco;
+- osservare separatamente trascinamento della scrollbar, scorrimento con gesto e raggiungimento del fondo;
+- confrontare il comportamento con un solo gruppo e con più di due gruppi;
+- verificare se il problema cambia quando il gruppo selezionato o il contenuto delle attività viene modificato;
+- individuare la causa e verificare la correzione su iPhone e sugli altri target Native.
 
-La verifica positiva su iPhone chiude il controllo per iOS, ma non basta a dichiarare risolta la voce su tutte le piattaforme.
+Non considerare la voce risolta finché lo scorrimento fino a entrambi gli estremi non è corretto anche con due o più gruppi.
 
 
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
