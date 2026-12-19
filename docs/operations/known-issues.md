@@ -629,3 +629,45 @@ Durante le build Android Debug e Release entrambe concluse con successo e APK in
 - dopo eventuali correzioni, ripetere Debug e Release e verificare che gli avvisi siano eliminati oppure documentati con una motivazione tecnica.
 
 Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.
+
+
+## Audit strutturale della modularizzazione — concentrazione del provider Cloud Native
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — rilievo statico da approfondire; nessun difetto runtime dimostrato** |
+| Priorità | Da valutare dopo il completamento dell'audit |
+| Ambito | \`sources/apps/native/src/cloud/mod.rs\` e confine tra OAuth, provider Google Drive e adattatori di piattaforma |
+| Rilevazione | 19 dicembre 2026 |
+| Branch esaminato | \`feature/project-workspace-structure\` |
+
+### Evidenza
+
+Il crate Native mantiene separati i moduli applicativi Ciao, Indovinello e To Do. Il flusso To Do è a sua volta suddiviso in azioni, navigazione, messaggi, storage, trasferimento locale, vista e collegamento Cloud.
+
+Il provider Cloud costituisce invece un unico file \`sources/apps/native/src/cloud/mod.rs\` di circa 34 KB. Nello stesso modulo convivono:
+- client HTTP e operazioni Google Drive;
+- costruzione e gestione del flusso OAuth;
+- lettura della configurazione e delle credenziali;
+- access token e refresh token;
+- persistenza del refresh token nel portachiavi desktop/iOS;
+- integrazione con Google Play Services tramite il modulo Android;
+- callback HTTP locale e apertura browser per OAuth desktop;
+- codice specifico iOS e chiamate al Portachiavi iOS;
+- retry Android dopo HTTP 401.
+
+Le condizioni \`cfg(target_os = ...)\` isolano diversi percorsi di compilazione, ma non eliminano la concentrazione di responsabilità nel singolo modulo. Questa è un'osservazione strutturale del sorgente, non la prova di un malfunzionamento.
+
+### Valutazione e approfondimento richiesto
+
+Completare la lettura del file e dei chiamanti prima di decidere se suddividerlo. Valutare una separazione per responsabilità, ad esempio:
+- protocollo/provider Google Drive e operazioni sui file;
+- flusso OAuth e rinnovo dei token;
+- configurazione e conservazione delle credenziali;
+- adattatori desktop, iOS e Android.
+
+La suddivisione non deve duplicare la logica comune, cambiare il comportamento OAuth, alterare i nomi/servizi del Portachiavi o modificare le condizioni di retry. Prima di qualsiasi refactoring occorre definire API interne e matrice \`cfg\` per i target supportati, poi verificare almeno \`cargo check\` e le build Native per i target coinvolti.
+
+### Stato dell'audit
+
+Il rilievo resta aperto. Non è stato modificato codice applicativo e non viene proposta una suddivisione automatica basata soltanto sulla dimensione del file. La mappa dei moduli è stata aggiornata per includere il provider Native, il collegamento Cloud del To Do Native e il client Cloud Web.
