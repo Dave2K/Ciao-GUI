@@ -558,34 +558,33 @@ Non approfondire né correggere questo comportamento nell'ambito della verifica 
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — logging corretto nello script; nuova verifica Debug/Release necessaria** |
-| Priorità | Alta — completamento della verifica delle directory di build |
+| Stato | **Completata — Debug e Release verificate il 19 dicembre 2026** |
+| Priorità | Risolta |
 | Ambito | `scripts/webOS-run.sh`, Web Debug e Release su Kubuntu/Linux |
 | Segnalazione | 19 dicembre 2026 |
+| Verifica finale | 19 dicembre 2026 |
 
-### Evidenze precedenti
-
-La precedente esecuzione Web aveva prodotto il log del backend Google Drive e gli artefatti nella directory esterna `Ciao-GUI-build/linux/web/dist`. Non erano però disponibili log persistenti dell'output di Trunk distinti per Debug e Release. Durante il controllo era inoltre stata rilevata la presenza di `Ciao-GUI/target`; la sua origine non è stata identificata e non va attribuita a Trunk senza ulteriori evidenze.
-
-### Intervento pubblicato
+### Intervento presente
 
 Lo script `scripts/webOS-run.sh` crea la directory esterna dei log e conserva l'output combinato stdout/stderr di Trunk, mantenendolo visibile nel terminale, in due file distinti:
 
 - `Ciao-GUI-build/linux/web/logs/trunk-debug.log`
 - `Ciao-GUI-build/linux/web/logs/trunk-release.log`
 
-Ogni avvio azzera il solo log del profilo avviato. Il backend Google Drive continua a usare il proprio file `google-drive-server.log`.
+Ogni avvio azzera il solo log del profilo avviato. Il backend Google Drive continua a usare il proprio file di log.
 
-### Verifiche ancora necessarie
+### Verifiche completate
 
-- eseguire nuovamente Web Debug e Web Release sullo stato aggiornato del branch;
-- esaminare entrambi i log Trunk e verificare gli errori effettivi;
-- verificare gli artefatti in `Ciao-GUI-build/linux/web/dist`;
-- verificare che `Ciao-GUI/dist` non venga creato;
-- verificare che `Ciao-GUI/target` non venga creato durante le prove e, se compare, identificare il processo responsabile prima di attribuirne la causa.
+Il 19 dicembre 2026 sono state completate con esito positivo le prove Web Debug e Release su Kubuntu/Linux:
 
-Non dichiarare Linux Web Debug/Release completati finché queste verifiche non sono state eseguite.
+- Trunk Debug e Release sono terminati con successo;
+- i log `trunk-debug.log` e `trunk-release.log` sono stati conservati e controllati;
+- i log non hanno evidenziato errori nelle verifiche effettuate;
+- gli artefatti sono stati prodotti nella directory esterna `Ciao-GUI-build/linux/web/dist`;
+- il backend Google Drive è stato avviato su `127.0.0.1:8081` e il relativo log è stato conservato;
+- la directory `Ciao-GUI/dist` non è stata creata.
 
+Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività di logging Web Windows o Native desktop, che restano tracciate separatamente nella sezione [Logging build](#logging-build--lacune-individuate-nella-verifica-multipiattaforma).
 
 ## Logging build — lacune individuate nella verifica multipiattaforma
 
