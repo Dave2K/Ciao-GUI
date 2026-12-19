@@ -18,13 +18,13 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 IOS_DIR="$REPO_DIR/sources/apps/native/ios"
-# Il target iOS è indipendente dal target macOS e usa esclusivamente Ciao-GUI-build.
-BUILD_ROOT="$REPO_DIR/build/Ciao-GUI-build"
-XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
+# Il target iOS è indipendente dal target macOS e usa esclusivamente build.
+BUILD_ROOT="$REPO_DIR/build"
+XCODE_PROJECT_DIR="$BUILD_ROOT/artifacts/ios/xcode/project"
 XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
-DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
-export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
-mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$BUILD_ROOT/ios/logs" "$BUILD_ROOT/ios/staging"
+DERIVED_DATA="$BUILD_ROOT/cache/ios/xcode/DerivedData"
+export CARGO_TARGET_DIR="$BUILD_ROOT/target"
+mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$BUILD_ROOT/logs/ios" "$BUILD_ROOT/cache/ios/staging"
 
 require_command xcodebuild
 require_command xcrun
@@ -96,7 +96,7 @@ echo "Info.plist iOS copiato nella build: $INFO_PLIST_DEST"
 
 # XcodeGen 2.49 risolve la variabile nella spec, ma serializza il riferimento
 # al catalogo come path relativo alla root del progetto generato. Il progetto
-# vive in Ciao-GUI-build, mentre il catalogo versionato resta nei sorgenti.
+# vive in build, mentre il catalogo versionato resta nei sorgenti.
 # Copia il catalogo nella directory di build: evitare un symlink verso il
 # repository impedisce che la fase asset catalog di Xcode debba attraversare
 # un collegamento esterno alla root del progetto.
@@ -153,7 +153,7 @@ for runtime_devices in devices.values():
     done
 else
     # xcdevice elenca anche i dispositivi legacy che non supportano CoreDevice/devicectl.
-    DEVICE_JSON="$(mktemp "$BUILD_ROOT/ios/logs/ciao-gui-ios-devices.XXXXXX")"
+    DEVICE_JSON="$(mktemp "$BUILD_ROOT/logs/ios/ciao-gui-ios-devices.XXXXXX")"
     xcrun xcdevice list > "$DEVICE_JSON" || \
         fail "Non riesco a leggere i dispositivi Xcode. Collega e sblocca l'iPhone, poi autorizza il Mac nella finestra di dialogo sul telefono."
 
@@ -362,7 +362,7 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
+XCODEBUILD_LOG="$BUILD_ROOT/logs/ios/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
 BUILD_STAMP="$(date +%Y%m%d-%H%M%S)-$$"
 ARCHIVE_PATH=""
 IPA_EXPORT_DIR=""
@@ -371,15 +371,15 @@ APP_PATH=""
 if [[ "$DESTINATION_KIND" == "device" && "$CONFIGURATION" == "Release" ]]; then
     # Una build Release per iPhone produce anche un archivio distribuibile e un IPA.
     # Archive ed export sono separati dagli output intermedi di DerivedData.
-    ARCHIVE_PATH="$BUILD_ROOT/ios/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
-    IPA_EXPORT_DIR="$BUILD_ROOT/ios/ipa/$BUILD_STAMP"
-    mkdir -p -- "$BUILD_ROOT/ios/archive" "$IPA_EXPORT_DIR"
+    ARCHIVE_PATH="$BUILD_ROOT/artifacts/ios/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
+    IPA_EXPORT_DIR="$BUILD_ROOT/artifacts/ios/ipa/$BUILD_STAMP"
+    mkdir -p -- "$BUILD_ROOT/artifacts/ios/archive" "$IPA_EXPORT_DIR"
 
     echo "Creazione archivio iOS: $ARCHIVE_PATH"
     xcodebuild "${XCODEBUILD_ARGS[@]}" -archivePath "$ARCHIVE_PATH" archive | tee "$XCODEBUILD_LOG"
     APP_PATH="$ARCHIVE_PATH/Products/Applications/Ciao-GUI.app"
 
-    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/ios/staging/export-options-$$.plist"
+    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/cache/ios/staging/export-options-$$.plist"
     cat > "$EXPORT_OPTIONS_PLIST" <<EXPORT_OPTIONS
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -423,9 +423,9 @@ if [[ "$CONFIGURATION" == "Debug" ]]; then
 fi
 
 # Il bundle viene copiato in una staging temporanea dentro il target iOS di
-# Ciao-GUI-build prima di passarlo agli strumenti di installazione Xcode.
-mkdir -p -- "$BUILD_ROOT/ios/staging"
-STAGING_DIR="$(mktemp -d "$BUILD_ROOT/ios/staging/ciao-gui-ios-app.XXXXXX")"
+# build prima di passarlo agli strumenti di installazione Xcode.
+mkdir -p -- "$BUILD_ROOT/cache/ios/staging"
+STAGING_DIR="$(mktemp -d "$BUILD_ROOT/cache/ios/staging/ciao-gui-ios-app.XXXXXX")"
 STAGED_APP_PATH="$STAGING_DIR/Ciao-GUI.app"
 ditto "$APP_PATH" "$STAGED_APP_PATH"
 
