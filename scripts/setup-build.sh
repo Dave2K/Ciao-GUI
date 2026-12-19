@@ -12,7 +12,17 @@ REPO_DIR="$(cd -- "$REPO_DIR" && pwd -P)"
 BUILD_ROOT="$REPO_DIR/build"
 [[ ! -L "$BUILD_ROOT" ]] || fail "La directory build è un collegamento simbolico: $BUILD_ROOT"
 if [[ -e "$BUILD_ROOT" && ! -d "$BUILD_ROOT" ]]; then fail "build esiste ma non è una directory: $BUILD_ROOT"; fi
-ensure_directory() { local current="$BUILD_ROOT" part relative="$1"; local parts=(); IFS='/' read -r -a parts <<< "$relative"; for part in "${parts[@]}"; do current="$current/$part"; [[ ! -L "$current" ]] || fail "Collegamento simbolico non previsto: $current"; [[ ! -e "$current" || -d "$current" ]] || fail "Il percorso non è una directory: $current"; mkdir -p -- "$current"; done; }
+ensure_directory() {
+  local current="$BUILD_ROOT" part relative="$1"
+  local parts=()
+  IFS='/' read -r -a parts <<< "$relative"
+  for part in "${parts[@]}"; do
+    current="$current/$part"
+    [[ ! -L "$current" ]] || fail "Collegamento simbolico non previsto: $current"
+    [[ ! -e "$current" || -d "$current" ]] || fail "Il percorso non è una directory: $current"
+    mkdir -p -- "$current"
+  done
+}
 while IFS= read -r relative; do [[ -n "$relative" ]] && ensure_directory "$relative"; done <<'DIRS'
 target
 target/debug
