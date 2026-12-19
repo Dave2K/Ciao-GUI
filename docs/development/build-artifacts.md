@@ -60,6 +60,7 @@ Ciao-GUI-build/
 │   │   └── build/
 │   ├── jniLibs/
 │   ├── logs/
+│   ├── signing/
 │   └── tools/
 │       └── gradle/
 └── ios/
@@ -85,7 +86,7 @@ Le directory `debug` e `release` sono create da Cargo al primo build del profilo
 | Web su Linux | `linux/web` | Cargo, dist e log Web |
 | Web su Windows | `windows/web` | Cargo, dist e log Web |
 | Web su macOS | `macos/web` | Cargo, dist e log Web |
-| Android | `android` | Cargo, Gradle, JNI, download, strumenti e log |
+| Android | `android` | Cargo, Gradle, JNI, download, strumenti, keystore locale di sviluppo e log |
 | iOS | `ios` | Cargo, progetto Xcode generato, DerivedData, staging, archivi `.xcarchive`, pacchetti `.ipa` e log |
 
 Android e iOS sono target autonomi: **Android non è contenuto in Linux e iOS non è contenuto in macOS**. Web è l'unica eccezione: resta sotto il sistema host che esegue la compilazione perché Cargo compila build script e proc-macro per l'host.
@@ -119,6 +120,8 @@ Non condividere cache Cargo tra target o host. Le directory `android/tools` e `a
 | iOS dispositivo | Release archive | `ios/archive/Ciao-GUI-<timestamp>.xcarchive` |
 | iOS dispositivo | Release IPA | `ios/ipa/<timestamp>/*.ipa` |
 | Web | Debug / Release | File statici in `{host}/web/dist/` |
+
+Il keystore Android di sviluppo generato dallo script è conservato in `android/signing/debug.keystore` con permessi restrittivi; se è presente il vecchio `~/.android/debug.keystore`, lo script ne copia il contenuto per mantenere la continuità della firma e non elimina l'originale. Un percorso esplicitamente fornito tramite `CARGO_APK_RELEASE_KEYSTORE` resta una scelta locale dell'utente.
 
 Cargo produce i binari desktop e le librerie Rust mobile nelle rispettive directory Cargo. Android confeziona la libreria Rust in un APK tramite Gradle; lo script corrente non produce un AAB. macOS copia il binario Cargo nel bundle `.app`. iOS usa DerivedData per gli output Xcode: per una Release destinata a un iPhone fisico lo script crea anche un archivio e ne esporta un IPA; per il simulatore e per Debug non viene esportato un IPA. La cartella temporanea di staging iOS viene rimossa al termine dello script.
 
