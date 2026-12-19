@@ -88,6 +88,8 @@ if [[ "$HOST_OS" == "linux" ]]; then
 else
     printf 'iOS target: %s/ios\n' "$BUILD_ROOT"
     printf 'DerivedData Xcode: %s/ios/xcode/DerivedData\n' "$BUILD_ROOT"
+    printf 'iOS archive: %s/ios/archive\n' "$BUILD_ROOT"
+    printf 'iOS IPA: %s/ios/ipa\n' "$BUILD_ROOT"
 fi
 printf '\nNessun file esistente è stato eliminato, spostato o sovrascritto.\n'
 printf 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.\n'
