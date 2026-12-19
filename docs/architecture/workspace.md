@@ -26,6 +26,7 @@ Le dipendenze fra i package del workspace sono intenzionalmente unidirezionali:
 flowchart TD
     Native["apps/native<br/>ciao-gui-native"]
     Web["apps/web<br/>ciao-gui-web"]
+    WebServer["apps/web-server<br/>ciao-gui-web-server"]
     I18n["crates/ciao-i18n<br/>ciao-i18n"]
     Core["crates/ciao-core<br/>ciao-core"]
 
@@ -33,10 +34,12 @@ flowchart TD
     Native --> I18n
     Web --> Core
     Web --> I18n
+    WebServer --> Core
     I18n --> Core
 ~~~
 
 - Le applicazioni Native e Web usano direttamente il dominio e il catalogo messaggi.
+- Il backend Web usa `ciao-core` per validare e deserializzare l'archivio ricevuto da Google Drive; non dipende dai componenti UI.
 - \`ciao-i18n\` dipende da \`ciao-core\` perché traduce i tipi strutturati definiti dal dominio.
 - \`ciao-core\` non dipende dalle applicazioni e non importa Slint, Leptos o API di persistenza specifiche di una piattaforma.
 - Non esiste una dipendenza del dominio dalle interfacce.
