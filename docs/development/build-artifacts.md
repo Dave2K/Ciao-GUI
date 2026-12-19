@@ -1,23 +1,23 @@
-# Directory locale degli artefatti: build/Ciao-GUI-build
+# Directory locale degli artefatti: build
 
 ## Regola vincolante
 
-**Tutti gli artefatti generati da build, test, packaging, strumenti di sviluppo e log di build devono risiedere esclusivamente in `build/Ciao-GUI-build`.**
+**Tutti gli artefatti generati da build, test, packaging, strumenti di sviluppo e log di build devono risiedere esclusivamente in `build`.**
 
-La directory è interna alla root del repository `Ciao-GUI`, ma è esclusa da Git tramite `.gitignore`. Nessun target può usare `Ciao-GUI/target`, una directory build locale alternativa o una cartella di output esterna diversa da `build/Ciao-GUI-build`.
+La directory è interna alla root del repository `Ciao-GUI`, ma è esclusa da Git tramite `.gitignore`. Nessun target può usare `Ciao-GUI/target`, una directory build locale alternativa o una cartella di output esterna diversa da `build`.
 
 La radice viene calcolata dalla root effettiva del repository, non dalla directory corrente:
 
-- Kubuntu: `~/My_Workspace/Ciao-GUI/build/Ciao-GUI-build`
-- Windows: `W:\Ciao-GUI\build\Ciao-GUI-build`
-- macOS: `/Volumes/My_Workspace/Ciao-GUI/build/Ciao-GUI-build`
+- Kubuntu: `~/My_Workspace/Ciao-GUI/build`
+- Windows: `W:\Ciao-GUI\build\build`
+- macOS: `/Volumes/My_Workspace/Ciao-GUI/build`
 
-Su macOS non si usa più `$HOME/Library/Developer/Ciao-GUI/Build`. La build macOS e quella iOS sono entrambe nella directory condivisa `build/Ciao-GUI-build`, in sottocartelle distinte.
+Su macOS non si usa più `$HOME/Library/Developer/Ciao-GUI/Build`. La build macOS e quella iOS sono entrambe nella directory condivisa `build`, in sottocartelle distinte.
 
 ## Struttura canonica
 
 ```text
-build/Ciao-GUI-build/
+build/
 ├── linux/
 │   ├── native/
 │   │   ├── cargo/
@@ -153,7 +153,7 @@ Android in esecuzione su emulatore/dispositivo produce i log runtime nel Logcat 
 
 ## Preparazione e ricreazione
 
-Dopo un clone iniziale o dopo aver cancellato `build/Ciao-GUI-build`, eseguire lo script di setup dal repository:
+Dopo un clone iniziale o dopo aver cancellato `build`, eseguire lo script di setup dal repository:
 
 ```bash
 clear
