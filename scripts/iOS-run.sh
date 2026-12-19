@@ -78,6 +78,7 @@ if [[ -d "$LEGACY_XCODE_PROJECT" ]]; then
     echo "Vecchio progetto Xcode spostato fuori dai sorgenti: $LEGACY_PROJECT_STASH"
 fi
 CIAO_GUI_IOS_HELPER="$IOS_DIR/build_for_ios_with_cargo.bash" \
+CIAO_GUI_IOS_ASSETS="$IOS_DIR/Assets.xcassets" \
     xcodegen generate --spec "$IOS_DIR/project.yml" --project "$XCODE_PROJECT_DIR"
 
 # Crea uno scheme condiviso anche quando viene riutilizzato un progetto vecchio.
