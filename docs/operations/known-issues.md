@@ -13,9 +13,9 @@
 - Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
 - Conservare la separazione dei workspace e le relative configurazioni senza introdurre percorsi o impostazioni specifici di un altro sistema operativo.
 
-### Fuori perimetro
+### Attività separate da mantenere nel registro
 
-Audit architetturali generali, modularizzazione dei provider Cloud e refactoring applicativi Native/Web non costituiscono l'obiettivo di questo branch. I relativi rilievi e piani possono restare documentati come attività separate, ma non devono guidare modifiche al codice o distogliere il lavoro dal completamento dei workspace. Un'eventuale estensione del perimetro richiede una decisione esplicita dell'utente.
+L'audit architetturale e la modularizzazione dei provider Cloud Native/Web non sostituiscono l'obiettivo principale del branch (i workspace multipiattaforma), ma sono attività tecniche deliberate e registrate in questo documento come **DA SISTEMARE**. La loro implementazione va pianificata e svolta come intervento separato, senza confonderla con i criteri di completamento dei workspace. Il piano Cloud approvato è descritto nella voce dedicata più avanti e in `docs/architecture/cloud-modularization-plan.md`.
 
 ### Criterio di completamento
 
@@ -658,7 +658,7 @@ Non classificare questi avvisi come errori bloccanti: le build Android Debug e R
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — rilievo statico da approfondire; nessun difetto runtime dimostrato** |
+| Stato | **DA SISTEMARE — modularizzazione pianificata; implementazione non iniziata** |
 | Priorità | Da valutare dopo il completamento dell'audit |
 | Ambito | \`sources/apps/native/src/cloud/mod.rs\` e confine tra OAuth, provider Google Drive e adattatori di piattaforma |
 | Rilevazione | 19 dicembre 2026 |
@@ -752,6 +752,21 @@ Valutare se mantenere questa soluzione, esplicitamente documentata, oppure spost
 
 Non modificare la generazione degli ID durante il solo audit statico. Il rilievo è una valutazione del confine architetturale, non una vulnerabilità o un malfunzionamento dimostrato.
 
+
+### Decisione — intervento da eseguire
+
+La suddivisione in moduli è stata scelta come intervento di manutenzione da realizzare, non soltanto come ipotesi da valutare. La voce resta quindi nel registro **DA SISTEMARE** fino al completamento del refactoring e delle verifiche.
+
+La struttura prevista dal piano è:
+
+- **Native**: `cloud/client.rs`, `cloud/gdrive.rs`, `cloud/credentials.rs`, `cloud/oauth/mod.rs`, `cloud/oauth/desktop.rs` e `cloud/oauth/ios.rs`, mantenendo `cloud/mod.rs` come facciata pubblica e preservando l'integrazione Android tramite Google Play Services.
+- **Web backend**: `config.rs`, `credentials.rs`, `oauth.rs`, `gdrive.rs`, `api.rs` e i moduli `http/{mod.rs,request.rs,routes.rs,response.rs}`, lasciando a `main.rs` il bootstrap e l'avvio del server.
+
+L'estrazione deve mantenere invariati i contratti pubblici e HTTP, il comportamento OAuth/PKCE e refresh token, la gestione del Portachiavi, i percorsi specifici desktop/iOS/Android, il retry Android HTTP 401 e i controlli Origin/anti-CSRF del backend Web. Non introdurre dipendenze né un crate condiviso artificiale Native/Web.
+
+**Sequenza obbligatoria:** predisporre prima test caratterizzanti con HTTP e storage sostituibili; poi estrarre i moduli in commit piccoli e compilabili; infine eseguire i controlli e le build per tutti i target coinvolti. Non usare credenziali reali o chiamate live a Google nei test automatici.
+
+**Criterio di chiusura:** tutti i moduli previsti sono separati secondo responsabilità, le facciate e i contratti esistenti restano compatibili, i test caratterizzanti passano e le build Native/Web dei target interessati sono verificate. Fino ad allora la voce rimane **DA SISTEMARE**.
 
 ### Piano di intervento definito
 
