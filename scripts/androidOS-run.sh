@@ -10,7 +10,7 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
 mkdir -p "$ANDROID_LOG_DIR"
-ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-$.log"
+ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
 # Registra tutta l'esecuzione, inclusi errori e uscite precedenti alle fasi Cargo/Gradle.
 exec > >(tee -a "$ANDROID_RUN_LOG") 2>&1
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
