@@ -17,12 +17,16 @@ function Ensure-Directory([string]$Path) {
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "La root del repository deve chiamarsi Ciao-GUI: $RepoDir" }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git non trovato nel PATH.' }
-$GitRootOutput = & git -C $RepoDir rev-parse --show-toplevel 2>$null
-if ($LASTEXITCODE -ne 0 -or -not $GitRootOutput) { throw "La cartella non appartiene a un repository Git: $RepoDir" }
-$GitRoot = (Resolve-Path $GitRootOutput.Trim()).Path
-if (-not [string]::Equals($GitRoot, $RepoDir, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "La cartella degli script non coincide con la root Git: $GitRoot"
+
+# Verifica che la directory dello script sia la root Git senza confrontare
+# il percorso PowerShell con quello restituito da Git: su drive di rete mappati
+# Git può restituire il percorso UNC invece della lettera dell'unità.
+$GitPrefixOutput = & git -C $RepoDir rev-parse --show-prefix 2>$null
+if ($LASTEXITCODE -ne 0) { throw "La cartella non appartiene a un repository Git: $RepoDir" }
+if (-not [string]::IsNullOrWhiteSpace(($GitPrefixOutput -join '').Trim())) {
+    throw "La cartella degli script non coincide con la root Git: $RepoDir"
 }
+
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or
     -not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) {
     throw 'Cargo.toml o Cargo.lock non trovato nella root del repository.'
