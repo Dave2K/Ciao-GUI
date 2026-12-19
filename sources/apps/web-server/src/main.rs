@@ -642,7 +642,7 @@ mod tests {
     #[test]
     fn health_endpoint_is_available_before_origin_validation() {
         let response = send_test_request(
-            "GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: https://untrusted.example\\r\\n\\r\\n",
+            "GET /api/health HTTP/1.1\r\nHost: localhost\r\nOrigin: https://untrusted.example\r\n\r\n",
         );
 
         assert!(response.starts_with("HTTP/1.1 200 OK"));
@@ -653,7 +653,7 @@ mod tests {
     #[test]
     fn protected_endpoint_rejects_an_untrusted_origin() {
         let response = send_test_request(
-            "GET /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: https://untrusted.example\\r\\n\\r\\n",
+            "GET /api/config HTTP/1.1\r\nHost: localhost\r\nOrigin: https://untrusted.example\r\n\r\n",
         );
 
         assert!(response.starts_with("HTTP/1.1 403 Forbidden"));
@@ -664,14 +664,14 @@ mod tests {
     #[test]
     fn preflight_accepts_only_the_configured_origin() {
         let allowed = send_test_request(
-            "OPTIONS /api/drive/export HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: http://127.0.0.1:8080\\r\\n\\r\\n",
+            "OPTIONS /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\n\r\n",
         );
         assert!(allowed.starts_with("HTTP/1.1 204 No Content"));
         assert!(allowed.contains("Access-Control-Allow-Origin: http://127.0.0.1:8080"));
         assert!(allowed.contains("X-Requested-With"));
 
         let rejected = send_test_request(
-            "OPTIONS /api/drive/export HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: https://untrusted.example\\r\\n\\r\\n",
+            "OPTIONS /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: https://untrusted.example\r\n\r\n",
         );
         assert!(rejected.starts_with("HTTP/1.1 403 Forbidden"));
     }
@@ -679,7 +679,7 @@ mod tests {
     #[test]
     fn oauth_code_endpoint_requires_the_anti_csrf_header() {
         let response = send_test_request(
-            "POST /api/oauth/code HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: http://127.0.0.1:8080\\r\\nContent-Length: 0\\r\\n\\r\\n",
+            "POST /api/oauth/code HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nContent-Length: 0\r\n\r\n",
         );
 
         assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
@@ -689,7 +689,7 @@ mod tests {
     #[test]
     fn request_body_over_one_mib_is_rejected_before_reading_it() {
         let response = send_test_request(
-            "POST /api/drive/export HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: http://127.0.0.1:8080\\r\\nContent-Length: 1048577\\r\\n\\r\\n",
+            "POST /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nContent-Length: 1048577\r\n\r\n",
         );
 
         assert!(response.starts_with("HTTP/1.1 413 Payload Too Large"));
@@ -699,7 +699,7 @@ mod tests {
     #[test]
     fn unknown_endpoint_returns_not_found_with_no_store_and_cors() {
         let response = send_test_request(
-            "GET /api/unknown HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: http://127.0.0.1:8080\\r\\n\\r\\n",
+            "GET /api/unknown HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\n\r\n",
         );
 
         assert!(response.starts_with("HTTP/1.1 404 Not Found"));
