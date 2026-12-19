@@ -109,6 +109,11 @@ struct DriveFile {
     id: String,
 }
 
+#[cfg(not(target_os = "android"))]
+fn pkce_challenge(verifier: &str) -> String {
+    URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
+}
+
 fn http_client() -> Result<Client, String> {
     let builder = Client::builder().timeout(Duration::from_secs(60));
 
@@ -458,7 +463,7 @@ fn authorize(
     let mut verifier_bytes = [0_u8; 32];
     OsRng.fill_bytes(&mut verifier_bytes);
     let verifier = URL_SAFE_NO_PAD.encode(verifier_bytes);
-    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
+    let challenge = pkce_challenge(&verifier);
 
     let mut state_bytes = [0_u8; 32];
     OsRng.fill_bytes(&mut state_bytes);
@@ -537,7 +542,7 @@ fn authorize_ios(
     let mut verifier_bytes = [0_u8; 32];
     OsRng.fill_bytes(&mut verifier_bytes);
     let verifier = URL_SAFE_NO_PAD.encode(verifier_bytes);
-    let challenge = URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()));
+    let challenge = pkce_challenge(&verifier);
 
     let mut state_bytes = [0_u8; 32];
     OsRng.fill_bytes(&mut state_bytes);
@@ -1004,6 +1009,15 @@ mod tests {
     }
 
     #[test]
+    fn pkce_challenge_matches_the_rfc_7636_s256_vector() {
+        let verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+        assert_eq!(
+            pkce_challenge(verifier),
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+        );
+    }
+
+    #[test]
     fn oauth_error_message_preserves_google_error_and_description() {
         let message = oauth_error_message(
             "Rinnovo non riuscito",
@@ -1032,6 +1046,40 @@ mod tests {
         assert_eq!(path, "/");
         assert_eq!(parameters.get("code").map(String::as_str), Some("abc+123"));
         assert_eq!(parameters.get("state").map(String::as_str), Some("state-1"));
+    }
+
+    #[test]
+    fn desktop_oauth_callback_accepts_matching_state() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap();
+        let writer = thread::spawn(move || {
+            let mut client = TcpStream::connect(address).unwrap();
+            client
+                .write_all(b"GET /?code=auth-code&state=expected-state HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n")
+                .unwrap();
+        });
+
+        let code = wait_for_authorization_code(listener, "expected-state").unwrap();
+        writer.join().unwrap();
+        assert_eq!(code, "auth-code");
+    }
+
+    #[test]
+    fn desktop_oauth_callback_rejects_mismatched_state() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap();
+        let writer = thread::spawn(move || {
+            let mut client = TcpStream::connect(address).unwrap();
+            client
+                .write_all(b"GET /?code=auth-code&state=attacker-state HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n")
+                .unwrap();
+        });
+
+        let error = wait_for_authorization_code(listener, "expected-state").unwrap_err();
+        writer.join().unwrap();
+        assert!(error.contains("Verifica dello stato OAuth fallita"));
     }
 
     #[test]
