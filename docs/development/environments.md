@@ -11,9 +11,9 @@ Il progetto usa **un solo repository Git** condiviso fra i tre sistemi. Kubuntu 
 
 | Sistema | Repository | Directory build locale |
 |---|---|---|
-| Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build/Ciao-GUI-build |
-| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\Ciao-GUI-build |
-| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build/Ciao-GUI-build |
+| Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
+| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\build |
+| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 I tre percorsi del repository devono mostrare gli stessi file e la stessa revisione Git. Non sono tre cloni: sono tre punti di accesso allo stesso albero di sorgenti.
 
@@ -62,7 +62,7 @@ Su Windows la lettera W: deve puntare alla condivisione del progetto: non assume
 
 ### Scritture e build
 
-Il repository condiviso contiene sorgenti, manifest, configurazioni, asset originali, script e documentazione. Le compilazioni devono scrivere nella directory locale `build/Ciao-GUI-build`.
+Il repository condiviso contiene sorgenti, manifest, configurazioni, asset originali, script e documentazione. Le compilazioni devono scrivere nella directory locale `build`.
 
 Ogni host usa una propria directory Cargo e una propria cartella Trunk. Non condividere cache Cargo o output Web tra Linux, Windows e macOS. Non aprire la stessa cartella di build da più host e non eliminare cache mentre Cargo, Trunk, Xcode o un emulatore è in esecuzione.
 
@@ -76,7 +76,7 @@ Root del progetto:
 cd /home/davide/My_Workspace/Ciao-GUI
 ~~~
 
-Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `build/Ciao-GUI-build/android`. Il debug desktop Linux usa il binario sotto build/Ciao-GUI-build/linux/native/cargo.
+Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `build/android`. Il debug desktop Linux usa il binario sotto build/target.
 
 ### Windows VM
 
@@ -86,7 +86,7 @@ Root del progetto:
 Set-Location W:\Ciao-GUI
 ~~~
 
-Prima di aprire il repository, verificare che W: sia il volume condiviso corretto. Per le build Native il terminale deve essere configurato per MSVC, in modo che cl.exe e link.exe siano disponibili. Le task VS Code usano `build/Ciao-GUI-build/windows` e invocano PowerShell per gli script Windows.
+Prima di aprire il repository, verificare che W: sia il volume condiviso corretto. Per le build Native il terminale deve essere configurato per MSVC, in modo che cl.exe e link.exe siano disponibili. Le task VS Code usano `build/windows` e invocano PowerShell per gli script Windows.
 
 ### macOS VM
 
@@ -96,7 +96,7 @@ Root del progetto:
 cd /Volumes/My_Workspace/Ciao-GUI
 ~~~
 
-Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `build/Ciao-GUI-build/macos/native`; iOS è un target autonomo e Xcode genera il progetto in `build/Ciao-GUI-build/ios/xcode/project`, usa DerivedData in `ios/xcode/DerivedData` e Cargo in `ios/cargo`. Le Release per iPhone fisico producono anche archivi in `ios/archive` e IPA in `ios/ipa`; Web usa `build/Ciao-GUI-build/macos/web`.
+Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `build/macos/native`; iOS è un target autonomo e Xcode genera il progetto in `build/artifacts/ios/xcode/project`, usa DerivedData in `ios/xcode/DerivedData` e Cargo in `ios/cargo`. Le Release per iPhone fisico producono anche archivi in `ios/archive` e IPA in `ios/ipa`; Web usa `build/macos/web`.
 
 Il repository è esposto al guest tramite SMB (smbfs). Su questo mount macOS può presentare come eseguibili anche file che Git registra con modalità 100644; Git può quindi mostrare molti file modificati pur avendo contenuti identici. Dalla root del repository, impostare una sola volta:
 
@@ -123,7 +123,7 @@ L'importazione/esportazione JSON è il meccanismo esplicito per trasferire un ar
 Procedura ordinaria:
 1. assicurarsi che l'area condivisa sia montata;
 2. verificare che il repository sia sulla revisione attesa e che il working tree non contenga modifiche inattese;
-3. aprire in VS Code la root Ciao-GUI, non build/Ciao-GUI-build;
+3. aprire in VS Code la root Ciao-GUI, non build;
 4. attendere che rust-analyzer completi il caricamento;
 5. usare task e script coerenti con il sistema corrente;
 6. fermare server Web, build o simulatori prima di scollegare il volume condiviso.
