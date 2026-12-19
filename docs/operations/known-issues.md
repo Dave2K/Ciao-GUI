@@ -728,3 +728,19 @@ Valutare se mantenere questa soluzione, esplicitamente documentata, oppure spost
 - compatibilità con gli archivi JSON già salvati.
 
 Non modificare la generazione degli ID durante il solo audit statico. Il rilievo è una valutazione del confine architetturale, non una vulnerabilità o un malfunzionamento dimostrato.
+
+
+### Piano di intervento definito
+
+La proposta tecnica è stata formalizzata in [Piano di modularizzazione dei provider Google Drive](../architecture/cloud-modularization-plan.md).
+
+Decisioni di progettazione:
+- mantenere separate le implementazioni Native e Web nella prima fase; nessun crate condiviso artificiale;
+- mantenere invariata la facciata \`cloud\` usata dall'interfaccia Native;
+- isolare client HTTP, operazioni Drive, credenziali e flussi OAuth Native, con adattatori desktop/iOS e delega Android a Google Play Services;
+- separare bootstrap, configurazione, credenziali, OAuth, Drive, use case API e trasporto HTTP nel backend Web;
+- non sostituire il server HTTP manuale né introdurre dipendenze in questo intervento.
+
+**Copertura test rilevata:** i due file principali esaminati non contengono test inline (\`#[cfg(test)]\`). Prima del refactoring servono test caratterizzanti con trasporto HTTP e storage sostituibili, senza chiamate Google reali.
+
+**Stato:** progettazione completata; implementazione non iniziata. Il primo intervento dovrà essere la baseline di test, seguito da estrazioni in commit piccoli e compilabili.
