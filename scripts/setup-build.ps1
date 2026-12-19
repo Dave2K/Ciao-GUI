@@ -62,6 +62,8 @@ $RelativeDirectories = @(
     'ios/cargo',
     'ios/logs',
     'ios/staging',
+    'ios/archive',
+    'ios/ipa',
     'ios/xcode/project',
     'ios/xcode/DerivedData'
 )
