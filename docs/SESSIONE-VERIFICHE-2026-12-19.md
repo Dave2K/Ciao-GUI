@@ -63,20 +63,47 @@ Comando:
 bash scripts/check-environment.sh
 ```
 
-Esito: **SUPERATO CON AVVISI**
+Esito finale: **SUPERATO**.
 
-Riepilogo riportato dal task: **29 OK, 2 avvisi, 0 errori**.
+Riepilogo dell'ultima esecuzione, 19 dicembre 2026 alle 23:37:42 CET:
+- **30 OK, 0 avvisi, 0 errori**.
+- dpkg, APT, systemd, journal e pacchetti APT verificati.
+- Android SDK, NDK r30, JDK 17, Android CLI, Platform 37.0, Build-Tools 37.0.0, ADB, Emulator, AVD `Medium_Phone_API_37.0` e target Rust Android presenti.
+- Git 2.55.0, Rust/Cargo 1.100.1, stable, rustup 1.29.4, rustfmt, clippy, WASM, workspace/lock Cargo, Trunk 0.22.2 ed estensioni VS Code presenti.
+- Nessuna unità systemd in stato `failed`.
 
-Controlli risultati OK:
-- Integrità dpkg, coerenza dipendenze APT, journal systemd, pacchetti APT richiesti e assenza di aggiornamenti APT per i pacchetti richiesti.
-- Android SDK, NDK r30, JDK 17, Android CLI, Platform 37.0, Build-Tools 37.0.0, ADB, Emulator, AVD `Medium_Phone_API_37.0` e target Rust Android `aarch64-linux-android` e `x86_64-linux-android`.
-- Git 2.55.0, Rust/Cargo 1.100.1, toolchain stable, rustfmt, clippy, target WebAssembly, coerenza workspace Cargo/Cargo.lock, Trunk 0.22.2 e le estensioni VS Code verificate.
+Il controllo è non distruttivo e non installa, aggiorna, ripara o rimuove componenti.
 
-Avvisi:
-1. **Unità systemd Snap in stato failed:** `snap-core24-2124.mount`, `snap-firefox-9036.mount`, `snap-gnome\\x2d46\\x2d2404-168.mount`, `snap-snapd-28254.mount` e `snap-thunderbird-1282.mount`.
-2. **`rustup check` non riuscito:** la toolchain stable risulta aggiornata a Rust 1.100.1, mentre il controllo segnala un aggiornamento disponibile di rustup da 1.29.3 a 1.29.4. Nessun aggiornamento è stato eseguito.
+### Diagnosi e risoluzione delle unità Snap obsolete
 
-Il task è dichiarato non distruttivo: non installa, aggiorna, ripara o rimuove componenti. Gli avvisi non sono stati corretti durante il controllo.
+Il servizio Snap non era disabilitato:
+- `snapd.service`: enabled e active;
+- `snapd.socket`: attivo come trigger;
+- `snap version`: snapd 2.78;
+- i pacchetti Snap correnti erano installati e funzionanti.
+
+Le cinque unità fallite facevano riferimento a revisioni Snap non più presenti sotto `/var/lib/snapd/snaps`:
+- `snap-core24-2124.mount` (revisione corrente 2322);
+- `snap-firefox-9036.mount` (9372);
+- `snap-gnome\\x2d46\\x2d2404-168.mount` (188);
+- `snap-snapd-28254.mount` (28332);
+- `snap-thunderbird-1282.mount` (1359).
+
+È stato verificato che i cinque fragment sotto `/etc/systemd/system/` erano file regolari riferiti alle revisioni obsolete. Sono stati rimossi esclusivamente quei cinque file; poi sono stati eseguiti `systemctl daemon-reload` e `systemctl reset-failed`. Esito immediato: `0 loaded units listed`. Il successivo task 23 ha confermato l'assenza di unità fallite. Nessun pacchetto Snap è stato rimosso e snapd è rimasto attivo e abilitato.
+
+### 30 UPDATE - Aggiorna ambiente
+
+Eseguito tramite il task VS Code richiesto, senza aggiornare Android:
+- APT: nessun aggiornamento richiesto per i pacchetti gestiti;
+- rustup 1.29.4 e Rust stable 1.100.1;
+- rustfmt, clippy e target WASM presenti/aggiornati;
+- Trunk 0.22.2 reinstallato e build release completata correttamente;
+- estensioni VS Code richieste già installate;
+- target Rust Android ARM64 e x86_64 presenti/aggiornati;
+- nessun aggiornamento Android CLI o SDK deliberatamente eseguito.
+
+Cargo ha segnalato che alcune dipendenze nel lockfile sono yanked (`pin-project-lite 0.2.17`, `serde_derive 1.0.229`, `serde_core 1.0.229`, `serde 1.0.229`); non hanno impedito il completamento. Il lockfile non è stato modificato.
+
 
 ## Stato complessivo
 
@@ -85,11 +112,11 @@ Il task è dichiarato non distruttivo: non installa, aggiorna, ripara o rimuove 
 | 20 CONTROL - Test ciao-core | SUPERATO |
 | 21 CONTROL - Check Native | SUPERATO |
 | 22 CONTROL - Verifica modularizzazione | SUPERATO (aggregativo; nessuna analisi strutturale autonoma) |
-| 23 CONTROL - Controllo ambiente | SUPERATO CON AVVISI (29 OK, 2 avvisi, 0 errori) |
+| 23 CONTROL - Controllo ambiente | SUPERATO (30 OK, 0 avvisi, 0 errori) |
 
 ## Prossimo passo
 
-Approfondire in sola lettura i due avvisi del task 23: le unità Snap in stato failed e il motivo per cui `rustup check` non è riuscito. Non eseguire ancora il task `30 UPDATE - Aggiorna ambiente` e non avviare aggiornamenti o riparazioni.
+Eseguire l'audit strutturale della modularizzazione in sola lettura. Il task 22 è soltanto aggregativo e non sostituisce questo audit.
 
 ## Chiusura del documento
 
