@@ -58,7 +58,7 @@ Riferimenti: [panoramica architetturale](architecture/overview.md), [workspace e
 - Non esiste merge, sincronizzazione continua o risoluzione dei conflitti fra dispositivi.
 - Un archivio locale, un profilo browser, un token OAuth, un certificato o un provisioning profile non sono recuperabili da Git.
 
-Prima di formattare o ricreare un ambiente seguire [backup e recupero](../operations/backup-and-recovery.md).
+Prima di formattare o ricreare un ambiente seguire [backup e recupero](operations/backup-and-recovery.md).
 
 ## 4. Stato delle funzionalità
 
@@ -98,7 +98,7 @@ Questa matrice non è una certificazione di compatibilità universale. Per ogni 
 
 ## 6. Registro sintetico delle attività da sistemare
 
-Le voci operative complete sono in [Problemi noti e debito tecnico](../operations/known-issues.md). L'elenco seguente è una vista prioritaria, non un duplicato dei dettagli.
+Le voci operative complete sono in [Problemi noti e debito tecnico](operations/known-issues.md). L'elenco seguente è una vista prioritaria, non un duplicato dei dettagli.
 
 ### Priorità 1 — correttezza, diagnosi e protezione dei dati
 
@@ -111,7 +111,7 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](../operation
 
 ### Priorità 2 — UI e regressioni
 
-7. **Helper OAuth Desktop Linux/Windows.** Chiudere il problema ACL Windows e riconciliare le evidenze discordanti del helper Linux. Le verifiche sono separate dai test funzionali Google Drive e sono dettagliate in [DA SISTEMARE](../operations/known-issues.md).
+7. **Helper OAuth Desktop Linux/Windows.** Chiudere il problema ACL Windows e riconciliare le evidenze discordanti del helper Linux. Le verifiche sono separate dai test funzionali Google Drive e sono dettagliate in [DA SISTEMARE](operations/known-issues.md).
 8. **Scrollbar To Do su iPhone con due gruppi.** Problema riprodotto; un gruppo funziona, due gruppi mostrano un'anomalia vicino alla fine corsa.
 9. **Dialoghi di errore Web.** Componente modale riutilizzabile con messaggio, dettaglio, wrapping, accessibilità e protezione dei segreti.
 10. **Layout responsive Native.** Completare la copertura di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale sui target non ancora verificati.
@@ -121,11 +121,11 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](../operation
 
 ### Priorità 3 — evoluzione e distribuzione
 
-12. **GitHub Pages / hosting statico.** Valutare pubblicazione del solo frontend, base path, routing e pipeline; Google Drive richiede un backend remoto HTTPS separato.
-13. **PWA.** Valutare manifest, icone, service worker, caching, offline e aggiornamenti.
-14. **Impostazioni applicative.** Progettare la sezione Opzioni/Impostazioni, inclusa configurazione del logging e conservazione/rotazione dei file, prima di introdurre preferenze non definite.
-15. **Localizzazione.** Definire il processo per aggiungere lingue oltre a italiano senza duplicare stringhe nelle UI.
-16. **Cloud Browser.** È una fase successiva: non confonderla con il backup JSON Google Drive già implementato.
+13. **GitHub Pages / hosting statico.** Valutare pubblicazione del solo frontend, base path, routing e pipeline; Google Drive richiede un backend remoto HTTPS separato.
+14. **PWA.** Valutare manifest, icone, service worker, caching, offline e aggiornamenti.
+15. **Impostazioni applicative.** Progettare la sezione Opzioni/Impostazioni, inclusa configurazione del logging e conservazione/rotazione dei file, prima di introdurre preferenze non definite.
+16. **Localizzazione.** Definire il processo per aggiungere lingue oltre a italiano senza duplicare stringhe nelle UI.
+17. **Cloud Browser.** È una fase successiva: non confonderla con il backup JSON Google Drive già implementato.
 
 ## 7. Obiettivi futuri e criteri di completamento
 
@@ -158,7 +158,7 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](../operation
 - Prima di formattare, esportare gli archivi To Do e salvare separatamente VM, credenziali, chiavi, certificati, profili e configurazioni.
 - Non considerare il backup Google Drive un sistema di sincronizzazione automatica o un backup completo dell'ambiente.
 
-Guide operative: [ambienti](../development/environments.md), [build e avvio](../development/build-and-run.md), [script](../development/scripts.md), [test e verifiche](../development/testing.md), [ripristino da zero](../development/recovery-from-zero.md), [backup](../operations/backup-and-recovery.md). Le guide di sintesi, le decisioni e la roadmap sono raggiungibili dall'[indice documentale](README.md). Le guide di sintesi, le decisioni e la roadmap sono raggiungibili dall'[indice documentale](README.md).
+Guide operative: [ambienti](development/environments.md), [build e avvio](development/build-and-run.md), [script](development/scripts.md), [test e verifiche](development/testing.md), [ripristino da zero](development/recovery-from-zero.md), [backup](operations/backup-and-recovery.md). Le guide di sintesi, le decisioni e la roadmap sono raggiungibili dall'[indice documentale](README.md).
 
 ## 9. Riferimenti GitHub esaminati
 
