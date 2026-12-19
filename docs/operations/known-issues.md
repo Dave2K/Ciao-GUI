@@ -125,11 +125,11 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **Verifica grafica completata su Linux, Windows, macOS, iOS e Android** |
-| Priorità | In corso |
+| Stato | **Completata per il dimensionamento e la verifica grafica** |
+| Priorità | Risolta per il perimetro grafico; attività di logging separate |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
-| Branch | `feat/native-messagebox-foundation` |
+| Integrazione | PR #13, merge in `main` il 19 dicembre 2026 |
 
 ### Implementazione
 
@@ -164,9 +164,9 @@ La verifica grafica del MessageBox, inclusa selezione e copia del testo, è comp
 
 ### Problema
 
-La gestione degli errori non dispone ancora di un percorso centralizzato verificato end-to-end. Il logging e la presentazione del MessageBox sono distribuiti tra i moduli applicativi e gli adattatori di piattaforma.
+Il logger Native esiste e scrive su stderr e su un file distinto per avvio; il callback dei MessageBox in `apps/native/src/lib.rs` registra inoltre il testo del dialogo quando viene emesso. È presente anche una funzione Android dedicata a Logcat. Questi elementi non dimostrano ancora un percorso centralizzato e uniforme end-to-end: occorre verificare che ogni errore significativo venga registrato con contesto e dettaglio originale **prima** della presentazione del MessageBox, senza duplicazioni e su tutti i target.
 
-Sono inoltre assenti test d'integrazione dedicati: i test automatizzati presenti sono principalmente unitari e non verificano il flusso completo dalla generazione dell'errore alla registrazione e alla visualizzazione.
+Sono assenti test d'integrazione dedicati al flusso completo. I test automatizzati presenti sono principalmente unitari e non verificano ordine, contenuto, unicità e comportamento in caso di guasto del logging.
 
 ### Interventi da eseguire
 
@@ -265,26 +265,26 @@ La voce è una richiesta di analisi e progettazione: non implica che la PWA sia 
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — implementazione aggiunta; build e verifica funzionale pendenti |
-| Priorità | Da verificare |
-| Ambito | Client Web su Kubuntu/Linux |
+| Stato | In revisione — Windows verificato; Kubuntu da ricollaudare; macOS non avviato dallo script |
+| Priorità | Media — completare il collaudo Linux e chiarire il supporto macOS |
+| Ambito | Client Web su Kubuntu/Linux e Windows; macOS ha un limite di avvio backend |
 | Segnalazione | 18 dicembre 2026 |
 
 ### Intervento presente
 
 Il client Web espone i comandi per collegare Google Drive, importare il backup e esportare l'archivio To Do. Il flusso usa Google Identity Services Code Model in popup e un backend Rust locale su loopback. Il backend conserva il Client Secret in un file di configurazione protetto e il refresh token nel portachiavi Linux; il browser non riceve segreti o token.
 
-Lo script di avvio Web avvia il backend su `127.0.0.1:8081` e Trunk su `127.0.0.1:8080`. L'avvio automatico è previsto soltanto su Kubuntu/Linux.
+Gli script di avvio avviano Trunk su `127.0.0.1:8080`. Su Kubuntu/Linux `webOS-run.sh` compila e avvia anche il backend su `127.0.0.1:8081`; su Windows `webOS-run.ps1` esegue la stessa operazione. Lo script macOS non avvia il backend, mentre il client Web usa comunque l'endpoint loopback: il flusso Cloud non è quindi pronto su macOS con il solo script ufficiale.
 
 ### Verifiche da eseguire
 
-- completare la build del nuovo package `ciao-gui-web-server` e del crate Web WASM;
-- verificare il popup OAuth, lo scambio del codice, il salvataggio del refresh token e i successivi rinnovi;
-- verificare esportazione iniziale, aggiornamento dello stesso backup e importazione con conferma;
+- **Windows:** configurazione OAuth Web, avvio del backend e client Web sono stati provati con esito positivo il 18 dicembre 2026; mantenere questa evidenza circoscritta al setup e ai casi effettivamente provati.
+- **Kubuntu/Linux:** ripetere sullo stato corrente build del package `ciao-gui-web-server`, avvio, popup OAuth, scambio del codice, salvataggio/refresh token, export, aggiornamento dello stesso backup e import.
 - verificare che un backup non valido o un errore di rete non alterino l'archivio IndexedDB;
-- verificare avvio e arresto del backend tramite `scripts/webOS-run.sh`.
+- verificare arresto e gestione del processo backend tramite `scripts/webOS-run.sh` e `scripts/webOS-run.ps1`;
+- decidere se aggiungere il supporto macOS al backend oppure dichiarare esplicitamente non supportato il Cloud Web su quel target.
 
-Non considerare l'integrazione completata prima delle prove su Kubuntu e Google Drive.
+Non dichiarare il supporto Web Cloud multipiattaforma sulla sola base del successo Windows.
 
 ## Applicazione Web — dialoghi modali per gli errori
 
@@ -374,11 +374,11 @@ La voce è completata per i target desktop verificati: non sono necessari altri 
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — prima tranche implementata; iOS Release e prova su iPhone superate; verifiche sugli altri target pendenti |
-| Priorità | In corso sul branch dedicato |
+| Stato | Aperto — prima tranche integrata in `main`; copertura responsive completa non ancora dimostrata |
+| Priorità | Media — completare le verifiche per target |
 | Ambito | UI Native Linux, Windows, macOS, Android e iOS |
 | Segnalazione | 18 dicembre 2026 |
-| Branch | `feat/responsive-layout-all-targets` |
+| Integrazione | PR #11, merge in `main` il 18 dicembre 2026 |
 
 ### Obiettivo
 
