@@ -83,6 +83,8 @@ Write-Host "Directory artefatti: $BuildRoot"
 Write-Host "Cargo Native: $(Join-Path $BuildRoot 'windows/native/cargo')"
 Write-Host "Cargo Web: $(Join-Path $BuildRoot 'windows/web/cargo')"
 Write-Host "Log Windows: $(Join-Path $BuildRoot 'windows/native/logs')"
+Write-Host "iOS archive: $(Join-Path $BuildRoot 'ios/archive')"
+Write-Host "iOS IPA: $(Join-Path $BuildRoot 'ios/ipa')"
 Write-Host ''
 Write-Host 'Nessun file esistente è stato eliminato, spostato o sovrascritto.'
 Write-Host 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.'
