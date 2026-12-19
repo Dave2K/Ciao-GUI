@@ -11,7 +11,7 @@
       "args": [
         "scripts/setup-build.sh"
       ],
-      "detail": "Crea soltanto le directory previste in Ciao-GUI-build; non cancella né sposta file.",
+      "detail": "Crea soltanto le directory previste in build; non cancella né sposta file.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -46,16 +46,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
           }
         }
       },
@@ -63,8 +63,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
           }
         }
       },
@@ -72,8 +72,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
           }
         }
       },
@@ -99,16 +99,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
           }
         }
       },
@@ -116,8 +116,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
           }
         }
       },
@@ -125,8 +125,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
           }
         }
       },
@@ -150,16 +150,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
           }
         }
       },
@@ -167,8 +167,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
           }
         }
       },
@@ -176,8 +176,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
           }
         }
       },
@@ -426,16 +426,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
           }
         }
       },
@@ -443,8 +443,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
           }
         }
       },
@@ -452,8 +452,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
           }
         }
       },
@@ -477,16 +477,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
           }
         }
       },
@@ -494,8 +494,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
           }
         }
       },
@@ -503,8 +503,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
           }
         }
       },
