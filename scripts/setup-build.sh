@@ -38,33 +38,40 @@ ensure_directory() {
     done
 }
 
-# I target-dir sono separati per host: nessun artefatto Cargo viene condiviso tra OS.
+# Ogni target ha una radice autonoma. Web resta sotto l'host che lo compila.
 while IFS= read -r relative; do
     [[ -n "$relative" ]] && ensure_directory "$relative"
 done <<'DIRECTORIES'
 linux/native/cargo
+linux/native/logs
 linux/rust-analyzer
 linux/web/cargo
 linux/web/dist
-linux/android/cargo
+linux/web/logs
 windows/native/cargo
+windows/native/logs
 windows/rust-analyzer
 windows/web/cargo
 windows/web/dist
+windows/web/logs
 macos/native/cargo
+macos/native/app
+macos/native/logs
 macos/rust-analyzer
 macos/web/cargo
 macos/web/dist
-macos/ios/cargo
-macos/ios/xcode
-
-# Directory dei log runtime, una per ciascuna piattaforma applicativa.
-logs/linux
-logs/windows
-logs/macos
-logs/android
-logs/ios
-logs/web
+macos/web/logs
+android/cargo
+android/logs
+android/gradle/user-home
+android/gradle/project-cache
+android/gradle/build
+android/jniLibs
+android/tools/gradle
+android/downloads
+ios/cargo
+ios/logs
+ios/xcode/DerivedData
 DIRECTORIES
 
 printf '\nStruttura Ciao-GUI-build pronta.\n'
