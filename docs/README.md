@@ -6,6 +6,10 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 ## Documenti disponibili
 
+| Documento | Ambito | Stato |
+|---|---|---|
+| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Consolidato sul branch main e sulla documentazione disponibile al 19 dicembre 2026 |
+
 ### Architettura
 
 | Documento | Ambito | Stato |
@@ -85,7 +89,9 @@ Le voci seguenti descrivono il piano documentale: non sono link a file già pres
 ## Priorità documentali successive
 
 1. Guide specifiche per le sei piattaforme.
-2. Funzionalità, persistenza, localizzazione e UI.
-3. Troubleshooting, problemi noti, cronologia degli incidenti e decisioni.
+2. Guide applicative dedicate a funzionalità, persistenza, localizzazione, UI e impostazioni.
+3. Troubleshooting riproducibile, cronologia degli incidenti e registro delle decisioni.
+
+Lo stato consolidato e la roadmap sono raccolti in [project-status.md](project-status.md); il registro operativo delle attività aperte resta [known-issues.md](operations/known-issues.md).
 
 Questo indice separa documenti disponibili e documenti pianificati; non dichiara completate procedure che non sono state collaudate.
