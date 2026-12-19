@@ -51,7 +51,7 @@ La struttura canonica, con la separazione tra `sources/`, `build/` e il workspac
 Il progetto separa i sorgenti dagli output generati:
 
 - **Ciao-GUI** è il repository Git: codice, asset originali, manifest, configurazioni, script e documentazione.
-- **build/Ciao-GUI-build** è l'unica directory di output, interna al repository ma esclusa da Git: ogni target ha una cartella indipendente (`linux`, `windows`, `macos`, `android`, `ios`); Web è sotto l'host compilatore. Cargo, Xcode project/DerivedData, Gradle, bundle, distribuzioni e log devono essere creati esclusivamente sotto `build/Ciao-GUI-build`, mai in `sources/` o in directory alternative.
+- **build** è l'unica directory di output, interna al repository ma esclusa da Git: ogni target ha una cartella indipendente (`linux`, `windows`, `macos`, `android`, `ios`); Web è sotto l'host compilatore. Cargo, Xcode project/DerivedData, Gradle, bundle, distribuzioni e log devono essere creati esclusivamente sotto `build`, mai in `sources/` o in directory alternative.
 
 La struttura di build è separata per target e operazione. Android non è annidato in Linux, iOS non è annidato in macOS; soltanto Web è annidato nella cartella del sistema host. Gli script correnti usano esclusivamente le nuove directory descritte in [Gestione degli artefatti](docs/development/build-artifacts.md).
 
@@ -80,10 +80,10 @@ Le attività VS Code sono verifiche locali. Il repository non contiene attualmen
 1. Ripristinare la condivisione dei sorgenti e i percorsi previsti per Kubuntu, Windows e macOS.
 2. Installare le toolchain richieste nella guida [Toolchain e dipendenze](docs/development/toolchains.md).
 3. Clonare o aggiornare il repository sul ramo main.
-4. Eseguire lo script setup-build relativo al sistema operativo per creare Ciao-GUI-build.
+4. Eseguire lo script setup-build relativo al sistema operativo per creare build.
 5. Aprire la root Ciao-GUI in VS Code e usare le task documentate.
 
-Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao-GUI-build per risolvere un errore di compilazione.
+Non eseguire script di pulizia generici e non cancellare l'intera directory build per risolvere un errore di compilazione.
 
 ## Documentazione tecnica
 
