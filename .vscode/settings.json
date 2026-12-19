@@ -1,4 +1,12 @@
 {
     "files.eol": "\n",
-    "rust-analyzer.cargo.targetDir": true
+    "[linux]": {
+        "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/linux/native/cargo/rust-analyzer"
+    },
+    "[windows]": {
+        "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/windows/native/cargo/rust-analyzer"
+    },
+    "[osx]": {
+        "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/macos/native/cargo/rust-analyzer"
+    }
 }
