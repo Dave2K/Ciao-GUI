@@ -20,7 +20,7 @@ Sorgente attuale: \`sources/apps/native/src/cloud/mod.rs\` (circa 963 righe).
 sources/apps/native/src/cloud/
 ├── mod.rs                 # Facciata pubblica interna: upload/download/status
 ├── client.rs              # Costruzione reqwest::blocking::Client e TLS Android
-├── drive.rs               # Google Drive REST: ricerca, download, upload, create/update
+├── gdrive.rs               # Google Drive REST: ricerca, download, upload, create/update
 ├── credentials.rs         # Configurazione Client ID/Secret e storage refresh token
 └── oauth/
     ├── mod.rs              # Selezione provider per target, refresh e gestione access token
@@ -34,7 +34,7 @@ Android resta integrato attraverso l'adattatore già presente in \`crate::androi
 
 - \`mod.rs\`: mantiene le funzioni consumate dai chiamanti esistenti (\`upload_todo_json\`, \`download_todo_json\`, \`authorization_required\`). Nessun chiamante UI deve conoscere i moduli interni.
 - \`client.rs\`: costruisce il client HTTP con timeout di 60 secondi e conserva la configurazione TLS Android basata su \`webpki_root_certs\`.
-- \`drive.rs\`: contiene endpoint, metadati del backup, ricerca tramite \`appProperties\`, protezione contro backup duplicati, download UTF-8 e multipart upload/update. Riceve client e access token; non legge credenziali e non avvia OAuth.
+- \`gdrive.rs\`: contiene endpoint, metadati del backup, ricerca tramite \`appProperties\`, protezione contro backup duplicati, download UTF-8 e multipart upload/update. Riceve client e access token; non legge credenziali e non avvia OAuth.
 - \`credentials.rs\`: conserva i nomi/percorsi/env correnti e gli identificativi Keychain. Su desktop usa \`keyring\`; su iOS \`security-framework\`; Android continua a delegare a Google Play Services.
 - \`oauth/mod.rs\`: orchestra lettura credenziali, refresh, autorizzazione iniziale e dispatch per target. Conserva la logica Android di retry una sola volta su HTTP 401 e l'invalidazione del token tramite \`crate::android\`.
 - \`oauth/desktop.rs\`: contiene PKCE S256, state, listener loopback, callback, timeout di tre minuti e apertura browser differenziata Linux/Windows/macOS.
@@ -61,7 +61,7 @@ sources/apps/web-server/src/
 ├── config.rs               # Origine frontend, percorsi e credenziali OAuth
 ├── credentials.rs          # Accesso al portachiavi e refresh token
 ├── oauth.rs                # Scambio authorization code e refresh access token
-├── drive.rs                # Operazioni Google Drive REST sul backup To Do
+├── gdrive.rs                # Operazioni Google Drive REST sul backup To Do
 ├── api.rs                  # Use case status/import/export e validazione TodoArchive
 └── http/
     ├── mod.rs              # Listener loopback e gestione connessioni
@@ -76,7 +76,7 @@ sources/apps/web-server/src/
 - \`config.rs\`: mantiene \`127.0.0.1:8081\`, origine predefinita \`http://127.0.0.1:8080\`, \`CIAO_GUI_WEB_ORIGIN\`, nomi dei file e variabili OAuth.
 - \`credentials.rs\`: mantiene servizio/account \`com.dave2k.Ciao-GUI.Web\` e \`google-drive-refresh-token\`, inclusi i casi NoEntry.
 - \`oauth.rs\`: contiene scambio authorization code, verifica scope, persistenza refresh token, rinnovo access token e gestione \`invalid_grant\`.
-- \`drive.rs\`: contiene ricerca file tramite appProperties, create/update/download e costruzione multipart.
+- \`gdrive.rs\`: contiene ricerca file tramite appProperties, create/update/download e costruzione multipart.
 - \`api.rs\`: orchestra status/import/export e validazione con \`TodoArchive\`; non conosce TCP, header o CORS.
 - \`http/request.rs\`: isola la lettura e il parsing della richiesta, mantenendo timeout e limite body.
 - \`http/routes.rs\`: mantiene gli endpoint e l'ordine dei controlli di sicurezza.
