@@ -261,7 +261,8 @@ Ciao-GUI-build è una directory sorella del repository e non è versionata da Gi
 Dopo il clone iniziale, eseguire da Kubuntu:
 
 ~~~bash
-cd /home/davide/My_Workspace/repos/Ciao-GUI
+clear
+cd ~/My_Workspace/repos/Ciao-GUI
 bash scripts/setup-build.sh
 ~~~
 
@@ -269,10 +270,10 @@ Lo script crea le directory per:
 - Native Linux, Windows e macOS;
 - Web per ciascun host;
 - Android;
-- iOS e DerivedData Xcode;
+- iOS, progetto Xcode generato, DerivedData, staging e log;
 - cache rust-analyzer separate.
 
-La directory è condivisa: se Windows e macOS vedono lo stesso Ciao-GUI-build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
+La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `android/` e `ios/`. Web è l'unica eccezione e si trova sotto l'host compilatore (`linux/web`, `windows/web` o `macos/web`). Android non è dentro Linux; iOS non è dentro macOS. Su macOS non si usa una directory di build locale sotto `~/Library/Developer`: anche Native macOS e iOS compilano esclusivamente nella directory sorella condivisa `Ciao-GUI-build`.\n\nLa directory è condivisa: se Windows e macOS vedono lo stesso Ciao-GUI-build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
 
 ~~~powershell
 Set-Location W:\repos\Ciao-GUI
@@ -281,7 +282,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
 
 Gli script sono idempotenti e non cancellano, spostano o sovrascrivono file esistenti. Si interrompono se trovano file o collegamenti simbolici/reparse point in posizioni dove si aspettano directory.
 
-Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera Ciao-GUI-build per correggere un errore di compilazione.
+Su macOS, per inizializzare la stessa struttura dalla VM, usare:\n\n~~~bash\nclear\ncd /Volumes/My_Workspace/repos/Ciao-GUI\nbash scripts/setup-build.sh\n~~~\n\nNon eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera Ciao-GUI-build per correggere un errore di compilazione.
 
 ## 5. Aggiornare i componenti gestiti dal repository
 
