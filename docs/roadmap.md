@@ -8,7 +8,7 @@ Le priorità qui riportate sono un ordinamento indicativo ricavato dalle attivit
 
 Ciao-GUI è una applicazione multipiattaforma con interfaccia Native Slint e interfaccia Web Leptos/WASM. Le funzionalità di dominio Ciao, Indovinello e To Do sono condivise nei crate Rust. La persistenza locale è distinta per installazione Native e origine Web; Google Drive fornisce un trasferimento manuale del backup, non una sincronizzazione automatica.
 
-La prima tranche del layout responsive Native, l'icona desktop comune e il miglioramento del dimensionamento dei MessageBox sono integrati in main. Le verifiche grafiche del MessageBox risultano completate sui cinque target Native. Le integrazioni Google Drive e le verifiche responsive hanno ancora differenze di copertura tra piattaforme: consultare le rispettive guide e il registro problemi.
+La prima tranche del layout responsive Native, l'icona desktop comune e il miglioramento del dimensionamento dei MessageBox sono integrati in main. Le verifiche grafiche del MessageBox risultano completate sui cinque target Native. Le integrazioni Google Drive e le verifiche responsive hanno ancora differenze di copertura tra piattaforme: consultare le rispettive guide e il registro problemi. La regressione della scrollbar To Do su iPhone con due o più gruppi è stata corretta nella PR #15, integrata in `main` e provata manualmente dall'utente.
 
 ## Priorità operative successive
 
@@ -22,7 +22,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | Media | UI Web | Progettare e realizzare dialoghi modali riutilizzabili per errori significativi | [DA SISTEMARE](operations/known-issues.md) |
 | Media | Responsive Native | Completare verifiche e correzioni su Linux, Windows, macOS e Android; verificare resize, dialoghi, safe area e tastiera virtuale | [DA SISTEMARE](operations/known-issues.md) |
 | Media | Tastiera e accessibilità | Definire e verificare focus, navigazione e semantica dei controlli Native/Web | [DA SISTEMARE](operations/known-issues.md) |
-| Media | To Do iPhone | Correggere l'anomalia della scrollbar con due o più gruppi | [DA SISTEMARE](operations/known-issues.md) |
+
 
 ## Obiettivi di prodotto e valutazioni future
 
