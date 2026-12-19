@@ -14,10 +14,19 @@
       ],
       "stopOnEntry": false,
       "windows": {
-        "program": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo/debug/ciao-gui.exe"
+        "program": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo/debug/ciao-gui.exe",
+        "env": {
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+        }
       },
       "osx": {
-        "program": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo/debug/ciao-gui"
+        "program": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo/debug/ciao-gui",
+        "env": {
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+        }
+      },
+      "env": {
+        "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
       }
     },
     {
