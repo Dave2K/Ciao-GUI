@@ -335,7 +335,7 @@ done
 if (( APP_RUNNING == 0 )); then
     echo >&2
     echo "Log Android pertinenti all'avvio:" >&2
-    ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/android-failure-$(date +%Y%m%d-%H%M%S)-$.log"
+    ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/android-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
     adb -s "$DEVICE_ID" logcat -d -t 500 | \
         grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
         tail -n 120 | tee "$ANDROID_FAILURE_LOG" >&2 || true
