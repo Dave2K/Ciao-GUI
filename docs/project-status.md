@@ -3,7 +3,7 @@
 **Snapshot documentale:** 19 dicembre 2026  
 **Branch di riferimento:** `main`  
 **Ultimo aggiornamento documentale:** 19 dicembre 2026  
-**Ultimo commit esaminato:** `2334e597` — `docs: remove resolved iPhone scrollbar item from roadmap`  
+**Ultimo commit esaminato:** `94be429d` — `docs: refresh project status after multiplatform build merge`  
 **Scopo:** offrire una fotografia operativa unica del progetto, distinguendo codice presente, prove effettivamente confermate, problemi aperti e obiettivi futuri. Questo documento non sostituisce le guide tecniche: le collega e ne segnala le lacune.
 
 ## 1. Regole per leggere lo stato
