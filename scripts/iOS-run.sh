@@ -113,7 +113,7 @@ for runtime_devices in devices.values():
     done
 else
     # xcdevice elenca anche i dispositivi legacy che non supportano CoreDevice/devicectl.
-    DEVICE_JSON="$(mktemp "${TMPDIR:-/tmp}/ciao-gui-ios-devices.XXXXXX")"
+    DEVICE_JSON="$(mktemp "$BUILD_ROOT/ios/logs/ciao-gui-ios-devices.XXXXXX")"
     xcrun xcdevice list > "$DEVICE_JSON" || \
         fail "Non riesco a leggere i dispositivi Xcode. Collega e sblocca l'iPhone, poi autorizza il Mac nella finestra di dialogo sul telefono."
 
@@ -335,11 +335,10 @@ if [[ "$CONFIGURATION" == "Debug" ]]; then
     exit 0
 fi
 
-# Il build può trovarsi su un disco esterno. InstallCoordination del simulatore
-# può fallire nel creare il trasferimento promesso da quel volume; ditto copia
-# il bundle su un percorso temporaneo locale prima di passarlo agli strumenti Xcode.
-# Su macOS /tmp punta al disco di sistema anche quando il repository è su /Volumes.
-STAGING_DIR="$(mktemp -d "/tmp/ciao-gui-ios-app.XXXXXX")"
+# Il bundle viene copiato in una staging temporanea dentro il target iOS di
+# Ciao-GUI-build prima di passarlo agli strumenti di installazione Xcode.
+mkdir -p -- "$BUILD_ROOT/ios/staging"
+STAGING_DIR="$(mktemp -d "$BUILD_ROOT/ios/staging/ciao-gui-ios-app.XXXXXX")"
 STAGED_APP_PATH="$STAGING_DIR/Ciao-GUI.app"
 ditto "$APP_PATH" "$STAGED_APP_PATH"
 
