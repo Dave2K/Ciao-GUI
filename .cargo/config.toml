@@ -1,0 +1,3 @@
+# Directory Cargo unica per tutte le operazioni del workspace.
+[build]
+target-dir = "build/target"
