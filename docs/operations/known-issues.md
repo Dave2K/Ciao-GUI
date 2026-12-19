@@ -600,14 +600,13 @@ Non dichiarare Linux Web Debug/Release completati finché queste verifiche non s
 ### Problemi concreti individuati
 
 1. **Web Windows — output Trunk non conservato:** `scripts/webOS-run.ps1` non registra in file distinti l'output completo di Trunk per Debug e Release. Va allineato al comportamento di `scripts/webOS-run.sh`, mantenendo l'output visibile nel terminale e salvando stdout/stderr nei log esterni `windows/web/logs`.
-2. **Android — log globale verificato; log di fase non ancora verificati:** il launcher aggiornato registra l'intera esecuzione in `android/logs/run-<timestamp>-<pid>.log`. I log forniti per le esecuzioni del 19 dicembre 2026 comprendono l'output delle fasi Rust, Gradle e installazione APK. Debug e Release sono terminate con successo e l'installazione di entrambi gli APK è riuscita. Non è invece ancora stata accertata la presenza e la completezza dei quattro file separati `rust-debug.log`, `gradle-debug.log`, `rust-release.log` e `gradle-release.log`.
+2. **Android — logging Debug/Release verificato:** il launcher conserva l'esecuzione complessiva in `android/logs/run-<timestamp>-<pid>.log` e le singole fasi nei file `rust-debug.log`, `gradle-debug.log`, `rust-release.log` e `gradle-release.log`. Il 19 dicembre 2026 sono stati controllati contenuto e dimensioni di tutti e quattro i log separati: Rust Debug e Release riportano rispettivamente `Finished dev profile` e `Finished release profile`; Gradle Debug e Release riportano `BUILD SUCCESSFUL`. I log Gradle includono anche il warning SDK XML versione 4, che non ha bloccato le build. Le build e le installazioni APK Debug/Release erano già state completate con successo.
 3. **Native desktop — log persistenti delle build:** gli script impostano `CARGO_TARGET_DIR` e `CIAO_GUI_LOG_DIR`, ma l'output delle compilazioni Cargo non risulta conservato sistematicamente in log Debug e Release distinti. Va definito un comportamento uniforme per Linux, Windows e macOS, con file nella rispettiva directory esterna `{host}/native/logs`.
 
 ### Interventi da eseguire
 
 - implementare la conservazione dei log Trunk Debug/Release nello script Web Windows;
-- **Android:** controllare, senza ripetere le build già riuscite, quali dei quattro log di fase siano stati effettivamente creati e contengano l'output completo; il log globale è già verificato e costituisce evidenza delle build Debug/Release e delle installazioni riuscite;
-- se i log Android separati non esistono o sono incompleti, correggere il logging per fase; ripetere una build soltanto se indispensabile per verificare la correzione;
+- **Android:** logging complessivo e logging separato per fase verificati. Non sono necessarie altre build per questa voce.
 - implementare la conservazione dei log Cargo delle build Native desktop, separando Debug e Release per host;
 - mantenere l'output dei comandi visibile nel terminale e registrare stdout e stderr nei file;
 - verificare contenuto, errori e percorso effettivo dei log, senza limitarsi alla loro esistenza;
@@ -616,11 +615,11 @@ Non dichiarare Linux Web Debug/Release completati finché queste verifiche non s
 ### Evidenze già acquisite
 
 - **Linux Web:** Debug e Release concluse con successo. I log `linux/web/logs/trunk-debug.log` e `trunk-release.log` riportano il completamento positivo di Trunk; la distribuzione è stata verificata in `linux/web/dist`. Queste prove sono concluse e non devono essere ripetute per chiudere questa voce.
-- **Android:** il log globale `android/logs/run-<timestamp>-<pid>.log` è stato letto e verificato; contiene le esecuzioni Debug e Release, l'output Rust e Gradle e le installazioni APK riuscite. I quattro log distinti di fase restano da controllare. Il warning SDK XML è registrato separatamente nella voce dedicata agli avvisi Android e non indica un fallimento delle build.
+- **Android:** verificati il 19 dicembre 2026 il log globale e tutti e quattro i log separati. `rust-debug.log` e `rust-release.log` contengono gli esiti positivi di Cargo; `gradle-debug.log` e `gradle-release.log` contengono le rispettive task e `BUILD SUCCESSFUL`. Le installazioni APK Debug e Release risultano riuscite dalle esecuzioni complete già acquisite. Il warning SDK XML resta tracciato separatamente e non ha bloccato le build.
 
 ### Criteri di chiusura
 
-La voce potrà essere chiusa dopo aver verificato i log Debug e Release per Web Windows, Android e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. Per Android è sufficiente prima controllare i quattro file di fase già previsti: non va ripetuta una build soltanto per ricontrollare il log globale già acquisito. Le verifiche Linux Web già concluse devono restare registrate come evidenza completata e non essere ripetute.
+La voce potrà essere chiusa dopo aver verificato i log Debug e Release per Web Windows e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. **Android è verificato e non richiede ulteriori prove per questa voce.** Le verifiche Linux Web già concluse devono restare registrate come evidenza completata e non essere ripetute.
 
 
 ## Android — warning SDK XML e libreria nativa non strip-ata
