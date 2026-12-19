@@ -18,10 +18,11 @@ WEB_DIR="$REPO_DIR/apps/web"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 CARGO_TARGET_DIR="$BUILD_ROOT/$HOST_OS/web/cargo"
 TRUNK_BUILD_DIST="$BUILD_ROOT/$HOST_OS/web/dist"
+WEB_LOG_DIR="$BUILD_ROOT/$HOST_OS/web/logs"
 
 [[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
-export CARGO_TARGET_DIR TRUNK_BUILD_DIST
+export CARGO_TARGET_DIR TRUNK_BUILD_DIST CIAO_GUI_LOG_DIR="$WEB_LOG_DIR"
 
 require_command cargo
 require_command rustup
@@ -44,7 +45,7 @@ if [[ -z "$PROFILE" ]]; then
 fi
 
 API_PID=""
-API_LOG="$BUILD_ROOT/$HOST_OS/web/google-drive-server.log"
+API_LOG="$WEB_LOG_DIR/google-drive-server.log"
 cleanup_api() {
     if [[ -n "$API_PID" ]] && kill -0 "$API_PID" 2>/dev/null; then
         kill "$API_PID" 2>/dev/null || true
