@@ -519,3 +519,35 @@ Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger u
 
 La voce potrà essere chiusa solo dopo aver eseguito almeno una build e un avvio per ciascun target supportato, verificando il percorso effettivo riportato dal logger e la presenza del file nella directory prevista. Va inoltre verificato che due target diversi non scrivano nella stessa cartella e che nessun avvio ufficiale ricrei output nel `target` interno al repository.
 
+
+
+## Linux Native — inizializzazione XDG application ID prima della piattaforma Slint
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — DA SISTEMARE; causa da approfondire** |
+| Priorità | Bassa — non blocca l'avvio dell'applicazione |
+| Ambito | Avvio Native Linux, in particolare KDE/Wayland e impostazione dell'XDG application ID |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema osservato
+
+Durante l'avvio dell'applicazione su Kubuntu, sia in Debug sia in Release, il log registra il warning:
+
+```text
+Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized
+```
+
+La finestra Slint viene comunque creata, l'applicazione funziona e il ciclo eventi termina regolarmente. Il warning non ha quindi impedito l'esecuzione nei test effettuati, ma indica che il tentativo di impostare l'XDG application ID avviene quando la piattaforma Slint non risulta ancora inizializzata o selezionata.
+
+### Decisione
+
+Non approfondire né correggere questo comportamento nell'ambito della verifica corrente delle directory di build e dei log. Mantenere la voce aperta nel registro DA SISTEMARE, senza considerare il warning risolto o innocuo a livello di integrazione desktop.
+
+### Verifiche da eseguire quando la voce verrà ripresa
+
+- esaminare l'ordine di inizializzazione della piattaforma Slint e del codice che imposta l'XDG application ID;
+- verificare il comportamento con i backend grafici effettivamente supportati e con KDE/Wayland;
+- individuare il punto corretto in cui impostare l'identificativo senza richiedere una piattaforma Slint non ancora inizializzata;
+- verificare che l'icona e l'associazione della finestra con la desktop entry continuino a funzionare;
+- ripetere le prove in Debug e Release e accertare che il warning non venga più emesso.
