@@ -8,9 +8,9 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 
-BUILD_ROOT="$REPO_DIR/build/Ciao-GUI-build"
-CARGO_TARGET_DIR="$BUILD_ROOT/macos/native/cargo"
-CIAO_GUI_LOG_DIR="$BUILD_ROOT/macos/native/logs"
+BUILD_ROOT="$REPO_DIR/build"
+CARGO_TARGET_DIR="$BUILD_ROOT/target"
+CIAO_GUI_LOG_DIR="$BUILD_ROOT/logs/macos/native"
 mkdir -p "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 
@@ -20,9 +20,9 @@ for command in cargo sips iconutil open; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando richiesto non trovato: $command"
 done
 
-# Il bundle viene creato nella directory Ciao-GUI-build condivisa, insieme
+# Il bundle viene creato nella directory build condivisa, insieme
 # agli altri artefatti del target macOS.
-APP_ROOT="$BUILD_ROOT/macos/native/app"
+APP_ROOT="$BUILD_ROOT/artifacts/macos/native/app"
 APP_BUNDLE="$APP_ROOT/Ciao-GUI.app"
 ICONSET_DIR="$APP_ROOT/Ciao-GUI.iconset"
 
