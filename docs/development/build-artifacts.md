@@ -1,105 +1,141 @@
 # Struttura di Ciao-GUI-build
 
-## Posizione
+## Regola vincolante
 
-Ciao-GUI-build è una directory sorella del repository. Il percorso viene calcolato dal percorso reale della root Ciao-GUI, non dalla directory corrente del terminale:
+**Tutti gli artefatti generati da build, test, packaging, strumenti di sviluppo e log di build devono risiedere esclusivamente in `Ciao-GUI-build`.**
 
-- Kubuntu: /home/davide/My_Workspace/repos/Ciao-GUI-build
-- Windows: W:\repos\Ciao-GUI-build
-- macOS: /Volumes/My_Workspace/repos/Ciao-GUI-build
+La directory è sorella del repository `Ciao-GUI`; non è versionata da Git. Nessun target può usare `Ciao-GUI/target`, una directory build locale alternativa o una cartella di output esterna diversa da `Ciao-GUI-build`.
 
-La directory non è un repository Git. Non aggiungerla all'indice, non sincronizzarla come sorgente e non inserirla in un backup che la tratti come codice.
+La radice viene calcolata dalla root effettiva del repository, non dalla directory corrente:
 
-## Struttura corrente
+- Kubuntu: `~/My_Workspace/repos/Ciao-GUI-build`
+- Windows: `W:\repos\Ciao-GUI-build`
+- macOS: `/Volumes/My_Workspace/repos/Ciao-GUI-build`
 
-~~~text
+Su macOS non si usa più `$HOME/Library/Developer/Ciao-GUI/Build`. La build macOS e quella iOS sono entrambe nella directory condivisa `Ciao-GUI-build`, in sottocartelle distinte.
+
+## Struttura canonica
+
+```text
 Ciao-GUI-build/
-├── logs/
-│   ├── linux/
-│   ├── windows/
-│   ├── macos/
-│   ├── android/
-│   ├── ios/
-│   └── web/
 ├── linux/
-│   ├── native/cargo/
-│   ├── rust-analyzer/
-│   ├── web/
+│   ├── native/
 │   │   ├── cargo/
-│   │   └── dist/
-│   └── android/cargo/
-├── windows/
-│   ├── native/cargo/
+│   │   │   ├── debug/
+│   │   │   └── release/
+│   │   └── logs/
 │   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
-│       └── dist/
-└── macos/
-    ├── native/cargo/
-    ├── rust-analyzer/
-    ├── web/
-    │   ├── cargo/
-    │   └── dist/
-    └── ios/
-        ├── cargo/
-        └── xcode/
-~~~
+│       │   ├── debug/
+│       │   └── release/
+│       ├── dist/
+│       └── logs/
+├── windows/
+│   ├── native/
+│   │   ├── cargo/
+│   │   └── logs/
+│   ├── rust-analyzer/
+│   └── web/
+│       ├── cargo/
+│       ├── dist/
+│       └── logs/
+├── macos/
+│   ├── native/
+│   │   ├── cargo/
+│   │   ├── app/
+│   │   │   └── Ciao-GUI.app/
+│   │   └── logs/
+│   ├── rust-analyzer/
+│   └── web/
+│       ├── cargo/
+│       ├── dist/
+│       └── logs/
+├── android/
+│   ├── cargo/
+│   ├── downloads/
+│   ├── gradle/
+│   │   ├── user-home/
+│   │   ├── project-cache/
+│   │   └── build/
+│   ├── jniLibs/
+│   ├── logs/
+│   └── tools/
+│       └── gradle/
+└── ios/
+    ├── cargo/
+    ├── logs/
+    └── xcode/
+        └── DerivedData/
+```
 
-Ogni directory ha una responsabilità precisa:
+Le directory `debug` e `release` sono create da Cargo al primo build del profilo corrispondente; setup crea i contenitori necessari, non file vuoti fittizi.
 
-| Percorso | Contenuto |
-|---|---|
-| linux/native/cargo | target-dir Cargo per Native e test eseguiti su Kubuntu |
-| windows/native/cargo | target-dir Cargo per Native e test nella VM Windows |
-| macos/native/cargo | target-dir Cargo per Native e test nella VM macOS |
-| {host}/rust-analyzer | cache separata dell'estensione rust-analyzer |
-| {host}/web/cargo | artefatti Cargo per il crate WebAssembly compilato dall'host |
-| {host}/web/dist | output statico prodotto da Trunk sul medesimo host |
-| linux/android/cargo | output Cargo cross-compilato per Android |
-| macos/ios/cargo | output Cargo cross-compilato per iOS |
-| macos/ios/xcode | DerivedData prodotto da Xcode |
+## Confini dei target
 
-La notazione {host} indica linux, windows o macos. Non significa che gli artefatti siano intercambiabili.
+| Target | Directory principale | Operazioni |
+|---|---|---|
+| Linux Native | `linux/native` | Cargo in `cargo`, log in `logs` |
+| Windows Native | `windows/native` | Cargo in `cargo`, log in `logs` |
+| macOS Native | `macos/native` | Cargo in `cargo`, bundle in `app`, log in `logs` |
+| Web su Linux | `linux/web` | Cargo, dist e log Web |
+| Web su Windows | `windows/web` | Cargo, dist e log Web |
+| Web su macOS | `macos/web` | Cargo, dist e log Web |
+| Android | `android` | Cargo, Gradle, JNI, download, strumenti e log |
+| iOS | `ios` | Cargo, Xcode DerivedData e log |
 
-La directory `logs/` raccoglie i log runtime dell'applicazione, separati per piattaforma di destinazione. Le sottocartelle `linux`, `windows`, `macos`, `android`, `ios` e `web` sono create dagli script di preparazione. Questa modifica predispone le directory: il successivo intervento sul logger dovrà assegnare esplicitamente ciascun processo alla sottocartella corretta.
+Android e iOS sono target autonomi: **Android non è contenuto in Linux e iOS non è contenuto in macOS**. Web è l'unica eccezione: resta sotto il sistema host che esegue la compilazione perché Cargo compila build script e proc-macro per l'host.
 
-## Perché Web è separato per host
+Non condividere cache Cargo tra target o host. Le directory `android/tools` e `android/downloads` contengono esclusivamente strumenti e download necessari al target Android; non sono una cache condivisa.
 
-Web compila WebAssembly, ma Cargo esegue anche build script e proc-macro sull'host. Inoltre Trunk crea e sostituisce la distribuzione finale. Condividere CARGO_TARGET_DIR e dist tra Windows, macOS e Linux ha già prodotto errori di scrittura e interferenze nei file di distribuzione.
+## Responsabilità degli script
 
-Per questo ogni ambiente ha sia una cache Cargo sia una cartella dist indipendente. Non usare più la vecchia Ciao-GUI-build/web comune.
+- `setup-build.sh` e `setup-build.ps1`: creano l'intera struttura senza cancellare o sovrascrivere file.
+- `linuxOS-run.sh`, `windowsOS-run.ps1`, `macOS-run.sh`: usano rispettivamente `linux/native/cargo`, `windows/native/cargo`, `macos/native/cargo`.
+- `webOS-run.sh` e `webOS-run.ps1`: usano la directory Web del sistema host corrente.
+- `androidOS-run.sh`: usa soltanto `android/` per output Cargo, Gradle, JNI, download e log.
+- `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; Xcode DerivedData è in `ios/xcode/DerivedData`.
+- Le task e le configurazioni VS Code impostano i percorsi host-specifici per build, debug e log.
+- rust-analyzer usa la cache host-specifica `{host}/rust-analyzer`.
 
-## Chi imposta i percorsi
+## Log runtime e log di build
 
-- Gli script desktop impostano CARGO_TARGET_DIR su host/native/cargo.
-- Gli script Web impostano CARGO_TARGET_DIR su host/web/cargo e TRUNK_BUILD_DIST su host/web/dist.
-- Lo script Android usa linux/android/cargo.
-- Lo script iOS e il helper Xcode usano macos/ios/cargo e macos/ios/xcode.
-- Le task VS Code impostano i percorsi Native e Web per sistema operativo.
-- rust-analyzer usa un percorso distinto configurato nelle impostazioni utente VS Code: host/rust-analyzer.
+I log dei processi desktop vengono scritti in `{host}/native/logs`; i log del backend Web in `{host}/web/logs`. Gli script impostano `CIAO_GUI_LOG_DIR` per non lasciare i log sotto `Ciao-GUI/target`.
 
-Il file .cargo/config.toml che definiva un target-dir unico è stato rimosso. I comandi Cargo diretti devono ricevere CARGO_TARGET_DIR esplicitamente; non eseguirli senza destinazione impostata dalla procedura o da una task.
+Android in esecuzione su emulatore/dispositivo produce i log runtime nel Logcat del dispositivo. iOS produce i log runtime nella console Xcode/dispositivo. Questi log runtime risiedono sul dispositivo o nel sistema di diagnostica Apple/Android, non possono essere scritti direttamente nella directory condivisa del Mac/Kubuntu/Windows mentre l'app gira sul telefono. Gli artefatti di build, i log degli script e i log esportati per l'analisi devono invece essere salvati nella rispettiva cartella `android/logs` o `ios/logs`.
 
-## Preparazione della struttura
+## Preparazione e ricreazione
 
-Dopo un clone iniziale, eseguire una volta:
+Dopo un clone iniziale o dopo aver cancellato `Ciao-GUI-build`, eseguire lo script di setup dal repository:
 
-~~~bash
+```bash
+clear
+cd ~/My_Workspace/repos/Ciao-GUI
 bash scripts/setup-build.sh
-~~~
+```
 
-Su Windows:
+Su Windows PowerShell:
 
-~~~powershell
+```powershell
+Clear-Host
+Set-Location 'W:\repos\Ciao-GUI'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
-~~~
+```
 
-Lo script crea tutte le directory della struttura, incluse `logs/linux`, `logs/windows`, `logs/macos`, `logs/android`, `logs/ios` e `logs/web`. Può essere eseguito di nuovo: non svuota, non sposta e non sovrascrive i file. Interrompe l'operazione se un percorso previsto è un file o un collegamento simbolico/reparse point.
+Su macOS:
 
-Un normale pull non richiede di ripetere la preparazione perché Ciao-GUI-build è esterna al repository e Git non la elimina.
+```bash
+clear
+cd /Volumes/My_Workspace/repos/Ciao-GUI
+bash scripts/setup-build.sh
+```
+
+Gli script sono idempotenti: creano directory mancanti e si fermano se incontrano file o collegamenti simbolici nei punti in cui si aspettano directory. Non cancellano né spostano dati.
 
 ## Regole di pulizia
 
-Non è previsto uno script di pulizia generale. La pulizia di una singola cache è un'operazione manuale e va fatta soltanto dopo aver fermato i processi che la usano e verificato il percorso assoluto.
-
-Non cancellare l'intera Ciao-GUI-build per correggere un errore generico. Non usare variabili d'ambiente arbitrarie per reindirizzare gli script ufficiali. Gli script correnti non cancellano cache o output esistenti.
+- Non cancellare mai `apps/native/ios` o `apps/native/android`: contengono sorgenti e configurazioni.
+- `Ciao-GUI/target` è una directory Cargo generata e non deve essere ricreata dai normali flussi di build.
+- Per una pulizia, fermare prima tutti i processi che usano il target e verificare il percorso assoluto.
+- Non introdurre nuovi percorsi di build specifici di un sistema operativo senza aggiornare setup, script, task, logger e questa guida.
+- Non dichiarare completato il test di ricreazione finché setup e almeno una build per ciascun target applicabile non sono stati eseguiti e verificati sull'host corrispondente.
