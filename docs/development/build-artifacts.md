@@ -34,25 +34,35 @@ Ciao-GUI-build/
 ├── windows/
 │   ├── native/
 │   │   ├── cargo/
+├── debug/
+└── release/
 │   │   └── logs/
 │   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
+├── debug/
+└── release/
 │       ├── dist/
 │       └── logs/
 ├── macos/
 │   ├── native/
 │   │   ├── cargo/
+├── debug/
+└── release/
 │   │   ├── app/
 │   │   │   └── Ciao-GUI.app/
 │   │   └── logs/
 │   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
+├── debug/
+└── release/
 │       ├── dist/
 │       └── logs/
 ├── android/
 │   ├── cargo/
+├── debug/
+└── release/
 │   ├── downloads/
 │   ├── gradle/
 │   │   ├── user-home/
@@ -65,6 +75,8 @@ Ciao-GUI-build/
 │       └── gradle/
 └── ios/
     ├── cargo/
+    ├── debug/
+    └── release/
     ├── logs/
     ├── staging/
     ├── archive/
@@ -74,7 +86,7 @@ Ciao-GUI-build/
         └── DerivedData/
 ```
 
-Le directory `debug` e `release` sono create da Cargo al primo build del profilo corrispondente; setup crea i contenitori necessari, non file vuoti fittizi.
+Ogni directory Cargo viene predisposta dallo script di setup con entrambe le sottodirectory `debug/` e `release/`, anche prima della prima compilazione. Il setup verifica poi che tutte e due esistano per ogni root Cargo (Linux Native/Web, Windows Native/Web, macOS Native/Web, Android e iOS). Cargo popolerà queste directory con gli artefatti al primo build del profilo corrispondente; la loro presenza iniziale non implica che una build sia già stata eseguita.
 
 ## Confini dei target
 
