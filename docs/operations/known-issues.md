@@ -125,39 +125,38 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **In revisione — prove visive positive su Linux, macOS, Windows e iOS; verifiche residue su Android e logging** |
+| Stato | **Verifica grafica completata su Linux, Windows, macOS, iOS e Android; logging e test automatici d'integrazione ancora da realizzare** |
 | Priorità | In corso |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
 | Branch | `feat/native-messagebox-foundation` |
 
-### Problema
-
-La finestra del MessageBox che contiene il TextEdit è troppo piccola e la stima precedente dell'altezza basata sul numero di caratteri non rappresenta correttamente le righe effettive dopo il wrapping.
-
-### Prima implementazione
+### Implementazione
 
 - Per i MessageBox di errore, l'altezza viene misurata usando un TextEdit di misura invisibile con la stessa larghezza, font e wrapping del campo visibile.
 - Il dialogo cresce in funzione dell'altezza effettiva del testo, tenendo conto dell'area verticale realmente disponibile.
 - L'area complessiva dedicata ai testi può crescere fino a un massimo di **560 px**; quando sono presenti sia messaggio sia dettaglio, lo spazio viene ripartito in proporzione alle rispettive altezze misurate.
 - Raggiunto il limite, il TextEdit visibile conserva il contenuto completo e usa la scrollbar verticale per consultare le parti non visibili.
-- Il dimensionamento dei dialoghi non di errore non viene modificato da questa prima tranche.
+- Il dimensionamento dei dialoghi non di errore non viene modificato da questa implementazione.
 
-### Verifiche effettuate
+### Verifiche grafiche effettuate
 
-- **Linux desktop/Kubuntu:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
-- **macOS:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
-- **Windows desktop:** prova del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Client ID e Client Secret originali ripristinati e verificati tramite hash. Durante la configurazione lo script ha segnalato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; questo problema dell'helper OAuth Windows è separato dal test grafico e resta da sistemare.
-- **iOS/iPhone:** build e installazione della versione di test priva del Client ID OAuth iOS; MessageBox di configurazione mancante giudicato positivo. Client ID originale ripristinato sul Mac e build Release normale reinstallata; l'utente ha confermato che l'iPhone è OK.
+- **Linux desktop/Kubuntu:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Credenziali originali ripristinate.
+- **macOS:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Credenziali originali ripristinate.
+- **Windows desktop:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Client ID e Client Secret originali ripristinati e verificati tramite hash. Durante la configurazione lo script ha segnalato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; il problema dell'helper OAuth Windows è separato e resta da sistemare.
+- **iOS/iPhone:** MessageBox di configurazione mancante verificato temporaneamente senza Client ID OAuth iOS. Client ID originale ripristinato sul Mac e build Release normale reinstallata.
+- **Android/emulatore:** build Release e installazione APK completate con successo; l'utente ha confermato l'esito positivo del MessageBox.
+- **Selezione e copia:** verificate e confermate dall'utente sui target Native.
 
-### Verifiche ancora necessarie
+### Lavoro ancora aperto: logging e test
 
-- verificare il dimensionamento e lo scorrimento su Android;
-- verificare selezione/copia del testo e assenza di clipping sui target rimanenti;
-- controllare in modo esplicito che i messaggi significativi e gli errori siano registrati nel log, con contesto e dettagli originali, prima di mostrare il MessageBox.
+- verificare che ogni errore significativo venga registrato con contesto e dettaglio originale prima dell'apertura del MessageBox;
+- eliminare le registrazioni duplicate dello stesso errore;
+- completare l'inizializzazione e l'integrazione del logger Android con Logcat;
+- introdurre test automatici d'integrazione per verificare l'intera sequenza errore → registrazione → presentazione, inclusi ordine, contenuto e assenza di duplicati;
+- aggiungere test specifici per gli adattatori di logging delle piattaforme supportate.
 
-La prima implementazione non è considerata risolta finché le verifiche residue non sono state completate.
-
+La verifica grafica del MessageBox è completata. La gestione degli errori non è considerata conclusa finché logging e test automatici non sono stati completati.
 
 ## To Do — scrollbar di Gruppi e Attività
 
