@@ -32,7 +32,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Lea
     throw 'Cargo.toml o Cargo.lock non trovato nella root del repository.'
 }
 
-$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+$BuildContainer = Join-Path $RepoDir 'build'
+Ensure-Directory $BuildContainer
+$BuildRoot = Join-Path $BuildContainer 'Ciao-GUI-build'
 Ensure-Directory $BuildRoot
 
 $RelativeDirectories = @(

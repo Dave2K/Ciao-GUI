@@ -1,23 +1,23 @@
-# Struttura di Ciao-GUI-build
+# Directory locale degli artefatti: build/Ciao-GUI-build
 
 ## Regola vincolante
 
-**Tutti gli artefatti generati da build, test, packaging, strumenti di sviluppo e log di build devono risiedere esclusivamente in `Ciao-GUI-build`.**
+**Tutti gli artefatti generati da build, test, packaging, strumenti di sviluppo e log di build devono risiedere esclusivamente in `build/Ciao-GUI-build`.**
 
-La directory è sorella del repository `Ciao-GUI`; non è versionata da Git. Nessun target può usare `Ciao-GUI/target`, una directory build locale alternativa o una cartella di output esterna diversa da `Ciao-GUI-build`.
+La directory è interna alla root del repository `Ciao-GUI`, ma è esclusa da Git tramite `.gitignore`. Nessun target può usare `Ciao-GUI/target`, una directory build locale alternativa o una cartella di output esterna diversa da `build/Ciao-GUI-build`.
 
 La radice viene calcolata dalla root effettiva del repository, non dalla directory corrente:
 
-- Kubuntu: `~/My_Workspace/repos/Ciao-GUI-build`
-- Windows: `W:\repos\Ciao-GUI-build`
-- macOS: `/Volumes/My_Workspace/repos/Ciao-GUI-build`
+- Kubuntu: `~/My_Workspace/Ciao-GUI/build/Ciao-GUI-build`
+- Windows: `W:\Ciao-GUI\build\Ciao-GUI-build`
+- macOS: `/Volumes/My_Workspace/Ciao-GUI/build/Ciao-GUI-build`
 
-Su macOS non si usa più `$HOME/Library/Developer/Ciao-GUI/Build`. La build macOS e quella iOS sono entrambe nella directory condivisa `Ciao-GUI-build`, in sottocartelle distinte.
+Su macOS non si usa più `$HOME/Library/Developer/Ciao-GUI/Build`. La build macOS e quella iOS sono entrambe nella directory condivisa `build/Ciao-GUI-build`, in sottocartelle distinte.
 
 ## Struttura canonica
 
 ```text
-Ciao-GUI-build/
+build/Ciao-GUI-build/
 ├── linux/
 │   ├── native/
 │   │   ├── cargo/
@@ -153,11 +153,11 @@ Android in esecuzione su emulatore/dispositivo produce i log runtime nel Logcat 
 
 ## Preparazione e ricreazione
 
-Dopo un clone iniziale o dopo aver cancellato `Ciao-GUI-build`, eseguire lo script di setup dal repository:
+Dopo un clone iniziale o dopo aver cancellato `build/Ciao-GUI-build`, eseguire lo script di setup dal repository:
 
 ```bash
 clear
-cd ~/My_Workspace/repos/Ciao-GUI
+cd ~/My_Workspace/Ciao-GUI
 bash scripts/setup-build.sh
 ```
 
@@ -165,7 +165,7 @@ Su Windows PowerShell:
 
 ```powershell
 Clear-Host
-Set-Location 'W:\repos\Ciao-GUI'
+Set-Location 'W:\Ciao-GUI'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
 ```
 
@@ -173,7 +173,7 @@ Su macOS:
 
 ```bash
 clear
-cd /Volumes/My_Workspace/repos/Ciao-GUI
+cd /Volumes/My_Workspace/Ciao-GUI
 bash scripts/setup-build.sh
 ```
 
@@ -181,7 +181,7 @@ Gli script sono idempotenti: creano directory mancanti e si fermano se incontran
 
 ## Regole di pulizia
 
-- Non cancellare mai `apps/native/ios` o `apps/native/android`: contengono sorgenti e configurazioni.
+- Non cancellare mai `sources/apps/native/ios` o `sources/apps/native/android`: contengono sorgenti e configurazioni.
 - `Ciao-GUI/target` è una directory Cargo generata e non deve essere ricreata dai normali flussi di build.
 - Per una pulizia, fermare prima tutti i processi che usano il target e verificare il percorso assoluto.
 - Non introdurre nuovi percorsi di build specifici di un sistema operativo senza aggiornare setup, script, task, logger e questa guida.

@@ -17,9 +17,9 @@ require_command() {
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
-IOS_DIR="$REPO_DIR/apps/native/ios"
+IOS_DIR="$REPO_DIR/sources/apps/native/ios"
 # Il target iOS è indipendente dal target macOS e usa esclusivamente Ciao-GUI-build.
-BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+BUILD_ROOT="$REPO_DIR/build/Ciao-GUI-build"
 XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
 XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
 DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"

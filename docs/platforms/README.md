@@ -19,10 +19,10 @@ Android viene compilato sull'host Linux indicato; iOS viene compilato su macOS c
 
 ## Regole comuni
 
-1. Aprire in VS Code la root del repository, non una sottocartella e non Ciao-GUI-build.
+1. Aprire in VS Code la root del repository, non una sottocartella e non build/Ciao-GUI-build.
 2. Dopo un clone o la ricreazione della directory build eseguire setup-build.sh oppure setup-build.ps1 in base all'host.
 3. Usare gli script ufficiali: impostano il profilo, il target e la directory di output corretti.
-4. Le cache e i risultati sono collocati nella directory sorella Ciao-GUI-build, separata per target. Linux, Windows e macOS hanno directory Native indipendenti; Android e iOS sono target autonomi; soltanto Web è sotto il sistema host.
+4. Le cache e i risultati sono collocati nella directory sorella build/Ciao-GUI-build, separata per target. Linux, Windows e macOS hanno directory Native indipendenti; Android e iOS sono target autonomi; soltanto Web è sotto il sistema host.
 5. Le build e le task locali non equivalgono a una CI: il repository non contiene workflow GitHub Actions.
 
 Riferimenti dettagliati: [Build e avvio](../development/build-and-run.md), [Toolchain e dipendenze](../development/toolchains.md), [Script](../development/scripts.md), [Artefatti di build](../development/build-artifacts.md), [Ambienti di sviluppo](../development/environments.md).
@@ -50,7 +50,7 @@ Windows è previsto per Native desktop e Web. Gli script Windows sono PowerShell
 - Configurazione OAuth Desktop: scripts/configure-google-drive-windows.ps1.
 - Configurazione OAuth Web: scripts/configure-google-drive-web-windows.ps1.
 
-La Web avvia Trunk sulla porta 8080 e il backend sulla 8081; lo script Windows controlla l'endpoint health del backend e registra i log dedicati in Ciao-GUI-build/windows/web/. Il collaudo Web Windows è stato confermato il 18 dicembre 2026.
+La Web avvia Trunk sulla porta 8080 e il backend sulla 8081; lo script Windows controlla l'endpoint health del backend e registra i log dedicati in build/Ciao-GUI-build/windows/web/. Il collaudo Web Windows è stato confermato il 18 dicembre 2026.
 
 **Attenzione:** il helper OAuth Desktop Windows ha un problema ACL Set-Acl ancora aperto. Non confonderlo con il helper OAuth Web Windows, il cui esito è stato registrato separatamente come positivo. La voce canonica è in [Problemi noti](../operations/known-issues.md).
 
@@ -66,11 +66,11 @@ macOS è previsto per Native desktop, client Web e build iOS.
 - Configurazione OAuth Desktop: bash scripts/configure-google-drive-macos.sh.
 - Configurazione OAuth iOS: bash scripts/configure-google-drive-ios-macos.sh.
 
-Per iOS è necessario Xcode completo, XcodeGen e target Rust coerente con simulatore o dispositivo fisico. Il file apps/native/ios/build_for_ios_with_cargo.bash viene richiamato dalla fase Xcode: non eseguirlo manualmente. Debug continua in Xcode/LLDB; Release installa il target selezionato.
+Per iOS è necessario Xcode completo, XcodeGen e target Rust coerente con simulatore o dispositivo fisico. Il file sources/apps/native/ios/build_for_ios_with_cargo.bash viene richiamato dalla fase Xcode: non eseguirlo manualmente. Debug continua in Xcode/LLDB; Release installa il target selezionato.
 
 Su macOS Native Google Drive durante Import/Export è stata osservata una richiesta password di sistema in Debug e Release. La causa non è stata dimostrata e resta aperta; non disabilitare le protezioni del Portachiavi. Vedi [Problemi noti](../operations/known-issues.md).
 
-Il repository condiviso è montato sulla VM macOS; la directory degli artefatti è la sorella condivisa Ciao-GUI-build; Native macOS è sotto macos/ e iOS è sotto ios/.
+Il repository condiviso è montato sulla VM macOS; la directory degli artefatti è la sorella condivisa build/Ciao-GUI-build; Native macOS è sotto macos/ e iOS è sotto ios/.
 
 ## Android
 

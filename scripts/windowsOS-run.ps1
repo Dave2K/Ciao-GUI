@@ -6,7 +6,7 @@ if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
-$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+$BuildRoot = Join-Path $RepoDir 'build/Ciao-GUI-build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/native/cargo'
 if (-not (Test-Path -LiteralPath $CargoTargetDir -PathType Container)) {
     throw 'Directory build assente. Esegui prima: powershell.exe -NoProfile -File scripts/setup-build.ps1'

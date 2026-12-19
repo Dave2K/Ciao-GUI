@@ -18,7 +18,8 @@ REPO_DIR="$(cd -- "$REPO_DIR" && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "La root del repository deve chiamarsi Ciao-GUI: $REPO_DIR"
 [[ -f "$REPO_DIR/Cargo.toml" && -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.toml o Cargo.lock non trovato nella root del repository."
 
-BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+BUILD_ROOT="$REPO_DIR/build/Ciao-GUI-build"
+[[ ! -L "$REPO_DIR/build" ]] || fail "La directory build è un collegamento simbolico: $REPO_DIR/build"
 [[ ! -L "$BUILD_ROOT" ]] || fail "La directory di build è un collegamento simbolico: $BUILD_ROOT. Non verrà seguita automaticamente."
 if [[ -e "$BUILD_ROOT" && ! -d "$BUILD_ROOT" ]]; then
     fail "Esiste un elemento che non è una directory: $BUILD_ROOT"

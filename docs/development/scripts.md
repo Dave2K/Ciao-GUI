@@ -6,7 +6,7 @@ Questa guida descrive il comportamento implementato. Gli script non vanno consid
 
 ## Principi di sicurezza
 
-- Gli script ufficiali usano percorsi fissi sotto la directory sorella Ciao-GUI-build.
+- Gli script ufficiali usano percorsi fissi sotto la directory sorella build/Ciao-GUI-build.
 - Prima della build verificano che la struttura sia stata creata con setup-build.
 - Gli script di build non cancellano cache, directory Cargo o dati applicativi.
 - I target Rust si installano durante la configurazione, non automaticamente durante il build.
@@ -67,8 +67,8 @@ Il test di credenziali errate è separato dal refresh token. Se nel portachiavi 
 
 | File | Sistema | Input | Effetto |
 |---|---|---|---|
-| scripts/setup-build.sh | Linux/macOS | nessun parametro | valida la root Git e crea Ciao-GUI-build |
-| scripts/setup-build.ps1 | Windows PowerShell 5.1+ | nessun parametro | valida la root e crea Ciao-GUI-build |
+| scripts/setup-build.sh | Linux/macOS | nessun parametro | valida la root Git e crea build/Ciao-GUI-build |
+| scripts/setup-build.ps1 | Windows PowerShell 5.1+ | nessun parametro | valida la root e crea build/Ciao-GUI-build |
 
 Entrambi creano la struttura per tutti i sistemi. Non cancellano, spostano o sovrascrivono file. Rifiutano una directory di build che sia un collegamento simbolico e si fermano se un percorso previsto è un file. Sono idempotenti.
 
@@ -119,36 +119,36 @@ Input e variabili:
 - ANDROID_AVD_NAME: AVD alternativo al default Medium_Phone_API_37.0;
 - CARGO_APK_RELEASE_KEYSTORE e relativa password: override della chiave locale di sviluppo.
 
-Prerequisiti: JDK 17, Android SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo. Lo script scarica Gradle 9.3.1 in `Ciao-GUI-build/android/tools/gradle`, conserva l'archivio in `Ciao-GUI-build/android/downloads` e verifica il checksum ufficiale prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1.
+Prerequisiti: JDK 17, Android SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo. Lo script scarica Gradle 9.3.1 in `build/Ciao-GUI-build/android/tools/gradle`, conserva l'archivio in `build/Ciao-GUI-build/android/downloads` e verifica il checksum ufficiale prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1.
 
 Effetti:
 - può avviare l'emulatore e attende il completamento del boot;
-- usa o crea la chiave di firma di sviluppo in `Ciao-GUI-build/android/signing/debug.keystore` se si sceglie Release e non è stata fornita un'altra chiave; se trova la vecchia `~/.android/debug.keystore`, ne copia il contenuto per mantenere la continuità della firma senza cancellare l'originale;
+- usa o crea la chiave di firma di sviluppo in `build/Ciao-GUI-build/android/signing/debug.keystore` se si sceglie Release e non è stata fornita un'altra chiave; se trova la vecchia `~/.android/debug.keystore`, ne copia il contenuto per mantenere la continuità della firma senza cancellare l'originale;
 - Cargo compila la libreria condivisa Rust; Gradle crea l'APK includendo Google Play Services;
 - installa e avvia il package com.dave2k.ciaogui;
 - raccoglie logcat in caso di mancato avvio.
 
-Gli output Cargo, Gradle, JNI, download, strumenti e cache restano sotto `Ciao-GUI-build/android`, fuori dal repository. Lo script non arresta preventivamente l'app esistente.
+Gli output Cargo, Gradle, JNI, download, strumenti e cache restano sotto `build/Ciao-GUI-build/android`, fuori dal repository. Lo script non arresta preventivamente l'app esistente.
 
 ## Script iOS
 
-scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=Debug oppure Release; senza variabile chiede il profilo. Chiede inoltre simulatore o iPhone fisico e poi il dispositivo specifico. Per una Release su iPhone fisico crea anche un archivio `.xcarchive` in `Ciao-GUI-build/ios/archive/` ed esporta un pacchetto `.ipa` in una sottocartella timestamp di `Ciao-GUI-build/ios/ipa/`. Le build per simulatore e le build Debug non esportano un IPA.
+scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=Debug oppure Release; senza variabile chiede il profilo. Chiede inoltre simulatore o iPhone fisico e poi il dispositivo specifico. Per una Release su iPhone fisico crea anche un archivio `.xcarchive` in `build/Ciao-GUI-build/ios/archive/` ed esporta un pacchetto `.ipa` in una sottocartella timestamp di `build/Ciao-GUI-build/ios/ipa/`. Le build per simulatore e le build Debug non esportano un IPA.
 
 Prerequisiti: Xcode completo, xcodebuild, xcrun, XcodeGen, Python 3, OpenSSL, Rust e target iOS richiesto. Per installare su iOS 15/16 in Release serve ios-deploy; per iOS 17+ lo script usa devicectl.
 
 Effetti:
-- se trova il vecchio `apps/native/ios/Ciao-GUI.xcodeproj` generato, lo sposta senza cancellarlo in `Ciao-GUI-build/ios/xcode/legacy-generated-project`; poi rigenera `Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml` con XcodeGen;
+- se trova il vecchio `sources/apps/native/ios/Ciao-GUI.xcodeproj` generato, lo sposta senza cancellarlo in `build/Ciao-GUI-build/ios/xcode/legacy-generated-project`; poi rigenera `build/Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj` da `sources/apps/native/ios/project.yml` con XcodeGen;
 - esegue ensure_debug_scheme.py per scrivere lo scheme Debug condiviso nel progetto generato;
 - può avviare un simulatore;
-- chiama xcodebuild usando `Ciao-GUI-build/ios/xcode/DerivedData` come DerivedData e `Ciao-GUI-build/ios/cargo` per Cargo;
+- chiama xcodebuild usando `build/Ciao-GUI-build/ios/xcode/DerivedData` come DerivedData e `build/Ciao-GUI-build/ios/cargo` per Cargo;
 - Debug apre Xcode per avvio e breakpoint con LLDB;
 - Release installa il bundle .app sul simulatore o sul dispositivo selezionato; lo script non avvia l'app sul dispositivo fisico.
 
-Crea il file temporaneo della lista dispositivi sotto `Ciao-GUI-build/ios/logs`, la staging temporanea sotto `Ciao-GUI-build/ios/staging` e il log di build Xcode sotto `Ciao-GUI-build/ios/logs`. Il trap finale rimuove soltanto i file temporanei creati dallo stesso script; il log di build viene conservato. Non pulisce DerivedData o le cache Cargo. Non riutilizza un vecchio progetto Xcode se XcodeGen manca: in quel caso fallisce.
+Crea il file temporaneo della lista dispositivi sotto `build/Ciao-GUI-build/ios/logs`, la staging temporanea sotto `build/Ciao-GUI-build/ios/staging` e il log di build Xcode sotto `build/Ciao-GUI-build/ios/logs`. Il trap finale rimuove soltanto i file temporanei creati dallo stesso script; il log di build viene conservato. Non pulisce DerivedData o le cache Cargo. Non riutilizza un vecchio progetto Xcode se XcodeGen manca: in quel caso fallisce.
 
 ## Helper iOS richiamato da Xcode
 
-apps/native/ios/build_for_ios_with_cargo.bash è invocato dalla fase postCompile definita in apps/native/ios/project.yml. Non deve essere lanciato come script generale dall'utente.
+sources/apps/native/ios/build_for_ios_with_cargo.bash è invocato dalla fase postCompile definita in sources/apps/native/ios/project.yml. Non deve essere lanciato come script generale dall'utente.
 
 Xcode gli fornisce CONFIGURATION, PLATFORM_NAME, ARCHS, TARGET_BUILD_DIR ed EXECUTABLE_PATH. Il percorso assoluto dell'helper viene espanso da XcodeGen tramite `CIAO_GUI_IOS_HELPER` durante la generazione del progetto, così il progetto generato può stare fuori dai sorgenti. L'helper:
 1. controlla il contesto Xcode e ios/cargo;
@@ -161,7 +161,7 @@ Non installa target Rust e non crea una cache alternativa.
 
 ## Helper dello scheme
 
-apps/native/ios/ensure_debug_scheme.py viene eseguito da iOS-run.sh dopo la generazione del progetto. Legge il target dal project.pbxproj generato e scrive Ciao-GUI.xcscheme sotto xcshareddata/xcschemes. Il file appartiene al progetto generato ignorato da Git.
+sources/apps/native/ios/ensure_debug_scheme.py viene eseguito da iOS-run.sh dopo la generazione del progetto. Legge il target dal project.pbxproj generato e scrive Ciao-GUI.xcscheme sotto xcshareddata/xcschemes. Il file appartiene al progetto generato ignorato da Git.
 
 ## File eliminati
 

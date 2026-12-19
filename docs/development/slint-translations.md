@@ -14,17 +14,17 @@ Slint 1.19.1 supporta le traduzioni incorporate nel binario tramite cataloghi Ge
 Il catalogo è:
 
 ```text
-apps/native/translations/it/LC_MESSAGES/ciao-gui-native.po
+sources/apps/native/translations/it/LC_MESSAGES/ciao-gui-native.po
 ```
 
 La gerarchia usa:
 - lingua: `it`;
-- dominio: `ciao-gui-native`, uguale al nome del package Cargo in `apps/native/Cargo.toml`;
+- dominio: `ciao-gui-native`, uguale al nome del package Cargo in `sources/apps/native/Cargo.toml`;
 - contesti: `TextEditBase` per gli stili desktop basati sul widget comune e `TextEdit` per lo stile Cupertino.
 
-`apps/native/build.rs` configura `CompilerConfiguration::with_bundled_translations("translations")` e passa la configurazione a `compile_with_config`. Il catalogo viene quindi incorporato nel codice generato durante la build.
+`sources/apps/native/build.rs` configura `CompilerConfiguration::with_bundled_translations("translations")` e passa la configurazione a `compile_with_config`. Il catalogo viene quindi incorporato nel codice generato durante la build.
 
-Dopo la creazione del primo componente Slint, `apps/native/src/lib.rs` seleziona esplicitamente `it` tramite `slint::select_bundled_translation("it")`. La scelta rende italiano il menu indipendentemente dalla lingua configurata in Windows o nel sistema ospite. Se la selezione fallisce, l'errore viene registrato nel log.
+Dopo la creazione del primo componente Slint, `sources/apps/native/src/lib.rs` seleziona esplicitamente `it` tramite `slint::select_bundled_translation("it")`. La scelta rende italiano il menu indipendentemente dalla lingua configurata in Windows o nel sistema ospite. Se la selezione fallisce, l'errore viene registrato nel log.
 
 ## Voci del menu contestuale
 
@@ -47,11 +47,11 @@ I dialoghi di errore usano `TextEdit` in sola lettura per il messaggio e per l'e
 
 I dialoghi informativi, le notifiche e le conferme usano invece normali elementi `Text`: il loro contenuto non deve essere selezionabile né copiabile. La distinzione è centralizzata nella proprietà `is_error` di `AppDialog`.
 
-Ogni apertura di un `AppDialog` attiva il callback centralizzato `presented` in `apps/native/ui/main.slint`. `apps/native/src/lib.rs` registra titolo, messaggio e dettaglio nel log: livello `ERROR` per i dialoghi di errore e `INFO` per gli altri. Il logging resta indipendente dalla possibilità di selezionare o copiare il testo.
+Ogni apertura di un `AppDialog` attiva il callback centralizzato `presented` in `sources/apps/native/ui/main.slint`. `sources/apps/native/src/lib.rs` registra titolo, messaggio e dettaglio nel log: livello `ERROR` per i dialoghi di errore e `INFO` per gli altri. Il logging resta indipendente dalla possibilità di selezionare o copiare il testo.
 
 ## Dialoghi di attesa e animazione
 
-`AppBusyDialog` è il componente condiviso per le attese di esportazione e importazione. L'indicatore usa `apps/shared/assets/icons/gears-animation.svg`, un unico foglio SVG con 96 fotogrammi: due ingranaggi intrecciati, uno grande a 12 denti e uno piccolo a 8, disegnati con contorni blu e forme semplici coerenti con le icone dell'app. Ruotano in direzioni opposte con un ciclo di 4,8 secondi (due giri del grande e tre del piccolo), aggiornato ogni 50 ms. `Image.source-clip-x/y` seleziona il fotogramma, così l'animazione resta compatibile con il renderer software di Windows e Android, senza dipendere da `transform-rotation` o da GIF animate. I fotogrammi restano vettoriali e senza sfumature per evitare l'aspetto sfocato o eccessivamente dettagliato.
+`AppBusyDialog` è il componente condiviso per le attese di esportazione e importazione. L'indicatore usa `sources/apps/shared/sources/assets/icons/gears-animation.svg`, un unico foglio SVG con 96 fotogrammi: due ingranaggi intrecciati, uno grande a 12 denti e uno piccolo a 8, disegnati con contorni blu e forme semplici coerenti con le icone dell'app. Ruotano in direzioni opposte con un ciclo di 4,8 secondi (due giri del grande e tre del piccolo), aggiornato ogni 50 ms. `Image.source-clip-x/y` seleziona il fotogramma, così l'animazione resta compatibile con il renderer software di Windows e Android, senza dipendere da `transform-rotation` o da GIF animate. I fotogrammi restano vettoriali e senza sfumature per evitare l'aspetto sfocato o eccessivamente dettagliato.
 
 Su Windows è stata verificata la registrazione effettiva dell'errore Google Drive relativo al Client ID mancante: il file di sessione conteneva titolo del MessageBox, messaggio e dettaglio tecnico completo. La guida [Build e avvio](build-and-run.md) descrive i percorsi dei log.
 

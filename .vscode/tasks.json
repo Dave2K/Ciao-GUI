@@ -3,6 +3,9 @@
   "tasks": [
     {
       "label": "Ciao-GUI: prepara directory build",
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
       "type": "process",
       "command": "bash",
       "args": [
@@ -43,16 +46,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
           }
         }
       },
@@ -60,8 +63,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
           }
         }
       },
@@ -69,8 +72,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
           }
         }
       },
@@ -96,16 +99,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
           }
         }
       },
@@ -113,8 +116,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
           }
         }
       },
@@ -122,8 +125,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
           }
         }
       },
@@ -147,16 +150,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
           }
         }
       },
@@ -164,8 +167,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
           }
         }
       },
@@ -173,8 +176,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
           }
         }
       },
@@ -423,16 +426,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
           }
         }
       },
@@ -440,8 +443,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
           }
         }
       },
@@ -449,8 +452,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
           }
         }
       },
@@ -474,16 +477,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
           }
         }
       },
@@ -491,8 +494,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
           }
         }
       },
@@ -500,8 +503,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
           }
         }
       },

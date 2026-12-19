@@ -3,11 +3,11 @@
 resolver = "2"
 # I pacchetti separano dominio, localizzazione e interfacce di piattaforma.
 members = [
-    "crates/ciao-core",
-    "crates/ciao-i18n",
-    "apps/native",
-    "apps/web",
-    "apps/web-server",
+    "sources/crates/ciao-core",
+    "sources/crates/ciao-i18n",
+    "sources/apps/native",
+    "sources/apps/web",
+    "sources/apps/web-server",
 ]
 
 [workspace.package]
@@ -24,4 +24,4 @@ strip = "none"
 # Adatta robius-android-env a Slint/android-activity 0.6:
 # il file picker deve ricevere l'Activity, mentre ndk-context fornisce Application.
 [patch.crates-io]
-robius-android-env = { path = "crates/robius-android-env" }
+robius-android-env = { path = "sources/crates/robius-android-env" }

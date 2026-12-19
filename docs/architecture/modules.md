@@ -5,7 +5,7 @@
 
 Questa guida descrive dove risiede una responsabilità e quale livello deve essere modificato quando cambia una funzionalità. Per il grafo dei package Cargo vedere [Workspace e dipendenze](workspace.md); per il flusso complessivo vedere [Panoramica architetturale](overview.md).
 
-## 1. Dominio condiviso: \`crates/ciao-core\`
+## 1. Dominio condiviso: \`sources/sources/crates/ciao-core\`
 
 \`src/lib.rs\` mantiene privati i moduli interni e pubblica i tipi e le funzioni necessari alle applicazioni.
 
@@ -27,7 +27,7 @@ Esempi:
 
 Il modello To Do usa \`schema_version = 1\`. I nomi di gruppi e attività vengono ripuliti dagli spazi esterni e i duplicati sono confrontati senza distinguere maiuscole e minuscole. Queste regole appartengono al dominio e non devono essere replicate nelle interfacce.
 
-## 2. Catalogo messaggi: \`crates/ciao-i18n\`
+## 2. Catalogo messaggi: \`sources/sources/crates/ciao-i18n\`
 
 Il modulo \`src/lib.rs\` contiene:
 - \`Locale\`, con italiano (\`it-IT\`) come lingua predefinita;
@@ -37,7 +37,7 @@ Il modulo \`src/lib.rs\` contiene:
 
 Il catalogo converte tipi di \`ciao-core\` in stringhe da mostrare. Non contiene regole di validazione né stato applicativo. Per aggiungere una lingua, estendere il catalogo senza spostare le regole nel codice delle due interfacce.
 
-## 3. Applicazione Native: \`apps/native\`
+## 3. Applicazione Native: \`sources/sources/apps/native\`
 
 ### Livello Rust
 
@@ -63,7 +63,7 @@ I moduli \`android\` e \`ios_keyboard\` sono inclusi tramite \`cfg(target_os = .
 
 ### Livello Slint
 
-La UI dichiarativa si trova in \`apps/native/ui/\`:
+La UI dichiarativa si trova in \`sources/sources/apps/native/ui/\`:
 
 | Percorso | Responsabilità |
 |---|---|
@@ -75,11 +75,11 @@ La UI dichiarativa si trova in \`apps/native/ui/\`:
 | \`components/sidebar_item.slint\` | Voce riutilizzabile della navigazione |
 | \`components/todo_scroll_bar.slint\` | Componente di scorrimento To Do |
 | \`theme.slint\` | Palette e proprietà del tema |
-| \`assets/\` | Immagini utilizzate dai componenti Slint |
+| \`sources/sources/assets/\` | Immagini utilizzate dai componenti Slint |
 
 Il confine tra Slint e Rust è costituito da proprietà e callback dichiarate nei file \`.slint\`. Slint gestisce layout, input e visualizzazione; Rust registra le callback e delega le regole di dominio ai crate condivisi.
 
-## 4. Applicazione Web: \`apps/web\`
+## 4. Applicazione Web: \`sources/sources/apps/web\`
 
 ### Entry point e pagine
 
@@ -106,11 +106,11 @@ Il confine tra Slint e Rust è costituito da proprietà e callback dichiarate ne
 
 La UI Web usa segnali Leptos e componenti HTML. Non importa widget Slint: il comportamento condiviso deriva da \`ciao-core\` e \`ciao-i18n\`, mentre layout, stato reattivo e interazioni sono implementati nel package Web.
 
-## 5. Backend locale Web: `apps/web-server`
+## 5. Backend locale Web: `sources/sources/apps/web-server`
 
-Package Cargo: `ciao-gui-web-server`. Il punto di ingresso è `apps/web-server/src/main.rs`.
+Package Cargo: `ciao-gui-web-server`. Il punto di ingresso è `sources/sources/apps/web-server/src/main.rs`.
 
-Il package è un processo host indipendente dal client `apps/web`. Le responsabilità principali sono:
+Il package è un processo host indipendente dal client `sources/sources/apps/web`. Le responsabilità principali sono:
 - ascoltare esclusivamente su `127.0.0.1:8081`;
 - leggere Client ID e Client Secret OAuth Web dalla directory di configurazione o dalle variabili d'ambiente;
 - restituire al browser il solo Client ID pubblico e lo stato della configurazione/connessione;
@@ -136,22 +136,22 @@ Le integrazioni operative sono predisposte per Kubuntu/Linux e Windows. Il compo
 
 ## 6. Asset condivisi
 
-\`apps/shared/assets/icons/\` contiene le icone SVG usate dalle due interfacce:
+\`sources/sources/apps/shared/sources/sources/assets/icons/\` contiene le icone SVG usate dalle due interfacce:
 - Slint le importa dai file UI tramite \`@image-url(...)\`;
 - Trunk copia la directory condivisa nella distribuzione Web con il percorso \`assets\`.
 
-Gli asset specifici dell'applicazione restano nelle rispettive directory, ad esempio \`apps/native/ui/assets/\` e \`apps/web/assets/\`. La condivisione delle icone non implica che i componenti UI siano condivisi.
+Gli asset specifici dell'applicazione restano nelle rispettive directory, ad esempio \`sources/sources/apps/native/ui/sources/sources/assets/\` e \`sources/sources/apps/web/sources/sources/assets/\`. La condivisione delle icone non implica che i componenti UI siano condivisi.
 
 ## 7. Dove collocare una modifica
 
 | Tipo di modifica | Livello da valutare per primo |
 |---|---|
-| Regola di gioco, normalizzazione, validazione o modello To Do usato da entrambe le app | \`crates/ciao-core\` |
-| Nuovo messaggio o traduzione | \`crates/ciao-i18n\` |
-| Layout, controlli o comportamento esclusivo Native | \`apps/native/src\` e/o \`apps/native/ui\` |
-| Layout, controlli o comportamento esclusivo Web | \`apps/web/src\` e/o \`apps/web/style.css\` |
+| Regola di gioco, normalizzazione, validazione o modello To Do usato da entrambe le app | \`sources/sources/crates/ciao-core\` |
+| Nuovo messaggio o traduzione | \`sources/sources/crates/ciao-i18n\` |
+| Layout, controlli o comportamento esclusivo Native | \`sources/sources/apps/native/src\` e/o \`sources/sources/apps/native/ui\` |
+| Layout, controlli o comportamento esclusivo Web | \`sources/sources/apps/web/src\` e/o \`sources/sources/apps/web/style.css\` |
 | Accesso a filesystem, IndexedDB, selettore documenti o API del sistema | Adattatore della piattaforma nell'applicazione interessata |
-| Icona usata da entrambe le interfacce | \`apps/shared/assets/icons\` |
+| Icona usata da entrambe le interfacce | \`sources/sources/apps/shared/sources/sources/assets/icons\` |
 
 ### Regole di modularizzazione
 

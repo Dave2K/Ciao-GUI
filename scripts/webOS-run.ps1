@@ -9,8 +9,8 @@ if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
-$WebDir = Join-Path $RepoDir 'apps/web'
-$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+$WebDir = Join-Path $RepoDir 'sources/apps/web'
+$BuildRoot = Join-Path $RepoDir 'build/Ciao-GUI-build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/web/cargo'
 $TrunkBuildDist = Join-Path $BuildRoot 'windows/web/dist'
 $BackendExecutable = Join-Path $CargoTargetDir 'debug/ciao-gui-web-server.exe'

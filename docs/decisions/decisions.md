@@ -4,17 +4,17 @@
 
 ## D-001 — Dominio condiviso in ciao-core
 
-**Decisione attuale:** regole di Ciao, Indovinello, modelli e validazione To Do restano in crates/ciao-core, indipendenti dalle UI.
+**Decisione attuale:** regole di Ciao, Indovinello, modelli e validazione To Do restano in sources/crates/ciao-core, indipendenti dalle UI.
 
-**Evidenza:** API pubbliche in crates/ciao-core/src/lib.rs; dipendenze delle applicazioni Native e Web dai crate condivisi.
+**Evidenza:** API pubbliche in sources/crates/ciao-core/src/lib.rs; dipendenze delle applicazioni Native e Web dai crate condivisi.
 
 **Vincolo:** non introdurre Slint, Leptos, filesystem o API browser nel dominio condiviso.
 
 ## D-002 — Catalogo dei messaggi condiviso
 
-**Decisione attuale:** gli esiti strutturati del dominio vengono trasformati in testi in crates/ciao-i18n.
+**Decisione attuale:** gli esiti strutturati del dominio vengono trasformati in testi in sources/crates/ciao-i18n.
 
-**Evidenza:** crates/ciao-i18n/src/lib.rs; dipendenza da ciao-core.
+**Evidenza:** sources/crates/ciao-i18n/src/lib.rs; dipendenza da ciao-core.
 
 **Stato:** italiano it-IT è la sola lingua attualmente implementata.
 
@@ -22,7 +22,7 @@
 
 **Decisione attuale:** Native usa Slint; Web usa Leptos CSR e WebAssembly. Le UI condividono dominio e catalogo messaggi, non i componenti grafici.
 
-**Evidenza:** package apps/native, apps/web, manifest Cargo e struttura delle UI.
+**Evidenza:** package sources/apps/native, sources/apps/web, manifest Cargo e struttura delle UI.
 
 **Vincolo:** mantenere la logica di business comune nei crate condivisi; le API di piattaforma restano negli adattatori.
 
@@ -30,7 +30,7 @@
 
 **Decisione attuale:** Native salva l'archivio in un file JSON nella directory dati dell'applicazione; Web usa IndexedDB.
 
-**Evidenza:** apps/native/src/todo/storage.rs, moduli storage Web e [Architettura](../architecture/overview.md).
+**Evidenza:** sources/apps/native/src/todo/storage.rs, moduli storage Web e [Architettura](../architecture/overview.md).
 
 **Vincolo:** i dati non sono condivisi automaticamente tra installazioni o origini browser. Il formato JSON permette trasferimenti espliciti, non una sincronizzazione implicita.
 
@@ -38,7 +38,7 @@
 
 **Decisione attuale:** il backup gestito è un singolo file Ciao-GUI-ToDo.json nella root del Drive; importazione ed esportazione sono azioni esplicite.
 
-**Evidenza:** integrazione Native, apps/web-server/src/main.rs e [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
+**Evidenza:** integrazione Native, sources/apps/web-server/src/main.rs e [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
 
 **Limite:** non sono implementati merge, sincronizzazione continua o storico delle versioni applicativo. Il file viene riconosciuto anche tramite appProperties.
 
@@ -46,7 +46,7 @@
 
 **Decisione attuale:** il client Web usa un processo Rust host per il flusso OAuth Google Drive; il browser non deve ricevere Client Secret o refresh token.
 
-**Evidenza:** apps/web-server/src/main.rs, scripts/webOS-run.sh, scripts/webOS-run.ps1.
+**Evidenza:** sources/apps/web-server/src/main.rs, scripts/webOS-run.sh, scripts/webOS-run.ps1.
 
 **Vincoli osservabili:** backend su loopback 127.0.0.1:8081; frontend Trunk su 127.0.0.1:8080; origine verificata; refresh token memorizzato nel portachiavi del sistema. Il Client Secret resta nei file locali o nelle variabili d'ambiente del backend.
 
@@ -60,7 +60,7 @@
 
 ## D-008 — Package robius-android-env esterno ai membri del workspace
 
-**Decisione attuale:** crates/robius-android-env mantiene un proprio blocco workspace ed è sostituito tramite [patch.crates-io]; non è membro del workspace principale.
+**Decisione attuale:** sources/crates/robius-android-env mantiene un proprio blocco workspace ed è sostituito tramite [patch.crates-io]; non è membro del workspace principale.
 
 **Evidenza:** Cargo.toml, manifest del package locale e [Workspace Cargo](../architecture/workspace.md).
 
@@ -68,7 +68,7 @@
 
 ## D-009 — Artefatti build esterni e separati per host
 
-**Decisione attuale:** tutti gli artefatti di build vivono esclusivamente in `Ciao-GUI-build`, directory sorella del repository. Linux, Windows, macOS, Android e iOS hanno radici autonome; Web è l'unico target collocato sotto l'host compilatore. Android non è annidato in Linux e iOS non è annidato in macOS.
+**Decisione attuale:** tutti gli artefatti di build vivono esclusivamente in `build/Ciao-GUI-build`, directory locale interna al repository ed esclusa da Git. Linux, Windows, macOS, Android e iOS hanno radici autonome; Web è l'unico target collocato sotto l'host compilatore. Android non è annidato in Linux e iOS non è annidato in macOS.
 
 **Evidenza:** scripts/setup-build.*, script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
 

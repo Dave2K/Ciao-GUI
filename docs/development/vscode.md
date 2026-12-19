@@ -5,12 +5,12 @@
 
 ## 1. Aprire il workspace corretto
 
-Aprire in VS Code la directory radice del repository Ciao-GUI, non una sottocartella e non Ciao-GUI-build.
+Aprire in VS Code la directory radice del repository Ciao-GUI, non una sottocartella e non build/Ciao-GUI-build.
 
 Percorsi correnti:
-- Kubuntu: /home/davide/My_Workspace/repos/Ciao-GUI
-- Windows VM: W:\repos\Ciao-GUI
-- macOS VM: /Volumes/My_Workspace/repos/Ciao-GUI
+- Kubuntu: /home/davide/My_Workspace/Ciao-GUI
+- Windows VM: W:\Ciao-GUI
+- macOS VM: /Volumes/My_Workspace/Ciao-GUI
 
 Le configurazioni di VS Code risolvono i percorsi a partire dalla cartella radice del workspace; aprire la root è quindi necessario affinché i percorsi a script, manifest e directory build sorella si risolvano correttamente.
 
@@ -50,9 +50,9 @@ Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` dell
 
 | Sistema | CARGO_TARGET_DIR ereditata da VS Code | Output rust-analyzer |
 |---|---|---|
-| Kubuntu/Linux | `Ciao-GUI-build/linux/native/cargo` | `linux/native/cargo/rust-analyzer` |
-| Windows | `Ciao-GUI-build/windows/native/cargo` | `windows/native/cargo/rust-analyzer` |
-| macOS | `Ciao-GUI-build/macos/native/cargo` | `macos/native/cargo/rust-analyzer` |
+| Kubuntu/Linux | `build/Ciao-GUI-build/linux/native/cargo` | `linux/native/cargo/rust-analyzer` |
+| Windows | `build/Ciao-GUI-build/windows/native/cargo` | `windows/native/cargo/rust-analyzer` |
+| macOS | `build/Ciao-GUI-build/macos/native/cargo` | `macos/native/cargo/rust-analyzer` |
 
 Non viene usata una cache condivisa tra host. Le task di build continuano a impostare esplicitamente il proprio `CARGO_TARGET_DIR`; il launcher non sostituisce le configurazioni specifiche delle task.
 
@@ -62,7 +62,7 @@ Chiudere prima tutte le finestre e i processi di Visual Studio Code. Dalla root 
 
 ```bash
 clear
-cd ~/My_Workspace/repos/Ciao-GUI
+cd ~/My_Workspace/Ciao-GUI
 bash scripts/vscodeOS-run.sh
 ```
 
@@ -70,7 +70,7 @@ Su macOS:
 
 ```bash
 clear
-cd /Volumes/My_Workspace/repos/Ciao-GUI
+cd /Volumes/My_Workspace/Ciao-GUI
 bash scripts/vscodeOS-run.sh
 ```
 
@@ -100,7 +100,7 @@ Le task sono definite in .vscode/tasks.json e usano la root del workspace come d
 | Ciao-GUI: controllo ambiente | Esegue i controlli non modificativi disponibili per il sistema |
 | Ciao-GUI: aggiorna ambiente | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
 
-La preparazione serve dopo il clone iniziale o quando la directory build viene ricreata, non dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
+La task **Ciao-GUI: prepara directory build** è configurata per essere eseguita all'apertura del workspace (`runOn: folderOpen`). Al primo avvio VS Code può chiedere di autorizzare le attività automatiche: consentirle per permettere la creazione idempotente di `build/Ciao-GUI-build`. La stessa task resta disponibile manualmente dopo un clone o quando la directory build viene ricreata. Non occorre ripeterla dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
 
 ### Desktop Native
 
@@ -163,7 +163,7 @@ La configurazione avvia il binario in Debug e non ferma l'esecuzione all'ingress
 - Tipo: pwa-chrome.
 - Pre-launch: Ciao-GUI: serve Web Debug.
 - URL: http://127.0.0.1:8080.
-- Web root: apps/web.
+- Web root: sources/apps/web.
 - DWARF: abilitato.
 
 La task pre-launch avvia Trunk Debug. Quando il server è pronto, VS Code avvia Chrome e collega il debugger. La configurazione è destinata al debug del WebAssembly tramite i simboli DWARF; l'estensione wasm-dwarf-debugging è raccomandata dal repository.
@@ -187,7 +187,7 @@ Non è definita una pipeline GitHub Actions: task e debug sono strumenti locali.
 
 Quando si modifica `.vscode/tasks.json`, `.vscode/launch.json` o `.vscode/settings.json`:
 1. aggiornare questa guida e mantenere esatti i nomi delle task;
-2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di Ciao-GUI-build;
+2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di build/Ciao-GUI-build;
 3. verificare le sezioni windows, osx e linux;
 4. non aggiungere una dipendenza automatica tra task indipendenti, in particolare tra Web e il controllo di modularizzazione;
 5. distinguere sempre tra task di build, avvio, test, controllo ambiente e aggiornamento ambiente.

@@ -6,7 +6,7 @@
       "type": "lldb",
       "request": "launch",
       "preLaunchTask": "Ciao-GUI: build desktop Debug",
-      "program": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo/debug/ciao-gui",
+      "program": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/cargo/debug/ciao-gui",
       "cwd": "${workspaceFolder}",
       "terminal": "integrated",
       "sourceLanguages": [
@@ -14,19 +14,19 @@
       ],
       "stopOnEntry": false,
       "windows": {
-        "program": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo/debug/ciao-gui.exe",
+        "program": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/cargo/debug/ciao-gui.exe",
         "env": {
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/windows/native/logs"
         }
       },
       "osx": {
-        "program": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo/debug/ciao-gui",
+        "program": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/cargo/debug/ciao-gui",
         "env": {
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/macos/native/logs"
         }
       },
       "env": {
-        "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+        "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/Ciao-GUI-build/linux/native/logs"
       }
     },
     {
@@ -34,7 +34,7 @@
       "type": "pwa-chrome",
       "request": "launch",
       "url": "http://127.0.0.1:8080",
-      "webRoot": "${workspaceFolder}/apps/web",
+      "webRoot": "${workspaceFolder}/sources/apps/web",
       "preLaunchTask": "Ciao-GUI: serve Web Debug",
       "enableDWARF": true
     }

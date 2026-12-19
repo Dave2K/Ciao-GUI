@@ -9,11 +9,11 @@ La root \`Cargo.toml\` definisce un workspace Cargo con \`resolver = "2"\` e cin
 
 | Percorso | Package Cargo | Tipo | Responsabilità |
 |---|---|---|---|
-| \`crates/ciao-core\` | \`ciao-core\` | Libreria Rust | Regole di dominio, modelli, validazione e serializzazione To Do |
-| \`crates/ciao-i18n\` | \`ciao-i18n\` | Libreria Rust | Conversione degli esiti e degli errori del dominio in messaggi localizzati |
-| \`apps/native\` | \`ciao-gui-native\` | Libreria \`rlib\`/\`cdylib\` e binario | Applicazione nativa Slint per desktop, Android e iOS |
-| \`apps/web\` | \`ciao-gui-web\` | Applicazione Rust per WebAssembly | Interfaccia Leptos eseguita nel browser |
-| \`apps/web-server\` | \`ciao-gui-web-server\` | Binario Rust | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
+| \`sources/crates/ciao-core\` | \`ciao-core\` | Libreria Rust | Regole di dominio, modelli, validazione e serializzazione To Do |
+| \`sources/crates/ciao-i18n\` | \`ciao-i18n\` | Libreria Rust | Conversione degli esiti e degli errori del dominio in messaggi localizzati |
+| \`sources/apps/native\` | \`ciao-gui-native\` | Libreria \`rlib\`/\`cdylib\` e binario | Applicazione nativa Slint per desktop, Android e iOS |
+| \`sources/apps/web\` | \`ciao-gui-web\` | Applicazione Rust per WebAssembly | Interfaccia Leptos eseguita nel browser |
+| \`sources/apps/web-server\` | \`ciao-gui-web-server\` | Binario Rust | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
 
 I membri ereditano dalla sezione \`[workspace.package]\` versione, edition e MSRV. I valori correnti sono versione \`0.1.0\`, Rust Edition 2024 e \`rust-version = "1.95"\`. La versione minima dichiarata non è un pin della toolchain: il repository non fissa una versione Rust esatta con \`rust-toolchain.toml\`.
 
@@ -25,11 +25,11 @@ Le dipendenze Cargo fra i package del workspace sono intenzionalmente unidirezio
 
 ~~~mermaid
 flowchart TD
-    Native["apps/native<br/>ciao-gui-native"]
-    Web["apps/web<br/>ciao-gui-web"]
-    WebServer["apps/web-server<br/>ciao-gui-web-server"]
-    I18n["crates/ciao-i18n<br/>ciao-i18n"]
-    Core["crates/ciao-core<br/>ciao-core"]
+    Native["sources/apps/native<br/>ciao-gui-native"]
+    Web["sources/apps/web<br/>ciao-gui-web"]
+    WebServer["sources/apps/web-server<br/>ciao-gui-web-server"]
+    I18n["sources/crates/ciao-i18n<br/>ciao-i18n"]
+    Core["sources/crates/ciao-core<br/>ciao-core"]
 
     Native --> Core
     Native --> I18n
@@ -50,7 +50,7 @@ flowchart TD
 
 ### \`ciao-core\`
 
-Manifest: \`crates/ciao-core/Cargo.toml\`.
+Manifest: \`sources/crates/ciao-core/Cargo.toml\`.
 
 Dipendenze:
 - \`serde\` con derive, per i modelli serializzabili;
@@ -61,13 +61,13 @@ Il crate espone un'API pubblica attraverso \`src/lib.rs\`; i moduli interni sono
 
 ### \`ciao-i18n\`
 
-Manifest: \`crates/ciao-i18n/Cargo.toml\`.
+Manifest: \`sources/crates/ciao-i18n/Cargo.toml\`.
 
 Dipende soltanto da \`ciao-core\`. Espone il tipo \`Locale\` e le funzioni che producono i messaggi per Ciao, Indovinello e gli errori To Do. Il catalogo implementato al momento è italiano (\`it-IT\`).
 
 ### \`ciao-gui-native\`
 
-Manifest: \`apps/native/Cargo.toml\`.
+Manifest: \`sources/apps/native/Cargo.toml\`.
 
 Dipendenze applicative principali:
 - \`ciao-core\` e \`ciao-i18n\`;
@@ -78,11 +78,11 @@ Dipendenze applicative principali:
 
 Le dipendenze grafiche sono selezionate con sezioni \`[target.'cfg(...)'.dependencies]\`: backend e renderer cambiano in base al sistema operativo. Il package produce una libreria \`rlib\`/\`cdylib\` e un eseguibile desktop.
 
-Il build script \`apps/native/build.rs\` richiama \`slint_build::compile(".")\`, che legge la configurazione Slint in \`slint-project.json\` e compila i file \`.slint\`. Lo stesso script inserisce nel binario il timestamp della build.
+Il build script \`sources/apps/native/build.rs\` richiama \`slint_build::compile(".")\`, che legge la configurazione Slint in \`slint-project.json\` e compila i file \`.slint\`. Lo stesso script inserisce nel binario il timestamp della build.
 
 ### \`ciao-gui-web\`
 
-Manifest: \`apps/web/Cargo.toml\`.
+Manifest: \`sources/apps/web/Cargo.toml\`.
 
 Dipendenze principali:
 - \`ciao-core\` e \`ciao-i18n\`;
@@ -90,24 +90,24 @@ Dipendenze principali:
 - \`js-sys\`, \`wasm-bindgen\`, \`wasm-bindgen-futures\` e \`web-sys\` per le API browser;
 - \`rexie\` e \`serde-wasm-bindgen\` per la persistenza IndexedDB e la conversione dei dati.
 
-Il build script \`apps/web/build.rs\` inserisce il timestamp di compilazione. Trunk usa \`Trunk.toml\` per Release e \`Trunk.debug.toml\` per Debug; entrambe le configurazioni bloccano le dipendenze Cargo e fissano Trunk alla versione dichiarata.
+Il build script \`sources/apps/web/build.rs\` inserisce il timestamp di compilazione. Trunk usa \`Trunk.toml\` per Release e \`Trunk.debug.toml\` per Debug; entrambe le configurazioni bloccano le dipendenze Cargo e fissano Trunk alla versione dichiarata.
 
 ### `ciao-gui-web-server`
 
-Manifest: `apps/web-server/Cargo.toml`.
+Manifest: `sources/apps/web-server/Cargo.toml`.
 
 È un binario separato dal frontend WebAssembly. Espone il backend HTTP locale su loopback per configurazione OAuth, scambio del codice, conservazione del refresh token nel portachiavi del sistema e trasferimento del file JSON Google Drive. Usa `ciao-core` per validare e deserializzare l'archivio importato. Client Secret e refresh token restano lato backend e non vengono incorporati nel bundle WASM.
 
 Gli script Web avviano automaticamente il backend su Kubuntu/Linux e Windows; lo script macOS al momento avvia soltanto Trunk. Il frontend usa l'indirizzo loopback `127.0.0.1:8081`: questa differenza è un limite operativo documentato nel registro dei problemi.
 ## Package Android esterno al workspace
 
-\`crates/robius-android-env\` contiene il package \`robius-android-env\`, ma **non è un membro del workspace principale**.
+\`sources/crates/robius-android-env\` contiene il package \`robius-android-env\`, ma **non è un membro del workspace principale**.
 
 La sua \`Cargo.toml\` dichiara un proprio blocco \`[workspace]\`. La root del progetto lo seleziona tramite:
 
 ~~~toml
 [patch.crates-io]
-robius-android-env = { path = "crates/robius-android-env" }
+robius-android-env = { path = "sources/crates/robius-android-env" }
 ~~~
 
 Il manifest Native dichiara la dipendenza Android \`robius-android-env = "=0.2.0"\`. La patch locale sostituisce la risoluzione del package da crates.io con il codice presente nel repository. L'adattamento fornisce al file picker Robius la \`Activity\` Android corrente, mentre il contesto inizializzato da android-activity 0.6 è un oggetto \`Application\`.
@@ -119,11 +119,11 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | Componente | Configurazione | Effetto |
 |---|---|---|
 | Cargo workspace | \`Cargo.toml\` e \`Cargo.lock\` | Risoluzione coordinata dei package Rust |
-| Native / Slint | \`apps/native/build.rs\`, \`slint-project.json\`, \`ui/\` | Compilazione dichiarativa della UI in codice Rust |
-| Web / Leptos | \`apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
-| Web backend | `apps/web-server/src/main.rs` | Binario host per OAuth e API Google Drive su loopback; non viene incorporato nel bundle WASM |
-| iOS | \`apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
-| Android | `apps/native/android/` e `scripts/androidOS-run.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
+| Native / Slint | \`sources/apps/native/build.rs\`, \`slint-project.json\`, \`ui/\` | Compilazione dichiarativa della UI in codice Rust |
+| Web / Leptos | \`sources/apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
+| Web backend | `sources/apps/web-server/src/main.rs` | Binario host per OAuth e API Google Drive su loopback; non viene incorporato nel bundle WASM |
+| iOS | \`sources/apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
+| Android | `sources/apps/native/android/` e `scripts/androidOS-run.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 
 Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory esterna \`Ciao-GUI-build\`. La loro organizzazione è descritta in [Gestione degli artefatti](../development/build-artifacts.md).
 

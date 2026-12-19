@@ -8,7 +8,7 @@ La logica applicativa resta in `ciao-core`; ogni UI conserva il proprio sistema 
 
 ## Breakpoint di riferimento
 
-I breakpoint principali riprendono quelli già presenti in `apps/web/style.css`:
+I breakpoint principali riprendono quelli già presenti in `sources/apps/web/style.css`:
 
 | Larghezza della finestra | Comportamento |
 |---|---|
@@ -18,7 +18,7 @@ I breakpoint principali riprendono quelli già presenti in `apps/web/style.css`:
 | Da 956 a 1050 px | Sidebar persistente; To Do a due pannelli, testata su due livelli |
 | Oltre 1050 px | Sidebar persistente; testata To Do su una riga con titolo e azioni affiancati |
 
-La sidebar Native usa 198 px nella fascia 860–1120 px e 232 px oltre 1120 px, come il Web. I valori Native sono centralizzati in `apps/native/ui/responsive.slint`, nel global `AppResponsive`. Non duplicare numeri di breakpoint nei singoli componenti.
+La sidebar Native usa 198 px nella fascia 860–1120 px e 232 px oltre 1120 px, come il Web. I valori Native sono centralizzati in `sources/apps/native/ui/responsive.slint`, nel global `AppResponsive`. Non duplicare numeri di breakpoint nei singoli componenti.
 
 La modalità compatta di To Do viene decisa dalla larghezza della finestra principale e passata alla pagina con `compact_layout`. Include la fascia desktop 860–955 px prevista dal Web. La testata To Do usa `stacked_header` e `narrow_header`, mantenendo sempre visibili le diciture dei pulsanti. Ciao e Indovina mantengono i titoli visibili anche in modalità compatta. Non dedurre il layout dalla sola larghezza residua del pannello: con una sidebar persistente, quest'ultima è inevitabilmente più stretta della finestra.
 

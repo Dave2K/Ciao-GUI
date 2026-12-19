@@ -7,7 +7,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 # Android è un target autonomo e usa una directory indipendente da Linux.
-BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+BUILD_ROOT="$REPO_DIR/build/Ciao-GUI-build"
 ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
 mkdir -p "$ANDROID_LOG_DIR"
 ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
@@ -327,7 +327,7 @@ cd "$REPO_DIR"
 
 echo
 echo "==> Compilazione Rust Android ($PROFILE_NAME)"
-CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/apps/native/Cargo.toml" --package ciao-gui-native --lib --target "$RUST_TARGET")
+CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/sources/apps/native/Cargo.toml" --package ciao-gui-native --lib --target "$RUST_TARGET")
 PROFILE_DIR="debug"
 GRADLE_VARIANT="Debug"
 if [[ "$PROFILE_NAME" == "Release" ]]; then
@@ -348,7 +348,7 @@ GRADLE_TASK="assemble$GRADLE_VARIANT"
 run_logged "Build Gradle Android $PROFILE_NAME" "$ANDROID_LOG_DIR/gradle-${PROFILE_DIR}.log" \
     "$GRADLE_BIN" --no-daemon --console=plain \
     --project-cache-dir "$BUILD_ROOT/android/gradle/project-cache" \
-    -p "$REPO_DIR/apps/native/android" ":app:$GRADLE_TASK"
+    -p "$REPO_DIR/sources/apps/native/android" ":app:$GRADLE_TASK"
 
 APK_PATH="$CIAO_GUI_ANDROID_GRADLE_BUILD_DIR/outputs/apk/${GRADLE_VARIANT,,}/app-${GRADLE_VARIANT,,}.apk"
 [[ -s "$APK_PATH" ]] || fail "APK non trovato dopo la build Gradle: $APK_PATH"

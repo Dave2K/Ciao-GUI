@@ -217,15 +217,15 @@ Non disattivare la protezione ACL e non eseguire PowerShell come amministratore 
 
 ### Problema
 
-Il logger Native esiste e scrive su stderr e su un file distinto per avvio; il callback dei MessageBox in `apps/native/src/lib.rs` registra inoltre il testo del dialogo quando viene emesso. È presente anche una funzione Android dedicata a Logcat. Questi elementi non dimostrano ancora un percorso centralizzato e uniforme end-to-end: occorre verificare che ogni errore significativo venga registrato con contesto e dettaglio originale **prima** della presentazione del MessageBox, senza duplicazioni e su tutti i target.
+Il logger Native esiste e scrive su stderr e su un file distinto per avvio; il callback dei MessageBox in `sources/apps/native/src/lib.rs` registra inoltre il testo del dialogo quando viene emesso. È presente anche una funzione Android dedicata a Logcat. Questi elementi non dimostrano ancora un percorso centralizzato e uniforme end-to-end: occorre verificare che ogni errore significativo venga registrato con contesto e dettaglio originale **prima** della presentazione del MessageBox, senza duplicazioni e su tutti i target.
 
 Sono assenti test d'integrazione dedicati al flusso completo. I test automatizzati presenti sono principalmente unitari e non verificano ordine, contenuto, unicità e comportamento in caso di guasto del logging.
 
 ### Evidenze rilevate nell'audit del codice
 
-- `apps/native/src/todo/cloud_transfer.rs` registra esplicitamente alcuni errori in `show_cloud_error`; l'apertura del relativo `AppDialog` attiva anche il callback generale di presentazione. Il flusso può quindi registrare due volte lo stesso errore.
-- `apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. Gli errori di scrittura/flush del file non vengono restituiti al chiamante: attualmente non è possibile verificare dal chiamante che la registrazione persistente sia riuscita.
-- `apps/native/src/android.rs` contiene una scrittura specifica in Logcat per alcuni eventi Android; la sua relazione con il logger comune deve essere resa uniforme e verificabile.
+- `sources/apps/native/src/todo/cloud_transfer.rs` registra esplicitamente alcuni errori in `show_cloud_error`; l'apertura del relativo `AppDialog` attiva anche il callback generale di presentazione. Il flusso può quindi registrare due volte lo stesso errore.
+- `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. Gli errori di scrittura/flush del file non vengono restituiti al chiamante: attualmente non è possibile verificare dal chiamante che la registrazione persistente sia riuscita.
+- `sources/apps/native/src/android.rs` contiene una scrittura specifica in Logcat per alcuni eventi Android; la sua relazione con il logger comune deve essere resa uniforme e verificabile.
 
 Queste sono osservazioni statiche del codice, non risultati di test runtime.
 
@@ -407,7 +407,7 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 
 ### Implementazione
 
-La grafica unica è il PNG canonico `assets/branding/Robot italiano sorridente in primo piano ritagliato.png`. Tutti i target usano la stessa illustrazione; i sistemi mobili mantengono i cataloghi e i ritagli nativi già configurati.
+La grafica unica è il PNG canonico `sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png`. Tutti i target usano la stessa illustrazione; i sistemi mobili mantengono i cataloghi e i ritagli nativi già configurati.
 
 - **Linux/X11 e Windows:** la finestra Slint usa la proprietà `Window.icon`.
 - **Linux/Wayland/KDE:** Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/linuxOS-run.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE associa l'icona corretta alla finestra.
@@ -476,7 +476,7 @@ Non considerare la voce risolta finché ogni target non è stato compilato e ver
 
 ### Problema osservato
 
-I file di log non venivano sempre scritti nella struttura esterna `Ciao-GUI-build`, separata per target e operazione. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
+I file di log non venivano sempre scritti nella struttura esterna `build/Ciao-GUI-build`, separata per target e operazione. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
 
 ```text
 W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
@@ -485,14 +485,14 @@ W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
 Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La destinazione attesa per quell'esecuzione, secondo la struttura documentata, è:
 
 ```text
-Ciao-GUI-build/windows/native/logs/
+build/Ciao-GUI-build/windows/native/logs/
 ```
 
-La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. La branch `fix/log-directory-structure` aggiorna script, task e configurazioni di build per usare esclusivamente `Ciao-GUI-build`. La verifica pratica deve ancora dimostrare che nessun entry point ricada nel `target` interno al repository.
+La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. La branch `fix/log-directory-structure` aggiorna script, task e configurazioni di build per usare esclusivamente `build/Ciao-GUI-build`. La verifica pratica deve ancora dimostrare che nessun entry point ricada nel `target` interno al repository.
 
 ### Causa tecnica da verificare
 
-Il logger in `apps/native/src/logging.rs` deve usare la directory `logs` dell'operazione/target corrente. Gli script desktop e le configurazioni VS Code impostano `CIAO_GUI_LOG_DIR`; il fallback ricava `native/logs` dalla posizione dell'eseguibile Cargo. Per Android e iOS i log runtime del dispositivo restano nei rispettivi sistemi nativi (Logcat e console Xcode); eventuali log esportati per l'analisi vanno conservati in `android/logs` e `ios/logs`.
+Il logger in `sources/apps/native/src/logging.rs` deve usare la directory `logs` dell'operazione/target corrente. Gli script desktop e le configurazioni VS Code impostano `CIAO_GUI_LOG_DIR`; il fallback ricava `native/logs` dalla posizione dell'eseguibile Cargo. Per Android e iOS i log runtime del dispositivo restano nei rispettivi sistemi nativi (Logcat e console Xcode); eventuali log esportati per l'analisi vanno conservati in `android/logs` e `ios/logs`.
 
 Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger usa inoltre la directory `native/logs` come fallback per gli eseguibili desktop Cargo e per il bundle macOS. Gli script Web salvano i log backend in `{host}/web/logs`. Android salva i logcat diagnostici esportati in `android/logs`; iOS salva il log di build Xcode e i file diagnostici temporanei in `ios/logs`. La propagazione e la scrivibilità devono essere provate sui rispettivi host.
 
@@ -561,8 +561,8 @@ Non approfondire né correggere questo comportamento nell'ambito della verifica 
 
 Lo script `scripts/webOS-run.sh` crea la directory esterna dei log e conserva l'output combinato stdout/stderr di Trunk, mantenendolo visibile nel terminale, in due file distinti:
 
-- `Ciao-GUI-build/linux/web/logs/trunk-debug.log`
-- `Ciao-GUI-build/linux/web/logs/trunk-release.log`
+- `build/Ciao-GUI-build/linux/web/logs/trunk-debug.log`
+- `build/Ciao-GUI-build/linux/web/logs/trunk-release.log`
 
 Ogni avvio azzera il solo log del profilo avviato. Il backend Google Drive continua a usare il proprio file di log.
 
@@ -573,7 +573,7 @@ Il 19 dicembre 2026 sono state completate con esito positivo le prove Web Debug 
 - Trunk Debug e Release sono terminati con successo;
 - i log `trunk-debug.log` e `trunk-release.log` sono stati conservati e controllati;
 - i log non hanno evidenziato errori nelle verifiche effettuate;
-- gli artefatti sono stati prodotti nella directory esterna `Ciao-GUI-build/linux/web/dist`;
+- gli artefatti sono stati prodotti nella directory esterna `build/Ciao-GUI-build/linux/web/dist`;
 - il backend Google Drive è stato avviato su `127.0.0.1:8081` e il relativo log è stato conservato;
 - la directory `Ciao-GUI/dist` non è stata creata.
 

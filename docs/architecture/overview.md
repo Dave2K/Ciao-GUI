@@ -42,7 +42,7 @@ flowchart TB
     end
 
     subgraph WebService["Backend locale Google Drive"]
-        Backend["apps/web-server: 127.0.0.1:8081"]
+        Backend["sources/sources/apps/web-server: 127.0.0.1:8081"]
     end
 
     NativeRust --> Core
@@ -59,7 +59,7 @@ Le frecce continue rappresentano dipendenze e utilizzo delle API; il collegament
 
 ### Dominio: \`ciao-core\`
 
-Il crate \`crates/ciao-core\` contiene:
+Il crate \`sources/sources/crates/ciao-core\` contiene:
 - la normalizzazione del nome per Ciao;
 - lo stato e le regole del gioco Indovinello;
 - i modelli To Do, le operazioni su gruppi e attività, la validazione e la serializzazione JSON.
@@ -70,9 +70,9 @@ Il gioco riceve dal chiamante la funzione che genera il numero della partita suc
 
 ### Localizzazione: \`ciao-i18n\`
 
-Il crate \`crates/ciao-i18n\` traduce gli esiti e gli errori del dominio in stringhe. Il catalogo attualmente implementato è italiano (\`it-IT\`). Le regole di dominio restano indipendenti dalla lingua.
+Il crate \`sources/sources/crates/ciao-i18n\` traduce gli esiti e gli errori del dominio in stringhe. Il catalogo attualmente implementato è italiano (\`it-IT\`). Le regole di dominio restano indipendenti dalla lingua.
 
-### Applicazione Native: \`apps/native\`
+### Applicazione Native: \`sources/sources/apps/native\`
 
 Il package \`ciao-gui-native\`:
 - compila la UI Slint durante la build;
@@ -81,17 +81,17 @@ Il package \`ciao-gui-native\`:
 - collega le schermate ai crate condivisi;
 - contiene gli adattatori per filesystem, selettore documenti e funzionalità specifiche di Android/iOS.
 
-La finestra principale è \`MainWindow\`, definita in \`apps/native/ui/main.slint\`. Il codice Rust la crea in \`src/lib.rs\`, collega i moduli applicativi e avvia il ciclo eventi Slint. L'entry point desktop è \`src/main.rs\`; Android entra tramite \`android_main\`.
+La finestra principale è \`MainWindow\`, definita in \`sources/sources/apps/native/ui/main.slint\`. Il codice Rust la crea in \`src/lib.rs\`, collega i moduli applicativi e avvia il ciclo eventi Slint. L'entry point desktop è \`src/main.rs\`; Android entra tramite \`android_main\`.
 
 Il package produce sia una libreria utilizzabile dal packaging mobile (\`rlib\`/\`cdylib\`) sia il binario desktop.
 
-### Applicazione Web: \`apps/web\`
+### Applicazione Web: \`sources/sources/apps/web\`
 
 Il package \`ciao-gui-web\` monta il componente Leptos radice nel \`body\` del documento. Le pagine Ciao, Indovinello e To Do sono componenti Web; i segnali Leptos contengono lo stato dell'interfaccia e coordinano aggiornamenti e focus.
 
 Trunk assembla HTML, CSS, asset statici e WebAssembly. Le configurazioni Release e Debug sono distinte; la variante Debug conserva i simboli necessari alla diagnostica WebAssembly.
 
-### Backend locale Google Drive: apps/web-server
+### Backend locale Google Drive: sources/sources/apps/web-server
 
 Il backend è un processo Rust host, non una parte del WebAssembly e non è richiesto per mostrare le schermate Web. Gli script previsti per Kubuntu/Linux e Windows lo compilano/avviano sulla porta 127.0.0.1:8081; il frontend Trunk usa normalmente 127.0.0.1:8080. L'origine autorizzata è verificata dal backend.
 
@@ -130,7 +130,7 @@ Entrambe le applicazioni usano \`TodoArchive\` per validare i dati importati ed 
 
 ## Asset e interfacce
 
-Le icone SVG comuni sono conservate in \`apps/shared/assets/icons\` e vengono incluse sia dalla UI Slint sia dalla distribuzione Web. Gli altri asset possono restare specifici dell'applicazione.
+Le icone SVG comuni sono conservate in \`sources/sources/apps/shared/sources/sources/assets/icons\` e vengono incluse sia dalla UI Slint sia dalla distribuzione Web. Gli altri asset possono restare specifici dell'applicazione.
 
 Slint e Leptos sono due implementazioni UI indipendenti. La coerenza funzionale deriva dalle librerie condivise e dal mantenimento allineato dei flussi; non esiste un toolkit grafico comune tra Native e Web.
 
