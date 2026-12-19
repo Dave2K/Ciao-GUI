@@ -11,7 +11,7 @@
       "args": [
         "scripts/setup-build.sh"
       ],
-      "detail": "Crea soltanto le directory previste in build; non cancella né sposta file.",
+      "detail": "All'apertura del workspace crea prima logs, cache e artifacts e per ultimo build/target; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
