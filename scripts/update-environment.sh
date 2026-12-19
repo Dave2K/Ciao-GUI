@@ -3,10 +3,6 @@
 # Non esegue un aggiornamento generale del sistema operativo.
 set -Eeuo pipefail
 
-YES=0
-for ARG in "$@"; do
-  case "$ARG" in --yes|-y) YES=1;; *) echo "Uso: $0 [--yes]" >&2; exit 2;; esac
-done
 HOST="$(uname -s)"
 case "$HOST" in Linux) HOST_LABEL="Kubuntu/Linux";; Darwin) HOST_LABEL="macOS";; *) echo "Su Windows usare update-environment.ps1" >&2; exit 1;; esac
 command -v rustup >/dev/null 2>&1 || { echo "rustup non trovato: installare prima Rust dal sito ufficiale https://rustup.rs/." >&2; exit 1; }
@@ -37,11 +33,6 @@ PLAN
 fi
 echo
 echo "Non saranno aggiornati tutti i pacchetti del sistema, non saranno rimossi file e non verranno eseguite riparazioni."
-if [ "$YES" -eq 0 ]; then
-  read -r -p "Per confermare digita AGGIORNA: " CONFIRM
-  [ "$CONFIRM" = AGGIORNA ] || { echo "Operazione annullata: nessuna modifica eseguita."; exit 0; }
-fi
-
 if [ "$HOST" = Linux ]; then
   command -v apt-get >/dev/null 2>&1 || { echo "apt-get non disponibile" >&2; exit 1; }
   command -v sudo >/dev/null 2>&1 || { echo "sudo non disponibile" >&2; exit 1; }
