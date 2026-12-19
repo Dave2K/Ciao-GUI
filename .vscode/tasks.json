@@ -625,7 +625,8 @@
           }
         }
       },
-      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google."
+      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google.",
+      "group": "test"
     },
     {
       "label": "25 CONTROL - Test Cloud Web",
@@ -670,7 +671,8 @@
           }
         }
       },
-      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi."
+      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi.",
+      "group": "test"
     }
   ]
 }
