@@ -26,6 +26,8 @@ Durante la verifica della baseline, l'unica anomalia residua segnalata riguarda 
 
 La segnalazione disponibile non contiene ancora dettagli sufficienti per descrivere in modo affidabile il sintomo, le condizioni di riproduzione, il browser coinvolto o la causa. Non viene quindi formulata alcuna diagnosi e non si considera il problema risolto.
 
+È inoltre emerso dal controllo degli script che `scripts/webOS-run.sh` e `scripts/webOS-run.ps1` avviano il backend Google Drive locale, mentre lo script macOS avvia soltanto Trunk. Il frontend Web usa `http://127.0.0.1:8081`: su macOS il solo avvio documentato non rende quindi disponibile il backend Cloud. Questo è un limite operativo certo, distinto dall'anomalia Web originariamente segnalata, la cui causa resta sconosciuta.
+
 ### Decisione
 
 Rinviare l'analisi e la correzione. Il problema non blocca l'avvio della Fase 2 dell'audit del codice. La voce rimane aperta fino a una riproduzione controllata e a una verifica della correzione.
@@ -125,11 +127,11 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **Verifica grafica completata su Linux, Windows, macOS, iOS e Android** |
-| Priorità | In corso |
+| Stato | **Completata per il dimensionamento e la verifica grafica** |
+| Priorità | Risolta per il perimetro grafico; attività di logging separate |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
-| Branch | `feat/native-messagebox-foundation` |
+| Integrazione | PR #13, merge in `main` il 19 dicembre 2026 |
 
 ### Implementazione
 
@@ -143,7 +145,7 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 - **Linux desktop/Kubuntu:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Credenziali originali ripristinate.
 - **macOS:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Credenziali originali ripristinate.
-- **Windows desktop:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Client ID e Client Secret originali ripristinati e verificati tramite hash. Durante la configurazione lo script ha segnalato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; il problema dell'helper OAuth Windows è separato e resta da sistemare.
+- **Windows desktop:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Client ID e Client Secret originali ripristinati e verificati tramite hash. Durante la configurazione lo script ha segnalato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; il problema è descritto nella voce separata relativa all'helper OAuth Desktop Windows.
 - **iOS/iPhone:** MessageBox di configurazione mancante verificato temporaneamente senza Client ID OAuth iOS. Client ID originale ripristinato sul Mac e build Release normale reinstallata.
 - **Android/emulatore:** build Release e installazione APK completate con successo; l'utente ha confermato l'esito positivo del MessageBox.
 - **Selezione e copia:** verificate e confermate dall'utente sui target Native.
@@ -152,6 +154,57 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 La verifica grafica del MessageBox, inclusa selezione e copia del testo, è completata su Linux, Windows, macOS, iOS e Android. Il lavoro residuo sulla gestione centralizzata degli errori, sul logging e sui test d'integrazione è tracciato separatamente nella voce **Native — gestione centralizzata degli errori, logging e test d'integrazione**.
 
+
+## Linux — esito del helper OAuth Desktop da riconciliare
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — documentazione delle prove discordante; verifica ripetibile da registrare** |
+| Priorità | Bassa / documentale |
+| Ambito | scripts/configure-google-drive-linux.sh e relativo collaudo |
+| Segnalazione | 19 dicembre 2026 |
+
+### Contesto
+
+Le guide riportavano due livelli di verifica non perfettamente coerenti: la guida Google Drive descriveva test sintattico e smoke test isolato, con prova su Kubuntu ancora da completare; la guida degli script riportava invece un test su Kubuntu comprensivo di mantenimento credenziali e permessi directory/file.
+
+Non si presume che una delle due descrizioni sia corretta. Questa voce serve a riconciliare le evidenze e a non certificare più di quanto sia stato osservato.
+
+### Verifiche da registrare
+
+- eseguire l'helper corrente su Kubuntu dalla root del repository;
+- verificare input Client ID, input nascosto del Client Secret e mantenimento dei valori esistenti con Invio;
+- verificare file generati, contenuto non vuoto, permessi directory 700 e file 600;
+- controllare che nessun file OAuth sia stato scritto nel repository o nella directory condivisa dei sorgenti;
+- aggiornare in modo coerente la guida Google Drive e la guida Script, riportando esattamente data e prove eseguite.
+
+Questa attività riguarda l'helper di configurazione locale. Il collaudo end-to-end dell'autenticazione e dei trasferimenti Google Drive è un controllo separato.
+
+## Windows — helper OAuth Desktop e applicazione delle ACL
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — errore ACL osservato; verifica e correzione da completare** |
+| Priorità | Da valutare |
+| Ambito | scripts/configure-google-drive-windows.ps1, configurazione locale credenziali OAuth Desktop |
+| Segnalazione | 18 dicembre 2026 |
+
+### Contesto
+
+Durante l'esecuzione dell'helper Desktop Windows è stato osservato un errore PowerShell `Set-Acl` relativo a `SeSecurityPrivilege`. Lo script non può essere considerato pienamente verificato solo perché il prompt delle credenziali si avvia o perché i file vengono scritti: va dimostrata l'applicazione delle ACL previste senza richiedere privilegi non necessari.
+
+Le guide precedenti riportavano stati discordanti sul collaudo Windows. La descrizione viene quindi mantenuta prudente fino a una prova ripetibile sulla versione corrente dello script.
+
+### Verifiche da eseguire
+
+- ripetere l'helper sulla VM Windows con un account utente standard previsto;
+- acquisire il messaggio completo di errore e individuare quale chiamata ACL lo genera;
+- verificare con `Get-Acl` le autorizzazioni finali della directory e di entrambi i file;
+- verificare che l'accesso sia limitato all'utente previsto, a SYSTEM e agli amministratori locali, senza aggiungere diritti di audit non richiesti;
+- verificare mantenimento dei valori esistenti, sostituzione dei valori e gestione di input vuoti;
+- aggiornare `scripts.md` e la guida Google Drive solo dopo aver osservato l'esito reale.
+
+Non disattivare la protezione ACL e non eseguire PowerShell come amministratore come workaround automatico: prima identificare il requisito di autorizzazione effettivo.
 
 ## Native — gestione centralizzata degli errori, logging e test d'integrazione
 
@@ -164,9 +217,17 @@ La verifica grafica del MessageBox, inclusa selezione e copia del testo, è comp
 
 ### Problema
 
-La gestione degli errori non dispone ancora di un percorso centralizzato verificato end-to-end. Il logging e la presentazione del MessageBox sono distribuiti tra i moduli applicativi e gli adattatori di piattaforma.
+Il logger Native esiste e scrive su stderr e su un file distinto per avvio; il callback dei MessageBox in `apps/native/src/lib.rs` registra inoltre il testo del dialogo quando viene emesso. È presente anche una funzione Android dedicata a Logcat. Questi elementi non dimostrano ancora un percorso centralizzato e uniforme end-to-end: occorre verificare che ogni errore significativo venga registrato con contesto e dettaglio originale **prima** della presentazione del MessageBox, senza duplicazioni e su tutti i target.
 
-Sono inoltre assenti test d'integrazione dedicati: i test automatizzati presenti sono principalmente unitari e non verificano il flusso completo dalla generazione dell'errore alla registrazione e alla visualizzazione.
+Sono assenti test d'integrazione dedicati al flusso completo. I test automatizzati presenti sono principalmente unitari e non verificano ordine, contenuto, unicità e comportamento in caso di guasto del logging.
+
+### Evidenze rilevate nell'audit del codice
+
+- `apps/native/src/todo/cloud_transfer.rs` registra esplicitamente alcuni errori in `show_cloud_error`; l'apertura del relativo `AppDialog` attiva anche il callback generale di presentazione. Il flusso può quindi registrare due volte lo stesso errore.
+- `apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. Gli errori di scrittura/flush del file non vengono restituiti al chiamante: attualmente non è possibile verificare dal chiamante che la registrazione persistente sia riuscita.
+- `apps/native/src/android.rs` contiene una scrittura specifica in Logcat per alcuni eventi Android; la sua relazione con il logger comune deve essere resa uniforme e verificabile.
+
+Queste sono osservazioni statiche del codice, non risultati di test runtime.
 
 ### Interventi da eseguire
 
@@ -265,26 +326,26 @@ La voce è una richiesta di analisi e progettazione: non implica che la PWA sia 
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — implementazione aggiunta; build e verifica funzionale pendenti |
-| Priorità | Da verificare |
-| Ambito | Client Web su Kubuntu/Linux |
+| Stato | In revisione — Windows verificato; Kubuntu da ricollaudare; macOS non avviato dallo script |
+| Priorità | Media — completare il collaudo Linux e chiarire il supporto macOS |
+| Ambito | Client Web su Kubuntu/Linux e Windows; macOS ha un limite di avvio backend |
 | Segnalazione | 18 dicembre 2026 |
 
 ### Intervento presente
 
 Il client Web espone i comandi per collegare Google Drive, importare il backup e esportare l'archivio To Do. Il flusso usa Google Identity Services Code Model in popup e un backend Rust locale su loopback. Il backend conserva il Client Secret in un file di configurazione protetto e il refresh token nel portachiavi Linux; il browser non riceve segreti o token.
 
-Lo script di avvio Web avvia il backend su `127.0.0.1:8081` e Trunk su `127.0.0.1:8080`. L'avvio automatico è previsto soltanto su Kubuntu/Linux.
+Gli script di avvio avviano Trunk su `127.0.0.1:8080`. Su Kubuntu/Linux `webOS-run.sh` compila e avvia anche il backend su `127.0.0.1:8081`; su Windows `webOS-run.ps1` esegue la stessa operazione. Lo script macOS non avvia il backend, mentre il client Web usa comunque l'endpoint loopback: il flusso Cloud non è quindi pronto su macOS con il solo script ufficiale.
 
 ### Verifiche da eseguire
 
-- completare la build del nuovo package `ciao-gui-web-server` e del crate Web WASM;
-- verificare il popup OAuth, lo scambio del codice, il salvataggio del refresh token e i successivi rinnovi;
-- verificare esportazione iniziale, aggiornamento dello stesso backup e importazione con conferma;
+- **Windows:** configurazione OAuth Web, avvio del backend e client Web sono stati provati con esito positivo il 18 dicembre 2026; mantenere questa evidenza circoscritta al setup e ai casi effettivamente provati.
+- **Kubuntu/Linux:** ripetere sullo stato corrente build del package `ciao-gui-web-server`, avvio, popup OAuth, scambio del codice, salvataggio/refresh token, export, aggiornamento dello stesso backup e import.
 - verificare che un backup non valido o un errore di rete non alterino l'archivio IndexedDB;
-- verificare avvio e arresto del backend tramite `scripts/webOS-run.sh`.
+- verificare arresto e gestione del processo backend tramite `scripts/webOS-run.sh` e `scripts/webOS-run.ps1`;
+- decidere se aggiungere il supporto macOS al backend oppure dichiarare esplicitamente non supportato il Cloud Web su quel target.
 
-Non considerare l'integrazione completata prima delle prove su Kubuntu e Google Drive.
+Non dichiarare il supporto Web Cloud multipiattaforma sulla sola base del successo Windows.
 
 ## Applicazione Web — dialoghi modali per gli errori
 
@@ -374,11 +435,11 @@ La voce è completata per i target desktop verificati: non sono necessari altri 
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — prima tranche implementata; iOS Release e prova su iPhone superate; verifiche sugli altri target pendenti |
-| Priorità | In corso sul branch dedicato |
+| Stato | Aperto — prima tranche integrata in `main`; copertura responsive completa non ancora dimostrata |
+| Priorità | Media — completare le verifiche per target |
 | Ambito | UI Native Linux, Windows, macOS, Android e iOS |
 | Segnalazione | 18 dicembre 2026 |
-| Branch | `feat/responsive-layout-all-targets` |
+| Integrazione | PR #11, merge in `main` il 18 dicembre 2026 |
 
 ### Obiettivo
 

@@ -1,11 +1,11 @@
 # Workspace Cargo e dipendenze
 
 **Ambito:** struttura dei package e relazioni di dipendenza presenti nei manifest.  
-**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`366dd973adf14e03a8a1e7c03d0641d6684da4ed\`.
+**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`5cb4f3849259c41f1ab84825254cc78443d35c0f\`.
 
 ## Workspace principale
 
-La root \`Cargo.toml\` definisce un workspace Cargo con \`resolver = "2"\` e quattro membri:
+La root \`Cargo.toml\` definisce un workspace Cargo con \`resolver = "2"\` e cinque membri:
 
 | Percorso | Package Cargo | Tipo | Responsabilità |
 |---|---|---|---|
@@ -13,6 +13,7 @@ La root \`Cargo.toml\` definisce un workspace Cargo con \`resolver = "2"\` e qua
 | \`crates/ciao-i18n\` | \`ciao-i18n\` | Libreria Rust | Conversione degli esiti e degli errori del dominio in messaggi localizzati |
 | \`apps/native\` | \`ciao-gui-native\` | Libreria \`rlib\`/\`cdylib\` e binario | Applicazione nativa Slint per desktop, Android e iOS |
 | \`apps/web\` | \`ciao-gui-web\` | Applicazione Rust per WebAssembly | Interfaccia Leptos eseguita nel browser |
+| \`apps/web-server\` | \`ciao-gui-web-server\` | Binario Rust | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
 
 I membri ereditano dalla sezione \`[workspace.package]\` versione, edition e MSRV. I valori correnti sono versione \`0.1.0\`, Rust Edition 2024 e \`rust-version = "1.95"\`. La versione minima dichiarata non è un pin della toolchain: il repository non fissa una versione Rust esatta con \`rust-toolchain.toml\`.
 
@@ -20,12 +21,13 @@ Il file \`Cargo.lock\` nella root contiene la risoluzione delle dipendenze del w
 
 ## Grafo delle dipendenze interne
 
-Le dipendenze fra i package del workspace sono intenzionalmente unidirezionali:
+Le dipendenze Cargo fra i package del workspace sono intenzionalmente unidirezionali:
 
 ~~~mermaid
 flowchart TD
     Native["apps/native<br/>ciao-gui-native"]
     Web["apps/web<br/>ciao-gui-web"]
+    WebServer["apps/web-server<br/>ciao-gui-web-server"]
     I18n["crates/ciao-i18n<br/>ciao-i18n"]
     Core["crates/ciao-core<br/>ciao-core"]
 
@@ -33,10 +35,13 @@ flowchart TD
     Native --> I18n
     Web --> Core
     Web --> I18n
+    WebServer --> Core
     I18n --> Core
 ~~~
 
 - Le applicazioni Native e Web usano direttamente il dominio e il catalogo messaggi.
+- Il backend Web usa `ciao-core` per validare e deserializzare l'archivio ricevuto da Google Drive; non dipende dai componenti UI.
+- Il browser comunica con il backend via HTTP su loopback; questo collegamento runtime non è una dipendenza Cargo.
 - \`ciao-i18n\` dipende da \`ciao-core\` perché traduce i tipi strutturati definiti dal dominio.
 - \`ciao-core\` non dipende dalle applicazioni e non importa Slint, Leptos o API di persistenza specifiche di una piattaforma.
 - Non esiste una dipendenza del dominio dalle interfacce.
@@ -87,6 +92,13 @@ Dipendenze principali:
 
 Il build script \`apps/web/build.rs\` inserisce il timestamp di compilazione. Trunk usa \`Trunk.toml\` per Release e \`Trunk.debug.toml\` per Debug; entrambe le configurazioni bloccano le dipendenze Cargo e fissano Trunk alla versione dichiarata.
 
+### `ciao-gui-web-server`
+
+Manifest: `apps/web-server/Cargo.toml`.
+
+È un binario separato dal frontend WebAssembly. Espone il backend HTTP locale su loopback per configurazione OAuth, scambio del codice, conservazione del refresh token nel portachiavi del sistema e trasferimento del file JSON Google Drive. Usa `ciao-core` per validare e deserializzare l'archivio importato. Client Secret e refresh token restano lato backend e non vengono incorporati nel bundle WASM.
+
+Gli script Web avviano automaticamente il backend su Kubuntu/Linux e Windows; lo script macOS al momento avvia soltanto Trunk. Il frontend usa l'indirizzo loopback `127.0.0.1:8081`: questa differenza è un limite operativo documentato nel registro dei problemi.
 ## Package Android esterno al workspace
 
 \`crates/robius-android-env\` contiene il package \`robius-android-env\`, ma **non è un membro del workspace principale**.
@@ -109,6 +121,7 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | Cargo workspace | \`Cargo.toml\` e \`Cargo.lock\` | Risoluzione coordinata dei package Rust |
 | Native / Slint | \`apps/native/build.rs\`, \`slint-project.json\`, \`ui/\` | Compilazione dichiarativa della UI in codice Rust |
 | Web / Leptos | \`apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
+| Web backend | `apps/web-server/src/main.rs` | Binario host per OAuth e API Google Drive su loopback; non viene incorporato nel bundle WASM |
 | iOS | \`apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
 | Android | `apps/native/android/` e `scripts/androidOS-run.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 

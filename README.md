@@ -13,7 +13,7 @@ Questo README presenta il progetto. Le guide tecniche e operative sono raccolte 
 | macOS desktop | Native / Slint | VM macOS |
 | Android | Native / Slint | Kubuntu con Android SDK/NDK |
 | iOS | Native / Slint | macOS con Xcode |
-| Web | Leptos / WebAssembly | Kubuntu, Windows o macOS |
+| Web | Leptos / WebAssembly; backend locale separato per Google Drive su Kubuntu e Windows | Kubuntu, Windows o macOS |
 
 Le VM Windows e macOS accedono alla stessa area di lavoro condivisa: non devono contenere una seconda copia indipendente del repository né una copia locale degli artefatti di compilazione.
 
@@ -22,9 +22,10 @@ Le VM Windows e macOS accedono alla stessa area di lavoro condivisa: non devono 
 - **Ciao**: raccolta e normalizzazione del nome e presentazione del saluto.
 - **Indovinello**: gioco numerico con validazione, conteggio dei tentativi e nuova partita dopo la vittoria.
 - **To Do**: gruppi e attività, completamento, eliminazione, importazione ed esportazione JSON.
+- **Google Drive**: trasferimento manuale del backup To Do tramite un singolo file JSON; non è una sincronizzazione automatica. I flussi OAuth e le piattaforme verificate sono descritti nella [guida Google Drive](docs/development/google-drive-proof-of-concept.md).
 - **Localizzazione**: catalogo centralizzato; la lingua attualmente implementata è italiano (it-IT).
 
-La persistenza To Do è locale all'installazione nativa o all'origine del browser. Non esiste sincronizzazione automatica fra dispositivi.
+La persistenza To Do è locale all'installazione nativa o all'origine del browser. Google Drive consente un trasferimento manuale del backup; non esiste sincronizzazione automatica fra dispositivi.
 
 ## Struttura del repository
 
@@ -36,9 +37,10 @@ La root è un workspace Cargo (resolver 2, Rust edition 2024, MSRV dichiarata 1.
 | crates/ciao-i18n | ciao-i18n | Testi e messaggi localizzati condivisi |
 | apps/native | ciao-gui-native | UI Slint desktop, Android e iOS |
 | apps/web | ciao-gui-web | UI Leptos CSR e target WebAssembly |
+| apps/web-server | ciao-gui-web-server | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
 | crates/robius-android-env | robius-android-env | Adattamento locale usato dal packaging Android |
 
-I membri effettivi del workspace sono i primi quattro package della tabella. crates/robius-android-env è un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
+I membri effettivi del workspace sono i primi cinque package della tabella, incluso il backend Web. crates/robius-android-env è invece un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
 
 La panoramica dei livelli e dei confini applicativi è in [Architettura](docs/architecture/overview.md); la mappa dei singoli file e moduli è in [Moduli e responsabilità](docs/architecture/modules.md).
 
@@ -83,14 +85,23 @@ Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao
 
 ## Documentazione tecnica
 
+Per una fotografia consolidata di funzionalità, verifiche, problemi aperti e roadmap consultare [Stato del progetto e roadmap](docs/project-status.md).
+
 **Architettura**
 - [Panoramica architetturale](docs/architecture/overview.md)
 - [Workspace Cargo e dipendenze](docs/architecture/workspace.md)
 - [Moduli e responsabilità](docs/architecture/modules.md)
 
+**Applicazione e piattaforme**
+- [Panoramica applicativa](docs/application/README.md)
+- [Guida alle piattaforme](docs/platforms/README.md)
+
 **Operazioni e manutenzione**
 - [Backup e recupero dei dati locali](docs/operations/backup-and-recovery.md)
 - [Problemi noti e debito tecnico](docs/operations/known-issues.md)
+- [Roadmap e obiettivi futuri](docs/roadmap.md)
+- [Registro delle decisioni](docs/decisions/decisions.md)
+- [Cronologia incidenti](docs/operations/incident-history.md)
 
 **Sviluppo e manutenzione**
 - [Ripristino completo da zero](docs/development/recovery-from-zero.md)

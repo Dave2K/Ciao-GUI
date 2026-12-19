@@ -16,13 +16,15 @@ Questa guida descrive il comportamento implementato. Gli script non vanno consid
 
 ## Configurazione credenziali Google Drive
 
-Gli helper sono strumenti manuali: non vengono richiamati dagli script di build o di avvio. Configurano esclusivamente i file locali Client ID e Client Secret Desktop, oppure il Client ID iOS usato dalla build Mac.
+Gli helper sono strumenti manuali: non vengono richiamati dagli script di build o di avvio. Configurano i file locali delle credenziali OAuth Desktop, Web e iOS. Le credenziali Web sono distinte da quelle Desktop; gli helper non vengono richiamati automaticamente dalle build.
 
 | File | Sistema | Input | Effetto e stato |
 |---|---|---|---|
-| `scripts/configure-google-drive-linux.sh` | Linux | Client ID e Client Secret Desktop, input interattivo | Scrive in `$XDG_CONFIG_HOME/ciao-gui/` o `~/.config/ciao-gui/`; secret nascosto; directory 700 e file 600. **Testato su Kubuntu: avvio, mantenimento delle credenziali esistenti, salvataggio dei due file e permessi directory 700/file 600 verificati. Flusso OAuth dentro Ciao-GUI ancora da collaudare.** |
+| `scripts/configure-google-drive-linux.sh` | Linux | Client ID e Client Secret Desktop, input interattivo | Scrive in `$XDG_CONFIG_HOME/ciao-gui/` o `~/.config/ciao-gui/`; secret nascosto; directory 700 e file 600. **Stato di prova discordante tra le guide: esecuzione helper e permessi da riconciliare con una verifica ripetibile su Kubuntu; flusso OAuth end-to-end separato.** |
 | `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; secret nascosto; directory 700 e file 600. **Testato su macOS.** |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\\Dave2K\\Ciao-GUI\\config\\`; secret nascosto e ACL ristrette. **Testato su Windows tramite `powershell.exe`: avvio, mantenimento delle credenziali esistenti, salvataggio dei due file e applicazione ACL verificati. Flusso OAuth dentro Ciao-GUI ancora da collaudare.** |
+| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\\Dave2K\\Ciao-GUI\\config\\`; secret nascosto. **ACL non considerate verificate:** è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; seguire la voce dedicata in `docs/operations/known-issues.md`. |
+| `scripts/configure-google-drive-web-linux.sh` | Linux/Kubuntu | Client ID e Client Secret OAuth Web | Salva credenziali Web distinte nella directory di configurazione; input del secret nascosto. **Helper presente; completare la verifica end-to-end del flusso.** |
+| `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret OAuth Web | Salva credenziali Web distinte e applica ACL ristrette. **Configurazione eseguita con successo il 18 dicembre 2026; il flusso Web Google Drive su Windows è stato provato con esito positivo.** |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Eseguito con successo su macOS.** |
 
 Comportamento comune degli helper Desktop:
@@ -30,7 +32,7 @@ Comportamento comune degli helper Desktop:
 - I controlli locali verificano soltanto che i valori siano presenti e non contengano spazi/a-capo. Non viene effettuata una richiesta a Google per verificarli: è possibile inserire credenziali intenzionalmente errate per collaudare gli errori OAuth.
 - Il Client Secret non viene mostrato mentre viene digitato.
 - Gli helper modificano soltanto i file locali delle credenziali; non cancellano né modificano il refresh token nel portachiavi e non revocano l'accesso Google.
-- Linux e macOS usano directory con permessi 700 e file con permessi 600. Windows applica ACL ristrette all'utente corrente, a SYSTEM e agli amministratori locali.
+- Linux e macOS sono progettati per usare directory con permessi 700 e file con permessi 600. Windows è progettato per applicare ACL ristrette all'utente corrente, a SYSTEM e agli amministratori locali; l'esito effettivo dell'helper Desktop Windows resta da verificare per l'errore `Set-Acl` registrato in `known-issues.md`.
 
 Comandi dalla root del repository:
 
@@ -56,9 +58,10 @@ Il test di credenziali errate è separato dal refresh token. Se nel portachiavi 
 
 ### Configurazione OAuth per Web e Android
 
-- **Web:** la configurazione OAuth verrà definita quando sarà implementato l'accesso cloud nella versione Web.
+- **Web:** sono presenti helper distinti per Linux e Windows (`configure-google-drive-web-linux.sh` e `configure-google-drive-web-windows.ps1`). Salvano Client ID e Client Secret Web nella directory di configurazione locale, separati dalle credenziali OAuth Desktop. Il backend `ciao-gui-web-server` legge tali file, conserva il refresh token nel portachiavi del sistema e non espone i segreti al frontend WASM. La configurazione Windows è stata eseguita con successo il 18 dicembre 2026; quella Linux è documentata ma richiede il collaudo funzionale completo.
+- **Avvio backend Web:** `webOS-run.sh` avvia il backend su Kubuntu/Linux; `webOS-run.ps1` lo compila e lo avvia su Windows. Su macOS lo script avvia Trunk ma non il backend: il client che usa `127.0.0.1:8081` non dispone quindi del servizio cloud senza un avvio/configurazione separati.
 - **Android:** non è previsto un helper che salvi Client ID o Client Secret. Google Play Services `AuthorizationClient` usa package name e SHA-1 dell'app registrati in Google Cloud, gestisce il consenso e restituisce access token temporanei. Non viene conservato un refresh token locale.
-- Qualsiasi futura procedura di configurazione deve documentare con precisione i dati necessari e non deve copiare le credenziali Desktop su altre piattaforme.
+- Non copiare le credenziali Desktop su Web o Android: ogni flusso ha il proprio client OAuth e il proprio modello di autorizzazione.
 
 ## Script di preparazione
 
@@ -91,6 +94,8 @@ Non accettano percorsi CARGO_TARGET_DIR arbitrari: selezionano la directory prev
 Lo script Bash riconosce Linux e macOS; su Windows si usa la versione PowerShell. Bash accetta --debug o --release; senza parametro chiede il profilo. PowerShell accetta -Profile Debug oppure -Profile Release. Le task VS Code passano già il parametro.
 
 Entrambi richiedono cargo, rustup, Trunk 0.22.2 e il target wasm32-unknown-unknown. Usano Trunk.toml per Release e Trunk.debug.toml per Debug. Le configurazioni bloccano Cargo.lock. Avviano un server su 127.0.0.1:8080 e restano attivi fino a Ctrl+C.
+
+Su macOS lo script avvia il frontend Trunk ma non compila né avvia `ciao-gui-web-server`. Le operazioni Google Drive Web, che richiedono il backend locale su `127.0.0.1:8081`, non sono quindi disponibili con il solo script macOS. Il backend viene avviato dagli script Web su Kubuntu/Linux e Windows. Questo limite è riportato anche in [Problemi noti](../operations/known-issues.md) e nella [guida Google Drive](google-drive-proof-of-concept.md).
 
 ## Script Android
 

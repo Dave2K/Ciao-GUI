@@ -42,39 +42,47 @@ I test verificano:
 - messaggi per gli esiti di Indovinello;
 - messaggi per alcuni errori To Do.
 
+### ciao-gui-native
+
+Nel package Native sono presenti due test unitari in `apps/native/src/todo/storage.rs`:
+- un archivio non valido non può essere sovrascritto da una modifica;
+- un archivio assente viene interpretato come un nuovo archivio vuoto.
+
+Questi test verificano il modulo di persistenza isolando le funzioni di storage; non sono test d'integrazione del flusso UI, logging e MessageBox.
+
 ### Comando raccomandato
 
-Per eseguire entrambi i gruppi di test condivisi:
+Per eseguire i test unitari dei tre package che contengono test:
 
 ~~~bash
-cargo test --locked -p ciao-core -p ciao-i18n
+cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
-La task VS Code Ciao-GUI: test ciao-core esegue soltanto il crate ciao-core. Per includere il catalogo messaggi usare il comando sopra.
+La task VS Code Ciao-GUI: test ciao-core esegue soltanto il crate ciao-core. Per eseguire l'inventario completo dei test unitari usare il comando sopra, con `CARGO_TARGET_DIR` impostato alla directory esterna dell'host.
 
 Non risultano nel repository test automatizzati di interfaccia, test browser end-to-end o test di installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono manuali.
 
 ## 3. Directory di output dei test
 
-Anche i test Cargo devono scrivere nella directory esterna dell'host. Eseguire i comandi dalla root del repository.
+Anche i test Cargo devono scrivere nella directory esterna dell'host. Eseguire i comandi dalla root del repository; negli esempi seguenti il comando include tutti e tre i package.
 
 Kubuntu:
 
 ~~~bash
-CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
 Windows PowerShell:
 
 ~~~powershell
 $env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\native\cargo'
-cargo test --locked -p ciao-core -p ciao-i18n
+cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
 macOS:
 
 ~~~bash
-CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
 Non eseguire Cargo senza impostare una directory target esterna, perché la cartella predefinita target finirebbe nel repository condiviso.
