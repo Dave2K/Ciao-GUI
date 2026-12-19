@@ -103,7 +103,7 @@ Clear-Host
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\webOS-run.ps1 -Profile Debug
 ```
 
-Lo script Windows compila `ciao-gui-web-server` nel target Cargo Windows, avvia il backend su `127.0.0.1:8081`, ne verifica l'endpoint `/api/health` e poi avvia Trunk su `127.0.0.1:8080`. Se trova un backend già attivo e sano sulla porta 8081 lo riutilizza; alla chiusura di Trunk arresta soltanto il processo backend avviato da quella stessa esecuzione dello script. I log sono salvati in `Ciao-GUI-build/windows/web/google-drive-server.stdout.log` e `google-drive-server.stderr.log`.
+Lo script Windows compila `ciao-gui-web-server` nel target Cargo Windows, avvia il backend su `127.0.0.1:8081`, ne verifica l'endpoint `/api/health` e poi avvia Trunk su `127.0.0.1:8080`. Se trova un backend già attivo e sano sulla porta 8081 lo riutilizza; alla chiusura di Trunk arresta soltanto il processo backend avviato da quella stessa esecuzione dello script. I log sono salvati in `Ciao-GUI-build/windows/web/logs/google-drive-server.stdout.log` e `google-drive-server.stderr.log`.
 
 Il backend accetta richieste browser soltanto dall'origine locale prevista, verifica l'intestazione anti-CSRF richiesta dal popup OAuth, scambia il codice con Google e conserva il refresh token nel portachiavi del sistema. Il frontend riceve solo il Client ID pubblico e gli esiti delle operazioni.
 
@@ -129,7 +129,7 @@ Lo script chiede il Client ID e il Client Secret del client OAuth di tipo **Appl
 
 I due file Web hanno nomi distinti da `google-drive-client-id` e `google-drive-client-secret`, usati dall'integrazione Native Desktop. Lo script restringe le ACL della cartella e dei file all'utente corrente, a SYSTEM e agli amministratori locali. Non contatta Google, non mostra il Client Secret, non modifica il portachiavi e non aggiunge credenziali al repository.
 
-L'helper prepara soltanto i file locali e non contatta Google. Per avviare il servizio, `scripts/webOS-run.ps1` compila il backend Rust per Windows, ne verifica la disponibilità e avvia il frontend Trunk. Il backend legge i due file da questa stessa directory e conserva il refresh token nel Windows Credential Manager; non invia Client Secret o refresh token al browser. Se il backend non si avvia, controllare i due log in `Ciao-GUI-build/windows/web/`.
+L'helper prepara soltanto i file locali e non contatta Google. Per avviare il servizio, `scripts/webOS-run.ps1` compila il backend Rust per Windows, ne verifica la disponibilità e avvia il frontend Trunk. Il backend legge i due file da questa stessa directory e conserva il refresh token nel Windows Credential Manager; non invia Client Secret o refresh token al browser. Se il backend non si avvia, controllare i due log in `Ciao-GUI-build/windows/web/logs/`.
 
 Per i tre helper Desktop:
 - Inserire un nuovo valore sostituisce quello esistente; premere Invio senza digitare nulla mantiene il valore già salvato.
