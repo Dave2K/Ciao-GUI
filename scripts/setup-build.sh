@@ -80,12 +80,12 @@ printf '\nStruttura Ciao-GUI-build pronta.\n'
 printf 'Repository: %s\nDirectory artefatti: %s\nHost corrente: %s\n' "$REPO_DIR" "$BUILD_ROOT" "$HOST_OS"
 printf 'Cargo Native: %s/%s/native/cargo\n' "$BUILD_ROOT" "$HOST_OS"
 printf 'Cargo Web: %s/%s/web/cargo\n' "$BUILD_ROOT" "$HOST_OS"
-printf 'Log Native %s: %s/%s/native/logs\\n' "$HOST_OS" "$BUILD_ROOT" "$HOST_OS"
+printf 'Log Native %s: %s/%s/native/logs\n' "$HOST_OS" "$BUILD_ROOT" "$HOST_OS"
 if [[ "$HOST_OS" == "linux" ]]; then
-    printf 'Android target: %s/android\\n' "$BUILD_ROOT"
+    printf 'Android target: %s/android\n' "$BUILD_ROOT"
 else
-    printf 'iOS target: %s/ios\\n' "$BUILD_ROOT"
-    printf 'DerivedData Xcode: %s/ios/xcode/DerivedData\\n' "$BUILD_ROOT"
+    printf 'iOS target: %s/ios\n' "$BUILD_ROOT"
+    printf 'DerivedData Xcode: %s/ios/xcode/DerivedData\n' "$BUILD_ROOT"
 fi
 printf '\nNessun file esistente è stato eliminato, spostato o sovrascritto.\n'
 printf 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.\n'
