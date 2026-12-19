@@ -436,6 +436,8 @@
       "label": "22 CONTROL - Verifica modularizzazione",
       "dependsOn": [
         "20 CONTROL - Test ciao-core",
+        "24 CONTROL - Test Cloud Native",
+        "25 CONTROL - Test Cloud Web",
         "21 CONTROL - Check Native"
       ],
       "dependsOrder": "sequence",
@@ -575,6 +577,34 @@
         }
       },
       "problemMatcher": []
+    },
+    {
+      "label": "24 CONTROL - Test Cloud Native",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "-p",
+        "ciao-gui-native"
+      ],
+      "problemMatcher": [
+        "$rustc"
+      ]
+    },
+    {
+      "label": "25 CONTROL - Test Cloud Web",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "-p",
+        "ciao-gui-web-server"
+      ],
+      "problemMatcher": [
+        "$rustc"
+      ]
     }
   ]
 }
