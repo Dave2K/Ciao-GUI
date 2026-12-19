@@ -333,8 +333,8 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$.log"
-BUILD_STAMP="$(date +%Y%m%d-%H%M%S)-$"
+XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
+BUILD_STAMP="$(date +%Y%m%d-%H%M%S)-$$"
 ARCHIVE_PATH=""
 IPA_EXPORT_DIR=""
 APP_PATH=""
@@ -350,7 +350,7 @@ if [[ "$DESTINATION_KIND" == "device" && "$CONFIGURATION" == "Release" ]]; then
     xcodebuild "${XCODEBUILD_ARGS[@]}" -archivePath "$ARCHIVE_PATH" archive | tee "$XCODEBUILD_LOG"
     APP_PATH="$ARCHIVE_PATH/Products/Applications/Ciao-GUI.app"
 
-    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/ios/staging/export-options-$.plist"
+    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/ios/staging/export-options-$$.plist"
     cat > "$EXPORT_OPTIONS_PLIST" <<EXPORT_OPTIONS
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
