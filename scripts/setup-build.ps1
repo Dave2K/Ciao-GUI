@@ -18,7 +18,8 @@ if ($LASTEXITCODE -ne 0 -or -not [string]::IsNullOrWhiteSpace(($prefix -join '')
 if (-not (Test-Path (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or -not (Test-Path (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.toml o Cargo.lock non trovato.' }
 $BuildRoot = Join-Path $RepoDir 'build'
 Ensure-Directory $BuildRoot
-$RelativeDirectories = @('target','target/debug','target/release','target/rust-analyzer','logs/linux/native','logs/windows/native','logs/macos/native','logs/linux/web','logs/windows/web','logs/macos/web','logs/android','logs/ios','cache/android/tools/gradle','cache/android/downloads','cache/android/gradle/user-home','cache/android/gradle/project-cache','cache/android/signing','cache/ios/xcode/DerivedData','cache/ios/staging','artifacts/linux/web/dist','artifacts/windows/web/dist','artifacts/macos/web/dist','artifacts/macos/native/app','artifacts/android/gradle/build','artifacts/android/jniLibs','artifacts/ios/xcode/project','artifacts/ios/archive','artifacts/ios/ipa')
+# Prima prepara logs, cache e artifacts; il target Cargo viene creato per ultimo.
+$RelativeDirectories = @('logs/linux/native','logs/windows/native','logs/macos/native','logs/linux/web','logs/windows/web','logs/macos/web','logs/android','logs/ios','cache/android/tools/gradle','cache/android/downloads','cache/android/gradle/user-home','cache/android/gradle/project-cache','cache/android/signing','cache/ios/xcode/DerivedData','cache/ios/staging','artifacts/linux/web/dist','artifacts/windows/web/dist','artifacts/macos/web/dist','artifacts/macos/native/app','artifacts/android/gradle/build','artifacts/android/jniLibs','artifacts/ios/xcode/project','artifacts/ios/archive','artifacts/ios/ipa','target','target/debug','target/release','target/rust-analyzer')
 foreach ($relative in $RelativeDirectories) {
   $current = $BuildRoot
   foreach ($part in ($relative -split '/')) { $current = Join-Path $current $part; Ensure-Directory $current }
