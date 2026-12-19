@@ -125,7 +125,7 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **Verifica grafica completata su Linux, Windows, macOS, iOS e Android; logging e test automatici d'integrazione ancora da realizzare** |
+| Stato | **Verifica grafica completata su Linux, Windows, macOS, iOS e Android** |
 | Priorità | In corso |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
