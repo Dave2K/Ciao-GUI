@@ -668,7 +668,7 @@ Non classificare questi avvisi come errori bloccanti: le build Android Debug e R
 | Campo | Valore |
 |---|---|
 | Stato | **DA SISTEMARE — modularizzazione pianificata; implementazione non iniziata** |
-| Priorità | Da valutare dopo il completamento dell'audit |
+| Priorità | Intervento pianificato; sequenza e vincoli definiti |
 | Ambito | \`sources/apps/native/src/cloud/mod.rs\` e confine tra OAuth, provider Google Drive e adattatori di piattaforma |
 | Rilevazione | 19 dicembre 2026 |
 | Branch esaminato | \`feature/project-workspace-structure\` |
@@ -696,9 +696,9 @@ Anche il backend \`sources/apps/web-server/src/main.rs\` concentra in un unico f
 
 Il package Cargo separa correttamente il backend dal frontend WASM e dal crate di dominio, ma all'interno del backend le responsabilità HTTP, OAuth, configurazione e provider Drive non sono ancora organizzate in moduli distinti. Anche questo è un rilievo di manutenibilità, non un difetto runtime dimostrato.
 
-### Valutazione e approfondimento richiesto
+### Decisione e perimetro dell'intervento
 
-Completare la lettura del file e dei chiamanti prima di decidere se suddividerlo. Valutare una separazione per responsabilità, ad esempio:
+La modularizzazione è stata scelta come intervento da realizzare nel perimetro di questo branch. La struttura e la sequenza operative sono definite nel [Piano di modularizzazione dei provider Google Drive](../architecture/cloud-modularization-plan.md). La suddivisione per responsabilità comprende:
 - protocollo/provider Google Drive e operazioni sui file;
 - flusso OAuth e rinnovo dei token;
 - configurazione e conservazione delle credenziali;
@@ -708,7 +708,22 @@ La suddivisione non deve duplicare la logica comune, cambiare il comportamento O
 
 ### Stato dell'audit
 
-Il rilievo resta aperto. Non è stato modificato codice applicativo e non viene proposta una suddivisione automatica basata soltanto sulla dimensione del file. La mappa dei moduli è stata aggiornata per includere il provider Native, il collegamento Cloud del To Do Native e il client Cloud Web.
+L'audit statico è stato completato per il perimetro descritto. Il rilievo resta **DA SISTEMARE** perché il refactoring non è ancora iniziato. Non è stato modificato codice applicativo. La mappa dei moduli è stata aggiornata e il piano di intervento è definito; l'implementazione dovrà seguire la sequenza e i criteri di verifica riportati sotto.
+
+### Decisione — intervento da eseguire
+
+La suddivisione in moduli è stata scelta come intervento di manutenzione da realizzare, non soltanto come ipotesi da valutare. La voce resta quindi nel registro **DA SISTEMARE** fino al completamento del refactoring e delle verifiche.
+
+La struttura prevista dal piano è:
+
+- **Native**: `cloud/client.rs`, `cloud/gdrive.rs`, `cloud/credentials.rs`, `cloud/oauth/mod.rs`, `cloud/oauth/desktop.rs` e `cloud/oauth/ios.rs`, mantenendo `cloud/mod.rs` come facciata pubblica e preservando l'integrazione Android tramite Google Play Services.
+- **Web backend**: `config.rs`, `credentials.rs`, `oauth.rs`, `gdrive.rs`, `api.rs` e i moduli `http/{mod.rs,request.rs,routes.rs,response.rs}`, lasciando a `main.rs` il bootstrap e l'avvio del server.
+
+L'estrazione deve mantenere invariati i contratti pubblici e HTTP, il comportamento OAuth/PKCE e refresh token, la gestione del Portachiavi, i percorsi specifici desktop/iOS/Android, il retry Android HTTP 401 e i controlli Origin/anti-CSRF del backend Web. Non introdurre dipendenze né un crate condiviso artificiale Native/Web.
+
+**Sequenza obbligatoria:** predisporre prima test caratterizzanti con HTTP e storage sostituibili; poi estrarre i moduli in commit piccoli e compilabili; infine eseguire i controlli e le build per tutti i target coinvolti. Non usare credenziali reali o chiamate live a Google nei test automatici.
+
+**Criterio di chiusura:** tutti i moduli previsti sono separati secondo responsabilità, le facciate e i contratti esistenti restano compatibili, i test caratterizzanti passano e le build Native/Web dei target interessati sono verificate. Fino ad allora la voce rimane **DA SISTEMARE**.
 
 
 ## Audit strutturale — duplicazione della normalizzazione dei nomi To Do nelle interfacce
@@ -761,21 +776,6 @@ Valutare se mantenere questa soluzione, esplicitamente documentata, oppure spost
 
 Non modificare la generazione degli ID durante il solo audit statico. Il rilievo è una valutazione del confine architetturale, non una vulnerabilità o un malfunzionamento dimostrato.
 
-
-### Decisione — intervento da eseguire
-
-La suddivisione in moduli è stata scelta come intervento di manutenzione da realizzare, non soltanto come ipotesi da valutare. La voce resta quindi nel registro **DA SISTEMARE** fino al completamento del refactoring e delle verifiche.
-
-La struttura prevista dal piano è:
-
-- **Native**: `cloud/client.rs`, `cloud/gdrive.rs`, `cloud/credentials.rs`, `cloud/oauth/mod.rs`, `cloud/oauth/desktop.rs` e `cloud/oauth/ios.rs`, mantenendo `cloud/mod.rs` come facciata pubblica e preservando l'integrazione Android tramite Google Play Services.
-- **Web backend**: `config.rs`, `credentials.rs`, `oauth.rs`, `gdrive.rs`, `api.rs` e i moduli `http/{mod.rs,request.rs,routes.rs,response.rs}`, lasciando a `main.rs` il bootstrap e l'avvio del server.
-
-L'estrazione deve mantenere invariati i contratti pubblici e HTTP, il comportamento OAuth/PKCE e refresh token, la gestione del Portachiavi, i percorsi specifici desktop/iOS/Android, il retry Android HTTP 401 e i controlli Origin/anti-CSRF del backend Web. Non introdurre dipendenze né un crate condiviso artificiale Native/Web.
-
-**Sequenza obbligatoria:** predisporre prima test caratterizzanti con HTTP e storage sostituibili; poi estrarre i moduli in commit piccoli e compilabili; infine eseguire i controlli e le build per tutti i target coinvolti. Non usare credenziali reali o chiamate live a Google nei test automatici.
-
-**Criterio di chiusura:** tutti i moduli previsti sono separati secondo responsabilità, le facciate e i contratti esistenti restano compatibili, i test caratterizzanti passano e le build Native/Web dei target interessati sono verificate. Fino ad allora la voce rimane **DA SISTEMARE**.
 
 ### Piano di intervento definito
 
