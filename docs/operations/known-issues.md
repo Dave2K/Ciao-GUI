@@ -600,14 +600,14 @@ Non dichiarare Linux Web Debug/Release completati finché queste verifiche non s
 ### Problemi concreti individuati
 
 1. **Web Windows — output Trunk non conservato:** `scripts/webOS-run.ps1` non registra in file distinti l'output completo di Trunk per Debug e Release. Va allineato al comportamento già introdotto in `scripts/webOS-run.sh`, mantenendo l'output visibile nel terminale e salvando stdout/stderr nei log esterni `windows/web/logs`.
-2. **Android — logging implementato, da verificare:** `scripts/androidOS-run.sh` ora registra separatamente stdout e stderr delle fasi Rust e Gradle in `android/logs/rust-debug.log`, `rust-release.log`, `gradle-debug.log` e `gradle-release.log`, mantenendo l'output visibile nel terminale. La modifica è pubblicata ma non ancora verificata con una nuova esecuzione; la voce resta quindi in DA SISTEMARE.
+2. **Android — log complessivo verificato; log di fase da controllare:** dopo l'esecuzione di Debug e Release del 19 dicembre 2026, `android/logs/run-<timestamp>-<pid>.log` contiene l'intero output del launcher, incluse le fasi Rust, Gradle e installazione APK. Entrambe le build risultano riuscite e gli APK installati. Resta da controllare il contenuto dei quattro log specifici `rust-debug.log`, `gradle-debug.log`, `rust-release.log` e `gradle-release.log.
 3. **Linux Web — documentazione non aggiornata:** le prove Debug e Release sono state eseguite. I file `linux/web/logs/trunk-debug.log` e `trunk-release.log` riportano completamento Trunk con esito positivo; la distribuzione è stata verificata in `linux/web/dist`. La presente voce deve essere aggiornata per riflettere queste evidenze, senza richiedere nuovamente prove già concluse.
 4. **Native desktop — log persistenti delle build:** gli script impostano correttamente `CARGO_TARGET_DIR` e `CIAO_GUI_LOG_DIR`, ma l'output delle compilazioni Cargo non risulta conservato sistematicamente in log Debug e Release distinti. Va definito un comportamento uniforme per Linux, Windows e macOS, con file nella rispettiva directory esterna `{host}/native/logs`.
 
 ### Interventi da eseguire
 
 - implementare la conservazione dei log Trunk Debug/Release nello script Web Windows;
-- **Android:** implementazione pubblicata in `scripts/androidOS-run.sh`; restano da verificare i quattro log Debug/Release con una prova pratica.
+- **Android:** log complessivo dell'esecuzione verificato su Kubuntu per Debug e Release; controllare ancora i quattro file distinti delle fasi Rust e Gradle.
 - implementare la conservazione dei log Cargo delle build Native desktop, separando Debug e Release per host;
 - mantenere l'output dei comandi visibile nel terminale e registrare stdout e stderr nei file;
 - verificare che i log siano creati nella directory esterna prevista e che riportino gli errori reali, senza limitarsi alla verifica della loro esistenza;
@@ -615,7 +615,7 @@ Non dichiarare Linux Web Debug/Release completati finché queste verifiche non s
 
 ### Criteri di chiusura
 
-La voce potrà essere chiusa dopo aver verificato i log Debug e Release per Web Windows, Android e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. Per Android, verificare in particolare `android/logs/rust-debug.log`, `rust-release.log`, `gradle-debug.log` e `gradle-release.log`. Le verifiche Linux Web già concluse vanno registrate come evidenza completata e non ripetute.
+La voce potrà essere chiusa dopo aver verificato i log Debug e Release per Web Windows, Android e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. Per Android, il log complessivo `android/logs/run-<timestamp>-<pid>.log` è stato verificato; controllare anche `android/logs/rust-debug.log`, `rust-release.log`, `gradle-debug.log` e `gradle-release.log`. Le verifiche Linux Web già concluse vanno registrate come evidenza completata e non ripetute.
 
 
 ## Android — warning SDK XML e libreria nativa non strip-ata
