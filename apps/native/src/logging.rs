@@ -144,16 +144,26 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
             .and_then(|name| name.to_str())
             .is_some_and(|name| name == "debug" || name == "release");
 
-        let output_directory = if is_build_profile {
+        let native_target_directory = executable_directory
+            .ancestors()
+            .find(|directory| {
+                directory
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name == "native")
+            });
+
+        if let Some(native_directory) = native_target_directory {
+            native_directory.join("logs")
+        } else if is_build_profile {
             executable_directory
                 .parent()
                 .and_then(|cargo_target_dir| cargo_target_dir.parent())
                 .unwrap_or(executable_directory)
+                .join("logs")
         } else {
-            executable_directory
-        };
-
-        output_directory.join("logs")
+            executable_directory.join("logs")
+        }
     };
 
     fs::create_dir_all(&log_directory)?;
