@@ -72,7 +72,7 @@ android/downloads
 ios/cargo
 ios/logs
 ios/xcode/project
- ios/xcode/DerivedData
+ios/xcode/DerivedData
 DIRECTORIES
 
 printf '\nStruttura Ciao-GUI-build pronta.\n'
