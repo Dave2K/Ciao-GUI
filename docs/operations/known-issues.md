@@ -471,3 +471,50 @@ Il Web resta il riferimento e non viene ridisegnato nell'ambito di questa attivi
 - completare sugli altri target la verifica di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale.
 
 Non considerare la voce risolta finché ogni target non è stato compilato e verificato nelle condizioni indicate in [Layout responsive multi-target](../development/responsive-layout.md).
+
+## Build Native — directory degli artefatti e log non separati per piattaforma
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — anomalia osservata; correzione e verifica multi-target da eseguire** |
+| Priorità | Alta — rischio di contaminazione degli output e diagnosi errata |
+| Ambito | Build e logging Native su Kubuntu/Linux, Windows, macOS, Android e iOS |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema osservato
+
+I file di log non vengono sempre scritti nella struttura esterna prevista `Ciao-GUI-build`, separata per sistema operativo e target. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
+
+```text
+W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
+```
+
+Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La destinazione attesa per quell'esecuzione, secondo la struttura documentata, è:
+
+```text
+Ciao-GUI-build/windows/native/cargo/logs/
+```
+
+La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. Gli script ufficiali e alcune task VS Code impostano `CARGO_TARGET_DIR`, ma non è ancora dimostrato che tutti i percorsi di build, debug, avvio e packaging lo impostino sempre.
+
+### Causa tecnica da verificare
+
+Il logger in `apps/native/src/logging.rs` ricava la directory dei log dalla posizione dell'eseguibile, risalendo da `debug` o `release`, e non applica una regola esplicita e indipendente per piattaforma/target. Di conseguenza, se l'eseguibile viene prodotto o avviato sotto il `target` predefinito, anche i log finiscono in `target/logs`.
+
+Va verificato inoltre il comportamento di `CIAO_GUI_LOG_DIR` e la sua propagazione in ogni script e configurazione. Non si deve assumere che la sola presenza di `CARGO_TARGET_DIR` garantisca la destinazione dei log in tutti i contesti.
+
+### Interventi da eseguire
+
+- censire tutti i punti d'ingresso che compilano o avviano l'app: script per piattaforma, task VS Code, configurazioni debugger, helper Android/iOS e comandi Cargo documentati;
+- garantire che ogni build usi la directory esterna corretta, senza ricadere silenziosamente in `<repository>/target`;
+- definire una regola unica e verificabile per la directory dei log, distinta per host e target, senza dedurla in modo fragile dal percorso dell'eseguibile;
+- passare esplicitamente la directory prevista al processo (ad esempio tramite `CIAO_GUI_LOG_DIR`) e verificare che sia effettivamente applicata;
+- separare almeno Linux, Windows, macOS, Android e iOS, mantenendo distinti anche i componenti quando condividono lo stesso host;
+- verificare i permessi e la scrivibilità delle directory, in particolare per bundle e sandbox iOS, senza tentare di scrivere in directory di sola lettura;
+- aggiornare documentazione e task in modo che percorsi dichiarati, output reali e log coincidano;
+- decidere come gestire i vecchi file già presenti in `Ciao-GUI/target/logs`, senza cancellarli automaticamente.
+
+### Criteri di chiusura
+
+La voce potrà essere chiusa solo dopo aver eseguito almeno una build e un avvio per ciascun target supportato, verificando il percorso effettivo riportato dal logger e la presenza del file nella directory prevista. Va inoltre verificato che due target diversi non scrivano nella stessa cartella e che nessun avvio ufficiale ricrei output nel `target` interno al repository.
+
