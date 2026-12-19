@@ -884,9 +884,13 @@ fn find_file_id(
         .json()
         .map_err(|error| format!("Risposta di ricerca Google Drive non valida: {error}"))?;
 
-    match files.files.len() {
+    select_file_id(files.files)
+}
+
+fn select_file_id(files: Vec<DriveFile>) -> Result<Option<String>, String> {
+    match files.len() {
         0 => Ok(None),
-        1 => Ok(files.files.into_iter().next().map(|file| file.id)),
+        1 => Ok(files.into_iter().next().map(|file| file.id)),
         _ => Err(
             "Sono presenti più backup Ciao-GUI contrassegnati nella root di Google Drive. Nessun file è stato modificato."
                 .to_owned(),
@@ -959,4 +963,91 @@ fn create_file(
         .error_for_status()
         .map_err(|error| format!("Google Drive non ha consentito la creazione del backup: {error}"))?;
     Ok(())
+}
+
+
+#[cfg(all(test, not(any(target_os = "ios", target_os = "android"))))]
+mod tests {
+    use super::*;
+    use std::{
+        io::{Read, Write},
+        net::{TcpListener, TcpStream},
+        thread,
+    };
+
+    #[test]
+    fn drive_file_selection_preserves_zero_one_and_duplicate_cases() {
+        assert_eq!(select_file_id(Vec::new()).unwrap(), None);
+        assert_eq!(
+            select_file_id(vec![DriveFile {
+                id: "backup-1".to_owned()
+            }])
+            .unwrap(),
+            Some("backup-1".to_owned())
+        );
+        let error = select_file_id(vec![
+            DriveFile {
+                id: "backup-1".to_owned()
+            },
+            DriveFile {
+                id: "backup-2".to_owned()
+            },
+        ])
+        .unwrap_err();
+        assert!(error.contains("più backup"));
+        assert!(error.contains("Nessun file è stato modificato"));
+    }
+
+    #[test]
+    fn drive_query_values_escape_backslashes_and_quotes() {
+        assert_eq!(escape_query_value(r#"folder\\name'backup"#), r#"folder\\\\name\\'backup"#);
+    }
+
+    #[test]
+    fn oauth_error_message_preserves_google_error_and_description() {
+        let message = oauth_error_message(
+            "Rinnovo non riuscito",
+            reqwest::StatusCode::BAD_REQUEST,
+            r#"{"error":"invalid_grant","error_description":"Token revocato"}"#,
+        );
+        assert!(message.contains("HTTP 400"));
+        assert!(message.contains("invalid_grant"));
+        assert!(message.contains("Token revocato"));
+    }
+
+    #[test]
+    fn desktop_callback_parser_decodes_query_parameters() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let writer = thread::spawn(move || {
+            let mut client = TcpStream::connect(address).unwrap();
+            client
+                .write_all(b"GET /?code=abc%2B123&state=state-1 HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n")
+                .unwrap();
+        });
+        let (mut stream, _) = listener.accept().unwrap();
+        let (path, parameters) = read_callback_request(&mut stream).unwrap();
+        writer.join().unwrap();
+
+        assert_eq!(path, "/");
+        assert_eq!(parameters.get("code").map(String::as_str), Some("abc+123"));
+        assert_eq!(parameters.get("state").map(String::as_str), Some("state-1"));
+    }
+
+    #[test]
+    fn desktop_callback_response_disables_caching() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let mut client = TcpStream::connect(address).unwrap();
+        let (mut server, _) = listener.accept().unwrap();
+
+        send_browser_response(&mut server, true);
+        drop(server);
+        let mut response = String::new();
+        client.read_to_string(&mut response).unwrap();
+
+        assert!(response.starts_with("HTTP/1.1 200 OK"));
+        assert!(response.contains("Cache-Control: no-store"));
+        assert!(response.contains("Codice di autorizzazione ricevuto"));
+    }
 }
