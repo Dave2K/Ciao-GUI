@@ -101,6 +101,12 @@ sources/apps/web-server/src/
 
 Non cambiare il protocollo HTTP manuale durante la sola estrazione in moduli. La scelta di sostituirlo eventualmente con un framework HTTP è una decisione separata e richiede un audit di sicurezza e compatibilità.
 
+## 2.1 Copertura test attuale
+
+La lettura dei due file principali non ha rilevato blocchi \`#[cfg(test)]\` né asserzioni inline in \`cloud/mod.rs\` Native o in \`web-server/src/main.rs\`. Questo non esclude test d'integrazione esterni, ma significa che il refactoring non può basarsi su una suite unitaria già presente in quei file.
+
+Prima di spostare le funzioni occorre quindi introdurre test caratterizzanti per i comportamenti osservabili e rendere iniettabili client HTTP/risposte o trasporto nei punti necessari. I test non devono chiamare Google in rete né usare credenziali reali: usare risposte HTTP simulate/locali e storage sostituibile, mantenendo separati i test che richiedono dispositivi o portachiavi di sistema.
+
 ## 3. Sequenza di implementazione
 
 1. **Preparazione test e baseline**: annotare gli endpoint, i codici di risposta, i payload e i casi OAuth/Drive correnti. Aggiungere test unitari dove oggi le funzioni sono difficili da testare, senza cambiare la logica.
