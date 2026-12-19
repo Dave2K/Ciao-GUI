@@ -82,7 +82,7 @@ Le directory `debug` e `release` sono create da Cargo al primo build del profilo
 | Web su Windows | `windows/web` | Cargo, dist e log Web |
 | Web su macOS | `macos/web` | Cargo, dist e log Web |
 | Android | `android` | Cargo, Gradle, JNI, download, strumenti e log |
-| iOS | `ios` | Cargo, Xcode DerivedData e log |
+| iOS | `ios` | Cargo, progetto Xcode generato, DerivedData, staging e log |
 
 Android e iOS sono target autonomi: **Android non è contenuto in Linux e iOS non è contenuto in macOS**. Web è l'unica eccezione: resta sotto il sistema host che esegue la compilazione perché Cargo compila build script e proc-macro per l'host.
 
@@ -94,7 +94,7 @@ Non condividere cache Cargo tra target o host. Le directory `android/tools` e `a
 - `linuxOS-run.sh`, `windowsOS-run.ps1`, `macOS-run.sh`: usano rispettivamente `linux/native/cargo`, `windows/native/cargo`, `macos/native/cargo`.
 - `webOS-run.sh` e `webOS-run.ps1`: usano la directory Web del sistema host corrente.
 - `androidOS-run.sh`: usa soltanto `android/` per output Cargo, Gradle, JNI, download e log.
-- `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; Xcode DerivedData è in `ios/xcode/DerivedData`.
+- `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; Xcode DerivedData è in `ios/xcode/project`, `ios/xcode/DerivedData` e `ios/staging`.
 - Le task e le configurazioni VS Code impostano i percorsi host-specifici per build, debug e log.
 - rust-analyzer usa la cache host-specifica `{host}/rust-analyzer`.
 
