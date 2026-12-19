@@ -10,11 +10,11 @@ if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
 $WebDir = Join-Path $RepoDir 'sources/apps/web'
-$BuildRoot = Join-Path $RepoDir 'build/Ciao-GUI-build'
-$CargoTargetDir = Join-Path $BuildRoot 'windows/web/cargo'
-$TrunkBuildDist = Join-Path $BuildRoot 'windows/web/dist'
+$BuildRoot = Join-Path $RepoDir 'build'
+$CargoTargetDir = Join-Path $BuildRoot 'target'
+$TrunkBuildDist = Join-Path $BuildRoot 'artifacts/windows/web/dist'
 $BackendExecutable = Join-Path $CargoTargetDir 'debug/ciao-gui-web-server.exe'
-$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs'
+$BackendLogDir = Join-Path $BuildRoot 'logs/windows/web'
 $BackendStdoutLog = Join-Path $BackendLogDir 'google-drive-server.stdout.log'
 $BackendStderrLog = Join-Path $BackendLogDir 'google-drive-server.stderr.log'
 $BackendUrl = 'http://127.0.0.1:8081'
