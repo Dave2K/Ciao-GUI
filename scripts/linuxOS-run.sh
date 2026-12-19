@@ -9,13 +9,14 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 CARGO_TARGET_DIR="$BUILD_ROOT/linux/native/cargo"
+export CIAO_GUI_LOG_DIR="$BUILD_ROOT/linux/native/logs"
 [[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 
 ICON_SOURCE="$REPO_DIR/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
 [[ -f "$ICON_SOURCE" ]] || fail "Icona applicazione non trovata: $ICON_SOURCE"
 
-export CARGO_TARGET_DIR
+export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"
