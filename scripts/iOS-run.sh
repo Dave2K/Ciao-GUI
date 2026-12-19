@@ -18,13 +18,12 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 IOS_DIR="$REPO_DIR/apps/native/ios"
-# Rust/LLVM e Xcode devono scrivere su un filesystem locale: la root del repository
-# può trovarsi su una condivisione SMB, che non supporta tutte le operazioni richieste.
-# CIAO_GUI_IOS_BUILD_ROOT consente di scegliere un'altra directory locale, se necessario.
-BUILD_ROOT="${CIAO_GUI_IOS_BUILD_ROOT:-$HOME/Library/Developer/Ciao-GUI/Build}"
-DERIVED_DATA="$BUILD_ROOT/macos/ios/xcode"
-export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
-mkdir -p -- "$DERIVED_DATA" "$CARGO_TARGET_DIR"
+# Il target iOS è indipendente dal target macOS e usa esclusivamente Ciao-GUI-build.
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
+export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
+export CIAO_GUI_LOG_DIR="$BUILD_ROOT/ios/logs"
+mkdir -p -- "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
 
 require_command xcodebuild
 require_command xcrun
