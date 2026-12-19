@@ -22,12 +22,13 @@ Ciao-GUI-build/
 │   ├── native/
 │   │   ├── cargo/
 │   │   │   ├── debug/
-│   │   │   └── release/
+│   │   │   ├── release/
+│   │   │   └── rust-analyzer/
 │   │   └── logs/
-│   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
 │       │   ├── debug/
+│       │   │   └── ...
 │       │   └── release/
 │       ├── dist/
 │       └── logs/
@@ -35,12 +36,13 @@ Ciao-GUI-build/
 │   ├── native/
 │   │   ├── cargo/
 │   │   │   ├── debug/
-│   │   │   └── release/
+│   │   │   ├── release/
+│   │   │   └── rust-analyzer/
 │   │   └── logs/
-│   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
 │       │   ├── debug/
+│       │   │   └── ...
 │       │   └── release/
 │       ├── dist/
 │       └── logs/
@@ -48,14 +50,15 @@ Ciao-GUI-build/
 │   ├── native/
 │   │   ├── cargo/
 │   │   │   ├── debug/
-│   │   │   └── release/
+│   │   │   ├── release/
+│   │   │   └── rust-analyzer/
 │   │   ├── app/
 │   │   │   └── Ciao-GUI.app/
 │   │   └── logs/
-│   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
 │       │   ├── debug/
+│       │   │   └── ...
 │       │   └── release/
 │       ├── dist/
 │       └── logs/
@@ -88,13 +91,15 @@ Ciao-GUI-build/
 
 Ogni directory Cargo viene predisposta dallo script di setup con entrambe le sottodirectory `debug/` e `release/`, anche prima della prima compilazione. Il setup verifica poi che tutte e due esistano per ogni root Cargo (Linux Native/Web, Windows Native/Web, macOS Native/Web, Android e iOS). Cargo popolerà queste directory con gli artefatti al primo build del profilo corrispondente; la loro presenza iniziale non implica che una build sia già stata eseguita.
 
+La sottodirectory `rust-analyzer/` viene predisposta sotto ciascuna directory Cargo Native. rust-analyzer la usa come destinazione separata per Flycheck, build script e proc-macro; non è una directory di build dell'applicazione.
+
 ## Confini dei target
 
 | Target | Directory principale | Operazioni |
 |---|---|---|
-| Linux Native | `linux/native` | Cargo in `cargo`, log in `logs` |
-| Windows Native | `windows/native` | Cargo in `cargo`, log in `logs` |
-| macOS Native | `macos/native` | Cargo in `cargo`, bundle in `app`, log in `logs` |
+| Linux Native | `linux/native` | Cargo in `cargo`, cache rust-analyzer in `cargo/rust-analyzer`, log in `logs` |
+| Windows Native | `windows/native` | Cargo in `cargo`, cache rust-analyzer in `cargo/rust-analyzer`, log in `logs` |
+| macOS Native | `macos/native` | Cargo in `cargo`, cache rust-analyzer in `cargo/rust-analyzer`, bundle in `app`, log in `logs` |
 | Web su Linux | `linux/web` | Cargo, dist e log Web |
 | Web su Windows | `windows/web` | Cargo, dist e log Web |
 | Web su macOS | `macos/web` | Cargo, dist e log Web |
@@ -112,8 +117,9 @@ Non condividere cache Cargo tra target o host. Le directory `android/tools` e `a
 - `webOS-run.sh` e `webOS-run.ps1`: usano la directory Web del sistema host corrente.
 - `androidOS-run.sh`: usa soltanto `android/` per output Cargo, Gradle, JNI, download e log.
 - `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; il progetto Xcode generato è in `ios/xcode/project`, DerivedData in `ios/xcode/DerivedData`, gli archivi in `ios/archive`, gli IPA in `ios/ipa`, la staging temporanea in `ios/staging` e i log in `ios/logs`.
+- `vscodeOS-run.sh` e `vscodeOS-run.ps1`: avviano VS Code con `CARGO_TARGET_DIR` impostata sulla directory Native dell'host, necessaria a rust-analyzer.
+- `.vscode/settings.json` imposta `rust-analyzer.cargo.targetDir: true`, così la cache dell'analizzatore viene separata nella sottodirectory `{host}/native/cargo/rust-analyzer`.
 - Le task e le configurazioni VS Code impostano i percorsi host-specifici per build, debug e log.
-- rust-analyzer usa la cache host-specifica `{host}/rust-analyzer`.
 
 ## Destinazione degli eseguibili e dei pacchetti
 
