@@ -4,7 +4,7 @@ Per il ruolo dei tre sistemi, i percorsi effettivi e l'ordine di lavoro condivis
 
 ## Principio fondamentale
 
-Il repository contiene soltanto file sorgente e file di progetto versionati. Tutti gli output di compilazione, le cache degli strumenti e i risultati temporanei di packaging devono rimanere nella directory locale `build/Ciao-GUI-build`.
+Il repository contiene soltanto file sorgente e file di progetto versionati. Tutti gli output di compilazione, le cache degli strumenti e i risultati temporanei di packaging devono rimanere nella directory locale `build`.
 
 Non clonare il repository una seconda volta dentro le VM Windows o macOS. Le tre installazioni accedono allo stesso albero dei sorgenti tramite la condivisione configurata sull'host.
 
@@ -12,22 +12,22 @@ Non clonare il repository una seconda volta dentro le VM Windows o macOS. Le tre
 
 Questi sono i percorsi dell'area di lavoro usati negli ambienti correnti e da ripristinare dopo la reinstallazione:
 
-| Ambiente | Repository | Directory build sorella |
+| Ambiente | Repository | Directory build locale |
 |---|---|---|
-| Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build/Ciao-GUI-build |
-| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\Ciao-GUI-build |
-| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build/Ciao-GUI-build |
+| Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
+| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\build |
+| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 I percorsi devono risolvere alla stessa area condivisa. Se una lettera di unità o un volume non è montato, non avviare build e non creare un repository alternativo sul disco interno della VM.
 
 ## Regole per i file
 
 - Sorgenti, manifest Cargo, asset originali, configurazioni e documentazione restano in Ciao-GUI.
-- Cache Cargo, distribuzione Trunk, progetto/DerivedData Xcode, bundle macOS, output Gradle/JNI Android, staging e log restano in build/Ciao-GUI-build. Ogni target ha una radice autonoma; Web resta sotto l'host compilatore.
-- Il repository non deve contenere cartelle target, dist o DerivedData generate.
+- Cache Cargo, distribuzione Trunk, progetto/DerivedData Xcode, bundle macOS, output Gradle/JNI Android, staging e log restano in build. Ogni target ha una radice autonoma; Web resta sotto l'host compilatore.
+- Il repository non deve contenere cartelle target, dist o DerivedData generate fuori da build/.
 - Non trasferire manualmente binari o cache da una piattaforma all'altra.
 - Non riutilizzare una cache Cargo tra Linux, Windows e macOS.
-- Non sincronizzare o versionare build/Ciao-GUI-build con Git.
+- Non sincronizzare o versionare build con Git.
 - Non spostare la cartella build mentre Cargo, Trunk, Xcode o l'emulatore Android stanno compilando.
 
 ## Condivisioni delle VM
@@ -72,12 +72,12 @@ Il normale flusso è:
 3. eseguire git pull sul repository condiviso;
 4. riaprire o ricaricare il workspace nelle altre VM se necessario.
 
-Il pull modifica i file versionati in Ciao-GUI, non la directory locale `build/Ciao-GUI-build`. Per questo motivo non si deve rieseguire la preparazione dopo ogni pull.
+Il pull modifica i file versionati in Ciao-GUI, non la directory locale `build`. Per questo motivo non si deve rieseguire la preparazione dopo ogni pull.
 
 Dopo una nuova installazione del PC, una nuova area di lavoro o la ricreazione della directory build, eseguire lo script setup-build appropriato. Lo script verifica la root, controlla i collegamenti simbolici nei percorsi attesi e crea solo le directory mancanti.
 
 ## Vecchie directory
 
-Le vecchie strutture, per esempio build/Ciao-GUI-build/cargo, build/Ciao-GUI-build/web, build/Ciao-GUI-build/logs, linux/android e macos/ios, non vengono più usate dai nuovi script. Possono essere ancora presenti da compilazioni precedenti; non cancellarle senza aver verificato che non contengano dati da conservare.
+Le vecchie strutture, per esempio build/cargo, build/web, build/logs, linux/android e macos/ios, non vengono più usate dai nuovi script. Possono essere ancora presenti da compilazioni precedenti; non cancellarle senza aver verificato che non contengano dati da conservare.
 
 Il setup corrente non le cancella e non ne migra il contenuto. Non eliminarle in blocco: prima verificare che non contengano l'unica copia di un file che si intende conservare e che non siano usate da processi ancora attivi. La nuova struttura è descritta in build-artifacts.md.
