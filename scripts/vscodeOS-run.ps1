@@ -17,13 +17,15 @@ $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') {
     throw "La root del repository deve chiamarsi Ciao-GUI: $RepoDir"
 }
-$GitRootOutput = & git -C $RepoDir rev-parse --show-toplevel 2>$null
-if ($LASTEXITCODE -ne 0 -or -not $GitRootOutput) {
+
+# Verifica la root Git senza confrontare percorsi PowerShell e Git:
+# su drive di rete mappati Git può restituire il percorso UNC.
+$GitPrefixOutput = & git -C $RepoDir rev-parse --show-prefix 2>$null
+if ($LASTEXITCODE -ne 0) {
     throw "La cartella non appartiene a un repository Git: $RepoDir"
 }
-$GitRoot = (Resolve-Path $GitRootOutput.Trim()).Path
-if (-not [string]::Equals($GitRoot, $RepoDir, [StringComparison]::OrdinalIgnoreCase)) {
-    throw "La cartella dello script non coincide con la root Git: $GitRoot"
+if (-not [string]::IsNullOrWhiteSpace(($GitPrefixOutput -join '').Trim())) {
+    throw "La cartella dello script non coincide con la root Git: $RepoDir"
 }
 
 $BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
