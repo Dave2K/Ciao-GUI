@@ -72,7 +72,7 @@ targets:
                 UISceneDelegateClassName: SlintWindowSceneDelegate
 
     sources:
-      - path: Assets.xcassets
+      - path: ${CIAO_GUI_IOS_ASSETS}
 
     postCompileScripts:
       - name: Build Rust application
