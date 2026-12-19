@@ -671,3 +671,27 @@ La suddivisione non deve duplicare la logica comune, cambiare il comportamento O
 ### Stato dell'audit
 
 Il rilievo resta aperto. Non è stato modificato codice applicativo e non viene proposta una suddivisione automatica basata soltanto sulla dimensione del file. La mappa dei moduli è stata aggiornata per includere il provider Native, il collegamento Cloud del To Do Native e il client Cloud Web.
+
+
+## Audit strutturale — duplicazione della normalizzazione dei nomi To Do nelle interfacce
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — rilievo statico; comportamento corrente coperto dai test di dominio** |
+| Priorità | Bassa — manutenibilità e rischio di divergenza |
+| Ambito | \`ciao-core/src/todo.rs\`, \`apps/native/src/todo/view.rs\`, \`apps/web/src/todo/view.rs\` |
+| Rilevazione | 19 dicembre 2026 |
+
+### Evidenza
+
+Il dominio \`ciao-core\` applica la regola di confronto dei duplicati con \`trim().to_lowercase()\` nella funzione privata \`todo_duplicate_key\`. La stessa trasformazione è reimplementata nelle viste Native e Web per individuare e selezionare il gruppo o l'attività già esistente dopo un tentativo duplicato.
+
+Le tre implementazioni coincidono nel codice esaminato, ma la regola è mantenuta in tre punti. Una futura modifica della normalizzazione nel dominio potrebbe quindi non riflettersi nelle due interfacce.
+
+### Intervento da valutare
+
+Valutare un'API di dominio condivisa per normalizzare o confrontare nomi e testi To Do, oppure un'operazione che restituisca l'identificativo dell'elemento duplicato. Native e Web dovrebbero riutilizzare tale API senza conoscere una seconda copia della regola.
+
+La modifica deve preservare il testo visualizzato, il confronto senza distinzione tra maiuscole/minuscole e la rimozione degli spazi esterni. Aggiungere test unitari mirati e verificare entrambe le interfacce.
+
+Non modificare la regola finché non è stata scelta l'API più semplice: il rilievo riguarda la duplicazione della responsabilità, non un errore funzionale dimostrato.
