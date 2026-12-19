@@ -61,6 +61,7 @@ $RelativeDirectories = @(
     'android/downloads',
     'ios/cargo',
     'ios/logs',
+    'ios/xcode/project',
     'ios/xcode/DerivedData'
 )
 
@@ -78,7 +79,7 @@ Write-Host "Repository: $RepoDir"
 Write-Host "Directory artefatti: $BuildRoot"
 Write-Host "Cargo Native: $(Join-Path $BuildRoot 'windows/native/cargo')"
 Write-Host "Cargo Web: $(Join-Path $BuildRoot 'windows/web/cargo')"
-Write-Host "Log Windows: $(Join-Path $BuildRoot 'logs/windows')"
+Write-Host "Log Windows: $(Join-Path $BuildRoot 'windows/native/logs')"
 Write-Host ''
 Write-Host 'Nessun file esistente è stato eliminato, spostato o sovrascritto.'
 Write-Host 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.'
