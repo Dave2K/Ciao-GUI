@@ -553,3 +553,36 @@ Non approfondire né correggere questo comportamento nell'ambito della verifica 
 - individuare il punto corretto in cui impostare l'identificativo senza richiedere una piattaforma Slint non ancora inizializzata;
 - verificare che l'icona e l'associazione della finestra con la desktop entry continuino a funzionare;
 - ripetere le prove in Debug e Release e accertare che il warning non venga più emesso.
+
+## Linux Web — conservazione dei log Trunk e artefatti interni
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — logging corretto nello script; nuova verifica Debug/Release necessaria** |
+| Priorità | Alta — completamento della verifica delle directory di build |
+| Ambito | `scripts/webOS-run.sh`, Web Debug e Release su Kubuntu/Linux |
+| Segnalazione | 19 dicembre 2026 |
+
+### Evidenze precedenti
+
+La precedente esecuzione Web aveva prodotto il log del backend Google Drive e gli artefatti nella directory esterna `Ciao-GUI-build/linux/web/dist`. Non erano però disponibili log persistenti dell'output di Trunk distinti per Debug e Release. Durante il controllo era inoltre stata rilevata la presenza di `Ciao-GUI/target`; la sua origine non è stata identificata e non va attribuita a Trunk senza ulteriori evidenze.
+
+### Intervento pubblicato
+
+Lo script `scripts/webOS-run.sh` crea la directory esterna dei log e conserva l'output combinato stdout/stderr di Trunk, mantenendolo visibile nel terminale, in due file distinti:
+
+- `Ciao-GUI-build/linux/web/logs/trunk-debug.log`
+- `Ciao-GUI-build/linux/web/logs/trunk-release.log`
+
+Ogni avvio azzera il solo log del profilo avviato. Il backend Google Drive continua a usare il proprio file `google-drive-server.log`.
+
+### Verifiche ancora necessarie
+
+- eseguire nuovamente Web Debug e Web Release sullo stato aggiornato del branch;
+- esaminare entrambi i log Trunk e verificare gli errori effettivi;
+- verificare gli artefatti in `Ciao-GUI-build/linux/web/dist`;
+- verificare che `Ciao-GUI/dist` non venga creato;
+- verificare che `Ciao-GUI/target` non venga creato durante le prove e, se compare, identificare il processo responsabile prima di attribuirne la causa.
+
+Non dichiarare Linux Web Debug/Release completati finché queste verifiche non sono state eseguite.
+
