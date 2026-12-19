@@ -84,7 +84,7 @@ Le directory `debug` e `release` sono create da Cargo al primo build del profilo
 | Web su Windows | `windows/web` | Cargo, dist e log Web |
 | Web su macOS | `macos/web` | Cargo, dist e log Web |
 | Android | `android` | Cargo, Gradle, JNI, download, strumenti e log |
-| iOS | `ios` | Cargo, progetto Xcode generato, DerivedData, staging e log |
+| iOS | `ios` | Cargo, progetto Xcode generato, DerivedData, staging, archivi `.xcarchive`, pacchetti `.ipa` e log |
 
 Android e iOS sono target autonomi: **Android non è contenuto in Linux e iOS non è contenuto in macOS**. Web è l'unica eccezione: resta sotto il sistema host che esegue la compilazione perché Cargo compila build script e proc-macro per l'host.
 
@@ -99,6 +99,28 @@ Non condividere cache Cargo tra target o host. Le directory `android/tools` e `a
 - `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; Xcode DerivedData è in `ios/xcode/project`, `ios/xcode/DerivedData` e `ios/staging`.
 - Le task e le configurazioni VS Code impostano i percorsi host-specifici per build, debug e log.
 - rust-analyzer usa la cache host-specifica `{host}/rust-analyzer`.
+
+## Destinazione degli eseguibili e dei pacchetti
+
+| Target | Profilo / prodotto | Percorso effettivo previsto |
+|---|---|---|
+| Linux Native | Debug | `linux/native/cargo/debug/ciao-gui` |
+| Linux Native | Release | `linux/native/cargo/release/ciao-gui` |
+| Windows Native | Debug | `windows/native/cargo/debug/ciao-gui.exe` |
+| Windows Native | Release | `windows/native/cargo/release/ciao-gui.exe` |
+| macOS Native | Debug / Release | `macos/native/cargo/{debug,release}/ciao-gui` (binario Cargo) |
+| macOS Native | Bundle avviabile | `macos/native/app/Ciao-GUI.app/Contents/MacOS/ciao-gui` |
+| Android | Debug APK | `android/gradle/build/outputs/apk/debug/app-debug.apk` |
+| Android | Release APK | `android/gradle/build/outputs/apk/release/app-release.apk` |
+| iOS Simulator | Debug / Release | `ios/xcode/DerivedData/Build/Products/{Debug,Release}-iphonesimulator/Ciao-GUI.app` |
+| iOS dispositivo | Debug | `ios/xcode/DerivedData/Build/Products/Debug-iphoneos/Ciao-GUI.app` |
+| iOS dispositivo | Release archive | `ios/archive/Ciao-GUI-<timestamp>.xcarchive` |
+| iOS dispositivo | Release IPA | `ios/ipa/<timestamp>/*.ipa` |
+| Web | Debug / Release | File statici in `{host}/web/dist/` |
+
+Cargo produce i binari desktop e le librerie Rust mobile nelle rispettive directory Cargo. Android confeziona la libreria Rust in un APK tramite Gradle; lo script corrente non produce un AAB. macOS copia il binario Cargo nel bundle `.app`. iOS usa DerivedData per gli output Xcode: per una Release destinata a un iPhone fisico lo script crea anche un archivio e ne esporta un IPA; per il simulatore e per Debug non viene esportato un IPA. La cartella temporanea di staging iOS viene rimossa al termine dello script.
+
+I percorsi sopra descrivono la configurazione del codice. La loro effettiva presenza va verificata eseguendo la build sulla piattaforma corrispondente; una destinazione documentata non costituisce da sola prova di build riuscita.
 
 ## Log runtime e log di build
 
