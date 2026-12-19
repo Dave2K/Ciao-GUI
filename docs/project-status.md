@@ -2,7 +2,8 @@
 
 **Snapshot documentale:** 19 dicembre 2026  
 **Branch di riferimento:** `main`  
-**Ultimo commit esaminato:** `5cb4f384` — `docs: mark native dialog visual verification complete`  
+**Ultimo aggiornamento documentale:** 19 dicembre 2026  
+**Ultimo commit esaminato:** `2334e597` — `docs: remove resolved iPhone scrollbar item from roadmap`  
 **Scopo:** offrire una fotografia operativa unica del progetto, distinguendo codice presente, prove effettivamente confermate, problemi aperti e obiettivi futuri. Questo documento non sostituisce le guide tecniche: le collega e ne segnala le lacune.
 
 ## 1. Regole per leggere lo stato
@@ -89,7 +90,7 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 | Windows desktop | Native, script PowerShell, storage, Google Drive | Icona e MessageBox confermati; configurazione OAuth Desktop/Web e Web Google Drive confermate | Errore `Set-Acl`/privilegio osservato nell'helper; percorso errori/log centralizzato |
 | macOS desktop | Native, bundle icona, Xcode, OAuth, Web | Icona e MessageBox confermati | Prompt password Keychain durante Cloud import/export; Web backend non avviato dallo script macOS |
 | Android | Native, Gradle, bridge Google Play Services | Build/installazione Release e MessageBox confermati | Prova mirata del rinnovo token 401 e completamento logging Logcat |
-| iOS/iPhone | Native, Xcode, bridge OAuth e tastiera | Build Release e prove UI/MessageBox su iPhone confermate | Collaudo end-to-end Google Drive iOS; regressione scrollbar To Do con due gruppi |
+| iOS/iPhone | Native, Xcode, bridge OAuth e tastiera | Build Release, prove UI/MessageBox e correzione scrollbar To Do con due gruppi confermate | Collaudo end-to-end Google Drive iOS |
 | Web su Windows | Leptos/WASM, Trunk, backend locale | Avvio Web e Google Drive Windows confermati | Error dialog Web e test regressione approfonditi |
 | Web su Kubuntu | Leptos/WASM, Trunk, backend locale | Integrazione e backend implementati; prova precedente di collegamento account riportata nella PR #10 | Ripetere il flusso completo sul setup corrente e conservare evidenze |
 | Web su macOS | Leptos/WASM, Trunk | Anomalia Web macOS segnalata ma non descritta in modo riproducibile | Raccogliere sintomo, browser, console e testare backend locale assente |
@@ -112,11 +113,10 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](operations/k
 ### Priorità 2 — UI e regressioni
 
 7. **Helper OAuth Desktop Linux/Windows.** Chiudere il problema ACL Windows e riconciliare le evidenze discordanti del helper Linux. Le verifiche sono separate dai test funzionali Google Drive e sono dettagliate in [DA SISTEMARE](operations/known-issues.md).
-8. **Scrollbar To Do su iPhone con due gruppi.** Problema riprodotto; un gruppo funziona, due gruppi mostrano un'anomalia vicino alla fine corsa.
-9. **Dialoghi di errore Web.** Componente modale riutilizzabile con messaggio, dettaglio, wrapping, accessibilità e protezione dei segreti.
-10. **Layout responsive Native.** Completare la copertura di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale sui target non ancora verificati.
-11. **Tastiera e focus.** Riesaminare Tab/Shift+Tab, Invio/Spazio, Esc, focus iniziale e ripristino nei controlli e dialoghi Native/Web; non introdurre scorciatoie indiscriminate.
-12. **Web macOS.** Riprodurre l'anomalia segnalata e chiarire se riguarda il client, il browser, l'ambiente o il backend locale.
+8. **Dialoghi di errore Web.** Componente modale riutilizzabile con messaggio, dettaglio, wrapping, accessibilità e protezione dei segreti.
+9. **Layout responsive Native.** Completare la copertura di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale sui target non ancora verificati.
+10. **Tastiera e focus.** Riesaminare Tab/Shift+Tab, Invio/Spazio, Esc, focus iniziale e ripristino nei controlli e dialoghi Native/Web; non introdurre scorciatoie indiscriminate.
+11. **Web macOS.** Riprodurre l'anomalia segnalata e chiarire se riguarda il client, il browser, l'ambiente o il backend locale.
 
 
 ### Priorità 3 — evoluzione e distribuzione
@@ -166,5 +166,7 @@ Guide operative: [ambienti](development/environments.md), [build e avvio](develo
 - PR #11 — prima tranche responsive Native, merge in `main`; il testo della PR mantiene aperta la copertura completa.
 - PR #12 — icona Native desktop, verificata su Linux, Windows e macOS.
 - PR #13 — dimensionamento MessageBox Native, verifica grafica su Linux, Windows, macOS, iOS e Android; il consolidamento di logging e segnalazione degli errori resta aperto ed è tracciato in `known-issues.md`.
+- PR #15 — correzione della scrollbar To Do su iPhone con due o più gruppi; prova manuale confermata dall'utente, build automatica non attestata.
+- PR #16 — consolidamento directory artefatti e logging multipiattaforma, merge in `main` il 19 dicembre 2026; le attività residue restano nel registro canonico.
 
 I riferimenti alle PR documentano il contenuto integrato; le verifiche riportate restano circoscritte agli esiti esplicitamente dichiarati.
