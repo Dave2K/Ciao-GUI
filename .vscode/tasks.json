@@ -441,7 +441,7 @@
         "21 CONTROL - Check Native"
       ],
       "dependsOrder": "sequence",
-      "detail": "Verifica la separazione dei componenti condivisi eseguendo i test di ciao-core e il controllo di compilazione Native. Le task Web Debug e Web Release restano indipendenti.",
+      "detail": "Esegue in sequenza i test di ciao-core, i test caratterizzanti Cloud Native e Web e il controllo di compilazione Native. Non sostituisce l'audit statico né le build dei target multipiattaforma.",
       "problemMatcher": [],
       "group": "test"
     },
@@ -590,7 +590,42 @@
       ],
       "problemMatcher": [
         "$rustc"
-      ]
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
+          }
+        }
+      },
+      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google."
     },
     {
       "label": "25 CONTROL - Test Cloud Web",
@@ -604,7 +639,38 @@
       ],
       "problemMatcher": [
         "$rustc"
-      ]
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target"
+          }
+        }
+      },
+      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi."
     }
   ]
 }
