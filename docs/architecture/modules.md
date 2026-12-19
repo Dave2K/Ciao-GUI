@@ -1,7 +1,7 @@
 # Moduli e responsabilità
 
 **Ambito:** mappa dei moduli Rust e dei componenti UI presenti nel repository.  
-**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`5cb4f3849259c41f1ab84825254cc78443d35c0f\`.
+**Riferimento:** sorgenti del branch \`feature/project-workspace-structure\`, verificati il 19 dicembre 2026. La mappa è mantenuta sul branch di lavoro e va aggiornata quando cambiano i moduli.
 
 Questa guida descrive dove risiede una responsabilità e quale livello deve essere modificato quando cambia una funzionalità. Per il grafo dei package Cargo vedere [Workspace e dipendenze](workspace.md); per il flusso complessivo vedere [Panoramica architetturale](overview.md).
 
