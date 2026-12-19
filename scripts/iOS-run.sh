@@ -86,19 +86,18 @@ CIAO_GUI_IOS_ASSETS="$IOS_DIR/Assets.xcassets" \
 
 # XcodeGen 2.49 risolve la variabile nella spec, ma serializza il riferimento
 # al catalogo come path relativo alla root del progetto generato. Il progetto
-# vive in Ciao-GUI-build, mentre il catalogo versionato resta nei sorgenti:
-# collega quindi il catalogo alla root del progetto senza copiarlo né
-# modificare il repository.
-ASSET_CATALOG_LINK="$XCODE_PROJECT_DIR/Assets.xcassets"
-if [[ -L "$ASSET_CATALOG_LINK" ]]; then
-    [[ "$(readlink "$ASSET_CATALOG_LINK")" == "$IOS_DIR/Assets.xcassets" ]] || \
-        fail "Collegamento Assets.xcassets esistente ma non corretto: $ASSET_CATALOG_LINK"
-elif [[ -e "$ASSET_CATALOG_LINK" ]]; then
-    fail "Esiste già un elemento non previsto al posto del collegamento Assets.xcassets: $ASSET_CATALOG_LINK"
-else
-    ln -s "$IOS_DIR/Assets.xcassets" "$ASSET_CATALOG_LINK"
-fi
-echo "Catalogo asset iOS collegato: $ASSET_CATALOG_LINK"
+# vive in Ciao-GUI-build, mentre il catalogo versionato resta nei sorgenti.
+# Copia il catalogo nella directory di build: evitare un symlink verso il
+# repository impedisce che la fase asset catalog di Xcode debba attraversare
+# un collegamento esterno alla root del progetto.
+ASSET_CATALOG_DIR="$XCODE_PROJECT_DIR/Assets.xcassets"
+rm -rf -- "$ASSET_CATALOG_DIR"
+ditto "$IOS_DIR/Assets.xcassets" "$ASSET_CATALOG_DIR"
+[[ -f "$ASSET_CATALOG_DIR/AppIcon.appiconset/Contents.json" ]] || \
+    fail "Catalogo asset iOS copiato ma incompleto: $ASSET_CATALOG_DIR"
+[[ -s "$ASSET_CATALOG_DIR/AppIcon.appiconset/AppIcon.png" ]] || \
+    fail "Icona AppIcon iOS assente o vuota: $ASSET_CATALOG_DIR"
+echo "Catalogo asset iOS copiato nella build: $ASSET_CATALOG_DIR"
 
 # Crea uno scheme condiviso anche quando viene riutilizzato un progetto vecchio.
 python3 "$IOS_DIR/ensure_debug_scheme.py" "$XCODE_PROJECT"
