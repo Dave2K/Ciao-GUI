@@ -121,3 +121,28 @@ Eseguire l'audit strutturale della modularizzazione in sola lettura. Il task 22 
 ## Chiusura del documento
 
 Questo file è solo un promemoria temporaneo della sessione. Quando le verifiche saranno concluse e lo stato sarà stato trasferito nel riepilogo di lavoro, eliminare questo file dal branch `feature/project-workspace-structure`. Non conservarlo nella versione finale del progetto.
+
+
+## Audit strutturale della modularizzazione — prima lettura statica
+
+Branch esaminato: \`feature/project-workspace-structure\`.
+
+### Confini confermati
+
+- \`ciao-core\` contiene le regole condivise di Ciao, Indovinello e To Do.
+- \`ciao-i18n\` converte gli esiti e gli errori strutturati in messaggi.
+- Native e Web hanno interfacce distinte e adattatori di persistenza separati.
+- I flussi To Do Native e Web sono suddivisi in moduli per azioni, viste, storage, dialoghi/trasferimento e layout.
+
+### Rilievi statici registrati nel registro canonico
+
+1. **Concentrazione Cloud:** \`sources/apps/native/src/cloud/mod.rs\` (circa 34 KB) riunisce provider Google Drive, OAuth, token, portachiavi e adattamenti desktop/iOS/Android. Anche \`sources/apps/web-server/src/main.rs\` (circa 21 KB) riunisce listener/parsing HTTP, controlli origine/anti-CSRF, configurazione, portachiavi, OAuth e operazioni Drive. Da valutare una separazione interna per responsabilità, senza refactoring automatico.
+2. **Duplicazione della normalizzazione To Do:** \`trim().to_lowercase()\` per individuare elementi duplicati è implementato in \`ciao-core\`, Native e Web. Da valutare un'API di dominio condivisa.
+3. **Generazione ID nel dominio:** \`ciao-core/src/todo.rs\` usa \`SystemTime\` su Native e \`js_sys::Date/Math\` su WASM. Da valutare se mantenere la soluzione documentata o iniettare il generatore dagli adattatori.
+4. **Documentazione incompleta:** la mappa dei moduli aveva percorsi duplicati \`sources/sources/\` e ometteva i moduli Cloud Native/Web. La guida è stata corretta sul branch di lavoro e il riferimento aggiornato al branch esaminato.
+
+I rilievi sono osservazioni statiche: non dimostrano difetti runtime. Non è stato modificato codice applicativo.
+
+### Prossimo passo
+
+Completare l'audit dei confini e delle dipendenze dei moduli, poi definire per ogni rilievo se è sufficiente documentare la scelta attuale o se serve un refactoring mirato. Prima di ogni modifica al codice, definire il perimetro e i test necessari; tutte le modifiche continueranno a essere effettuate direttamente su GitHub.
