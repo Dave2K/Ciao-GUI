@@ -708,7 +708,7 @@ La suddivisione non deve duplicare la logica comune, cambiare il comportamento O
 
 ### Stato dell'audit
 
-L'audit statico è stato completato per il perimetro descritto. Il rilievo resta **DA SISTEMARE** perché il refactoring non è ancora iniziato. Non è stato modificato codice applicativo. La mappa dei moduli è stata aggiornata e il piano di intervento è definito; l'implementazione dovrà seguire la sequenza e i criteri di verifica riportati sotto.
+L'audit statico è stato completato per il perimetro descritto. Il rilievo resta **DA SISTEMARE** perché il refactoring modulare non è ancora iniziato. Sono stati aggiunti test caratterizzanti e isolate due funzioni pure di supporto; non è stata modificata intenzionalmente la logica applicativa. La mappa dei moduli è stata aggiornata e il piano di intervento è definito; l'implementazione dovrà seguire la sequenza e i criteri di verifica riportati sotto.
 
 ### Avanzamento — baseline dei test
 
