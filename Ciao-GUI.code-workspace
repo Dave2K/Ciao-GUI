@@ -6,9 +6,6 @@
   ],
   "settings": {
     "files.eol": "\n",
-    "files.exclude": {
-      "**/build/**": true
-    },
     "search.exclude": {
       "**/build/**": true
     }
