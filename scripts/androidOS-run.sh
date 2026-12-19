@@ -266,13 +266,15 @@ if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; t
         require_command keytool
         echo
         echo "==> Creazione keystore locale per la firma di sviluppo"
-        umask 077
-        keytool -genkeypair -v \
-            -keystore "$DEBUG_KEYSTORE" \
-            -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+        (
+            umask 077
+            keytool -genkeypair -v \
+                -keystore "$DEBUG_KEYSTORE" \
+                -storepass android -keypass android \
+                -alias androiddebugkey -keyalg RSA -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+        )
     fi
     chmod 600 "$DEBUG_KEYSTORE"
     export CARGO_APK_RELEASE_KEYSTORE="$DEBUG_KEYSTORE"
