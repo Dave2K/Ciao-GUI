@@ -476,7 +476,7 @@ Non considerare la voce risolta finché ogni target non è stato compilato e ver
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — anomalia osservata; correzione e verifica multi-target da eseguire** |
+| Stato | **Aperto — riorganizzazione implementata sulla branch `fix/log-directory-structure`; verifica multi-target ancora da eseguire** |
 | Priorità | Alta — rischio di contaminazione degli output e diagnosi errata |
 | Ambito | Build e logging Native su Kubuntu/Linux, Windows, macOS, Android e iOS |
 | Segnalazione | 19 dicembre 2026 |
@@ -495,21 +495,21 @@ Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La destin
 Ciao-GUI-build/windows/native/logs/
 ```
 
-La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. Gli script ufficiali e alcune task VS Code impostano `CARGO_TARGET_DIR`, ma non è ancora dimostrato che tutti i percorsi di build, debug, avvio e packaging lo impostino sempre.
+La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. La branch `fix/log-directory-structure` aggiorna script, task e configurazioni di build per usare esclusivamente `Ciao-GUI-build`. La verifica pratica deve ancora dimostrare che nessun entry point ricada nel `target` interno al repository.
 
 ### Causa tecnica da verificare
 
 Il logger in `apps/native/src/logging.rs` deve usare la directory `logs` dell'operazione/target corrente. Gli script desktop e le configurazioni VS Code impostano `CIAO_GUI_LOG_DIR`; il fallback ricava `native/logs` dalla posizione dell'eseguibile Cargo. Per Android e iOS i log runtime del dispositivo restano nei rispettivi sistemi nativi (Logcat e console Xcode); eventuali log esportati per l'analisi vanno conservati in `android/logs` e `ios/logs`.
 
-Va verificato inoltre il comportamento di `CIAO_GUI_LOG_DIR` e la sua propagazione in ogni script e configurazione. Non si deve assumere che la sola presenza di `CARGO_TARGET_DIR` garantisca la destinazione dei log in tutti i contesti.
+Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger usa inoltre la directory `native/logs` come fallback per gli eseguibili desktop Cargo e per il bundle macOS. Gli script Web salvano i log backend in `{host}/web/logs`. Android salva i logcat diagnostici esportati in `android/logs`; iOS salva il log di build Xcode e i file diagnostici temporanei in `ios/logs`. La propagazione e la scrivibilità devono essere provate sui rispettivi host.
 
 ### Interventi da eseguire
 
 - censire tutti i punti d'ingresso che compilano o avviano l'app: script per piattaforma, task VS Code, configurazioni debugger, helper Android/iOS e comandi Cargo documentati;
-- garantire che ogni build usi la directory esterna corretta, senza ricadere silenziosamente in `<repository>/target`;
+- garantire che ogni build usi la directory esterna corretta, senza ricadere silenziosamente in `<repository>/target`; la struttura definitiva è `linux/`, `windows/`, `macos/`, `android/`, `ios/`, con `web/` sotto l'host compilatore;
 - definire una regola unica e verificabile per la directory dei log, distinta per host e target, senza dedurla in modo fragile dal percorso dell'eseguibile;
 - passare esplicitamente la directory prevista al processo (ad esempio tramite `CIAO_GUI_LOG_DIR`) e verificare che sia effettivamente applicata;
-- separare almeno Linux, Windows, macOS, Android e iOS, mantenendo distinti anche i componenti quando condividono lo stesso host;
+- separare Linux, Windows, macOS, Android e iOS, mantenendo distinti anche i componenti quando condividono lo stesso host; Android non deve stare sotto Linux e iOS non deve stare sotto macOS;
 - verificare i permessi e la scrivibilità delle directory, in particolare per bundle e sandbox iOS, senza tentare di scrivere in directory di sola lettura;
 - aggiornare documentazione e task in modo che percorsi dichiarati, output reali e log coincidano;
 - decidere come gestire i vecchi file già presenti in `Ciao-GUI/target/logs`, senza cancellarli automaticamente.
