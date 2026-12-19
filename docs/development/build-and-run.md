@@ -33,14 +33,14 @@ Ogni host scrive in una destinazione distinta:
 
 | Target | Directory Cargo / Trunk | Output aggiuntivo |
 |---|---|---|
-| Native Linux | Ciao-GUI-build/linux/native/cargo | log sotto la directory Cargo |
-| Native Windows | Ciao-GUI-build/windows/native/cargo | log sotto la directory Cargo |
-| Native macOS | Ciao-GUI-build/macos/native/cargo | log sotto la directory Cargo |
+| Native Linux | Ciao-GUI-build/linux/native/cargo | Ciao-GUI-build/linux/native/logs |
+| Native Windows | Ciao-GUI-build/windows/native/cargo | Ciao-GUI-build/windows/native/logs |
+| Native macOS | Ciao-GUI-build/macos/native/cargo | bundle in macos/native/app; log in macos/native/logs |
 | Web Linux | Ciao-GUI-build/linux/web/cargo | Ciao-GUI-build/linux/web/dist |
 | Web Windows | Ciao-GUI-build/windows/web/cargo | Ciao-GUI-build/windows/web/dist |
 | Web macOS | Ciao-GUI-build/macos/web/cargo | Ciao-GUI-build/macos/web/dist |
-| Android | Ciao-GUI-build/linux/android/cargo | APK e output Cargo del target Android |
-| iOS | Ciao-GUI-build/macos/ios/cargo | Ciao-GUI-build/macos/ios/xcode (DerivedData Xcode) |
+| Android | Ciao-GUI-build/android/cargo | Ciao-GUI-build/android/gradle, jniLibs, tools, downloads e logs |
+| iOS | Ciao-GUI-build/ios/cargo | Ciao-GUI-build/ios/xcode/DerivedData (Xcode) e logs |
 
 Non condividere una directory Cargo tra sistemi operativi. Non copiare cache o binari da un host a un altro. La struttura completa è documentata in [Struttura degli artefatti](build-artifacts.md).
 
@@ -233,7 +233,7 @@ Per dispositivi iOS 15/16 la procedura Release richiede ios-deploy. Per iOS 17 e
 
 apps/native/ios/build_for_ios_with_cargo.bash è richiamato dalla fase postCompile di Xcode. Non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi di output; l'helper traduce l'architettura in target Rust, esegue Cargo e colloca l'eseguibile nel bundle.
 
-La directory DerivedData è Ciao-GUI-build/macos/ios/xcode; Cargo usa Ciao-GUI-build/macos/ios/cargo.
+La directory DerivedData è Ciao-GUI-build/ios/xcode/DerivedData; Cargo usa Ciao-GUI-build/ios/cargo. Il target iOS è indipendente da macOS.
 
 ## 7. Log diagnostici Native
 
@@ -242,9 +242,9 @@ Il logger nativo invia i messaggi a stderr e, quando possibile, crea un file dis
 Per le esecuzioni desktop Cargo, il percorso predefinito è la directory logs accanto alla directory di output Cargo dell'app, per esempio:
 
 ~~~text
-Ciao-GUI-build/linux/native/cargo/logs/
-Ciao-GUI-build/windows/native/cargo/logs/
-Ciao-GUI-build/macos/native/cargo/logs/
+Ciao-GUI-build/linux/native/logs/
+Ciao-GUI-build/windows/native/logs/
+Ciao-GUI-build/macos/native/logs/
 ~~~
 
 La variabile CIAO_GUI_LOG_DIR consente di specificare una directory diversa per il processo. Se non è possibile creare il file, il logger continua a scrivere su stderr e segnala l'avviso.
