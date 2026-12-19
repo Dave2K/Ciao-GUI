@@ -14,7 +14,7 @@ $BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/web/cargo'
 $TrunkBuildDist = Join-Path $BuildRoot 'windows/web/dist'
 $BackendExecutable = Join-Path $CargoTargetDir 'debug/ciao-gui-web-server.exe'
-$BackendLogDir = Join-Path $BuildRoot 'windows/web'
+$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs'
 $BackendStdoutLog = Join-Path $BackendLogDir 'google-drive-server.stdout.log'
 $BackendStderrLog = Join-Path $BackendLogDir 'google-drive-server.stderr.log'
 $BackendUrl = 'http://127.0.0.1:8081'
@@ -31,6 +31,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Lea
 
 $env:CARGO_TARGET_DIR = $CargoTargetDir
 $env:TRUNK_BUILD_DIST = $TrunkBuildDist
+$env:CIAO_GUI_LOG_DIR = $BackendLogDir
 
 foreach ($Command in @('cargo', 'rustup', 'trunk')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "Comando '$Command' non trovato." }

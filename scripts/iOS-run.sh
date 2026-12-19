@@ -18,13 +18,13 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 IOS_DIR="$REPO_DIR/apps/native/ios"
-# Rust/LLVM e Xcode devono scrivere su un filesystem locale: la root del repository
-# può trovarsi su una condivisione SMB, che non supporta tutte le operazioni richieste.
-# CIAO_GUI_IOS_BUILD_ROOT consente di scegliere un'altra directory locale, se necessario.
-BUILD_ROOT="${CIAO_GUI_IOS_BUILD_ROOT:-$HOME/Library/Developer/Ciao-GUI/Build}"
-DERIVED_DATA="$BUILD_ROOT/macos/ios/xcode"
-export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
-mkdir -p -- "$DERIVED_DATA" "$CARGO_TARGET_DIR"
+# Il target iOS è indipendente dal target macOS e usa esclusivamente Ciao-GUI-build.
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
+XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
+DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
+export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
+mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$BUILD_ROOT/ios/logs" "$BUILD_ROOT/ios/staging"
 
 require_command xcodebuild
 require_command xcrun
@@ -64,10 +64,50 @@ case "${DESTINATION_CHOICE:-1}" in
     *) fail "Scelta della destinazione non valida." ;;
 esac
 
-cd "$IOS_DIR"
-XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
-# Il progetto generato deve riflettere sempre project.yml: non riutilizzare file Xcode potenzialmente obsoleti.
-xcodegen generate --spec project.yml --project "$IOS_DIR"
+# Il progetto Xcode generato è un artefatto: deve restare fuori dal repository.
+# XcodeGen risolve i percorsi sorgente dalla spec; il percorso dell helper viene
+# espanso durante la generazione e punta al file sorgente versionato.
+# Migra senza cancellare il vecchio progetto Xcode generato nella cartella sorgenti.
+# project.yml resta l'unica fonte di configurazione; il nuovo progetto viene
+# rigenerato nella directory target dedicata.
+LEGACY_XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
+if [[ -d "$LEGACY_XCODE_PROJECT" ]]; then
+    LEGACY_PROJECT_STASH="$BUILD_ROOT/ios/xcode/legacy-generated-project"
+    [[ ! -e "$LEGACY_PROJECT_STASH" ]] || fail "Esiste già una copia del vecchio progetto Xcode: $LEGACY_PROJECT_STASH"
+    mv -- "$LEGACY_XCODE_PROJECT" "$LEGACY_PROJECT_STASH"
+    echo "Vecchio progetto Xcode spostato fuori dai sorgenti: $LEGACY_PROJECT_STASH"
+fi
+[[ -d "$IOS_DIR/Assets.xcassets/AppIcon.appiconset" ]] || \
+    fail "Catalogo icone iOS non trovato: $IOS_DIR/Assets.xcassets/AppIcon.appiconset"
+
+CIAO_GUI_IOS_HELPER="$IOS_DIR/build_for_ios_with_cargo.bash" \
+CIAO_GUI_IOS_ASSETS="$IOS_DIR/Assets.xcassets" \
+    xcodegen generate --spec "$IOS_DIR/project.yml" --project "$XCODE_PROJECT_DIR"
+
+# XcodeGen imposta INFOPLIST_FILE sul percorso relativo al progetto generato,
+# ma il plist versionato resta nei sorgenti. Copialo accanto al progetto Xcode
+# così ProcessInfoPlistFile trova l'input senza scrivere artefatti nel repository.
+INFO_PLIST_SOURCE="$IOS_DIR/Info.plist"
+INFO_PLIST_DEST="$XCODE_PROJECT_DIR/Info.plist"
+[[ -s "$INFO_PLIST_SOURCE" ]] || fail "Info.plist iOS non trovato o vuoto: $INFO_PLIST_SOURCE"
+ditto "$INFO_PLIST_SOURCE" "$INFO_PLIST_DEST"
+plutil -lint "$INFO_PLIST_DEST" >/dev/null || fail "Info.plist copiato nella build non valido: $INFO_PLIST_DEST"
+echo "Info.plist iOS copiato nella build: $INFO_PLIST_DEST"
+
+# XcodeGen 2.49 risolve la variabile nella spec, ma serializza il riferimento
+# al catalogo come path relativo alla root del progetto generato. Il progetto
+# vive in Ciao-GUI-build, mentre il catalogo versionato resta nei sorgenti.
+# Copia il catalogo nella directory di build: evitare un symlink verso il
+# repository impedisce che la fase asset catalog di Xcode debba attraversare
+# un collegamento esterno alla root del progetto.
+ASSET_CATALOG_DIR="$XCODE_PROJECT_DIR/Assets.xcassets"
+rm -rf -- "$ASSET_CATALOG_DIR"
+ditto "$IOS_DIR/Assets.xcassets" "$ASSET_CATALOG_DIR"
+[[ -f "$ASSET_CATALOG_DIR/AppIcon.appiconset/Contents.json" ]] || \
+    fail "Catalogo asset iOS copiato ma incompleto: $ASSET_CATALOG_DIR"
+[[ -s "$ASSET_CATALOG_DIR/AppIcon.appiconset/AppIcon.png" ]] || \
+    fail "Icona AppIcon iOS assente o vuota: $ASSET_CATALOG_DIR"
+echo "Catalogo asset iOS copiato nella build: $ASSET_CATALOG_DIR"
 
 # Crea uno scheme condiviso anche quando viene riutilizzato un progetto vecchio.
 python3 "$IOS_DIR/ensure_debug_scheme.py" "$XCODE_PROJECT"
@@ -80,11 +120,13 @@ DEVICE_STATE=""
 DEVICE_VERSION=""
 INSTALL_METHOD=""
 STAGING_DIR=""
+EXPORT_OPTIONS_PLIST=""
 
 # Rimuove i file temporanei creati da questo script, anche se una fase fallisce.
 cleanup() {
     [[ -z "$DEVICE_JSON" ]] || rm -f -- "$DEVICE_JSON"
     [[ -z "$STAGING_DIR" ]] || rm -rf -- "$STAGING_DIR"
+    [[ -z "$EXPORT_OPTIONS_PLIST" ]] || rm -f -- "$EXPORT_OPTIONS_PLIST"
 }
 trap cleanup EXIT
 
@@ -111,7 +153,7 @@ for runtime_devices in devices.values():
     done
 else
     # xcdevice elenca anche i dispositivi legacy che non supportano CoreDevice/devicectl.
-    DEVICE_JSON="$(mktemp "${TMPDIR:-/tmp}/ciao-gui-ios-devices.XXXXXX")"
+    DEVICE_JSON="$(mktemp "$BUILD_ROOT/ios/logs/ciao-gui-ios-devices.XXXXXX")"
     xcrun xcdevice list > "$DEVICE_JSON" || \
         fail "Non riesco a leggere i dispositivi Xcode. Collega e sblocca l'iPhone, poi autorizza il Mac nella finestra di dialogo sul telefono."
 
@@ -320,9 +362,56 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-xcodebuild "${XCODEBUILD_ARGS[@]}" build
+XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
+BUILD_STAMP="$(date +%Y%m%d-%H%M%S)-$$"
+ARCHIVE_PATH=""
+IPA_EXPORT_DIR=""
+APP_PATH=""
 
-APP_PATH="$DERIVED_DATA/Build/Products/${CONFIGURATION}-${PRODUCT_PLATFORM}/Ciao-GUI.app"
+if [[ "$DESTINATION_KIND" == "device" && "$CONFIGURATION" == "Release" ]]; then
+    # Una build Release per iPhone produce anche un archivio distribuibile e un IPA.
+    # Archive ed export sono separati dagli output intermedi di DerivedData.
+    ARCHIVE_PATH="$BUILD_ROOT/ios/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
+    IPA_EXPORT_DIR="$BUILD_ROOT/ios/ipa/$BUILD_STAMP"
+    mkdir -p -- "$BUILD_ROOT/ios/archive" "$IPA_EXPORT_DIR"
+
+    echo "Creazione archivio iOS: $ARCHIVE_PATH"
+    xcodebuild "${XCODEBUILD_ARGS[@]}" -archivePath "$ARCHIVE_PATH" archive | tee "$XCODEBUILD_LOG"
+    APP_PATH="$ARCHIVE_PATH/Products/Applications/Ciao-GUI.app"
+
+    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/ios/staging/export-options-$$.plist"
+    cat > "$EXPORT_OPTIONS_PLIST" <<EXPORT_OPTIONS
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>development</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+    <key>teamID</key>
+    <string>$DEVELOPMENT_TEAM</string>
+</dict>
+</plist>
+EXPORT_OPTIONS
+    plutil -lint "$EXPORT_OPTIONS_PLIST" >/dev/null || fail "ExportOptions.plist non valido."
+
+    echo "Esportazione IPA in: $IPA_EXPORT_DIR"
+    xcodebuild -exportArchive \
+        -archivePath "$ARCHIVE_PATH" \
+        -exportPath "$IPA_EXPORT_DIR" \
+        -exportOptionsPlist "$EXPORT_OPTIONS_PLIST" \
+        -allowProvisioningUpdates | tee -a "$XCODEBUILD_LOG"
+    IPA_PATH="$(find "$IPA_EXPORT_DIR" -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+    [[ -n "$IPA_PATH" && -s "$IPA_PATH" ]] || fail "Xcode non ha prodotto un file IPA in: $IPA_EXPORT_DIR"
+    echo "Archivio iOS: $ARCHIVE_PATH"
+    echo "Pacchetto IPA: $IPA_PATH"
+else
+    xcodebuild "${XCODEBUILD_ARGS[@]}" build | tee "$XCODEBUILD_LOG"
+    APP_PATH="$DERIVED_DATA/Build/Products/${CONFIGURATION}-${PRODUCT_PLATFORM}/Ciao-GUI.app"
+fi
+
+echo "Log build Xcode: $XCODEBUILD_LOG"
 [[ -d "$APP_PATH" ]] || fail "App iOS compilata non trovata: $APP_PATH"
 
 if [[ "$CONFIGURATION" == "Debug" ]]; then
@@ -333,11 +422,10 @@ if [[ "$CONFIGURATION" == "Debug" ]]; then
     exit 0
 fi
 
-# Il build può trovarsi su un disco esterno. InstallCoordination del simulatore
-# può fallire nel creare il trasferimento promesso da quel volume; ditto copia
-# il bundle su un percorso temporaneo locale prima di passarlo agli strumenti Xcode.
-# Su macOS /tmp punta al disco di sistema anche quando il repository è su /Volumes.
-STAGING_DIR="$(mktemp -d "/tmp/ciao-gui-ios-app.XXXXXX")"
+# Il bundle viene copiato in una staging temporanea dentro il target iOS di
+# Ciao-GUI-build prima di passarlo agli strumenti di installazione Xcode.
+mkdir -p -- "$BUILD_ROOT/ios/staging"
+STAGING_DIR="$(mktemp -d "$BUILD_ROOT/ios/staging/ciao-gui-ios-app.XXXXXX")"
 STAGED_APP_PATH="$STAGING_DIR/Ciao-GUI.app"
 ditto "$APP_PATH" "$STAGED_APP_PATH"
 

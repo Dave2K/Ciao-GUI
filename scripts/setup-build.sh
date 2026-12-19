@@ -38,36 +38,100 @@ ensure_directory() {
     done
 }
 
-# I target-dir sono separati per host: nessun artefatto Cargo viene condiviso tra OS.
+# Ogni target ha una radice autonoma. Web resta sotto l'host che lo compila.
 while IFS= read -r relative; do
     [[ -n "$relative" ]] && ensure_directory "$relative"
 done <<'DIRECTORIES'
 linux/native/cargo
-linux/rust-analyzer
+linux/native/cargo/debug
+linux/native/cargo/release
+linux/native/cargo/rust-analyzer
+linux/native/logs
 linux/web/cargo
+linux/web/cargo/debug
+linux/web/cargo/release
 linux/web/dist
-linux/android/cargo
+linux/web/logs
 windows/native/cargo
-windows/rust-analyzer
+windows/native/cargo/debug
+windows/native/cargo/release
+windows/native/cargo/rust-analyzer
+windows/native/logs
 windows/web/cargo
+windows/web/cargo/debug
+windows/web/cargo/release
 windows/web/dist
+windows/web/logs
 macos/native/cargo
-macos/rust-analyzer
+macos/native/cargo/debug
+macos/native/cargo/release
+macos/native/cargo/rust-analyzer
+macos/native/app
+macos/native/logs
 macos/web/cargo
+macos/web/cargo/debug
+macos/web/cargo/release
 macos/web/dist
-macos/ios/cargo
-macos/ios/xcode
+macos/web/logs
+android/cargo
+android/cargo/debug
+android/cargo/release
+android/logs
+android/signing
+android/gradle/user-home
+android/gradle/project-cache
+android/gradle/build
+android/jniLibs
+android/tools/gradle
+android/downloads
+ios/cargo
+ios/cargo/debug
+ios/cargo/release
+ios/logs
+ios/staging
+ios/archive
+ios/ipa
+ios/xcode/project
+ios/xcode/DerivedData
 DIRECTORIES
+
+# Verifica preventiva: ogni root Cargo deve contenere entrambi i profili.
+while IFS= read -r cargo_dir; do
+    for profile in debug release; do
+        [[ -d "$BUILD_ROOT/$cargo_dir/$profile" ]] || fail "Directory Cargo mancante: $BUILD_ROOT/$cargo_dir/$profile"
+    done
+done <<'CARGO_PROFILE_DIRECTORIES'
+linux/native/cargo
+linux/web/cargo
+windows/native/cargo
+windows/web/cargo
+macos/native/cargo
+macos/web/cargo
+android/cargo
+ios/cargo
+CARGO_PROFILE_DIRECTORIES
+
+# rust-analyzer dispone di una cache dedicata dentro la directory Cargo Native di ciascun host.
+while IFS= read -r analyzer_dir; do
+    [[ -d "$BUILD_ROOT/$analyzer_dir" ]] || fail "Directory rust-analyzer mancante: $BUILD_ROOT/$analyzer_dir"
+done <<'RUST_ANALYZER_DIRECTORIES'
+linux/native/cargo/rust-analyzer
+windows/native/cargo/rust-analyzer
+macos/native/cargo/rust-analyzer
+RUST_ANALYZER_DIRECTORIES
 
 printf '\nStruttura Ciao-GUI-build pronta.\n'
 printf 'Repository: %s\nDirectory artefatti: %s\nHost corrente: %s\n' "$REPO_DIR" "$BUILD_ROOT" "$HOST_OS"
 printf 'Cargo Native: %s/%s/native/cargo\n' "$BUILD_ROOT" "$HOST_OS"
 printf 'Cargo Web: %s/%s/web/cargo\n' "$BUILD_ROOT" "$HOST_OS"
+printf 'Log Native %s: %s/%s/native/logs\n' "$HOST_OS" "$BUILD_ROOT" "$HOST_OS"
 if [[ "$HOST_OS" == "linux" ]]; then
-    printf 'Cargo Android: %s/linux/android/cargo\n' "$BUILD_ROOT"
+    printf 'Android target: %s/android\n' "$BUILD_ROOT"
 else
-    printf 'Cargo iOS: %s/macos/ios/cargo\n' "$BUILD_ROOT"
-    printf 'DerivedData Xcode: %s/macos/ios/xcode\n' "$BUILD_ROOT"
+    printf 'iOS target: %s/ios\n' "$BUILD_ROOT"
+    printf 'DerivedData Xcode: %s/ios/xcode/DerivedData\n' "$BUILD_ROOT"
+    printf 'iOS archive: %s/ios/archive\n' "$BUILD_ROOT"
+    printf 'iOS IPA: %s/ios/ipa\n' "$BUILD_ROOT"
 fi
 printf '\nNessun file esistente è stato eliminato, spostato o sovrascritto.\n'
 printf 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.\n'

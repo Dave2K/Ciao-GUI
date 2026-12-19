@@ -33,14 +33,14 @@ Ogni host scrive in una destinazione distinta:
 
 | Target | Directory Cargo / Trunk | Output aggiuntivo |
 |---|---|---|
-| Native Linux | Ciao-GUI-build/linux/native/cargo | log sotto la directory Cargo |
-| Native Windows | Ciao-GUI-build/windows/native/cargo | log sotto la directory Cargo |
-| Native macOS | Ciao-GUI-build/macos/native/cargo | log sotto la directory Cargo |
+| Native Linux | Ciao-GUI-build/linux/native/cargo | Ciao-GUI-build/linux/native/logs |
+| Native Windows | Ciao-GUI-build/windows/native/cargo | Ciao-GUI-build/windows/native/logs |
+| Native macOS | Ciao-GUI-build/macos/native/cargo | bundle in macos/native/app; log in macos/native/logs |
 | Web Linux | Ciao-GUI-build/linux/web/cargo | Ciao-GUI-build/linux/web/dist |
 | Web Windows | Ciao-GUI-build/windows/web/cargo | Ciao-GUI-build/windows/web/dist |
 | Web macOS | Ciao-GUI-build/macos/web/cargo | Ciao-GUI-build/macos/web/dist |
-| Android | Ciao-GUI-build/linux/android/cargo | APK e output Cargo del target Android |
-| iOS | Ciao-GUI-build/macos/ios/cargo | Ciao-GUI-build/macos/ios/xcode (DerivedData Xcode) |
+| Android | Ciao-GUI-build/android/cargo | Ciao-GUI-build/android/gradle, jniLibs, tools, downloads e logs |
+| iOS | Ciao-GUI-build/ios/cargo | Ciao-GUI-build/ios/xcode/DerivedData (Xcode) e logs |
 
 Non condividere una directory Cargo tra sistemi operativi. Non copiare cache o binari da un host a un altro. La struttura completa è documentata in [Struttura degli artefatti](build-artifacts.md).
 
@@ -180,7 +180,7 @@ Collegare e autorizzare il dispositivo USB, quindi verificare che ADB lo riporti
 
 - Debug usa il profilo Cargo predefinito.
 - Release usa --release.
-- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script può creare e usare ~/.android/debug.keystore con credenziali note di sviluppo.
+- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script usa Ciao-GUI-build/android/signing/debug.keystore con credenziali note di sviluppo. Se trova il vecchio ~/.android/debug.keystore e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma, senza cancellare l'originale. La directory è protetta con permessi 700 e il keystore con permessi 600.
 
 Il keystore automatico è destinato a installazioni locali di test. Non è una chiave di distribuzione e non deve essere usato per pubblicare l'app. Non inserire password o keystore personali nel repository.
 
@@ -233,7 +233,7 @@ Per dispositivi iOS 15/16 la procedura Release richiede ios-deploy. Per iOS 17 e
 
 apps/native/ios/build_for_ios_with_cargo.bash è richiamato dalla fase postCompile di Xcode. Non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi di output; l'helper traduce l'architettura in target Rust, esegue Cargo e colloca l'eseguibile nel bundle.
 
-La directory DerivedData è Ciao-GUI-build/macos/ios/xcode; Cargo usa Ciao-GUI-build/macos/ios/cargo.
+Il progetto Xcode generato è Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj; DerivedData è Ciao-GUI-build/ios/xcode/DerivedData; la staging temporanea e Cargo restano sotto Ciao-GUI-build/ios. Il target iOS è indipendente da macOS e nessun progetto Xcode generato viene scritto dentro apps/native/ios. Per una Release su iPhone fisico lo script esegue anche l'azione Archive ed esporta il pacchetto di sviluppo: l'archivio `.xcarchive` viene conservato in `Ciao-GUI-build/ios/archive/`, mentre il file `.ipa` viene esportato in una sottocartella con timestamp di `Ciao-GUI-build/ios/ipa/`. La build per simulatore e la build Debug non producono un IPA. La cartella staging usata per l'installazione viene rimossa al termine.
 
 ## 7. Log diagnostici Native
 
@@ -242,9 +242,9 @@ Il logger nativo invia i messaggi a stderr e, quando possibile, crea un file dis
 Per le esecuzioni desktop Cargo, il percorso predefinito è la directory logs accanto alla directory di output Cargo dell'app, per esempio:
 
 ~~~text
-Ciao-GUI-build/linux/native/cargo/logs/
-Ciao-GUI-build/windows/native/cargo/logs/
-Ciao-GUI-build/macos/native/cargo/logs/
+Ciao-GUI-build/linux/native/logs/
+Ciao-GUI-build/windows/native/logs/
+Ciao-GUI-build/macos/native/logs/
 ~~~
 
 La variabile CIAO_GUI_LOG_DIR consente di specificare una directory diversa per il processo. Se non è possibile creare il file, il logger continua a scrivere su stderr e segnala l'avviso.

@@ -34,7 +34,7 @@ if [[ -n "${CIAO_GUI_GOOGLE_IOS_CLIENT_ID:-}" ]]; then
 fi
 
 BUILD_ROOT="$(dirname -- "$REPO_ROOT")/Ciao-GUI-build"
-export CARGO_TARGET_DIR="$BUILD_ROOT/macos/ios/cargo"
+export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
 [[ -d "$CARGO_TARGET_DIR" ]] || { echo "Directory iOS Cargo assente. Esegui prima scripts/setup-build.sh." >&2; exit 1; }
 : "${PLATFORM_NAME:?Xcode non ha definito PLATFORM_NAME}"
 : "${ARCHS:?Xcode non ha definito ARCHS}"

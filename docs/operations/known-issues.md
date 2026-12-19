@@ -476,14 +476,14 @@ Non considerare la voce risolta finché ogni target non è stato compilato e ver
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — anomalia osservata; correzione e verifica multi-target da eseguire** |
+| Stato | **Aperto — riorganizzazione implementata sulla branch `fix/log-directory-structure`; verifica multi-target ancora da eseguire** |
 | Priorità | Alta — rischio di contaminazione degli output e diagnosi errata |
 | Ambito | Build e logging Native su Kubuntu/Linux, Windows, macOS, Android e iOS |
 | Segnalazione | 19 dicembre 2026 |
 
 ### Problema osservato
 
-I file di log non vengono sempre scritti nella struttura esterna prevista `Ciao-GUI-build`, separata per sistema operativo e target. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
+I file di log non venivano sempre scritti nella struttura esterna `Ciao-GUI-build`, separata per target e operazione. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
 
 ```text
 W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
@@ -492,29 +492,147 @@ W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
 Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La destinazione attesa per quell'esecuzione, secondo la struttura documentata, è:
 
 ```text
-Ciao-GUI-build/windows/native/cargo/logs/
+Ciao-GUI-build/windows/native/logs/
 ```
 
-La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. Gli script ufficiali e alcune task VS Code impostano `CARGO_TARGET_DIR`, ma non è ancora dimostrato che tutti i percorsi di build, debug, avvio e packaging lo impostino sempre.
+La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. La branch `fix/log-directory-structure` aggiorna script, task e configurazioni di build per usare esclusivamente `Ciao-GUI-build`. La verifica pratica deve ancora dimostrare che nessun entry point ricada nel `target` interno al repository.
 
 ### Causa tecnica da verificare
 
-Il logger in `apps/native/src/logging.rs` ricava la directory dei log dalla posizione dell'eseguibile, risalendo da `debug` o `release`, e non applica una regola esplicita e indipendente per piattaforma/target. Di conseguenza, se l'eseguibile viene prodotto o avviato sotto il `target` predefinito, anche i log finiscono in `target/logs`.
+Il logger in `apps/native/src/logging.rs` deve usare la directory `logs` dell'operazione/target corrente. Gli script desktop e le configurazioni VS Code impostano `CIAO_GUI_LOG_DIR`; il fallback ricava `native/logs` dalla posizione dell'eseguibile Cargo. Per Android e iOS i log runtime del dispositivo restano nei rispettivi sistemi nativi (Logcat e console Xcode); eventuali log esportati per l'analisi vanno conservati in `android/logs` e `ios/logs`.
 
-Va verificato inoltre il comportamento di `CIAO_GUI_LOG_DIR` e la sua propagazione in ogni script e configurazione. Non si deve assumere che la sola presenza di `CARGO_TARGET_DIR` garantisca la destinazione dei log in tutti i contesti.
+Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger usa inoltre la directory `native/logs` come fallback per gli eseguibili desktop Cargo e per il bundle macOS. Gli script Web salvano i log backend in `{host}/web/logs`. Android salva i logcat diagnostici esportati in `android/logs`; iOS salva il log di build Xcode e i file diagnostici temporanei in `ios/logs`. La propagazione e la scrivibilità devono essere provate sui rispettivi host.
 
 ### Interventi da eseguire
 
 - censire tutti i punti d'ingresso che compilano o avviano l'app: script per piattaforma, task VS Code, configurazioni debugger, helper Android/iOS e comandi Cargo documentati;
-- garantire che ogni build usi la directory esterna corretta, senza ricadere silenziosamente in `<repository>/target`;
+- configurare e verificare rust-analyzer/Flycheck: il launcher VS Code deve impostare `CARGO_TARGET_DIR` per l'host e `rust-analyzer.cargo.targetDir: true` deve confinare controlli, build script e proc-macro in `{host}/native/cargo/rust-analyzer`, senza ricreare `Ciao-GUI/target`;
+- garantire che ogni build usi la directory esterna corretta, senza ricadere silenziosamente in `<repository>/target`; la struttura definitiva è `linux/`, `windows/`, `macos/`, `android/`, `ios/`, con `web/` sotto l'host compilatore;
 - definire una regola unica e verificabile per la directory dei log, distinta per host e target, senza dedurla in modo fragile dal percorso dell'eseguibile;
 - passare esplicitamente la directory prevista al processo (ad esempio tramite `CIAO_GUI_LOG_DIR`) e verificare che sia effettivamente applicata;
-- separare almeno Linux, Windows, macOS, Android e iOS, mantenendo distinti anche i componenti quando condividono lo stesso host;
+- separare Linux, Windows, macOS, Android e iOS, mantenendo distinti anche i componenti quando condividono lo stesso host; Android non deve stare sotto Linux e iOS non deve stare sotto macOS;
 - verificare i permessi e la scrivibilità delle directory, in particolare per bundle e sandbox iOS, senza tentare di scrivere in directory di sola lettura;
 - aggiornare documentazione e task in modo che percorsi dichiarati, output reali e log coincidano;
+- verificare gli eseguibili desktop, il bundle macOS, gli APK Android e gli output Xcode iOS; per iPhone Release verificare anche `.xcarchive` e `.ipa` nelle rispettive directory esterne;
+- avviare VS Code tramite il launcher su Linux, Windows e macOS, verificare la destinazione effettiva di rust-analyzer/Flycheck e accertare che `Ciao-GUI/target` non venga ricreato;
 - decidere come gestire i vecchi file già presenti in `Ciao-GUI/target/logs`, senza cancellarli automaticamente.
 
 ### Criteri di chiusura
 
 La voce potrà essere chiusa solo dopo aver eseguito almeno una build e un avvio per ciascun target supportato, verificando il percorso effettivo riportato dal logger e la presenza del file nella directory prevista. Va inoltre verificato che due target diversi non scrivano nella stessa cartella e che nessun avvio ufficiale ricrei output nel `target` interno al repository.
 
+
+
+## Linux Native — inizializzazione XDG application ID prima della piattaforma Slint
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — DA SISTEMARE; causa da approfondire** |
+| Priorità | Bassa — non blocca l'avvio dell'applicazione |
+| Ambito | Avvio Native Linux, in particolare KDE/Wayland e impostazione dell'XDG application ID |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema osservato
+
+Durante l'avvio dell'applicazione su Kubuntu, sia in Debug sia in Release, il log registra il warning:
+
+```text
+Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized
+```
+
+La finestra Slint viene comunque creata, l'applicazione funziona e il ciclo eventi termina regolarmente. Il warning non ha quindi impedito l'esecuzione nei test effettuati, ma indica che il tentativo di impostare l'XDG application ID avviene quando la piattaforma Slint non risulta ancora inizializzata o selezionata.
+
+### Decisione
+
+Non approfondire né correggere questo comportamento nell'ambito della verifica corrente delle directory di build e dei log. Mantenere la voce aperta nel registro DA SISTEMARE, senza considerare il warning risolto o innocuo a livello di integrazione desktop.
+
+### Verifiche da eseguire quando la voce verrà ripresa
+
+- esaminare l'ordine di inizializzazione della piattaforma Slint e del codice che imposta l'XDG application ID;
+- verificare il comportamento con i backend grafici effettivamente supportati e con KDE/Wayland;
+- individuare il punto corretto in cui impostare l'identificativo senza richiedere una piattaforma Slint non ancora inizializzata;
+- verificare che l'icona e l'associazione della finestra con la desktop entry continuino a funzionare;
+- ripetere le prove in Debug e Release e accertare che il warning non venga più emesso.
+
+## Linux Web — conservazione dei log Trunk e artefatti interni
+
+| Campo | Valore |
+|---|---|
+| Stato | **Completata — Debug e Release verificate il 19 dicembre 2026** |
+| Priorità | Risolta |
+| Ambito | `scripts/webOS-run.sh`, Web Debug e Release su Kubuntu/Linux |
+| Segnalazione | 19 dicembre 2026 |
+| Verifica finale | 19 dicembre 2026 |
+
+### Intervento presente
+
+Lo script `scripts/webOS-run.sh` crea la directory esterna dei log e conserva l'output combinato stdout/stderr di Trunk, mantenendolo visibile nel terminale, in due file distinti:
+
+- `Ciao-GUI-build/linux/web/logs/trunk-debug.log`
+- `Ciao-GUI-build/linux/web/logs/trunk-release.log`
+
+Ogni avvio azzera il solo log del profilo avviato. Il backend Google Drive continua a usare il proprio file di log.
+
+### Verifiche completate
+
+Il 19 dicembre 2026 sono state completate con esito positivo le prove Web Debug e Release su Kubuntu/Linux:
+
+- Trunk Debug e Release sono terminati con successo;
+- i log `trunk-debug.log` e `trunk-release.log` sono stati conservati e controllati;
+- i log non hanno evidenziato errori nelle verifiche effettuate;
+- gli artefatti sono stati prodotti nella directory esterna `Ciao-GUI-build/linux/web/dist`;
+- il backend Google Drive è stato avviato su `127.0.0.1:8081` e il relativo log è stato conservato;
+- la directory `Ciao-GUI/dist` non è stata creata.
+
+Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività di logging Web Windows o Native desktop, che restano tracciate separatamente nella sezione [Logging build](#logging-build--lacune-individuate-nella-verifica-multipiattaforma).
+
+## Logging build — lacune individuate nella verifica multipiattaforma
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE** |
+| Priorità | Alta — completare la tracciabilità delle build |
+| Ambito | Web Windows e build Native desktop Linux/Windows/macOS; verifica dei log su entrambi |
+| Segnalazione | 19 dicembre 2026 |
+| Branch di riferimento | `fix/log-directory-structure` |
+
+### Attività ancora DA SISTEMARE
+
+1. **DA SISTEMARE — Web Windows:** modificare `scripts/webOS-run.ps1` affinché conservi stdout e stderr di Trunk in log distinti per Debug e Release, nella directory esterna `windows/web/logs`, mantenendo contemporaneamente l'output visibile nel terminale e preservando il codice di uscita del processo.
+2. **DA SISTEMARE — Native desktop Linux, Windows e macOS:** implementare la conservazione dell'output delle compilazioni Cargo in log distinti Debug e Release, nelle rispettive directory esterne `{host}/native/logs`. L'output deve restare visibile nel terminale e stdout/stderr devono essere registrati nei file.
+3. **DA SISTEMARE — verifica multipiattaforma dei log:** dopo l'implementazione, esaminare i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS. Controllare il contenuto effettivo, gli errori, il percorso di destinazione e la corrispondenza tra esito del comando e log; non è sufficiente verificare che i file esistano.
+
+### Componenti già verificati — non da ripetere
+
+- **Linux Web:** Debug e Release concluse con successo. I log `linux/web/logs/trunk-debug.log` e `trunk-release.log` riportano il completamento positivo di Trunk; la distribuzione è stata verificata in `linux/web/dist`. Queste prove sono concluse e non devono essere ripetute per chiudere questa voce.
+- **Android:** logging complessivo e logging separato per fase verificati il 19 dicembre 2026. Il launcher conserva l'esecuzione in `android/logs/run-<timestamp>-<pid>.log` e le fasi nei file `rust-debug.log`, `gradle-debug.log`, `rust-release.log` e `gradle-release.log`. Sono stati controllati contenuto e dimensioni di tutti e quattro: Rust Debug e Release riportano rispettivamente `Finished dev profile` e `Finished release profile`; Gradle Debug e Release riportano `BUILD SUCCESSFUL`. Le installazioni APK Debug/Release risultano riuscite. Il warning SDK XML resta tracciato separatamente e non ha bloccato le build. Non sono necessarie altre build Android per questa voce.
+
+### Criteri di chiusura
+
+La voce potrà essere chiusa soltanto dopo aver completato tutte e tre le attività ancora DA SISTEMARE e verificato i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. **Android e Linux Web sono già verificati: le relative prove non devono essere ripetute.**
+
+## Android — warning SDK XML e libreria nativa non strip-ata
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE** |
+| Priorità | Bassa — non bloccante per la build |
+| Ambito | Build Android Debug e Release su Kubuntu/Linux |
+| Segnalazione | 19 dicembre 2026 |
+
+### Avvisi osservati
+
+Durante le build Android Debug e Release entrambe concluse con successo e APK installato sull'emulatore, sono comparsi due avvisi che non hanno impedito compilazione, packaging o installazione:
+
+1. **Incompatibilità nella lettura SDK XML:** gli strumenti di build dichiarano di supportare SDK XML fino alla versione 3, ma hanno incontrato un file di versione 4. Il messaggio suggerisce un disallineamento tra le versioni di Android Studio, command-line tools e/o componenti SDK installati.
+2. **Libreria nativa non strip-ata:** durante il packaging Gradle non è riuscito a eseguire lo strip di `libciao_gui_native.so` e ha incluso la libreria così com'era nell'APK. La build è proseguita regolarmente.
+
+### Interventi da eseguire
+
+- rilevare le versioni effettive di Android Studio, Android SDK Command-line Tools, Build Tools, NDK e Gradle;
+- individuare quale componente SDK produce o legge il file XML versione 4 e verificare la compatibilità delle versioni installate;
+- diagnosticare perché lo strip di `libciao_gui_native.so` non riesce, acquisendo il dettaglio con l'output Gradle diagnostico;
+- verificare se la libreria richiede una configurazione specifica di strip o se l'inclusione non strip-ata è intenzionale e accettabile;
+- dopo eventuali correzioni, ripetere Debug e Release e verificare che gli avvisi siano eliminati oppure documentati con una motivazione tecnica.
+
+Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.

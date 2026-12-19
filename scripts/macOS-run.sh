@@ -8,11 +8,10 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 
-# Rust/LLVM devono scrivere su filesystem locale: il repository può essere su SMB.
-# La directory locale coincide con la root usata dallo script iOS.
-BUILD_ROOT="${CIAO_GUI_MACOS_BUILD_ROOT:-$HOME/Library/Developer/Ciao-GUI/Build}"
+BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 CARGO_TARGET_DIR="$BUILD_ROOT/macos/native/cargo"
-mkdir -p "$CARGO_TARGET_DIR"
+CIAO_GUI_LOG_DIR="$BUILD_ROOT/macos/native/logs"
+mkdir -p "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 
 ICON_SOURCE="$REPO_DIR/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
@@ -21,13 +20,13 @@ for command in cargo sips iconutil open; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando richiesto non trovato: $command"
 done
 
-# Il bundle viene creato sul disco locale del Mac, anche quando il repository
-# è aperto da una condivisione SMB.
-APP_ROOT="${CIAO_GUI_MACOS_APP_ROOT:-$BUILD_ROOT/macos/native}"
+# Il bundle viene creato nella directory Ciao-GUI-build condivisa, insieme
+# agli altri artefatti del target macOS.
+APP_ROOT="$BUILD_ROOT/macos/native/app"
 APP_BUNDLE="$APP_ROOT/Ciao-GUI.app"
 ICONSET_DIR="$APP_ROOT/Ciao-GUI.iconset"
 
-export CARGO_TARGET_DIR
+export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"

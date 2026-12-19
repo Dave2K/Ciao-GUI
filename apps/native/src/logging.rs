@@ -15,9 +15,9 @@ static LOG_FILE: OnceLock<Mutex<Option<File>>> = OnceLock::new();
 
 /// Inizializza i log sul terminale e, se possibile, in un file nuovo per ogni avvio.
 ///
-/// Per impostazione predefinita i file finiscono in una cartella `logs` accanto
-/// agli artefatti Cargo. La variabile `CIAO_GUI_LOG_DIR` permette di scegliere
-/// una cartella diversa senza modificare il codice.
+/// Le build desktop usano la cartella logs del target corrente. Gli script
+/// ufficiali impostano `CIAO_GUI_LOG_DIR`; il fallback ricava la directory
+/// `<target>/native/logs` dalla posizione dell'eseguibile Cargo.
 pub fn init() {
     let (file, path, warning) = match open_log_file() {
         Ok((path, file)) => (Some(file), Some(path), None),
@@ -129,6 +129,14 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
 
 /// Determina la cartella dei log e crea un file esclusivo per questo avvio.
 fn open_log_file() -> io::Result<(PathBuf, File)> {
+    // Le app mobili non possono scrivere nella directory Ciao-GUI-build
+    // dell'host: i log runtime sono raccolti da Logcat (Android) o Xcode (iOS).
+    if cfg!(any(target_os = "android", target_os = "ios")) {
+        return Err(io::Error::other(
+            "su Android/iOS usare i log nativi del dispositivo (Logcat o console Xcode)",
+        ));
+    }
+
     // Prima scelta: cartella passata dall'ambiente. In assenza della variabile,
     // ricaviamo la cartella dell'eseguibile e risaliamo oltre `debug`/`release`.
     let log_directory = if let Some(directory) = std::env::var_os("CIAO_GUI_LOG_DIR") {
@@ -144,15 +152,26 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
             .and_then(|name| name.to_str())
             .is_some_and(|name| name == "debug" || name == "release");
 
-        let output_directory = if is_build_profile {
+        let native_target_directory = executable_directory
+            .ancestors()
+            .find(|directory| {
+                directory
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .is_some_and(|name| name == "native")
+            });
+
+        if let Some(native_directory) = native_target_directory {
+            native_directory.join("logs")
+        } else if is_build_profile {
             executable_directory
                 .parent()
+                .and_then(|cargo_target_dir| cargo_target_dir.parent())
                 .unwrap_or(executable_directory)
+                .join("logs")
         } else {
-            executable_directory
-        };
-
-        output_directory.join("logs")
+            executable_directory.join("logs")
+        }
     };
 
     fs::create_dir_all(&log_directory)?;

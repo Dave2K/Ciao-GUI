@@ -22,7 +22,7 @@ Android viene compilato sull'host Linux indicato; iOS viene compilato su macOS c
 1. Aprire in VS Code la root del repository, non una sottocartella e non Ciao-GUI-build.
 2. Dopo un clone o la ricreazione della directory build eseguire setup-build.sh oppure setup-build.ps1 in base all'host.
 3. Usare gli script ufficiali: impostano il profilo, il target e la directory di output corretti.
-4. Le cache e i risultati sono collocati nella directory sorella Ciao-GUI-build, separata per host. Non impostare un'unica cache Cargo condivisa tra Linux, Windows e macOS.
+4. Le cache e i risultati sono collocati nella directory sorella Ciao-GUI-build, separata per target. Linux, Windows e macOS hanno directory Native indipendenti; Android e iOS sono target autonomi; soltanto Web è sotto il sistema host.
 5. Le build e le task locali non equivalgono a una CI: il repository non contiene workflow GitHub Actions.
 
 Riferimenti dettagliati: [Build e avvio](../development/build-and-run.md), [Toolchain e dipendenze](../development/toolchains.md), [Script](../development/scripts.md), [Artefatti di build](../development/build-artifacts.md), [Ambienti di sviluppo](../development/environments.md).
@@ -70,7 +70,7 @@ Per iOS è necessario Xcode completo, XcodeGen e target Rust coerente con simula
 
 Su macOS Native Google Drive durante Import/Export è stata osservata una richiesta password di sistema in Debug e Release. La causa non è stata dimostrata e resta aperta; non disabilitare le protezioni del Portachiavi. Vedi [Problemi noti](../operations/known-issues.md).
 
-Il repository condiviso è montato sulla VM macOS; la directory degli artefatti rimane locale e separata sotto Ciao-GUI-build/macos/.
+Il repository condiviso è montato sulla VM macOS; la directory degli artefatti è la sorella condivisa Ciao-GUI-build; Native macOS è sotto macos/ e iOS è sotto ios/.
 
 ## Android
 

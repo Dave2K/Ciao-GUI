@@ -72,13 +72,13 @@ targets:
                 UISceneDelegateClassName: SlintWindowSceneDelegate
 
     sources:
-      - path: Assets.xcassets
+      - path: ${CIAO_GUI_IOS_ASSETS}
 
     postCompileScripts:
       - name: Build Rust application
         # Questo script riceve da Xcode CONFIGURATION, ARCHS e i percorsi di output.
         script: |
-          /bin/bash "$SRCROOT/build_for_ios_with_cargo.bash" ciao-gui
+          /bin/bash "${CIAO_GUI_IOS_HELPER}" ciao-gui
         outputFiles:
           - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)
         basedOnDependencyAnalysis: false

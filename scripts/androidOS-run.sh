@@ -6,9 +6,14 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-# Android viene compilato su Linux e usa un target-dir dedicato.
+# Android è un target autonomo e usa una directory indipendente da Linux.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
-export CARGO_TARGET_DIR="$BUILD_ROOT/linux/android/cargo"
+ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
+mkdir -p "$ANDROID_LOG_DIR"
+ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
+# Registra tutta l'esecuzione, inclusi errori e uscite precedenti alle fasi Cargo/Gradle.
+exec > >(tee -a "$ANDROID_RUN_LOG") 2>&1
+export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
 PACKAGE_ID="com.dave2k.ciaogui"
 
 fail() {
@@ -38,6 +43,23 @@ case "${PROFILE_CHOICE:-1}" in
     2) PROFILE_NAME="Debug" ;;
     *) fail "Scelta del profilo non valida." ;;
 esac
+
+# Conserva separatamente stdout e stderr delle fasi Rust e Gradle.
+# tee mantiene l'output visibile; pipefail preserva il codice di uscita.
+ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
+mkdir -p "$ANDROID_LOG_DIR"
+
+run_logged() {
+    local phase="$1" log_file="$2"
+    shift 2
+    {
+        printf '=== %s | %s ===\n' "$phase" "$(date --iso-8601=seconds)"
+        printf 'Comando:'
+        printf ' %q' "$@"
+        printf '\n\n'
+    } > "$log_file"
+    "$@" 2>&1 | tee -a "$log_file"
+}
 
 require_command cargo
 require_command rustup
@@ -93,7 +115,7 @@ require_command adb
 # AGP 9.1.1 richiede Gradle 9.3.1 e JDK 17; la distribuzione è verificata SHA-256.
 GRADLE_VERSION="9.3.1"
 GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
-GRADLE_ROOT="$BUILD_ROOT/tools/gradle"
+GRADLE_ROOT="$BUILD_ROOT/android/tools/gradle"
 GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
 GRADLE_BIN="$GRADLE_HOME/bin/gradle"
 require_command curl
@@ -101,8 +123,8 @@ require_command unzip
 require_command sha256sum
 
 if [[ ! -x "$GRADLE_BIN" ]]; then
-    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/downloads"
-    GRADLE_ARCHIVE="$BUILD_ROOT/downloads/gradle-$GRADLE_VERSION-bin.zip"
+    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/downloads"
+    GRADLE_ARCHIVE="$BUILD_ROOT/android/downloads/gradle-$GRADLE_VERSION-bin.zip"
     GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
     if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
         rm -f "$GRADLE_ARCHIVE" "$GRADLE_TEMP"
@@ -118,9 +140,9 @@ if [[ ! -x "$GRADLE_BIN" ]]; then
     unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
 fi
 [[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non è stato predisposto correttamente."
-export GRADLE_USER_HOME="$BUILD_ROOT/linux/android/gradle-home"
-export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/linux/android/gradle/app"
-export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/linux/android/jniLibs"
+export GRADLE_USER_HOME="$BUILD_ROOT/android/gradle/user-home"
+export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/android/gradle/build"
+export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/android/jniLibs"
 
 # Dopo aver preparato gli strumenti, la persona sceglie emulatore o dispositivo.
 echo
@@ -251,19 +273,32 @@ fi
 # Per la build Release locale usiamo una chiave di sviluppo dedicata,
 # senza richiedere o inserire nel repository credenziali di distribuzione.
 if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
-    DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
+    DEBUG_KEYSTORE="$BUILD_ROOT/android/signing/debug.keystore"
     mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
+    chmod 700 "$(dirname "$DEBUG_KEYSTORE")"
+
+    # Conserva la firma delle installazioni locali precedenti, copiando il
+    # keystore storico nella directory build esterna senza cancellare l'originale.
+    LEGACY_DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
+    if [[ ! -f "$DEBUG_KEYSTORE" && -f "$LEGACY_DEBUG_KEYSTORE" ]]; then
+        cp -p -- "$LEGACY_DEBUG_KEYSTORE" "$DEBUG_KEYSTORE"
+    fi
+
     if [[ ! -f "$DEBUG_KEYSTORE" ]]; then
         require_command keytool
         echo
         echo "==> Creazione keystore locale per la firma di sviluppo"
-        keytool -genkeypair -v \
-            -keystore "$DEBUG_KEYSTORE" \
-            -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US"
+        (
+            umask 077
+            keytool -genkeypair -v \
+                -keystore "$DEBUG_KEYSTORE" \
+                -storepass android -keypass android \
+                -alias androiddebugkey -keyalg RSA -keysize 2048 \
+                -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+        )
     fi
+    chmod 600 "$DEBUG_KEYSTORE"
     export CARGO_APK_RELEASE_KEYSTORE="$DEBUG_KEYSTORE"
     export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="${CARGO_APK_RELEASE_KEYSTORE_PASSWORD:-android}"
 fi
@@ -300,7 +335,7 @@ if [[ "$PROFILE_NAME" == "Release" ]]; then
     PROFILE_DIR="release"
     GRADLE_VARIANT="Release"
 fi
-cargo "${CARGO_BUILD_ARGS[@]}"
+run_logged "Build Rust Android $PROFILE_NAME" "$ANDROID_LOG_DIR/rust-${PROFILE_DIR}.log" cargo "${CARGO_BUILD_ARGS[@]}"
 
 RUST_LIBRARY="$CARGO_TARGET_DIR/$RUST_TARGET/$PROFILE_DIR/libciao_gui_native.so"
 [[ -s "$RUST_LIBRARY" ]] || fail "Libreria Rust Android non trovata: $RUST_LIBRARY"
@@ -310,8 +345,9 @@ cp -- "$RUST_LIBRARY" "$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI/libciao_gui_n
 echo
 echo "==> Creazione APK con Gradle $GRADLE_VERSION ($GRADLE_VARIANT)"
 GRADLE_TASK="assemble$GRADLE_VARIANT"
-"$GRADLE_BIN" --no-daemon --console=plain \
-    --project-cache-dir "$BUILD_ROOT/linux/android/gradle-project-cache" \
+run_logged "Build Gradle Android $PROFILE_NAME" "$ANDROID_LOG_DIR/gradle-${PROFILE_DIR}.log" \
+    "$GRADLE_BIN" --no-daemon --console=plain \
+    --project-cache-dir "$BUILD_ROOT/android/gradle/project-cache" \
     -p "$REPO_DIR/apps/native/android" ":app:$GRADLE_TASK"
 
 APK_PATH="$CIAO_GUI_ANDROID_GRADLE_BUILD_DIR/outputs/apk/${GRADLE_VARIANT,,}/app-${GRADLE_VARIANT,,}.apk"
@@ -335,9 +371,11 @@ done
 if (( APP_RUNNING == 0 )); then
     echo >&2
     echo "Log Android pertinenti all'avvio:" >&2
+    ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/android-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
     adb -s "$DEVICE_ID" logcat -d -t 500 | \
         grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
-        tail -n 120 >&2 || true
+        tail -n 120 | tee "$ANDROID_FAILURE_LOG" >&2 || true
+    echo "Log Android salvato: $ANDROID_FAILURE_LOG" >&2
     fail "Ciao-GUI non è rimasta in esecuzione dopo l'installazione Gradle."
 fi
 

@@ -146,7 +146,7 @@ android --sdk="$ANDROID_HOME" sdk install --beta platforms/android-37.0
 
 La documentazione Android indica che `sdkmanager` è deprecato per la gestione dei pacchetti e raccomanda `android sdk`; gli script del repository privilegiano Android CLI e mantengono `sdkmanager` soltanto come fallback per installazioni precedenti e per l'accettazione delle licenze. Il canale Beta descrive la pubblicazione del pacchetto SDK, non lo stato di sviluppo del sistema operativo. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
-Non occorre installare cargo-apk2 per questa procedura. Lo script Android scarica la distribuzione ufficiale Gradle 9.3.1 in `Ciao-GUI-build/tools/gradle` e ne verifica il checksum SHA-256 prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1 e Google Play Services Auth 22.0.0 per `AuthorizationClient`; Gradle, cache e output restano fuori dal repository.
+Non occorre installare cargo-apk2 per questa procedura. Lo script Android scarica la distribuzione ufficiale Gradle 9.3.1 in `Ciao-GUI-build/android/tools/gradle` e ne verifica il checksum SHA-256 prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1 e Google Play Services Auth 22.0.0 per `AuthorizationClient`; Gradle, cache e output restano fuori dal repository.
 
 Configurare l'ambiente in `~/.profile` o `~/.bashrc` (adattare il percorso del JDK se diverso):
 
@@ -162,7 +162,7 @@ Lo script usa NDK r30 come predefinito per evitare di selezionare automaticament
 
 Il JDK 17 è un vincolo implementato dallo script Ciao-GUI per questo packaging Android: lo script controlla sia `java` sia `javac` e rifiuta versioni diverse. Non va interpretato come requisito universale di Android Studio o di ogni progetto Slint. È possibile indicare un JDK alternativo tramite `ANDROID_JAVA_HOME`; lo script verifica quel percorso prima di richiedere gli eseguibili nel `PATH`.
 
-Per la build Release locale, se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script può creare `~/.android/debug.keystore` per la firma di sviluppo. Non è una chiave per distribuire l'app sul Play Store.
+Per la build Release locale, se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script usa o crea `Ciao-GUI-build/android/signing/debug.keystore` per la firma di sviluppo. Se trova il vecchio `~/.android/debug.keystore` e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma senza cancellare l'originale. La directory ha permessi 700 e il keystore 600. Non è una chiave per distribuire l'app sul Play Store.
 
 Riferimenti:
 - [Slint Android](https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/)

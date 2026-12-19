@@ -204,7 +204,7 @@ La matrice è una traccia di copertura, non una certificazione che tutti i casi 
 
 ## 8. Diagnostica e log
 
-- Native desktop: log su stderr e file sotto la cartella logs della directory Cargo; CIAO_GUI_LOG_DIR può cambiare la destinazione.
+- Native desktop: log su stderr e file sotto `Ciao-GUI-build/{host}/native/logs`; le task e gli script impostano CIAO_GUI_LOG_DIR. Web: log backend in `Ciao-GUI-build/{host}/web/logs`.
 - Android: controllare ADB/logcat. Lo script mostra una selezione dei log pertinenti se l'app termina subito.
 - iOS: usare la console Xcode e LLDB durante Debug; controllare Devices and Simulators per i log del dispositivo.
 - Web: usare Console e Network degli strumenti sviluppatore del browser; controllare anche il terminale Trunk per gli errori di build.
