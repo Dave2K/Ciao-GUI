@@ -125,7 +125,7 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **In revisione — prove visive positive su Linux, macOS e iOS; verifiche residue sugli altri target e sul logging** |
+| Stato | **In revisione — prove visive positive su Linux, macOS, Windows e iOS; verifiche residue su Android e logging** |
 | Priorità | In corso |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
@@ -147,15 +147,17 @@ La finestra del MessageBox che contiene il TextEdit è troppo piccola e la stima
 
 - **Linux desktop/Kubuntu:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
 - **macOS:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
+- **Windows desktop:** prova del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Client ID e Client Secret originali ripristinati e verificati tramite hash. Durante la configurazione lo script ha segnalato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; questo problema dell'helper OAuth Windows è separato dal test grafico e resta da sistemare.
 - **iOS/iPhone:** build e installazione della versione di test priva del Client ID OAuth iOS; MessageBox di configurazione mancante giudicato positivo. Client ID originale ripristinato sul Mac e build Release normale reinstallata; l'utente ha confermato che l'iPhone è OK.
 
 ### Verifiche ancora necessarie
 
-- verificare il dimensionamento e lo scorrimento su Windows e Android;
+- verificare il dimensionamento e lo scorrimento su Android;
 - verificare selezione/copia del testo e assenza di clipping sui target rimanenti;
 - controllare in modo esplicito che i messaggi significativi e gli errori siano registrati nel log, con contesto e dettagli originali, prima di mostrare il MessageBox.
 
 La prima implementazione non è considerata risolta finché le verifiche residue non sono state completate.
+
 
 ## To Do — scrollbar di Gruppi e Attività
 
