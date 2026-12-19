@@ -1,5 +1,28 @@
 # Problemi noti e debito tecnico
 
+## Priorità e perimetro del branch `feature/project-workspace-structure`
+
+> **Direttiva di lavoro:** questo branch ha come obiettivo principale completare e consolidare la struttura dei workspace VS Code multipiattaforma di Ciao-GUI. Ogni attività svolta sul branch deve essere valutata rispetto a questo obiettivo; le attività collaterali non devono sostituirlo né modificarne implicitamente il perimetro.
+
+### Obiettivo del branch
+
+- Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma.
+- All'apertura del workspace, predisporre automaticamente la struttura delle directory di lavoro sotto `build/`, creando prima `build/logs`, `build/cache` e `build/artifacts`, e successivamente `build/target`.
+- Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti.
+- Non avviare build, run, installazioni o altre operazioni applicative durante l'apertura del workspace.
+- Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
+- Conservare la separazione dei workspace e le relative configurazioni senza introdurre percorsi o impostazioni specifici di un altro sistema operativo.
+
+### Fuori perimetro
+
+Audit architetturali generali, modularizzazione dei provider Cloud e refactoring applicativi Native/Web non costituiscono l'obiettivo di questo branch. I relativi rilievi e piani possono restare documentati come attività separate, ma non devono guidare modifiche al codice o distogliere il lavoro dal completamento dei workspace. Un'eventuale estensione del perimetro richiede una decisione esplicita dell'utente.
+
+### Criterio di completamento
+
+Il branch sarà pronto quando i tre workspace saranno coerenti e verificati sui rispettivi sistemi, l'inizializzazione automatica creerà esclusivamente la struttura prevista senza alterare dati esistenti, e le regole Git/Explorer/ricerca per `build/` saranno rispettate. Le verifiche devono essere documentate; nessun merge in `main` senza approvazione esplicita.
+
+---
+
 Questo documento raccoglie problemi osservati e aree che richiedono una revisione, ma che non bloccano il normale sviluppo. Le voci restano aperte finché il comportamento non è stato riprodotto, corretto e verificato sulle piattaforme interessate.
 
 ## Convenzioni
