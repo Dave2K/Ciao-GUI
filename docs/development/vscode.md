@@ -1,7 +1,7 @@
 # Visual Studio Code
 
 **Ambito:** configurazioni versionate in .vscode, estensioni raccomandate, task, avvio e debug.  
-**Fonte di verità:** .vscode/extensions.json, .vscode/tasks.json e .vscode/launch.json.
+**Fonte di verità:** .vscode/extensions.json, .vscode/settings.json, .vscode/tasks.json e .vscode/launch.json.
 
 ## 1. Aprire il workspace corretto
 
@@ -30,41 +30,63 @@ Il file .vscode/extensions.json propone queste estensioni:
 
 VS Code mostra le raccomandazioni quando si apre il repository. Il file elenca suggerimenti: non installa automaticamente le estensioni.
 
-Su macOS, se il controllo ambiente segnala che la CLI `code` non è disponibile, l'estensione può comunque essere installata e usata dall'interfaccia grafica. Per rendere disponibile il comando e consentire allo script di elencare le estensioni, aprire la Command Palette (`⌘⇧P)) ed eseguire **Shell Command: Install 'code' command in PATH**. Aprire poi un nuovo terminale e verificare con `code --version` e `code --list-extensions`.
+Su macOS, se il controllo ambiente segnala che la CLI `code` non è disponibile, l'estensione può comunque essere installata e usata dall'interfaccia grafica. Per rendere disponibile il comando e consentire allo script di elencare le estensioni, aprire la Command Palette (`⌘⇧P`) ed eseguire **Shell Command: Install 'code' command in PATH**. Aprire poi un nuovo terminale e verificare con `code --version` e `code --list-extensions`.
 
 Per usare Codex, installare l'estensione ufficiale [Codex – OpenAI's coding agent](https://marketplace.visualstudio.com/items?itemName=OpenAI.chatgpt) (`openai.chatgpt`) e accedere con il proprio account ChatGPT. Codex è incluso anche nei piani Free e Go, con limiti d'uso variabili; **Codex Cloud** non è incluso nei piani Free e Go. L'estensione IDE è il client locale e non richiede Codex Cloud. Riferimenti: [guida ufficiale Codex per IDE](https://developers.openai.com/codex/ide) e [disponibilità per piano ChatGPT](https://help.openai.com/it-it/articles/11369540-using-codex-with-your-chatgpt-plan).
 
 Per il debug Web la configurazione usa anche il debugger Chrome di VS Code, con tipo pwa-chrome. È necessario avere un browser Chrome/Chromium compatibile installato.
 
-## 3. Cache rust-analyzer per host
+## 3. Avvio VS Code e cache rust-analyzer per host
 
-La cache dell'estensione deve restare esterna al repository e separata per sistema operativo. Il file .vscode/settings.json non è versionato: la proprietà va aggiunta nelle impostazioni utente di VS Code di ciascun sistema, conservando le altre impostazioni già presenti.
+La directory di output di rust-analyzer deve essere esterna al repository e separata per sistema operativo. La configurazione condivisa in `.vscode/settings.json` imposta:
 
-Kubuntu:
-
-~~~json
+```json
 {
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/linux/rust-analyzer"
+  "rust-analyzer.cargo.targetDir": true
 }
-~~~
+```
 
-Windows:
+Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` della directory Cargo indicata da `CARGO_TARGET_DIR`. Il launcher del progetto imposta questa variabile sulla directory Native dell'host:
 
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/windows/rust-analyzer"
-}
-~~~
+| Sistema | CARGO_TARGET_DIR ereditata da VS Code | Output rust-analyzer |
+|---|---|---|
+| Kubuntu/Linux | `Ciao-GUI-build/linux/native/cargo` | `linux/native/cargo/rust-analyzer` |
+| Windows | `Ciao-GUI-build/windows/native/cargo` | `windows/native/cargo/rust-analyzer` |
+| macOS | `Ciao-GUI-build/macos/native/cargo` | `macos/native/cargo/rust-analyzer` |
 
-macOS:
+Non viene usata una cache condivisa tra host. Le task di build continuano a impostare esplicitamente il proprio `CARGO_TARGET_DIR`; il launcher non sostituisce le configurazioni specifiche delle task.
 
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/macos/rust-analyzer"
-}
-~~~
+### Avvio su Kubuntu e macOS
 
-La directory deve corrispondere all'host che sta eseguendo VS Code. Non impostare un'unica cache condivisa tra i tre sistemi. Se l'oggetto settings.json contiene già altre proprietà, aggiungere soltanto rust-analyzer.cargo.targetDir.
+Chiudere prima tutte le finestre e i processi di Visual Studio Code. Dalla root del repository avviare:
+
+```bash
+clear
+cd ~/My_Workspace/repos/Ciao-GUI
+bash scripts/vscodeOS-run.sh
+```
+
+Su macOS:
+
+```bash
+clear
+cd /Volumes/My_Workspace/repos/Ciao-GUI
+bash scripts/vscodeOS-run.sh
+```
+
+### Avvio su Windows
+
+Chiudere prima tutte le finestre e i processi di Visual Studio Code. Da PowerShell:
+
+```powershell
+Clear-Host
+Set-Location 'W:\repos\Ciao-GUI'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/vscodeOS-run.ps1
+```
+
+I launcher verificano che VS Code sia chiuso, controllano la directory di build predisposta dallo script setup e avviano la CLI `code` con l'ambiente corretto. Se rilevano un'istanza già attiva, si fermano senza chiuderla: VS Code riutilizza infatti l'ambiente della prima istanza e una nuova finestra non acquisirebbe in modo affidabile le variabili del launcher.
+
+Non avviare il progetto dal collegamento grafico o dal comando `code` ordinario quando si vuole usare questa configurazione di rust-analyzer. Usare il launcher dopo aver chiuso tutte le istanze VS Code. La CLI `code` deve essere disponibile nel PATH; su macOS abilitarla dalla Command Palette come descritto sopra.
 
 ## 4. Task disponibili
 
@@ -155,15 +177,15 @@ La task pre-launch avvia Trunk Debug. Quando il server è pronto, VS Code avvia 
 
 Le task non sostituiscono gli script del repository: richiamano gli stessi script o eseguono comandi Cargo con gli stessi percorsi di output.
 
-## 7. Cosa non è configurato
+## 7. Configurazioni presenti e assenti
 
-Nel repository non risultano file versionati .vscode/settings.json, un file workspace multi-root, né configurazioni launch dedicate ad Android o iOS. Le impostazioni utente e le configurazioni personali del debugger vanno mantenute localmente, senza introdurre percorsi macchina-specifici nel repository.
+Il repository contiene `.vscode/settings.json` con impostazioni condivise non legate a un percorso macchina-specifico. Le preferenze personali dell'utente e le configurazioni personali del debugger vanno mantenute localmente, senza introdurre percorsi macchina-specifici nel repository.
 
 Non è definita una pipeline GitHub Actions: task e debug sono strumenti locali. La presenza di una task o di una launch configuration documenta la configurazione, ma non dimostra che sia stata eseguita con successo su tutti i sistemi.
 
 ## 8. Manutenzione
 
-Quando si modifica .vscode/tasks.json o .vscode/launch.json:
+Quando si modifica `.vscode/tasks.json`, `.vscode/launch.json` o `.vscode/settings.json`:
 1. aggiornare questa guida e mantenere esatti i nomi delle task;
 2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di Ciao-GUI-build;
 3. verificare le sezioni windows, osx e linux;
