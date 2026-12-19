@@ -14,6 +14,7 @@ if (-not (Test-Path -LiteralPath $CargoTargetDir -PathType Container)) {
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.lock non trovato.' }
 
 $env:CARGO_TARGET_DIR = $CargoTargetDir
+$env:CIAO_GUI_LOG_DIR = Join-Path $BuildRoot 'windows/native/logs'
 Write-Host 'Profilo di esecuzione:'
 Write-Host '  1) Release'
 Write-Host '  2) Debug'
