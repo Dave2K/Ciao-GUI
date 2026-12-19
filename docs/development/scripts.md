@@ -123,7 +123,7 @@ Gli output Cargo, Gradle, JNI, download, strumenti e cache restano sotto `Ciao-G
 
 ## Script iOS
 
-scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=Debug oppure Release; senza variabile chiede il profilo. Chiede inoltre simulatore o iPhone fisico e poi il dispositivo specifico.
+scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=Debug oppure Release; senza variabile chiede il profilo. Chiede inoltre simulatore o iPhone fisico e poi il dispositivo specifico. Per una Release su iPhone fisico crea anche un archivio `.xcarchive` in `Ciao-GUI-build/ios/archive/` ed esporta un pacchetto `.ipa` in una sottocartella timestamp di `Ciao-GUI-build/ios/ipa/`. Le build per simulatore e le build Debug non esportano un IPA.
 
 Prerequisiti: Xcode completo, xcodebuild, xcrun, XcodeGen, Python 3, OpenSSL, Rust e target iOS richiesto. Per installare su iOS 15/16 in Release serve ios-deploy; per iOS 17+ lo script usa devicectl.
 
