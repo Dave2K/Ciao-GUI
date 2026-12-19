@@ -45,8 +45,8 @@ done <<'DIRECTORIES'
 linux/native/cargo
 linux/native/cargo/debug
 linux/native/cargo/release
+linux/native/cargo/rust-analyzer
 linux/native/logs
-linux/rust-analyzer
 linux/web/cargo
 linux/web/cargo/debug
 linux/web/cargo/release
@@ -55,8 +55,8 @@ linux/web/logs
 windows/native/cargo
 windows/native/cargo/debug
 windows/native/cargo/release
+windows/native/cargo/rust-analyzer
 windows/native/logs
-windows/rust-analyzer
 windows/web/cargo
 windows/web/cargo/debug
 windows/web/cargo/release
@@ -65,9 +65,9 @@ windows/web/logs
 macos/native/cargo
 macos/native/cargo/debug
 macos/native/cargo/release
+macos/native/cargo/rust-analyzer
 macos/native/app
 macos/native/logs
-macos/rust-analyzer
 macos/web/cargo
 macos/web/cargo/debug
 macos/web/cargo/release
@@ -110,6 +110,15 @@ macos/web/cargo
 android/cargo
 ios/cargo
 CARGO_PROFILE_DIRECTORIES
+
+# rust-analyzer dispone di una cache dedicata dentro la directory Cargo Native di ciascun host.
+while IFS= read -r analyzer_dir; do
+    [[ -d "$BUILD_ROOT/$analyzer_dir" ]] || fail "Directory rust-analyzer mancante: $BUILD_ROOT/$analyzer_dir"
+done <<'RUST_ANALYZER_DIRECTORIES'
+linux/native/cargo/rust-analyzer
+windows/native/cargo/rust-analyzer
+macos/native/cargo/rust-analyzer
+RUST_ANALYZER_DIRECTORIES
 
 printf '\nStruttura Ciao-GUI-build pronta.\n'
 printf 'Repository: %s\nDirectory artefatti: %s\nHost corrente: %s\n' "$REPO_DIR" "$BUILD_ROOT" "$HOST_OS"
