@@ -506,6 +506,7 @@ Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger u
 ### Interventi da eseguire
 
 - censire tutti i punti d'ingresso che compilano o avviano l'app: script per piattaforma, task VS Code, configurazioni debugger, helper Android/iOS e comandi Cargo documentati;
+- configurare e verificare rust-analyzer/Flycheck: il launcher VS Code deve impostare `CARGO_TARGET_DIR` per l'host e `rust-analyzer.cargo.targetDir: true` deve confinare controlli, build script e proc-macro in `{host}/native/cargo/rust-analyzer`, senza ricreare `Ciao-GUI/target`;
 - garantire che ogni build usi la directory esterna corretta, senza ricadere silenziosamente in `<repository>/target`; la struttura definitiva è `linux/`, `windows/`, `macos/`, `android/`, `ios/`, con `web/` sotto l'host compilatore;
 - definire una regola unica e verificabile per la directory dei log, distinta per host e target, senza dedurla in modo fragile dal percorso dell'eseguibile;
 - passare esplicitamente la directory prevista al processo (ad esempio tramite `CIAO_GUI_LOG_DIR`) e verificare che sia effettivamente applicata;
@@ -513,6 +514,7 @@ Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger u
 - verificare i permessi e la scrivibilità delle directory, in particolare per bundle e sandbox iOS, senza tentare di scrivere in directory di sola lettura;
 - aggiornare documentazione e task in modo che percorsi dichiarati, output reali e log coincidano;
 - verificare gli eseguibili desktop, il bundle macOS, gli APK Android e gli output Xcode iOS; per iPhone Release verificare anche `.xcarchive` e `.ipa` nelle rispettive directory esterne;
+- avviare VS Code tramite il launcher su Linux, Windows e macOS, verificare la destinazione effettiva di rust-analyzer/Flycheck e accertare che `Ciao-GUI/target` non venga ricreato;
 - decidere come gestire i vecchi file già presenti in `Ciao-GUI/target/logs`, senza cancellarli automaticamente.
 
 ### Criteri di chiusura
