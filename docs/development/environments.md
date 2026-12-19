@@ -96,7 +96,7 @@ Root del progetto:
 cd /Volumes/My_Workspace/repos/Ciao-GUI
 ~~~
 
-Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `Ciao-GUI-build/macos/native`; iOS è un target autonomo e Xcode genera il progetto in `Ciao-GUI-build/ios/xcode/project`, usa `ios/xcode/DerivedData` e Cargo in `ios/cargo`. Web usa `Ciao-GUI-build/macos/web`.
+Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `Ciao-GUI-build/macos/native`; iOS è un target autonomo e Xcode genera il progetto in `Ciao-GUI-build/ios/xcode/project`, usa DerivedData in `ios/xcode/DerivedData` e Cargo in `ios/cargo`. Le Release per iPhone fisico producono anche archivi in `ios/archive` e IPA in `ios/ipa`; Web usa `Ciao-GUI-build/macos/web`.
 
 Il repository è esposto al guest tramite SMB (smbfs). Su questo mount macOS può presentare come eseguibili anche file che Git registra con modalità 100644; Git può quindi mostrare molti file modificati pur avendo contenuti identici. Dalla root del repository, impostare una sola volta:
 
