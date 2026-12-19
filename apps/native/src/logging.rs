@@ -15,9 +15,9 @@ static LOG_FILE: OnceLock<Mutex<Option<File>>> = OnceLock::new();
 
 /// Inizializza i log sul terminale e, se possibile, in un file nuovo per ogni avvio.
 ///
-/// Per impostazione predefinita i file finiscono in una cartella `logs` accanto
-/// agli artefatti Cargo. La variabile `CIAO_GUI_LOG_DIR` permette di scegliere
-/// una cartella diversa senza modificare il codice.
+/// Le build desktop usano la cartella logs del target corrente. Gli script
+/// ufficiali impostano `CIAO_GUI_LOG_DIR`; il fallback ricava la directory
+/// `<target>/native/logs` dalla posizione dell'eseguibile Cargo.
 pub fn init() {
     let (file, path, warning) = match open_log_file() {
         Ok((path, file)) => (Some(file), Some(path), None),
@@ -147,6 +147,7 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
         let output_directory = if is_build_profile {
             executable_directory
                 .parent()
+                .and_then(|cargo_target_dir| cargo_target_dir.parent())
                 .unwrap_or(executable_directory)
         } else {
             executable_directory
