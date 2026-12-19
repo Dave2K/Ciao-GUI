@@ -251,12 +251,22 @@ fi
 # Per la build Release locale usiamo una chiave di sviluppo dedicata,
 # senza richiedere o inserire nel repository credenziali di distribuzione.
 if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
-    DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
+    DEBUG_KEYSTORE="$BUILD_ROOT/android/signing/debug.keystore"
     mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
+    chmod 700 "$(dirname "$DEBUG_KEYSTORE")"
+
+    # Conserva la firma delle installazioni locali precedenti, copiando il
+    # keystore storico nella directory build esterna senza cancellare l'originale.
+    LEGACY_DEBUG_KEYSTORE="$HOME/.android/debug.keystore"
+    if [[ ! -f "$DEBUG_KEYSTORE" && -f "$LEGACY_DEBUG_KEYSTORE" ]]; then
+        cp -p -- "$LEGACY_DEBUG_KEYSTORE" "$DEBUG_KEYSTORE"
+    fi
+
     if [[ ! -f "$DEBUG_KEYSTORE" ]]; then
         require_command keytool
         echo
         echo "==> Creazione keystore locale per la firma di sviluppo"
+        umask 077
         keytool -genkeypair -v \
             -keystore "$DEBUG_KEYSTORE" \
             -storepass android -keypass android \
@@ -264,6 +274,7 @@ if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; t
             -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
     fi
+    chmod 600 "$DEBUG_KEYSTORE"
     export CARGO_APK_RELEASE_KEYSTORE="$DEBUG_KEYSTORE"
     export CARGO_APK_RELEASE_KEYSTORE_PASSWORD="${CARGO_APK_RELEASE_KEYSTORE_PASSWORD:-android}"
 fi
