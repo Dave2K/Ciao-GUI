@@ -101,15 +101,60 @@ sources/apps/web-server/src/
 
 Non cambiare il protocollo HTTP manuale durante la sola estrazione in moduli. La scelta di sostituirlo eventualmente con un framework HTTP è una decisione separata e richiede un audit di sicurezza e compatibilità.
 
-## 2.1 Copertura test attuale
+## 2.1 Copertura test iniziale
 
-La lettura dei due file principali non ha rilevato blocchi \`#[cfg(test)]\` né asserzioni inline in \`cloud/mod.rs\` Native o in \`web-server/src/main.rs\`. Questo non esclude test d'integrazione esterni, ma significa che il refactoring non può basarsi su una suite unitaria già presente in quei file.
+Al momento dell'audit iniziale del 19 dicembre 2026 non erano presenti blocchi \`#[cfg(test)]\` né asserzioni inline in \`cloud/mod.rs\` Native o in \`web-server/src/main.rs\`. La baseline descritta sotto è stata aggiunta successivamente, direttamente nel branch.
 
-Prima di spostare le funzioni occorre quindi introdurre test caratterizzanti per i comportamenti osservabili e rendere iniettabili client HTTP/risposte o trasporto nei punti necessari. I test non devono chiamare Google in rete né usare credenziali reali: usare risposte HTTP simulate/locali e storage sostituibile, mantenendo separati i test che richiedono dispositivi o portachiavi di sistema.
+La prima tranche caratterizza i comportamenti puri e i contratti HTTP locali più importanti, ma **non costituisce ancora la copertura completa necessaria per iniziare l'estrazione dei moduli**. Restano da rendere sostituibili e testare trasporto Google Drive, risposte OAuth e storage dei token.
+
+I test automatici non devono chiamare Google in rete né usare credenziali reali. Usare server HTTP locali/mock e storage sostituibile; mantenere separati i test che richiedono dispositivi o portachiavi di sistema.
+
+## 2.2 Baseline caratterizzante — prima tranche aggiunta
+
+### Native
+
+Nel modulo \`sources/apps/native/src/cloud/mod.rs\` sono stati aggiunti test desktop non dipendenti da credenziali o servizi Google:
+
+- selezione del backup: nessun risultato, un risultato, più risultati;
+- escape di backslash e apici nei valori della query Drive;
+- challenge PKCE S256 confrontata con il vettore noto RFC 7636;
+- formattazione della risposta OAuth \`invalid_grant\`;
+- parsing dei parametri del callback desktop;
+- accettazione del callback con \`state\` corrispondente e rifiuto dello \`state\` errato;
+- risposta HTML del callback con intestazione \`Cache-Control: no-store\`.
+
+Per rendere testabile la selezione del backup è stata isolata la funzione pura \`select_file_id\`; per evitare duplicazioni e fissare il comportamento PKCE è stata isolata \`pkce_challenge\`. Non cambia il flusso applicativo.
+
+### Web backend
+
+Nel modulo \`sources/apps/web-server/src/main.rs\` sono stati aggiunti test con connessioni TCP esclusivamente loopback:
+
+- selezione del backup: nessun risultato, un risultato, più risultati;
+- \`GET /api/health\` disponibile prima della verifica Origin;
+- rifiuto di un Origin non autorizzato sugli endpoint protetti;
+- preflight CORS consentito solo per l'origine configurata;
+- obbligo dell'intestazione anti-CSRF su \`POST /api/oauth/code\`;
+- rifiuto del body oltre 1 MiB;
+- endpoint sconosciuto con risposta 404, CORS ammesso e \`Cache-Control: no-store\`.
+
+Questi test non avviano il listener di produzione, non leggono il portachiavi, non usano credenziali e non contattano Google.
+
+### Copertura ancora mancante
+
+Prima di considerare completata la baseline occorre aggiungere test con dipendenze sostituibili per:
+
+- ricerca Drive con zero/uno/più risultati attraverso la risposta HTTP;
+- creazione, aggiornamento, download, multipart e gestione degli errori HTTP Drive;
+- scambio e rinnovo OAuth, scope, refresh token assente e \`invalid_grant\`, inclusa la cancellazione dello storage;
+- credenziali e storage token simulati, senza usare il portachiavi reale;
+- retry Android dopo HTTP 401 e invalidazione della cache;
+- validazione del callback iOS e relativi casi di errore, separando ciò che può essere testato host-side dai test su dispositivo.
+
+**Stato esecuzione:** i test sono stati aggiunti al branch ma non sono ancora stati eseguiti in un ambiente locale. I risultati non vanno considerati superati fino all'esecuzione effettiva dei task 24 e 25 (o del task aggregativo 22).
 
 ## 3. Sequenza di implementazione
 
-1. **Preparazione test e baseline**: annotare gli endpoint, i codici di risposta, i payload e i casi OAuth/Drive correnti. Aggiungere test unitari dove oggi le funzioni sono difficili da testare, senza cambiare la logica.
+1. **Preparazione test e baseline**: prima eseguire la prima tranche già aggiunta, poi completare la copertura mancante indicata nella sezione 2.2 introducendo trasporto HTTP e storage sostituibili. Non iniziare le estrazioni finché i test caratterizzanti della fase interessata non sono presenti e superati.
 2. **Native — estrazione Drive e client**: spostare prima client HTTP e funzioni Drive; lasciare la facciata invariata.
 3. **Native — credenziali e OAuth**: separare storage e flussi desktop/iOS, mantenendo l'orchestrazione per target e retry Android.
 4. **Web — estrazione API e Drive/OAuth**: separare use case, Drive, OAuth e credenziali senza toccare il trasporto.
