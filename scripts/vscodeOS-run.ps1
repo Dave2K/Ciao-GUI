@@ -28,7 +28,7 @@ if (-not [string]::IsNullOrWhiteSpace(($GitPrefixOutput -join '').Trim())) {
     throw "La cartella dello script non coincide con la root Git: $RepoDir"
 }
 
-$BuildRoot = Join-Path $RepoDir 'build/Ciao-GUI-build'
+$BuildRoot = Join-Path $RepoDir 'build'
 $CargoRoot = Join-Path $BuildRoot 'windows/native/cargo'
 if (-not (Test-Path -LiteralPath $CargoRoot -PathType Container)) {
     throw "Directory Cargo Native non trovata: $CargoRoot. Eseguire prima scripts/setup-build.ps1."
