@@ -13,6 +13,7 @@ La root \`Cargo.toml\` definisce un workspace Cargo con \`resolver = "2"\` e cin
 | \`crates/ciao-i18n\` | \`ciao-i18n\` | Libreria Rust | Conversione degli esiti e degli errori del dominio in messaggi localizzati |
 | \`apps/native\` | \`ciao-gui-native\` | Libreria \`rlib\`/\`cdylib\` e binario | Applicazione nativa Slint per desktop, Android e iOS |
 | \`apps/web\` | \`ciao-gui-web\` | Applicazione Rust per WebAssembly | Interfaccia Leptos eseguita nel browser |
+| \`apps/web-server\` | \`ciao-gui-web-server\` | Binario Rust | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
 
 I membri ereditano dalla sezione \`[workspace.package]\` versione, edition e MSRV. I valori correnti sono versione \`0.1.0\`, Rust Edition 2024 e \`rust-version = "1.95"\`. La versione minima dichiarata non è un pin della toolchain: il repository non fissa una versione Rust esatta con \`rust-toolchain.toml\`.
 
