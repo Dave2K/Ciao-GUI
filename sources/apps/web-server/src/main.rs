@@ -622,6 +622,7 @@ mod tests {
     use std::{
         io::{Read, Write},
         net::{TcpListener, TcpStream},
+        thread,
     };
 
     fn send_test_request(request: &str) -> String {
