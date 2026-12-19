@@ -88,7 +88,7 @@ La preparazione serve dopo il clone iniziale o quando la directory build viene r
 | Ciao-GUI: run desktop Debug | Compila e avvia Native in Debug senza collegare CodeLLDB |
 | Ciao-GUI: run desktop Release | Compila e avvia Native in Release senza collegare CodeLLDB |
 
-Le task impostano CARGO_TARGET_DIR nella directory Native dell'host. La task build desktop Debug non avvia l'applicazione.
+Le task impostano CARGO_TARGET_DIR e CIAO_GUI_LOG_DIR nelle directory Native dell'host. I log di esecuzione/debug desktop finiscono in `{host}/native/logs`. La task build desktop Debug non avvia l'applicazione.
 
 ### Web
 
