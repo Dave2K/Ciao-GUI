@@ -110,7 +110,7 @@ Input e variabili:
 - ANDROID_AVD_NAME: AVD alternativo al default Medium_Phone_API_37.0;
 - CARGO_APK_RELEASE_KEYSTORE e relativa password: override della chiave locale di sviluppo.
 
-Prerequisiti: JDK 17, Android SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo. Lo script scarica Gradle 9.3.1 nella directory esterna `Ciao-GUI-build` e verifica il checksum ufficiale prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1.
+Prerequisiti: JDK 17, Android SDK/NDK, adb, emulator, keytool e target Rust corrispondente all'ABI del dispositivo. Lo script scarica Gradle 9.3.1 in `Ciao-GUI-build/android/tools/gradle`, conserva l'archivio in `Ciao-GUI-build/android/downloads` e verifica il checksum ufficiale prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1.
 
 Effetti:
 - può avviare l'emulatore e attende il completamento del boot;
