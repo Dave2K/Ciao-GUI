@@ -14,6 +14,13 @@ La directory non è un repository Git. Non aggiungerla all'indice, non sincroniz
 
 ~~~text
 Ciao-GUI-build/
+├── logs/
+│   ├── linux/
+│   ├── windows/
+│   ├── macos/
+│   ├── android/
+│   ├── ios/
+│   └── web/
 ├── linux/
 │   ├── native/cargo/
 │   ├── rust-analyzer/
@@ -54,6 +61,8 @@ Ogni directory ha una responsabilità precisa:
 
 La notazione {host} indica linux, windows o macos. Non significa che gli artefatti siano intercambiabili.
 
+La directory `logs/` raccoglie i log runtime dell'applicazione, separati per piattaforma di destinazione. Le sottocartelle `linux`, `windows`, `macos`, `android`, `ios` e `web` sono create dagli script di preparazione. Questa modifica predispone le directory: il successivo intervento sul logger dovrà assegnare esplicitamente ciascun processo alla sottocartella corretta.
+
 ## Perché Web è separato per host
 
 Web compila WebAssembly, ma Cargo esegue anche build script e proc-macro sull'host. Inoltre Trunk crea e sostituisce la distribuzione finale. Condividere CARGO_TARGET_DIR e dist tra Windows, macOS e Linux ha già prodotto errori di scrittura e interferenze nei file di distribuzione.
@@ -85,7 +94,7 @@ Su Windows:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
 ~~~
 
-Lo script crea tutte le directory della struttura. Può essere eseguito di nuovo: non svuota, non sposta e non sovrascrive i file. Interrompe l'operazione se un percorso previsto è un file o un collegamento simbolico/reparse point.
+Lo script crea tutte le directory della struttura, incluse `logs/linux`, `logs/windows`, `logs/macos`, `logs/android`, `logs/ios` e `logs/web`. Può essere eseguito di nuovo: non svuota, non sposta e non sovrascrive i file. Interrompe l'operazione se un percorso previsto è un file o un collegamento simbolico/reparse point.
 
 Un normale pull non richiede di ripetere la preparazione perché Ciao-GUI-build è esterna al repository e Git non la elimina.
 
