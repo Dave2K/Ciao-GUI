@@ -103,7 +103,7 @@ require_command sha256sum
 
 if [[ ! -x "$GRADLE_BIN" ]]; then
     mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/downloads"
-    GRADLE_ARCHIVE="$BUILD_ROOT/downloads/gradle-$GRADLE_VERSION-bin.zip"
+    GRADLE_ARCHIVE="$BUILD_ROOT/android/downloads/gradle-$GRADLE_VERSION-bin.zip"
     GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
     if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
         rm -f "$GRADLE_ARCHIVE" "$GRADLE_TEMP"
