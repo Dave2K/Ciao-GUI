@@ -91,11 +91,13 @@ DEVICE_STATE=""
 DEVICE_VERSION=""
 INSTALL_METHOD=""
 STAGING_DIR=""
+EXPORT_OPTIONS_PLIST=""
 
 # Rimuove i file temporanei creati da questo script, anche se una fase fallisce.
 cleanup() {
     [[ -z "$DEVICE_JSON" ]] || rm -f -- "$DEVICE_JSON"
     [[ -z "$STAGING_DIR" ]] || rm -rf -- "$STAGING_DIR"
+    [[ -z "$EXPORT_OPTIONS_PLIST" ]] || rm -f -- "$EXPORT_OPTIONS_PLIST"
 }
 trap cleanup EXIT
 
@@ -331,11 +333,56 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
-xcodebuild "${XCODEBUILD_ARGS[@]}" build | tee "$XCODEBUILD_LOG"
-echo "Log build Xcode: $XCODEBUILD_LOG"
+XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$.log"
+BUILD_STAMP="$(date +%Y%m%d-%H%M%S)-$"
+ARCHIVE_PATH=""
+IPA_EXPORT_DIR=""
+APP_PATH=""
 
-APP_PATH="$DERIVED_DATA/Build/Products/${CONFIGURATION}-${PRODUCT_PLATFORM}/Ciao-GUI.app"
+if [[ "$DESTINATION_KIND" == "device" && "$CONFIGURATION" == "Release" ]]; then
+    # Una build Release per iPhone produce anche un archivio distribuibile e un IPA.
+    # Archive ed export sono separati dagli output intermedi di DerivedData.
+    ARCHIVE_PATH="$BUILD_ROOT/ios/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
+    IPA_EXPORT_DIR="$BUILD_ROOT/ios/ipa/$BUILD_STAMP"
+    mkdir -p -- "$BUILD_ROOT/ios/archive" "$IPA_EXPORT_DIR"
+
+    echo "Creazione archivio iOS: $ARCHIVE_PATH"
+    xcodebuild "${XCODEBUILD_ARGS[@]}" -archivePath "$ARCHIVE_PATH" archive | tee "$XCODEBUILD_LOG"
+    APP_PATH="$ARCHIVE_PATH/Products/Applications/Ciao-GUI.app"
+
+    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/ios/staging/export-options-$.plist"
+    cat > "$EXPORT_OPTIONS_PLIST" <<EXPORT_OPTIONS
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>development</string>
+    <key>signingStyle</key>
+    <string>automatic</string>
+    <key>teamID</key>
+    <string>$DEVELOPMENT_TEAM</string>
+</dict>
+</plist>
+EXPORT_OPTIONS
+    plutil -lint "$EXPORT_OPTIONS_PLIST" >/dev/null || fail "ExportOptions.plist non valido."
+
+    echo "Esportazione IPA in: $IPA_EXPORT_DIR"
+    xcodebuild -exportArchive \
+        -archivePath "$ARCHIVE_PATH" \
+        -exportPath "$IPA_EXPORT_DIR" \
+        -exportOptionsPlist "$EXPORT_OPTIONS_PLIST" \
+        -allowProvisioningUpdates | tee -a "$XCODEBUILD_LOG"
+    IPA_PATH="$(find "$IPA_EXPORT_DIR" -maxdepth 1 -type f -name '*.ipa' -print -quit)"
+    [[ -n "$IPA_PATH" && -s "$IPA_PATH" ]] || fail "Xcode non ha prodotto un file IPA in: $IPA_EXPORT_DIR"
+    echo "Archivio iOS: $ARCHIVE_PATH"
+    echo "Pacchetto IPA: $IPA_PATH"
+else
+    xcodebuild "${XCODEBUILD_ARGS[@]}" build | tee "$XCODEBUILD_LOG"
+    APP_PATH="$DERIVED_DATA/Build/Products/${CONFIGURATION}-${PRODUCT_PLATFORM}/Ciao-GUI.app"
+fi
+
+echo "Log build Xcode: $XCODEBUILD_LOG"
 [[ -d "$APP_PATH" ]] || fail "App iOS compilata non trovata: $APP_PATH"
 
 if [[ "$CONFIGURATION" == "Debug" ]]; then
