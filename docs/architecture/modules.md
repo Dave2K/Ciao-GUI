@@ -166,3 +166,8 @@ Gli asset specifici dell'applicazione restano nelle rispettive directory, ad ese
 6. Dopo una modifica a una regola condivisa, verificare entrambe le applicazioni e aggiornare i test del dominio.
 7. Aggiornare questa mappa quando si aggiungono, eliminano o spostano moduli.
 
+
+
+## Modularizzazione dei provider Google Drive
+
+Per la proposta di suddivisione interna dei provider Google Drive Native e Web, i confini di responsabilità, i vincoli di compatibilità e la sequenza di migrazione, vedere [Piano di modularizzazione dei provider Google Drive](cloud-modularization-plan.md). Il piano è progettuale: non indica che il refactoring sia già stato eseguito.
