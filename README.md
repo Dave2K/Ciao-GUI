@@ -49,9 +49,9 @@ La panoramica dei livelli e dei confini applicativi è in [Architettura](docs/ar
 Il progetto separa i sorgenti dagli output generati:
 
 - **Ciao-GUI** è il repository Git: codice, asset originali, manifest, configurazioni, script e documentazione.
-- **Ciao-GUI-build** è una directory sorella esterna al repository: cache Cargo, output Web/Trunk e DerivedData Xcode.
+- **Ciao-GUI-build** è l'unica directory di output, sorella esterna al repository: ogni target ha una cartella indipendente (`linux`, `windows`, `macos`, `android`, `ios`); Web è sotto l'host compilatore. Cargo, Xcode project/DerivedData, Gradle, bundle, distribuzioni e log non devono essere creati dentro `Ciao-GUI` né in directory alternative.
 
-La struttura di build è separata per sistema operativo. Linux, Windows e macOS non scrivono nella stessa cache Cargo o nella stessa distribuzione Web. Gli script correnti usano esclusivamente le nuove directory descritte in [Gestione degli artefatti](docs/development/build-artifacts.md).
+La struttura di build è separata per target e operazione. Android non è annidato in Linux, iOS non è annidato in macOS; soltanto Web è annidato nella cartella del sistema host. Gli script correnti usano esclusivamente le nuove directory descritte in [Gestione degli artefatti](docs/development/build-artifacts.md).
 
 Dopo un clone iniziale, eseguire una volta lo script di preparazione relativo al sistema operativo. Uno strumento equivalente è disponibile anche come task VS Code. Un normale git pull non elimina né ricrea la directory esterna, quindi non richiede di ripetere la preparazione. Lo script è idempotente e crea solo directory mancanti: non cancella né sposta file. La procedura completa è in [Ripristino da zero](docs/development/recovery-from-zero.md).
 
