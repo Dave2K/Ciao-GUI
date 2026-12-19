@@ -8,7 +8,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot di main al 19 dicembre 2026; revisione in corso sul branch docs/consolidate-project-documentation |
+| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot di main aggiornato il 19 dicembre 2026; stato e attività residue riconciliati dopo il merge PR #16 |
 
 ### Architettura
 
@@ -42,13 +42,13 @@ I documenti distinguono la verifica statica del codice dalle prove operative sui
 | Documento | Ambito | Stato |
 |---|---|---|
 | [Backup e recupero dei dati locali](operations/backup-and-recovery.md) | Dati To Do, sorgenti non committati, VM, chiavi e impostazioni da salvare prima della formattazione | Inventario documentato; ripristino completo non collaudato |
-| [Problemi noti e debito tecnico](operations/known-issues.md) | Problemi aperti, sintomi osservati, priorità e verifiche future | Registro iniziale; voci da verificare |
+| [Problemi noti e debito tecnico](operations/known-issues.md) | Problemi aperti, sintomi osservati, priorità e verifiche future | Registro operativo corrente; attività aperte, verifiche concluse ed evidenze |
 
 ## Documenti di sintesi e copertura per area
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Snapshot del ramo main da mantenere aggiornato |
+| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Snapshot del ramo main; aggiornato dopo il merge PR #16 |
 | [Panoramica applicativa](application/README.md) | Funzionalità Ciao, Indovinello e To Do, dati, persistenza, localizzazione e UI | Ricostruita da codice e documenti correnti |
 | [Guida alle piattaforme](platforms/README.md) | Host e target Linux, Windows, macOS, Android, iOS e Web | Mappa operativa; procedure dettagliate nelle guide di sviluppo |
 
