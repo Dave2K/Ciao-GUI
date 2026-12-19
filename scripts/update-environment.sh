@@ -79,14 +79,26 @@ echo
 echo "==> Trunk 0.22.2"
 cargo +stable install --locked --version 0.22.2 --force trunk
 
+EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
   echo
   echo "==> Estensioni VS Code"
+  INSTALLED_EXTENSIONS="$(code --list-extensions 2>/dev/null || true)"
   for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
-    code --install-extension "$EXT" --force
+    if grep -Fxiq "$EXT" <<< "$INSTALLED_EXTENSIONS"; then
+      echo "Già installata: $EXT"
+      continue
+    fi
+    if code --install-extension "$EXT" --force; then
+      echo "Installata: $EXT"
+    else
+      echo "AVVISO: installazione di $EXT non riuscita; si prosegue con gli altri componenti." >&2
+      EXTENSION_FAILURES=1
+    fi
   done
 else
   echo "AVVISO: CLI code assente; aggiornamento estensioni VS Code saltato." >&2
+  EXTENSION_FAILURES=1
 fi
 
 if [ "$HOST" = Linux ]; then
@@ -135,5 +147,8 @@ fi
 
 echo
 echo "Aggiornamento dei componenti gestiti da Ciao-GUI completato."
+if [ "$EXTENSION_FAILURES" -ne 0 ]; then
+  echo "AVVISO: uno o più aggiornamenti delle estensioni VS Code sono rimasti in sospeso; gli altri componenti sono stati comunque elaborati." >&2
+fi
 echo "Eseguire ora: bash scripts/check-environment.sh"
 echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."
