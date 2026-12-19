@@ -24,7 +24,6 @@ XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
 XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
 DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
 export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
-export CIAO_GUI_LOG_DIR="$BUILD_ROOT/ios/logs"
 mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
 
 require_command xcodebuild
@@ -322,7 +321,9 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-xcodebuild "${XCODEBUILD_ARGS[@]}" build
+XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$.log"
+xcodebuild "${XCODEBUILD_ARGS[@]}" build | tee "$XCODEBUILD_LOG"
+echo "Log build Xcode: $XCODEBUILD_LOG"
 
 APP_PATH="$DERIVED_DATA/Build/Products/${CONFIGURATION}-${PRODUCT_PLATFORM}/Ciao-GUI.app"
 [[ -d "$APP_PATH" ]] || fail "App iOS compilata non trovata: $APP_PATH"
