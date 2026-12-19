@@ -66,6 +66,8 @@ Ciao-GUI-build/
     ├── cargo/
     ├── logs/
     ├── staging/
+    ├── archive/
+    ├── ipa/
     └── xcode/
         ├── project/
         └── DerivedData/
