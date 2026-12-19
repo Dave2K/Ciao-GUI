@@ -631,7 +631,7 @@ Durante le build Android Debug e Release entrambe concluse con successo e APK in
 Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.
 
 
-## Audit strutturale della modularizzazione — concentrazione del provider Cloud Native
+## Audit strutturale della modularizzazione — concentrazione dei componenti Cloud Native e Web
 
 | Campo | Valore |
 |---|---|
@@ -657,6 +657,12 @@ Il provider Cloud costituisce invece un unico file \`sources/apps/native/src/clo
 - retry Android dopo HTTP 401.
 
 Le condizioni \`cfg(target_os = ...)\` isolano diversi percorsi di compilazione, ma non eliminano la concentrazione di responsabilità nel singolo modulo. Questa è un'osservazione strutturale del sorgente, non la prova di un malfunzionamento.
+
+### Ulteriore evidenza — backend Web
+
+Anche il backend \`sources/apps/web-server/src/main.rs\` concentra in un unico file di circa 21 KB il listener TCP, il parsing HTTP, i controlli di origine/anti-CSRF, la lettura delle credenziali, il portachiavi, lo scambio e rinnovo OAuth, gli endpoint applicativi e le operazioni Google Drive.
+
+Il package Cargo separa correttamente il backend dal frontend WASM e dal crate di dominio, ma all'interno del backend le responsabilità HTTP, OAuth, configurazione e provider Drive non sono ancora organizzate in moduli distinti. Anche questo è un rilievo di manutenibilità, non un difetto runtime dimostrato.
 
 ### Valutazione e approfondimento richiesto
 
