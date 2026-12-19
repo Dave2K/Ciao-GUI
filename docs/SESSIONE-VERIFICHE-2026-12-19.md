@@ -38,29 +38,29 @@ cargo check --locked -p ciao-gui-native
 
 Esito: **SUPERATO**
 
-- Compilazione/check del crate `ciao-gui-native` completato.
+- Controllo di compilazione del crate `ciao-gui-native` completato.
 - Nessun errore o warning riportato nel log condiviso.
 - Profilo `dev` completato in circa 35,80 secondi.
 - Output prodotto sotto `build/target`.
 
-## Verifica 22 — Verifica modularizzazione
+### 22 CONTROL - Verifica modularizzazione
 
-L'utente ha avviato **22 CONTROL - Verifica modularizzazione**.
+Esito: **SUPERATO COME TASK AGGREGATIVO**
 
-Nel log condiviso compaiono le due attività dipendenti:
+- Il task è definito in `.vscode/tasks.json` come task senza comando proprio, con `dependsOn` sui task 20 e 21 e `dependsOrder: "sequence"`.
+- Il task 22 quindi non esegue un terzo controllo autonomo: orchestra in sequenza i due controlli già descritti.
+- Entrambe le dipendenze sono state eseguite nuovamente e concluse correttamente:
+  1. `cargo test --locked -p ciao-core`: 21 test superati, 0 falliti.
+  2. `cargo check --locked -p ciao-gui-native`: completato correttamente.
+- La rapidità della seconda esecuzione è dovuta alla cache Cargo.
 
-1. `cargo test --locked -p ciao-core`: 21 test superati, 0 falliti.
-2. `cargo check --locked -p ciao-gui-native`: completato correttamente.
-
-Entrambe le attività sono state rieseguite rapidamente usando la cache Cargo.
-
-**Stato: NON ANCORA CONFERMATO.** Nel log ricevuto non compare l'output dello script/controllo specifico di modularizzazione né un messaggio conclusivo che ne attesti l'esito. Non considerare quindi il task 22 superato solo perché le dipendenze sono passate. Occorre recuperare il log completo o verificare la definizione del task in `.vscode/tasks.json` su GitHub e capire perché il controllo specifico non appare.
+**Limite della verifica:** il task 22, non avendo uno script o comando di analisi dedicato, non costituisce da solo una verifica strutturale completa della modularizzazione. Attesta il superamento dei due controlli che aggrega.
 
 ## Verifica 23 — Controllo ambiente
 
 **Stato: NON ESEGUITO / IN ATTESA.**
 
-Da eseguire dopo aver chiarito l'esito del task 22.
+Il task richiama `scripts/check-environment.sh` su Linux. La descrizione dichiara che verifica integrità dell'OS e prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.
 
 ## Stato complessivo
 
@@ -68,13 +68,13 @@ Da eseguire dopo aver chiarito l'esito del task 22.
 |---|---|
 | 20 CONTROL - Test ciao-core | SUPERATO |
 | 21 CONTROL - Check Native | SUPERATO |
-| 22 CONTROL - Verifica modularizzazione | NON CONFERMATO |
+| 22 CONTROL - Verifica modularizzazione | SUPERATO (aggregativo; nessuna analisi strutturale autonoma) |
 | 23 CONTROL - Controllo ambiente | IN ATTESA |
 
 ## Prossimo passo
 
-Non lanciare altri task finché non è stato chiarito il risultato del task 22. Richiedere il log completo del task oppure ispezionare su GitHub la sua configurazione e gli script richiamati.
+Eseguire **23 CONTROL - Controllo ambiente** su Kubuntu e condividere il log completo. Non eseguire il task `30 UPDATE - Aggiorna ambiente` durante questa fase di controlli.
 
 ## Chiusura del documento
 
-Questo file è solo un promemoria temporaneo della sessione. Quando le verifiche saranno concluse e lo stato sarà stato riportato nella documentazione permanente o nel riepilogo di lavoro, eliminare questo file dal branch `feature/project-workspace-structure`. Non conservarlo nella versione finale del progetto.
+Questo file è solo un promemoria temporaneo della sessione. Quando le verifiche saranno concluse e lo stato sarà stato trasferito nel riepilogo di lavoro, eliminare questo file dal branch `feature/project-workspace-structure`. Non conservarlo nella versione finale del progetto.
