@@ -1,25 +1,34 @@
 # Problemi noti e debito tecnico
 
-## Priorità e perimetro del branch `feature/project-workspace-structure`
+## Scopo e perimetro del branch `feature/project-workspace-structure`
 
-> **Direttiva di lavoro:** questo branch ha come obiettivo principale completare e consolidare la struttura dei workspace VS Code multipiattaforma di Ciao-GUI. Ogni attività svolta sul branch deve essere valutata rispetto a questo obiettivo; le attività collaterali non devono sostituirlo né modificarne implicitamente il perimetro.
+> **Direttiva di lavoro:** questo è il branch di lavoro per completare la struttura multipiattaforma del progetto e proseguire la modularizzazione architetturale del codice Cloud Native e Web. La modularizzazione Cloud è un obiettivo esplicito del branch: non va trattata come attività esterna, secondaria o fuori perimetro.
 
-### Obiettivo del branch
+### Obiettivi del branch
 
-- Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma.
-- All'apertura del workspace, predisporre automaticamente la struttura delle directory di lavoro sotto `build/`, creando prima `build/logs`, `build/cache` e `build/artifacts`, e successivamente `build/target`.
-- Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti.
-- Non avviare build, run, installazioni o altre operazioni applicative durante l'apertura del workspace.
-- Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
-- Conservare la separazione dei workspace e le relative configurazioni senza introdurre percorsi o impostazioni specifici di un altro sistema operativo.
+1. **Modularizzazione Cloud Native e Web**
+   - Suddividere il codice Cloud Native e il backend Cloud Web in moduli più piccoli, ciascuno con responsabilità definite: client HTTP, Google Drive, credenziali, OAuth e relativi adattatori; per il backend Web anche API e trasporto HTTP.
+   - Applicare la struttura prevista da `docs/architecture/cloud-modularization-plan.md` e mantenere aggiornato il relativo registro in questo documento.
+   - Preservare comportamento, API pubbliche e contratti HTTP, OAuth/PKCE, gestione dei token e del Portachiavi, sicurezza, integrazioni specifiche di desktop/iOS/Android e compatibilità di tutte le piattaforme.
+   - Procedere per fasi e commit piccoli: prima test caratterizzanti e baseline, poi estrazione dei moduli, infine verifiche e build dei target interessati.
+   - Non introdurre dipendenze o un crate condiviso artificiale tra Native e Web; non associare al refactoring modifiche funzionali non necessarie.
 
-### Attività separate da mantenere nel registro
+2. **Struttura dei workspace e dell'ambiente di sviluppo**
+   - Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma.
+   - All'apertura del workspace, predisporre automaticamente sotto `build/` le directory `logs`, `cache`, `artifacts` e infine `target`.
+   - Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti e non avviare build, run o installazioni.
+   - Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
 
-L'audit architetturale e la modularizzazione dei provider Cloud Native/Web non sostituiscono l'obiettivo principale del branch (i workspace multipiattaforma), ma sono attività tecniche deliberate e registrate in questo documento come **DA SISTEMARE**. La loro implementazione va pianificata e svolta come intervento separato, senza confonderla con i criteri di completamento dei workspace. Il piano Cloud approvato è descritto nella voce dedicata più avanti e in `docs/architecture/cloud-modularization-plan.md`.
+### Regole di lavoro
 
-### Criterio di completamento
+- Le attività di modularizzazione Cloud e di struttura dei workspace appartengono entrambe al perimetro del branch; non classificare la prima come attività separata o fuori obiettivo.
+- Per il refactoring Cloud, seguire il piano architetturale e registrare problemi, decisioni, modifiche e verifiche nel documento appropriato.
+- Non dichiarare conclusa una fase senza le verifiche previste e senza registrare gli esiti effettivamente ottenuti.
+- Nessun merge in `main` senza approvazione esplicita.
 
-Il branch sarà pronto quando i tre workspace saranno coerenti e verificati sui rispettivi sistemi, l'inizializzazione automatica creerà esclusivamente la struttura prevista senza alterare dati esistenti, e le regole Git/Explorer/ricerca per `build/` saranno rispettate. Le verifiche devono essere documentate; nessun merge in `main` senza approvazione esplicita.
+### Criteri di completamento
+
+Il branch sarà pronto quando la modularizzazione Cloud Native/Web sarà completata secondo il piano e verificata sui target interessati, e quando i workspace multipiattaforma e l'inizializzazione sicura di `build/` saranno coerenti e verificati sui rispettivi sistemi.
 
 ---
 
