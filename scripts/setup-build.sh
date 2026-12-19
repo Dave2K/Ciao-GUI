@@ -23,11 +23,8 @@ ensure_directory() {
     mkdir -p -- "$current"
   done
 }
+# Prima prepara logs, cache e artifacts; il target Cargo viene creato per ultimo.
 while IFS= read -r relative; do [[ -n "$relative" ]] && ensure_directory "$relative"; done <<'DIRS'
-target
-target/debug
-target/release
-target/rust-analyzer
 logs/linux/native
 logs/windows/native
 logs/macos/native
@@ -52,6 +49,10 @@ artifacts/android/jniLibs
 artifacts/ios/xcode/project
 artifacts/ios/archive
 artifacts/ios/ipa
+target
+target/debug
+target/release
+target/rust-analyzer
 DIRS
 printf '\nStruttura build pronta.\nRepository: %s\nTarget Cargo: %s\nLog: %s\nCache: %s\nArtefatti: %s\n' "$REPO_DIR" "$BUILD_ROOT/target" "$BUILD_ROOT/logs" "$BUILD_ROOT/cache" "$BUILD_ROOT/artifacts"
 printf 'Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spostato.\n'
