@@ -20,8 +20,8 @@ for command in cargo sips iconutil open; do
     command -v "$command" >/dev/null 2>&1 || fail "Comando richiesto non trovato: $command"
 done
 
-# Il bundle viene creato sul disco locale del Mac, anche quando il repository
-# è aperto da una condivisione SMB.
+# Il bundle viene creato nella directory Ciao-GUI-build condivisa, insieme
+# agli altri artefatti del target macOS.
 APP_ROOT="$BUILD_ROOT/macos/native/app"
 APP_BUNDLE="$APP_ROOT/Ciao-GUI.app"
 ICONSET_DIR="$APP_ROOT/Ciao-GUI.iconset"
