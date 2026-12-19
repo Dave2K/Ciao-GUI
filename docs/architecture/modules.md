@@ -47,12 +47,14 @@ Il catalogo converte tipi di \`ciao-core\` in stringhe da mostrare. Non contiene
 | \`src/lib.rs\` | Include i tipi generati da Slint, crea \`MainWindow\`, imposta le proprietà iniziali, collega i moduli e avvia il ciclo eventi |
 | \`src/greeting.rs\` | Adatta l'evento Slint Ciao a \`ciao-core\` e \`ciao-i18n\` |
 | \`src/guess.rs\` | Collega l'input UI a \`GuessGame\`; fornisce il generatore casuale nativo |
+| \`src/cloud/mod.rs\` | API Google Drive Native: OAuth, access token, conservazione del refresh token e trasferimento del file JSON; include adattamenti specifici per desktop, iOS e Android |
 | \`src/todo/mod.rs\` | Crea e coordina lo stato dell'archivio To Do e registra le callback |
 | \`src/todo/actions.rs\` | Aggiunta, selezione, completamento ed eliminazione di gruppi e attività |
 | \`src/todo/navigation.rs\` | Navigazione da tastiera fra gruppi e attività |
 | \`src/todo/messages.rs\` | Adattatore dei messaggi di errore To Do al catalogo condiviso |
 | \`src/todo/storage.rs\` | Lettura e scrittura del file locale, gestione degli errori e rollback in memoria |
 | \`src/todo/transfer.rs\` | Importazione ed esportazione JSON tramite il file picker di sistema |
+| \`src/todo/cloud_transfer.rs\` | Collega le azioni To Do alle operazioni Google Drive del provider \`cloud\` |
 | \`src/todo/view.rs\` | Ordinamento, selezione e conversione dell'archivio nei modelli Slint |
 | \`src/logging.rs\` | Logging dell'applicazione e supporto al panic hook |
 | \`src/layout_diagnostics.rs\` | Diagnostica della geometria della UI nativa |
@@ -88,6 +90,7 @@ Il confine tra Slint e Rust è costituito da proprietà e callback dichiarate ne
 | \`src/main.rs\` | Entry point, componente radice Leptos, segnali della navigazione e montaggio nel \`body\` |
 | \`src/ciao.rs\` | Componente della pagina Ciao |
 | \`src/guess.rs\` | Componente del gioco e generatore casuale del browser |
+| \`src/todo/cloud.rs\` | Client HTTP del browser verso il backend locale Google Drive; gestisce autorizzazione, stato, importazione ed esportazione |
 | \`src/todo/mod.rs\` | Stato reattivo To Do e coordinamento dei sottomoduli |
 | \`style.css\` | Stili e layout responsive dell'interfaccia Web |
 | \`index.html\`, \`index.debug.html\` | Documenti HTML di ingresso per Release e Debug |
