@@ -114,7 +114,7 @@ Prerequisiti: JDK 17, Android SDK/NDK, adb, emulator, keytool e target Rust corr
 
 Effetti:
 - può avviare l'emulatore e attende il completamento del boot;
-- può creare una chiave di firma di sviluppo in ~/.android/debug.keystore se si sceglie Release e non è stata fornita un'altra chiave;
+- usa o crea la chiave di firma di sviluppo in `Ciao-GUI-build/android/signing/debug.keystore` se si sceglie Release e non è stata fornita un'altra chiave; se trova la vecchia `~/.android/debug.keystore`, ne copia il contenuto per mantenere la continuità della firma senza cancellare l'originale;
 - Cargo compila la libreria condivisa Rust; Gradle crea l'APK includendo Google Play Services;
 - installa e avvia il package com.dave2k.ciaogui;
 - raccoglie logcat in caso di mancato avvio.
