@@ -512,6 +512,7 @@ Gli script e le configurazioni desktop impostano `CIAO_GUI_LOG_DIR`; il logger u
 - separare Linux, Windows, macOS, Android e iOS, mantenendo distinti anche i componenti quando condividono lo stesso host; Android non deve stare sotto Linux e iOS non deve stare sotto macOS;
 - verificare i permessi e la scrivibilità delle directory, in particolare per bundle e sandbox iOS, senza tentare di scrivere in directory di sola lettura;
 - aggiornare documentazione e task in modo che percorsi dichiarati, output reali e log coincidano;
+- verificare gli eseguibili desktop, il bundle macOS, gli APK Android e gli output Xcode iOS; per iPhone Release verificare anche `.xcarchive` e `.ipa` nelle rispettive directory esterne;
 - decidere come gestire i vecchi file già presenti in `Ciao-GUI/target/logs`, senza cancellarli automaticamente.
 
 ### Criteri di chiusura
