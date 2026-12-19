@@ -244,30 +244,23 @@ La verifica grafica del MessageBox, inclusa selezione e copia del testo, è già
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — problema riprodotto su iPhone quando sono presenti due gruppi** |
-| Priorità | Da valutare |
-| Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale |
+| Stato | **Completata — correzione integrata e provata manualmente dall'utente** |
+| Priorità | Risolta |
+| Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale su iPhone |
 | Segnalazione | 19 dicembre 2026 |
+| Correzione | PR #15, merge in `main` il 19 dicembre 2026 |
 
-### Problema riprodotto
+### Problema e correzione
 
-Su iPhone il comportamento della scrollbar dipende dal numero di gruppi presenti:
+Il problema riprodotto su iPhone riguardava la scrollbar con due o più gruppi. La PR #15 modifica il calcolo dell'altezza della scrollbar mobile usando esclusivamente i gruppi e le attività del gruppo espanso, mantenendo invariati il modello piatto completo e gli indici delle righe.
 
-- con **due gruppi**, in prossimità della fine corsa si presenta un'anomalia;
-- con **un solo gruppo**, la scrollbar funziona correttamente.
+### Verifica ed evidenza
 
-La verifica precedente su iPhone va quindi precisata: il caso con un solo gruppo è regolare, ma il caso con due gruppi non è risolto.
+- L'utente ha provato manualmente la correzione e ne ha confermato l'esito positivo.
+- La correzione è stata integrata in `main` tramite [PR #15](https://github.com/Dave2K/Ciao-GUI/pull/15).
+- La build automatica non è stata verificata nella sessione della PR: non viene dichiarata superata.
 
-### Verifiche da eseguire
-
-- riprodurre il caso su iPhone mantenendo due gruppi nell'elenco;
-- osservare separatamente trascinamento della scrollbar, scorrimento con gesto e raggiungimento del fondo;
-- confrontare il comportamento con un solo gruppo e con più di due gruppi;
-- verificare se il problema cambia quando il gruppo selezionato o il contenuto delle attività viene modificato;
-- individuare la causa e verificare la correzione su iPhone e sugli altri target Native.
-
-Non considerare la voce risolta finché lo scorrimento fino a entrambi gli estremi non è corretto anche con due o più gruppi.
-
+La correzione funzionale è considerata completata sulla base della prova manuale confermata. L'eventuale verifica automatica/build resta una copertura non attestata, non un problema funzionale ancora aperto.
 
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
 
