@@ -1,7 +1,7 @@
 # Moduli e responsabilità
 
 **Ambito:** mappa dei moduli Rust e dei componenti UI presenti nel repository.  
-**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`366dd973adf14e03a8a1e7c03d0641d6684da4ed\`.
+**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`5cb4f3849259c41f1ab84825254cc78443d35c0f\`.
 
 Questa guida descrive dove risiede una responsabilità e quale livello deve essere modificato quando cambia una funzionalità. Per il grafo dei package Cargo vedere [Workspace e dipendenze](workspace.md); per il flusso complessivo vedere [Panoramica architetturale](overview.md).
 
@@ -106,7 +106,35 @@ Il confine tra Slint e Rust è costituito da proprietà e callback dichiarate ne
 
 La UI Web usa segnali Leptos e componenti HTML. Non importa widget Slint: il comportamento condiviso deriva da \`ciao-core\` e \`ciao-i18n\`, mentre layout, stato reattivo e interazioni sono implementati nel package Web.
 
-## 5. Asset condivisi
+## 5. Backend locale Web: `apps/web-server`
+
+Package Cargo: `ciao-gui-web-server`. Il punto di ingresso è `apps/web-server/src/main.rs`.
+
+Il package è un processo host indipendente dal client `apps/web`. Le responsabilità principali sono:
+- ascoltare esclusivamente su `127.0.0.1:8081`;
+- leggere Client ID e Client Secret OAuth Web dalla directory di configurazione o dalle variabili d'ambiente;
+- restituire al browser il solo Client ID pubblico e lo stato della configurazione/connessione;
+- verificare l'origine Web consentita e l'intestazione anti-CSRF del passaggio del codice OAuth;
+- scambiare il codice OAuth con Google e conservare il refresh token nel portachiavi del sistema tramite `keyring`;
+- ottenere access token tramite refresh token e gestire l'autorizzazione Google Drive;
+- validare il JSON To Do tramite `ciao-core` e creare, aggiornare o scaricare il file `Ciao-GUI-ToDo.json` nella root di Drive.
+
+Endpoint implementati:
+
+| Metodo | Percorso | Funzione |
+|---|---|---|
+| GET | `/api/health` | Controllo di disponibilità del processo |
+| GET | `/api/config` | Restituisce il Client ID pubblico o `null` |
+| GET | `/api/drive/status` | Stato di configurazione e collegamento |
+| POST | `/api/oauth/code` | Scambio del codice OAuth dopo controllo anti-CSRF |
+| POST | `/api/drive/export` | Validazione ed esportazione del JSON su Drive |
+| POST | `/api/drive/import` | Download e validazione del JSON remoto |
+
+Il backend usa `CIAO_GUI_WEB_ORIGIN` per configurare l'origine consentita; il default del codice è `http://127.0.0.1:8080`. I nomi delle variabili per le credenziali sono `CIAO_GUI_GOOGLE_WEB_CLIENT_ID` e `CIAO_GUI_GOOGLE_WEB_CLIENT_SECRET`. Le configurazioni dei file sono specifiche per il backend Web e non vanno confuse con i file OAuth Native Desktop.
+
+Le integrazioni operative sono predisposte per Kubuntu/Linux e Windows. Il comportamento Web su macOS non va dichiarato supportato per il backend finché non viene collaudato e documentato separatamente.
+
+## 6. Asset condivisi
 
 \`apps/shared/assets/icons/\` contiene le icone SVG usate dalle due interfacce:
 - Slint le importa dai file UI tramite \`@image-url(...)\`;
@@ -114,7 +142,7 @@ La UI Web usa segnali Leptos e componenti HTML. Non importa widget Slint: il com
 
 Gli asset specifici dell'applicazione restano nelle rispettive directory, ad esempio \`apps/native/ui/assets/\` e \`apps/web/assets/\`. La condivisione delle icone non implica che i componenti UI siano condivisi.
 
-## 6. Dove collocare una modifica
+## 7. Dove collocare una modifica
 
 | Tipo di modifica | Livello da valutare per primo |
 |---|---|

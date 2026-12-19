@@ -51,9 +51,9 @@ La modalità compatta di To Do viene decisa dalla larghezza della finestra princ
 - Ciao e Indovinello usano `max-width` e l'allineamento del layout per centrare i pannelli, anziché formule di larghezza basate sulle dimensioni della finestra.
 - La pagina To Do usa la larghezza disponibile dell'area contenuto.
 
-Questa fase è implementata sul branch `feat/responsive-layout-all-targets`. La build iOS Release è stata completata e la UI To Do è stata verificata su iPhone reale il 18 dicembre 2026: i quattro comandi sono visibili su un'unica riga come sole icone. Questa verifica copre il comportamento dei comandi To Do su iOS, non l'intera matrice responsive.
+La prima tranche è stata integrata in `main` tramite [PR #11](https://github.com/Dave2K/Ciao-GUI/pull/11), merge commit `9635b215ceeb7ccbfa189c8c57828a28fe6651c2`. La build iOS Release è stata completata e la UI To Do è stata verificata su iPhone reale il 18 dicembre 2026: i quattro comandi sono visibili su un'unica riga come sole icone. Questa verifica copre il comportamento dei comandi To Do su iOS, non l'intera matrice responsive.
 
-Restano da eseguire le build e le verifiche pratiche sugli altri target, oltre ai controlli completi di resize, dialoghi, safe area e tastiera virtuale.
+Restano da eseguire le build e le verifiche pratiche sugli altri target, oltre ai controlli completi di resize, dialoghi, safe area e tastiera virtuale. L'integrazione della prima tranche in `main` non equivale alla chiusura dell'attività.
 
 ### Fasi successive
 

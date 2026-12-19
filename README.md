@@ -13,7 +13,7 @@ Questo README presenta il progetto. Le guide tecniche e operative sono raccolte 
 | macOS desktop | Native / Slint | VM macOS |
 | Android | Native / Slint | Kubuntu con Android SDK/NDK |
 | iOS | Native / Slint | macOS con Xcode |
-| Web | Leptos / WebAssembly | Kubuntu, Windows o macOS |
+| Web | Leptos / WebAssembly; backend locale separato per Google Drive su Kubuntu e Windows | Kubuntu, Windows o macOS |
 
 Le VM Windows e macOS accedono alla stessa area di lavoro condivisa: non devono contenere una seconda copia indipendente del repository né una copia locale degli artefatti di compilazione.
 
@@ -22,9 +22,10 @@ Le VM Windows e macOS accedono alla stessa area di lavoro condivisa: non devono 
 - **Ciao**: raccolta e normalizzazione del nome e presentazione del saluto.
 - **Indovinello**: gioco numerico con validazione, conteggio dei tentativi e nuova partita dopo la vittoria.
 - **To Do**: gruppi e attività, completamento, eliminazione, importazione ed esportazione JSON.
+- **Google Drive**: trasferimento manuale del backup To Do tramite un singolo file JSON; non è una sincronizzazione automatica. I flussi OAuth e le piattaforme verificate sono descritti nella [guida Google Drive](docs/development/google-drive-proof-of-concept.md).
 - **Localizzazione**: catalogo centralizzato; la lingua attualmente implementata è italiano (it-IT).
 
-La persistenza To Do è locale all'installazione nativa o all'origine del browser. Non esiste sincronizzazione automatica fra dispositivi.
+La persistenza To Do è locale all'installazione nativa o all'origine del browser. Google Drive consente un trasferimento manuale del backup; non esiste sincronizzazione automatica fra dispositivi.
 
 ## Struttura del repository
 
@@ -91,9 +92,16 @@ Per una fotografia consolidata di funzionalità, verifiche, problemi aperti e ro
 - [Workspace Cargo e dipendenze](docs/architecture/workspace.md)
 - [Moduli e responsabilità](docs/architecture/modules.md)
 
+**Applicazione e piattaforme**
+- [Panoramica applicativa](docs/application/README.md)
+- [Guida alle piattaforme](docs/platforms/README.md)
+
 **Operazioni e manutenzione**
 - [Backup e recupero dei dati locali](docs/operations/backup-and-recovery.md)
 - [Problemi noti e debito tecnico](docs/operations/known-issues.md)
+- [Roadmap e obiettivi futuri](docs/roadmap.md)
+- [Registro delle decisioni](docs/decisions/decisions.md)
+- [Cronologia incidenti](docs/operations/incident-history.md)
 
 **Sviluppo e manutenzione**
 - [Ripristino completo da zero](docs/development/recovery-from-zero.md)

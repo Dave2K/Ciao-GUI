@@ -1,6 +1,6 @@
 # Prima integrazione Google Drive
 
-**Stato:** integrazione Native presente su Linux, Windows e macOS; il collaudo Windows Desktop è stato confermato con esito positivo il 18 dicembre 2026. Il porting iOS è implementato nel branch `feat/ios-support`, in attesa di build e collaudo su dispositivo. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente da parte di macOS; l'anomalia è aperta.  
+**Stato:** integrazione Native presente su Linux, Windows e macOS; il collaudo funzionale Windows Desktop è stato confermato il 18 dicembre 2026, ma la verifica ACL del relativo helper di configurazione non è conclusa. Il supporto iOS è stato integrato in `main` tramite [PR #10](https://github.com/Dave2K/Ciao-GUI/pull/10); il flusso OAuth e i trasferimenti end-to-end su iPhone restano da verificare. Su macOS, durante Import/Export Cloud, sia Debug sia Release mostrano una richiesta della password dell'utente; l'anomalia è aperta.  
 **Ambito:** un unico archivio To Do JSON nella root di Google Drive. Il Cloud Browser è una fase successiva e non fa parte di questa prova.
 
 ## Obiettivo
@@ -54,7 +54,7 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 |---|---|---|---|
 | `scripts/configure-google-drive-linux.sh` | Linux | **Test sintassi e smoke test isolato; da collaudare su Kubuntu** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
 | `scripts/configure-google-drive-macos.sh` | macOS | **Testato su macOS** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Non testato su Windows** | Chiede Client Secret con input nascosto e applica ACL ristrette ai file delle credenziali. |
+| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Helper eseguito; verifica ACL non conclusa** | Durante il setup è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; l'app Native Windows è stata collaudata separatamente. La voce ACL resta aperta in [Problemi noti](../operations/known-issues.md). |
 | `scripts/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
 | `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; compilazione e prova funzionale pendenti** | Chiede Client ID e Client Secret Web (input del secret nascosto) e salva entrambi localmente per il backend; non inserisce credenziali nel frontend. |
 | `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | **Eseguito con successo su Windows (18 dicembre 2026)** | Chiede Client ID e Client Secret Web (input del secret nascosto), crea i file OAuth Web distinti da quelli Desktop e applica ACL ristrette. Il backend viene avviato separatamente da `scripts/webOS-run.ps1`. |
@@ -86,6 +86,8 @@ Lo script chiede il Client ID Web (premere Invio per mantenere quello già salva
 La directory ha permessi 700 e i due file 600. Il Client Secret deve essere copiato dalla sezione credenziali del client Web in Google Cloud; non inviarlo in chat e non inserirlo nel repository.
 
 Avviando `bash scripts/webOS-run.sh` su Kubuntu, lo script compila e avvia il backend Rust su `127.0.0.1:8081` e poi Trunk su `127.0.0.1:8080`.
+
+**Limite macOS:** `scripts/webOS-run.sh` su macOS avvia il frontend Trunk ma non compila né avvia `ciao-gui-web-server`. Le operazioni Google Drive Web, che richiedono il backend locale su `127.0.0.1:8081`, non sono quindi disponibili con il solo script macOS. Il backend viene avviato dagli script Web su Kubuntu/Linux e Windows. Questo limite è riportato anche in [Problemi noti](../operations/known-issues.md).
 
 Su Windows, dalla root del repository, usare PowerShell:
 

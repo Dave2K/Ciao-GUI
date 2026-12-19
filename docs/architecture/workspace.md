@@ -1,7 +1,7 @@
 # Workspace Cargo e dipendenze
 
 **Ambito:** struttura dei package e relazioni di dipendenza presenti nei manifest.  
-**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`366dd973adf14e03a8a1e7c03d0641d6684da4ed\`.
+**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`5cb4f3849259c41f1ab84825254cc78443d35c0f\`.
 
 ## Workspace principale
 
@@ -21,7 +21,7 @@ Il file \`Cargo.lock\` nella root contiene la risoluzione delle dipendenze del w
 
 ## Grafo delle dipendenze interne
 
-Le dipendenze fra i package del workspace sono intenzionalmente unidirezionali:
+Le dipendenze Cargo fra i package del workspace sono intenzionalmente unidirezionali:
 
 ~~~mermaid
 flowchart TD
@@ -41,6 +41,7 @@ flowchart TD
 
 - Le applicazioni Native e Web usano direttamente il dominio e il catalogo messaggi.
 - Il backend Web usa `ciao-core` per validare e deserializzare l'archivio ricevuto da Google Drive; non dipende dai componenti UI.
+- Il browser comunica con il backend via HTTP su loopback; questo collegamento runtime non è una dipendenza Cargo.
 - \`ciao-i18n\` dipende da \`ciao-core\` perché traduce i tipi strutturati definiti dal dominio.
 - \`ciao-core\` non dipende dalle applicazioni e non importa Slint, Leptos o API di persistenza specifiche di una piattaforma.
 - Non esiste una dipendenza del dominio dalle interfacce.
@@ -120,6 +121,7 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | Cargo workspace | \`Cargo.toml\` e \`Cargo.lock\` | Risoluzione coordinata dei package Rust |
 | Native / Slint | \`apps/native/build.rs\`, \`slint-project.json\`, \`ui/\` | Compilazione dichiarativa della UI in codice Rust |
 | Web / Leptos | \`apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
+| Web backend | `apps/web-server/src/main.rs` | Binario host per OAuth e API Google Drive su loopback; non viene incorporato nel bundle WASM |
 | iOS | \`apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
 | Android | `apps/native/android/` e `scripts/androidOS-run.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 

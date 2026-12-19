@@ -8,15 +8,16 @@ Questa guida descrive l'architettura implementata, non una struttura futura o pi
 Ciao-GUI è una singola applicazione di prodotto con due interfacce distinte:
 
 - **Native**, realizzata in Rust e Slint, per Linux, Windows, macOS, Android e iOS;
-- **Web**, realizzata in Rust, Leptos e WebAssembly, eseguita direttamente nel browser con rendering client-side.
+- **Web**, realizzata in Rust, Leptos e WebAssembly, eseguita direttamente nel browser con rendering client-side; per le operazioni Google Drive usa un processo backend locale separato.
 
 Le due applicazioni condividono il dominio e il catalogo dei messaggi. Non condividono i componenti grafici, il ciclo eventi né il backend di persistenza.
 
-L'architettura è organizzata in tre livelli logici:
+L'architettura è organizzata in quattro livelli logici:
 
 1. **Dominio condiviso** — modelli, regole, validazione e risultati indipendenti dall'interfaccia.
 2. **Localizzazione condivisa** — conversione degli esiti e degli errori in messaggi presentabili.
 3. **Applicazioni e adattatori** — interfaccia, navigazione, input, persistenza e integrazione con le API specifiche della piattaforma.
+4. **Servizio locale Web** — processo host separato, usato dal client Web per custodire le credenziali OAuth e accedere a Google Drive senza esporre il Client Secret al browser.
 
 ## Vista a livelli
 
@@ -40,13 +41,19 @@ flowchart TB
         Leptos <--> WebRust
     end
 
+    subgraph WebService["Backend locale Google Drive"]
+        Backend["apps/web-server: 127.0.0.1:8081"]
+    end
+
     NativeRust --> Core
     NativeRust --> I18n
     WebRust --> Core
     WebRust --> I18n
+    Backend --> Core
+    WebRust <-->|"HTTP loopback"| Backend
 ~~~
 
-Le frecce indicano dipendenze e utilizzo delle API; non rappresentano chiamate di rete. Il progetto non richiede un server applicativo Rust per eseguire la versione Web: Leptos usa la modalità CSR e l'applicazione viene compilata in WebAssembly.
+Le frecce continue rappresentano dipendenze e utilizzo delle API; il collegamento etichettato HTTP rappresenta la comunicazione runtime tra browser e backend locale. La UI Web usa CSR e può essere servita come contenuto statico: non richiede un server Rust per il rendering. Le operazioni Google Drive richiedono però il processo separato ciao-gui-web-server, che custodisce Client Secret e refresh token e comunica con Google tramite HTTPS.
 
 ## Responsabilità dei livelli
 
@@ -83,6 +90,16 @@ Il package produce sia una libreria utilizzabile dal packaging mobile (\`rlib\`/
 Il package \`ciao-gui-web\` monta il componente Leptos radice nel \`body\` del documento. Le pagine Ciao, Indovinello e To Do sono componenti Web; i segnali Leptos contengono lo stato dell'interfaccia e coordinano aggiornamenti e focus.
 
 Trunk assembla HTML, CSS, asset statici e WebAssembly. Le configurazioni Release e Debug sono distinte; la variante Debug conserva i simboli necessari alla diagnostica WebAssembly.
+
+### Backend locale Google Drive: apps/web-server
+
+Il backend è un processo Rust host, non una parte del WebAssembly e non è richiesto per mostrare le schermate Web. Gli script previsti per Kubuntu/Linux e Windows lo compilano/avviano sulla porta 127.0.0.1:8081; il frontend Trunk usa normalmente 127.0.0.1:8080. L'origine autorizzata è verificata dal backend.
+
+Il browser riceve il Client ID pubblico, invia il codice OAuth temporaneo al backend e riceve l'esito. Il backend legge il Client Secret dalla configurazione locale, scambia il codice con Google, conserva il refresh token nel portachiavi del sistema e svolge le richieste Drive. I token e il Client Secret non sono incorporati nel bundle WebAssembly né restituiti al browser.
+
+Il backend valida gli archivi JSON con ciao-core prima dell'importazione/esportazione. Il file di backup gestito è Ciao-GUI-ToDo.json nella root di Drive ed è identificato anche tramite appProperties. Il flusso è un trasferimento manuale, non una sincronizzazione continua.
+
+La configurazione e gli stati di collaudo per ogni host sono descritti in [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md). La futura pubblicazione statica richiederà un backend HTTPS remoto distinto: il processo locale su loopback non è raggiungibile da un sito pubblico.
 
 ## Flusso di una funzionalità condivisa
 

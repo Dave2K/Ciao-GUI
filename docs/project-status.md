@@ -111,11 +111,13 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](../operation
 
 ### Priorità 2 — UI e regressioni
 
-7. **Scrollbar To Do su iPhone con due gruppi.** Problema riprodotto; un gruppo funziona, due gruppi mostrano un'anomalia vicino alla fine corsa.
-8. **Dialoghi di errore Web.** Componente modale riutilizzabile con messaggio, dettaglio, wrapping, accessibilità e protezione dei segreti.
-9. **Layout responsive Native.** Completare la copertura di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale sui target non ancora verificati.
-10. **Tastiera e focus.** Riesaminare Tab/Shift+Tab, Invio/Spazio, Esc, focus iniziale e ripristino nei controlli e dialoghi Native/Web; non introdurre scorciatoie indiscriminate.
-11. **Web macOS.** Riprodurre l'anomalia segnalata e chiarire se riguarda il client, il browser, l'ambiente o il backend locale.
+7. **Helper OAuth Desktop Linux/Windows.** Chiudere il problema ACL Windows e riconciliare le evidenze discordanti del helper Linux. Le verifiche sono separate dai test funzionali Google Drive e sono dettagliate in [DA SISTEMARE](../operations/known-issues.md).
+8. **Scrollbar To Do su iPhone con due gruppi.** Problema riprodotto; un gruppo funziona, due gruppi mostrano un'anomalia vicino alla fine corsa.
+9. **Dialoghi di errore Web.** Componente modale riutilizzabile con messaggio, dettaglio, wrapping, accessibilità e protezione dei segreti.
+10. **Layout responsive Native.** Completare la copertura di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale sui target non ancora verificati.
+11. **Tastiera e focus.** Riesaminare Tab/Shift+Tab, Invio/Spazio, Esc, focus iniziale e ripristino nei controlli e dialoghi Native/Web; non introdurre scorciatoie indiscriminate.
+12. **Web macOS.** Riprodurre l'anomalia segnalata e chiarire se riguarda il client, il browser, l'ambiente o il backend locale.
+
 
 ### Priorità 3 — evoluzione e distribuzione
 
@@ -156,13 +158,13 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](../operation
 - Prima di formattare, esportare gli archivi To Do e salvare separatamente VM, credenziali, chiavi, certificati, profili e configurazioni.
 - Non considerare il backup Google Drive un sistema di sincronizzazione automatica o un backup completo dell'ambiente.
 
-Guide operative: [ambienti](../development/environments.md), [build e avvio](../development/build-and-run.md), [script](../development/scripts.md), [test e verifiche](../development/testing.md), [ripristino da zero](../development/recovery-from-zero.md), [backup](../operations/backup-and-recovery.md).
+Guide operative: [ambienti](../development/environments.md), [build e avvio](../development/build-and-run.md), [script](../development/scripts.md), [test e verifiche](../development/testing.md), [ripristino da zero](../development/recovery-from-zero.md), [backup](../operations/backup-and-recovery.md). Le guide di sintesi, le decisioni e la roadmap sono raggiungibili dall'[indice documentale](README.md). Le guide di sintesi, le decisioni e la roadmap sono raggiungibili dall'[indice documentale](README.md).
 
 ## 9. Riferimenti GitHub esaminati
 
 - PR #10 — supporto Android, iOS e Google Drive Web, merge in `main`.
 - PR #11 — prima tranche responsive Native, merge in `main`; il testo della PR mantiene aperta la copertura completa.
 - PR #12 — icona Native desktop, verificata su Linux, Windows e macOS.
-- PR #13 — dimensionamento MessageBox Native, verifica grafica su Linux, Windows, macOS, iOS e Android; logging centralizzato e test d'integrazione restano aperti.
+- PR #13 — dimensionamento MessageBox Native, verifica grafica su Linux, Windows, macOS, iOS e Android; il consolidamento di logging e segnalazione degli errori resta aperto ed è tracciato in `known-issues.md`.
 
 I riferimenti alle PR documentano il contenuto integrato; le verifiche riportate restano circoscritte agli esiti esplicitamente dichiarati.
