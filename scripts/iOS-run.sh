@@ -67,6 +67,16 @@ esac
 # Il progetto Xcode generato è un artefatto: deve restare fuori dal repository.
 # XcodeGen risolve i percorsi sorgente dalla spec; il percorso dell helper viene
 # espanso durante la generazione e punta al file sorgente versionato.
+# Migra senza cancellare il vecchio progetto Xcode generato nella cartella sorgenti.
+# project.yml resta l'unica fonte di configurazione; il nuovo progetto viene
+# rigenerato nella directory target dedicata.
+LEGACY_XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
+if [[ -d "$LEGACY_XCODE_PROJECT" ]]; then
+    LEGACY_PROJECT_STASH="$BUILD_ROOT/ios/xcode/legacy-generated-project"
+    [[ ! -e "$LEGACY_PROJECT_STASH" ]] || fail "Esiste già una copia del vecchio progetto Xcode: $LEGACY_PROJECT_STASH"
+    mv -- "$LEGACY_XCODE_PROJECT" "$LEGACY_PROJECT_STASH"
+    echo "Vecchio progetto Xcode spostato fuori dai sorgenti: $LEGACY_PROJECT_STASH"
+fi
 CIAO_GUI_IOS_HELPER="$IOS_DIR/build_for_ios_with_cargo.bash" \
     xcodegen generate --spec "$IOS_DIR/project.yml" --project "$XCODE_PROJECT_DIR"
 
