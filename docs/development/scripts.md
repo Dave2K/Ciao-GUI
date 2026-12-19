@@ -16,7 +16,7 @@ Questa guida descrive il comportamento implementato. Gli script non vanno consid
 
 ## Configurazione credenziali Google Drive
 
-Gli helper sono strumenti manuali: non vengono richiamati dagli script di build o di avvio. Configurano esclusivamente i file locali Client ID e Client Secret Desktop, oppure il Client ID iOS usato dalla build Mac.
+Gli helper sono strumenti manuali: non vengono richiamati dagli script di build o di avvio. Configurano i file locali delle credenziali OAuth Desktop, Web e iOS. Le credenziali Web sono distinte da quelle Desktop; gli helper non vengono richiamati automaticamente dalle build.
 
 | File | Sistema | Input | Effetto e stato |
 |---|---|---|---|
