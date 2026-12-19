@@ -22,6 +22,7 @@ WEB_LOG_DIR="$BUILD_ROOT/$HOST_OS/web/logs"
 
 [[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
+mkdir -p "$WEB_LOG_DIR"
 export CARGO_TARGET_DIR TRUNK_BUILD_DIST CIAO_GUI_LOG_DIR="$WEB_LOG_DIR"
 
 require_command cargo
@@ -92,9 +93,24 @@ else
     echo "Backend Google Drive locale automatico disponibile per ora soltanto su Kubuntu/Linux."
 fi
 
-cd "$WEB_DIR"
 case "$PROFILE" in
-    --release|release) echo "Avvio Web Release su http://127.0.0.1:8080"; trunk --config Trunk.toml serve --release ;;
-    --debug|debug) echo "Avvio Web Debug su http://127.0.0.1:8080"; trunk --config Trunk.debug.toml serve ;;
+    --release|release)
+        PROFILE_NAME="release"
+        TRUNK_CONFIG="Trunk.toml"
+        TRUNK_ARGS=(--release)
+        ;;
+    --debug|debug)
+        PROFILE_NAME="debug"
+        TRUNK_CONFIG="Trunk.debug.toml"
+        TRUNK_ARGS=()
+        ;;
     *) fail "Parametro non valido: $PROFILE. Usa --release oppure --debug." ;;
 esac
+
+TRUNK_LOG="$WEB_LOG_DIR/trunk-$PROFILE_NAME.log"
+: > "$TRUNK_LOG"
+
+cd "$WEB_DIR"
+echo "Avvio Web ${PROFILE_NAME^} su http://127.0.0.1:8080"
+echo "Log Trunk: $TRUNK_LOG"
+trunk --config "$TRUNK_CONFIG" serve "${TRUNK_ARGS[@]}" 2>&1 | tee -a "$TRUNK_LOG"
