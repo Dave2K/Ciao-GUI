@@ -1,0 +1,25 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.eol": "\n",
+    "files.exclude": {
+      "**/android/**": true,
+      "**/android-res/**": true,
+      "**/robius-android-env/**": true,
+      "**/androidOS-run.sh": true,
+      "**/src/android.rs": true
+    },
+    "search.exclude": {
+      "**/build/**": true,
+      "**/android/**": true,
+      "**/android-res/**": true,
+      "**/robius-android-env/**": true,
+      "**/androidOS-run.sh": true,
+      "**/src/android.rs": true
+    }
+  }
+}
