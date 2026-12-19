@@ -24,8 +24,8 @@ REPO_DIR="$(git -C "$SCRIPT_DIR/.." rev-parse --show-toplevel 2>/dev/null)" || f
 REPO_DIR="$(cd -- "$REPO_DIR" && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "La root del repository deve chiamarsi Ciao-GUI: $REPO_DIR"
 
-BUILD_ROOT="$REPO_DIR/build/Ciao-GUI-build"
-CARGO_ROOT="$BUILD_ROOT/$HOST_OS/native/cargo"
+BUILD_ROOT="$REPO_DIR/build"
+CARGO_ROOT="$BUILD_ROOT/target"
 [[ -d "$CARGO_ROOT" ]] || fail "Directory Cargo Native non trovata: $CARGO_ROOT. Eseguire prima scripts/setup-build.sh."
 [[ -d "$CARGO_ROOT/rust-analyzer" ]] || fail "Directory rust-analyzer non trovata: $CARGO_ROOT/rust-analyzer. Eseguire prima scripts/setup-build.sh."
 
