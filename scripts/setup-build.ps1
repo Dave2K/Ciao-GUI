@@ -33,25 +33,39 @@ Ensure-Directory $BuildRoot
 
 $RelativeDirectories = @(
     'linux/native/cargo',
+    'linux/native/cargo/debug',
+    'linux/native/cargo/release',
     'linux/native/logs',
     'linux/rust-analyzer',
     'linux/web/cargo',
+    'linux/web/cargo/debug',
+    'linux/web/cargo/release',
     'linux/web/dist',
     'linux/web/logs',
     'windows/native/cargo',
+    'windows/native/cargo/debug',
+    'windows/native/cargo/release',
     'windows/native/logs',
     'windows/rust-analyzer',
     'windows/web/cargo',
+    'windows/web/cargo/debug',
+    'windows/web/cargo/release',
     'windows/web/dist',
     'windows/web/logs',
     'macos/native/cargo',
+    'macos/native/cargo/debug',
+    'macos/native/cargo/release',
     'macos/native/app',
     'macos/native/logs',
     'macos/rust-analyzer',
     'macos/web/cargo',
+    'macos/web/cargo/debug',
+    'macos/web/cargo/release',
     'macos/web/dist',
     'macos/web/logs',
     'android/cargo',
+    'android/cargo/debug',
+    'android/cargo/release',
     'android/logs',
     'android/signing',
     'android/gradle/user-home',
@@ -61,6 +75,8 @@ $RelativeDirectories = @(
     'android/tools/gradle',
     'android/downloads',
     'ios/cargo',
+    'ios/cargo/debug',
+    'ios/cargo/release',
     'ios/logs',
     'ios/staging',
     'ios/archive',
@@ -74,6 +90,26 @@ foreach ($RelativePath in $RelativeDirectories) {
     foreach ($Part in ($RelativePath -split '/')) {
         $CurrentPath = Join-Path $CurrentPath $Part
         Ensure-Directory $CurrentPath
+    }
+}
+
+# Verifica preventiva: ogni root Cargo deve contenere entrambi i profili.
+$CargoProfileDirectories = @(
+    'linux/native/cargo',
+    'linux/web/cargo',
+    'windows/native/cargo',
+    'windows/web/cargo',
+    'macos/native/cargo',
+    'macos/web/cargo',
+    'android/cargo',
+    'ios/cargo'
+)
+foreach ($CargoRelativePath in $CargoProfileDirectories) {
+    foreach ($Profile in @('debug', 'release')) {
+        $ProfilePath = Join-Path (Join-Path $BuildRoot $CargoRelativePath) $Profile
+        if (-not (Test-Path -LiteralPath $ProfilePath -PathType Container)) {
+            throw "Directory Cargo mancante: $ProfilePath"
+        }
     }
 }
 
