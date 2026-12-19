@@ -39,6 +39,23 @@ case "${PROFILE_CHOICE:-1}" in
     *) fail "Scelta del profilo non valida." ;;
 esac
 
+# Conserva separatamente stdout e stderr delle fasi Rust e Gradle.
+# tee mantiene l'output visibile; pipefail preserva il codice di uscita.
+ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
+mkdir -p "$ANDROID_LOG_DIR"
+
+run_logged() {
+    local phase="$1" log_file="$2"
+    shift 2
+    {
+        printf '=== %s | %s ===\\n' "$phase" "$(date --iso-8601=seconds)"
+        printf 'Comando:'
+        printf ' %q' "$@"
+        printf '\\n\\n'
+    } > "$log_file"
+    "$@" 2>&1 | tee -a "$log_file"
+}
+
 require_command cargo
 require_command rustup
 
@@ -313,7 +330,7 @@ if [[ "$PROFILE_NAME" == "Release" ]]; then
     PROFILE_DIR="release"
     GRADLE_VARIANT="Release"
 fi
-cargo "${CARGO_BUILD_ARGS[@]}"
+run_logged "Build Rust Android $PROFILE_NAME" "$ANDROID_LOG_DIR/rust-${PROFILE_DIR}.log" cargo "${CARGO_BUILD_ARGS[@]}"
 
 RUST_LIBRARY="$CARGO_TARGET_DIR/$RUST_TARGET/$PROFILE_DIR/libciao_gui_native.so"
 [[ -s "$RUST_LIBRARY" ]] || fail "Libreria Rust Android non trovata: $RUST_LIBRARY"
@@ -323,7 +340,8 @@ cp -- "$RUST_LIBRARY" "$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI/libciao_gui_n
 echo
 echo "==> Creazione APK con Gradle $GRADLE_VERSION ($GRADLE_VARIANT)"
 GRADLE_TASK="assemble$GRADLE_VARIANT"
-"$GRADLE_BIN" --no-daemon --console=plain \
+run_logged "Build Gradle Android $PROFILE_NAME" "$ANDROID_LOG_DIR/gradle-${PROFILE_DIR}.log" \
+    "$GRADLE_BIN" --no-daemon --console=plain \
     --project-cache-dir "$BUILD_ROOT/android/gradle/project-cache" \
     -p "$REPO_DIR/apps/native/android" ":app:$GRADLE_TASK"
 
