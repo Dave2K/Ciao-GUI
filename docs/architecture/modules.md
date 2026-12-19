@@ -170,4 +170,4 @@ Gli asset specifici dell'applicazione restano nelle rispettive directory, ad ese
 
 ## Modularizzazione dei provider Google Drive
 
-Per la proposta di suddivisione interna dei provider Google Drive Native e Web, i confini di responsabilità, i vincoli di compatibilità e la sequenza di migrazione, vedere [Piano di modularizzazione dei provider Google Drive](cloud-modularization-plan.md). Il piano è progettuale: non indica che il refactoring sia già stato eseguito.
+Per la proposta di suddivisione interna dei provider Google Drive Native e Web, i confini di responsabilità, i vincoli di compatibilità e la sequenza di migrazione, vedere [Piano di modularizzazione dei provider Google Drive](cloud-modularization-plan.md). Il piano definisce l'intervento scelto per questo branch; il refactoring non è ancora stato eseguito. La prima fase è la baseline di test caratterizzanti.
