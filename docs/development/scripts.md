@@ -128,7 +128,7 @@ scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=
 Prerequisiti: Xcode completo, xcodebuild, xcrun, XcodeGen, Python 3, OpenSSL, Rust e target iOS richiesto. Per installare su iOS 15/16 in Release serve ios-deploy; per iOS 17+ lo script usa devicectl.
 
 Effetti:
-- rigenera sempre `Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml` con XcodeGen;
+- se trova il vecchio `apps/native/ios/Ciao-GUI.xcodeproj` generato, lo sposta senza cancellarlo in `Ciao-GUI-build/ios/xcode/legacy-generated-project`; poi rigenera `Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml` con XcodeGen;
 - esegue ensure_debug_scheme.py per scrivere lo scheme Debug condiviso nel progetto generato;
 - può avviare un simulatore;
 - chiama xcodebuild usando `Ciao-GUI-build/ios/xcode/DerivedData` come DerivedData e `Ciao-GUI-build/ios/cargo` per Cargo;
