@@ -56,9 +56,10 @@ Il test di credenziali errate è separato dal refresh token. Se nel portachiavi 
 
 ### Configurazione OAuth per Web e Android
 
-- **Web:** la configurazione OAuth verrà definita quando sarà implementato l'accesso cloud nella versione Web.
+- **Web:** sono presenti helper distinti per Linux e Windows (`configure-google-drive-web-linux.sh` e `configure-google-drive-web-windows.ps1`). Salvano Client ID e Client Secret Web nella directory di configurazione locale, separati dalle credenziali OAuth Desktop. Il backend `ciao-gui-web-server` legge tali file, conserva il refresh token nel portachiavi del sistema e non espone i segreti al frontend WASM. La configurazione Windows è stata eseguita con successo il 18 dicembre 2026; quella Linux è documentata ma richiede il collaudo funzionale completo.
+- **Avvio backend Web:** `webOS-run.sh` avvia il backend su Kubuntu/Linux; `webOS-run.ps1` lo compila e lo avvia su Windows. Su macOS lo script avvia Trunk ma non il backend: il client che usa `127.0.0.1:8081` non dispone quindi del servizio cloud senza un avvio/configurazione separati.
 - **Android:** non è previsto un helper che salvi Client ID o Client Secret. Google Play Services `AuthorizationClient` usa package name e SHA-1 dell'app registrati in Google Cloud, gestisce il consenso e restituisce access token temporanei. Non viene conservato un refresh token locale.
-- Qualsiasi futura procedura di configurazione deve documentare con precisione i dati necessari e non deve copiare le credenziali Desktop su altre piattaforme.
+- Non copiare le credenziali Desktop su Web o Android: ogni flusso ha il proprio client OAuth e il proprio modello di autorizzazione.
 
 ## Script di preparazione
 
