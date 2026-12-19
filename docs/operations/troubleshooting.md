@@ -30,15 +30,15 @@ Il logger Native scrive su stderr e, quando riesce ad aprire il file, crea un lo
 
 | Host | Percorso predefinito indicativo |
 |---|---|
-| Kubuntu/Linux | Ciao-GUI-build/linux/native/cargo/logs/ |
-| Windows | Ciao-GUI-build/windows/native/cargo/logs/ |
-| macOS | Ciao-GUI-build/macos/native/cargo/logs/ |
+| Kubuntu/Linux | Ciao-GUI-build/linux/native/logs/ |
+| Windows | Ciao-GUI-build/windows/native/logs/ |
+| macOS | Ciao-GUI-build/macos/native/logs/ |
 
 Se il file non viene creato, conservare l'avviso del logger e lo stderr: attualmente il logger tenta di continuare su stderr quando non può aprire il file.
 
 ## Log e diagnostica per piattaforma
 
-- **Windows Web:** i log del backend si trovano in Ciao-GUI-build/windows/web/google-drive-server.stdout.log e google-drive-server.stderr.log. Il frontend Trunk rimane nel terminale dello script.
+- **Windows Web:** i log del backend si trovano in Ciao-GUI-build/windows/web/logs/google-drive-server.stdout.log e google-drive-server.stderr.log. Il frontend Trunk rimane nel terminale dello script.
 - **Linux Web:** conservare il terminale da cui è stato eseguito scripts/webOS-run.sh; il backend segnala gli errori su stderr.
 - **macOS:** per Native usare il log file e il terminale; per iOS usare la console Xcode e LLDB.
 - **Android:** usare ADB/logcat; il tag nativo dell'app è Ciao-GUI. Lo script Android raccoglie una selezione dei log pertinenti quando l'app non rimane attiva.
