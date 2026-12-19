@@ -378,9 +378,13 @@ fn find_file_id(client: &Client, access_token: &str) -> Result<Option<String>, S
         .json()
         .map_err(|error| format!("Risposta di ricerca Google Drive non valida: {error}"))?;
 
-    match files.files.len() {
+    select_file_id(files.files)
+}
+
+fn select_file_id(files: Vec<DriveFile>) -> Result<Option<String>, String> {
+    match files.len() {
         0 => Ok(None),
-        1 => Ok(files.files.into_iter().next().map(|file| file.id)),
+        1 => Ok(files.into_iter().next().map(|file| file.id)),
         _ => Err(
             "Sono presenti più backup Ciao-GUI contrassegnati nella root di Google Drive. Nessun file è stato modificato."
                 .to_owned(),
@@ -637,6 +641,29 @@ mod tests {
         client.read_to_string(&mut response).unwrap();
         server.join().unwrap();
         response
+    }
+
+    #[test]
+    fn drive_file_selection_preserves_zero_one_and_duplicate_cases() {
+        assert_eq!(select_file_id(Vec::new()).unwrap(), None);
+        assert_eq!(
+            select_file_id(vec![DriveFile {
+                id: "backup-1".to_owned()
+            }])
+            .unwrap(),
+            Some("backup-1".to_owned())
+        );
+        let error = select_file_id(vec![
+            DriveFile {
+                id: "backup-1".to_owned()
+            },
+            DriveFile {
+                id: "backup-2".to_owned()
+            },
+        ])
+        .unwrap_err();
+        assert!(error.contains("più backup"));
+        assert!(error.contains("Nessun file è stato modificato"));
     }
 
     #[test]
