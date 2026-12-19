@@ -146,3 +146,12 @@ I rilievi sono osservazioni statiche: non dimostrano difetti runtime. Non è sta
 ### Prossimo passo
 
 Completare l'audit dei confini e delle dipendenze dei moduli, poi definire per ogni rilievo se è sufficiente documentare la scelta attuale o se serve un refactoring mirato. Prima di ogni modifica al codice, definire il perimetro e i test necessari; tutte le modifiche continueranno a essere effettuate direttamente su GitHub.
+
+
+### Progettazione della modularizzazione Cloud
+
+È stato creato \`docs/architecture/cloud-modularization-plan.md\` con la struttura proposta per il provider Native e il backend Web, i confini di responsabilità, i contratti da preservare, la sequenza di migrazione e la matrice di verifica.
+
+La proposta evita per ora un crate comune Native/Web e non introduce dipendenze. La facciata del provider Native resta stabile; il backend Web viene separato in configurazione, credenziali, OAuth, Drive, API e trasporto HTTP.
+
+La verifica statica non ha rilevato test inline nei due file principali (\`cloud/mod.rs\` Native e \`web-server/src/main.rs\`). Prima del refactoring va quindi creata una baseline di test caratterizzanti con trasporto e storage sostituibili. Nessun codice applicativo è stato modificato e nessuna build è stata dichiarata superata da questa attività.
