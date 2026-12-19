@@ -98,7 +98,7 @@ Non condividere cache Cargo tra target o host. Le directory `android/tools` e `a
 - `linuxOS-run.sh`, `windowsOS-run.ps1`, `macOS-run.sh`: usano rispettivamente `linux/native/cargo`, `windows/native/cargo`, `macos/native/cargo`.
 - `webOS-run.sh` e `webOS-run.ps1`: usano la directory Web del sistema host corrente.
 - `androidOS-run.sh`: usa soltanto `android/` per output Cargo, Gradle, JNI, download e log.
-- `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; Xcode DerivedData è in `ios/xcode/project`, `ios/xcode/DerivedData` e `ios/staging`.
+- `iOS-run.sh` e `build_for_ios_with_cargo.bash`: usano soltanto `ios/`; il progetto Xcode generato è in `ios/xcode/project`, DerivedData in `ios/xcode/DerivedData`, gli archivi in `ios/archive`, gli IPA in `ios/ipa`, la staging temporanea in `ios/staging` e i log in `ios/logs`.
 - Le task e le configurazioni VS Code impostano i percorsi host-specifici per build, debug e log.
 - rust-analyzer usa la cache host-specifica `{host}/rust-analyzer`.
 
