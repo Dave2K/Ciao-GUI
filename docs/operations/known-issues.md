@@ -158,6 +158,33 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 La verifica grafica del MessageBox è completata. La gestione degli errori non è considerata conclusa finché logging e test automatici non sono stati completati.
 
+
+## Native — gestione centralizzata degli errori, logging e test d'integrazione
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — da progettare e sistemare** |
+| Priorità | Da definire |
+| Ambito | Errori applicativi Native su Linux, Windows, macOS, iOS e Android |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema
+
+La gestione degli errori non dispone ancora di un percorso centralizzato verificato end-to-end. Il logging e la presentazione del MessageBox sono distribuiti tra i moduli applicativi e gli adattatori di piattaforma.
+
+Sono inoltre assenti test d'integrazione dedicati: i test automatizzati presenti sono principalmente unitari e non verificano il flusso completo dalla generazione dell'errore alla registrazione e alla visualizzazione.
+
+### Interventi da eseguire
+
+- definire un unico percorso di segnalazione degli errori, con contesto e dettaglio originale;
+- garantire che la registrazione avvenga prima della presentazione del MessageBox;
+- eliminare le registrazioni duplicate dello stesso errore;
+- completare l'inizializzazione e l'integrazione del logger Android con Logcat;
+- introdurre test d'integrazione automatici per verificare ordine, contenuto, unicità e gestione dei guasti del logging;
+- verificare gli adattatori di logging sulle piattaforme Native supportate.
+
+La verifica grafica del MessageBox, inclusa selezione e copia del testo, è già stata completata su tutte le piattaforme Native e non rientra in questa voce.
+
 ## To Do — scrollbar di Gruppi e Attività
 
 | Campo | Valore |
