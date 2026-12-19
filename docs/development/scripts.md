@@ -119,7 +119,7 @@ Effetti:
 - installa e avvia il package com.dave2k.ciaogui;
 - raccoglie logcat in caso di mancato avvio.
 
-Gli output Cargo, Gradle, JNI e le cache restano sotto `Ciao-GUI-build`, fuori dal repository. Lo script non arresta preventivamente l'app esistente.
+Gli output Cargo, Gradle, JNI, download, strumenti e cache restano sotto `Ciao-GUI-build/android`, fuori dal repository. Lo script non arresta preventivamente l'app esistente.
 
 ## Script iOS
 
@@ -131,7 +131,7 @@ Effetti:
 - rigenera sempre apps/native/ios/Ciao-GUI.xcodeproj da project.yml con XcodeGen;
 - esegue ensure_debug_scheme.py per scrivere lo scheme Debug condiviso nel progetto generato;
 - può avviare un simulatore;
-- chiama xcodebuild usando macos/ios/xcode come DerivedData e macos/ios/cargo per Cargo;
+- chiama xcodebuild usando ios/xcode/DerivedData come DerivedData e ios/cargo per Cargo;
 - Debug apre Xcode per avvio e breakpoint con LLDB;
 - Release installa il bundle .app sul simulatore o sul dispositivo selezionato; lo script non avvia l'app sul dispositivo fisico.
 
@@ -142,7 +142,7 @@ Crea file temporanei per la lista dispositivi e una directory di staging sotto /
 apps/native/ios/build_for_ios_with_cargo.bash è invocato dalla fase postCompile definita in apps/native/ios/project.yml. Non deve essere lanciato come script generale dall'utente.
 
 Xcode gli fornisce CONFIGURATION, PLATFORM_NAME, ARCHS, TARGET_BUILD_DIR ed EXECUTABLE_PATH. L'helper:
-1. controlla il contesto Xcode e macos/ios/cargo;
+1. controlla il contesto Xcode e ios/cargo;
 2. determina il target Rust per simulatore o dispositivo e l'architettura host;
 3. richiede che il target sia già installato;
 4. esegue cargo build per il binario ciao-gui;
