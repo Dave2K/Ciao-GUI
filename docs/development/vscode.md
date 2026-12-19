@@ -36,40 +36,57 @@ Per usare Codex, installare l'estensione ufficiale [Codex – OpenAI's coding ag
 
 Per il debug Web la configurazione usa anche il debugger Chrome di VS Code, con tipo pwa-chrome. È necessario avere un browser Chrome/Chromium compatibile installato.
 
-## 3. Directory esterna di rust-analyzer per host
+## 3. Avvio VS Code e cache rust-analyzer per host
 
-VS Code non offre una configurazione stabile e documentata per assegnare valori diversi di una stessa impostazione in base al sistema operativo all'interno di `.vscode/settings.json`. Per evitare che il percorso host-specifico venga ignorato o che rust-analyzer ricada in `Ciao-GUI/target`, la directory di rust-analyzer va impostata una volta nelle **User Settings** di VS Code su ciascun sistema.
-
-L'impostazione è `rust-analyzer.cargo.targetDir`. Accetta un percorso relativo alla root del workspace. Impostare il valore corrispondente all'host:
-
-| Sistema | Valore da inserire nelle User Settings |
-|---|---|
-| Kubuntu/Linux | `../Ciao-GUI-build/linux/native/cargo/rust-analyzer` |
-| Windows | `../Ciao-GUI-build/windows/native/cargo/rust-analyzer` |
-| macOS | `../Ciao-GUI-build/macos/native/cargo/rust-analyzer` |
-
-### Configurazione una tantum
-
-1. Aprire VS Code.
-2. Aprire la Command Palette e selezionare **Preferences: Open User Settings (JSON)**.
-3. Aggiungere `rust-analyzer.cargo.targetDir` con il percorso relativo dell'host indicato nella tabella. Se esiste già, sostituire il valore.
-4. Salvare e riavviare VS Code.
-
-Esempio per Kubuntu/Linux:
+La directory di output di rust-analyzer deve essere esterna al repository e separata per sistema operativo. La configurazione condivisa in `.vscode/settings.json` imposta:
 
 ```json
 {
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/linux/native/cargo/rust-analyzer"
+  "rust-analyzer.cargo.targetDir": true
 }
 ```
 
-Dopo questa configurazione VS Code può essere aperto normalmente, anche dal collegamento grafico o con il comando `code`. La preferenza è locale all'utente e non viene condivisa nel repository; va quindi impostata separatamente su Kubuntu, Windows e macOS. Non aggiungere questa chiave alle Workspace Settings: una Workspace Setting avrebbe precedenza sulla User Setting e impedirebbe di usare il percorso specifico dell'host.
+Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` della directory Cargo indicata da `CARGO_TARGET_DIR`. Il launcher del progetto imposta questa variabile sulla directory Native dell'host:
 
-La directory risultante è esterna al repository e separata per sistema operativo. Le task di build continuano a impostare esplicitamente il proprio `CARGO_TARGET_DIR`; questa impostazione riguarda soltanto gli output di rust-analyzer.
+| Sistema | CARGO_TARGET_DIR ereditata da VS Code | Output rust-analyzer |
+|---|---|---|
+| Kubuntu/Linux | `Ciao-GUI-build/linux/native/cargo` | `linux/native/cargo/rust-analyzer` |
+| Windows | `Ciao-GUI-build/windows/native/cargo` | `windows/native/cargo/rust-analyzer` |
+| macOS | `Ciao-GUI-build/macos/native/cargo` | `macos/native/cargo/rust-analyzer` |
 
-### Launcher opzionali
+Non viene usata una cache condivisa tra host. Le task di build continuano a impostare esplicitamente il proprio `CARGO_TARGET_DIR`; il launcher non sostituisce le configurazioni specifiche delle task.
 
-I launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` restano disponibili per avviare VS Code con `CARGO_TARGET_DIR` valorizzata nell'ambiente del processo. Non sono necessari per la directory di rust-analyzer dopo aver configurato la User Setting descritta sopra.
+### Avvio su Kubuntu e macOS
+
+Chiudere prima tutte le finestre e i processi di Visual Studio Code. Dalla root del repository avviare:
+
+```bash
+clear
+cd ~/My_Workspace/repos/Ciao-GUI
+bash scripts/vscodeOS-run.sh
+```
+
+Su macOS:
+
+```bash
+clear
+cd /Volumes/My_Workspace/repos/Ciao-GUI
+bash scripts/vscodeOS-run.sh
+```
+
+### Avvio su Windows
+
+Chiudere prima tutte le finestre e i processi di Visual Studio Code. Da PowerShell:
+
+```powershell
+Clear-Host
+Set-Location 'W:\\repos\\Ciao-GUI'
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/vscodeOS-run.ps1
+```
+
+I launcher verificano che VS Code sia chiuso, controllano la directory di build predisposta dallo script setup e avviano la CLI `code` con l'ambiente corretto. Se rilevano un'istanza già attiva, si fermano senza chiuderla: VS Code riutilizza infatti l'ambiente della prima istanza e una nuova finestra non acquisirebbe in modo affidabile le variabili del launcher.
+
+Non avviare il progetto dal collegamento grafico o dal comando `code` ordinario quando si vuole usare questa configurazione di rust-analyzer. Usare il launcher dopo aver chiuso tutte le istanze VS Code. La CLI `code` deve essere disponibile nel PATH; su macOS abilitarla dalla Command Palette come descritto sopra.
 
 ## 4. Task disponibili
 
