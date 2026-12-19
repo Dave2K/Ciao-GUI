@@ -148,15 +148,9 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 - **Android/emulatore:** build Release e installazione APK completate con successo; l'utente ha confermato l'esito positivo del MessageBox.
 - **Selezione e copia:** verificate e confermate dall'utente sui target Native.
 
-### Lavoro ancora aperto: logging e test
+### Stato della verifica grafica
 
-- verificare che ogni errore significativo venga registrato con contesto e dettaglio originale prima dell'apertura del MessageBox;
-- eliminare le registrazioni duplicate dello stesso errore;
-- completare l'inizializzazione e l'integrazione del logger Android con Logcat;
-- introdurre test automatici d'integrazione per verificare l'intera sequenza errore → registrazione → presentazione, inclusi ordine, contenuto e assenza di duplicati;
-- aggiungere test specifici per gli adattatori di logging delle piattaforme supportate.
-
-La verifica grafica del MessageBox è completata. La gestione degli errori non è considerata conclusa finché logging e test automatici non sono stati completati.
+La verifica grafica del MessageBox, inclusa selezione e copia del testo, è completata su Linux, Windows, macOS, iOS e Android. Il lavoro residuo sulla gestione centralizzata degli errori, sul logging e sui test d'integrazione è tracciato separatamente nella voce **Native — gestione centralizzata degli errori, logging e test d'integrazione**.
 
 
 ## Native — gestione centralizzata degli errori, logging e test d'integrazione
