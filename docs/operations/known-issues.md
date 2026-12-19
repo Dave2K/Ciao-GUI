@@ -483,7 +483,7 @@ Non considerare la voce risolta finché ogni target non è stato compilato e ver
 
 ### Problema osservato
 
-I file di log non vengono sempre scritti nella struttura esterna prevista `Ciao-GUI-build`, separata per sistema operativo e target. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
+I file di log non venivano sempre scritti nella struttura esterna `Ciao-GUI-build`, separata per target e operazione. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
 
 ```text
 W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
@@ -492,14 +492,14 @@ W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
 Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La destinazione attesa per quell'esecuzione, secondo la struttura documentata, è:
 
 ```text
-Ciao-GUI-build/windows/native/cargo/logs/
+Ciao-GUI-build/windows/native/logs/
 ```
 
 La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. Gli script ufficiali e alcune task VS Code impostano `CARGO_TARGET_DIR`, ma non è ancora dimostrato che tutti i percorsi di build, debug, avvio e packaging lo impostino sempre.
 
 ### Causa tecnica da verificare
 
-Il logger in `apps/native/src/logging.rs` ricava la directory dei log dalla posizione dell'eseguibile, risalendo da `debug` o `release`, e non applica una regola esplicita e indipendente per piattaforma/target. Di conseguenza, se l'eseguibile viene prodotto o avviato sotto il `target` predefinito, anche i log finiscono in `target/logs`.
+Il logger in `apps/native/src/logging.rs` deve usare la directory `logs` dell'operazione/target corrente. Gli script desktop e le configurazioni VS Code impostano `CIAO_GUI_LOG_DIR`; il fallback ricava `native/logs` dalla posizione dell'eseguibile Cargo. Per Android e iOS i log runtime del dispositivo restano nei rispettivi sistemi nativi (Logcat e console Xcode); eventuali log esportati per l'analisi vanno conservati in `android/logs` e `ios/logs`.
 
 Va verificato inoltre il comportamento di `CIAO_GUI_LOG_DIR` e la sua propagazione in ogni script e configurazione. Non si deve assumere che la sola presenza di `CARGO_TARGET_DIR` garantisca la destinazione dei log in tutti i contesti.
 
