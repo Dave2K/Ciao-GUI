@@ -20,10 +20,12 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/apps/native/ios"
 # Il target iOS è indipendente dal target macOS e usa esclusivamente Ciao-GUI-build.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
+XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
+XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
 DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
 export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
 export CIAO_GUI_LOG_DIR="$BUILD_ROOT/ios/logs"
-mkdir -p -- "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
+mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
 
 require_command xcodebuild
 require_command xcrun
@@ -63,10 +65,11 @@ case "${DESTINATION_CHOICE:-1}" in
     *) fail "Scelta della destinazione non valida." ;;
 esac
 
-cd "$IOS_DIR"
-XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
-# Il progetto generato deve riflettere sempre project.yml: non riutilizzare file Xcode potenzialmente obsoleti.
-xcodegen generate --spec project.yml --project "$IOS_DIR"
+# Il progetto Xcode generato è un artefatto: deve restare fuori dal repository.
+# XcodeGen risolve i percorsi sorgente dalla spec; il percorso dell helper viene
+# espanso durante la generazione e punta al file sorgente versionato.
+CIAO_GUI_IOS_HELPER="$IOS_DIR/build_for_ios_with_cargo.bash" \
+    xcodegen generate --spec "$IOS_DIR/project.yml" --project "$XCODE_PROJECT_DIR"
 
 # Crea uno scheme condiviso anche quando viene riutilizzato un progetto vecchio.
 python3 "$IOS_DIR/ensure_debug_scheme.py" "$XCODE_PROJECT"
