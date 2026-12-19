@@ -695,3 +695,30 @@ Valutare un'API di dominio condivisa per normalizzare o confrontare nomi e testi
 La modifica deve preservare il testo visualizzato, il confronto senza distinzione tra maiuscole/minuscole e la rimozione degli spazi esterni. Aggiungere test unitari mirati e verificare entrambe le interfacce.
 
 Non modificare la regola finché non è stata scelta l'API più semplice: il rilievo riguarda la duplicazione della responsabilità, non un errore funzionale dimostrato.
+
+
+## Audit strutturale — generazione degli identificativi To Do dipendente dal target dentro ciao-core
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — scelta architetturale da valutare; nessun difetto runtime dimostrato** |
+| Priorità | Bassa — confine del dominio |
+| Ambito | \`sources/crates/ciao-core/src/todo.rs\`, generazione degli ID dell'archivio |
+| Rilevazione | 19 dicembre 2026 |
+
+### Evidenza
+
+Il crate \`ciao-core\` genera gli identificativi di gruppi e attività al proprio interno. La funzione privata \`new_id()\` usa \`SystemTime\` sui target non WASM e \`js_sys::Date::now()\` più \`js_sys::Math::random()\` su \`wasm32\`.
+
+La compilazione condizionale consente al crate condiviso di funzionare sia su Native sia su Web, ma il dominio incorpora una scelta di generazione legata all'ambiente di esecuzione. Il manifest riflette questa scelta con una dipendenza \`js-sys\` limitata a WASM.
+
+### Valutazione
+
+Valutare se mantenere questa soluzione, esplicitamente documentata, oppure spostare la generazione degli ID negli adattatori e passarli al dominio tramite un'interfaccia/iniezione. La decisione deve considerare:
+- unicità e collisioni tra archivi e dispositivi;
+- test deterministici;
+- semplicità dell'API \`TodoArchive\`;
+- disponibilità di una sorgente di entropia affidabile su tutti i target;
+- compatibilità con gli archivi JSON già salvati.
+
+Non modificare la generazione degli ID durante il solo audit statico. Il rilievo è una valutazione del confine architetturale, non una vulnerabilità o un malfunzionamento dimostrato.
