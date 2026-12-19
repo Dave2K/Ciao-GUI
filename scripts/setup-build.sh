@@ -43,25 +43,39 @@ while IFS= read -r relative; do
     [[ -n "$relative" ]] && ensure_directory "$relative"
 done <<'DIRECTORIES'
 linux/native/cargo
+linux/native/cargo/debug
+linux/native/cargo/release
 linux/native/logs
 linux/rust-analyzer
 linux/web/cargo
+linux/web/cargo/debug
+linux/web/cargo/release
 linux/web/dist
 linux/web/logs
 windows/native/cargo
+windows/native/cargo/debug
+windows/native/cargo/release
 windows/native/logs
 windows/rust-analyzer
 windows/web/cargo
+windows/web/cargo/debug
+windows/web/cargo/release
 windows/web/dist
 windows/web/logs
 macos/native/cargo
+macos/native/cargo/debug
+macos/native/cargo/release
 macos/native/app
 macos/native/logs
 macos/rust-analyzer
 macos/web/cargo
+macos/web/cargo/debug
+macos/web/cargo/release
 macos/web/dist
 macos/web/logs
 android/cargo
+android/cargo/debug
+android/cargo/release
 android/logs
 android/signing
 android/gradle/user-home
@@ -71,6 +85,8 @@ android/jniLibs
 android/tools/gradle
 android/downloads
 ios/cargo
+ios/cargo/debug
+ios/cargo/release
 ios/logs
 ios/staging
 ios/archive
@@ -78,6 +94,22 @@ ios/ipa
 ios/xcode/project
 ios/xcode/DerivedData
 DIRECTORIES
+
+# Verifica preventiva: ogni root Cargo deve contenere entrambi i profili.
+while IFS= read -r cargo_dir; do
+    for profile in debug release; do
+        [[ -d "$BUILD_ROOT/$cargo_dir/$profile" ]] || fail "Directory Cargo mancante: $BUILD_ROOT/$cargo_dir/$profile"
+    done
+done <<'CARGO_PROFILE_DIRECTORIES'
+linux/native/cargo
+linux/web/cargo
+windows/native/cargo
+windows/web/cargo
+macos/native/cargo
+macos/web/cargo
+android/cargo
+ios/cargo
+CARGO_PROFILE_DIRECTORIES
 
 printf '\nStruttura Ciao-GUI-build pronta.\n'
 printf 'Repository: %s\nDirectory artefatti: %s\nHost corrente: %s\n' "$REPO_DIR" "$BUILD_ROOT" "$HOST_OS"
