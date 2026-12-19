@@ -35,7 +35,7 @@
       "request": "launch",
       "url": "http://127.0.0.1:8080",
       "webRoot": "${workspaceFolder}/sources/apps/web",
-      "preLaunchTask": "Ciao-GUI: serve Web Debug",
+      "preLaunchTask": "03 RUN - Web Debug",
       "enableDWARF": true
     }
   ]
