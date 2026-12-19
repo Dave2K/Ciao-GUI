@@ -125,7 +125,7 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | **In revisione — prima implementazione aggiunta; build e prova Linux pendenti** |
+| Stato | **In revisione — prova visiva positiva su Linux, macOS e iOS; verifiche residue sugli altri target e sul logging** |
 | Priorità | In corso |
 | Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
@@ -143,16 +143,46 @@ La finestra del MessageBox che contiene il TextEdit è troppo piccola e la stima
 - Raggiunto il limite, il TextEdit visibile conserva il contenuto completo e usa la scrollbar verticale per consultare le parti non visibili.
 - Il dimensionamento dei dialoghi non di errore non viene modificato da questa prima tranche.
 
-### Verifiche da eseguire su Linux desktop
+### Verifiche effettuate
 
-- completare la build Native e verificare che il layout Slint compili;
-- provare un errore OAuth con messaggio breve e dettaglio lungo;
-- verificare che il MessageBox cresca fino a mostrare una parte ampia del dettaglio senza lasciare troppo spazio inutilizzato;
-- verificare che, superato il limite, la scrollbar permetta di raggiungere l'inizio e la fine del testo;
-- verificare copia/selezione del testo e assenza di clipping;
-- controllare che il log registri il messaggio e i dettagli prima di mostrare il MessageBox.
+- **Linux desktop/Kubuntu:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
+- **macOS:** build e prova visiva del MessageBox di errore con credenziali OAuth Desktop temporaneamente errate; risultato giudicato positivo. Credenziali originali ripristinate.
+- **iOS/iPhone:** build e installazione di una versione di test priva del Client ID OAuth iOS; il MessageBox di configurazione mancante è stato visualizzato e giudicato positivo. Il Client ID originale deve essere ripristinato sul Mac e la build normale reinstallata.
 
-La prima implementazione non è considerata risolta finché build e prove pratiche non sono state completate. Dopo la verifica Linux, ripetere i controlli sugli altri target Native interessati.
+### Verifiche ancora necessarie
+
+- verificare il dimensionamento e lo scorrimento su Windows e Android;
+- verificare selezione/copia del testo e assenza di clipping sui target rimanenti;
+- controllare in modo esplicito che i messaggi significativi e gli errori siano registrati nel log, con contesto e dettagli originali, prima di mostrare il MessageBox;
+- dopo il ripristino del Client ID iOS, completare la build Release e reinstallare la versione configurata normalmente.
+
+La prima implementazione non è considerata risolta finché le verifiche residue non sono state completate.
+
+## To Do — scrollbar di Gruppi e Attività
+
+| Campo | Valore |
+|---|---|
+| Stato | **In revisione — scrollbar verificata su iPhone; altri target da verificare** |
+| Priorità | Da valutare |
+| Ambito | Elenchi To Do: Gruppi e Attività; comportamento della scrollbar |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema
+
+Era stata segnalata un'anomalia della scrollbar degli elenchi di Gruppi e Attività in prossimità del limite dello scorrimento (fine corsa).
+
+### Verifiche effettuate
+
+- **iPhone/iOS:** comportamento della scrollbar verificato dall'utente; esito positivo.
+
+### Verifiche da eseguire
+
+- riprodurre separatamente il problema nell'elenco dei Gruppi e in quello delle Attività sugli altri target;
+- verificare lo scorrimento fino all'inizio e alla fine del contenuto;
+- controllare contenuti brevi/lunghi, ridimensionamento della finestra e aggiornamento dinamico degli elenchi;
+- identificare eventuali piattaforme ancora interessate e correggere solo i casi riproducibili.
+
+La verifica positiva su iPhone chiude il controllo per iOS, ma non basta a dichiarare risolta la voce su tutte le piattaforme.
 
 
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
