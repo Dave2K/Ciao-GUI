@@ -321,7 +321,7 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$.log"
+XCODEBUILD_LOG="$BUILD_ROOT/ios/logs/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
 xcodebuild "${XCODEBUILD_ARGS[@]}" build | tee "$XCODEBUILD_LOG"
 echo "Log build Xcode: $XCODEBUILD_LOG"
 
