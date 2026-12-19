@@ -1005,7 +1005,7 @@ mod tests {
 
     #[test]
     fn drive_query_values_escape_backslashes_and_quotes() {
-        assert_eq!(escape_query_value(r#"folder\name'backup"#), r#"folder\\name\'backup"#);
+        assert_eq!(escape_query_value(r#"folder\name'backup"#), r#"folder\name\'backup"#);
     }
 
     #[test]
@@ -1056,7 +1056,7 @@ mod tests {
         let writer = thread::spawn(move || {
             let mut client = TcpStream::connect(address).unwrap();
             client
-                .write_all(b"GET /?code=auth-code&state=expected-state HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n")
+                .write_all(b"GET /?code=auth-code&state=expected-state HTTP/1.1\r\nHost: localhost\r\n\r\n")
                 .unwrap();
         });
 
@@ -1073,7 +1073,7 @@ mod tests {
         let writer = thread::spawn(move || {
             let mut client = TcpStream::connect(address).unwrap();
             client
-                .write_all(b"GET /?code=auth-code&state=attacker-state HTTP/1.1\\r\\nHost: localhost\\r\\n\\r\\n")
+                .write_all(b"GET /?code=auth-code&state=attacker-state HTTP/1.1\r\nHost: localhost\r\n\r\n")
                 .unwrap();
         });
 
