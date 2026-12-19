@@ -16,7 +16,7 @@ build/
 
 ## Directory Cargo
 
-Tutti gli script e le task impostano:
+La configurazione `.cargo/config.toml` imposta il percorso predefinito e gli script/task lo esplicitano anche tramite:
 
 ```text
 CARGO_TARGET_DIR=<repository>/build/target
