@@ -667,8 +667,8 @@ Non classificare questi avvisi come errori bloccanti: le build Android Debug e R
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA SISTEMARE — modularizzazione pianificata; implementazione non iniziata** |
-| Priorità | Intervento pianificato; sequenza e vincoli definiti |
+| Stato | **DA SISTEMARE — prima tranche di test aggiunta; esecuzione e copertura completa ancora da verificare** |
+| Priorità | Prima baseline in corso; nessuna estrazione di moduli finché i test caratterizzanti non sono completi e superati |
 | Ambito | \`sources/apps/native/src/cloud/mod.rs\` e confine tra OAuth, provider Google Drive e adattatori di piattaforma |
 | Rilevazione | 19 dicembre 2026 |
 | Branch esaminato | \`feature/project-workspace-structure\` |
@@ -709,6 +709,16 @@ La suddivisione non deve duplicare la logica comune, cambiare il comportamento O
 ### Stato dell'audit
 
 L'audit statico è stato completato per il perimetro descritto. Il rilievo resta **DA SISTEMARE** perché il refactoring non è ancora iniziato. Non è stato modificato codice applicativo. La mappa dei moduli è stata aggiornata e il piano di intervento è definito; l'implementazione dovrà seguire la sequenza e i criteri di verifica riportati sotto.
+
+### Avanzamento — baseline dei test
+
+È stata aggiunta una prima tranche di test caratterizzanti nei sorgenti Native e Web, senza chiamate Google reali e senza accesso al portachiavi:
+- Native: selezione backup, escape query Drive, vettore PKCE S256, formattazione errore OAuth, parsing e validazione state del callback desktop, risposta callback no-store.
+- Web: selezione backup, health prima del controllo Origin, rifiuto Origin non autorizzato, preflight CORS, intestazione anti-CSRF, limite body 1 MiB e risposta 404 con no-store/CORS.
+
+Sono stati aggiunti i task VS Code 24 (test Cloud Native) e 25 (test Cloud Web); il task 22 li esegue ora in sequenza insieme ai test ciao-core e al check Native.
+
+**Esito non ancora verificato:** i task sono stati configurati ma non eseguiti dall'utente. Restano da aggiungere test con trasporto HTTP e storage sostituibili per le operazioni Drive, lo scambio/rinnovo OAuth, invalid_grant, il retry Android HTTP 401 e i casi callback iOS. La voce rimane **DA SISTEMARE** e non si passa ancora all'estrazione dei moduli.
 
 
 La struttura prevista dal piano è:
