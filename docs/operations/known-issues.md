@@ -125,14 +125,67 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 
 | Campo | Valore |
 |---|---|
-| Stato | Aperto — da sistemare |
-| Priorità | Da valutare |
-| Ambito | Applicazione Ciao-GUI, gestione To Do e finestre di dialogo |
+| Stato | **Verifica grafica completata su Linux, Windows, macOS, iOS e Android; logging e test automatici d'integrazione ancora da realizzare** |
+| Priorità | In corso |
+| Ambito | Applicazione Ciao-GUI Native, finestre di dialogo di errore e TextEdit |
 | Segnalazione | 18 dicembre 2026 |
+| Branch | `feat/native-messagebox-foundation` |
 
-### Problema
+### Implementazione
 
-La finestra del MessageBox che contiene il TextEdit è troppo piccola. Sistemare il dimensionamento della finestra e dell'area di testo, in modo che il contenuto sia visualizzabile e modificabile comodamente.
+- Per i MessageBox di errore, l'altezza viene misurata usando un TextEdit di misura invisibile con la stessa larghezza, font e wrapping del campo visibile.
+- Il dialogo cresce in funzione dell'altezza effettiva del testo, tenendo conto dell'area verticale realmente disponibile.
+- L'area complessiva dedicata ai testi può crescere fino a un massimo di **560 px**; quando sono presenti sia messaggio sia dettaglio, lo spazio viene ripartito in proporzione alle rispettive altezze misurate.
+- Raggiunto il limite, il TextEdit visibile conserva il contenuto completo e usa la scrollbar verticale per consultare le parti non visibili.
+- Il dimensionamento dei dialoghi non di errore non viene modificato da questa implementazione.
+
+### Verifiche grafiche effettuate
+
+- **Linux desktop/Kubuntu:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Credenziali originali ripristinate.
+- **macOS:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Credenziali originali ripristinate.
+- **Windows desktop:** MessageBox di errore verificato con credenziali OAuth Desktop temporaneamente errate; risultato positivo. Client ID e Client Secret originali ripristinati e verificati tramite hash. Durante la configurazione lo script ha segnalato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; il problema dell'helper OAuth Windows è separato e resta da sistemare.
+- **iOS/iPhone:** MessageBox di configurazione mancante verificato temporaneamente senza Client ID OAuth iOS. Client ID originale ripristinato sul Mac e build Release normale reinstallata.
+- **Android/emulatore:** build Release e installazione APK completate con successo; l'utente ha confermato l'esito positivo del MessageBox.
+- **Selezione e copia:** verificate e confermate dall'utente sui target Native.
+
+### Lavoro ancora aperto: logging e test
+
+- verificare che ogni errore significativo venga registrato con contesto e dettaglio originale prima dell'apertura del MessageBox;
+- eliminare le registrazioni duplicate dello stesso errore;
+- completare l'inizializzazione e l'integrazione del logger Android con Logcat;
+- introdurre test automatici d'integrazione per verificare l'intera sequenza errore → registrazione → presentazione, inclusi ordine, contenuto e assenza di duplicati;
+- aggiungere test specifici per gli adattatori di logging delle piattaforme supportate.
+
+La verifica grafica del MessageBox è completata. La gestione degli errori non è considerata conclusa finché logging e test automatici non sono stati completati.
+
+## To Do — scrollbar di Gruppi e Attività
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — problema riprodotto su iPhone quando sono presenti due gruppi** |
+| Priorità | Da valutare |
+| Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema riprodotto
+
+Su iPhone il comportamento della scrollbar dipende dal numero di gruppi presenti:
+
+- con **due gruppi**, in prossimità della fine corsa si presenta un'anomalia;
+- con **un solo gruppo**, la scrollbar funziona correttamente.
+
+La verifica precedente su iPhone va quindi precisata: il caso con un solo gruppo è regolare, ma il caso con due gruppi non è risolto.
+
+### Verifiche da eseguire
+
+- riprodurre il caso su iPhone mantenendo due gruppi nell'elenco;
+- osservare separatamente trascinamento della scrollbar, scorrimento con gesto e raggiungimento del fondo;
+- confrontare il comportamento con un solo gruppo e con più di due gruppi;
+- verificare se il problema cambia quando il gruppo selezionato o il contenuto delle attività viene modificato;
+- individuare la causa e verificare la correzione su iPhone e sugli altri target Native.
+
+Non considerare la voce risolta finché lo scorrimento fino a entrambi gli estremi non è corretto anche con due o più gruppi.
+
 
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
 
@@ -211,6 +264,39 @@ Lo script di avvio Web avvia il backend su `127.0.0.1:8081` e Trunk su `127.0.0.
 - verificare avvio e arresto del backend tramite `scripts/webOS-run.sh`.
 
 Non considerare l'integrazione completata prima delle prove su Kubuntu e Google Drive.
+
+## Applicazione Web — dialoghi modali per gli errori
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — da progettare e implementare** |
+| Priorità | Da valutare |
+| Ambito | Applicazione Web, in particolare To Do e operazioni Google Drive/OAuth |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema
+
+Nell'interfaccia Web gli errori delle operazioni Google Drive vengono attualmente riportati nella riga di stato della pagina To Do (`todo-status`). Non viene aperto un vero dialogo modale di errore come avviene nell'interfaccia Native.
+
+La riga di stato è utile per gli aggiornamenti non bloccanti, ma non offre sufficiente evidenza e spazio per errori che richiedono l'attenzione dell'utente o che includono dettagli tecnici lunghi.
+
+### Obiettivo
+
+Progettare e implementare un componente Web riutilizzabile per i messaggi di errore, separando gli errori significativi dagli aggiornamenti ordinari di stato. Il componente dovrà essere una base coerente per le future funzioni Web, incluso il futuro Cloud Browser.
+
+### Requisiti e verifiche
+
+- mostrare gli errori significativi in un vero dialogo modale, non soltanto nella riga di stato;
+- distinguere titolo, messaggio comprensibile e dettaglio tecnico originale, quando disponibile;
+- gestire testo lungo con wrapping e area di dettaglio scorrevole, senza tagliare il contenuto;
+- gestire correttamente focus iniziale, contenimento e ripristino del focus, chiusura da tastiera ed etichette accessibili;
+- mantenere la riga di stato per operazioni in corso, conferme non bloccanti e messaggi informativi;
+- evitare dialoghi ripetuti o sovrapposti per lo stesso errore;
+- verificare almeno gli errori OAuth, indisponibilità del backend locale, errori HTTP Google Drive e backup remoto assente o non valido;
+- conservare e mostrare il dettaglio originale senza esporre Client Secret, access token o refresh token.
+
+La voce non modifica il comportamento Native già in revisione: riguarda il client Web e dovrà essere collaudata separatamente su browser desktop e mobile.
+
 
 ## Android — rinnovo del token Google Drive dopo HTTP 401
 

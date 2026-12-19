@@ -17,21 +17,74 @@ export component AppDialog inherits Rectangle {
     in property <length> dialog_width: 0px;
     in property <length> dialog_height: 0px;
 
-    // Le altezze seguono la lunghezza dei contenuti; TextEdit viene usato
-    // esclusivamente per i dialoghi di errore, dove serve copiare i dettagli.
+    // Un TextEdit di misura separato rileva l'altezza del testo dopo il wrapping.
+    // Il TextEdit visibile cresce fino al limite disponibile e poi scorre.
+    property <length> max_error_text_height:
+        Math.min(
+            560px,
+            Math.max(
+                root.detail.is-empty ? 50px : 100px,
+                root.height - (root.detail.is-empty ? 176px : 188px)
+            )
+        );
+    property <length> measured_message_height:
+        Math.max(
+            50px,
+            error_message_measure.content-height + (50px - error_message_measure.visible-height)
+        );
+    property <length> measured_detail_height:
+        Math.max(
+            50px,
+            error_detail_measure.content-height + (50px - error_detail_measure.visible-height)
+        );
+
     property <length> message_height:
-        root.message.character-count <= 45 ? 18px
-        : root.message.character-count <= 90 ? 36px
-        : root.message.character-count <= 135 ? 54px
-        : root.message.character-count <= 180 ? 72px
-        : 90px;
+        root.is_error
+            ? (
+                root.detail.is-empty
+                    ? Math.min(root.measured_message_height, root.max_error_text_height)
+                    : (
+                        root.measured_message_height + root.measured_detail_height <= root.max_error_text_height
+                            ? root.measured_message_height
+                            : Math.min(
+                                Math.max(
+                                    50px,
+                                    root.max_error_text_height * (
+                                        root.measured_message_height
+                                        / (root.measured_message_height + root.measured_detail_height)
+                                    )
+                                ),
+                                root.max_error_text_height - 50px
+                            )
+                    )
+            )
+            : (
+                root.message.character-count <= 45 ? 18px
+                : root.message.character-count <= 90 ? 36px
+                : root.message.character-count <= 135 ? 54px
+                : root.message.character-count <= 180 ? 72px
+                : 90px
+            );
+
     property <length> detail_height:
-        root.detail.character-count <= 55 ? 18px
-        : root.detail.character-count <= 110 ? 36px
-        : root.detail.character-count <= 165 ? 54px
-        : root.detail.character-count <= 220 ? 72px
-        : root.detail.character-count <= 275 ? 90px
-        : 108px;
+        root.is_error
+            ? (
+                root.detail.is-empty
+                    ? 0px
+                    : (
+                        root.measured_message_height + root.measured_detail_height <= root.max_error_text_height
+                            ? root.measured_detail_height
+                            : root.max_error_text_height - root.message_height
+                    )
+            )
+            : (
+                root.detail.character-count <= 55 ? 18px
+                : root.detail.character-count <= 110 ? 36px
+                : root.detail.character-count <= 165 ? 54px
+                : root.detail.character-count <= 220 ? 72px
+                : root.detail.character-count <= 275 ? 90px
+                : 108px
+            );
 
     callback accepted();
     callback cancelled();
@@ -69,6 +122,34 @@ export component AppDialog inherits Rectangle {
         border-color: AppTheme.border;
         background: AppTheme.surface;
         z: 1;
+
+        // Misuratori invisibili: sono TextEdit separati con la stessa
+        // larghezza, font e wrapping dei campi visibili. content-height misura
+        // il testo disposto; visible-height permette di recuperare il padding
+        // interno senza assumere valori diversi tra gli stili nativi.
+        error_message_measure := TextEdit {
+            x: 18px;
+            y: 18px;
+            width: parent.width - 36px;
+            height: 50px;
+            visible: false;
+            text: root.message;
+            read-only: true;
+            wrap: word-wrap;
+            font-size: 14px;
+        }
+
+        error_detail_measure := TextEdit {
+            x: 18px;
+            y: 18px;
+            width: parent.width - 36px;
+            height: 50px;
+            visible: false;
+            text: "Dettaglio: " + root.detail;
+            read-only: true;
+            wrap: word-wrap;
+            font-size: 12px;
+        }
 
         VerticalLayout {
             padding: 18px;
