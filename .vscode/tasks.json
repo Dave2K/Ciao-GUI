@@ -83,7 +83,7 @@
       "hide": true
     },
     {
-      "label": "Ciao-GUI: run desktop Release",
+      "label": "02 RUN - Desktop Release",
       "type": "process",
       "command": "cargo",
       "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
@@ -135,7 +135,7 @@
       ]
     },
     {
-      "label": "Ciao-GUI: run desktop Debug",
+      "label": "01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
       "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "label": "Ciao-GUI: serve Web Debug",
+      "label": "03 RUN - Web Debug",
       "type": "process",
       "command": "bash",
       "args": [
@@ -238,7 +238,7 @@
       "isBackground": true
     },
     {
-      "label": "Ciao-GUI: serve Web Release",
+      "label": "04 RUN - Web Release",
       "type": "process",
       "command": "bash",
       "args": [
@@ -290,7 +290,7 @@
       "isBackground": true
     },
     {
-      "label": "Ciao-GUI: Android (Kubuntu)",
+      "label": "05 RUN - Android (Kubuntu)",
       "type": "process",
       "command": "bash",
       "args": [
@@ -330,7 +330,7 @@
       }
     },
     {
-      "label": "Ciao-GUI: iOS Debug (script + Xcode)",
+      "label": "06 RUN - iOS Debug (macOS)",
       "type": "process",
       "command": "bash",
       "args": [
@@ -372,7 +372,7 @@
       }
     },
     {
-      "label": "Ciao-GUI: iOS Release (script)",
+      "label": "07 RUN - iOS Release (macOS)",
       "type": "process",
       "command": "bash",
       "args": [
@@ -414,7 +414,7 @@
       }
     },
     {
-      "label": "Ciao-GUI: test ciao-core",
+      "label": "20 CONTROL - Test ciao-core",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -464,7 +464,7 @@
       "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
     },
     {
-      "label": "Ciao-GUI: check Native",
+      "label": "21 CONTROL - Check Native",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -514,10 +514,10 @@
       "group": "build"
     },
     {
-      "label": "Ciao-GUI: verifica modularizzazione",
+      "label": "22 CONTROL - Verifica modularizzazione",
       "dependsOn": [
-        "Ciao-GUI: test ciao-core",
-        "Ciao-GUI: check Native"
+        "20 CONTROL - Test ciao-core",
+        "21 CONTROL - Check Native"
       ],
       "dependsOrder": "sequence",
       "detail": "Verifica la separazione dei componenti condivisi eseguendo i test di ciao-core e il controllo di compilazione Native. Le task Web Debug e Web Release restano indipendenti.",
@@ -525,7 +525,7 @@
       "group": "test"
     },
     {
-      "label": "Ciao-GUI: controllo ambiente",
+      "label": "23 CONTROL - Controllo ambiente",
       "type": "process",
       "command": "bash",
       "args": [
@@ -551,7 +551,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Ciao-GUI: aggiorna ambiente",
+      "label": "30 UPDATE - Aggiorna ambiente",
       "type": "process",
       "command": "bash",
       "args": [
