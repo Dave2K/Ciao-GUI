@@ -57,15 +57,26 @@ macos/web/cargo
 macos/web/dist
 macos/ios/cargo
 macos/ios/xcode
+
+# Directory dei log runtime, una per ciascuna piattaforma applicativa.
+logs/linux
+logs/windows
+logs/macos
+logs/android
+logs/ios
+logs/web
 DIRECTORIES
 
 printf '\nStruttura Ciao-GUI-build pronta.\n'
 printf 'Repository: %s\nDirectory artefatti: %s\nHost corrente: %s\n' "$REPO_DIR" "$BUILD_ROOT" "$HOST_OS"
 printf 'Cargo Native: %s/%s/native/cargo\n' "$BUILD_ROOT" "$HOST_OS"
 printf 'Cargo Web: %s/%s/web/cargo\n' "$BUILD_ROOT" "$HOST_OS"
+printf 'Log Native %s: %s/logs/%s\n' "$HOST_OS" "$BUILD_ROOT" "$HOST_OS"
 if [[ "$HOST_OS" == "linux" ]]; then
+    printf 'Log Android: %s/logs/android\n' "$BUILD_ROOT"
     printf 'Cargo Android: %s/linux/android/cargo\n' "$BUILD_ROOT"
 else
+    printf 'Log iOS: %s/logs/ios\n' "$BUILD_ROOT"
     printf 'Cargo iOS: %s/macos/ios/cargo\n' "$BUILD_ROOT"
     printf 'DerivedData Xcode: %s/macos/ios/xcode\n' "$BUILD_ROOT"
 fi
