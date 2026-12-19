@@ -6,7 +6,7 @@ set -Eeuo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
-# Android viene compilato su Linux e usa un target-dir dedicato.
+# Android è un target autonomo e usa una directory indipendente da Linux.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
 PACKAGE_ID="com.dave2k.ciaogui"
