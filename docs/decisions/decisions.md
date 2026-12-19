@@ -68,7 +68,7 @@
 
 ## D-009 — Artefatti build esterni e separati per host
 
-**Decisione attuale:** le cache e gli output generati vivono in Ciao-GUI-build, directory sorella del repository, con percorsi distinti Linux/Windows/macOS.
+**Decisione attuale:** tutti gli artefatti di build vivono esclusivamente in `Ciao-GUI-build`, directory sorella del repository. Linux, Windows, macOS, Android e iOS hanno radici autonome; Web è l'unico target collocato sotto l'host compilatore. Android non è annidato in Linux e iOS non è annidato in macOS.
 
 **Evidenza:** scripts/setup-build.*, script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
 
