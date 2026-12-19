@@ -1,6 +1,6 @@
 # Piano di modularizzazione dei provider Google Drive
 
-> Stato: piano di intervento definito per il branch `feature/project-workspace-structure`, sulla base dell'audit statico del 19 dicembre 2026. **Implementazione non ancora iniziata.**
+> Stato: piano di intervento definito per il branch `feature/project-workspace-structure`, sulla base dell'audit statico del 19 dicembre 2026. **Refactoring modulare non ancora iniziato; baseline iniziale in corso.**
 >
 > Branch di riferimento: \`feature/project-workspace-structure\`.
 
@@ -192,4 +192,4 @@ I test che richiedono credenziali reali o dispositivi non vanno dichiarati super
 
 ## Stato
 
-Piano di intervento definito sulla base della lettura statica. Nessun sorgente applicativo è stato modificato e nessuna build è dichiarata superata da questo documento. La prima attività implementativa è la baseline di test caratterizzanti; solo dopo il loro superamento inizierà l'estrazione del client/Drive Native in un commit isolato.
+Piano di intervento definito sulla base della lettura statica. La prima tranche di test e le due funzioni pure di supporto alla verifica sono state aggiunte; non è stata modificata intenzionalmente la logica applicativa né è dichiarata superata alcuna build. La baseline è ancora parziale e deve essere eseguita e completata prima dell'estrazione del client/Drive Native in un commit isolato.
