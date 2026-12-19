@@ -53,6 +53,7 @@ $RelativeDirectories = @(
     'macos/web/logs',
     'android/cargo',
     'android/logs',
+    'android/signing',
     'android/gradle/user-home',
     'android/gradle/project-cache',
     'android/gradle/build',
