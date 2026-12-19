@@ -71,6 +71,7 @@ android/tools/gradle
 android/downloads
 ios/cargo
 ios/logs
+ios/staging
 ios/xcode/project
 ios/xcode/DerivedData
 DIRECTORIES
