@@ -696,23 +696,20 @@ Anche il backend \`sources/apps/web-server/src/main.rs\` concentra in un unico f
 
 Il package Cargo separa correttamente il backend dal frontend WASM e dal crate di dominio, ma all'interno del backend le responsabilità HTTP, OAuth, configurazione e provider Drive non sono ancora organizzate in moduli distinti. Anche questo è un rilievo di manutenibilità, non un difetto runtime dimostrato.
 
-### Decisione e perimetro dell'intervento
+### Decisione e struttura da realizzare
 
-La modularizzazione è stata scelta come intervento da realizzare nel perimetro di questo branch. La struttura e la sequenza operative sono definite nel [Piano di modularizzazione dei provider Google Drive](../architecture/cloud-modularization-plan.md). La suddivisione per responsabilità comprende:
+La modularizzazione è stata scelta come intervento da realizzare nel perimetro di questo branch. Il [Piano di modularizzazione dei provider Google Drive](../architecture/cloud-modularization-plan.md) definisce responsabilità, sequenza, test e matrice di verifica. La suddivisione per responsabilità comprende:
 - protocollo/provider Google Drive e operazioni sui file;
 - flusso OAuth e rinnovo dei token;
 - configurazione e conservazione delle credenziali;
 - adattatori desktop, iOS e Android.
 
-La suddivisione non deve duplicare la logica comune, cambiare il comportamento OAuth, alterare i nomi/servizi del Portachiavi o modificare le condizioni di retry. Prima di qualsiasi refactoring occorre definire API interne e matrice \`cfg\` per i target supportati, poi verificare almeno \`cargo check\` e le build Native per i target coinvolti.
+La suddivisione non deve duplicare la logica comune, cambiare il comportamento OAuth, alterare i nomi/servizi del Portachiavi o modificare le condizioni di retry. Le API interne e la matrice \`cfg\` sono definite nel piano; i test caratterizzanti devono precedere le estrazioni e le verifiche/build devono accompagnare ogni fase.
 
 ### Stato dell'audit
 
 L'audit statico è stato completato per il perimetro descritto. Il rilievo resta **DA SISTEMARE** perché il refactoring non è ancora iniziato. Non è stato modificato codice applicativo. La mappa dei moduli è stata aggiornata e il piano di intervento è definito; l'implementazione dovrà seguire la sequenza e i criteri di verifica riportati sotto.
 
-### Decisione — intervento da eseguire
-
-La suddivisione in moduli è stata scelta come intervento di manutenzione da realizzare, non soltanto come ipotesi da valutare. La voce resta quindi nel registro **DA SISTEMARE** fino al completamento del refactoring e delle verifiche.
 
 La struttura prevista dal piano è:
 
