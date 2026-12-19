@@ -76,7 +76,7 @@ Root del progetto:
 cd /home/davide/My_Workspace/repos/Ciao-GUI
 ~~~
 
-Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux e Android. Il debug desktop Linux usa il binario sotto Ciao-GUI-build/linux/native/cargo.
+Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `Ciao-GUI-build/android`. Il debug desktop Linux usa il binario sotto Ciao-GUI-build/linux/native/cargo.
 
 ### Windows VM
 
@@ -86,7 +86,7 @@ Root del progetto:
 Set-Location W:\repos\Ciao-GUI
 ~~~
 
-Prima di aprire il repository, verificare che W: sia il volume condiviso corretto. Per le build Native il terminale deve essere configurato per MSVC, in modo che cl.exe e link.exe siano disponibili. Le task VS Code usano la directory Ciao-GUI-build/windows e invocano PowerShell per gli script Windows.
+Prima di aprire il repository, verificare che W: sia il volume condiviso corretto. Per le build Native il terminale deve essere configurato per MSVC, in modo che cl.exe e link.exe siano disponibili. Le task VS Code usano `Ciao-GUI-build/windows` e invocano PowerShell per gli script Windows.
 
 ### macOS VM
 
@@ -96,7 +96,7 @@ Root del progetto:
 cd /Volumes/My_Workspace/repos/Ciao-GUI
 ~~~
 
-Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. Il sistema macOS è l'ambiente di build iOS: Xcode genera il progetto a partire da apps/native/ios/project.yml e usa la directory macos/ios/xcode per DerivedData. Le task Web e Native usano le directory macos dedicate.
+Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `Ciao-GUI-build/macos/native`; iOS è un target autonomo e Xcode genera il progetto in `Ciao-GUI-build/ios/xcode/project`, usa `ios/xcode/DerivedData` e Cargo in `ios/cargo`. Web usa `Ciao-GUI-build/macos/web`.
 
 Il repository è esposto al guest tramite SMB (smbfs). Su questo mount macOS può presentare come eseguibili anche file che Git registra con modalità 100644; Git può quindi mostrare molti file modificati pur avendo contenuti identici. Dalla root del repository, impostare una sola volta:
 
