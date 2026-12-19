@@ -266,6 +266,39 @@ Lo script di avvio Web avvia il backend su `127.0.0.1:8081` e Trunk su `127.0.0.
 
 Non considerare l'integrazione completata prima delle prove su Kubuntu e Google Drive.
 
+## Applicazione Web — dialoghi modali per gli errori
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — da progettare e implementare** |
+| Priorità | Da valutare |
+| Ambito | Applicazione Web, in particolare To Do e operazioni Google Drive/OAuth |
+| Segnalazione | 19 dicembre 2026 |
+
+### Problema
+
+Nell'interfaccia Web gli errori delle operazioni Google Drive vengono attualmente riportati nella riga di stato della pagina To Do (`todo-status`). Non viene aperto un vero dialogo modale di errore come avviene nell'interfaccia Native.
+
+La riga di stato è utile per gli aggiornamenti non bloccanti, ma non offre sufficiente evidenza e spazio per errori che richiedono l'attenzione dell'utente o che includono dettagli tecnici lunghi.
+
+### Obiettivo
+
+Progettare e implementare un componente Web riutilizzabile per i messaggi di errore, separando gli errori significativi dagli aggiornamenti ordinari di stato. Il componente dovrà essere una base coerente per le future funzioni Web, incluso il futuro Cloud Browser.
+
+### Requisiti e verifiche
+
+- mostrare gli errori significativi in un vero dialogo modale, non soltanto nella riga di stato;
+- distinguere titolo, messaggio comprensibile e dettaglio tecnico originale, quando disponibile;
+- gestire testo lungo con wrapping e area di dettaglio scorrevole, senza tagliare il contenuto;
+- gestire correttamente focus iniziale, contenimento e ripristino del focus, chiusura da tastiera ed etichette accessibili;
+- mantenere la riga di stato per operazioni in corso, conferme non bloccanti e messaggi informativi;
+- evitare dialoghi ripetuti o sovrapposti per lo stesso errore;
+- verificare almeno gli errori OAuth, indisponibilità del backend locale, errori HTTP Google Drive e backup remoto assente o non valido;
+- conservare e mostrare il dettaglio originale senza esporre Client Secret, access token o refresh token.
+
+La voce non modifica il comportamento Native già in revisione: riguarda il client Web e dovrà essere collaudata separatamente su browser desktop e mobile.
+
+
 ## Android — rinnovo del token Google Drive dopo HTTP 401
 
 | Campo | Valore |
