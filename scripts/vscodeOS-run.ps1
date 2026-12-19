@@ -29,7 +29,7 @@ if (-not [string]::IsNullOrWhiteSpace(($GitPrefixOutput -join '').Trim())) {
 }
 
 $BuildRoot = Join-Path $RepoDir 'build'
-$CargoRoot = Join-Path $BuildRoot 'windows/native/cargo'
+$CargoRoot = Join-Path $BuildRoot 'target'
 if (-not (Test-Path -LiteralPath $CargoRoot -PathType Container)) {
     throw "Directory Cargo Native non trovata: $CargoRoot. Eseguire prima scripts/setup-build.ps1."
 }
