@@ -35,8 +35,8 @@ $RelativeDirectories = @(
     'linux/native/cargo',
     'linux/native/cargo/debug',
     'linux/native/cargo/release',
+    'linux/native/cargo/rust-analyzer',
     'linux/native/logs',
-    'linux/rust-analyzer',
     'linux/web/cargo',
     'linux/web/cargo/debug',
     'linux/web/cargo/release',
@@ -45,8 +45,8 @@ $RelativeDirectories = @(
     'windows/native/cargo',
     'windows/native/cargo/debug',
     'windows/native/cargo/release',
+    'windows/native/cargo/rust-analyzer',
     'windows/native/logs',
-    'windows/rust-analyzer',
     'windows/web/cargo',
     'windows/web/cargo/debug',
     'windows/web/cargo/release',
@@ -55,9 +55,9 @@ $RelativeDirectories = @(
     'macos/native/cargo',
     'macos/native/cargo/debug',
     'macos/native/cargo/release',
+    'macos/native/cargo/rust-analyzer',
     'macos/native/app',
     'macos/native/logs',
-    'macos/rust-analyzer',
     'macos/web/cargo',
     'macos/web/cargo/debug',
     'macos/web/cargo/release',
@@ -110,6 +110,19 @@ foreach ($CargoRelativePath in $CargoProfileDirectories) {
         if (-not (Test-Path -LiteralPath $ProfilePath -PathType Container)) {
             throw "Directory Cargo mancante: $ProfilePath"
         }
+    }
+}
+
+# rust-analyzer dispone di una cache dedicata dentro la directory Cargo Native di ciascun host.
+$RustAnalyzerDirectories = @(
+    'linux/native/cargo/rust-analyzer',
+    'windows/native/cargo/rust-analyzer',
+    'macos/native/cargo/rust-analyzer'
+)
+foreach ($RelativePath in $RustAnalyzerDirectories) {
+    $AnalyzerPath = Join-Path $BuildRoot $RelativePath
+    if (-not (Test-Path -LiteralPath $AnalyzerPath -PathType Container)) {
+        throw "Directory rust-analyzer mancante: $AnalyzerPath"
     }
 }
 
