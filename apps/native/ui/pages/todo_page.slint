@@ -1253,7 +1253,9 @@ export component TodoPage inherits VerticalLayout {
                 }
 
                 mobile_scroll_bar := TodoScrollBar {
-                    content-height: mobile_rows_list.content-height;
+                    content-height: root.group_rows.length * 44px
+                        + (root.expanded_group_id == root.selected_group_id
+                            ? root.task_rows.length * 40px : 0px);
                     visible-height: mobile_rows_list.visible-height;
                     content-y <=> mobile_rows_list.content-y;
                 }
