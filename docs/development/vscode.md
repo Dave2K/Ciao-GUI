@@ -5,7 +5,7 @@
 
 ## 1. Aprire il workspace corretto
 
-Aprire in VS Code la directory radice del repository Ciao-GUI, non una sottocartella e non build/Ciao-GUI-build.
+Aprire in VS Code la directory radice del repository Ciao-GUI, non una sottocartella e non build.
 
 Percorsi correnti:
 - Kubuntu: /home/davide/My_Workspace/Ciao-GUI
@@ -50,9 +50,9 @@ Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` dell
 
 | Sistema | CARGO_TARGET_DIR ereditata da VS Code | Output rust-analyzer |
 |---|---|---|
-| Kubuntu/Linux | `build/Ciao-GUI-build/linux/native/cargo` | `linux/native/cargo/rust-analyzer` |
-| Windows | `build/Ciao-GUI-build/windows/native/cargo` | `windows/native/cargo/rust-analyzer` |
-| macOS | `build/Ciao-GUI-build/macos/native/cargo` | `macos/native/cargo/rust-analyzer` |
+| Kubuntu/Linux | `build/target` | `linux/native/cargo/rust-analyzer` |
+| Windows | `build/target` | `windows/native/cargo/rust-analyzer` |
+| macOS | `build/target` | `macos/native/cargo/rust-analyzer` |
 
 Non viene usata una cache condivisa tra host. Le task di build continuano a impostare esplicitamente il proprio `CARGO_TARGET_DIR`; il launcher non sostituisce le configurazioni specifiche delle task.
 
@@ -100,7 +100,7 @@ Le task sono definite in .vscode/tasks.json e usano la root del workspace come d
 | Ciao-GUI: controllo ambiente | Esegue i controlli non modificativi disponibili per il sistema |
 | Ciao-GUI: aggiorna ambiente | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
 
-La task **Ciao-GUI: prepara directory build** è configurata per essere eseguita all'apertura del workspace (`runOn: folderOpen`). Al primo avvio VS Code può chiedere di autorizzare le attività automatiche: consentirle per permettere la creazione idempotente di `build/Ciao-GUI-build`. La stessa task resta disponibile manualmente dopo un clone o quando la directory build viene ricreata. Non occorre ripeterla dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
+La task **Ciao-GUI: prepara directory build** è configurata per essere eseguita all'apertura del workspace (`runOn: folderOpen`). Al primo avvio VS Code può chiedere di autorizzare le attività automatiche: consentirle per permettere la creazione idempotente di `build`. La stessa task resta disponibile manualmente dopo un clone o quando la directory build viene ricreata. Non occorre ripeterla dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
 
 ### Desktop Native
 
@@ -187,7 +187,7 @@ Non è definita una pipeline GitHub Actions: task e debug sono strumenti locali.
 
 Quando si modifica `.vscode/tasks.json`, `.vscode/launch.json` o `.vscode/settings.json`:
 1. aggiornare questa guida e mantenere esatti i nomi delle task;
-2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di build/Ciao-GUI-build;
+2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di build;
 3. verificare le sezioni windows, osx e linux;
 4. non aggiungere una dipendenza automatica tra task indipendenti, in particolare tra Web e il controllo di modularizzazione;
 5. distinguere sempre tra task di build, avvio, test, controllo ambiente e aggiornamento ambiente.
