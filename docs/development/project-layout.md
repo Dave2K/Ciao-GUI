@@ -70,7 +70,7 @@ La sola radice degli output generati è `Ciao-GUI/build/`:
 
 Gli script di preparazione creano tutte le directory previste, incluse quelle vuote, senza cancellare o spostare dati esistenti. La task VS Code di preparazione viene proposta automaticamente all'apertura del workspace. La procedura è idempotente.
 
-Cargo deve usare sempre `CARGO_TARGET_DIR=build/target`. Non devono essere creati output in `sources/`, in `target/` nella root o in directory build alternative.
+La configurazione versionata `.cargo/config.toml` imposta `build/target` come directory Cargo predefinita; gli script esportano anche `CARGO_TARGET_DIR=build/target` in modo esplicito. Non devono essere creati output in `sources/`, in `target/` nella root o in directory build alternative.
 
 ## Regole per le modifiche
 
