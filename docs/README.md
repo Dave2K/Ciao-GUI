@@ -8,7 +8,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Consolidato sul branch main e sulla documentazione disponibile al 19 dicembre 2026 |
+| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot di main al 19 dicembre 2026; revisione in corso sul branch docs/consolidate-project-documentation |
 
 ### Architettura
 
@@ -26,7 +26,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Toolchain e dipendenze](development/toolchains.md) | Rust, Slint, Leptos, Trunk, SDK/NDK/JDK, Xcode e requisiti per host | Verifica documentale; test reali ancora da eseguire |
 | [Gestione dei file](development/file-management.md) | Repository, directory sorella di build e condivisione dei sorgenti | Documentato |
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
-| [Script del repository](development/scripts.md) | Script di preparazione, build, controllo, aggiornamento e helper per credenziali Google Drive | Helper macOS testato; helper Windows non testato; altri script documentati con i rispettivi stati di verifica |
+| [Script del repository](development/scripts.md) | Script di preparazione, build, controllo, aggiornamento e helper per credenziali Google Drive | Helper Desktop macOS/Windows e helper Web Windows eseguiti; stato degli altri helper e dei flussi funzionali distinto nel documento |
 | [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository condiviso, percorsi e regole operative | Configurazione documentata; ripristino automatico dei mount non collaudato |
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
 | [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive e configurazione locale delle credenziali OAuth | Integrazione Native macOS presente; avvio Debug confermato; in Release osservata richiesta password di sistema da investigare; collaudo end-to-end da completare. Helper Windows non testato |
