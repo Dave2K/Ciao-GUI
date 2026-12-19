@@ -28,6 +28,7 @@
       "**/ios_keyboard.rs": true,
       "**/iOS-run.sh": true,
       "**/configure-google-drive-ios-macos.sh": true
-    }
+    },
+    "task.quickOpen.history": 0
   }
 }
