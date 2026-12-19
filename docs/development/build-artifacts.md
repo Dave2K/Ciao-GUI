@@ -34,35 +34,35 @@ Ciao-GUI-build/
 ├── windows/
 │   ├── native/
 │   │   ├── cargo/
-├── debug/
-└── release/
+│   │   │   ├── debug/
+│   │   │   └── release/
 │   │   └── logs/
 │   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
-├── debug/
-└── release/
+│       │   ├── debug/
+│       │   └── release/
 │       ├── dist/
 │       └── logs/
 ├── macos/
 │   ├── native/
 │   │   ├── cargo/
-├── debug/
-└── release/
+│   │   │   ├── debug/
+│   │   │   └── release/
 │   │   ├── app/
 │   │   │   └── Ciao-GUI.app/
 │   │   └── logs/
 │   ├── rust-analyzer/
 │   └── web/
 │       ├── cargo/
-├── debug/
-└── release/
+│       │   ├── debug/
+│       │   └── release/
 │       ├── dist/
 │       └── logs/
 ├── android/
 │   ├── cargo/
-├── debug/
-└── release/
+│   │   ├── debug/
+│   │   └── release/
 │   ├── downloads/
 │   ├── gradle/
 │   │   ├── user-home/
@@ -75,8 +75,8 @@ Ciao-GUI-build/
 │       └── gradle/
 └── ios/
     ├── cargo/
-    ├── debug/
-    └── release/
+    │   ├── debug/
+    │   └── release/
     ├── logs/
     ├── staging/
     ├── archive/
