@@ -458,7 +458,7 @@ Il ripristino è completo solo quando tutte le verifiche applicabili sono state 
 |---|---|
 | Host Kubuntu | Repository corretto, toolchain Linux, check ambiente e test crate condivisi riusciti |
 | Condivisione | Kubuntu, Windows e macOS vedono lo stesso repository e lo stesso commit |
-| Directory build | Ciao-GUI-build presente e separata per host e target |
+| Directory build | Ciao-GUI-build presente e organizzata per target indipendenti (con Web sotto l'host compilatore) |
 | Windows VM | MSVC e Windows SDK disponibili, check Native, avvio desktop e Web verificati |
 | macOS VM | Xcode selezionato, build Native, Web e build/install iOS verificati |
 | Android | SDK/NDK/JDK, Gradle/AGP, AVD/dispositivo, installazione e avvio verificati |
