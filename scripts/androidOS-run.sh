@@ -8,7 +8,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 # Android viene compilato su Linux e usa un target-dir dedicato.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
-export CARGO_TARGET_DIR="$BUILD_ROOT/linux/android/cargo"
+export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
+export CIAO_GUI_LOG_DIR="$BUILD_ROOT/android/logs"
 PACKAGE_ID="com.dave2k.ciaogui"
 
 fail() {
@@ -93,7 +94,7 @@ require_command adb
 # AGP 9.1.1 richiede Gradle 9.3.1 e JDK 17; la distribuzione è verificata SHA-256.
 GRADLE_VERSION="9.3.1"
 GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
-GRADLE_ROOT="$BUILD_ROOT/tools/gradle"
+GRADLE_ROOT="$BUILD_ROOT/android/tools/gradle"
 GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
 GRADLE_BIN="$GRADLE_HOME/bin/gradle"
 require_command curl
@@ -101,7 +102,7 @@ require_command unzip
 require_command sha256sum
 
 if [[ ! -x "$GRADLE_BIN" ]]; then
-    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/downloads"
+    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/downloads"
     GRADLE_ARCHIVE="$BUILD_ROOT/downloads/gradle-$GRADLE_VERSION-bin.zip"
     GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
     if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
@@ -118,9 +119,9 @@ if [[ ! -x "$GRADLE_BIN" ]]; then
     unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
 fi
 [[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non è stato predisposto correttamente."
-export GRADLE_USER_HOME="$BUILD_ROOT/linux/android/gradle-home"
-export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/linux/android/gradle/app"
-export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/linux/android/jniLibs"
+export GRADLE_USER_HOME="$BUILD_ROOT/android/gradle/user-home"
+export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/android/gradle/build"
+export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/android/jniLibs"
 
 # Dopo aver preparato gli strumenti, la persona sceglie emulatore o dispositivo.
 echo
@@ -311,7 +312,7 @@ echo
 echo "==> Creazione APK con Gradle $GRADLE_VERSION ($GRADLE_VARIANT)"
 GRADLE_TASK="assemble$GRADLE_VARIANT"
 "$GRADLE_BIN" --no-daemon --console=plain \
-    --project-cache-dir "$BUILD_ROOT/linux/android/gradle-project-cache" \
+    --project-cache-dir "$BUILD_ROOT/android/gradle/project-cache" \
     -p "$REPO_DIR/apps/native/android" ":app:$GRADLE_TASK"
 
 APK_PATH="$CIAO_GUI_ANDROID_GRADLE_BUILD_DIR/outputs/apk/${GRADLE_VARIANT,,}/app-${GRADLE_VARIANT,,}.apk"
