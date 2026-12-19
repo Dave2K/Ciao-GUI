@@ -180,7 +180,7 @@ Collegare e autorizzare il dispositivo USB, quindi verificare che ADB lo riporti
 
 - Debug usa il profilo Cargo predefinito.
 - Release usa --release.
-- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script può creare e usare ~/.android/debug.keystore con credenziali note di sviluppo.
+- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script usa Ciao-GUI-build/android/signing/debug.keystore con credenziali note di sviluppo. Se trova il vecchio ~/.android/debug.keystore e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma, senza cancellare l'originale. La directory è protetta con permessi 700 e il keystore con permessi 600.
 
 Il keystore automatico è destinato a installazioni locali di test. Non è una chiave di distribuzione e non deve essere usato per pubblicare l'app. Non inserire password o keystore personali nel repository.
 
