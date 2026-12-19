@@ -48,10 +48,10 @@ run_logged() {
     local phase="$1" log_file="$2"
     shift 2
     {
-        printf '=== %s | %s ===\\n' "$phase" "$(date --iso-8601=seconds)"
+        printf '=== %s | %s ===\n' "$phase" "$(date --iso-8601=seconds)"
         printf 'Comando:'
         printf ' %q' "$@"
-        printf '\\n\\n'
+        printf '\n\n'
     } > "$log_file"
     "$@" 2>&1 | tee -a "$log_file"
 }
