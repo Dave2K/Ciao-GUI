@@ -46,7 +46,13 @@ $RelativeDirectories = @(
     'macos/web/cargo',
     'macos/web/dist',
     'macos/ios/cargo',
-    'macos/ios/xcode'
+    'macos/ios/xcode',
+    'logs/linux',
+    'logs/windows',
+    'logs/macos',
+    'logs/android',
+    'logs/ios',
+    'logs/web'
 )
 
 foreach ($RelativePath in $RelativeDirectories) {
@@ -63,6 +69,7 @@ Write-Host "Repository: $RepoDir"
 Write-Host "Directory artefatti: $BuildRoot"
 Write-Host "Cargo Native: $(Join-Path $BuildRoot 'windows/native/cargo')"
 Write-Host "Cargo Web: $(Join-Path $BuildRoot 'windows/web/cargo')"
+Write-Host "Log Windows: $(Join-Path $BuildRoot 'logs/windows')"
 Write-Host ''
 Write-Host 'Nessun file esistente è stato eliminato, spostato o sovrascritto.'
 Write-Host 'Eventuali vecchie directory non presenti in questo schema restano intatte ma non sono più usate dai nuovi script.'
