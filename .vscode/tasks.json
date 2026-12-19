@@ -2,95 +2,13 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Ciao-GUI: prepara directory build",
-      "runOptions": {
-        "runOn": "folderOpen"
-      },
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup-build.sh"
-      ],
-      "detail": "All'apertura del workspace crea prima logs, cache e artifacts e per ultimo build/target; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "powershell.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup-build.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Ciao-GUI: build desktop Debug",
+      "label": "01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
-      "args": [
-        "build",
-        "--locked",
-        "--package",
-        "ciao-gui-native",
-        "--bin",
-        "ciao-gui"
-      ],
-      "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
-        }
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
-          }
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ],
-      "hide": true
-    },
-    {
-      "label": "02 RUN - Desktop Release",
-      "type": "process",
-      "command": "cargo",
-      "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
+      "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
       "args": [
         "run",
         "--locked",
-        "--release",
         "--package",
         "ciao-gui-native",
         "--bin",
@@ -135,13 +53,14 @@
       ]
     },
     {
-      "label": "01 RUN - Desktop Debug",
+      "label": "02 RUN - Desktop Release",
       "type": "process",
       "command": "cargo",
-      "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
+      "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
       "args": [
         "run",
         "--locked",
+        "--release",
         "--package",
         "ciao-gui-native",
         "--bin",
@@ -569,6 +488,87 @@
           "Bypass",
           "-File",
           "scripts/update-environment.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Ciao-GUI: build desktop Debug",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--locked",
+        "--package",
+        "ciao-gui-native",
+        "--bin",
+        "ciao-gui"
+      ],
+      "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/target",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "hide": true
+    },
+    {
+      "label": "Ciao-GUI: prepara directory build",
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup-build.sh"
+      ],
+      "detail": "All'apertura del workspace crea prima logs, cache e artifacts e per ultimo build/target; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "powershell.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup-build.ps1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
