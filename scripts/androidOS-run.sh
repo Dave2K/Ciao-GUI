@@ -9,7 +9,6 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 # Android viene compilato su Linux e usa un target-dir dedicato.
 BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
-export CIAO_GUI_LOG_DIR="$BUILD_ROOT/android/logs"
 PACKAGE_ID="com.dave2k.ciaogui"
 
 fail() {
@@ -336,9 +335,11 @@ done
 if (( APP_RUNNING == 0 )); then
     echo >&2
     echo "Log Android pertinenti all'avvio:" >&2
+    ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/android-failure-$(date +%Y%m%d-%H%M%S)-$.log"
     adb -s "$DEVICE_ID" logcat -d -t 500 | \
         grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
-        tail -n 120 >&2 || true
+        tail -n 120 | tee "$ANDROID_FAILURE_LOG" >&2 || true
+    echo "Log Android salvato: $ANDROID_FAILURE_LOG" >&2
     fail "Ciao-GUI non è rimasta in esecuzione dopo l'installazione Gradle."
 fi
 
