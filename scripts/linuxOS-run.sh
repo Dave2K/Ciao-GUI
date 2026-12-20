@@ -31,7 +31,7 @@ export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 
 cd "$REPO_DIR"
 echo "Compilazione Ciao-GUI Linux ($PROFILE_NAME)"
-cargo build --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
+bash "$SCRIPT_DIR/linux-native-cargo.sh" build --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
 APP_EXECUTABLE="$CARGO_TARGET_DIR/$PROFILE_DIR/ciao-gui"
 [[ -x "$APP_EXECUTABLE" ]] || fail "Eseguibile compilato non trovato: $APP_EXECUTABLE"
 
