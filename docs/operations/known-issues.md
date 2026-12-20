@@ -2681,16 +2681,27 @@ Per tutti e quattro i file:
 
 **Limite:** i percorsi Windows sono registrati dal processo con la lettera di unità `W:` e separatori misti, mentre la verifica da Kubuntu individua gli stessi file tramite il percorso relativo sul volume condiviso. Non emerge una discrepanza di destinazione: nome file, directory del profilo e contenuto coincidono.
 
-## To Do — decisione sulle conferme di importazione ed esportazione
+## To Do — rimozione delle conferme di importazione
 
-**Decisione dell'utente:** rimuovere le conferme prima dell'importazione e non introdurre una nuova conferma prima dell'esportazione.
+**Decisione dell'utente:** rimuovere le conferme prima dell'importazione locale e da Google Drive; non introdurre una nuova conferma prima dell'esportazione.
 
-- Native: i comandi di importazione locale e da Google Drive avviano direttamente le rispettive operazioni; per l'importazione locale viene aperto direttamente il selettore file.
-- Web: il comando di importazione locale apre direttamente il selettore file; l'importazione da Google Drive parte direttamente.
-- Esportazione: nessuna nuova finestra di conferma viene aggiunta. Restano invariati il selettore di salvataggio Native e il download Web.
-- L'importazione sostituisce l'archivio locale senza una conferma intermedia, come richiesto.
+**Modifica presente nel codice, da verificare su ogni target:**
 
-**Stato della modifica:** codice aggiornato su `da-sistemare`; build e prove funzionali multipiattaforma ancora da eseguire. Non dichiarare la modifica verificata a runtime finché tali prove non saranno completate.
+- **Native:** i comandi di importazione locale e da Google Drive avviano direttamente le rispettive operazioni; l'importazione locale apre direttamente il selettore file.
+- **Web:** l'importazione locale apre direttamente il selettore file; l'importazione da Google Drive parte direttamente.
+- **Esportazione:** il comportamento esistente resta invariato: selettore di salvataggio Native e download Web, senza una nuova conferma applicativa.
+- L'importazione sostituisce l'archivio locale senza una conferma intermedia.
+
+**Target e verifiche richieste:**
+
+- **Linux Native:** verificare importazione locale e Google Drive senza conferma, corretta apertura del selettore file, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
+- **Windows Native:** stessi controlli per importazione locale, Google Drive ed esportazione.
+- **macOS Native:** stessi controlli per importazione locale, Google Drive ed esportazione.
+- **Android Native:** verificare importazione locale e Google Drive senza conferma, selezione del file, sostituzione dell'archivio e comportamento dell'esportazione.
+- **iOS Native:** verificare importazione locale e Google Drive senza conferma, selezione del file, sostituzione dell'archivio e comportamento dell'esportazione.
+- **Web:** verificare importazione locale e Google Drive senza conferma, selezione del file, sostituzione dell'archivio IndexedDB e download di esportazione invariato.
+
+**Stato:** modifica pubblicata su `da-sistemare`; tutte le verifiche sopra elencate sono **DA VERIFICARE**. Non risultano ancora build o prove funzionali eseguite dopo la modifica.
 
 
 ## Classificazione preliminare dei problemi per piattaforma
@@ -2708,6 +2719,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Linux
 
+- **To Do — importazione senza conferma:** **DA VERIFICARE** su Linux Native. Provare importazione da file locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
 - **Native — XDG application ID:** approfondire l'inizializzazione Slint e il warning osservato su Linux/KDE/Wayland.
 - **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
@@ -2717,6 +2729,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Android
 
+- **To Do — importazione senza conferma:** **DA VERIFICARE** su Android Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
 - **Warning SDK XML:** verificare la compatibilità tra versione degli strumenti SDK e metadati XML.
 - **Libreria nativa non strip-ata:** valutare l'avviso relativo alla libreria inclusa nell'APK e stabilire se richiede intervento.
@@ -2724,6 +2737,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### macOS
 
+- **To Do — importazione senza conferma:** **DA VERIFICARE** su macOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Google Drive Native — richiesta password:** identificare la risorsa/processo che provoca il prompt durante importazione/esportazione Cloud.
 - **Web Debug — distribuzione Trunk incompleta e HTTP 404:** diagnosticare l'errore sul trasferimento degli elementi AppleDouble e l'assenza di `dist/index.html`; l'interazione con SMB è un'ipotesi supportata dal contesto, non una causa definitivamente provata.
 - **Google Drive Web — backend locale:** lo script macOS non avvia il backend richiesto dal client sulla porta 8081; decidere e verificare il supporto.
@@ -2735,6 +2749,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### iOS
 
+- **To Do — importazione senza conferma:** **DA VERIFICARE** su iOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Scrollbar To Do — fine corsa:** riprodurre e correggere il problema residuo dopo la correzione parziale già integrata.
 - **iOS Simulator Xcode:** raccogliere il sintomo preciso e diagnosticare il comportamento segnalato; la build su iPhone fisico riuscita non costituisce una verifica del simulatore.
 - **Build iOS Release e artefatti:** completare le prove Release e verificare la produzione/conservazione di `.xcarchive`, `.ipa` e log nelle directory previste; la build Debug su iPhone fisico è già riuscita.
@@ -2742,6 +2757,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Windows
 
+- **To Do — importazione senza conferma:** **DA VERIFICARE** su Windows Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop — ACL:** diagnosticare l'errore `Set-Acl` relativo a `SeSecurityPrivilege` e verificare i permessi effettivi senza richiedere privilegi non necessari.
 - **Repository su VirtioFS:** eseguire e registrare il test ancora mancante.
 - **Web Debug — NativeCommandError:** chiarire la segnalazione PowerShell su stderr, completare la verifica funzionale nel browser e verificare separatamente Debug e Release.
@@ -2752,6 +2768,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Web
 
+- **To Do — importazione senza conferma:** **DA VERIFICARE** sul target Web. Provare importazione locale e Google Drive, sostituzione dell'archivio IndexedDB e download di esportazione invariato.
 - **Dialoghi modali degli errori:** progettare e implementare un componente riutilizzabile per gli errori significativi, con accessibilità, focus e dettagli tecnici.
 - **Google Drive Web:** completare il collaudo end-to-end su Linux e chiarire il supporto backend su macOS; Windows ha una verifica positiva limitata ai casi già documentati.
 - **Pubblicazione GitHub Pages:** valutare hosting statico, backend remoto HTTPS, routing e configurazione OAuth.
