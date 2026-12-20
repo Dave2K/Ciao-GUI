@@ -125,7 +125,7 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | iOS | \`sources/apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
 | Android | `sources/apps/native/android/` e `scripts/androidOS-run.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 
-Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory esterna \`Ciao-GUI-build\`. La loro organizzazione è descritta in [Gestione degli artefatti](../development/build-artifacts.md).
+Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory locale `build/` alla root del repository, esclusa da Git. La loro organizzazione è descritta in [Gestione degli artefatti](../development/build-artifacts.md).
 
 ## Regole per le modifiche
 
