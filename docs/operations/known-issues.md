@@ -309,7 +309,7 @@ L'utente ha eseguito un controllo sul checkout Kubuntu (`/home/davide/My_Workspa
 
 **Conclusione limitata:** è verificata la corretta destinazione runtime dei log Native Linux Debug e Release e, nel checkout esaminato, la collocazione dei sei file elencati. I file Windows e macOS sono stati soltanto individuati, non aperti né confrontati con i percorsi dichiarati dal logger; la loro correttezza runtime resta da verificare sulle rispettive piattaforme. Questa prova non dimostra ancora la centralizzazione end-to-end degli errori, l'assenza di duplicazioni o la gestione dei guasti di scrittura.
 
-In entrambi i log Linux compare il warning `Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized`. È un rilievo separato dalla destinazione dei log e non è classificato come errore di scrittura.
+Nei log storici Linux compare il warning `Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized`. Un successivo avvio Debug fornito dall'utente il 20 dicembre 2026 registra invece `INFO Wayland/XDG application ID impostato: ciao-gui`; anche il log Release fornito nella stessa sessione registra `INFO Wayland/XDG application ID impostato: ciao-gui`. Il warning è quindi storico e non riprodotto negli ultimi avvii mostrati.
 ### Collaudo Linux predisposto
 
 È stato aggiunto `scripts/test-native-logging.sh` per eseguire con un solo comando:
@@ -319,7 +319,13 @@ In entrambi i log Linux compare il warning `Impostazione dell'XDG application ID
 
 **Comando Kubuntu:** `bash scripts/test-native-logging.sh`
 
-Lo script non simula il rendering grafico del MessageBox e segnala esplicitamente che i guasti di `write/flush` non sono coperti perché l'implementazione attuale ignora i relativi errori. È un collaudo preliminare ripetibile, non chiude da solo la verifica end-to-end. **Non ancora eseguito su Kubuntu.**
+**Esecuzione Kubuntu del 20 dicembre 2026: PASS.** L'utente ha eseguito lo script sul branch `da-sistemare` dopo il pull del commit `d2a292c`:
+- test Rust: 35 superati, 0 falliti (21 `ciao-core`, 10 `ciao-gui-native`, 4 `ciao-i18n`);
+- controlli statici: callback Rust, inoltro `AppDialog.presented`, classificazione error/info e assenza di doppia registrazione Google Drive tutti superati;
+- prova runtime del logger: INFO/ERROR scritti una sola volta su file e stderr, nell'ordine corretto;
+- directory di log non utilizzabile: fallback su stderr verificato.
+
+La prova conferma il logger runtime e il cablaggio nel sorgente, ma non simula il rendering grafico del MessageBox né dimostra che la scrittura/flush fallita venga gestita: `logging.rs` ignora ancora i relativi `Result`. Restano da verificare l'ordine effettivo rispetto alla visualizzazione UI e i guasti di scrittura/flush.
 
 ### Interventi da eseguire
 
