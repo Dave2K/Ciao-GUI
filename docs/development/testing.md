@@ -260,3 +260,4 @@ Non dichiarare una build o un test riuscito senza averne osservato l'esito sul s
 | 2026-12-20 | Kubuntu | `wasm` | PASS (exit 0) | `cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web`; compilazione completata in 6,715 s. |
 
 | 2026-12-20 | Kubuntu | `all` | 22 PASS, 3 FAIL | Suite completa: manifest, format, 41 test condivisi/Native, check Native, 7 test backend Web e check WASM superati. I 3 FAIL erano falsi positivi: file AppleDouble `._*.sh` inclusi nel glob dei controlli Bash (exit 126). Filtro corretto in `scripts/test-suite.py`; rieseguire la suite per confermare il risultato dopo la correzione. |
+| 2026-12-20 | Kubuntu | `all` | 22 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP | Riesecuzione completa dopo la correzione del filtro AppleDouble. Manifest, formattazione, 41 test Native/condivisi, check Native Linux, 7 test backend Web, check WebAssembly e tutti i controlli sintattici Bash superati. Exit 0. |
