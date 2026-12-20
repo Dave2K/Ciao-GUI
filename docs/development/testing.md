@@ -24,6 +24,27 @@ Gli output Cargo sono separati in `build/<host>/native/cargo` e `build/<host>/we
 
 Questa è la **prima baseline automatizzata**, non ancora la suite completa: non esegue test browser Playwright, test end-to-end Native, Android/iOS su emulatori o test OAuth live. Queste estensioni sono pianificate in [Piano di automazione e copertura](test-automation-plan.md).
 
+### Smoke test browser Web (facoltativo, Kubuntu)
+
+È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
+
+Installazione una tantum, se Playwright non è già presente:
+
+~~~bash
+python3 -m pip install --user playwright
+python3 -m playwright install chromium
+~~~
+
+Esecuzione:
+
+~~~bash
+python3 scripts/test-suite.py --step web-e2e
+~~~
+
+Lo step è esplicito e non viene eseguito dalla suite ordinaria `--step all`: in questo modo una macchina senza Playwright/Chromium non rende bloccata la baseline già funzionante. Se manca un prerequisito, il report indica `BLOCKED`. Risultati e log Trunk sono salvati in `build/linux/test-reports/web-e2e-latest.json` e `web-e2e-trunk.log`.
+
+La copertura è iniziale: non sostituisce test completi di IndexedDB, import/export, responsive, tastiera e dialoghi.
+
 ## 1. Livelli di verifica
 
 Le verifiche vanno interpretate come livelli diversi:
