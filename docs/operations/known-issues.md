@@ -992,3 +992,13 @@ Nel testo mostrato dal terminale compare inoltre una sequenza di caratteri anoma
 La task è terminata con il messaggio **«Aggiornamento componenti Ciao-GUI completato»**, ma l'esito va qualificato: Rust, target WASM, Trunk ed estensioni VS Code risultano aggiornati o già allo stato richiesto; Git non aveva aggiornamenti disponibili; l'aggiornamento di Visual Studio Build Tools/Windows SDK resta da verificare in una sessione amministrativa. Non sono stati eseguiti Windows Update, SFC, DISM, pulizie o rimozioni, come dichiarato dallo script.
 
 Lo script indica come passaggio successivo l'esecuzione di `scripts/check-environment.ps1`. La task UPDATE non costituisce una build o un avvio dell'applicazione e non attesta test runtime.
+
+
+### Nota operativa — eseguire la task UPDATE con privilegi amministrativi
+
+Dopo la prima esecuzione della task 30, l'utente ha completato manualmente i due passaggi amministrativi in un'unica sessione PowerShell:
+
+- `winget upgrade --id Git.Git --exact --source winget --accept-source-agreements --accept-package-agreements`: verifica/aggiornamento Git; non è stato trovato un aggiornamento disponibile.
+- Avvio di Visual Studio Installer tramite `Start-Process` con `-Verb RunAs -Wait`, quindi aggiornamento dei componenti MSVC e Windows SDK dall'interfaccia dell'Installer.
+
+**Decisione operativa:** per evitare che gli aggiornamenti di componenti che richiedono elevazione restino incompleti, è preferibile eseguire `scripts/update-environment.ps1` da una sessione PowerShell avviata come amministratore. Lo script deve comunque gestire esplicitamente eventuali componenti che richiedono un'interazione separata con Visual Studio Installer; l'elevazione dello script, da sola, non dimostra che MSVC e Windows SDK siano stati aggiornati. Non considerare attestato l'aggiornamento di tali componenti senza il relativo esito dell'Installer.
