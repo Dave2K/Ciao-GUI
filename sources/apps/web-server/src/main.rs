@@ -700,7 +700,7 @@ mod tests {
             loop {
                 line.clear();
                 reader.read_line(&mut line).unwrap();
-                if line == "\\r\\n" || line == "\\n" || line.is_empty() {
+                if line == "\r\n" || line == "\n" || line.is_empty() {
                     break;
                 }
                 if let Some((name, value)) = line.split_once(':') {
@@ -715,7 +715,7 @@ mod tests {
             request.push_str(&String::from_utf8(request_body).unwrap());
 
             let response = format!(
-                "HTTP/1.1 {status}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                 body.len()
             );
             stream.write_all(response.as_bytes()).unwrap();
