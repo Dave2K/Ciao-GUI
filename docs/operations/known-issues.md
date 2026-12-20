@@ -634,7 +634,7 @@ La voce potrà essere chiusa solo dopo aver eseguito almeno una build e un avvio
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — DA SISTEMARE; causa da approfondire** |
+| Stato | **Correzione pubblicata su `da-sistemare` — DA VERIFICARE su Kubuntu** |
 | Priorità | Bassa — non blocca l'avvio dell'applicazione |
 | Ambito | Avvio Native Linux, in particolare KDE/Wayland e impostazione dell'XDG application ID |
 | Segnalazione | 19 dicembre 2026 |
@@ -649,11 +649,29 @@ Impostazione dell'XDG application ID fallita: No default Slint platform was sele
 
 La finestra Slint viene comunque creata, l'applicazione funziona e il ciclo eventi termina regolarmente. Il warning non ha quindi impedito l'esecuzione nei test effettuati, ma indica che il tentativo di impostare l'XDG application ID avviene quando la piattaforma Slint non risulta ancora inizializzata o selezionata.
 
-### Decisione
+### Diagnosi dal codice
 
-Non approfondire né correggere questo comportamento nell'ambito della verifica corrente delle directory di build e dei log. Mantenere la voce aperta nel registro DA SISTEMARE, senza considerare il warning risolto o innocuo a livello di integrazione desktop.
+Nel commit precedente, `slint::set_xdg_app_id("ciao-gui")` veniva chiamato prima di `MainWindow::new()`. L'API Slint recupera l'identificativo attraverso il contesto globale della piattaforma; in quel punto il contesto non era ancora disponibile e restituiva `PlatformError::NoPlatform`.
 
-### Verifiche da eseguire quando la voce verrà ripresa
+La documentazione dell'API precisa inoltre che l'ID deve essere impostato prima che la finestra venga mostrata. La correzione sposta quindi la chiamata immediatamente dopo `MainWindow::new()` e prima di `window.run()`: la creazione del componente inizializza il contesto Slint, mentre l'identificativo viene impostato prima dell'avvio del ciclo eventi e della visualizzazione della finestra.
+
+### Correzione pubblicata
+
+- File: `sources/apps/native/src/lib.rs`
+- Commit: `787a5258948e761dbe5fe1e90f5091283081787d`
+- Modifica: spostamento della chiamata XDG dopo la creazione di `MainWindow`; mantenuti ID `ciao-gui`, logging di successo/errore e compilazione condizionale Linux.
+- La desktop entry `ciao-gui.desktop` e il launcher non sono stati modificati.
+
+La diagnosi è supportata dall'ordine effettivo delle chiamate nel sorgente e dal contratto dell'API Slint. La correzione è plausibile ma **non è ancora verificata runtime**: non dichiarare chiusa la voce finché non sono completate le prove su Kubuntu.
+
+### Verifiche richieste su Kubuntu
+
+- compilare e avviare Native Debug e Release;
+- controllare che in entrambi i log compaia `Wayland/XDG application ID impostato: ciao-gui` e non compaia più il warning `No default Slint platform was selected...`;
+- verificare che la finestra sia associata alla desktop entry `ciao-gui.desktop` e che icona e raggruppamento nella taskbar KDE siano corretti;
+- ripetere almeno una prova nella sessione grafica effettivamente usata (Wayland o X11), annotando il backend.
+
+### Ulteriori verifiche
 
 - esaminare l'ordine di inizializzazione della piattaforma Slint e del codice che imposta l'XDG application ID;
 - verificare il comportamento con i backend grafici effettivamente supportati e con KDE/Wayland;
