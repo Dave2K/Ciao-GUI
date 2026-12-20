@@ -38,9 +38,14 @@ if (-not (Test-Path -LiteralPath (Join-Path $CargoRoot 'rust-analyzer') -PathTyp
 }
 
 $env:CARGO_TARGET_DIR = $CargoRoot
+$WorkspaceFile = Join-Path $RepoDir 'Ciao-GUI.Windows.code-workspace'
+if (-not (Test-Path -LiteralPath $WorkspaceFile -PathType Leaf)) {
+    throw "Workspace VS Code non trovato: $WorkspaceFile"
+}
 Write-Host 'Avvio VS Code per Windows'
+Write-Host "Workspace=$WorkspaceFile"
 Write-Host "CARGO_TARGET_DIR=$env:CARGO_TARGET_DIR"
-& code --new-window $RepoDir
+& code --new-window $WorkspaceFile
 if ($LASTEXITCODE -ne 0) {
     throw "Avvio di VS Code non riuscito (exit code $LASTEXITCODE)."
 }
