@@ -93,7 +93,7 @@ Non accettano percorsi CARGO_TARGET_DIR arbitrari: selezionano la directory prev
 | File | Chiamante | Destinazione Cargo | Output Trunk |
 |---|---|---|---|
 | scripts/webOS-run.sh | terminale/task Linux/macOS | {host}/web/cargo | {host}/web/artifacts/dist |
-| scripts/webOS-run.ps1 | PowerShell/task Windows | windows/web/cargo | windows/web/dist |
+| scripts/webOS-run.ps1 | PowerShell/task Windows | windows/web/cargo | windows/web/artifacts/dist |
 
 Lo script Bash riconosce Linux e macOS; su Windows si usa la versione PowerShell. Bash accetta --debug o --release; senza parametro chiede il profilo. PowerShell accetta -Profile Debug oppure -Profile Release. Le task VS Code passano già il parametro.
 
