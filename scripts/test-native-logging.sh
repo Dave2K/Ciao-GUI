@@ -2,7 +2,7 @@
 # Collaudo mirato del logging Native Linux e del collegamento MessageBox -> logger.
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "\${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
@@ -76,8 +76,8 @@ rustc --edition=2021 "$TMP/logger_probe.rs" -o "$TMP/logger_probe"
 mkdir -p "$TMP/logs"
 CIAO_GUI_LOG_DIR="$TMP/logs" "$TMP/logger_probe" 2>"$TMP/stderr.log"
 mapfile -t LOGS < <(find "$TMP/logs" -maxdepth 1 -type f -name 'ciao-gui-*.log' -print)
-[[ "\${#LOGS[@]}" -eq 1 ]] || fail "atteso un solo file log, trovati \${#LOGS[@]}"
-LOG="\${LOGS[0]}"
+[[ "${#LOGS[@]}" -eq 1 ]] || fail "atteso un solo file log, trovati ${#LOGS[@]}"
+LOG="${LOGS[0]}"
 
 for marker in CIAO_GUI_TEST_INFO CIAO_GUI_TEST_ERROR; do
     [[ "$(grep -Fc "$marker" "$LOG")" -eq 1 ]] || fail "$marker non compare esattamente una volta nel file"
