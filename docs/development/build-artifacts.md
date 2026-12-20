@@ -47,7 +47,7 @@ Cargo crea sotto ciascuna directory le proprie cartelle `debug/`, `release/` e q
 
 ## Log, cache e artefatti
 
-- Desktop Native: `build/<host>/native/logs/{debug,release}/`; Cargo scrive in `build/<host>/native/cargo/`.
+- Desktop Native: `build/<host>/native/logs/{debug,release}/`; Cargo scrive in `build/<host>/native/cargo/`. Su Linux, stdout e stderr delle build Native sono conservati nel log cumulativo `cargo-build.log` del profilo, mantenendo l'output nel terminale.
 - Web: `build/<host>/web/logs/{debug,release}/`, Cargo in `web/cargo/` e distribuzione Trunk in `web/artifacts/dist/`.
 - Android: log per profilo, output Cargo dedicato, build intermedi Gradle in `gradle/build/`, JNI in `artifacts/jniLibs/`, APK esportato in `artifacts/apk/`, strumenti/download/cache e keystore locale in `cache/`.
 - iOS: log per profilo, output Cargo in `cargo/`, progetto generato e DerivedData in `xcode/`, archivi e IPA in `artifacts/`, staging e file temporanei in `temp/`.
