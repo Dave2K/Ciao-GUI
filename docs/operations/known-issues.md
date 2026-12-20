@@ -2325,7 +2325,7 @@ Il controllo puntuale di `dist/.stage/._assets` ha restituito «No such file or 
 
 | Campo | Valore |
 |---|---|
-| Stato | Diagnosi confermata da log e revisione statica; correzione non ancora applicata |
+| Stato | Correzione pubblicata; nuova build iPhone necessaria per la verifica runtime |
 | Ambito | Fase Xcode `Build Rust application` |
 | Segnalazione | 20 dicembre 2026 |
 
@@ -2337,7 +2337,7 @@ La build Debug su iPhone termina nella fase `Build Rust application` con:
 Root repository inattesa: /Volumes/My_Workspace/repos/Ciao-GUI/sources
 ```
 
-La revisione di `sources/apps/native/ios/build_for_ios_with_cargo.bash` mostra che lo script calcola:
+La revisione della versione precedente di `sources/apps/native/ios/build_for_ios_with_cargo.bash` mostra che lo script calcolava:
 
 ```bash
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
