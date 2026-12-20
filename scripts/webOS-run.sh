@@ -16,14 +16,14 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 WEB_DIR="$REPO_DIR/sources/apps/web"
 BUILD_ROOT="$REPO_DIR/build"
-CARGO_TARGET_DIR="$BUILD_ROOT/target"
-TRUNK_BUILD_DIST="$BUILD_ROOT/artifacts/$HOST_OS/web/dist"
-WEB_LOG_DIR="$BUILD_ROOT/logs/$HOST_OS/web"
+CARGO_TARGET_DIR="$BUILD_ROOT/$HOST_OS/web/cargo"
+TRUNK_BUILD_DIST="$BUILD_ROOT/$HOST_OS/web/artifacts/dist"
+WEB_LOG_ROOT="$BUILD_ROOT/$HOST_OS/web/logs"
 
 [[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 mkdir -p "$WEB_LOG_DIR"
-export CARGO_TARGET_DIR TRUNK_BUILD_DIST CIAO_GUI_LOG_DIR="$WEB_LOG_DIR"
+export CARGO_TARGET_DIR TRUNK_BUILD_DIST
 
 require_command cargo
 require_command rustup
@@ -46,7 +46,7 @@ if [[ -z "$PROFILE" ]]; then
 fi
 
 API_PID=""
-API_LOG="$WEB_LOG_DIR/google-drive-server.log"
+API_LOG="$WEB_LOG_ROOT/debug/google-drive-server.log"
 cleanup_api() {
     if [[ -n "$API_PID" ]] && kill -0 "$API_PID" 2>/dev/null; then
         kill "$API_PID" 2>/dev/null || true
@@ -107,7 +107,10 @@ case "$PROFILE" in
     *) fail "Parametro non valido: $PROFILE. Usa --release oppure --debug." ;;
 esac
 
-TRUNK_LOG="$WEB_LOG_DIR/trunk-$PROFILE_NAME.log"
+WEB_LOG_DIR="$WEB_LOG_ROOT/$PROFILE_NAME"
+mkdir -p "$WEB_LOG_DIR"
+export CIAO_GUI_LOG_DIR="$WEB_LOG_DIR"
+TRUNK_LOG="$WEB_LOG_DIR/trunk.log"
 : > "$TRUNK_LOG"
 
 cd "$WEB_DIR"

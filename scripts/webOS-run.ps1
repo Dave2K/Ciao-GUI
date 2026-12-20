@@ -11,10 +11,10 @@ $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
 $WebDir = Join-Path $RepoDir 'sources/apps/web'
 $BuildRoot = Join-Path $RepoDir 'build'
-$CargoTargetDir = Join-Path $BuildRoot 'target'
-$TrunkBuildDist = Join-Path $BuildRoot 'artifacts/windows/web/dist'
+$CargoTargetDir = Join-Path $BuildRoot 'windows/web/cargo'
+$TrunkBuildDist = Join-Path $BuildRoot 'windows/web/artifacts/dist'
 $BackendExecutable = Join-Path $CargoTargetDir 'debug/ciao-gui-web-server.exe'
-$BackendLogDir = Join-Path $BuildRoot 'logs/windows/web'
+$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs/debug'
 $BackendStdoutLog = Join-Path $BackendLogDir 'google-drive-server.stdout.log'
 $BackendStderrLog = Join-Path $BackendLogDir 'google-drive-server.stderr.log'
 $BackendUrl = 'http://127.0.0.1:8081'
@@ -31,7 +31,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Lea
 
 $env:CARGO_TARGET_DIR = $CargoTargetDir
 $env:TRUNK_BUILD_DIST = $TrunkBuildDist
-$env:CIAO_GUI_LOG_DIR = $BackendLogDir
+$ProfileLogDir = Join-Path $BuildRoot ("windows/web/logs/" + $Profile.ToLowerInvariant())
+New-Item -ItemType Directory -Force -Path $ProfileLogDir | Out-Null
+$env:CIAO_GUI_LOG_DIR = $ProfileLogDir
+$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs/debug'
+New-Item -ItemType Directory -Force -Path $BackendLogDir | Out-Null
 
 foreach ($Command in @('cargo', 'rustup', 'trunk')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "Comando '$Command' non trovato." }

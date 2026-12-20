@@ -9,9 +9,9 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 
 BUILD_ROOT="$REPO_DIR/build"
-CARGO_TARGET_DIR="$BUILD_ROOT/target"
-CIAO_GUI_LOG_DIR="$BUILD_ROOT/logs/macos/native"
-mkdir -p "$CARGO_TARGET_DIR" "$CIAO_GUI_LOG_DIR"
+CARGO_TARGET_DIR="$BUILD_ROOT/macos/native/cargo"
+CIAO_GUI_LOG_DIR=""
+mkdir -p "$CARGO_TARGET_DIR"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 
 ICON_SOURCE="$REPO_DIR/sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"

@@ -19,7 +19,7 @@ if (-not (Test-Path (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or -not (
 $BuildRoot = Join-Path $RepoDir 'build'
 Ensure-Directory $BuildRoot
 # Prima prepara logs, cache e artifacts; il target Cargo viene creato per ultimo.
-$RelativeDirectories = @('logs/linux/native','logs/windows/native','logs/macos/native','logs/linux/web','logs/windows/web','logs/macos/web','logs/android','logs/ios','cache/android/tools/gradle','cache/android/downloads','cache/android/gradle/user-home','cache/android/gradle/project-cache','cache/android/signing','cache/ios/xcode/DerivedData','cache/ios/staging','artifacts/linux/web/dist','artifacts/windows/web/dist','artifacts/macos/web/dist','artifacts/macos/native/app','artifacts/android/gradle/build','artifacts/android/jniLibs','artifacts/ios/xcode/project','artifacts/ios/archive','artifacts/ios/ipa','target','target/debug','target/release','target/rust-analyzer')
+$RelativeDirectories = @('linux/native/cargo/debug','linux/native/cargo/release','linux/native/cargo/rust-analyzer','linux/native/logs/debug','linux/native/logs/release','linux/native/artifacts','linux/native/cache','linux/native/temp','linux/web/cargo/debug','linux/web/cargo/release','linux/web/logs/debug','linux/web/logs/release','linux/web/artifacts/dist','linux/web/cache','linux/web/temp','macos/native/cargo/debug','macos/native/cargo/release','macos/native/cargo/rust-analyzer','macos/native/logs/debug','macos/native/logs/release','macos/native/artifacts/app','macos/native/cache','macos/native/temp','macos/web/cargo/debug','macos/web/cargo/release','macos/web/logs/debug','macos/web/logs/release','macos/web/artifacts/dist','macos/web/cache','macos/web/temp','windows/native/cargo/debug','windows/native/cargo/release','windows/native/cargo/rust-analyzer','windows/native/logs/debug','windows/native/logs/release','windows/native/artifacts','windows/native/cache','windows/native/temp','windows/web/cargo/debug','windows/web/cargo/release','windows/web/logs/debug','windows/web/logs/release','windows/web/artifacts/dist','windows/web/cache','windows/web/temp','android/cargo/debug','android/cargo/release','android/logs/debug','android/logs/release','android/artifacts/apk','android/artifacts/aab','android/artifacts/jniLibs','android/gradle/build','android/cache/tools/gradle','android/cache/downloads','android/cache/gradle/user-home','android/cache/gradle/project-cache','android/cache/signing','android/temp','ios/cargo/debug','ios/cargo/release','ios/logs/debug','ios/logs/release','ios/artifacts/app','ios/artifacts/archive','ios/artifacts/ipa','ios/xcode/project','ios/xcode/DerivedData','ios/cache','ios/temp')
 foreach ($relative in $RelativeDirectories) {
   $current = $BuildRoot
   foreach ($part in ($relative -split '/')) { $current = Join-Path $current $part; Ensure-Directory $current }
@@ -27,8 +27,6 @@ foreach ($relative in $RelativeDirectories) {
 Write-Host ''
 Write-Host 'Struttura build pronta.'
 Write-Host "Repository: $RepoDir"
-Write-Host "Target Cargo: $(Join-Path $BuildRoot 'target')"
-Write-Host "Log: $(Join-Path $BuildRoot 'logs')"
-Write-Host "Cache: $(Join-Path $BuildRoot 'cache')"
-Write-Host "Artefatti: $(Join-Path $BuildRoot 'artifacts')"
-Write-Host 'Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spostato.'
+Write-Host 'Piattaforme: linux, macos, windows, android, ios'
+Write-Host 'Native e Web sono separati per host; Android e iOS hanno output Cargo, log, cache e artefatti indipendenti.'
+Write-Host 'Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.'
