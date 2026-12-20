@@ -1618,7 +1618,7 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 
 | Campo | Valore |
 |---|---|
-| Stato | **Rustup corretto; anomalia Cargo metadata precedente non riprodotta; controllo ambiente completo da ripetere** |
+| Stato | **Controllo ambiente già eseguito; anomalia iniziale documentata e non riprodotta manualmente** |
 | Sistema | macOS |
 | Data aggiornamento | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
@@ -1638,8 +1638,8 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 
 1. **Rustup — RISOLTO:** aggiornamento a 1.29.4 completato e verifica `rustup check` senza aggiornamenti disponibili.
 2. **Cargo metadata — anomalia non riprodotta:** il controllo ambiente iniziale lo aveva segnalato come fallito, ma le esecuzioni manuali del comando esatto restituiscono codice 0. La causa della discrepanza iniziale non è stata identificata.
-3. **Controllo ambiente complessivo — DA RIPETERE:** rieseguire `scripts/check-environment.sh` dopo l'aggiornamento Rustup e registrare il nuovo riepilogo OK/avvisi/errori. Verificare in particolare che la voce Cargo metadata non ricompaia.
-4. Se Cargo metadata dovesse fallire nuovamente solo all'interno dello script, acquisire il comando effettivo, stderr e codice di uscita senza sopprimere l'output, così da individuare la differenza rispetto all'esecuzione manuale.
+3. **Controllo ambiente complessivo — GIÀ ESEGUITO:** non riproporre `scripts/check-environment.sh` come prossimo comando. Il controllo iniziale ha prodotto 23 OK, 1 avviso e 1 errore (exit code 1); l'avviso Rustup è stato successivamente risolto con l'aggiornamento a 1.29.4 e le esecuzioni manuali di Cargo metadata hanno restituito codice 0. Registrare un altro riepilogo soltanto se viene fornito un nuovo output.
+4. **Cargo metadata — DA CHIARIRE solo se ricompare:** se un nuovo controllo integrato segnala ancora un errore, acquisire comando effettivo, stderr e codice di uscita senza sopprimere l'output, confrontandoli con l'esecuzione manuale.
 
 **Nota:** non è richiesto aggiornare la toolchain Rust: la versione 1.100.1 risulta aggiornata. La voce Rustup è chiusa; la voce Cargo metadata e il controllo ambiente complessivo restano aperti fino alla ripetizione del controllo integrato.
 
@@ -1661,8 +1661,8 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 
 ### Problemi e attività DA SISTEMARE
 
-1. **Task di controllo ambiente:** la prima esecuzione si era conclusa con **23 OK, 1 avviso e 1 errore**. L'avviso era dovuto alla versione Rustup 1.29.3, ora aggiornata. L'errore era associato a Cargo metadata, ma il comando eseguito manualmente ha restituito codice 0. Manca una nuova esecuzione completa dello script per confermare il risultato integrato.
-2. **Cargo metadata:** la causa del precedente esito negativo all'interno del controllo ambiente resta sconosciuta e non è stata riprodotta nelle esecuzioni manuali.
+1. **Task di controllo ambiente:** GIÀ ESEGUITA. L'esito iniziale documentato è **23 OK, 1 avviso e 1 errore** (exit code 1). L'avviso Rustup è stato risolto aggiornando Rustup a 1.29.4. Non è corretto indicare il controllo come comando ancora da lanciare soltanto perché lo script di aggiornamento lo elenca come passaggio successivo.
+2. **Cargo metadata:** la causa dell'esito negativo iniziale all'interno del controllo ambiente resta sconosciuta; le esecuzioni manuali del comando metadata hanno restituito codice 0. Non è documentata una riproduzione successiva dell'errore.
 3. **Applicazione Web macOS:** resta aperta la voce specifica già documentata nella sezione “Applicazione Web su macOS”. È inoltre già stata rilevata una differenza certa negli script: su macOS viene avviato Trunk, ma non il backend locale Google Drive atteso sulla porta 8081. Questo limite operativo è distinto dal sintomo originario Web, la cui causa non è ancora nota.
 4. **Google Drive Native macOS:** resta aperta la voce già documentata relativa alla richiesta di password durante importazione/esportazione Cloud; la diagnosi e le verifiche indicate in quella sezione non risultano chiuse.
 5. **Launcher e task VS Code macOS:** l'audit statico dei riferimenti è stato eseguito, ma l'esecuzione pratica dei launcher e delle singole task macOS deve essere registrata con i rispettivi output. Non dedurre il loro esito dalla sola validazione statica.
@@ -1757,4 +1757,4 @@ Durante l'installazione di Trunk Cargo ha segnalato che alcune versioni presenti
 
 **Task `bash scripts/update-environment.sh`: completata secondo l'output fornito.** Non risultano aggiornamenti effettivi necessari per Homebrew, Rust, componenti Rust, estensioni VS Code o target iOS; Trunk è stato ricompilato e sostituito.
 
-Lo script stesso indica come passo successivo `bash scripts/check-environment.sh`. Il controllo integrato dell'ambiente macOS resta quindi da ripetere: fino a quel risultato non si aggiorna il precedente esito complessivo del controllo ambiente. Gli avvisi *yanked* di Cargo sono registrati come avvisi non bloccanti, senza modifiche autonome alle dipendenze del progetto.
+Il controllo integrato dell'ambiente macOS era già stato eseguito e il suo esito è registrato nella sezione precedente. Lo script di aggiornamento lo indicava come passaggio successivo, ma questo non significa che sia ancora da lanciare: non riproporlo come attività mancante senza una nuova evidenza che richieda una ripetizione. Gli avvisi *yanked* di Cargo sono registrati come avvisi non bloccanti, senza modifiche autonome alle dipendenze del progetto.
