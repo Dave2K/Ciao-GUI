@@ -1466,3 +1466,71 @@ Le verifiche della root Git sono implementate con comandi diversi ma equivalenti
 ### Decisione
 
 **Non riscrivere `scripts/setup-build.ps1`: non è emersa alcuna divergenza nell'elenco delle directory né una differenza funzionale che giustifichi una riscrittura.** Il confronto statico conferma l'allineamento della struttura. Non prova che le directory siano state effettivamente create sul computer Windows: questo richiede l'esecuzione runtime della task con `pwsh.exe`.
+
+
+## Proposta — modulo Guida TV italiana per Ciao-GUI
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE — proposta funzionale da analizzare; non implementata** |
+| Priorità | Da pianificare; nessuna scadenza definita |
+| Ambito | Ciao-GUI — possibile modulo informativo Guida TV / palinsesto italiano |
+| Data della proposta | 20 dicembre 2026 |
+| Destinazione | Applicazione personale e didattica ("progetto scuola") |
+
+### Obiettivo
+
+Valutare l'introduzione in Ciao-GUI di una guida TV unificata per consultare i palinsesti dei canali televisivi italiani, includendo, ove i dati siano reperibili e il loro utilizzo sia consentito, Rai, Mediaset, Sky, Warner Bros. Discovery/Discovery, La7, TV8 e altri operatori.
+
+La funzionalità è concepita come strumento personale e didattico, non come servizio commerciale. Non è previsto, come requisito del progetto, sottoscrivere abbonamenti o dipendere da API a pagamento.
+
+### Funzionalità ipotizzate
+
+- elenco dei canali, organizzabile per emittente e categoria;
+- programma attualmente in onda e successivo;
+- palinsesto giornaliero e, se disponibile, dei giorni successivi;
+- ricerca per titolo e filtri per genere (film, serie, sport, documentari e altro);
+- scheda informativa del programma, quando i metadati sono disponibili;
+- canali preferiti;
+- promemoria locali prima dell'inizio di un programma, se compatibili con le piattaforme supportate;
+- memorizzazione locale dell'ultimo palinsesto scaricato, per consultazione offline.
+
+Le funzioni elencate sono una proposta iniziale, non requisiti approvati né implementazioni esistenti.
+
+### Fonti dati da valutare
+
+1. **XMLTV e feed EPG pubblici:** formato e possibili fonti da esaminare per importare palinsesti. XMLTV è un formato, non garantisce di per sé che un feed sia gratuito, completo, aggiornato o liberamente riutilizzabile.
+2. **TvIt:** progetto/feed XMLTV individuato come possibile fonte comunitaria. Prima di integrarlo occorre verificare repository ufficiale, licenza, provenienza dei dati, copertura effettiva dei canali italiani e modalità/affidabilità degli aggiornamenti.
+3. **Tivù la Guida:** possibile riferimento per confrontare la copertura e la qualità dei palinsesti; non presumere che i contenuti possano essere estratti o riutilizzati nell'applicazione. Consultare e rispettare i termini applicabili.
+4. **GuidaTV.uno API:** possibile alternativa tecnica; prezzo, limiti del piano, condizioni della chiave API e diritti di riutilizzo devono essere verificati prima di qualsiasi integrazione.
+5. **TvProfil:** servizio commerciale da considerare soltanto come riferimento comparativo; non introdurre dipendenze a pagamento nel progetto senza una decisione esplicita.
+
+### Vincoli e cautele
+
+- La natura personale e didattica del progetto non equivale automaticamente a una licenza di riutilizzo dei dati di terzi. Verificare termini, licenze e condizioni di ogni fonte prima di scaricare, conservare o redistribuire i palinsesti.
+- Non effettuare scraping o aggirare protezioni, autenticazioni o limitazioni tecniche dei siti.
+- Non inserire chiavi API, credenziali o token nel repository.
+- Non dichiarare copertura Rai, Mediaset o Sky finché non è stata verificata concretamente per singolo canale e per un intervallo temporale definito.
+- Separare la gratuità dell'accesso alla fonte dai diritti di utilizzo dei dati e dalla possibilità tecnica di automatizzarne il recupero.
+- Evitare che l'applicazione dipenda da un unico fornitore o da un endpoint non documentato.
+
+### Proposta architetturale da valutare
+
+Prevedere un livello di importazione indipendente dal fornitore, con adattatori separati per ciascuna fonte compatibile. Normalizzare i dati in un modello comune (canale, identificativo, titolo, descrizione, categoria, inizio, fine, fuso orario e metadati disponibili), quindi salvarli in un archivio locale, ad esempio SQLite.
+
+L'interfaccia della Guida TV dovrebbe leggere il modello normalizzato e non conoscere i dettagli dei singoli provider. In questo modo una fonte può essere sostituita senza riscrivere la UI. L'aggiornamento periodico e la cache offline andranno progettati in modo da non cancellare l'ultimo palinsesto valido in caso di errore di rete o feed incompleto.
+
+### Attività DA SISTEMARE
+
+1. Verificare direttamente le fonti candidate e le relative licenze/condizioni d'uso, senza assumere che la finalità personale autorizzi qualsiasi riutilizzo.
+2. Preparare una matrice canale-per-canale con emittente, fonte, copertura temporale, frequenza di aggiornamento, completezza dei metadati e condizioni d'uso.
+3. Verificare in particolare la disponibilità lecita e affidabile dei canali Sky; non presumere che siano inclusi nei feed gratuiti.
+4. Selezionare una o più fonti gratuite utilizzabili e documentare eventuali lacune; non rendere un servizio commerciale necessario per l'avvio dell'app.
+5. Definire il modello dati comune, gli adattatori, la strategia di aggiornamento e la cache locale/offline.
+6. Solo dopo le verifiche precedenti, definire UI, ricerca, preferiti e promemoria e pianificare l'implementazione.
+
+### Criteri per chiudere la voce
+
+La fase di analisi potrà essere chiusa quando saranno documentate le fonti effettivamente utilizzabili, le relative condizioni, la copertura reale dei canali e una proposta architetturale verificabile. La voce di implementazione dovrà restare distinta: questa annotazione non attesta che il modulo esista o che i dati EPG siano già disponibili.
+
+**Decisione attuale:** mantenere la Guida TV come proposta personale/didattica DA SISTEMARE. Preferire fonti gratuite e lecite; nessun abbonamento o provider a pagamento è approvato o richiesto.
