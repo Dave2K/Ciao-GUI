@@ -122,13 +122,26 @@ try {
     Set-Location $WebDir
     if ($Profile -eq 'Debug') {
         Write-Host 'Avvio Web Debug su http://127.0.0.1:8080'
-        & trunk --config Trunk.debug.toml serve 2>&1 | Tee-Object -FilePath $TrunkLog
+        $TrunkArguments = @('--config', 'Trunk.debug.toml', 'serve')
     }
     else {
         Write-Host 'Avvio Web Release su http://127.0.0.1:8080'
-        & trunk --config Trunk.toml serve --release 2>&1 | Tee-Object -FilePath $TrunkLog
+        $TrunkArguments = @('--config', 'Trunk.toml', 'serve', '--release')
     }
-    $TrunkExitCode = $LASTEXITCODE
+
+    # Windows PowerShell 5.1 converte stderr dei processi nativi in ErrorRecord.
+    # Con ErrorActionPreference=Stop, un normale messaggio di Trunk puo' interrompere
+    # la pipeline 2>&1 | Tee-Object. Mantieni Continue solo durante questa pipeline:
+    # gli errori reali vengono poi rilevati dal codice di uscita del processo nativo.
+    $PreviousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & trunk @TrunkArguments 2>&1 | Tee-Object -FilePath $TrunkLog
+        $TrunkExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $PreviousErrorActionPreference
+    }
 }
 finally {
     if ($StartedBackend -and $null -ne $BackendProcess) {
