@@ -335,3 +335,6 @@ Aggiunti test HTTP con due backup distribuiti su pagine diverse, test della vali
 
 
 Nota di accuratezza: il precedente PASS 21/21 si riferisce al codice precedente alla correzione della paginazione. Dopo la revisione non attribuire PASS ai 23 test aggiornati finché l'utente non ripete lo step su Kubuntu.
+
+
+Aggiornamento revisione Drive 2026-12-21: la prima esecuzione Kubuntu dei 23 test aggiornati ha dato 21 PASS e 2 FAIL, entrambi dovuti ai test introdotti: fixture JSON senza `schema_version` e asserzioni multipart con capitalizzazione errata delle intestazioni. Corretti nel commit `05d72899b1525c4c8464c5ebac5a97a57b187c52`. La nuova esecuzione su Kubuntu è ancora necessaria; non considerare verificati i 23 test.
