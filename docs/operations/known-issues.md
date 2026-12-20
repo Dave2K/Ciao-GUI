@@ -1979,3 +1979,33 @@ Il sistema è quindi macOS 26 Tahoe su Intel. La pagina ufficiale MacPorts pubbl
 ### Nuova ripetizione del run — conferma del problema
 
 L'utente ha ripetuto la task VS Code `bash scripts/iOS-run.sh` con profilo Debug. L'output è identico alla segnalazione precedente: `scripts/iOS-run.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`, con codice di uscita 1. La ripetizione conferma che il problema è ancora presente; non aggiunge evidenze sulla build iOS, che non viene raggiunta. La voce resta aperta e non è stata modificata alcuna parte del codice.
+
+
+## macOS — gestione esplicita di Bash moderno per le task Web e iOS
+
+| Campo | Valore |
+|---|---|
+| Stato | **Modifiche pubblicate; installazione e verifica runtime ancora da eseguire** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Architettura verificata | Intel x86_64 |
+| Branch | `feature/project-workspace-structure` |
+
+### Modifiche pubblicate
+
+Le incompatibilità Bash rilevate in `webOS-run.sh` e `iOS-run.sh` sono state affrontate a livello di ambiente e di avvio delle task, senza sostituire il Bash Apple in `/bin/bash` e senza modificare gli script applicativi:
+
+- `scripts/update-environment.sh` installa/aggiorna anche la formula Homebrew `bash` e verifica che il binario installato sia Bash 4 o successivo.
+- `scripts/check-environment.sh` verifica il Bash fornito da Homebrew e segnala come errore la sua assenza o una versione inferiore alla 4.
+- Il nuovo `scripts/with-modern-bash.sh`, compatibile con il Bash 3.2 di sistema, individua il Bash Homebrew, ne verifica la versione e poi esegue lo script richiesto con quel binario.
+- Le task VS Code macOS Web Debug, Web Release, iOS Debug e iOS Release passano ora attraverso il wrapper. Le task di controllo e aggiornamento restano eseguibili con il Bash di sistema perché mantengono sintassi compatibile.
+
+Su macOS Intel Homebrew usa normalmente il prefisso `/usr/local`; il wrapper non codifica tale percorso e ricava il prefisso effettivo con `brew --prefix bash`.
+
+### Procedura operativa e stato della verifica
+
+1. Eseguire la task VS Code **30 UPDATE - Aggiorna ambiente**: aggiorna Homebrew e installa/aggiorna Bash, insieme agli altri componenti già gestiti.
+2. Eseguire **23 CONTROL - Controllo ambiente**: deve riportare Bash Homebrew >= 4.
+3. Ripetere i run Web e iOS. Il wrapper deve mostrare eventuali errori di prerequisito oppure trasferire l'esecuzione al Bash moderno.
+
+Le modifiche sono state pubblicate su GitHub, ma non sono ancora state eseguite nella VM macOS. Non dichiarare risolti i run Web Release e iOS Debug finché l'installazione di Bash, il controllo ambiente e le rispettive ripetizioni non avranno prodotto output positivi. Il Bash Apple resta invariato.
