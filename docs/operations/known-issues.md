@@ -2775,7 +2775,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 _Nessun intervento Linux specifico è attualmente classificato in questa fase._
 
 #### DA VERIFICARE
-- **VS Code — preparazione automatica di `build/` all'apertura:** la task `Ciao-GUI: prepara directory build` era configurata con `runOn: folderOpen`, ma su Kubuntu non era partita alla riapertura del workspace. La causa non è stata identificata; verificare il comportamento dopo la diagnosi, senza ripetere i controlli statici già eseguiti.
+- **VS Code — preparazione automatica di `build/`: VERIFICATO** su Kubuntu il 20 dicembre 2026. L'utente ha rinominato la directory `build/` e, all'avvio di VS Code, la task automatica `Ciao-GUI: prepara directory build` ha ricreato la cartella. La configurazione `runOn: folderOpen` funziona; il mancato avvio precedente era compatibile con l'autorizzazione alle task automatiche non concessa inizialmente.
 - **Build e run multipiattaforma Linux:** completare soltanto le verifiche runtime Linux effettivamente mancanti dopo la riorganizzazione di `build/`. Non ripetere le verifiche già elencate nella sezione seguente.
 
 #### VERIFICATO
