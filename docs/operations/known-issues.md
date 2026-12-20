@@ -844,3 +844,44 @@ Il controllo segnala inoltre che è disponibile `rustup 1.29.4` rispetto alla ve
 ### Valutazione
 
 La task è **completata con avvisi non bloccanti**: nessun errore è stato rilevato. Gli avvisi descrivono verifiche privilegiate non eseguite e una configurazione del PATH della sessione, non un'assenza dei componenti MSVC. Non avviare installazioni o aggiornamenti in questa fase CONTROLLO.
+
+
+## Windows — aggiornamento Rust e verifica/riparazione integrità del sistema
+
+| Campo | Valore |
+|---|---|
+| Stato | **Procedura indicata — esito dell'esecuzione in attesa di conferma** |
+| Sistema | Windows / PowerShell come amministratore |
+| Data | 20 dicembre 2026 |
+| Contesto | Avvisi della task `23 CONTROL - Controllo ambiente` |
+
+### Contesto
+
+La task 23 ha rilevato che la versione del gestore `rustup` installata era `1.29.3`, mentre risultava disponibile la versione `1.29.4`. La toolchain Rust `1.100.1` risultava già aggiornata. La stessa task non ha eseguito controlli DISM/SFC privilegiati: ha segnalato che tali verifiche richiedono una sessione PowerShell elevata.
+
+### Procedura richiesta
+
+Aprire **PowerShell come amministratore** ed eseguire in sequenza:
+
+```powershell
+rustup self update
+rustup update
+DISM /Online /Cleanup-Image /ScanHealth
+DISM /Online /Cleanup-Image /RestoreHealth
+sfc /scannow
+```
+
+Significato e ordine:
+1. `rustup self update`: aggiorna il gestore rustup.
+2. `rustup update`: aggiorna le toolchain Rust installate.
+3. `DISM ... /ScanHealth`: verifica la presenza di danneggiamenti nell'immagine Windows.
+4. `DISM ... /RestoreHealth`: tenta di riparare l'immagine Windows.
+5. `sfc /scannow`: verifica i file di sistema protetti e ripara quelli che può ripristinare usando le risorse disponibili.
+
+Attendere il completamento di ciascun comando prima di procedere al successivo. Se gli strumenti richiedono un riavvio, riavviare Windows al termine della sequenza.
+
+### Limiti dell'evidenza
+
+La procedura è stata fornita all'utente, ma al momento della registrazione non è stato ancora ricevuto l'output dei comandi. Non si dichiara quindi che rustup sia stato aggiornato, che DISM abbia trovato o riparato corruzioni, né che SFC abbia rilevato o corretto file danneggiati. Aggiornare questa voce con gli esiti effettivi dopo aver ricevuto il riepilogo o gli output dell'esecuzione.
+
+Questa procedura riguarda gli strumenti Rust e l'integrità di Windows. Non modifica i file del repository Ciao-GUI, non esegue task del progetto e non autorizza build, run o modifiche al branch.
