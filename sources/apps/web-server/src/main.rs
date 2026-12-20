@@ -934,6 +934,170 @@ mod tests {
         server.join().unwrap();
     }
 
+    fn mock_drive_server(
+        responses: Vec<(String, String)>,
+    ) -> (String, String, thread::JoinHandle<Vec<String>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let mut requests = Vec::new();
+            for (status, body) in responses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let mut request = String::new();
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                request.push_str(&line);
+                let mut content_length = 0_usize;
+                loop {
+                    line.clear();
+                    reader.read_line(&mut line).unwrap();
+                    if line == "\\r\\n" || line == "\\n" || line.is_empty() {
+                        break;
+                    }
+                    if let Some((name, value)) = line.split_once(':') {
+                        if name.eq_ignore_ascii_case("content-length") {
+                            content_length = value.trim().parse().unwrap();
+                        }
+                    }
+                    request.push_str(&line);
+                }
+                let mut request_body = vec![0_u8; content_length];
+                reader.read_exact(&mut request_body).unwrap();
+                request.push_str(&String::from_utf8(request_body).unwrap());
+
+                let response = format!(
+                    "HTTP/1.1 {status}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                    body.len()
+                );
+                stream.write_all(response.as_bytes()).unwrap();
+                requests.push(request);
+            }
+            requests
+        });
+        let base = format!("http://{address}");
+        (format!("{base}/files"), format!("{base}/upload/files"), server)
+    }
+
+    #[test]
+    fn drive_search_sends_app_properties_root_and_page_limit_query() {
+        let (files_endpoint, _, server) = mock_drive_server(vec![(
+            "200 OK".to_owned(),
+            r#"{"files":[{"id":"backup-1"}]}"#.to_owned(),
+        )]);
+        let result = find_file_id_with(&Client::new(), &files_endpoint, "access-test").unwrap();
+        assert_eq!(result.as_deref(), Some("backup-1"));
+        let requests = server.join().unwrap();
+        assert!(requests[0].starts_with("GET /files?"));
+        assert!(requests[0].contains("pageSize=2"));
+        assert!(requests[0].contains("fields=files%28id%29"));
+        assert!(requests[0].contains("Bearer access-test"));
+        assert!(requests[0].contains("appProperties"));
+        assert!(requests[0].contains("trashed"));
+    }
+
+    #[test]
+    fn drive_export_creates_marked_multipart_backup_when_search_is_empty() {
+        let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
+            ("200 OK".to_owned(), r#"{"files":[]}"#.to_owned()),
+            ("200 OK".to_owned(), r#"{"id":"backup-new"}"#.to_owned()),
+        ]);
+        let content = r#"{"groups":[]}"#;
+        upload_todo_json_with(
+            &Client::new(),
+            &files_endpoint,
+            &upload_endpoint,
+            "access-test",
+            content,
+        )
+        .unwrap();
+        let requests = server.join().unwrap();
+        assert!(requests[0].starts_with("GET /files?"));
+        assert!(requests[1].starts_with("POST /upload/files?uploadType=multipart"));
+        assert!(requests[1].contains("Bearer access-test"));
+        assert!(requests[1].contains("multipart/related; boundary=ciao_gui_web_"));
+        assert!(requests[1].contains(BACKUP_FILE_NAME));
+        assert!(requests[1].contains(BACKUP_PROPERTY_KEY));
+        assert!(requests[1].contains(BACKUP_PROPERTY_VALUE));
+        assert!(requests[1].contains(r#""parents":["root"]"#));
+        assert!(requests[1].contains(content));
+    }
+
+    #[test]
+    fn drive_export_updates_existing_backup_instead_of_creating_another() {
+        let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
+            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-existing"}]}"#.to_owned()),
+            ("200 OK".to_owned(), r#"{"id":"backup-existing"}"#.to_owned()),
+        ]);
+        let content = r#"{"groups":[{"name":"updated"}]}"#;
+        upload_todo_json_with(
+            &Client::new(),
+            &files_endpoint,
+            &upload_endpoint,
+            "access-test",
+            content,
+        )
+        .unwrap();
+        let requests = server.join().unwrap();
+        assert!(requests[1].starts_with("PATCH /upload/files/backup-existing?uploadType=media"));
+        assert!(requests[1].contains("Content-Type: application/json"));
+        assert!(requests[1].contains(content));
+        assert!(!requests[1].contains("multipart/related"));
+    }
+
+    #[test]
+    fn drive_download_fetches_the_single_marked_backup_as_media() {
+        let backup = r#"{"groups":[{"name":"cloud"}]}"#;
+        let (files_endpoint, _, server) = mock_drive_server(vec![
+            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-42"}]}"#.to_owned()),
+            ("200 OK".to_owned(), backup.to_owned()),
+        ]);
+        let content =
+            download_todo_json_with(&Client::new(), &files_endpoint, "access-test").unwrap();
+        assert_eq!(content, backup);
+        let requests = server.join().unwrap();
+        assert!(requests[1].starts_with("GET /files/backup-42?alt=media"));
+        assert!(requests[1].contains("Bearer access-test"));
+    }
+
+    #[test]
+    fn drive_download_reports_missing_backup_without_a_second_request() {
+        let (files_endpoint, _, server) = mock_drive_server(vec![(
+            "200 OK".to_owned(),
+            r#"{"files":[]}"#.to_owned(),
+        )]);
+        let error = download_todo_json_with(&Client::new(), &files_endpoint, "access-test")
+            .unwrap_err();
+        assert!(error.contains("Nessun archivio Ciao-GUI"));
+        assert_eq!(server.join().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn drive_search_rejects_duplicate_marked_backups_without_modifying_them() {
+        let (files_endpoint, _, server) = mock_drive_server(vec![(
+            "200 OK".to_owned(),
+            r#"{"files":[{"id":"backup-1"},{"id":"backup-2"}]}"#.to_owned(),
+        )]);
+        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test")
+            .unwrap_err();
+        assert!(error.contains("più backup"));
+        assert!(error.contains("Nessun file è stato modificato"));
+        assert_eq!(server.join().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn drive_search_http_error_is_reported_without_follow_up_requests() {
+        let (files_endpoint, _, server) = mock_drive_server(vec![(
+            "403 Forbidden".to_owned(),
+            r#"{"error":{"message":"permission denied"}}"#.to_owned(),
+        )]);
+        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test")
+            .unwrap_err();
+        assert!(error.contains("HTTP 403"));
+        assert!(error.contains("permission denied"));
+        assert_eq!(server.join().unwrap().len(), 1);
+    }
+
     #[test]
     fn drive_file_selection_preserves_zero_one_and_duplicate_cases() {
         assert_eq!(select_file_id(Vec::new()).unwrap(), None);
