@@ -325,3 +325,10 @@ Revisione critica dei test già presenti: la copertura era utile, ma la ricerca 
 Aggiunta regressione HTTP con un backup nella prima pagina e un secondo nella pagina successiva: l'esportazione/importazione deve rifiutare l'ambiguità. Aggiunta copertura diretta della validazione JSON nel percorso condiviso usato dall'import Drive, sia per archivio valido sia per struttura non valida. Il test multipart ora controlla i delimitatori MIME, le due intestazioni Content-Type e la chiusura del boundary, non soltanto la presenza di stringhe.
 
 Questi test restano simulazioni HTTP su loopback: non dimostrano l'interoperabilità live con Google. Il retry completo dopo HTTP 401 e il flusso GIS nel browser restano fuori da questa tranche.
+
+
+### Revisione qualità backend Drive — correzioni
+
+La revisione ha individuato un difetto concreto: la ricerca dei backup non seguiva `nextPageToken` e poteva non rilevare duplicati oltre la prima pagina. Ora la ricerca richiede il campo `nextPageToken`, segue le pagine e interrompe la scansione appena individua due file; token ripetuti vengono rifiutati per evitare cicli. Il modello Rust associa esplicitamente il nome JSON camelCase `nextPageToken`.
+
+Aggiunti test HTTP con due backup distribuiti su pagine diverse, test della validazione JSON nel percorso condiviso di importazione e controlli strutturali del multipart (due parti, Content-Type e delimitatore finale). Questi sono test simulati su loopback, non una verifica live di Google Drive. Il retry completo dopo HTTP 401 e il flusso GIS nel browser restano ancora da verificare.

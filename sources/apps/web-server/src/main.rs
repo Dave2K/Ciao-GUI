@@ -59,6 +59,7 @@ struct TokenResponse {
 struct FileList {
     #[serde(default)]
     files: Vec<DriveFile>,
+    #[serde(rename = "nextPageToken")]
     next_page_token: Option<String>,
 }
 
@@ -1017,7 +1018,7 @@ mod tests {
         let requests = server.join().unwrap();
         assert!(requests[0].starts_with("GET /files?"));
         assert!(requests[0].contains("pageSize=2"));
-        assert!(requests[0].contains("fields=files%28id%29"));
+        assert!(requests[0].contains("fields=files%28id%29%2CnextPageToken"));
         assert!(requests[0].contains("Bearer access-test"));
         assert!(requests[0].contains("appProperties"));
         assert!(requests[0].contains("trashed"));
