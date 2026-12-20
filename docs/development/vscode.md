@@ -14,7 +14,7 @@ Aprire in VS Code il **file workspace versionato** corrispondente al sistema ope
 I tre file si trovano nella root del repository e dichiarano `.` come cartella di lavoro: in questo modo VS Code apre la root di Ciao-GUI applicando anche le esclusioni e le impostazioni specifiche della piattaforma.
 
 Percorsi correnti della root:
-- Kubuntu: `/home/davide/My_Workspace/Ciao-GUI`
+- Kubuntu: `/home/davide/My_Workspace/repos/Ciao-GUI`
 - Windows VM: `W:\\Ciao-GUI`
 - macOS VM: `/Volumes/My_Workspace/Ciao-GUI`
 
@@ -66,7 +66,7 @@ Chiudere prima tutte le finestre e i processi di Visual Studio Code. Dalla root 
 
 ```bash
 clear
-cd ~/My_Workspace/Ciao-GUI
+cd ~/My_Workspace/repos/Ciao-GUI
 bash scripts/vscodeOS-run.sh
 ```
 
