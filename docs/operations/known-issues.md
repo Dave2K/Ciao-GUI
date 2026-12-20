@@ -290,7 +290,7 @@ Sono assenti test d'integrazione dedicati al flusso completo. I test automatizza
 
 ### Evidenze rilevate nell'audit del codice
 
-- `sources/apps/native/src/todo/cloud_transfer.rs` registra esplicitamente alcuni errori in `show_cloud_error`; l'apertura del relativo `AppDialog` attiva anche il callback generale di presentazione. Il flusso può quindi registrare due volte lo stesso errore.
+- `sources/apps/native/src/todo/cloud_transfer.rs`: la registrazione esplicita in `show_cloud_error` è stata rimossa nel commit `2a6163b`, lasciando al callback generale del MessageBox la registrazione dell'errore quando il dialogo viene aperto. Il nuovo script `scripts/test-native-logging.sh` controlla staticamente che questa duplicazione non venga reintrodotta; la verifica runtime su Kubuntu è ancora da eseguire.
 - `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. Gli errori di scrittura/flush del file non vengono restituiti al chiamante: attualmente non è possibile verificare dal chiamante che la registrazione persistente sia riuscita.
 - `sources/apps/native/src/android.rs` contiene una scrittura specifica in Logcat per alcuni eventi Android; la sua relazione con il logger comune deve essere resa uniforme e verificabile.
 
