@@ -28,6 +28,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | Ordine | Task / controllo | Stato registrato | Indicazione |
 |---|---|---|---|
 | 1 | `20 CONTROL - Test ciao-core` | **Completata su Windows: 21 passed, 0 failed (20 dicembre 2026)** | Esito registrato; non ripetere. |
+| 2 | `21 CONTROL - Check ciao-gui-native` | **Completata su Windows: check riuscito (20 dicembre 2026)** | Esito registrato; non ripetere. |
 | 2 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato; resta distinta la prova pratica del launcher sul sistema. |
 | 3 | `23 CONTROL - Controllo ambiente` | Da confermare su Windows | Prossimo controllo CONTROLLO da eseguire, se non già completato. Usa lo script PowerShell senza installare, aggiornare o riparare componenti. |
 | 4 | Controlli statici residui specifici Windows | Da valutare solo se emerge una discrepanza | Nessuna task nuova va inventata: usare esclusivamente etichette presenti in `.vscode/tasks.json`. |
