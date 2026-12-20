@@ -689,6 +689,41 @@ Registrare l'output completo e verificare che:
 
 Chiudere questa voce soltanto dopo aver eseguito la task 22 su Kubuntu e averne verificato l'output completo. Fino ad allora la task è aggiornata nel repository ma non ancora collaudata localmente.
 
+
+## Workspace VS Code — avvio automatico della preparazione build
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE — verifica pratica multipiattaforma da eseguire** |
+| Priorità | Normale — parte del completamento dei workspace |
+| Ambito | Task `Ciao-GUI: prepara directory build` nei workspace Kubuntu, Windows e macOS |
+| Segnalazione | 20 dicembre 2026 |
+
+### Comportamento configurato
+
+La task è definita in `.vscode/tasks.json` con `runOptions.runOn = "folderOpen"` e richiama lo script specifico per il sistema operativo:
+- Kubuntu/Linux e macOS: `scripts/setup-build.sh`;
+- Windows: `scripts/setup-build.ps1`.
+
+Gli script dichiarano di creare soltanto directory mancanti sotto `build/`, senza eseguire build o run e senza spostare o cancellare contenuti. La presenza della configurazione e l'analisi statica degli script non costituiscono ancora una verifica pratica sui tre sistemi.
+
+### Vincolo di VS Code
+
+L'esecuzione delle task `folderOpen` dipende dall'autorizzazione alle attività automatiche di VS Code e dalla fiducia nel workspace. Nelle versioni recenti l'autorizzazione è disabilitata per impostazione predefinita e viene gestita dall'utente; non va tentato di aggirare questa protezione tramite una modifica del workspace.
+
+### Verifiche da eseguire
+
+- su Kubuntu, aprire il file workspace versionato e autorizzare le attività automatiche quando VS Code lo richiede;
+- verificare che la task parta all'apertura e che vengano create le directory previste sotto `build/`;
+- ripetere la verifica su Windows e macOS, usando i rispettivi workspace e script;
+- predisporre prima del test alcuni file di prova nelle directory già esistenti e verificare che contenuti e file non vengano modificati, spostati o cancellati;
+- verificare il comportamento in presenza di un percorso `build` o di una sottodirectory non valido/a, assicurandosi che lo script si arresti senza alterare dati;
+- registrare separatamente l'esito per ciascun sistema operativo.
+
+### Criterio di chiusura
+
+Chiudere la voce soltanto dopo le verifiche pratiche su Kubuntu, Windows e macOS. Fino ad allora l'inizializzazione automatica è configurata ma non certificata.
+
 ## Audit strutturale della modularizzazione — concentrazione dei componenti Cloud Native e Web
 
 | Campo | Valore |
