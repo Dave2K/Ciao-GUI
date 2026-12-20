@@ -12,7 +12,7 @@ Il progetto usa **un solo repository Git** condiviso fra i tre sistemi. Kubuntu 
 | Sistema | Repository | Directory build locale |
 |---|---|---|
 | Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
-| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\build |
+| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build\build |
 | macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 I tre percorsi del repository devono mostrare gli stessi file e la stessa revisione Git. Non sono tre cloni: sono tre punti di accesso allo stesso albero di sorgenti.
@@ -83,7 +83,7 @@ Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per
 Root del progetto:
 
 ~~~powershell
-Set-Location W:\Ciao-GUI
+Set-Location W:\repos\Ciao-GUI
 ~~~
 
 Prima di aprire il repository, verificare che W: sia il volume condiviso corretto. Per le build Native il terminale deve essere configurato per MSVC, in modo che cl.exe e link.exe siano disponibili. Le task VS Code usano `build/windows` e invocano PowerShell per gli script Windows.
