@@ -47,9 +47,18 @@ else
   brew update
   for FORMULA in bash xcodegen ios-deploy; do
     if brew list --formula --versions "$FORMULA" >/dev/null 2>&1; then
-      brew upgrade --formula "$FORMULA"
+      if [ "$FORMULA" = bash ] && [ "$(uname -m)" = x86_64 ]; then
+        # Homebrew Intel è Tier 3 e non pubblica nuove bottle: compilare Bash da sorgente.
+        brew upgrade --build-from-source --formula "$FORMULA"
+      else
+        brew upgrade --formula "$FORMULA"
+      fi
     else
-      brew install --formula "$FORMULA"
+      if [ "$FORMULA" = bash ] && [ "$(uname -m)" = x86_64 ]; then
+        brew install --build-from-source --formula "$FORMULA"
+      else
+        brew install --formula "$FORMULA"
+      fi
     fi
   done
   BREW_BASH="$(brew --prefix bash)/bin/bash"
