@@ -654,3 +654,27 @@ Durante le build Android Debug e Release entrambe concluse con successo e APK in
 - dopo eventuali correzioni, ripetere Debug e Release e verificare che gli avvisi siano eliminati oppure documentati con una motivazione tecnica.
 
 Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.
+
+## Verifica delle task Rust singole su Kubuntu
+
+| Campo | Valore |
+|---|---|
+| Stato | **VERIFICATO — tutte le attività eseguite singolarmente hanno avuto esito positivo** |
+| Sistema | Kubuntu/Linux |
+| Data | 20 dicembre 2026 |
+
+### Risultati registrati
+
+Le seguenti attività sono state eseguite singolarmente da VS Code e il relativo output è stato controllato:
+
+| Comando | Risultato |
+|---|---:|
+| `cargo test --locked -p ciao-core` | 21 test superati, 0 falliti |
+| `cargo test --locked -p ciao-gui-native` | 10 test superati, 0 falliti |
+| `cargo test --locked -p ciao-gui-web-server` | 7 test superati, 0 falliti |
+| `cargo check --locked -p ciao-gui-native` | Completato correttamente |
+
+Totale: **38 test superati e 0 falliti**; anche il controllo di compilazione Native è terminato correttamente.
+
+Questa registrazione riguarda esclusivamente gli esiti delle quattro attività eseguite singolarmente. Non attribuisce risultati a esecuzioni diverse da quelle riportate.
+
