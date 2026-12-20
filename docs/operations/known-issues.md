@@ -1002,3 +1002,34 @@ Dopo la prima esecuzione della task 30, l'utente ha completato manualmente i due
 - Avvio di Visual Studio Installer tramite `Start-Process` con `-Verb RunAs -Wait`, quindi aggiornamento dei componenti MSVC e Windows SDK dall'interfaccia dell'Installer.
 
 **Decisione operativa:** per evitare che gli aggiornamenti di componenti che richiedono elevazione restino incompleti, è preferibile eseguire `scripts/update-environment.ps1` da una sessione PowerShell avviata come amministratore. Lo script deve comunque gestire esplicitamente eventuali componenti che richiedono un'interazione separata con Visual Studio Installer; l'elevazione dello script, da sola, non dimostra che MSVC e Windows SDK siano stati aggiornati. Non considerare attestato l'aggiornamento di tali componenti senza il relativo esito dell'Installer.
+
+## Windows — ricognizione dei dati locali residui Ciao-GUI
+
+| Campo | Valore |
+|---|---|
+| Stato | **Ricognizione completata — eliminazione non autorizzata né eseguita** |
+| Sistema | Windows |
+| Data | 20 dicembre 2026 |
+| Ambito | Dati applicativi sotto `%APPDATA%\\Dave2K\\Ciao-GUI` e `%LOCALAPPDATA%\\Dave2K\\Ciao-GUI` |
+
+### Evidenza comunicata
+
+La ricerca delle directory locali denominate `Ciao-GUI` ha individuato:
+
+- `C:\\Users\\Davide\\AppData\\Local\\Dave2K\\Ciao-GUI`: directory risultata vuota nell'ispezione effettuata.
+- `C:\\Users\\Davide\\AppData\\Roaming\\Dave2K\\Ciao-GUI`: contiene le directory `data`, `config` e `oauth-before-msgbox-test-desktop`.
+
+L'ispezione ricorsiva dei soli nomi, dimensioni e date dei file sotto Roaming ha rilevato quattro file, tutti in `config`:
+
+- `google-drive-client-id` — 74 byte, ultima modifica 18/12/2026 12:05:11;
+- `google-drive-client-secret` — 37 byte, ultima modifica 18/12/2026 12:05:11;
+- `google-drive-web-client-id` — 74 byte, ultima modifica 18/12/2026 22:27:54;
+- `google-drive-web-client-secret` — 37 byte, ultima modifica 18/12/2026 22:27:54.
+
+La ricerca ricorsiva non ha mostrato file nelle directory `data` e `oauth-before-msgbox-test-desktop`. Non sono stati letti né divulgati i contenuti dei file: i due file `client-secret` contengono materiale riservato e non devono essere incollati in chat o pubblicati.
+
+### Valutazione e decisione
+
+I quattro file sono configurazioni OAuth locali per Google Drive Desktop e Web. Non è ancora stato stabilito se siano ancora necessari a eventuali esecuzioni dell'applicazione o se possano essere considerati residui. La directory `oauth-before-msgbox-test-desktop` non va rimossa finché non ne è chiarita la funzione e non è stata verificata l'eventuale necessità di conservare il backup.
+
+**Non è stata eseguita alcuna cancellazione o modifica locale.** Prima di un'eventuale pulizia occorre decidere se mantenere le configurazioni OAuth per futuri test e verificare separatamente il contenuto/ruolo delle directory senza esporre segreti.
