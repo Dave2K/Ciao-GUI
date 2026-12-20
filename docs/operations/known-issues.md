@@ -2621,3 +2621,22 @@ Il problema non era l'assenza del branch `main` su GitHub: la configurazione di 
 La consultazione diretta dei branch del repository conferma che esiste soltanto `main`, all'HEAD `f6e7b84a88a2fd722863fabf3606a717570e2e38`. Il branch `feature/project-workspace-structure` non compare più nell'elenco remoto.
 
 **Esito:** eliminazione del branch feature completata sia su GitHub sia nel checkout Kubuntu. Il branch `main` è rimasto intatto e il checkout locale risulta allineato al riferimento remoto secondo l'output fornito dall'utente.
+
+
+## Kubuntu — checkout del branch `da-sistemare`
+
+**Verifica segnalata dall'utente:** 20 dicembre 2026. Dal checkout `/home/davide/My_Workspace/repos/Ciao-GUI`, l'utente ha eseguito il fetch e il passaggio al branch remoto `da-sistemare`.
+
+### Output confermato
+
+- Il fetch ha aggiornato `origin/main` da `a319851` a `995e98a`.
+- Git ha acquisito il nuovo riferimento remoto `origin/da-sistemare`.
+- Il branch locale `da-sistemare` è stato creato e configurato per tracciare `origin/da-sistemare`.
+- Il cambio branch è riuscito: «Si è passati a un nuovo branch 'da-sistemare'».
+- `git status -sb` mostra `## da-sistemare...origin/da-sistemare`, senza modifiche locali o divergenze segnalate.
+
+### Verifica GitHub
+
+Al momento della registrazione, i branch remoti `main` e `da-sistemare` puntano entrambi al commit `995e98aa1299c6a08b4a456f8e7c0fbdf0e0f859`.
+
+**Esito:** checkout locale Kubuntu sul branch `da-sistemare`, con tracking di `origin/da-sistemare`; branch remoto creato a partire dall'HEAD corrente di `main`. Nessuna modifica applicativa o build è stata eseguita in questa attività.
