@@ -1376,3 +1376,19 @@ Gli argomenti Debug/Release vengono preparati separatamente e il valore di `$LAS
 5. Eseguire e registrare separatamente `04 RUN - Web Release`.
 
 **Decisione:** la causa sospettata nella gestione stderr di Windows PowerShell è stata affrontata nello script. La voce resta aperta fino alla prova runtime; Web Debug Windows non è ancora dichiarato superato.
+
+### Seconda verifica runtime — Trunk completa la build ma PowerShell segnala ancora NativeCommandError
+
+Dopo il pull della correzione precedente, l'utente ha rieseguito `03 RUN - Web Debug` su Windows. L'output fornito il 20 dicembre 2026 mostra:
+
+- backend Google Drive locale compilato e avviato su `http://127.0.0.1:8081`;
+- Trunk 0.22.2 avviato e build Web Debug iniziata;
+- messaggio Cargo `Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.50s`;
+- successivi messaggi Trunk `applying new distribution`, `success`, `serving static assets at -> /` e server in ascolto su `http://127.0.0.1:8080/` e `http://localhost.:8080/`.
+
+La pipeline PowerShell continua tuttavia a visualizzare un `NativeCommandError` associato alla riga `& trunk @TrunkArguments 2>&1 | Tee-Object`, questa volta sul normale messaggio Cargo `Finished dev profile`. A differenza della prova precedente, l'output prosegue dopo il messaggio e Trunk conferma esplicitamente il completamento della distribuzione e l'avvio del server. Questo dimostra che il messaggio non ha interrotto la build in questa esecuzione; non dimostra però che la segnalazione PowerShell sia stata eliminata.
+
+**Stato aggiornato:** build iniziale Web Debug completata e server HTTP 8080 avviato secondo l'output comunicato dall'utente. Verifica funzionale dell'applicazione nel browser ancora da eseguire. La gestione/visualizzazione del messaggio `NativeCommandError` resta da chiarire; non confonderlo con un errore effettivo di compilazione quando l'output successivo conferma `success` e `server listening`.
+
+**Verifica residua:** aprire `http://127.0.0.1:8080/` nel browser e controllare che l'applicazione si carichi e funzioni. Acquisire inoltre l'esito finale della task e l'eventuale codice di uscita quando il server viene arrestato, per verificare la propagazione del codice di Trunk.
+
