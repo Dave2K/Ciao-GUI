@@ -2659,6 +2659,28 @@ Al momento della registrazione, i branch remoti `main` e `da-sistemare` puntano 
 **Esito:** checkout locale Kubuntu sul branch `da-sistemare`, con tracking di `origin/da-sistemare`; branch remoto creato a partire dall'HEAD corrente di `main`. Nessuna modifica applicativa o build è stata eseguita in questa attività.
 
 
+
+### Verifica runtime delle destinazioni dei log — Windows e macOS
+
+**Verifica:** 20 dicembre 2026, controllo eseguito da Kubuntu sul repository condiviso. Sono stati letti i file già presenti in `build/`; non è stato necessario avviare Windows o macOS né eseguire nuove build.
+
+| Target | Profilo | File verificato | Percorso dichiarato dal logger | Esito |
+|---|---|---|---|---|
+| Windows | Debug | `build/windows/native/logs/debug/ciao-gui-1797772026288-4988.log` | `W:\\repos/Ciao-GUI/build/windows/native/logs/debug\\ciao-gui-1797772026288-4988.log` | Coerente |
+| Windows | Release | `build/windows/native/logs/release/ciao-gui-1797772846520-13284.log` | `W:\\repos/Ciao-GUI/build/windows/native/logs/release\\ciao-gui-1797772846520-13284.log` | Coerente |
+| macOS | Debug | `build/macos/native/logs/debug/ciao-gui-1797784348676-10649.log` | `/Volumes/My_Workspace/repos/Ciao-GUI/build/macos/native/logs/debug/ciao-gui-1797784348676-10649.log` | Coerente |
+| macOS | Release | `build/macos/native/logs/release/ciao-gui-1797784783694-10695.log` | `/Volumes/My_Workspace/repos/Ciao-GUI/build/macos/native/logs/release/ciao-gui-1797784783694-10695.log` | Coerente |
+
+Per tutti e quattro i file:
+- il file dichiarato dal logger corrisponde al file trovato nella directory del profilo;
+- il sistema e il profilo registrati corrispondono rispettivamente a Windows/macOS e Debug/Release;
+- il log contiene la registrazione di avvio e la terminazione regolare del ciclo eventi Slint;
+- le ultime modifiche (Windows Debug 14:07:36, Windows Release 14:21:13, macOS Debug 17:32:54, macOS Release 17:40:19, ora locale CET) sono successive ai rispettivi avvii e terminazioni registrati.
+
+**Esito complessivo desktop:** insieme alla verifica Kubuntu già registrata, risultano controllati i percorsi runtime dei log Native Linux, Windows e macOS, per entrambi i profili Debug e Release. La verifica riguarda la destinazione dei file e la coerenza dei metadati; non dimostra da sola l'assenza di duplicazioni nella gestione centralizzata degli errori, la gestione dei guasti di scrittura/flush o la copertura dei test d'integrazione.
+
+**Limite:** i percorsi Windows sono registrati dal processo con la lettera di unità `W:` e separatori misti, mentre la verifica da Kubuntu individua gli stessi file tramite il percorso relativo sul volume condiviso. Non emerge una discrepanza di destinazione: nome file, directory del profilo e contenuto coincidono.
+
 ## Classificazione preliminare dei problemi per piattaforma
 
 **Aggiornamento:** 20 dicembre 2026  
