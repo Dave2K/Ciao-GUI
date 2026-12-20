@@ -2490,3 +2490,35 @@ L'avviso non ha interrotto Cargo né Xcode: la compilazione Rust è terminata e 
 La build iOS Debug per il dispositivo reale è riuscita sul repository ospitato nel volume SMB /Volumes/My_Workspace. L'utente ha inoltre indicato «iPhone real debug OK». Il log allegato dimostra in modo indipendente compilazione, generazione dell'app, firma e validazione Xcode; non contiene invece un transcript LLDB o dettagli dell'interazione runtime nell'app.
 
 **Stato:** build iOS Debug su iPhone reale confermata; avviso di rilevamento della famiglia del compilatore non bloccante, da diagnosticare separatamente se necessario.
+
+
+## iOS Simulator Xcode — comportamento problematico da sistemare
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE — segnalazione da approfondire** |
+| Ambito | Simulatore iPhone avviato tramite Xcode su macOS |
+| Segnalazione | 20 dicembre 2026 |
+
+### Segnalazione
+
+L'utente segnala che il simulatore iPhone in Xcode presenta un comportamento insoddisfacente/problematico («iphone simulatore bad in xcode»).
+
+### Stato delle evidenze
+
+La segnalazione non specifica ancora il sintomo concreto: non è noto se il problema riguardi l'avvio del Simulator, il dispositivo simulato, la compatibilità della versione iOS, la visualizzazione/prestazioni oppure l'esecuzione di Ciao-GUI. Non sono disponibili in questa segnalazione messaggi di errore, modello di iPhone simulato o versione runtime del Simulator.
+
+La build iOS Debug su iPhone fisico è stata registrata separatamente come riuscita. Questo risultato **non** dimostra il corretto funzionamento del simulatore Xcode: dispositivo fisico e simulatore sono percorsi di test distinti.
+
+### Decisione
+
+Mantenere il problema aperto come **DA SISTEMARE**. Non attribuire una causa e non modificare configurazioni Xcode o codice sulla base della sola segnalazione.
+
+### Dati da raccogliere alla ripresa
+
+- modello di iPhone selezionato nel Simulator e versione iOS simulata;
+- comportamento osservato e risultato atteso;
+- eventuale messaggio di errore Xcode/Simulator;
+- indicazione se il problema si presenta avviando il simulatore, installando l'app o eseguendola.
+
+**Esito:** problema registrato; diagnosi e correzione non ancora eseguite.
