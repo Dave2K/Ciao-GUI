@@ -2098,3 +2098,44 @@ La task ha terminato con il messaggio **«Aggiornamento dei componenti gestiti d
 ### Attività successiva
 
 Lo script indica di eseguire `bash scripts/check-environment.sh`. Il controllo ambiente è quindi il prossimo accertamento da registrare; non considerare ancora verificato il suo esito sulla base della sola task UPDATE.
+
+## macOS — task 23 CONTROL completata: controllo ambiente
+
+| Campo | Valore |
+|---|---|
+| Stato | **Superato — 25 verifiche OK, 0 avvisi, 0 errori** |
+| Sistema / architettura | macOS Intel x86_64 |
+| Data | 20 dicembre 2026 |
+| Ora riportata | 09:28:21 PST |
+| Task | `23 CONTROL - Controllo ambiente` |
+| Comando | `bash scripts/check-environment.sh` |
+| Repository | `/Volumes/My_Workspace/repos/Ciao-GUI` |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenze fornite
+
+L'utente ha fornito l'output completo del controllo integrato. Il riepilogo finale riporta **25 OK, 0 avvisi e 0 errori**. In particolare:
+
+- **Filesystem APFS:** `diskutil verifyVolume /` completato; il volume risulta OK e `fsck_apfs` restituisce exit code 0.
+- **Xcode:** selezionata l'installazione completa in `/Applications/Xcode.app/Contents/Developer`.
+- **Bash:** Bash Homebrew **5.3.20(1)-release**, conforme al requisito >= 4.
+- **Strumenti Apple e supporto iOS:** XcodeGen **2.49.1**, Python **3.9.6**, OpenSSL **4.1.1**, ios-deploy presente; rilevati il target iOS fisico e il target simulatore `x86_64-apple-ios`.
+- **Aggiornamenti Apple:** nessun nuovo software disponibile.
+- **Repository SMB:** `core.filemode=false` configurato.
+- **Git:** versione **2.50.1 (Apple Git-155)**.
+- **Rust:** `rustc 1.100.1`, Cargo **1.100.1**, toolchain attiva `stable-x86_64-apple-darwin`; Rustup **1.29.4** e toolchain stable risultano aggiornati.
+- **Componenti Rust:** rustfmt, clippy e target `wasm32-unknown-unknown` presenti.
+- **Workspace:** coerenza Cargo/Cargo.lock verificata.
+- **Trunk:** versione **0.22.2**.
+- **VS Code:** presenti tutte le estensioni controllate: `openai.chatgpt`, `rust-lang.rust-analyzer`, `Slint.slint`, `vadimcn.vscode-lldb` e `ms-vscode.wasm-dwarf-debugging`.
+
+### Valutazione
+
+Il controllo ambiente macOS è **superato**. Il Bash Homebrew installato dalla task UPDATE precedente viene ora rilevato correttamente e soddisfa il requisito minimo. Anche il controllo del filesystem, dei target iOS e della coerenza Cargo/Cargo.lock ha esito positivo.
+
+La task è dichiarata non distruttiva: non installa, aggiorna, ripara o rimuove componenti. L'esito attesta la disponibilità e la coerenza dei prerequisiti controllati; **non certifica** la compilazione o l'esecuzione delle applicazioni Web/iOS, né risolve automaticamente gli esiti negativi dei run precedenti.
+
+### Attività residue
+
+Ripetere i run macOS Web Debug, Web Release, iOS Debug e iOS Release tramite il wrapper Bash moderno e registrare separatamente gli output. In particolare, i precedenti run Web Release e iOS Debug erano stati interrotti prima della build per incompatibilità Bash; il controllo ambiente positivo verifica ora il prerequisito Bash, ma la risoluzione operativa deve essere confermata ripetendo i rispettivi run.
+
