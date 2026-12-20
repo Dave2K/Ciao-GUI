@@ -21,7 +21,7 @@ Questo piano amplia la guida [Test e verifiche locali](testing.md). Non dichiara
 |---|---|---|
 | `ciao-core` | Test unitari per saluto, gioco, To Do e JSON; aggiunti test di regressione per gruppi/attività duplicate negli archivi importati | Ampliare casi limite, proprietà e regressioni; eseguire i nuovi test su Kubuntu |
 | `ciao-i18n` | Test dei messaggi principali | Verificare sistematicamente ogni variante/esito |
-| Native storage | Test unitari per archivio assente e archivio non valido | Scrittura, rollback, corruzione, permessi e trasferimento end-to-end |
+| Native storage | Test unitari per archivio assente/non valido, round-trip, sostituzione, rollback e percorso filesystem temporaneo; step locale `native-storage` | Ampliare corruzione/permessi e trasferimento end-to-end; eseguire i nuovi test su Kubuntu |
 | Native logging | Test e script dedicato già presenti | Uniformità degli adattatori e catena completa errore → log → MessageBox per target |
 | Backend Google Drive Web | Test unitari inline per PKCE, callback, query e selezione file | HTTP, CORS/CSRF, limiti richiesta, token e API Drive con server simulato |
 | Helper Cargo Linux | Script di test e workflow GitHub Actions mirato | Estendere i controlli agli altri script e alla suite generale |
@@ -257,8 +257,8 @@ La logica di salvataggio è stata separata in una funzione interna che accetta i
 
 ### Passi successivi
 
-1. Eseguire i due nuovi step su Kubuntu e correggere eventuali problemi del runner.
-2. Estendere i test Rust dello storage Native con scrittura/lettura su directory temporanee, rollback e casi di errore senza toccare l'archivio reale.
+1. Eseguire su Kubuntu gli step `native-storage` e `android-smoke` quando ADB rileva un dispositivo autorizzato; correggere eventuali problemi.
+2. Estendere lo storage Native ai casi di corruzione/permessi e al trasferimento end-to-end, mantenendo fixture isolate.
 3. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili. Prima copertura proposta: To Do locale e persistenza; in seguito import/export tramite selettore file e gestione degli errori. Google Drive va testato con risposte HTTP controllate e token simulati, mantenendo separata qualsiasi prova live.
 4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
 
