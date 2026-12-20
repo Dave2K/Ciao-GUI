@@ -258,7 +258,7 @@ La logica di salvataggio è stata separata in una funzione interna che accetta i
 ### Passi successivi
 
 1. Eseguire su Kubuntu gli step `native-storage` e `android-smoke` quando ADB rileva un dispositivo autorizzato; correggere eventuali problemi.
-2. Eseguire su Kubuntu l'estensione storage Native (JSON corrotto, errori di lettura e scrittura temporanea); in seguito valutare una prova POSIX dei permessi con un utente non privilegiato, senza rendere i test dipendenti dall'utente root.
+2. Completato su Kubuntu il 2026-12-21: `python3 scripts/test-suite.py --step native-storage` PASS=1, FAIL=0, BLOCKED=0, SKIP=0; tutti i 9 test sono PASS, inclusi JSON corrotto, errore lettura e fallimento scrittura temporanea con archivio originale conservato. Resta da valutare una prova POSIX dei permessi con un utente non privilegiato, senza rendere i test dipendenti dall'utente root.
 3. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili. Prima copertura proposta: To Do locale e persistenza; in seguito import/export tramite selettore file e gestione degli errori. Google Drive va testato con risposte HTTP controllate e token simulati, mantenendo separata qualsiasi prova live.
 4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
 
@@ -279,3 +279,8 @@ Aggiunti tre casi al modulo `todo::storage::tests`:
 - impossibilità deterministica di creare/scrivere il file temporaneo: il salvataggio fallisce e l'archivio precedente resta leggibile e invariato.
 
 Il terzo caso simula un impedimento di scrittura tramite collisione directory/file, anziché modificare i permessi POSIX: in questo modo è deterministico anche quando il test viene eseguito come root. Non equivale a una prova del bit `chmod`/ACL sul filesystem reale. I test usano esclusivamente directory temporanee. Eseguire `python3 scripts/test-suite.py --step native-storage`; non attribuire PASS finché non arriva il risultato locale.
+
+
+### Esito Kubuntu 2026-12-21 — regressioni storage Native Linux
+
+Eseguito dall'utente `python3 scripts/test-suite.py --step native-storage` dopo il pull del commit `c4b2401`: PASS=1, FAIL=0, BLOCKED=0, SKIP=0, exit 0. Tutti i 9 test `todo::storage::tests` sono PASS (9 passed, 0 failed), inclusi i tre casi aggiunti: JSON malformato senza alterazione dei byte originali, errore di lettura filesystem segnalato e fallimento deterministico della scrittura temporanea con conservazione dell'archivio precedente. Verifica eseguita su Kubuntu; report locale: `build/linux/test-reports/test-suite-native-storage.json`.
