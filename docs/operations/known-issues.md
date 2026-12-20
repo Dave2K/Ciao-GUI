@@ -1430,3 +1430,39 @@ Dopo aver aggiornato il repository su Windows e riaperto il workspace:
 3. Controllare se il messaggio `NativeCommandError` si ripresenta e verificare separatamente il completamento Trunk e il servizio Web nel browser.
 
 **Esito:** correzioni di configurazione pubblicate e da verificare nell'ambiente Windows. Non si dichiara ancora risolto il comportamento runtime di Web Debug né confermata la creazione fisica delle directory Android/iOS.
+
+
+## Audit di allineamento — script di preparazione directory build Linux/macOS e Windows
+
+| Campo | Valore |
+|---|---|
+| Stato | **Confronto statico GitHub completato — struttura directory allineata** |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+Sono stati confrontati direttamente su GitHub `scripts/setup-build.sh` e `scripts/setup-build.ps1`.
+
+### Confronto delle directory
+
+- Script Bash Linux/macOS: 70 percorsi distinti.
+- Script PowerShell Windows: 70 percorsi distinti.
+- Percorsi presenti soltanto nel Bash: nessuno.
+- Percorsi presenti soltanto in PowerShell: nessuno.
+- Duplicati in entrambi gli elenchi: nessuno.
+
+I due script predispongono quindi esattamente la stessa struttura per le cinque piattaforme `linux`, `macos`, `windows`, `android` e `ios`, inclusi i rispettivi output Native/Web, profili, log, cache, artefatti e directory temporanee.
+
+### Confronto del comportamento
+
+Entrambi gli script:
+- individuano e validano la root del repository `Ciao-GUI`;
+- richiedono `Cargo.toml` e `Cargo.lock`;
+- rifiutano percorsi di build che siano collegamenti/reparse point o file invece di directory;
+- creano ricorsivamente le directory mancanti senza compilare, avviare applicazioni, cancellare o spostare file;
+- controllano i componenti del percorso durante la creazione, evitando di attraversare collegamenti non previsti.
+
+Le verifiche della root Git sono implementate con comandi diversi ma equivalenti per lo scopo: Bash risolve la top-level Git; PowerShell verifica che `git rev-parse --show-prefix` dalla root individuata restituisca un prefisso vuoto.
+
+### Decisione
+
+**Non riscrivere `scripts/setup-build.ps1`: non è emersa alcuna divergenza nell'elenco delle directory né una differenza funzionale che giustifichi una riscrittura.** Il confronto statico conferma l'allineamento della struttura. Non prova che le directory siano state effettivamente create sul computer Windows: questo richiede l'esecuzione runtime della task con `pwsh.exe`.
