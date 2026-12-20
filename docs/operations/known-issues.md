@@ -2303,3 +2303,20 @@ Il percorso del repository usato da Trunk (`/Volumes/My_Workspace/repos/Ciao-GUI
 **Valutazione aggiornata:** l'ipotesi di un'interazione tra Trunk e il filesystem SMB è ora supportata dal contesto operativo verificato, ma non è ancora dimostrata come causa dell'errore. Non è stato eseguito alcun test comparativo su filesystem locale e non si deve ancora concludere che SMB sia l'unico responsabile.
 
 **Prossimo accertamento:** verificare in modo non distruttivo le opzioni di mount SMB e il comportamento dei file AppleDouble, quindi pianificare un test comparativo isolato senza cancellare o spostare l'attuale distribuzione e senza modificare il repository condiviso.
+
+
+### Verifica non distruttiva SMB/AppleDouble — 20 dicembre 2026
+
+L'utente ha confermato che non intende spostare il repository o i file di build su un filesystem locale. La diagnosi e la prosecuzione del lavoro devono quindi mantenere il progetto sul volume SMB, senza usare una copia locale come workaround.
+
+Nel controllo successivo, il mount è risultato ancora:
+
+`//davide@100.97.176.67/My_Workspace on /Volumes/My_Workspace (smbfs, nodev, nosuid, mounted by davide)`
+
+Nella directory `build/macos/web/artifacts/dist/.stage` sono stati osservati i sidecar AppleDouble `._ciao-gui-web-26a9db942617e757_bg.wasm`, `._index.html` e `._style-7f87bfea85ee0c38.css`, accanto ai corrispondenti file ordinari. Sono inoltre presenti gli attributi estesi `com.apple.provenance` su alcuni file e sulla directory `assets`.
+
+Il controllo puntuale di `dist/.stage/._assets` ha restituito «No such file or directory» sia con `file` sia con `stat`. Pertanto, il sidecar `._assets` citato nell'errore Trunk precedente non era presente al momento di questa ispezione. La directory `assets` ordinaria esiste.
+
+**Valutazione aggiornata:** la presenza di sidecar AppleDouble sul volume SMB è confermata; resta plausibile un'interazione tra la gestione di tali elementi, il filesystem SMB e la fase di applicazione della distribuzione di Trunk. Non è però provato che SMB sia da solo la causa, né che l'elemento `._assets` sia stato effettivamente creato e poi perso durante il medesimo tentativo. Il test di ispezione non ha modificato né spostato file.
+
+**Decisione operativa:** non spostare file, non creare una copia locale e non cancellare `dist`, `.stage`, directory `assets` o sidecar `._*`. Il problema resta aperto e non bloccante per le altre attività. Si prosegue con le verifiche indipendenti su macOS; il run Web Debug resta non valido come prova funzionale finché Trunk non pubblica `index.html` alla radice e il browser non carica l'interfaccia.
