@@ -1,12 +1,12 @@
 # Piano di modularizzazione dei provider Google Drive
 
-> Stato: piano di intervento definito per il branch `feature/project-workspace-structure`, sulla base dell'audit statico del 19 dicembre 2026. **Refactoring modulare non ancora iniziato; baseline iniziale in corso.**
+> Stato: proposta tecnica elaborata a seguito di un rilievo architetturale classificato **DA SISTEMARE**. Non costituisce una decisione che il refactoring debba essere completato nel branch `feature/project-workspace-structure`. **Refactoring modulare non iniziato; prima tranche di baseline verificata il 20 dicembre 2026, copertura aggiuntiva ancora da valutare/completare.**
 >
 > Branch di riferimento: \`feature/project-workspace-structure\`.
 
-## Obiettivo
+## Finalità della proposta
 
-Ridurre la concentrazione di responsabilità nei provider Google Drive Native e Web, rendendo espliciti i confini tra protocollo Drive, autenticazione, credenziali, adattatori di piattaforma e trasporto HTTP.
+Descrivere una possibile soluzione al rilievo di concentrazione delle responsabilità nei provider Google Drive Native e Web, rendendo espliciti i confini tra protocollo Drive, autenticazione, credenziali, adattatori di piattaforma e trasporto HTTP. La proposta resta subordinata a una decisione esplicita sull'avvio dell'intervento e sul suo perimetro.
 
 Il refactoring deve essere strutturale: nessuna modifica intenzionale al comportamento, ai contratti HTTP, ai dati persistiti o al flusso OAuth. Non introdurre un crate condiviso tra Native e Web in questa fase: i due ambienti hanno modelli di autorizzazione, credenziali e lifecycle diversi. Prima isolare e testare i componenti all'interno dei rispettivi crate; valutare un'estrazione comune solo se emerge una porzione realmente identica e indipendente dalla piattaforma.
 
@@ -161,7 +161,7 @@ L'utente ha eseguito i task di test e ha riportato questi risultati:
 - Web backend: **7/7 test superati**, inclusi health, Origin, preflight CORS, anti-CSRF, limite body e risposta 404.
 - `cargo check --locked -p ciao-gui-native`: completato correttamente.
 
-**Stato:** la prima tranche di baseline è stata eseguita con esito positivo per core, Native e Web; anche il check Native è riuscito. La copertura resta parziale rispetto ai casi elencati nella sezione “Copertura ancora mancante”: non dichiarare completata l'intera baseline né iniziare le estrazioni prima di aver deciso e completato i test mancanti previsti dal piano.
+**Stato:** la prima tranche di baseline è stata eseguita con esito positivo per core, Native e Web; anche il check Native è riuscito. La copertura resta parziale rispetto ai casi elencati nella sezione “Copertura ancora mancante”. L'eventuale completamento della baseline e l'avvio delle estrazioni dipendono dalla decisione di procedere con questa proposta; non sono prerequisiti per la chiusura del branch workspace.
 
 ## 3. Sequenza di implementazione
 
@@ -203,4 +203,4 @@ I test che richiedono credenziali reali o dispositivi non vanno dichiarati super
 
 ## Stato
 
-Piano di intervento definito sulla base della lettura statica. La prima tranche di test e le due funzioni pure di supporto alla verifica sono state aggiunte; non è stata modificata intenzionalmente la logica applicativa né è dichiarata superata alcuna build. La baseline è ancora parziale e deve essere eseguita e completata prima dell'estrazione del client/Drive Native in un commit isolato.
+Proposta tecnica definita sulla base della lettura statica. La prima tranche di test e le due funzioni pure di supporto alla verifica sono state aggiunte; la prima tranche è stata eseguita con esito positivo su core, Native e Web e il check Native è riuscito. La copertura resta parziale. Nessuna estrazione modulare è iniziata. L'eventuale prosecuzione richiede una decisione esplicita e non è condizione per completare il branch workspace.
