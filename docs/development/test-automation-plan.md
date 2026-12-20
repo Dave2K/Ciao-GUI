@@ -25,7 +25,7 @@ Questo piano amplia la guida [Test e verifiche locali](testing.md). Non dichiara
 | Native logging | Test e script dedicato già presenti | Uniformità degli adattatori e catena completa errore → log → MessageBox per target |
 | Backend Google Drive Web | Test unitari inline per PKCE, callback, query e selezione file | HTTP, CORS/CSRF, limiti richiesta, token e API Drive con server simulato |
 | Helper Cargo Linux | Script di test e workflow GitHub Actions mirato | Estendere i controlli agli altri script e alla suite generale |
-| Web UI | Smoke test Playwright per navigazione, CRUD To Do, persistenza IndexedDB e reload | Ampliare import/export, tastiera, responsive, dialoghi e regressioni |
+| Web UI | Playwright per navigazione, CRUD To Do, persistenza IndexedDB/reload e test import/export JSON locale aggiunti | Verificare su Kubuntu la nuova copertura JSON; ampliare tastiera, responsive, dialoghi e regressioni |
 | Native UI | Nessuna suite end-to-end multipiattaforma individuata | Interazioni Slint e differenze fra sistemi |
 | Android/iOS | Script di build/installazione | Test funzionali ripetibili su emulatore/simulatore |
 
@@ -196,3 +196,6 @@ Esito parziale Kubuntu 2026-12-20 della copertura To Do/IndexedDB: apertura UI, 
 Esito Kubuntu 2026-12-20 della seconda esecuzione CRUD/IndexedDB: superati apertura UI, titolo, flusso Ciao, navigazione Indovinello/To Do, creazione gruppo, creazione attività e lettura diretta di IndexedDB con attività completata persistita. Dopo il reload il test cercava subito `.todo-page` e scadeva: il reload riporta l'applicazione alla schermata iniziale. Corretto il runner per riaprire To Do tramite il menu prima di verificare il ripristino; la correzione resta da verificare su Kubuntu.
 
 Esito Kubuntu 2026-12-20 dopo la correzione del flusso post-reload: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0, durata 2,74 s. Tutti i 12 controlli E2E superati: apertura UI, titolo, Ciao, navigazione, creazione gruppo/attività, persistenza IndexedDB dell'attività completata, ripristino di gruppo e attività dopo reload, eliminazione attività e gruppo con persistenza e assenza di errori JavaScript runtime. La copertura CRUD/IndexedDB essenziale è ora verificata su Kubuntu con dati sintetici e browser isolato. Rimangono da automatizzare import/export JSON, errori IndexedDB, responsive multi-viewport, tastiera/accessibilità, dialoghi e Google Drive.
+
+
+Estensione E2E import/export JSON implementata nel runner Playwright: usa file JSON sintetici, verifica che un file malformato venga rifiutato senza modificare IndexedDB, importa un archivio valido derivato dai dati del test ed esporta il contenuto corrente verificando il download. Non usa Google Drive né archivi personali. La nuova copertura è pubblicata su `da-sistemare` ma resta in attesa di esecuzione su Kubuntu; non va considerata verificata finché non viene osservato il risultato runtime.
