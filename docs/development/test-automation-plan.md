@@ -259,7 +259,7 @@ La logica di salvataggio è stata separata in una funzione interna che accetta i
 
 1. Eseguire su Kubuntu gli step `native-storage` e `android-smoke` quando ADB rileva un dispositivo autorizzato; correggere eventuali problemi.
 2. Completato su Kubuntu il 2026-12-21: `python3 scripts/test-suite.py --step native-storage` PASS=1, FAIL=0, BLOCKED=0, SKIP=0; tutti i 9 test sono PASS, inclusi JSON corrotto, errore lettura e fallimento scrittura temporanea con archivio originale conservato. Resta da valutare una prova POSIX dei permessi con un utente non privilegiato, senza rendere i test dipendenti dall'utente root.
-3. Backend Google Drive Web: prima tranche implementata su `da-sistemare` con sette test OAuth basati su server HTTP locale e token/callback sintetici (form authorization-code, scope, refresh token assente/presente, refresh riuscito, `invalid_grant` e errore temporaneo). Verifica Kubuntu completata il 21/12/2026: `python3 scripts/test-suite.py --step web-tests` PASS, 14 test Rust superati, 0 falliti; riepilogo suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. Proseguire con la copertura Drive Files API. Poi estendere i test alle Drive Files API (ricerca, zero/uno/duplicati, creazione multipart, aggiornamento, download e JSON backup non valido). Popup GIS e OAuth live restano verifiche manuali separate. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili: To Do locale/persistenza e poi import/export tramite selettore file.
+3. Backend Google Drive Web: prima tranche implementata su `da-sistemare` con sette test OAuth basati su server HTTP locale e token/callback sintetici (form authorization-code, scope, refresh token assente/presente, refresh riuscito, `invalid_grant` e errore temporaneo). Verifica Kubuntu completata il 21/12/2026: `python3 scripts/test-suite.py --step web-tests` PASS, 14 test Rust superati, 0 falliti; riepilogo suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La tranche successiva Drive Files API è implementata e in attesa di esecuzione Kubuntu: sette test HTTP simulati per ricerca, creazione multipart, aggiornamento, download, backup assente, duplicati e risposta HTTP 403. Eseguire nuovamente `python3 scripts/test-suite.py --step web-tests`; non dichiarare PASS prima dell'output locale. Poi estendere i test alle Drive Files API (ricerca, zero/uno/duplicati, creazione multipart, aggiornamento, download e JSON backup non valido). Popup GIS e OAuth live restano verifiche manuali separate. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili: To Do locale/persistenza e poi import/export tramite selettore file.
 4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
 
 Non considerare i due nuovi step come test funzionali completi: sono rispettivamente un test del logging e uno smoke test del ciclo di vita Android.
@@ -300,3 +300,19 @@ Aggiunti test con server HTTP temporaneo per:
 - errore HTTP temporaneo: nessuna cancellazione del refresh token.
 
 Esecuzione su Kubuntu: `python3 scripts/test-suite.py --step web-tests` (internamente `cargo test --locked -p ciao-gui-web-server`). I test usano solo un server HTTP locale effimero, token sintetici e callback in memoria; non usano credenziali, keyring o account Google reali. Implementazione pubblicata su `da-sistemare`; esito Kubuntu ancora da raccogliere. Questa tranche non copre ancora le chiamate Drive Files API (ricerca, creazione, aggiornamento e download) né il popup Google Identity Services nel browser.
+
+
+### Backend Google Drive Web — Drive Files API con HTTP simulato
+
+Le funzioni di ricerca, creazione, aggiornamento e download sono state separate in helper che accettano endpoint HTTP iniettabili. Il percorso di produzione continua a usare gli endpoint Google ufficiali; i test usano un server HTTP temporaneo su loopback, token sintetici e risposte controllate, senza account Google, credenziali o portachiavi.
+
+Aggiunti sette test di integrazione HTTP:
+- ricerca del backup con query `appProperties`, root, `trashed=false`, limite risultati e autorizzazione Bearer;
+- prima esportazione: ricerca vuota seguita da creazione multipart con nome, MIME type, root e proprietà private del backup;
+- esportazione successiva: PATCH del file già trovato, senza creare un duplicato;
+- download del file identificato con `alt=media`;
+- import da Drive senza backup: errore e nessuna seconda richiesta;
+- più backup contrassegnati: errore senza modificare alcun file;
+- errore HTTP 403 nella ricerca: propagazione del dettaglio e nessuna richiesta successiva.
+
+I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). Implementazione pubblicata su `da-sistemare`; esito Kubuntu ancora da raccogliere. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione dell'archivio JSON importato e il flusso browser restano coperture separate.
