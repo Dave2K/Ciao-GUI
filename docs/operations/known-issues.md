@@ -2640,3 +2640,66 @@ La consultazione diretta dei branch del repository conferma che esiste soltanto 
 Al momento della registrazione, i branch remoti `main` e `da-sistemare` puntano entrambi al commit `995e98aa1299c6a08b4a456f8e7c0fbdf0e0f859`.
 
 **Esito:** checkout locale Kubuntu sul branch `da-sistemare`, con tracking di `origin/da-sistemare`; branch remoto creato a partire dall'HEAD corrente di `main`. Nessuna modifica applicativa o build è stata eseguita in questa attività.
+
+
+## Classificazione preliminare dei problemi per piattaforma
+
+**Aggiornamento:** 20 dicembre 2026  
+**Branch:** `da-sistemare`  
+**Stato:** classificazione iniziale da rivedere insieme; non modifica lo stato delle singole segnalazioni e non dichiara risolto alcun problema.
+
+La classificazione raggruppa le voci aperte e le verifiche residue secondo le piattaforme interessate. Le voci trasversali sono inserite in **Tutte** soltanto quando il loro ambito documentato comprende tutti i target; le attività condivise da un sottoinsieme restano nelle categorie pertinenti o sono esplicitamente indicate.
+
+### Tutte
+
+- **Gestione centralizzata degli errori e logging Native:** uniformare registrazione, contesto, ordine rispetto alla presentazione dei MessageBox, gestione delle duplicazioni e test d'integrazione. Ambito Native: Linux, Windows, macOS, iOS e Android.
+- **Directory di build, artefatti e log:** completare il collaudo degli entry point e verificare la separazione delle destinazioni per host e target, evitando ricadute nella directory `target` interna al repository. La voce è trasversale alle build Native, Android e iOS; Web usa directory dedicate sotto l'host compilatore.
+- **Interazione da tastiera dell'interfaccia:** revisione complessiva di focus, Tab, Shift+Tab, Invio, Spazio ed Esc. Ambito documentato: UI Native e Web, non tutti i target.
+- **Conferma prima della sovrascrittura durante l'esportazione To Do:** introdurre e verificare la conferma quando il file di destinazione esiste già; estensione multipiattaforma ancora da accertare.
+
+### Linux
+
+- **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
+- **Native — XDG application ID:** approfondire l'inizializzazione Slint e il warning osservato su Linux/KDE/Wayland.
+- **Google Drive Web:** ripetere il collaudo completo del backend locale e del flusso OAuth/refresh token/import/export su Kubuntu.
+- **Build e run multipiattaforma:** completare le verifiche Linux residue previste dal piano, senza confonderle con i test già dichiarati superati.
+
+### Android
+
+- **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
+- **Warning SDK XML:** verificare la compatibilità tra versione degli strumenti SDK e metadati XML.
+- **Libreria nativa non strip-ata:** valutare l'avviso relativo alla libreria inclusa nell'APK e stabilire se richiede intervento.
+
+### macOS
+
+- **Google Drive Native — richiesta password:** identificare la risorsa/processo che provoca il prompt durante importazione/esportazione Cloud.
+- **Web Debug — distribuzione Trunk incompleta e HTTP 404:** diagnosticare l'errore sul trasferimento degli elementi AppleDouble e l'assenza di `dist/index.html`; l'interazione con SMB è un'ipotesi supportata dal contesto, non una causa definitivamente provata.
+- **Google Drive Web — backend locale:** lo script macOS non avvia il backend richiesto dal client sulla porta 8081; decidere e verificare il supporto.
+- **Applicazione Web macOS — anomalia originaria:** raccogliere un sintomo riproducibile, ancora non descritto con precisione.
+- **Compiler family detection:** approfondire il warning non bloccante osservato durante la build iOS su Mac, se necessario.
+- **Launcher e task VS Code:** completare le verifiche pratiche residue, distinguendole dai controlli statici e dalle prove già riuscite.
+
+### iOS
+
+- **Scrollbar To Do — fine corsa:** riprodurre e correggere il problema residuo dopo la correzione parziale già integrata.
+- **iOS Simulator Xcode:** raccogliere il sintomo preciso e diagnosticare il comportamento segnalato; la build su iPhone fisico riuscita non costituisce una verifica del simulatore.
+- **Build iOS Release e artefatti:** completare le prove Release e verificare la produzione/conservazione di `.xcarchive`, `.ipa` e log nelle directory previste.
+
+### Windows
+
+- **Helper OAuth Desktop — ACL:** diagnosticare l'errore `Set-Acl` relativo a `SeSecurityPrivilege` e verificare i permessi effettivi senza richiedere privilegi non necessari.
+- **Repository su VirtioFS:** eseguire e registrare il test ancora mancante.
+- **Web Debug — NativeCommandError:** chiarire la segnalazione PowerShell su stderr, completare la verifica funzionale nel browser e verificare separatamente Debug e Release.
+- **Logging Web:** controllare la conservazione dei log Trunk e la separazione stdout/stderr per Debug e Release.
+- **Launcher e task VS Code:** verificare a runtime le correzioni pubblicate, incluso l'uso effettivo di PowerShell 7.7.1.
+
+### Web
+
+- **Dialoghi modali degli errori:** progettare e implementare un componente riutilizzabile per gli errori significativi, con accessibilità, focus e dettagli tecnici.
+- **Google Drive Web:** completare il collaudo end-to-end su Linux e chiarire il supporto backend su macOS; Windows ha una verifica positiva limitata ai casi già documentati.
+- **Pubblicazione GitHub Pages:** valutare hosting statico, backend remoto HTTPS, routing e configurazione OAuth.
+- **Progressive Web App:** valutare manifest, service worker, caching, installazione, aggiornamento e comportamento offline.
+
+### Criterio di utilizzo della classificazione
+
+Questa sezione è un indice organizzativo preliminare, non sostituisce le descrizioni, le evidenze e i criteri di chiusura delle singole voci nel resto del documento. Durante la revisione le voci potranno essere accorpate, riclassificate o rimosse; prima di chiuderle occorre aggiornare anche la rispettiva sezione dettagliata. Le attività di valutazione (ad esempio GitHub Pages e PWA) sono mantenute distinte dai malfunzionamenti riproducibili.
