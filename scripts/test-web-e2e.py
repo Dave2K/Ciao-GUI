@@ -130,7 +130,7 @@ def main() -> int:
             task_input = page.locator(".todo-tasks-panel input[placeholder='Nuova attività']")
             task_input.fill(task_name)
             page.locator(".todo-tasks-panel button[aria-label='Aggiungi attività']").click()
-            task_row = page.locator(".todo-task").filter(has_text=task_name)
+            task_row = page.locator(".todo-task:visible").filter(has_text=task_name)
             task_row.wait_for(state="visible", timeout=10000)
             local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
             record("To Do: creazione attività", task_row.is_visible())
@@ -184,7 +184,7 @@ def main() -> int:
             group_row = page.locator(".todo-group-item").filter(has_text=group_name)
             group_row.wait_for(state="visible", timeout=10000)
             group_row.locator("button.todo-group-select").click()
-            task_row = page.locator(".todo-task").filter(has_text=task_name)
+            task_row = page.locator(".todo-task:visible").filter(has_text=task_name)
             task_row.wait_for(state="visible", timeout=10000)
             record(
                 "IndexedDB: gruppo e attività ripristinati dopo reload",
