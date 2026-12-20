@@ -1838,3 +1838,41 @@ Questi messaggi non hanno impedito l'avvio, la creazione della finestra o la chi
 **Desktop Native Debug: OK. Desktop Native Release: OK.** Entrambi i profili sono stati compilati ed eseguiti con terminazione regolare.
 
 Restano da collaudare: **Web Debug, Web Release, iOS Debug e iOS Release**. Le prove pratiche di launcher e task VS Code restano da registrare separatamente.
+
+
+## macOS — run Web Release interrotto da incompatibilità Bash
+
+| Campo | Valore |
+|---|---|
+| Stato | **Fallito — run non completato; causa tecnica individuata** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Comando | `bash scripts/webOS-run.sh --release` |
+| Script / riga | `scripts/webOS-run.sh:116` |
+| Branch | `feature/project-workspace-structure` |
+
+### Output fornito
+
+La task VS Code ha eseguito:
+
+`bash scripts/webOS-run.sh --release`
+
+L'output ha segnalato che il backend Google Drive locale automatico è disponibile, al momento, soltanto su Kubuntu/Linux. L'esecuzione si è quindi interrotta con:
+
+`scripts/webOS-run.sh: line 116: Avvio Web ${PROFILE_NAME^} su http://127.0.0.1:8080: bad substitution`
+
+### Diagnosi
+
+L'espansione Bash `${variabile^}`, usata per convertire in maiuscolo il primo carattere di una variabile, non è supportata dal Bash 3.2 fornito di default da macOS; è una funzionalità introdotta in Bash 4. La shell non riesce quindi a valutare l'espressione nella riga 116.
+
+La causa è un'incompatibilità dello script con la versione di Bash disponibile nell'ambiente macOS, non un errore Rust o una prova di malfunzionamento del frontend Web.
+
+### Valutazione e attività residue
+
+- **Web Release macOS: NON SUPERATO.** Il run si è interrotto con errore di shell alla riga 116.
+- L'output disponibile non dimostra il completamento della build, l'avvio del server Web sulla porta 8080 o il funzionamento del frontend; questi risultati non vanno dichiarati.
+- Il backend Google Drive locale automatico resta non disponibile su macOS secondo il messaggio dello script; il supporto automatico è attualmente limitato a Kubuntu/Linux.
+- **DA SISTEMARE:** rendere compatibile la formattazione del nome profilo con Bash 3.2, oppure dichiarare e verificare esplicitamente l'uso di una versione Bash più recente su macOS. Non è stata apportata alcuna modifica al codice in questa registrazione.
+- Dopo la correzione, ripetere il run Web Release su macOS e registrare separatamente build, avvio del server e disponibilità del backend Cloud.
+- Web Debug macOS resta da provare.
+
