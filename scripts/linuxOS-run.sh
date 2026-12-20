@@ -16,7 +16,6 @@ CIAO_GUI_LOG_DIR=""
 ICON_SOURCE="$REPO_DIR/sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
 [[ -f "$ICON_SOURCE" ]] || fail "Icona applicazione non trovata: $ICON_SOURCE"
 
-export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"
@@ -26,6 +25,9 @@ case "${PROFILE_CHOICE:-1}" in
     2) PROFILE_ARGS=(); PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
     *) fail "Scelta non valida." ;;
 esac
+CIAO_GUI_LOG_DIR="$BUILD_ROOT/linux/native/logs/$PROFILE_DIR"
+mkdir -p "$CIAO_GUI_LOG_DIR"
+export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 
 cd "$REPO_DIR"
 echo "Compilazione Ciao-GUI Linux ($PROFILE_NAME)"

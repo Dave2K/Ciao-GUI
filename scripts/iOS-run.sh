@@ -155,7 +155,7 @@ for runtime_devices in devices.values():
     done
 else
     # xcdevice elenca anche i dispositivi legacy che non supportano CoreDevice/devicectl.
-    DEVICE_JSON="$(mktemp "$BUILD_ROOT/ios/logs/ciao-gui-ios-devices.XXXXXX")"
+    DEVICE_JSON="$(mktemp "$IOS_PROFILE_LOG_DIR/ciao-gui-ios-devices.XXXXXX")"
     xcrun xcdevice list > "$DEVICE_JSON" || \
         fail "Non riesco a leggere i dispositivi Xcode. Collega e sblocca l'iPhone, poi autorizza il Mac nella finestra di dialogo sul telefono."
 

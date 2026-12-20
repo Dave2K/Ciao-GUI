@@ -22,11 +22,10 @@ done
 
 # Il bundle viene creato nella directory build condivisa, insieme
 # agli altri artefatti del target macOS.
-APP_ROOT="$BUILD_ROOT/artifacts/macos/native/app"
+APP_ROOT="$BUILD_ROOT/macos/native/artifacts/app"
 APP_BUNDLE="$APP_ROOT/Ciao-GUI.app"
 ICONSET_DIR="$APP_ROOT/Ciao-GUI.iconset"
 
-export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 echo "Profilo di esecuzione:"
 echo "  1) Release"
 echo "  2) Debug"
@@ -36,6 +35,9 @@ case "${PROFILE_CHOICE:-1}" in
     2) PROFILE_NAME="Debug"; PROFILE_DIR="debug" ;;
     *) fail "Scelta non valida." ;;
 esac
+CIAO_GUI_LOG_DIR="$BUILD_ROOT/macos/native/logs/$PROFILE_DIR"
+mkdir -p "$CIAO_GUI_LOG_DIR"
+export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 
 cd "$REPO_DIR"
 echo "Compilazione Ciao-GUI macOS ($PROFILE_NAME)"
