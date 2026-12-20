@@ -890,3 +890,27 @@ DISM ha riportato versione strumento **10.0.26100.10068** e versione immagine **
 Tutti e cinque i comandi sono terminati senza errori riportati nell'output. Il gestore rustup è stato aggiornato; la toolchain Rust era già aggiornata e non ha richiesto modifiche. La scansione DISM non ha rilevato danneggiamenti dell'archivio componenti; `RestoreHealth` ha comunque eseguito il proprio passaggio di ripristino con esito positivo. SFC non ha trovato violazioni di integrità.
 
 La voce è quindi **completata**. La sequenza ha incluso un comando di ripristino, ma l'output non mostra danni da correggere né violazioni di integrità. Per le prossime verifiche ordinarie, non proporre `RestoreHealth` o comandi di aggiornamento se l'utente chiede soltanto un controllo. Non è stato eseguito alcun comando di build o run Ciao-GUI e nessun file del repository è stato modificato localmente.
+
+
+## Windows — task 24 CONTROL: test Cloud Native
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita — 10 test superati, 0 falliti** |
+| Sistema | Windows / PowerShell |
+| Data | 20 dicembre 2026 |
+| Task | `24 CONTROL - Test Cloud Native` |
+
+### Evidenza comunicata
+
+L'utente ha eseguito da VS Code il comando:
+
+```powershell
+cargo test --locked -p ciao-gui-native
+```
+
+Cargo ha terminato correttamente. I test unitari del crate `ciao-gui-native` hanno riportato **10 passed, 0 failed, 0 ignored**. I test comprendono i casi Cloud/Google Drive, query e escaping, gestione errori OAuth, PKCE, callback OAuth Desktop e casi di storage To Do.
+
+I test del binario `main.rs` e i doc-test non contengono test da eseguire e si sono conclusi senza errori. Il tempo riportato per i test unitari è 0,11 secondi; Cargo ha indicato gli artefatti sotto `build/target\\debug`.
+
+Questa evidenza attesta il superamento dei test del crate Native su Windows. Non attesta l'avvio runtime dell'applicazione né sostituisce le verifiche degli altri crate.
