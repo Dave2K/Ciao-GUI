@@ -28,12 +28,7 @@ Questa è la **prima baseline automatizzata**, non ancora la suite completa: non
 
 È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
 
-Installazione una tantum, se Playwright non è già presente:
-
-~~~bash
-python3 -m pip install --user playwright
-python3 -m playwright install chromium
-~~~
+Prerequisiti installati/aggiornati automaticamente da `scripts/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema.
 
 Esecuzione:
 
@@ -41,7 +36,7 @@ Esecuzione:
 python3 scripts/test-suite.py --step web-e2e
 ~~~
 
-Lo step è esplicito e non viene eseguito dalla suite ordinaria `--step all`: in questo modo una macchina senza Playwright/Chromium non rende bloccata la baseline già funzionante. Se manca un prerequisito, il report indica `BLOCKED`. Risultati e log Trunk sono salvati in `build/linux/test-reports/web-e2e-latest.json` e `web-e2e-trunk.log`.
+La suite riconosce automaticamente l'ambiente virtuale anche quando viene avviata con `python3`. Lo step resta esplicito e non viene eseguito dalla suite ordinaria `--step all`. Se l'ambiente non è stato predisposto, il report indica `BLOCKED` e rimanda allo script di aggiornamento. Risultati e log Trunk sono salvati in `build/linux/test-reports/web-e2e-latest.json` e `web-e2e-trunk.log`.
 
 La copertura è iniziale: non sostituisce test completi di IndexedDB, import/export, responsive, tastiera e dialoghi.
 
