@@ -914,3 +914,25 @@ Cargo ha terminato correttamente. I test unitari del crate `ciao-gui-native` han
 I test del binario `main.rs` e i doc-test non contengono test da eseguire e si sono conclusi senza errori. Il tempo riportato per i test unitari è 0,11 secondi; Cargo ha indicato gli artefatti sotto `build/target\\debug`.
 
 Questa evidenza attesta il superamento dei test del crate Native su Windows. Non attesta l'avvio runtime dell'applicazione né sostituisce le verifiche degli altri crate.
+
+
+## Windows — task 25 CONTROL: test Cloud Web
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita — 7 test superati, 0 falliti** |
+| Sistema | Windows / VS Code |
+| Data | 20 dicembre 2026 |
+| Task | `25 CONTROL - Test Cloud Web` |
+
+### Evidenza comunicata
+
+L'utente ha eseguito da VS Code il comando:
+
+```powershell
+cargo test --locked -p ciao-gui-web-server
+```
+
+Cargo ha terminato correttamente. I test unitari del crate `ciao-gui-web-server` hanno riportato **7 passed, 0 failed, 0 ignored**. I casi verificati riguardano la selezione dei file Drive (zero, uno e duplicati), disponibilità dell'endpoint health prima della validazione dell'origine, risposta 404 con header no-store e CORS, protezione anti-CSRF dell'endpoint OAuth code, rifiuto dei body oltre 1 MiB prima della lettura, rifiuto delle origini non attendibili sugli endpoint protetti e accettazione del preflight soltanto per l'origine configurata.
+
+I test unitari si sono conclusi in 0,01 secondi. La fase di compilazione/test profile era già completata; gli artefatti sono stati indicati sotto `build/target\\debug`. La prova attesta il superamento dei test del server Web su Windows: non attesta l'avvio runtime dell'applicazione né una verifica end-to-end con Google Drive.
