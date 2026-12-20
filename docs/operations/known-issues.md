@@ -1078,7 +1078,7 @@ Non sono stati rimossi task, configurazioni CodeLLDB, task di test o build manua
 
 | Campo | Valore |
 |---|---|
-| Stato | **Correzione configurata su GitHub — verifica runtime dopo aggiornamento e riapertura ancora da eseguire** |
+| Stato | **DA SISTEMARE — task automatica ancora non avviata dopo riapertura del workspace** |
 | Data | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
 | Task coinvolta | `Ciao-GUI: prepara directory build` |
@@ -1103,6 +1103,23 @@ In `.vscode/settings.json` è stata aggiunta l'impostazione:
 
 La configurazione abilita i task automatici per il workspace attendibile, senza cambiare la task, senza avviare build e senza alterare i contenuti di `build/`. La guida `docs/development/vscode.md` è stata aggiornata per documentare il comportamento e il requisito di attendibilità.
 
-### Verifica residua
+### Esito della verifica runtime
 
-Dopo aver aggiornato il repository sul sistema dell'utente, occorre riaprire il file workspace versionato in VS Code e verificare che la task di preparazione parta automaticamente e termini con `Struttura build pronta`. Solo dopo questa evidenza va riprovato `03 RUN - Web Debug`. La correzione statica su GitHub non dimostra ancora l'esecuzione runtime; non chiedere all'utente di lanciare manualmente la task come soluzione definitiva.
+Dopo il pull del commit `7743a66f8a02acdac9feeadae0009aa5d677fd85`, l'utente ha chiuso completamente VS Code e ha riaperto il workspace versionato `Ciao-GUI.Kubuntu.code-workspace`, senza avviare manualmente alcuna task. **La task `Ciao-GUI: prepara directory build` non è partita automaticamente.**
+
+La verifica su GitHub conferma che:
+- `.vscode/settings.json` contiene `"task.allowAutomaticTasks": "on"`;
+- `.vscode/tasks.json` mantiene `runOptions.runOn: "folderOpen"` per `Ciao-GUI: prepara directory build`;
+- il comando Linux della task resta `bash scripts/setup-build.sh`.
+
+Questi controlli confermano la configurazione versionata, ma non identificano la causa per cui VS Code non esegue la task. Non è stato verificato se il workspace risulti attendibile, né sono disponibili log o messaggi diagnostici di VS Code sufficienti a distinguere tra problema di Workspace Trust, caricamento delle impostazioni, contesto di apertura o altro.
+
+### Attività DA SISTEMARE
+
+1. Raccogliere lo stato di Workspace Trust del workspace effettivamente aperto in VS Code e verificare che il file `Ciao-GUI.Kubuntu.code-workspace` sia quello caricato.
+2. Acquisire le informazioni diagnostiche di VS Code relative ai task automatici/`folderOpen` e alle impostazioni effettive applicate al workspace.
+3. Identificare la causa specifica e correggere la configurazione o il meccanismo di inizializzazione, mantenendo la preparazione automatica all'apertura e senza trasformarla in un passaggio manuale richiesto all'utente.
+4. Ripetere la prova chiudendo e riaprendo VS Code sul workspace versionato: la task deve partire da sola e terminare con `Struttura build pronta`.
+5. Solo dopo il superamento della prova, ripetere `03 RUN - Web Debug`.
+
+**Decisione:** la precedente modifica `task.allowAutomaticTasks: on` non è sufficiente a risolvere il problema nel caso reale osservato. La voce resta aperta; non dichiarare la correzione riuscita e non chiedere all'utente di lanciare manualmente la task come soluzione definitiva. Non attribuire una causa finché non è supportata da evidenze.
