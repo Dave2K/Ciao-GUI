@@ -213,3 +213,34 @@ Il runner E2E è stato completato nell'allineamento al viewport mobile 680×800:
 
 
 Esito Kubuntu 2026-12-20 — ripetizione completa Playwright E2E dopo l'allineamento al layout mobile 680×800: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0, durata 2,918 s. Superati tutti i 15 controlli: apertura UI, titolo, flusso Ciao, navigazione Indovinello/To Do, creazione gruppo e attività, persistenza IndexedDB e ripristino dopo reload, rifiuto JSON malformato senza modifiche, import JSON valido persistito, export con download `todo.json`, eliminazione attività e gruppo con persistenza e assenza di errori JavaScript runtime. La copertura CRUD, IndexedDB e import/export JSON locale è quindi verificata su Kubuntu con dati sintetici e browser isolato; non vengono usati Google Drive, credenziali reali o archivi personali. Report: `build/linux/test-reports/web-e2e-latest.json` e `build/linux/test-reports/test-suite-web-e2e.json`; log Trunk: `build/linux/test-reports/web-e2e-trunk.log`. Restano fuori copertura errori IndexedDB, tastiera/accessibilità/dialoghi e verifica responsive su più viewport.
+
+## 9. Incremento implementato — test Native Linux e Android
+
+Sul branch `da-sistemare` sono stati aggiunti due step espliciti all'orchestratore locale:
+
+- `native-logging`: richiama l'helper già presente `scripts/test-native-logging.sh`. Copre test Rust, cablaggio sorgente MessageBox/logger, casi write/flush simulati e prova runtime del logger su file temporanei. Non viene incluso automaticamente in `--step all`, perché è un controllo mirato e più invasivo del semplice lint.
+- `android-smoke`: usa `adb` su un solo dispositivo autorizzato, controlla l'installazione del package, esegue force-stop e avvio tramite launcher e verifica che il processo resti attivo. Non installa APK, non cancella i dati dell'app e non svuota Logcat. Un dispositivo assente, non autorizzato o ambiguo produce `BLOCKED`; un'app non installata o che termina subito produce `FAIL`.
+
+Comandi:
+
+~~~bash
+python3 scripts/test-suite.py --step native-logging
+python3 scripts/test-suite.py --step android-smoke
+~~~
+
+Per scegliere esplicitamente un dispositivo quando ce ne sono più di uno:
+
+~~~bash
+CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step android-smoke
+~~~
+
+**Stato:** implementazione e documentazione pubblicate; non sono ancora state eseguite su Kubuntu in questa sessione. Il report viene generato nella directory `build/linux/test-reports` dall'orchestratore.
+
+### Passi successivi
+
+1. Eseguire i due nuovi step su Kubuntu e correggere eventuali problemi del runner.
+2. Estendere i test Rust dello storage Native con scrittura/lettura su directory temporanee, rollback e casi di errore senza toccare l'archivio reale.
+3. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili. Prima copertura proposta: To Do locale e persistenza; in seguito import/export tramite selettore file e gestione degli errori. Google Drive va testato con risposte HTTP controllate e token simulati, mantenendo separata qualsiasi prova live.
+4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
+
+Non considerare i due nuovi step come test funzionali completi: sono rispettivamente un test del logging e uno smoke test del ciclo di vita Android.
