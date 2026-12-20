@@ -2529,3 +2529,24 @@ Mantenere il problema aperto come **DA SISTEMARE**. Non attribuire una causa e n
 **Verifica segnalata dall'utente:** 20 dicembre 2026. L'utente conferma che la task VS Code **23 CONTROL - Controllo ambiente** su macOS è OK.
 
 **Esito:** controllo ambiente macOS segnalato come superato. Non è stato fornito in questa conferma l'output dettagliato; non vengono quindi attribuiti al test singoli prerequisiti o controlli specifici oltre all'esito positivo riferito.
+
+
+## Kubuntu — aggiornamento del checkout dopo il merge in main
+
+**Verifica segnalata:** 20 dicembre 2026. L'utente ha eseguito il recupero degli aggiornamenti dal repository GitHub nel checkout locale `/home/davide/My_Workspace/repos/Ciao-GUI/`.
+
+### Output osservato
+
+- Il fetch ha aggiornato il riferimento remoto `origin/feature/project-workspace-structure` da `02edf9c` a `c52adea`.
+- Il successivo comando `git switch main` è terminato con `fatal: riferimento non valido: main`: nel checkout locale non era disponibile un branch locale `main`.
+- Il comando successivo `git pull --ff-only origin main` ha recuperato `main` come `FETCH_HEAD` e ha eseguito un fast-forward da `02edf9c` a `4fe6055`, aggiornando tre file: `docs/operations/development-workspaces.md`, `docs/operations/known-issues.md` e `docs/roadmap.md`.
+
+### Valutazione
+
+I contenuti del commit `4fe6055` sono stati applicati al checkout locale, ma il log non dimostra che il branch locale attivo sia `main`. Poiché `git switch main` è fallito, il pull ha aggiornato il branch che era attivo in quel momento. Non è stato verificato se tale branch fosse `feature/project-workspace-structure` o un altro riferimento.
+
+### Prossimo controllo
+
+Verificare senza modifiche il branch attivo e il commit corrente con `git status -sb` e `git branch --show-current`. Solo dopo averne letto l'esito decidere come creare/allineare il branch locale `main`. Non eseguire reset, checkout forzati o altre operazioni che possano alterare il lavoro locale.
+
+**Stato:** aggiornamento dei file al commit `4fe6055` confermato dall'output; branch locale attivo da identificare.
