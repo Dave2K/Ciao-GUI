@@ -11,9 +11,9 @@ Il progetto usa **un solo repository Git** condiviso fra i tre sistemi. Kubuntu 
 
 | Sistema | Repository | Directory build locale |
 |---|---|---|
-| Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
-| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build\build |
-| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
+| Kubuntu | /home/davide/My_Workspace/repos/Ciao-GUI | /home/davide/My_Workspace/repos/Ciao-GUI/build |
+| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build |
+| macOS VM | /Volumes/My_Workspace/repos/Ciao-GUI | /Volumes/My_Workspace/repos/Ciao-GUI/build |
 
 I tre percorsi del repository devono mostrare gli stessi file e la stessa revisione Git. Non sono tre cloni: sono tre punti di accesso allo stesso albero di sorgenti.
 
@@ -73,7 +73,7 @@ Ogni host usa una propria directory Cargo e una propria cartella Trunk. Non cond
 Root del progetto:
 
 ~~~bash
-cd /home/davide/My_Workspace/Ciao-GUI
+cd /home/davide/My_Workspace/repos/Ciao-GUI
 ~~~
 
 Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `build/android`. Il debug desktop Linux usa il binario sotto build/linux/native/cargo.
@@ -93,10 +93,10 @@ Prima di aprire il repository, verificare che W: sia il volume condiviso corrett
 Root del progetto:
 
 ~~~bash
-cd /Volumes/My_Workspace/Ciao-GUI
+cd /Volumes/My_Workspace/repos/Ciao-GUI
 ~~~
 
-Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `build/macos/native/cargo`; iOS è un target autonomo e Xcode genera il progetto in `build/ios/xcode/project`, usa DerivedData in `build/ios/xcode/DerivedData` e Cargo in `build/ios/cargo`. Le Release per iPhone fisico producono anche archivi in `ios/artifacts/archive` e IPA in `ios/artifacts/ipa`; Web usa `build/macos/web`.
+Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `build/macos/native/cargo`; iOS è un target autonomo e Xcode genera il progetto in `build/ios/xcode/project`, usa DerivedData in `build/ios/xcode/DerivedData` e Cargo in `build/ios/cargo`. Le Release per iPhone fisico producono anche archivi in `build/ios/artifacts/archive` e IPA in `build/ios/artifacts/ipa`; Web usa `build/macos/web`.
 
 Il repository è esposto al guest tramite SMB (smbfs). Su questo mount macOS può presentare come eseguibili anche file che Git registra con modalità 100644; Git può quindi mostrare molti file modificati pur avendo contenuti identici. Dalla root del repository, impostare una sola volta:
 
