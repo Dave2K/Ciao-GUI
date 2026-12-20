@@ -42,7 +42,7 @@ Per il debug Web la configurazione usa anche il debugger Chrome di VS Code, con 
 
 ## 3. Avvio VS Code e cache rust-analyzer per host
 
-La directory di output di rust-analyzer deve essere esterna al repository e separata per sistema operativo. La configurazione condivisa in `.vscode/settings.json` imposta:
+La directory di output di rust-analyzer è interna al repository, sotto `build/target/rust-analyzer`, ed è condivisa tra gli host. La configurazione condivisa in `.vscode/settings.json` imposta:
 
 ```json
 {
@@ -50,7 +50,7 @@ La directory di output di rust-analyzer deve essere esterna al repository e sepa
 }
 ```
 
-Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` della directory Cargo indicata da `CARGO_TARGET_DIR`. Il launcher del progetto imposta questa variabile sulla directory Native dell'host:
+Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` della directory Cargo indicata da `CARGO_TARGET_DIR`. Il launcher del progetto imposta questa variabile sulla directory Cargo condivisa:
 
 | Sistema | CARGO_TARGET_DIR ereditata da VS Code | Output rust-analyzer |
 |---|---|---|
@@ -88,7 +88,7 @@ Set-Location 'W:\\Ciao-GUI'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/vscodeOS-run.ps1
 ```
 
-I launcher verificano che VS Code sia chiuso, controllano la directory di build predisposta dallo script setup e avviano la CLI `code` con l'ambiente corretto. Se rilevano un'istanza già attiva, si fermano senza chiuderla: VS Code riutilizza infatti l'ambiente della prima istanza e una nuova finestra non acquisirebbe in modo affidabile le variabili del launcher.
+I launcher verificano che VS Code sia chiuso, controllano la directory di build predisposta dallo script setup e avviano il file workspace versionato corretto per l'host, con l'ambiente necessario a rust-analyzer. Se rilevano un'istanza già attiva, si fermano senza chiuderla: VS Code riutilizza infatti l'ambiente della prima istanza e una nuova finestra non acquisirebbe in modo affidabile le variabili del launcher.
 
 Non avviare il progetto dal collegamento grafico o dal comando `code` ordinario quando si vuole usare questa configurazione di rust-analyzer. Usare il launcher dopo aver chiuso tutte le istanze VS Code. La CLI `code` deve essere disponibile nel PATH; su macOS abilitarla dalla Command Palette come descritto sopra.
 
