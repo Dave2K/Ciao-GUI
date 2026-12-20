@@ -1047,3 +1047,29 @@ La ricerca ricorsiva non ha mostrato file nelle directory `data` e `oauth-before
 I quattro file sono configurazioni OAuth locali per Google Drive Desktop e Web. Non è ancora stato stabilito se siano ancora necessari a eventuali esecuzioni dell'applicazione o se possano essere considerati residui. La directory `oauth-before-msgbox-test-desktop` non va rimossa finché non ne è chiarita la funzione e non è stata verificata l'eventuale necessità di conservare il backup.
 
 **Non è stata eseguita alcuna cancellazione o modifica locale.** Prima di un'eventuale pulizia occorre decidere se mantenere le configurazioni OAuth per futuri test e verificare separatamente il contenuto/ruolo delle directory senza esporre segreti.
+
+## VS Code — controllo Cargo Debug automatico all'apertura — corretto
+
+| Campo | Valore |
+|---|---|
+| Stato | **Correzione pubblicata — verifica pratica dopo riapertura da eseguire** |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+### Sintomo e diagnosi
+
+All'apertura del workspace VS Code veniva segnalata una compilazione/attività Cargo in profilo Debug. La task versionata con `runOn: folderOpen` è `Ciao-GUI: prepara directory build` e richiama soltanto lo script di creazione delle directory: non è la build. La configurazione CodeLLDB esegue invece la build Debug tramite `preLaunchTask` solo quando viene avviato esplicitamente il debug desktop.
+
+La causa individuata è il controllo automatico dell'estensione Cargo di VS Code, configurabile con `cargo.automaticCheck`. La soluzione documentata per questa impostazione è impostarla a `false`.
+
+### Correzione
+
+In `.vscode/settings.json` è stata aggiunta l'impostazione:
+
+```json
+"cargo.automaticCheck": false
+```
+
+Non sono stati rimossi task, configurazioni CodeLLDB, task di test o build manuali. La build Debug desktop resta disponibile quando si avvia esplicitamente il debug; i controlli Cargo restano disponibili tramite le task CONTROL.
+
+**Verifica residua:** riaprire il workspace in VS Code e controllare che l'estensione Cargo non avvii più il controllo automatico. La sola modifica statica su GitHub non dimostra il comportamento runtime.
