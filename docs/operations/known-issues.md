@@ -1147,3 +1147,22 @@ L'utente ha riferito **«release: desktop e web in linux OK»**, confermando l'e
 - `04 RUN - Web Release`: esito OK.
 
 Non sono stati forniti output, log, versioni, dettagli del browser o ulteriori passaggi di verifica. La registrazione attesta quindi l'esito comunicato, senza aggiungere dettagli non osservati. Non implica test Android, iOS o build su altri sistemi operativi.
+
+
+## Android/Kubuntu — task 05 RUN: Debug e Release
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguite — esito OK comunicato dall'utente** |
+| Sistema | Android, con task avviata da Kubuntu |
+| Data | 20 dicembre 2026 |
+| Task | `05 RUN - Android (Kubuntu)` |
+
+### Evidenza comunicata
+
+L'utente ha riferito che le prove Android **Debug e Release** sono entrambe terminate con esito OK.
+
+- Profilo Debug: OK, secondo comunicazione dell'utente.
+- Profilo Release: OK, secondo comunicazione dell'utente.
+
+Non sono stati forniti output, log, modello di dispositivo/emulatore o dettagli delle verifiche. La registrazione attesta esclusivamente gli esiti comunicati e non aggiunge dettagli non osservati. Non implica verifiche iOS né build Android su altri sistemi host.
