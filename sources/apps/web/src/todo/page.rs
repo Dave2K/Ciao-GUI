@@ -17,7 +17,6 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         todo_archive_writable, set_todo_archive_writable,
         set_todo_expanded_group_id,
         set_todo_selected_group_id, set_todo_selected_task_id,
-        set_todo_import_confirm_open,
         todo_status, set_todo_status,
         todo_import_input,
         ..
@@ -29,7 +28,6 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
     let (drive_busy, set_drive_busy) = signal(false);
     let (drive_status, set_drive_status) =
         signal("Verifica del servizio Google Drive locale…".to_owned());
-    let (drive_import_confirm_open, set_drive_import_confirm_open) = signal(false);
 
     // Recupera dal backend soltanto il Client ID pubblico e lo stato della connessione.
     // Il Client Secret e i token restano sul server Kubuntu.
@@ -175,17 +173,12 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         });
     };
 
-    let request_drive_import = move |_| {
-        if !drive_busy.get() && drive_connected.get() {
-            set_drive_import_confirm_open.set(true);
-        } else if !drive_connected.get() {
-            set_drive_status.set("Collega prima Google Drive.".to_owned());
+    let import_drive = move |_| {
+        if drive_busy.get() {
+            return;
         }
-    };
-
-    let confirm_drive_import = move |_| {
-        set_drive_import_confirm_open.set(false);
-        if drive_busy.get() || !drive_connected.get() {
+        if !drive_connected.get() {
+            set_drive_status.set("Collega prima Google Drive.".to_owned());
             return;
         }
 
@@ -304,7 +297,9 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                         <button
                             class="todo-button"
                             type="button"
-                            on:click=move |_| set_todo_import_confirm_open.set(true)
+                            on:click=move |_| {
+                                if let Some(input) = todo_import_input.get() { input.click(); }
+                            }
                             aria-label="Importa archivio"
                             title="Importa archivio"
                         >
@@ -371,7 +366,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                             class="todo-button"
                             type="button"
                             disabled=move || !drive_connected.get() || drive_busy.get()
-                            on:click=request_drive_import
+                            on:click=import_drive
                             aria-label="Importa da Google Drive"
                             title="Importa da Google Drive"
                         >
@@ -417,31 +412,6 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                     </div>
                 </Show>
 
-                <Show when=move || drive_import_confirm_open.get() fallback=|| ()>
-                    <div class="todo-confirm-overlay">
-                        <section
-                            class="todo-confirm-dialog"
-                            role="alertdialog"
-                            aria-modal="true"
-                            aria-labelledby="todo-drive-import-title"
-                        >
-                            <h2 id="todo-drive-import-title">"Conferma importazione da Google Drive"</h2>
-                            <p>"Il backup remoto sostituirà l'archivio To Do di questo browser. Vuoi continuare?"</p>
-                            <div class="todo-confirm-actions">
-                                <button
-                                    class="todo-confirm-cancel"
-                                    type="button"
-                                    on:click=move |_| set_drive_import_confirm_open.set(false)
-                                >"Annulla"</button>
-                                <button
-                                    class="todo-confirm-continue"
-                                    type="button"
-                                    on:click=confirm_drive_import
-                                >"Importa"</button>
-                            </div>
-                        </section>
-                    </div>
-                </Show>
             </section>
         </Show>
     }
