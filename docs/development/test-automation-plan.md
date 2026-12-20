@@ -19,7 +19,7 @@ Questo piano amplia la guida [Test e verifiche locali](testing.md). Non dichiara
 
 | Area | Presenza nel repository | Lacuna principale |
 |---|---|---|
-| `ciao-core` | Test unitari per saluto, gioco, To Do e JSON | Ampliare casi limite, proprietà e regressioni |
+| `ciao-core` | Test unitari per saluto, gioco, To Do e JSON; aggiunti test di regressione per gruppi/attività duplicate negli archivi importati | Ampliare casi limite, proprietà e regressioni; eseguire i nuovi test su Kubuntu |
 | `ciao-i18n` | Test dei messaggi principali | Verificare sistematicamente ogni variante/esito |
 | Native storage | Test unitari per archivio assente e archivio non valido | Scrittura, rollback, corruzione, permessi e trasferimento end-to-end |
 | Native logging | Test e script dedicato già presenti | Uniformità degli adattatori e catena completa errore → log → MessageBox per target |
@@ -112,18 +112,18 @@ Classificazione:
 
 Caso prioritario già descritto nel registro: primo avviso di gruppo duplicato in To Do, il cui testo può essere sostituito dal messaggio di attività vuota dopo Invio. Il test dovrà controllare focus, ordine degli eventi e stabilità del messaggio, senza affidarsi a pause arbitrarie.
 
-## 5. Pipeline GitHub Actions
+## 5. Esecuzione esclusivamente locale
 
-La pipeline sarà progressiva e separata per responsabilità:
+La suite non dipende da GitHub Actions, runner cloud o servizi a pagamento. L'esecuzione ordinaria avviene sul Kubuntu dell'utente e usa soltanto strumenti gratuiti installabili localmente.
 
-1. **Sempre:** formattazione, Clippy, test workspace Rust e controlli degli script.
-2. **Web:** build WASM/Trunk e test Playwright headless.
-3. **Linux/Windows/macOS:** controlli Native host-specific e test compatibilità.
-4. **Android:** build e test su emulatore quando il costo e la disponibilità del runner lo consentono.
-5. **iOS:** build e test Simulator su macOS; firma e dispositivo fisico restano fuori dalla CI ordinaria.
-6. **Nightly/opt-in:** stress test, browser aggiuntivi, coverage e smoke test esterni autorizzati.
+1. **Baseline Rust:** formattazione, test dei package, controlli Native e WebAssembly e sintassi degli script.
+2. **Analisi statica:** Clippy e controlli di configurazioni/script, quando gli strumenti sono disponibili.
+3. **Web:** build Trunk e test Playwright headless con browser locale.
+4. **Native:** test d'integrazione e, dove tecnicamente supportato, automazione UI sul desktop Linux.
+5. **Dispositivi:** Android su emulatore/dispositivo disponibile; iOS resta legato a macOS/Xcode e non rientra nell'esecuzione Kubuntu.
+6. **Stress e regressioni:** ripetizione controllata dei casi intermittenti, con timeout, log e report locali.
 
-I job devono pubblicare i report anche in caso di fallimento, senza caricare credenziali o dati utente.
+I report restano sotto `build/linux/test-reports`; nessuna credenziale, archivio personale o dato utente deve essere caricato su servizi esterni.
 
 ## 6. Ordine di implementazione
 
@@ -134,7 +134,7 @@ I job devono pubblicare i report anche in caso di fallimento, senza caricare cre
 | 3. Backend simulato | Test HTTP/OAuth/Drive senza rete reale | Tutti gli endpoint e gli errori sono verificabili localmente |
 | 4. Web E2E | Playwright e fixture isolate | Flussi principali e problemi intermittenti coperti |
 | 5. Native/mobile | Harness UI e test emulatori/simulatori fattibili | Distinzione chiara tra automatico, assistito e non automatizzabile |
-| 6. CI completa | Workflow per piattaforma e report | Ogni push/PR esegue i job pertinenti e conserva le evidenze |
+| 6. Consolidamento locale | Un solo comando locale, report e ripetizione dei casi intermittenti | La suite gira su Kubuntu senza servizi cloud e distingue PASS, FAIL, SKIP e BLOCKED |
 
 ## 7. Regole per chiudere un problema
 
