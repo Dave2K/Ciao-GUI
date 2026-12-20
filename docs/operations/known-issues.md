@@ -216,30 +216,36 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 La verifica grafica del MessageBox, inclusa selezione e copia del testo, è completata su Linux, Windows, macOS, iOS e Android. Il lavoro residuo sulla gestione centralizzata degli errori, sul logging e sui test d'integrazione è tracciato separatamente nella voce **Native — gestione centralizzata degli errori, logging e test d'integrazione**.
 
 
-## Linux — esito del helper OAuth Desktop da riconciliare
+## Linux — helper OAuth Desktop — verificato
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — documentazione delle prove discordante; verifica ripetibile da registrare** |
-| Priorità | Bassa / documentale |
-| Ambito | scripts/configure-google-drive-linux.sh e relativo collaudo |
-| Segnalazione | 19 dicembre 2026 |
+| Stato | **Verificato su Kubuntu il 20 dicembre 2026** |
+| Priorità | Completata per l'helper locale |
+| Ambito | `scripts/configure-google-drive-linux.sh` e relativo test isolato |
+| Evidenza | Test ripetibile: **30 PASS, 0 FAIL** |
 
-### Contesto
+### Verifiche eseguite su Kubuntu
 
-Le guide riportavano due livelli di verifica non perfettamente coerenti: la guida Google Drive descriveva test sintattico e smoke test isolato, con prova su Kubuntu ancora da completare; la guida degli script riportava invece un test su Kubuntu comprensivo di mantenimento credenziali e permessi directory/file.
+L'utente ha eseguito dalla root del repository lo script temporaneo `test-configure-google-drive-linux.sh`. Tutti i 30 controlli sono passati:
 
-Non si presume che una delle due descrizioni sia corretta. Questa voce serve a riconciliare le evidenze e a non certificare più di quanto sia stato osservato.
+- sintassi Bash dell'helper;
+- creazione di Client ID e Client Secret in una directory XDG isolata, verifica dei contenuti e permessi directory `700` / file `600`;
+- assenza del Client Secret nell'output;
+- mantenimento di entrambe le credenziali esistenti quando si preme Invio;
+- sostituzione di entrambe le credenziali e conservazione dei permessi;
+- percorso predefinito `~/.config/ciao-gui` quando `XDG_CONFIG_HOME` non è impostata;
+- rifiuto di Client ID vuoto e di valori contenenti spazi per entrambi i campi, senza creare file finali;
+- conservazione delle credenziali preesistenti dopo input non valido;
+- assenza di file temporanei residui e di esposizione del Secret nell'output dei test.
 
-### Verifiche da registrare
+Una prima esecuzione del test aveva segnalato un falso negativo sul mantenimento del Secret: la causa era l'input `dummy` inviato dal test, che chiedeva correttamente la sostituzione. Lo script di test è stato corretto per inviare Invio anche al prompt del Secret; la successiva esecuzione su Kubuntu ha restituito `PASS=30 FAIL=0`.
 
-- eseguire l'helper corrente su Kubuntu dalla root del repository;
-- verificare input Client ID, input nascosto del Client Secret e mantenimento dei valori esistenti con Invio;
-- verificare file generati, contenuto non vuoto, permessi directory 700 e file 600;
-- controllare che nessun file OAuth sia stato scritto nel repository o nella directory condivisa dei sorgenti;
-- aggiornare in modo coerente la guida Google Drive e la guida Script, riportando esattamente data e prove eseguite.
+### Limiti della verifica
 
-Questa attività riguarda l'helper di configurazione locale. Il collaudo end-to-end dell'autenticazione e dei trasferimenti Google Drive è un controllo separato.
+La prova valida l'helper locale e la gestione dei file/permessi in directory temporanee. **Non verifica l'autenticazione OAuth effettiva con Google né i trasferimenti Google Drive**, che restano un collaudo separato. Non è stato dichiarato un test live verso Google.
+
+Questa voce chiude la verifica dell'helper Linux; non modifica lo stato delle attività Google Drive Web o Native.
 
 ## Windows — helper OAuth Desktop e applicazione delle ACL
 
@@ -2728,7 +2734,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 ### Linux
 
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Linux Native. Provare importazione da file locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
-- **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
+- **Helper OAuth Desktop:** **VERIFICATO su Kubuntu il 20 dicembre 2026** — test isolato completato con `PASS=30 FAIL=0`; coperti input, mantenimento/sostituzione credenziali, file, permessi, input non validi e pulizia. OAuth live e trasferimenti Google Drive esclusi.
 - **Native — XDG application ID:** warning riprodotto sia in Debug sia in Release il 20 dicembre 2026: `No default Slint platform was selected, and no Slint platform was initialized`. La finestra Slint viene comunque creata; approfondire l'ordine di inizializzazione della piattaforma prima di impostare l'XDG application ID.
 - **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
 - **Native desktop — log di compilazione Cargo:** implementazione presente su `da-sistemare`; **VERIFICATA su Kubuntu il 20 dicembre 2026**. Le prove reali Debug e Release hanno confermato output Cargo visibile nel terminale, registrazione nei rispettivi `build/linux/native/logs/{debug,release}/cargo-build.log` e registrazione dell'esito OK. Un test locale temporaneo, eseguito su una copia dell'helper e senza modificare il repository o i log reali, ha inoltre verificato stdout e stderr sia in caso di successo sia in caso di errore, la registrazione dell'errore Cargo e la propagazione del codice di uscita `37`; un'ulteriore prova con Cargo reale e comando inesistente ha confermato la propagazione di un esito non-zero. I log runtime Debug e Release mostrano avvio e terminazione regolari dell'applicazione. I warning XDG restano tracciati nell'attività dedicata; l'errore OAuth osservato durante i test era atteso perché Internet era disattivato intenzionalmente.
