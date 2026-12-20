@@ -406,7 +406,7 @@ Aggiunti sette test di integrazione HTTP:
 - più backup contrassegnati: errore senza modificare alcun file;
 - errore HTTP 403 nella ricerca: propagazione del dettaglio e nessuna richiesta successiva.
 
-I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). Verifica Kubuntu completata il 21/12/2026: `cargo test --locked -p ciao-gui-web-server` ha eseguito 23 test, tutti superati da verificare su Kubuntu dopo le correzioni (`23 test previsti; esito non ancora raccolto`); lo step `[PASS] Test Rust backend Web` si è concluso con exit 0 e riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione JSON è ora coperta da un test del parser condiviso; il flusso browser GIS resta una verifica separata.
+I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). La nuova esecuzione Kubuntu del 21/12/2026 dopo la revisione ha eseguito 23 test: 21 PASS e 2 FAIL. I due fallimenti erano nei fixture/assertion introdotti dalla revisione (archivio JSON valido privo di `schema_version`; confronto multipart che presumeva intestazioni Content-Type minuscole). Corretti entrambi nel commit `05d7289`; nuova esecuzione ancora da raccogliere. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione JSON è ora coperta da un test del parser condiviso; il flusso browser GIS resta una verifica separata.
 
 
 ### Revisione qualità test backend Google Drive — correzioni
@@ -426,3 +426,6 @@ Aggiunti test HTTP con due backup distribuiti su pagine diverse, test della vali
 
 
 Nota di accuratezza: il precedente PASS 21/21 si riferisce al codice precedente alla correzione della paginazione. Dopo la revisione non attribuire PASS ai 23 test aggiornati finché l'utente non ripete lo step su Kubuntu.
+
+
+Esito Kubuntu 2026-12-21 — prima esecuzione dei 23 test dopo la revisione Drive: 21 PASS, 2 FAIL. La paginazione `nextPageToken` e il rilevamento duplicati su pagine successive hanno superato il test dedicato. I due FAIL erano errori dei test: fixture di import privo del campo obbligatorio `schema_version` e asserzioni multipart non corrispondenti alla capitalizzazione effettiva delle intestazioni generate (`Content-Type`, `UTF-8`). Correzioni pubblicate nel commit `05d72899b1525c4c8464c5ebac5a97a57b187c52`: fixture valido ora usa `schema_version: 1`; le asserzioni controllano le intestazioni effettive e mantengono la verifica di entrambe le parti MIME e del boundary finale. I 23 test devono essere rieseguiti su Kubuntu; nessun PASS complessivo attribuito al codice corretto.
