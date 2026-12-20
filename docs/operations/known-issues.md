@@ -1073,3 +1073,36 @@ In `.vscode/settings.json` è stata aggiunta l'impostazione:
 Non sono stati rimossi task, configurazioni CodeLLDB, task di test o build manuali. La build Debug desktop resta disponibile quando si avvia esplicitamente il debug; i controlli Cargo restano disponibili tramite le task CONTROL.
 
 **Verifica residua:** riaprire il workspace in VS Code e controllare che l'estensione Cargo non avvii più il controllo automatico. La sola modifica statica su GitHub non dimostra il comportamento runtime.
+
+## VS Code — preparazione directory build non avviata automaticamente
+
+| Campo | Valore |
+|---|---|
+| Stato | **Correzione configurata su GitHub — verifica runtime dopo aggiornamento e riapertura ancora da eseguire** |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+| Task coinvolta | `Ciao-GUI: prepara directory build` |
+
+### Sintomo osservato
+
+L'utente ha avviato `03 RUN - Web Debug` e lo script `scripts/webOS-run.sh` ha interrotto l'esecuzione perché mancavano `build/linux/web/cargo` e `build/linux/web/artifacts/dist`. Il runner verifica queste directory prima di avviare backend o Trunk. Lo script `scripts/setup-build.sh` è progettato per crearle senza compilare, avviare applicazioni o cancellare contenuti.
+
+### Verifica della configurazione
+
+In `.vscode/tasks.json` la task `Ciao-GUI: prepara directory build` era già definita con `runOptions.runOn: folderOpen`, comando `bash scripts/setup-build.sh` su Linux/macOS e PowerShell su Windows. Quindi la task era configurata per l'apertura del workspace; non era necessario trasformarla in un'operazione manuale.
+
+La causa individuata è la policy di VS Code per i task automatici: dalla versione 1.109 il valore predefinito di `task.allowAutomaticTasks` è `off`. In assenza di un'autorizzazione esplicita, una task con `runOn: folderOpen` può quindi non partire anche se la definizione in `tasks.json` è corretta. VS Code non esegue task automatici quando il workspace non è attendibile.
+
+### Correzione pubblicata
+
+In `.vscode/settings.json` è stata aggiunta l'impostazione:
+
+```json
+"task.allowAutomaticTasks": "on"
+```
+
+La configurazione abilita i task automatici per il workspace attendibile, senza cambiare la task, senza avviare build e senza alterare i contenuti di `build/`. La guida `docs/development/vscode.md` è stata aggiornata per documentare il comportamento e il requisito di attendibilità.
+
+### Verifica residua
+
+Dopo aver aggiornato il repository sul sistema dell'utente, occorre riaprire il file workspace versionato in VS Code e verificare che la task di preparazione parta automaticamente e termini con `Struttura build pronta`. Solo dopo questa evidenza va riprovato `03 RUN - Web Debug`. La correzione statica su GitHub non dimostra ancora l'esecuzione runtime; non chiedere all'utente di lanciare manualmente la task come soluzione definitiva.
