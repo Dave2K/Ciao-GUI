@@ -316,3 +316,12 @@ Aggiunti sette test di integrazione HTTP:
 - errore HTTP 403 nella ricerca: propagazione del dettaglio e nessuna richiesta successiva.
 
 I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). Implementazione pubblicata su `da-sistemare`; esito Kubuntu ancora da raccogliere. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione dell'archivio JSON importato e il flusso browser restano coperture separate.
+
+
+### Revisione qualità test backend Google Drive — correzioni
+
+Revisione critica dei test già presenti: la copertura era utile, ma la ricerca Drive non seguiva `nextPageToken` e poteva quindi non rilevare backup duplicati distribuiti su più pagine. Corretto `find_file_id_with` per seguire le pagine e interrompersi appena sono stati trovati almeno due backup; rileva anche token di pagina ripetuti. La query richiede ora `nextPageToken` nei campi restituiti.
+
+Aggiunta regressione HTTP con un backup nella prima pagina e un secondo nella pagina successiva: l'esportazione/importazione deve rifiutare l'ambiguità. Aggiunta copertura diretta della validazione JSON nel percorso condiviso usato dall'import Drive, sia per archivio valido sia per struttura non valida. Il test multipart ora controlla i delimitatori MIME, le due intestazioni Content-Type e la chiusura del boundary, non soltanto la presenza di stringhe.
+
+Questi test restano simulazioni HTTP su loopback: non dimostrano l'interoperabilità live con Google. Il retry completo dopo HTTP 401 e il flusso GIS nel browser restano fuori da questa tranche.

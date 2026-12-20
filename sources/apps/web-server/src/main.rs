@@ -10,7 +10,7 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use robius_directories::ProjectDirs;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs,
     io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
@@ -59,6 +59,7 @@ struct TokenResponse {
 struct FileList {
     #[serde(default)]
     files: Vec<DriveFile>,
+    next_page_token: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -353,7 +354,11 @@ fn api_export(content: &str) -> Result<Value, String> {
 fn api_import() -> Result<Value, String> {
     let token = access_token()?;
     let content = download_todo_json(&token)?;
-    let archive = TodoArchive::from_json(&content)
+    import_todo_json(&content)
+}
+
+fn import_todo_json(content: &str) -> Result<Value, String> {
+    let archive = TodoArchive::from_json(content)
         .map_err(|error| format!("Il backup Google Drive non è valido: {error:?}"))?;
     let groups = archive.groups.len();
     let tasks = archive.groups.iter().map(|group| group.tasks.len()).sum::<usize>();
@@ -430,24 +435,47 @@ fn find_file_id_with(
     let query = format!(
         "appProperties has {{ key='{BACKUP_PROPERTY_KEY}' and value='{BACKUP_PROPERTY_VALUE}' }} and 'root' in parents and trashed=false"
     );
-    let response = client
-        .get(files_endpoint)
-        .bearer_auth(access_token)
-        .query(&[
-            ("q", query.as_str()),
-            ("pageSize", "2"),
-            ("fields", "files(id)"),
-        ])
-        .send()
-        .map_err(|error| format!("Ricerca del backup su Google Drive fallita: {error}"))?;
-    if !response.status().is_success() {
-        return Err(response_error("Google Drive non ha consentito la ricerca", response));
-    }
-    let files: FileList = response
-        .json()
-        .map_err(|error| format!("Risposta di ricerca Google Drive non valida: {error}"))?;
+    let mut files = Vec::new();
+    let mut page_token: Option<String> = None;
+    let mut seen_page_tokens = HashSet::new();
 
-    select_file_id(files.files)
+    loop {
+        let mut request = client
+            .get(files_endpoint)
+            .bearer_auth(access_token)
+            .query(&[
+                ("q", query.as_str()),
+                ("pageSize", "2"),
+                ("fields", "files(id),nextPageToken"),
+            ]);
+        if let Some(token) = page_token.as_deref() {
+            request = request.query(&[("pageToken", token)]);
+        }
+
+        let response = request
+            .send()
+            .map_err(|error| format!("Ricerca del backup su Google Drive fallita: {error}"))?;
+        if !response.status().is_success() {
+            return Err(response_error("Google Drive non ha consentito la ricerca", response));
+        }
+        let page: FileList = response
+            .json()
+            .map_err(|error| format!("Risposta di ricerca Google Drive non valida: {error}"))?;
+        files.extend(page.files);
+
+        match page.next_page_token {
+            Some(token) if seen_page_tokens.insert(token.clone()) => page_token = Some(token),
+            Some(_) => {
+                return Err("Google Drive ha restituito un token di paginazione ripetuto.".to_owned())
+            }
+            None => break,
+        }
+        if files.len() > 1 {
+            return select_file_id(files);
+        }
+    }
+
+    select_file_id(files)
 }
 
 fn select_file_id(files: Vec<DriveFile>) -> Result<Option<String>, String> {
@@ -996,6 +1024,38 @@ mod tests {
     }
 
     #[test]
+    fn drive_search_follows_next_page_and_detects_duplicate_backup() {
+        let (files_endpoint, _, server) = mock_drive_server(vec![
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-page-1"}],"nextPageToken":"page-two"}"#.to_owned(),
+            ),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-page-2"}]}"#.to_owned(),
+            ),
+        ]);
+        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test")
+            .unwrap_err();
+        assert!(error.contains("più backup"));
+        let requests = server.join().unwrap();
+        assert_eq!(requests.len(), 2);
+        assert!(requests[1].contains("pageToken=page-two"));
+    }
+
+    #[test]
+    fn drive_import_validates_json_and_returns_archive_counts() {
+        let valid = r#"{"groups":[]}"#;
+        let result = import_todo_json(valid).unwrap();
+        assert_eq!(result["content"], valid);
+        assert_eq!(result["groups"], 0);
+        assert_eq!(result["tasks"], 0);
+
+        let error = import_todo_json(r#"{"groups":["not-an-archive-group"]}"#).unwrap_err();
+        assert!(error.contains("backup Google Drive non è valido"));
+    }
+
+    #[test]
     fn drive_export_creates_marked_multipart_backup_when_search_is_empty() {
         let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
             ("200 OK".to_owned(), r#"{"files":[]}"#.to_owned()),
@@ -1020,6 +1080,13 @@ mod tests {
         assert!(requests[1].contains(BACKUP_PROPERTY_VALUE));
         assert!(requests[1].contains(r#""parents":["root"]"#));
         assert!(requests[1].contains(content));
+        let headers_end = requests[1].find("\r\n\r\n").unwrap();
+        let headers = &requests[1][..headers_end].to_ascii_lowercase();
+        let boundary = headers.split("boundary=").nth(1).unwrap().trim();
+        let body = &requests[1][headers_end + 4..];
+        assert!(body.starts_with(&format!("--{boundary}\r\ncontent-type: application/json; charset=utf-8\r\n\r\n")));
+        assert!(body.contains(&format!("\r\n--{boundary}\r\ncontent-type: application/json\r\n\r\n{content}")));
+        assert!(body.ends_with(&format!("\r\n--{boundary}--\r\n")));
     }
 
     #[test]
