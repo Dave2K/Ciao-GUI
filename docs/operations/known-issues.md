@@ -1963,3 +1963,14 @@ La verifica successiva ha mostrato che MacPorts non è presente in questo ambien
 - il PATH della sessione non contiene `/opt/local/bin`.
 
 **Conclusione aggiornata:** non si tratta soltanto di un PATH non configurato; MacPorts non risulta installato nel filesystem verificato. Il precedente contesto che indicava MacPorts installato non corrisponde allo stato attuale di questa VM. Per installare Bash 5 tramite MacPorts occorre prima installare MacPorts per la versione/architettura macOS effettiva; in alternativa va valutato un altro gestore compatibile. Nessuna installazione è stata eseguita.
+
+
+### Identificazione precisa del sistema macOS
+
+L'utente ha fornito:
+- ProductVersion: **macOS 26.7.3**
+- BuildVersion: **25G342**
+- Architettura: **x86_64**
+- PATH corrente privo di `/opt/local/bin`; `/opt/local` assente.
+
+Il sistema è quindi macOS 26 Tahoe su Intel. La pagina ufficiale MacPorts pubblica un installer specifico per macOS 26; la comunicazione MacPorts conferma che gli installer 2.12.x per macOS 26 sono universal (arm64/x86_64). L'eventuale installazione va effettuata con il pacchetto ufficiale Tahoe, non con quello Sequoia. Prima di procedere va tenuto presente che su Intel Tahoe la disponibilità di pacchetti binari MacPorts non è completa e alcune porte possono richiedere compilazione da sorgente. Nessun installer è stato scaricato o eseguito in questa fase.
