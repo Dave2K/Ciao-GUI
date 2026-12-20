@@ -2714,7 +2714,6 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Tutte
 
-- **Directory di build, artefatti e log:** riorganizzazione e predisposizione della struttura `build/` completate; l'utente conferma che nella root del repository non esiste una directory `target`. Non è quindi un problema aperto della categoria «Tutte». L'eventuale verifica dei percorsi effettivi di log e artefatti resta distinta e va richiesta solo dove esistono evidenze di un'anomalia.
 - **Tastiera e gestione del focus:** **DA IMPLEMENTARE E VERIFICARE** su tutti i target: Native desktop (Linux, Windows, macOS), Native mobile (Android e iOS) e Web, includendo la modalità mobile/responsive. Definire e realizzare un comportamento coerente per navigazione, focus visibile, attivazione dei controlli, dialoghi e tastiere virtuali/fisiche. Su mobile non basta verificare il supporto esistente: occorre implementare i comportamenti mancanti, considerando touch, apertura/chiusura della tastiera virtuale, spostamento del focus e visibilità dei campi. Verificare inoltre Tab/Shift+Tab, Invio/Spazio ed Esc dove applicabili, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 
 ### Linux
