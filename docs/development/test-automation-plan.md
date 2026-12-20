@@ -266,3 +266,6 @@ Non considerare i due nuovi step come test funzionali completi: sono rispettivam
 
 
 Esito Kubuntu 2026-12-21 — `python3 scripts/test-suite.py --step native-logging` ripetuto dopo il fix di `run_command`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Superati 41 test Rust (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), cablaggio statico MessageBox/logger, 3 test write/flush e prove runtime del logger su file e stderr con fallback. La parte Native logging automatizzata è quindi verificata su Kubuntu. Restano manuali il rendering grafico del MessageBox e la conferma pratica dei guasti filesystem; i test write/flush usano guasti simulati. Lo smoke Android rimane in attesa di un dispositivo ADB autorizzato.
+
+
+Esito Kubuntu 2026-12-21 — `python3 scripts/test-suite.py --step native-storage`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Tutti i 6 test `todo::storage::tests` sono PASS, inclusi round-trip, sostituzione archivio, rollback in memoria dopo errore di scrittura simulato e conservazione del file originale in caso di errore filesystem reale su percorso temporaneo. Nessun dato dell'applicazione è stato modificato. La copertura automatizzata storage To Do Native Linux è verificata su Kubuntu.
