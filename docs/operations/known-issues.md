@@ -1383,7 +1383,7 @@ Dopo il pull della correzione precedente, l'utente ha rieseguito `03 RUN - Web D
 
 - backend Google Drive locale compilato e avviato su `http://127.0.0.1:8081`;
 - Trunk 0.22.2 avviato e build Web Debug iniziata;
-- messaggio Cargo `Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.50s`;
+- messaggio Cargo `Finished dev profile [unoptimized + debuginfo] target(s) in 11.50s`;
 - successivi messaggi Trunk `applying new distribution`, `success`, `serving static assets at -> /` e server in ascolto su `http://127.0.0.1:8080/` e `http://localhost.:8080/`.
 
 La pipeline PowerShell continua tuttavia a visualizzare un `NativeCommandError` associato alla riga `& trunk @TrunkArguments 2>&1 | Tee-Object`, questa volta sul normale messaggio Cargo `Finished dev profile`. A differenza della prova precedente, l'output prosegue dopo il messaggio e Trunk conferma esplicitamente il completamento della distribuzione e l'avvio del server. Questo dimostra che il messaggio non ha interrotto la build in questa esecuzione; non dimostra però che la segnalazione PowerShell sia stata eliminata.
