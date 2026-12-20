@@ -573,7 +573,10 @@
           "cwd": "${workspaceFolder}"
         }
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
     },
     {
       "label": "24 CONTROL - Test Cloud Native",
