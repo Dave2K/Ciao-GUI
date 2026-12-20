@@ -257,4 +257,6 @@ Non dichiarare una build o un test riuscito senza averne osservato l'esito sul s
 | 2026-12-20 | Kubuntu | `format` | PASS (exit 0) | `cargo fmt --all -- --check`; durata 0,124 s. |
 | 2026-12-20 | Kubuntu | `native-tests` | PASS (exit 0) | 41 test superati: 24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n; nessun fallimento. Durata suite 10,602 s. |
 | 2026-12-20 | Kubuntu | `native-check` | PASS (exit 0) | `cargo check --locked -p ciao-gui-native`; compilazione Native Linux completata in 5,616 s. |
-| 2026-12-20 | Kubuntu | `wasm` | INTERRUPTED | `cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web` interrotto manualmente con Ctrl+C; nessun esito di compilazione acquisito. |
+| 2026-12-20 | Kubuntu | `wasm` | PASS (exit 0) | `cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web`; compilazione completata in 6,715 s. |
+
+| 2026-12-20 | Kubuntu | `all` | 22 PASS, 3 FAIL | Suite completa: manifest, format, 41 test condivisi/Native, check Native, 7 test backend Web e check WASM superati. I 3 FAIL erano falsi positivi: file AppleDouble `._*.sh` inclusi nel glob dei controlli Bash (exit 126). Filtro corretto in `scripts/test-suite.py`; rieseguire la suite per confermare il risultato dopo la correzione. |
