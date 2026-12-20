@@ -735,3 +735,33 @@ I sorgenti e la directory `build/` sono centralizzati in un'unica posizione cond
 ## Percorso repository Windows — correzione
 
 Il percorso locale corretto del repository Ciao-GUI su Windows è `W:\\repos\\Ciao-GUI`. Questo percorso sostituisce ogni precedente riferimento a `W:\\Ciao-GUI`. I comandi PowerShell relativi al repository devono prima pulire la console con `cls` e poi posizionarsi nella directory corretta.
+
+## Windows — Git rileva falsamente modifiche ai bit eseguibili degli script
+
+| Campo | Valore |
+|---|---|
+| Stato | **Diagnosi completata — correzione della configurazione locale necessaria** |
+| Sistema | Windows / PowerShell |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+### Sintomo e diagnosi
+
+Nel working tree Windows Git segnala cinque soli cambiamenti di modalità, da `100755` a `100644`, senza differenze nel contenuto:
+
+- `scripts/configure-google-drive-ios-macos.sh`
+- `scripts/configure-google-drive-linux.sh`
+- `scripts/configure-google-drive-macos.sh`
+- `scripts/iOS-run.sh`
+- `sources/apps/native/ios/build_for_ios_with_cargo.bash`
+
+L'indice Git conferma per tutti i cinque file la modalità versionata `100755`. `git diff --cached` è vuoto. La configurazione locale del clone restituisce `core.filemode=true`, perciò Git considera le differenze dei permessi eseguibili come modifiche del working tree.
+
+### Decisione e correzione
+
+Queste modifiche sono spurie: non devono essere committate né pubblicate. La correzione consiste nell'impostare `core.filemode=false` nella configurazione **locale del clone Windows**.
+
+Questa impostazione risiede in `.git/config`, che non è versionato e non viene trasferito con pull. Non è quindi possibile correggere la configurazione locale del clone modificando un file del repository su GitHub. Dopo aver applicato la configurazione locale, verificare che `git status --short` non mostri più i cinque cambiamenti e che le modalità versionate restino `100755`.
+
+Non ripristinare i file dal working tree e non creare commit per questi cambiamenti di modalità.
+
