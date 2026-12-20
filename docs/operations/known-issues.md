@@ -704,27 +704,29 @@ Questa registrazione riguarda esclusivamente gli esiti delle quattro attività e
 
 
 
-## Verifica pratica Windows — richiesta task automatiche e preparazione build da distinguere
+
+## Verifica pratica Windows — preparazione di build all'apertura workspace
 
 | Campo | Valore |
 |---|---|
-| Stato | **In verifica — origine della preparazione di `build/` da distinguere** |
+| Stato | **Preparazione osservata; meccanismo di attivazione da non dedurre dal prompt** |
 | Sistema | Windows |
 | Data | 20 dicembre 2026 |
 | Workspace | `Ciao-GUI.Windows.code-workspace` |
 
 ### Esito osservato
 
-All'apertura del workspace Windows in VS Code è comparsa la richiesta di autorizzazione per le attività automatiche. L'utente ha selezionato **No**.
+All'apertura del file `Ciao-GUI.Windows.code-workspace` è comparsa la richiesta di autorizzazione per le attività automatiche di VS Code. L'utente ha risposto **No** e ha comunque osservato la preparazione della directory `build/`.
 
-Questo esito documenta soltanto il rifiuto della richiesta di VS Code. Non dimostra che la directory `build/` non venga creata: su Kubuntu l'utente ha riferito che, pur avendo ignorato/rifiutato l'esecuzione automatica, `build/` è stata comunque creata.
+L'esito pratico da registrare è quindi che `build/` viene preparata all'apertura del workspace anche in questa circostanza. Il rifiuto del prompt, da solo, non consente di concludere che la preparazione non sia avvenuta né di attribuirne con certezza l'esecuzione a un componente diverso.
 
-È quindi necessario distinguere l'eventuale preparazione eseguita dal launcher Windows dall'attività VS Code configurata con `runOn: folderOpen`. Non attribuire la creazione di `build/` alla task automatica senza aver identificato quale componente l'ha eseguita.
+### Configurazione rilevante
 
-### Verifica ancora necessaria
+In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`, configurata con `runOn: folderOpen`; su Windows richiama `scripts/setup-build.ps1`. Il launcher `scripts/vscodeOS-run.ps1` invece controlla che `build/target` e `build/target/rust-analyzer` esistano già e interrompe l'avvio se mancano: non le crea.
 
-- controllare se `build/` è stata creata all'apertura del workspace Windows nonostante il rifiuto;
-- identificare se la creazione è avvenuta nel launcher oppure nella task VS Code;
-- verificare separatamente il comportamento della task automatica, senza confonderlo con la preparazione eseguita dal launcher;
-- verificare che siano create soltanto le directory mancanti e che i contenuti preesistenti restino invariati.
+La verifica statica identifica quindi la task di apertura come il meccanismo configurato per la preparazione; l'osservazione pratica conferma che la directory è stata preparata nonostante la risposta negativa al prompt. Non classificare la prova come fallita.
+
+### Verifiche residue
+
+Resta da verificare il contenuto preciso delle directory predisposte e la conservazione dei file preesistenti. Non ripetere la prova di semplice creazione di `build/` su Windows, già osservata dall'utente.
 
