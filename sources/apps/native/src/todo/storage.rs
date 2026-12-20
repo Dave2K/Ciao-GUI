@@ -37,6 +37,15 @@ pub(super) fn update_todo_archive<T>(
     storage_ready: &AtomicBool,
     update: impl FnOnce(&mut TodoArchive) -> Result<T, TodoError>,
 ) -> Result<(T, TodoArchive), TodoActionError> {
+    update_todo_archive_with_save(state, storage_ready, update, save_todo_archive)
+}
+
+fn update_todo_archive_with_save<T>(
+    state: &Arc<Mutex<TodoArchive>>,
+    storage_ready: &AtomicBool,
+    update: impl FnOnce(&mut TodoArchive) -> Result<T, TodoError>,
+    save: impl FnOnce(&TodoArchive) -> Result<(), String>,
+) -> Result<(T, TodoArchive), TodoActionError> {
     if !storage_ready.load(Ordering::Acquire) {
         return Err(TodoActionError::Internal(
             "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
@@ -49,7 +58,7 @@ pub(super) fn update_todo_archive<T>(
     let previous = archive.clone();
 
     match update(&mut archive) {
-        Ok(value) => match save_todo_archive(&archive) {
+        Ok(value) => match save(&archive) {
             Ok(()) => Ok((value, archive.clone())),
             Err(error) => {
                 *archive = previous;
@@ -95,18 +104,23 @@ fn load_todo_archive_from_path(path: &std::path::Path) -> Result<TodoArchive, St
 /// Salva su file temporaneo prima di sostituire l'archivio precedente.
 pub(super) fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
     let path = todo_storage_path()?;
+    save_todo_archive_to_path(archive, &path)
+}
+
+/// Salva su un percorso esplicito, così i test usano soltanto directory temporanee.
+fn save_todo_archive_to_path(archive: &TodoArchive, path: &std::path::Path) -> Result<(), String> {
     let json = archive.to_json().map_err(|error| todo_error_message(&error))?;
     let temporary = path.with_extension("json.tmp");
     fs::write(&temporary, json)
         .map_err(|error| format!("scrittura temporanea fallita: {error}"))?;
-    match fs::rename(&temporary, &path) {
+    match fs::rename(&temporary, path) {
         Ok(()) => Ok(()),
         Err(first_error) => {
             // Windows non sostituisce un file già esistente con rename.
             if path.exists() {
-                fs::remove_file(&path)
+                fs::remove_file(path)
                     .map_err(|error| format!("sostituzione dell'archivio fallita: {error}"))?;
-                fs::rename(&temporary, &path)
+                fs::rename(&temporary, path)
                     .map_err(|error| format!("salvataggio dell'archivio fallito: {error}"))
             } else {
                 Err(format!("salvataggio dell'archivio fallito: {first_error}"))
@@ -127,9 +141,15 @@ mod tests {
             .expect("orologio di sistema valido")
             .as_nanos();
         std::env::temp_dir().join(format!(
-            "ciao-gui-todo-load-test-{}-{nonce}.json",
+            "ciao-gui-todo-storage-test-{}-{nonce}.json",
             std::process::id()
         ))
+    }
+
+    fn archive_with_group(name: &str) -> TodoArchive {
+        let mut archive = TodoArchive::new();
+        archive.add_group(name).expect("creazione gruppo di test");
+        archive
     }
 
     #[test]
@@ -154,6 +174,71 @@ mod tests {
         );
 
         fs::remove_file(path).expect("rimozione archivio di test");
+    }
+
+
+    #[test]
+    fn salvataggio_e_rilettura_round_trip() {
+        let path = temporary_archive_path();
+        let archive = archive_with_group("Spesa");
+
+        save_todo_archive_to_path(&archive, &path).expect("salvataggio archivio");
+        let loaded = load_todo_archive_from_path(&path).expect("rilettura archivio");
+
+        assert_eq!(loaded, archive);
+        fs::remove_file(path).expect("rimozione archivio di test");
+    }
+
+    #[test]
+    fn salvataggio_sostituisce_un_archivio_esistente() {
+        let path = temporary_archive_path();
+        let original = archive_with_group("Vecchio");
+        let replacement = archive_with_group("Nuovo");
+        save_todo_archive_to_path(&original, &path).expect("salvataggio iniziale");
+
+        save_todo_archive_to_path(&replacement, &path).expect("sostituzione archivio");
+
+        assert_eq!(
+            load_todo_archive_from_path(&path).expect("rilettura archivio sostituito"),
+            replacement
+        );
+        fs::remove_file(path).expect("rimozione archivio di test");
+    }
+
+    #[test]
+    fn errore_di_scrittura_ripristina_lo_stato_in_memoria() {
+        let original = archive_with_group("Originale");
+        let state = Arc::new(Mutex::new(original.clone()));
+        let storage_ready = AtomicBool::new(true);
+
+        let result = update_todo_archive_with_save(
+            &state,
+            &storage_ready,
+            |archive| archive.add_group("Nuovo"),
+            |_| Err("errore di scrittura simulato".to_owned()),
+        );
+
+        assert!(matches!(result, Err(TodoActionError::Storage(_))));
+        assert_eq!(*state.lock().expect("lock stato test"), original);
+    }
+
+    #[test]
+    fn errore_filesystem_reale_non_sostituisce_il_file_originale() {
+        let directory = temporary_archive_path();
+        fs::create_dir_all(&directory).expect("creazione directory test");
+        let path = directory.join("todo.json");
+        let original = archive_with_group("Originale");
+        let replacement = archive_with_group("Nuovo");
+        save_todo_archive_to_path(&original, &path).expect("salvataggio iniziale");
+
+        let invalid_parent = directory.join("inesistente").join("todo.json");
+        assert!(save_todo_archive_to_path(&replacement, &invalid_parent).is_err());
+        assert_eq!(
+            load_todo_archive_from_path(&path).expect("rilettura archivio originale"),
+            original
+        );
+
+        fs::remove_dir_all(directory).expect("rimozione directory test");
     }
 
     #[test]
