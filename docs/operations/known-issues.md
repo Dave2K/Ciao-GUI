@@ -2320,3 +2320,33 @@ Il controllo puntuale di `dist/.stage/._assets` ha restituito «No such file or 
 **Valutazione aggiornata:** la presenza di sidecar AppleDouble sul volume SMB è confermata; resta plausibile un'interazione tra la gestione di tali elementi, il filesystem SMB e la fase di applicazione della distribuzione di Trunk. Non è però provato che SMB sia da solo la causa, né che l'elemento `._assets` sia stato effettivamente creato e poi perso durante il medesimo tentativo. Il test di ispezione non ha modificato né spostato file.
 
 **Decisione operativa:** non spostare file, non creare una copia locale e non cancellare `dist`, `.stage`, directory `assets` o sidecar `._*`. Il problema resta aperto e non bloccante per le altre attività. Si prosegue con le verifiche indipendenti su macOS; il run Web Debug resta non valido come prova funzionale finché Trunk non pubblica `index.html` alla radice e il browser non carica l'interfaccia.
+
+## Build iOS macOS — calcolo errato della root nel build helper
+
+| Campo | Valore |
+|---|---|
+| Stato | Diagnosi confermata da log e revisione statica; correzione non ancora applicata |
+| Ambito | Fase Xcode `Build Rust application` |
+| Segnalazione | 20 dicembre 2026 |
+
+### Evidenza
+
+La build Debug su iPhone termina nella fase `Build Rust application` con:
+
+```
+Root repository inattesa: /Volumes/My_Workspace/repos/Ciao-GUI/sources
+```
+
+La revisione di `sources/apps/native/ios/build_for_ios_with_cargo.bash` mostra che lo script calcola:
+
+```bash
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+```
+
+Poiché il file si trova in `sources/apps/native/ios`, risalire di tre livelli porta a `sources`, non alla root `Ciao-GUI`. Il controllo sul basename fallisce correttamente e interrompe la fase Xcode prima di `cargo build`.
+
+### Diagnosi e intervento da verificare
+
+Il percorso relativo deve risalire di quattro livelli (`../../../../`) per raggiungere la root del repository. La correzione non è ancora stata applicata né testata; non dichiarare risolta la build finché una nuova esecuzione Xcode non supera questa fase.
+
