@@ -209,7 +209,7 @@ def main() -> int:
             page.wait_for_function(
                 """() => {
                     const status = document.querySelector(".todo-page > p.todo-status:not(.cloud-status)");
-                    return status && status.textContent.includes("non valido");
+                    return status && status.textContent.includes("non è valido");
                 }""",
                 timeout=15000,
             )
