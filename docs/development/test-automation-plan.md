@@ -25,7 +25,7 @@ Questo piano amplia la guida [Test e verifiche locali](testing.md). Non dichiara
 | Native logging | Test e script dedicato già presenti | Uniformità degli adattatori e catena completa errore → log → MessageBox per target |
 | Backend Google Drive Web | Test unitari inline per PKCE, callback, query e selezione file | HTTP, CORS/CSRF, limiti richiesta, token e API Drive con server simulato |
 | Helper Cargo Linux | Script di test e workflow GitHub Actions mirato | Estendere i controlli agli altri script e alla suite generale |
-| Web UI | Nessun test browser end-to-end individuato | Interazioni, IndexedDB, import/export, tastiera, responsive e regressioni |
+| Web UI | Smoke test browser Playwright locale: apertura, titolo, saluto e navigazione | Ampliare IndexedDB, import/export, tastiera, responsive, dialoghi e regressioni |
 | Native UI | Nessuna suite end-to-end multipiattaforma individuata | Interazioni Slint e differenze fra sistemi |
 | Android/iOS | Script di build/installazione | Test funzionali ripetibili su emulatore/simulatore |
 
@@ -183,4 +183,6 @@ Se il problema dipende da hardware, sistema operativo o servizio reale, automati
 
 ### Stato dell'integrazione
 
-La raccolta locale della segnalazione è implementata. L'automazione della riproduzione, la conversione assistita delle segnalazioni in test Playwright/Native e l'aggancio automatico dei log applicativi sono fasi successive: non sono da considerare già disponibili finché non vengono implementate e verificate.
+La raccolta locale della segnalazione è implementata. È stato aggiunto un primo smoke test browser Playwright locale, richiamabile con `python3 scripts/test-suite.py --step web-e2e`: avvia Trunk, apre Chromium headless e verifica apertura, titolo, flusso Ciao e navigazione Indovinello/To Do. Playwright e Chromium sono prerequisiti facoltativi; lo step non entra nella suite ordinaria e registra `BLOCKED` se mancano.
+
+Questa prima copertura non verifica ancora IndexedDB, import/export, responsive, tastiera, dialoghi o Google Drive. L'automazione della riproduzione delle segnalazioni, la conversione assistita dei report in test di regressione e l'aggancio automatico dei log applicativi restano fasi successive. Il codice del browser test deve ancora essere eseguito sul Kubuntu dell'utente: la pubblicazione su GitHub non equivale a una verifica runtime.
