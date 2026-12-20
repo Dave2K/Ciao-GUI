@@ -2731,7 +2731,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 - **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
 - **Native — XDG application ID:** approfondire l'inizializzazione Slint e il warning osservato su Linux/KDE/Wayland.
 - **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
-- **Native desktop — log di compilazione Cargo:** implementare e verificare la conservazione di stdout/stderr per Debug e Release nella directory `build/linux/native/logs`, mantenendo l'output nel terminale.
+- **Native desktop — log di compilazione Cargo:** implementazione presente su `da-sistemare`; **DA VERIFICARE** su Kubuntu per Debug e Release: stdout/stderr devono essere conservati in `build/linux/native/logs/{debug,release}/cargo-build.log`, mantenendo l'output nel terminale e propagando il codice di uscita di Cargo.
 - **Google Drive Web:** ripetere il collaudo completo del backend locale e del flusso OAuth/refresh token/import/export su Kubuntu.
 - **Build e run multipiattaforma:** completare le verifiche Linux residue previste dal piano, senza confonderle con i test già dichiarati superati.
 
