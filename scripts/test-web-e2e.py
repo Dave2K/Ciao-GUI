@@ -178,7 +178,14 @@ def main() -> int:
             )
 
             page.reload(wait_until="domcontentloaded")
-            page.locator(".todo-page").wait_for(state="visible")
+            # Il reload ripristina la schermata iniziale: riaprire To Do prima
+            # di verificare che gruppo e attività siano stati recuperati.
+            page.locator(".app-shell").wait_for(state="visible", timeout=30000)
+            menu_toggle.wait_for(state="visible", timeout=10000)
+            menu_toggle.click()
+            sidebar.wait_for(state="visible", timeout=10000)
+            sidebar.locator("button.sidebar-item").filter(has_text="To Do").click()
+            page.locator(".todo-page").wait_for(state="visible", timeout=30000)
             local_status = page.locator(".todo-page > p.todo-status:not(.cloud-status)")
             local_status.filter(has_text="Archivio locale pronto.").wait_for(timeout=15000)
             group_row = page.locator(".todo-group-item").filter(has_text=group_name)
