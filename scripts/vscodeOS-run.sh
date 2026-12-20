@@ -30,6 +30,13 @@ CARGO_ROOT="$BUILD_ROOT/target"
 [[ -d "$CARGO_ROOT/rust-analyzer" ]] || fail "Directory rust-analyzer non trovata: $CARGO_ROOT/rust-analyzer. Eseguire prima scripts/setup-build.sh."
 
 export CARGO_TARGET_DIR="$CARGO_ROOT"
+if [[ "$HOST_OS" == "linux" ]]; then
+    WORKSPACE_FILE="$REPO_DIR/Ciao-GUI.Kubuntu.code-workspace"
+else
+    WORKSPACE_FILE="$REPO_DIR/Ciao-GUI.macOS.code-workspace"
+fi
+[[ -f "$WORKSPACE_FILE" ]] || fail "Workspace VS Code non trovato: $WORKSPACE_FILE"
 printf 'Avvio VS Code per %s\n' "$HOST_OS"
+printf 'Workspace=%s\n' "$WORKSPACE_FILE"
 printf 'CARGO_TARGET_DIR=%s\n' "$CARGO_TARGET_DIR"
-exec code --new-window "$REPO_DIR"
+exec code --new-window "$WORKSPACE_FILE"
