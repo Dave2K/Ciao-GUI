@@ -95,7 +95,7 @@ if [ "$TRUNK_INSTALLED" = "0.22.2" ]; then
   echo "Trunk $TRUNK_INSTALLED già installato: nessuna reinstallazione."
 else
   echo "Installazione Trunk 0.22.2 (versione rilevata: ${TRUNK_INSTALLED:-assente})."
-  cargo +stable install --locked --version 0.22.2 trunk
+  cargo +stable install --locked --version 0.22.2 --force trunk
 fi
 
 if [ "$HOST" = Linux ]; then
