@@ -1,3 +1,4 @@
-# Directory Cargo unica per tutte le operazioni del workspace.
+# Fallback per i comandi Cargo manuali non avviati dagli script o dalle task.
+# Gli entry point ufficiali impostano CARGO_TARGET_DIR nella cartella della piattaforma.
 [build]
-target-dir = "build/target"
+target-dir = "build/cargo"

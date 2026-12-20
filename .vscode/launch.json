@@ -6,7 +6,7 @@
       "type": "lldb",
       "request": "launch",
       "preLaunchTask": "Ciao-GUI: build desktop Debug",
-      "program": "${workspaceFolder}/build/target/debug/ciao-gui",
+      "program": "${workspaceFolder}/build/linux/native/cargo/debug/ciao-gui",
       "cwd": "${workspaceFolder}",
       "terminal": "integrated",
       "sourceLanguages": [
@@ -14,19 +14,19 @@
       ],
       "stopOnEntry": false,
       "windows": {
-        "program": "${workspaceFolder}/build/target/debug/ciao-gui.exe",
+        "program": "${workspaceFolder}/build/windows/native/cargo/debug/ciao-gui.exe",
         "env": {
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/windows/native"
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
         }
       },
       "osx": {
-        "program": "${workspaceFolder}/build/target/debug/ciao-gui",
+        "program": "${workspaceFolder}/build/macos/native/cargo/debug/ciao-gui",
         "env": {
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/macos/native"
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
         }
       },
       "env": {
-        "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/logs/linux/native"
+        "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
       }
     },
     {

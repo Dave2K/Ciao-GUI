@@ -21,6 +21,7 @@
       "**/androidOS-run.sh": true,
       "**/src/android.rs": true
     },
-    "task.quickOpen.history": 0
+    "task.quickOpen.history": 0,
+    "rust-analyzer.cargo.targetDir": "build/macos/native/cargo/rust-analyzer"
   }
 }

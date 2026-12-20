@@ -19,6 +19,7 @@
       "**/iOS-run.sh": true,
       "**/configure-google-drive-ios-macos.sh": true
     },
-    "task.quickOpen.history": 0
+    "task.quickOpen.history": 0,
+    "rust-analyzer.cargo.targetDir": "build/linux/native/cargo/rust-analyzer"
   }
 }

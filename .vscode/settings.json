@@ -1,5 +1,4 @@
 {
-    "files.eol": "\n",
-    "rust-analyzer.cargo.targetDir": "build/target/rust-analyzer",
-    "rust-analyzer.statusBar.showStatusBar": "always"
+  "files.eol": "\n",
+  "rust-analyzer.statusBar.showStatusBar": "always"
 }
