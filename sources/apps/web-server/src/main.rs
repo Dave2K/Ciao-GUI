@@ -415,10 +415,6 @@ fn download_todo_json_with(
         .map_err(|error| format!("Lettura del backup Google Drive fallita: {error}"))
 }
 
-fn find_file_id(client: &Client, access_token: &str) -> Result<Option<String>, String> {
-    find_file_id_with(client, FILES_ENDPOINT, access_token)
-}
-
 fn find_file_id_with(
     client: &Client,
     files_endpoint: &str,
@@ -456,10 +452,6 @@ fn select_file_id(files: Vec<DriveFile>) -> Result<Option<String>, String> {
                 .to_owned(),
         ),
     }
-}
-
-fn create_todo_file(client: &Client, access_token: &str, content: &str) -> Result<(), String> {
-    create_todo_file_with(client, UPLOAD_ENDPOINT, access_token, content)
 }
 
 fn create_todo_file_with(
@@ -952,7 +944,7 @@ mod tests {
                 loop {
                     line.clear();
                     reader.read_line(&mut line).unwrap();
-                    if line == "\\r\\n" || line == "\\n" || line.is_empty() {
+                    if line == "\r\n" || line == "\n" || line.is_empty() {
                         break;
                     }
                     if let Some((name, value)) = line.split_once(':') {
@@ -967,7 +959,7 @@ mod tests {
                 request.push_str(&String::from_utf8(request_body).unwrap());
 
                 let response = format!(
-                    "HTTP/1.1 {status}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                    "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
                     body.len()
                 );
                 stream.write_all(response.as_bytes()).unwrap();
@@ -1040,7 +1032,7 @@ mod tests {
         .unwrap();
         let requests = server.join().unwrap();
         assert!(requests[1].starts_with("PATCH /upload/files/backup-existing?uploadType=media"));
-        assert!(requests[1].contains("Content-Type: application/json"));
+        assert!(requests[1].to_ascii_lowercase().contains("content-type: application/json"));
         assert!(requests[1].contains(content));
         assert!(!requests[1].contains("multipart/related"));
     }
