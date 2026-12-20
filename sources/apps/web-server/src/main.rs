@@ -204,14 +204,36 @@ fn exchange_authorization_code(code: &str) -> Result<(), String> {
     let client = http_client()?;
     let redirect_uri = web_origin();
 
+    exchange_authorization_code_with(
+        &client,
+        AUTH_TOKEN_ENDPOINT,
+        &client_id,
+        &client_secret,
+        code,
+        &redirect_uri,
+        read_refresh_token,
+        save_refresh_token,
+    )
+}
+
+fn exchange_authorization_code_with(
+    client: &Client,
+    token_endpoint: &str,
+    client_id: &str,
+    client_secret: &str,
+    code: &str,
+    redirect_uri: &str,
+    read_existing_refresh_token: impl FnOnce() -> Result<Option<String>, String>,
+    save_token: impl FnOnce(&str) -> Result<(), String>,
+) -> Result<(), String> {
     let response = client
-        .post(AUTH_TOKEN_ENDPOINT)
+        .post(token_endpoint)
         .form(&[
-            ("client_id", client_id.as_str()),
-            ("client_secret", client_secret.as_str()),
+            ("client_id", client_id),
+            ("client_secret", client_secret),
             ("code", code),
             ("grant_type", "authorization_code"),
-            ("redirect_uri", redirect_uri.as_str()),
+            ("redirect_uri", redirect_uri),
         ])
         .send()
         .map_err(|error| format!("Connessione al servizio OAuth Google fallita: {error}"))?;
@@ -237,8 +259,8 @@ fn exchange_authorization_code(code: &str) -> Result<(), String> {
     }
 
     if let Some(refresh_token) = tokens.refresh_token {
-        save_refresh_token(&refresh_token)?;
-    } else if read_refresh_token()?.is_none() {
+        save_token(&refresh_token)?;
+    } else if read_existing_refresh_token()?.is_none() {
         return Err(
             "Google non ha restituito un refresh token. Rimuovi l'accesso Ciao-GUI da https://myaccount.google.com/permissions e ripeti il collegamento."
                 .to_owned(),
@@ -255,12 +277,30 @@ fn access_token() -> Result<String, String> {
         .ok_or_else(|| "Google Drive non è collegato. Collega prima il tuo account Google.".to_owned())?;
     let client = http_client()?;
 
+    access_token_with(
+        &client,
+        AUTH_TOKEN_ENDPOINT,
+        &client_id,
+        &client_secret,
+        &refresh_token,
+        clear_refresh_token,
+    )
+}
+
+fn access_token_with(
+    client: &Client,
+    token_endpoint: &str,
+    client_id: &str,
+    client_secret: &str,
+    refresh_token: &str,
+    clear_token: impl FnOnce() -> Result<(), String>,
+) -> Result<String, String> {
     let response = client
-        .post(AUTH_TOKEN_ENDPOINT)
+        .post(token_endpoint)
         .form(&[
-            ("client_id", client_id.as_str()),
-            ("client_secret", client_secret.as_str()),
-            ("refresh_token", refresh_token.as_str()),
+            ("client_id", client_id),
+            ("client_secret", client_secret),
+            ("refresh_token", refresh_token),
             ("grant_type", "refresh_token"),
         ])
         .send()
@@ -270,7 +310,7 @@ fn access_token() -> Result<String, String> {
         let status = response.status();
         let body = response.text().unwrap_or_default();
         if status == reqwest::StatusCode::BAD_REQUEST && body.contains("invalid_grant") {
-            let _ = clear_refresh_token();
+            let _ = clear_token();
             return Err(
                 "Autorizzazione Google scaduta o revocata. Collega nuovamente il tuo account."
                     .to_owned(),
@@ -642,6 +682,221 @@ mod tests {
         client.read_to_string(&mut response).unwrap();
         server.join().unwrap();
         response
+    }
+
+    fn mock_oauth_server(status: &str, body: &str) -> (String, thread::JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let status = status.to_owned();
+        let body = body.to_owned();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut request = String::new();
+            let mut line = String::new();
+            reader.read_line(&mut line).unwrap();
+            request.push_str(&line);
+            let mut content_length = 0_usize;
+            loop {
+                line.clear();
+                reader.read_line(&mut line).unwrap();
+                if line == "\\r\\n" || line == "\\n" || line.is_empty() {
+                    break;
+                }
+                if let Some((name, value)) = line.split_once(':') {
+                    if name.eq_ignore_ascii_case("content-length") {
+                        content_length = value.trim().parse().unwrap();
+                    }
+                }
+                request.push_str(&line);
+            }
+            let mut request_body = vec![0_u8; content_length];
+            reader.read_exact(&mut request_body).unwrap();
+            request.push_str(&String::from_utf8(request_body).unwrap());
+
+            let response = format!(
+                "HTTP/1.1 {status}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n{body}",
+                body.len()
+            );
+            stream.write_all(response.as_bytes()).unwrap();
+            request
+        });
+        (format!("http://{address}/token"), server)
+    }
+
+    #[test]
+    fn oauth_code_exchange_sends_expected_form_and_saves_refresh_token() {
+        let (endpoint, server) = mock_oauth_server(
+            "200 OK",
+            &format!(
+                r#"{{"access_token":"access-test","refresh_token":"refresh-test","scope":"{DRIVE_FILE_SCOPE}"}}"#
+            ),
+        );
+        let client = Client::new();
+        let mut saved = None;
+        let result = exchange_authorization_code_with(
+            &client,
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "auth-code",
+            DEFAULT_WEB_ORIGIN,
+            || Ok(None),
+            |token| {
+                saved = Some(token.to_owned());
+                Ok(())
+            },
+        );
+        assert!(result.is_ok());
+        assert_eq!(saved.as_deref(), Some("refresh-test"));
+        let request = server.join().unwrap();
+        assert!(request.starts_with("POST /token "));
+        assert!(request.contains("client_id=client-id"));
+        assert!(request.contains("client_secret=client-secret"));
+        assert!(request.contains("code=auth-code"));
+        assert!(request.contains("grant_type=authorization_code"));
+        assert!(request.contains("redirect_uri=http%3A%2F%2F127.0.0.1%3A8080"));
+    }
+
+    #[test]
+    fn oauth_code_exchange_rejects_missing_drive_scope_without_saving_token() {
+        let (endpoint, server) = mock_oauth_server(
+            "200 OK",
+            r#"{"access_token":"access-test","refresh_token":"refresh-test","scope":"openid email"}"#,
+        );
+        let mut saved = false;
+        let error = exchange_authorization_code_with(
+            &Client::new(),
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "auth-code",
+            DEFAULT_WEB_ORIGIN,
+            || Ok(None),
+            |_| {
+                saved = true;
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(error.contains("non ha concesso il permesso"));
+        assert!(!saved);
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn oauth_code_exchange_requires_refresh_token_on_first_connection() {
+        let (endpoint, server) = mock_oauth_server(
+            "200 OK",
+            r#"{"access_token":"access-test","scope":"https://www.googleapis.com/auth/drive.file"}"#,
+        );
+        let error = exchange_authorization_code_with(
+            &Client::new(),
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "auth-code",
+            DEFAULT_WEB_ORIGIN,
+            || Ok(None),
+            |_| panic!("non deve salvare un token assente"),
+        )
+        .unwrap_err();
+        assert!(error.contains("non ha restituito un refresh token"));
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn oauth_code_exchange_accepts_existing_refresh_token_when_google_omits_a_new_one() {
+        let (endpoint, server) = mock_oauth_server(
+            "200 OK",
+            r#"{"access_token":"access-test","scope":"https://www.googleapis.com/auth/drive.file"}"#,
+        );
+        let result = exchange_authorization_code_with(
+            &Client::new(),
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "auth-code",
+            DEFAULT_WEB_ORIGIN,
+            || Ok(Some("already-stored".to_owned())),
+            |_| panic!("non deve sovrascrivere il token esistente"),
+        );
+        assert!(result.is_ok());
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn oauth_refresh_returns_access_token_without_clearing_refresh_token() {
+        let (endpoint, server) = mock_oauth_server(
+            "200 OK",
+            r#"{"access_token":"fresh-access"}"#,
+        );
+        let mut cleared = false;
+        let token = access_token_with(
+            &Client::new(),
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "stored-refresh",
+            || {
+                cleared = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert_eq!(token, "fresh-access");
+        assert!(!cleared);
+        let request = server.join().unwrap();
+        assert!(request.contains("grant_type=refresh_token"));
+        assert!(request.contains("refresh_token=stored-refresh"));
+    }
+
+    #[test]
+    fn oauth_invalid_grant_clears_refresh_token_and_requests_reauthorization() {
+        let (endpoint, server) = mock_oauth_server(
+            "400 Bad Request",
+            r#"{"error":"invalid_grant"}"#,
+        );
+        let mut clear_count = 0;
+        let error = access_token_with(
+            &Client::new(),
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "revoked-refresh",
+            || {
+                clear_count += 1;
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(error.contains("scaduta o revocata"));
+        assert_eq!(clear_count, 1);
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn oauth_transient_server_error_does_not_clear_refresh_token() {
+        let (endpoint, server) = mock_oauth_server(
+            "503 Service Unavailable",
+            r#"{"error":"temporarily_unavailable"}"#,
+        );
+        let mut cleared = false;
+        let error = access_token_with(
+            &Client::new(),
+            &endpoint,
+            "client-id",
+            "client-secret",
+            "stored-refresh",
+            || {
+                cleared = true;
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(error.contains("HTTP 503"));
+        assert!(!cleared);
+        server.join().unwrap();
     }
 
     #[test]
