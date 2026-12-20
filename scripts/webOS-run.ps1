@@ -24,7 +24,7 @@ $TrunkExitCode = 0
 
 foreach ($Path in @($CargoTargetDir, $TrunkBuildDist)) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
-        throw 'Directory Web assenti. Esegui prima: powershell.exe -NoProfile -File scripts/setup-build.ps1'
+        throw 'Directory Web assenti. Esegui prima: pwsh.exe -NoProfile -File scripts/setup-build.ps1'
     }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.lock non trovato.' }
