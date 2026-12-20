@@ -269,6 +269,14 @@ def main() -> int:
                 download.suggested_filename,
             )
 
+            # L'importazione azzera la selezione: selezionare il gruppo
+            # importato prima di completare il ciclo di eliminazione.
+            group_row = page.locator(".todo-group-item").filter(has_text=imported_group_name)
+            group_row.wait_for(state="visible", timeout=10000)
+            group_row.locator("button.todo-group-select").click()
+            task_row = page.locator(".todo-task:visible").filter(has_text=imported_task_name)
+            task_row.wait_for(state="visible", timeout=10000)
+
             task_row.locator("button[aria-label='Elimina attività']").click()
             delete_dialog = page.get_by_role("alertdialog")
             delete_dialog.wait_for(state="visible")
@@ -286,7 +294,7 @@ def main() -> int:
             final_archive = read_indexeddb_archive()
             record(
                 "IndexedDB: eliminazione gruppo persistita",
-                not any(item.get("name") == group_name for item in (final_archive or {}).get("groups", [])),
+                not any(item.get("name") == imported_group_name for item in (final_archive or {}).get("groups", [])),
             )
 
             record("Errori JavaScript runtime", not page_errors, "; ".join(page_errors[:3]))
