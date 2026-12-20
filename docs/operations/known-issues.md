@@ -2359,3 +2359,41 @@ Il percorso relativo deve risalire di quattro livelli (`../../../../`) per raggi
 La fase Xcode richiama il file `sources/apps/native/ios/build_for_ios_with_cargo.bash`, non un generico helper sotto `scripts/ios/`. Sul branch GitHub corrente, il file ha SHA `b867fbb2ab04de9e9d661e636cc4849ec9d84b2c` e calcola la root con quattro livelli (`../../../..`) dalla directory `sources/apps/native/ios`, ottenendo la root `Ciao-GUI`. Il percorso nel log indica quindi che il helper effettivamente eseguito sul Mac non coincide con il contenuto attuale verificato su GitHub, oppure che Xcode sta usando un percorso helper diverso da quello atteso.
 
 **Stato:** build iOS ancora fallita; nessuna correzione ulteriore applicata. Prima di modificare il codice occorre confrontare il contenuto del helper sul Mac e il percorso assoluto incorporato nello script di build Xcode con il file e la configurazione presenti sul branch. Non sono stati cancellati DerivedData né altri artefatti.
+
+
+## macOS — build helper iOS locale non aggiornato rispetto a GitHub
+
+**Verifica:** 20 dicembre 2026. L'utente ha eseguito sul Mac i controlli del contenuto locale e dello script di fase Xcode generato.
+
+### Evidenze locali
+
+Il file locale `sources/apps/native/ios/build_for_ios_with_cargo.bash` riporta:
+
+```bash
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../" && pwd)"
+```
+
+La risoluzione di tre livelli da `sources/apps/native/ios` produce `sources`, coerentemente con il precedente errore Xcode:
+
+`Root repository inattesa: /Volumes/My_Workspace/repos/Ciao-GUI/sources`.
+
+Lo script generato da Xcode, `build/ios/xcode/DerivedData/Build/Intermediates.noindex/Ciao-GUI.build/Debug-iphoneos/Ciao-GUI.build/Script-16F234E16BF10EA261AE1C98.sh`, richiama invece il percorso assoluto atteso:
+
+`/Volumes/My_Workspace/repos/Ciao-GUI/sources/apps/native/ios/build_for_ios_with_cargo.bash`.
+
+### Confronto con GitHub e diagnosi
+
+Sul branch `feature/project-workspace-structure`, il file GitHub ha SHA `b867fbb2ab04de9e9d661e636cc4849ec9d84b2c` e contiene il calcolo corretto:
+
+```bash
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
+```
+
+Il confronto dimostra che il Mac esegue il file dal percorso previsto, ma il contenuto presente sul volume SMB non è aggiornato rispetto alla versione GitHub. La differenza di un livello spiega esattamente il percorso `.../Ciao-GUI/sources` stampato dall'helper locale.
+
+**Conclusione:** causa identificata come copia locale obsoleta del build helper; non è necessario cambiare il codice GitHub né la configurazione Xcode. La build iOS resta da ripetere dopo l'allineamento del file sul volume condiviso. Nessun file è stato modificato o cancellato sul Mac durante questa diagnosi.
+
+### Prossimo passo
+
+Allineare esclusivamente il file locale `sources/apps/native/ios/build_for_ios_with_cargo.bash` al contenuto GitHub del branch corrente, quindi verificare che la riga `REPO_ROOT` contenga quattro livelli (`../../../..`) prima di rilanciare la build iOS Debug.
