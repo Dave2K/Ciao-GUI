@@ -197,7 +197,6 @@ Non disabilitare le protezioni del Portachiavi e non introdurre un salvataggio i
 - **iOS/iPhone:** MessageBox di configurazione mancante verificato temporaneamente senza Client ID OAuth iOS. Client ID originale ripristinato sul Mac e build Release normale reinstallata.
 - **Android/emulatore:** build Release e installazione APK completate con successo; l'utente ha confermato l'esito positivo del MessageBox.
 - **Selezione e copia:** verificate e confermate dall'utente sui target Native.
-
 ### Stato della verifica grafica
 
 La verifica grafica del MessageBox, inclusa selezione e copia del testo, è completata su Linux, Windows, macOS, iOS e Android. Il lavoro residuo sulla gestione centralizzata degli errori, sul logging e sui test d'integrazione è tracciato separatamente nella voce **Native — gestione centralizzata degli errori, logging e test d'integrazione**.
@@ -398,7 +397,6 @@ Non dichiarare il supporto Web Cloud multipiattaforma sulla sola base del succes
 | Segnalazione | 19 dicembre 2026 |
 
 ### Problema
-
 Nell'interfaccia Web gli errori delle operazioni Google Drive vengono attualmente riportati nella riga di stato della pagina To Do (`todo-status`). Non viene aperto un vero dialogo modale di errore come avviene nell'interfaccia Native.
 
 La riga di stato è utile per gli aggiornamenti non bloccanti, ma non offre sufficiente evidenza e spazio per errori che richiedono l'attenzione dell'utente o che includono dettagli tecnici lunghi.
@@ -597,8 +595,7 @@ Non approfondire né correggere questo comportamento nell'ambito della verifica 
 
 ## Linux Web — conservazione dei log Trunk e artefatti interni
 
-| Campo | Valore |
-|---|---|
+| Campo | Valore ||---|---|
 | Stato | **Completata — Debug e Release verificate il 19 dicembre 2026** |
 | Priorità | Risolta |
 | Ambito | `scripts/webOS-run.sh`, Web Debug e Release su Kubuntu/Linux |
@@ -798,7 +795,6 @@ L'utente ha eseguito da VS Code il comando `cargo check --locked -p ciao-gui-nat
 La prova attesta il controllo di compilazione del crate Native su Windows. Non attesta l'esecuzione dell'applicazione, né sostituisce test o verifiche runtime.
 
 ## Windows — task 22 CONTROL: verifica test e check Rust
-
 | Campo | Valore |
 |---|---|
 | Stato | **Eseguita — 38 test superati, 0 falliti; check Native riuscito** |
@@ -821,3 +817,30 @@ Totale: **38 test superati e 0 falliti**. I doc-test dei tre crate si sono concl
 
 Gli output indicano gli artefatti sotto `build/target\\debug`. La prova attesta i test e il check dei crate elencati su Windows; non attesta l'avvio o il comportamento runtime dell'applicazione.
 
+
+## Windows — task 23 CONTROL: controllo ambiente
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita — 19 controlli OK, 0 errori, 2 avvisi** |
+| Sistema | Windows / PowerShell |
+| Data | 20 dicembre 2026 |
+| Task | `23 CONTROL - Controllo ambiente` |
+| Repository | `W:\\repos\\Ciao-GUI` |
+
+### Evidenza comunicata
+
+L'utente ha eseguito da VS Code lo script `scripts/check-environment.ps1`. Il controllo ha confermato la root Git corretta e ha terminato con **19 OK, 2 avvisi e 0 errori**. La task è non distruttiva e dichiara di non installare, aggiornare, riparare o rimuovere componenti.
+
+Sono risultati OK: disponibilità di Git, rustup, rustc e Cargo; toolchain `stable-x86_64-pc-windows-msvc`; rustfmt e Clippy; target WebAssembly; coerenza di workspace Cargo e `Cargo.lock`; Trunk 0.22.2; presenza di MSVC C++ e Windows SDK; estensioni VS Code `openai.chatgpt`, `rust-lang.rust-analyzer`, `slint.slint`, `vadimcn.vscode-lldb` e `ms-vscode.wasm-dwarf-debugging`.
+
+### Avvisi — non classificati come errori
+
+1. **Integrità di Windows:** per eseguire DISM `ScanHealth` e SFC `verifyonly` occorre aprire PowerShell come amministratore. Il controllo ha proseguito senza eseguire tali verifiche privilegiate.
+2. **PATH MSVC:** `cl.exe` e `link.exe` non risultano nel PATH della sessione corrente. Lo script suggerisce di avviare VS Code da Developer PowerShell for VS. La presenza dei componenti MSVC e del Windows SDK è stata comunque confermata.
+
+Il controllo segnala inoltre che è disponibile `rustup 1.29.4` rispetto alla versione installata `1.29.3`; non è stato eseguito alcun aggiornamento, coerentemente con la natura di sola verifica della task. La toolchain Rust `1.100.1` risulta aggiornata.
+
+### Valutazione
+
+La task è **completata con avvisi non bloccanti**: nessun errore è stato rilevato. Gli avvisi descrivono verifiche privilegiate non eseguite e una configurazione del PATH della sessione, non un'assenza dei componenti MSVC. Non avviare installazioni o aggiornamenti in questa fase CONTROLLO.
