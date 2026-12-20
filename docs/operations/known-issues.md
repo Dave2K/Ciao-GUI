@@ -936,6 +936,25 @@ La voce è quindi **completata**. La sequenza ha incluso un comando di ripristin
 
 
 
+## Windows — test del repository su VirtioFS
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE — test da eseguire** |
+| Sistema | Windows |
+| Ambito | Accesso e utilizzo del repository Ciao-GUI tramite VirtioFS |
+
+### Attività
+
+- Verificare che Windows acceda correttamente al repository tramite VirtioFS.
+- Provare le operazioni Git e l'accesso ai file del progetto.
+- Verificare apertura del workspace VS Code, task operative e build/run previste.
+- Registrare eventuali problemi di permessi, locking, prestazioni o compatibilità dei filesystem.
+
+### Criterio di completamento
+
+La voce potrà essere chiusa dopo aver eseguito e registrato le verifiche operative su Windows usando il repository esposto tramite VirtioFS. Fino ad allora non considerare verificata la compatibilità.
+
 ## Windows — verifiche runtime Desktop e Web
 
 | Campo | Valore |
