@@ -375,3 +375,19 @@ Il terzo caso simula un impedimento di scrittura tramite collisione directory/fi
 ### Esito Kubuntu 2026-12-21 — regressioni storage Native Linux
 
 Eseguito dall'utente `python3 scripts/test-suite.py --step native-storage` dopo il pull del commit `c4b2401`: PASS=1, FAIL=0, BLOCKED=0, SKIP=0, exit 0. Tutti i 9 test `todo::storage::tests` sono PASS (9 passed, 0 failed), inclusi i tre casi aggiunti: JSON malformato senza alterazione dei byte originali, errore di lettura filesystem segnalato e fallimento deterministico della scrittura temporanea con conservazione dell'archivio precedente. Verifica eseguita su Kubuntu; report locale: `build/linux/test-reports/test-suite-native-storage.json`.
+
+
+### Backend Google Drive Web — test OAuth con HTTP simulato
+
+Il package `ciao-gui-web-server` mantiene gli endpoint OAuth e il refresh token separati dal browser. Le funzioni di scambio del codice e rinnovo access token sono state estratte in helper con endpoint HTTP e operazioni sul token iniettabili, lasciando invariato il percorso di produzione. Questo permette test locali su loopback senza chiamare Google e senza accedere al portachiavi reale.
+
+Aggiunti test con server HTTP temporaneo per:
+- verifica dei parametri form dello scambio authorization-code (client ID/secret, code, grant type e redirect URI) e salvataggio del refresh token tramite callback simulata;
+- rifiuto dello scope Drive mancante senza salvare il token;
+- rifiuto della prima connessione se Google non restituisce un refresh token;
+- accettazione di una nuova autorizzazione senza refresh token quando ne esiste già uno;
+- rinnovo riuscito e restituzione dell'access token senza cancellare il refresh token;
+- risposta `invalid_grant`: cancellazione del token tramite callback e richiesta di nuova autorizzazione;
+- errore HTTP temporaneo: nessuna cancellazione del refresh token.
+
+Esecuzione su Kubuntu: `python3 scripts/test-suite.py --step web-tests` (internamente `cargo test --locked -p ciao-gui-web-server`). I test usano solo un server HTTP locale effimero, token sintetici e callback in memoria; non usano credenziali, keyring o account Google reali. Implementazione pubblicata su `da-sistemare`; esito Kubuntu ancora da raccogliere. Questa tranche non copre ancora le chiamate Drive Files API (ricerca, creazione, aggiornamento e download) né il popup Google Identity Services nel browser.
