@@ -765,3 +765,19 @@ Questa impostazione risiede in `.git/config`, che non è versionato e non viene 
 
 Non ripristinare i file dal working tree e non creare commit per questi cambiamenti di modalità.
 
+
+
+## Windows — task 20 CONTROL: test ciao-core
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita — 21 test superati, 0 falliti** |
+| Sistema | Windows |
+| Data | 20 dicembre 2026 |
+| Task | `20 CONTROL - Test ciao-core` |
+
+### Evidenza comunicata
+
+L'utente ha eseguito da VS Code la task, che ha invocato `cargo test --locked -p ciao-core`. Cargo ha terminato correttamente e tutti i 21 test unitari sono passati; 0 falliti, 0 ignorati. Anche i doc-test sono terminati correttamente (0 test presenti).
+
+L'output mostra gli artefatti sotto `build/target\\debug`. Questo dato viene registrato come percorso effettivamente mostrato dal terminale, senza dedurne da solo un problema o una scrittura fuori dalla directory condivisa. La prova attesta il test del crate `ciao-core` su Windows, non il check Native, il test degli altri crate o una verifica runtime dell'applicazione.
