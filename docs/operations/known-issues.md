@@ -682,6 +682,7 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 1. **DA SISTEMARE — Web Windows:** modificare `scripts/webOS-run.ps1` affinché conservi stdout e stderr di Trunk in log distinti per Debug e Release, nella directory esterna `windows/web/logs`, mantenendo contemporaneamente l'output visibile nel terminale e preservando il codice di uscita del processo.
 2. **DA SISTEMARE — Native desktop Linux, Windows e macOS:** implementare la conservazione dell'output delle compilazioni Cargo in log distinti Debug e Release, nelle rispettive directory esterne `{host}/native/logs`. L'output deve restare visibile nel terminale e stdout/stderr devono essere registrati nei file.
 3. **DA SISTEMARE — verifica multipiattaforma dei log:** dopo l'implementazione, esaminare i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS. Controllare il contenuto effettivo, gli errori, il percorso di destinazione e la corrispondenza tra esito del comando e log; non è sufficiente verificare che i file esistano.
+4. **DA SISTEMARE — rotazione e limite dei log:** introdurre un parametro configurabile per limitare il numero di file di log conservati e farli ruotare al raggiungimento del limite, evitando che ogni esecuzione aggiunga file senza fine. Definire un criterio coerente per ciascun gruppo di log (piattaforma/componente e profilo), applicare la rotazione ai soli log gestiti dal progetto e non eliminare mai il file ancora in uso. Il limite deve essere documentato e verificato; il valore predefinito resta da decidere in fase di implementazione.
 
 ### Componenti già verificati — non da ripetere
 
@@ -690,7 +691,7 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 
 ### Criteri di chiusura
 
-La voce potrà essere chiusa soltanto dopo aver completato tutte e tre le attività ancora DA SISTEMARE e verificato i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS, controllandone contenuto, errori e percorso effettivo. **Android e Linux Web sono già verificati: le relative prove non devono essere ripetute.**
+La voce potrà essere chiusa soltanto dopo aver completato tutte e quattro le attività ancora DA SISTEMARE e verificato i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS, controllandone contenuto, errori, percorso effettivo e comportamento della rotazione (rispetto del limite configurato, conservazione del log attivo e assenza di crescita illimitata). **Android e Linux Web sono già verificati: le relative prove non devono essere ripetute.**
 
 ## Android — warning SDK XML e libreria nativa non strip-ata
 
