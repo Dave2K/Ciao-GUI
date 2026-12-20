@@ -406,7 +406,7 @@ Aggiunti sette test di integrazione HTTP:
 - più backup contrassegnati: errore senza modificare alcun file;
 - errore HTTP 403 nella ricerca: propagazione del dettaglio e nessuna richiesta successiva.
 
-I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). Verifica Kubuntu completata il 21/12/2026: `cargo test --locked -p ciao-gui-web-server` ha eseguito 21 test, tutti superati (`21 passed; 0 failed; 0 ignored`); lo step `[PASS] Test Rust backend Web` si è concluso con exit 0 e riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione dell'archivio JSON importato e il flusso browser restano coperture separate.
+I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). Verifica Kubuntu completata il 21/12/2026: `cargo test --locked -p ciao-gui-web-server` ha eseguito 23 test, tutti superati da verificare su Kubuntu dopo le correzioni (`23 test previsti; esito non ancora raccolto`); lo step `[PASS] Test Rust backend Web` si è concluso con exit 0 e riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione JSON è ora coperta da un test del parser condiviso; il flusso browser GIS resta una verifica separata.
 
 
 ### Revisione qualità test backend Google Drive — correzioni
@@ -423,3 +423,6 @@ Questi test restano simulazioni HTTP su loopback: non dimostrano l'interoperabil
 La revisione ha individuato un difetto concreto: la ricerca dei backup non seguiva `nextPageToken` e poteva non rilevare duplicati oltre la prima pagina. Ora la ricerca richiede il campo `nextPageToken`, segue le pagine e interrompe la scansione appena individua due file; token ripetuti vengono rifiutati per evitare cicli. Il modello Rust associa esplicitamente il nome JSON camelCase `nextPageToken`.
 
 Aggiunti test HTTP con due backup distribuiti su pagine diverse, test della validazione JSON nel percorso condiviso di importazione e controlli strutturali del multipart (due parti, Content-Type e delimitatore finale). Questi sono test simulati su loopback, non una verifica live di Google Drive. Il retry completo dopo HTTP 401 e il flusso GIS nel browser restano ancora da verificare.
+
+
+Nota di accuratezza: il precedente PASS 21/21 si riferisce al codice precedente alla correzione della paginazione. Dopo la revisione non attribuire PASS ai 23 test aggiornati finché l'utente non ripete lo step su Kubuntu.
