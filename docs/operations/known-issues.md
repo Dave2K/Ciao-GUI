@@ -1725,3 +1725,36 @@ I test verificano la selezione dei file Drive nei casi zero/uno/duplicati, la pr
 **Task `cargo test --locked -p ciao-gui-web-server`: OK.** Il risultato certifica i sette test automatici del package Web Server su macOS. Non certifica da solo l'avvio operativo del servizio, il collegamento al frontend Trunk o il funzionamento end-to-end di Google Drive.
 
 La verifica viene aggiunta al giro macOS già in corso. Il collaudo complessivo della piattaforma resta parziale fino alla registrazione delle altre task e dei target previsti.
+
+
+## macOS — aggiornamento componenti ambiente Ciao-GUI
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aggiornamento completato; controllo ambiente successivo da eseguire** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Comando | `bash scripts/update-environment.sh` |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenze fornite
+
+L'output della task conferma il completamento dello script di aggiornamento dei componenti gestiti da Ciao-GUI:
+
+- **Homebrew:** aggiornamento già allineato; XcodeGen **2.49.1** e ios-deploy **1.12.2** risultano già installati.
+- **Rustup:** resta alla versione **1.29.4**, senza aggiornamenti disponibili.
+- **Rust stable:** toolchain `stable-x86_64-apple-darwin` invariata a **rustc 1.100.1**.
+- **Componenti Rust:** rustfmt, clippy e target `wasm32-unknown-unknown` risultano aggiornati.
+- **Trunk:** versione **0.22.2** reinstallata/aggiornata correttamente in profilo release; compilazione completata in **9m03s** e binario `~/.cargo/bin/trunk` sostituito.
+- **Estensioni VS Code:** tutte le estensioni raccomandate risultano già installate: `openai.chatgpt`, `rust-lang.rust-analyzer`, `Slint.slint`, `vadimcn.vscode-lldb` e `ms-vscode.wasm-dwarf-debugging`.
+- **Target Rust iOS:** `x86_64-apple-ios` e `aarch64-apple-ios` risultano già aggiornati.
+
+### Avvisi osservati
+
+Durante l'installazione di Trunk Cargo ha segnalato che alcune versioni presenti in un `Cargo.lock` risultano *yanked* nel registry crates.io: `serde_derive 1.0.229`, `pin-project-lite 0.2.17`, `serde_core 1.0.229` e `serde 1.0.229`. Nonostante gli avvisi, la compilazione di Trunk è terminata correttamente e il binario è stato sostituito. L'output non dimostra che il `Cargo.lock` del progetto sia stato modificato; non va quindi dedotta alcuna modifica al lockfile del repository.
+
+### Valutazione e attività residua
+
+**Task `bash scripts/update-environment.sh`: completata secondo l'output fornito.** Non risultano aggiornamenti effettivi necessari per Homebrew, Rust, componenti Rust, estensioni VS Code o target iOS; Trunk è stato ricompilato e sostituito.
+
+Lo script stesso indica come passo successivo `bash scripts/check-environment.sh`. Il controllo integrato dell'ambiente macOS resta quindi da ripetere: fino a quel risultato non si aggiorna il precedente esito complessivo del controllo ambiente. Gli avvisi *yanked* di Cargo sono registrati come avvisi non bloccanti, senza modifiche autonome alle dipendenze del progetto.
