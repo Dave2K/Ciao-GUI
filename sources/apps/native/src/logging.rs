@@ -1,7 +1,4 @@
 //! Registrazione dei messaggi diagnostici su terminale e file.
-//!
-//! Il logger è volutamente piccolo: non richiede una configurazione esterna e
-//! mantiene lo stesso formato per log normali e panic.
 use std::{
     fmt,
     fs::{self, File, OpenOptions},
@@ -13,82 +10,34 @@ use std::{
 
 static LOG_FILE: OnceLock<Mutex<Option<File>>> = OnceLock::new();
 
-/// Inizializza i log sul terminale e, se possibile, in un file nuovo per ogni avvio.
-///
-/// Le build desktop usano la cartella logs del target corrente. Gli script
-/// ufficiali impostano `CIAO_GUI_LOG_DIR`; il fallback ricava la directory
-/// `<platform>/native/logs/<profile>` dalla posizione dell'eseguibile Cargo.
 pub fn init() {
     let (file, path, warning) = match open_log_file() {
         Ok((path, file)) => (Some(file), Some(path), None),
         Err(error) => (None, None, Some(error)),
     };
-
     let _ = LOG_FILE.set(Mutex::new(file));
-
     if let Some(path) = path {
         info(format_args!("File di log: {}", path.display()));
     }
-
     if let Some(error) = warning {
-        warn(format_args!(
-            "Impossibile aprire il file di log; continuo sul terminale: {error}"
-        ));
+        warn(format_args!("Impossibile aprire il file di log; continuo sul terminale: {error}"));
     }
 }
 
-/// Registra un evento normale, utile per seguire l'avvio e le azioni principali.
-pub fn info(message: fmt::Arguments<'_>) {
-    write("INFO", message);
-}
+pub fn info(message: fmt::Arguments<'_>) { write("INFO", message); }
+pub fn debug(message: fmt::Arguments<'_>) { write("DEBUG", message); }
+pub fn warn(message: fmt::Arguments<'_>) { write("WARN", message); }
+pub fn error(message: fmt::Arguments<'_>) { write("ERROR", message); }
 
-/// Registra un dettaglio usato durante lo sviluppo e la diagnosi.
-pub fn debug(message: fmt::Arguments<'_>) {
-    write("DEBUG", message);
-}
-
-/// Registra un problema recuperabile che non interrompe l'applicazione.
-pub fn warn(message: fmt::Arguments<'_>) {
-    write("WARN", message);
-}
-
-/// Registra un errore che può impedire il completamento dell'operazione.
-pub fn error(message: fmt::Arguments<'_>) {
-    write("ERROR", message);
-}
-
-/// Registra un panic e la traccia delle chiamate nel log diagnostico.
-///
-/// Un panic è un errore non recuperabile: il panic hook personalizzato conserva
-/// posizione e messaggio prima che il processo termini.
 pub fn install_panic_hook() {
     std::panic::set_hook(Box::new(|panic_info| {
-        let location = panic_info
-            .location()
-            .map(|location| {
-                format!(
-                    "{}:{}:{}",
-                    location.file(),
-                    location.line(),
-                    location.column()
-                )
-            })
-            .unwrap_or_else(|| "posizione sconosciuta".to_owned());
-
-        let payload = panic_info
-            .payload()
-            .downcast_ref::<&str>()
-            .copied()
-            .or_else(|| {
-                panic_info
-                    .payload()
-                    .downcast_ref::<String>()
-                    .map(String::as_str)
-            })
+        let location = panic_info.location().map(|location| format!(
+            "{}:{}:{}", location.file(), location.line(), location.column()
+        )).unwrap_or_else(|| "posizione sconosciuta".to_owned());
+        let payload = panic_info.payload().downcast_ref::<&str>().copied()
+            .or_else(|| panic_info.payload().downcast_ref::<String>().map(String::as_str))
             .unwrap_or("panic con payload non testuale");
-
         error(format_args!("PANIC in {location}: {payload}"));
-
         let backtrace = std::backtrace::Backtrace::force_capture();
         for line in backtrace.to_string().lines() {
             error(format_args!("BACKTRACE {line}"));
@@ -96,99 +45,115 @@ pub fn install_panic_hook() {
     }));
 }
 
-/// Costruisce la riga con orario e livello, poi la invia a stderr e al file.
 fn write(level: &str, message: fmt::Arguments<'_>) {
-    // Usiamo l'ora Unix: è semplice da ordinare e non dipende dal fuso orario.
-    let elapsed = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
+    let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let line = format!("[{}.{:03}] {:<5} {}\n", elapsed.as_secs(), elapsed.subsec_millis(), level, message);
 
-    let line = format!(
-        "[{}.{:03}] {:<5} {}\n",
-        elapsed.as_secs(),
-        elapsed.subsec_millis(),
-        level,
-        message
-    );
-
-    // Ogni messaggio va sempre su stderr, anche se la creazione del file è fallita.
     let mut stderr = io::stderr().lock();
     let _ = stderr.write_all(line.as_bytes());
     let _ = stderr.flush();
 
-    // Il mutex impedisce scritture concorrenti sulla stessa istanza di File.
     if let Some(log_file) = LOG_FILE.get() {
-        if let Ok(mut log_file) = log_file.lock() {
-            if let Some(file) = log_file.as_mut() {
-                let _ = file.write_all(line.as_bytes());
-                let _ = file.flush();
+        match log_file.lock() {
+            Ok(mut log_file) => write_file_record(&mut *log_file, &mut stderr, line.as_bytes()),
+            Err(error) => {
+                let _ = writeln!(stderr, "ERROR logging: mutex del file di log avvelenato; scrittura persistente disabilitata: {error}");
+                let _ = stderr.flush();
             }
         }
     }
 }
 
-/// Determina la cartella dei log e crea un file esclusivo per questo avvio.
-fn open_log_file() -> io::Result<(PathBuf, File)> {
-    // Le app mobili non possono scrivere nella directory build dell'host
-    // dell'host: i log runtime sono raccolti da Logcat (Android) o Xcode (iOS).
-    if cfg!(any(target_os = "android", target_os = "ios")) {
-        return Err(io::Error::other(
-            "su Android/iOS usare i log nativi del dispositivo (Logcat o console Xcode)",
-        ));
+fn write_file_record<W: Write, E: Write>(file: &mut Option<W>, stderr: &mut E, line: &[u8]) {
+    let Some(writer) = file.as_mut() else { return; };
+    let failure = writer.write_all(line).and_then(|()| writer.flush()).err();
+    if let Some(error) = failure {
+        file.take();
+        let _ = writeln!(stderr, "ERROR logging: scrittura/flush del file di log fallita; logging persistente disabilitato: {error}");
+        let _ = stderr.flush();
     }
+}
 
-    // Prima scelta: cartella passata dall'ambiente. In assenza della variabile,
-    // ricaviamo la cartella dell'eseguibile e risaliamo oltre `debug`/`release`.
+fn open_log_file() -> io::Result<(PathBuf, File)> {
+    if cfg!(any(target_os = "android", target_os = "ios")) {
+        return Err(io::Error::other("su Android/iOS usare i log nativi del dispositivo (Logcat o console Xcode)"));
+    }
     let log_directory = if let Some(directory) = std::env::var_os("CIAO_GUI_LOG_DIR") {
         PathBuf::from(directory)
     } else {
         let executable = std::env::current_exe()?;
-        let executable_directory = executable.parent().ok_or_else(|| {
-            io::Error::other("impossibile determinare la directory dell'eseguibile")
-        })?;
-
-        let is_build_profile = executable_directory
-            .file_name()
-            .and_then(|name| name.to_str())
+        let executable_directory = executable.parent().ok_or_else(|| io::Error::other("impossibile determinare la directory dell'eseguibile"))?;
+        let is_build_profile = executable_directory.file_name().and_then(|name| name.to_str())
             .is_some_and(|name| name == "debug" || name == "release");
-
-        let native_target_directory = executable_directory
-            .ancestors()
-            .find(|directory| {
-                directory
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .is_some_and(|name| name == "native")
-            });
-
+        let native_target_directory = executable_directory.ancestors().find(|directory| {
+            directory.file_name().and_then(|name| name.to_str()).is_some_and(|name| name == "native")
+        });
         if let Some(native_directory) = native_target_directory {
-            let profile = if is_build_profile { executable_directory.file_name().and_then(|name| name.to_str()).unwrap_or("debug") } else { "runtime" };
+            let profile = if is_build_profile {
+                executable_directory.file_name().and_then(|name| name.to_str()).unwrap_or("debug")
+            } else { "runtime" };
             native_directory.join("logs").join(profile)
         } else if is_build_profile {
-            executable_directory
-                .parent()
-                .and_then(|cargo_target_dir| cargo_target_dir.parent())
-                .unwrap_or(executable_directory)
-                .join("logs")
+            executable_directory.parent().and_then(|dir| dir.parent()).unwrap_or(executable_directory).join("logs")
         } else {
             executable_directory.join("logs")
         }
     };
-
     fs::create_dir_all(&log_directory)?;
-
-    // Millisecondi più PID rendono il nome distinto tra avvii ravvicinati.
-    let timestamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis();
-
+    let timestamp = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
     let path = log_directory.join(format!("ciao-gui-{timestamp}-{}.log", std::process::id()));
-
-    let file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&path)?;
-
+    let file = OpenOptions::new().write(true).create_new(true).open(&path)?;
     Ok((path, file))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_file_record;
+    use std::io::{self, Write};
+
+    #[derive(Default)]
+    struct Capture { bytes: Vec<u8>, fail_write: bool, fail_flush: bool }
+
+    impl Write for Capture {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            if self.fail_write { return Err(io::Error::other("write simulato")); }
+            self.bytes.extend_from_slice(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            if self.fail_flush { Err(io::Error::other("flush simulato")) } else { Ok(()) }
+        }
+    }
+
+    #[test]
+    fn file_write_failure_is_reported_and_sink_disabled() {
+        let mut file = Some(Capture { fail_write: true, ..Capture::default() });
+        let mut stderr = Vec::new();
+        write_file_record(&mut file, &mut stderr, b"record\n");
+        assert!(file.is_none());
+        let diagnostic = String::from_utf8(stderr).unwrap();
+        assert!(diagnostic.contains("scrittura/flush del file di log fallita"));
+        assert!(diagnostic.contains("write simulato"));
+    }
+
+    #[test]
+    fn file_flush_failure_is_reported_and_sink_disabled() {
+        let mut file = Some(Capture { fail_flush: true, ..Capture::default() });
+        let mut stderr = Vec::new();
+        write_file_record(&mut file, &mut stderr, b"record\n");
+        assert!(file.is_none());
+        let diagnostic = String::from_utf8(stderr).unwrap();
+        assert!(diagnostic.contains("scrittura/flush del file di log fallita"));
+        assert!(diagnostic.contains("flush simulato"));
+    }
+
+    #[test]
+    fn healthy_file_sink_is_kept_and_receives_record() {
+        let mut file = Some(Capture::default());
+        let mut stderr = Vec::new();
+        write_file_record(&mut file, &mut stderr, b"record\n");
+        assert_eq!(file.as_ref().unwrap().bytes, b"record\n");
+        assert!(stderr.is_empty());
+        assert!(file.is_some());
+    }
 }
