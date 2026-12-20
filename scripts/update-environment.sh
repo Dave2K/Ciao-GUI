@@ -24,7 +24,7 @@ PLAN
 else
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
-- formule Homebrew XcodeGen e ios-deploy; Python 3 viene verificato ma non installato tramite Homebrew;
+- formule Homebrew Bash (>= 4), XcodeGen e ios-deploy; Python 3 viene verificato ma non installato tramite Homebrew;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
 - Trunk 0.22.2;
 - estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
@@ -45,13 +45,25 @@ else
   echo
   echo "==> Aggiornamento Homebrew"
   brew update
-  for FORMULA in xcodegen ios-deploy; do
+  for FORMULA in bash xcodegen ios-deploy; do
     if brew list --formula --versions "$FORMULA" >/dev/null 2>&1; then
       brew upgrade --formula "$FORMULA"
     else
       brew install --formula "$FORMULA"
     fi
   done
+  BREW_BASH="$(brew --prefix bash)/bin/bash"
+  if [ ! -x "$BREW_BASH" ]; then
+    echo "Bash Homebrew non trovato dopo l'installazione: $BREW_BASH" >&2
+    exit 1
+  fi
+  BREW_BASH_VERSION="$("$BREW_BASH" --version 2>/dev/null | awk 'NR==1 {print $4}')"
+  BREW_BASH_MAJOR="${BREW_BASH_VERSION%%.*}"
+  case "$BREW_BASH_MAJOR" in
+    ''|*[!0-9]*) echo "Versione Bash Homebrew non valida: $BREW_BASH_VERSION" >&2; exit 1 ;;
+    *) [ "$BREW_BASH_MAJOR" -ge 4 ] || { echo "Bash >= 4 richiesto; rilevato $BREW_BASH_VERSION" >&2; exit 1; } ;;
+  esac
+  echo "Bash moderno disponibile: $BREW_BASH ($BREW_BASH_VERSION)"
 fi
 
 echo
