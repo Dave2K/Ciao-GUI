@@ -75,7 +75,9 @@ def main() -> int:
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
-            # 800 px mantiene attivo il menu overlay: da 860 px il CSS passa\n            # alla sidebar desktop permanente e nasconde il pulsante hamburger.\n            page = browser.new_page(viewport={"width": 800, "height": 800})
+            # 800 px mantiene attivo il menu overlay: da 860 px il CSS passa
+            # alla sidebar desktop permanente e nasconde il pulsante hamburger.
+            page = browser.new_page(viewport={"width": 800, "height": 800})
             page_errors: list[str] = []
             page.on("pageerror", lambda error: page_errors.append(str(error)))
 
