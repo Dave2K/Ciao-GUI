@@ -797,3 +797,27 @@ L'utente ha eseguito da VS Code il comando `cargo check --locked -p ciao-gui-nat
 
 La prova attesta il controllo di compilazione del crate Native su Windows. Non attesta l'esecuzione dell'applicazione, né sostituisce test o verifiche runtime.
 
+## Windows — task 22 CONTROL: verifica test e check Rust
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita — 38 test superati, 0 falliti; check Native riuscito** |
+| Sistema | Windows |
+| Data | 20 dicembre 2026 |
+| Task | `22 CONTROL - Verifica test e check Rust` |
+
+### Evidenza comunicata
+
+L'utente ha eseguito da VS Code tutte e quattro le verifiche previste dalla task aggregata:
+
+| Comando | Risultato |
+|---|---:|
+| `cargo test --locked -p ciao-core` | 21 test superati, 0 falliti |
+| `cargo test --locked -p ciao-gui-native` | 10 test superati, 0 falliti |
+| `cargo test --locked -p ciao-gui-web-server` | 7 test superati, 0 falliti |
+| `cargo check --locked -p ciao-gui-native` | Completato correttamente |
+
+Totale: **38 test superati e 0 falliti**. I doc-test dei tre crate si sono conclusi correttamente senza test presenti. Il controllo di compilazione Native è terminato con `Finished dev profile`.
+
+Gli output indicano gli artefatti sotto `build/target\\debug`. La prova attesta i test e il check dei crate elencati su Windows; non attesta l'avvio o il comportamento runtime dell'applicazione.
+
