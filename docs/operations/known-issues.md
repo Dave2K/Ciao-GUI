@@ -2,18 +2,11 @@
 
 ## Scopo e perimetro del branch `feature/project-workspace-structure`
 
-> **Direttiva di lavoro:** questo è il branch di lavoro per completare la struttura multipiattaforma del progetto e proseguire la modularizzazione architetturale del codice Cloud Native e Web. La modularizzazione Cloud è un obiettivo esplicito del branch: non va trattata come attività esterna, secondaria o fuori perimetro.
+> **Direttiva di lavoro:** questo branch riguarda il completamento della struttura multipiattaforma del progetto. La modularizzazione del codice Cloud Native e Web è stata rilevata e annotata come possibile intervento architetturale nella sezione **DA SISTEMARE**; la sua inclusione tra gli obiettivi e i criteri di completamento del branch non è stata deliberata.
 
 ### Obiettivi del branch
 
-1. **Modularizzazione Cloud Native e Web**
-   - Suddividere il codice Cloud Native e il backend Cloud Web in moduli più piccoli, ciascuno con responsabilità definite: client HTTP, Google Drive, credenziali, OAuth e relativi adattatori; per il backend Web anche API e trasporto HTTP.
-   - Applicare la struttura prevista da `docs/architecture/cloud-modularization-plan.md` e mantenere aggiornato il relativo registro in questo documento.
-   - Preservare comportamento, API pubbliche e contratti HTTP, OAuth/PKCE, gestione dei token e del Portachiavi, sicurezza, integrazioni specifiche di desktop/iOS/Android e compatibilità di tutte le piattaforme.
-   - Procedere per fasi e commit piccoli: prima test caratterizzanti e baseline, poi estrazione dei moduli, infine verifiche e build dei target interessati.
-   - Non introdurre dipendenze o un crate condiviso artificiale tra Native e Web; non associare al refactoring modifiche funzionali non necessarie.
-
-2. **Struttura dei workspace e dell'ambiente di sviluppo**
+1. **Struttura dei workspace e dell'ambiente di sviluppo**
    - Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma.
    - All'apertura del workspace, predisporre automaticamente sotto `build/` le directory `logs`, `cache`, `artifacts` e infine `target`.
    - Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti e non avviare build, run o installazioni.
@@ -21,14 +14,14 @@
 
 ### Regole di lavoro
 
-- Le attività di modularizzazione Cloud e di struttura dei workspace appartengono entrambe al perimetro del branch; non classificare la prima come attività separata o fuori obiettivo.
-- Per il refactoring Cloud, seguire il piano architetturale e registrare problemi, decisioni, modifiche e verifiche nel documento appropriato.
+- Il perimetro operativo di questo branch è la struttura dei workspace e dell'ambiente multipiattaforma.
+- La modularizzazione Cloud resta un rilievo architetturale **DA SISTEMARE**, con una proposta tecnica documentata separatamente; non è un requisito di completamento del branch in assenza di una decisione esplicita.
 - Non dichiarare conclusa una fase senza le verifiche previste e senza registrare gli esiti effettivamente ottenuti.
 - Nessun merge in `main` senza approvazione esplicita.
 
 ### Criteri di completamento
 
-Il branch sarà pronto quando la modularizzazione Cloud Native/Web sarà completata secondo il piano e verificata sui target interessati, e quando i workspace multipiattaforma e l'inizializzazione sicura di `build/` saranno coerenti e verificati sui rispettivi sistemi.
+Il branch sarà pronto quando i workspace multipiattaforma e l'inizializzazione sicura di `build/` saranno coerenti e verificati sui rispettivi sistemi. La modularizzazione Cloud non rientra in questo criterio di completamento, salvo diversa decisione esplicita.
 
 ---
 
@@ -696,9 +689,9 @@ Anche il backend \`sources/apps/web-server/src/main.rs\` concentra in un unico f
 
 Il package Cargo separa correttamente il backend dal frontend WASM e dal crate di dominio, ma all'interno del backend le responsabilità HTTP, OAuth, configurazione e provider Drive non sono ancora organizzate in moduli distinti. Anche questo è un rilievo di manutenibilità, non un difetto runtime dimostrato.
 
-### Decisione e struttura da realizzare
+### Proposta architetturale da valutare
 
-La modularizzazione è stata scelta come intervento da realizzare nel perimetro di questo branch. Il [Piano di modularizzazione dei provider Google Drive](../architecture/cloud-modularization-plan.md) definisce responsabilità, sequenza, test e matrice di verifica. La suddivisione per responsabilità comprende:
+La concentrazione delle responsabilità è stata registrata come rilievo **DA SISTEMARE**. La modularizzazione è stata considerata una buona idea da approfondire e per questo è stata preparata una proposta tecnica nel [Piano di modularizzazione dei provider Google Drive](../architecture/cloud-modularization-plan.md). La proposta non costituisce una decisione di includere il refactoring tra gli obiettivi o i criteri di completamento di questo branch. La suddivisione ipotizzata comprende:
 - protocollo/provider Google Drive e operazioni sui file;
 - flusso OAuth e rinnovo dei token;
 - configurazione e conservazione delle credenziali;
@@ -737,7 +730,7 @@ L'estrazione deve mantenere invariati i contratti pubblici e HTTP, il comportame
 
 **Sequenza obbligatoria:** predisporre prima test caratterizzanti con HTTP e storage sostituibili; poi estrarre i moduli in commit piccoli e compilabili; infine eseguire i controlli e le build per tutti i target coinvolti. Non usare credenziali reali o chiamate live a Google nei test automatici.
 
-**Criterio di chiusura:** tutti i moduli previsti sono separati secondo responsabilità, le facciate e i contratti esistenti restano compatibili, i test caratterizzanti passano e le build Native/Web dei target interessati sono verificate. Fino ad allora la voce rimane **DA SISTEMARE**.
+**Criterio di chiusura del rilievo DA SISTEMARE:** la voce potrà essere chiusa soltanto se verrà deliberato e realizzato un intervento di modularizzazione, con test e verifiche adeguati. Questo criterio riguarda il rilievo architetturale, non la chiusura del branch `feature/project-workspace-structure`.
 
 
 ## Audit strutturale — duplicazione della normalizzazione dei nomi To Do nelle interfacce
