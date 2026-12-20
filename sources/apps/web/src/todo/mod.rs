@@ -60,8 +60,6 @@ pub(super) struct TodoState {
     set_todo_selected_task_id: WriteSignal<String>,
     todo_delete_request: ReadSignal<(String,String)>,
     set_todo_delete_request: WriteSignal<(String,String)>,
-    todo_import_confirm_open: ReadSignal<bool>,
-    set_todo_import_confirm_open: WriteSignal<bool>,
     todo_duplicate_alert_open: ReadSignal<bool>,
     set_todo_duplicate_alert_open: WriteSignal<bool>,
     todo_duplicate_target: ReadSignal<(String,String)>,
@@ -92,7 +90,6 @@ impl TodoState {
         let (todo_selected_task_id, set_todo_selected_task_id) = signal(String::new());
         // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
         let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
-        let (todo_import_confirm_open, set_todo_import_confirm_open) = signal(false);
         let (todo_duplicate_alert_open, set_todo_duplicate_alert_open) = signal(false);
         let (todo_duplicate_target, set_todo_duplicate_target) = signal((String::new(), String::new()));
         let (todo_duplicate_highlight, set_todo_duplicate_highlight) = signal((String::new(), String::new()));
@@ -143,8 +140,6 @@ impl TodoState {
             set_todo_selected_task_id,
             todo_delete_request,
             set_todo_delete_request,
-            todo_import_confirm_open,
-            set_todo_import_confirm_open,
             todo_duplicate_alert_open,
             set_todo_duplicate_alert_open,
             todo_duplicate_target,
