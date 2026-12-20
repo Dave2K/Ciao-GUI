@@ -318,7 +318,7 @@ Windows:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/update-environment.ps1
 ~~~
 
-Per impostazione predefinita viene chiesto di digitare AGGIORNA. Leggere il riepilogo e confermare solo quando le operazioni previste sono chiare. Non aggiungere --yes o -Yes durante il primo ripristino: mantenere la conferma interattiva.
+Gli script di aggiornamento procedono senza conferma interattiva. Prima di eseguirli, leggere il riepilogo delle operazioni previste e verificare che i prerequisiti di bootstrap siano già installati.
 
 Lo script aggiorna soltanto i componenti dichiarati nella guida Toolchain; non effettua l'aggiornamento generale del sistema operativo e non ripara Windows/macOS. In particolare:
 - Linux aggiorna i pacchetti APT nominati, Rust, Trunk e i pacchetti SDK/NDK se Android CLI o sdkmanager legacy è disponibile;
