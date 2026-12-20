@@ -149,6 +149,9 @@ if [ "$HOST" = Linux ]; then
 
   if [ -n "$ANDROID_CLI" ]; then
     echo
+    echo "==> Aggiornamento Android CLI"
+    "$ANDROID_CLI" update
+    echo
     echo "==> Gestione pacchetti tramite Android CLI"
     echo "Il comando sdkmanager --licenses non è necessario con questa CLI."
     echo
