@@ -940,27 +940,34 @@ La voce è quindi **completata**. La sequenza ha incluso un comando di ripristin
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA DIAGNOSTICARE — segnalazione confermata, causa non ancora verificata** |
-| Sistema | Windows / VS Code |
+| Stato | **Diagnosi confermata — correzione locale da applicare/verificare** |
+| Sistema | Windows / repository su unità `W:` |
 | Data | 20 dicembre 2026 |
 | File interessati | `scripts/configure-google-drive-ios-macos.sh`, `scripts/configure-google-drive-linux.sh`, `scripts/configure-google-drive-macos.sh` |
 
-### Sintomo
+### Sintomo e diagnosi
 
-In Windows, VS Code mostra tutti e tre i file come modificati e pronti per il commit, nonostante l'utente segnali che non intende modificarne il contenuto e sospetti una differenza di attributi o permessi.
+VS Code mostrava i tre script come modificati. L'utente ha eseguito `git status --short`, `git diff --summary` e `git diff` sui file.
 
-### Evidenza GitHub
+L'output conferma che **non risultano modifiche al contenuto**: l'unica differenza rilevata da Git è la modalità, da `100755` (eseguibile nel repository) a `100644` (non eseguibile nella working tree). È quindi una variazione del bit eseguibile rilevata su Windows, non una modifica ai tre script.
 
-Nel branch `feature/project-workspace-structure`, i tre file risultano registrati con modalità Git `100755` (eseguibili). I corrispondenti script PowerShell Windows sono invece registrati come `100644`. Questa è la modalità attesa per gli script shell che devono poter essere eseguiti direttamente su sistemi Unix-like; non va rimossa senza una verifica della causa.
+GitHub continua a registrare correttamente tutti e tre i file come `100755`. Questa modalità deve essere preservata per l'esecuzione diretta degli script su Linux/macOS.
 
-Non è ancora stato acquisito il diff locale mostrato da VS Code, quindi non è dimostrato che la differenza segnalata riguardi esclusivamente il bit eseguibile né che i contenuti siano identici.
+### Correzione prevista su Windows
 
-### Verifiche e decisione
+La configurazione Git `core.filemode=false` a livello del solo repository indica a Git di ignorare le differenze del bit eseguibile rilevate nella working tree. Non modifica i contenuti né la modalità versionata su GitHub.
 
-- Verificare il diff dei tre file e distinguere modifiche al contenuto da modifiche alla modalità.
-- Verificare la configurazione Git effettiva su Windows e il comportamento del filesystem/condivisione utilizzata.
-- Non modificare il contenuto degli script e non rimuovere la modalità eseguibile versionata su GitHub senza evidenza.
-- Considerare la voce risolta soltanto quando VS Code/Git non segnala più modifiche spurie e la modalità `100755` resta correttamente preservata nel repository.
+Comando previsto dalla root del repository:
+
+```powershell
+git config core.filemode false
+```
+
+Dopo averlo applicato, verificare con `git status --short` che i tre file non siano più segnalati come modificati. Controllare inoltre con `git config --show-origin --get core.filemode` che l'impostazione sia locale al repository. Non eseguire `git add` o commit dei tre file per risolvere il problema.
+
+### Stato della verifica
+
+La diagnosi è confermata dall'output fornito dall'utente. La correzione `core.filemode=false` è documentata come intervento previsto, ma resta da applicare e verificare su questa installazione Windows. Non è ancora dimostrato se la variazione del bit sia causata specificamente dal filesystem/condivisione sottostante; il test VirtioFS resta tracciato separatamente.
 
 ## Windows — test del repository su VirtioFS
 
