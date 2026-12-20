@@ -936,3 +936,17 @@ cargo test --locked -p ciao-gui-web-server
 Cargo ha terminato correttamente. I test unitari del crate `ciao-gui-web-server` hanno riportato **7 passed, 0 failed, 0 ignored**. I casi verificati riguardano la selezione dei file Drive (zero, uno e duplicati), disponibilità dell'endpoint health prima della validazione dell'origine, risposta 404 con header no-store e CORS, protezione anti-CSRF dell'endpoint OAuth code, rifiuto dei body oltre 1 MiB prima della lettura, rifiuto delle origini non attendibili sugli endpoint protetti e accettazione del preflight soltanto per l'origine configurata.
 
 I test unitari si sono conclusi in 0,01 secondi. La fase di compilazione/test profile era già completata; gli artefatti sono stati indicati sotto `build/target\\debug`. La prova attesta il superamento dei test del server Web su Windows: non attesta l'avvio runtime dell'applicazione né una verifica end-to-end con Google Drive.
+
+
+## Windows — nuova esecuzione della task 25 CONTROL: test Cloud Web
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita nuovamente — 7 test superati, 0 falliti** |
+| Sistema | Windows / VS Code |
+| Data | 20 dicembre 2026 |
+| Task | `25 CONTROL - Test Cloud Web` |
+
+L'utente ha fornito un'ulteriore esecuzione della task con il comando `cargo test --locked -p ciao-gui-web-server`. Anche questa esecuzione ha terminato correttamente: **7 passed, 0 failed, 0 ignored**, in 0,01 secondi. I sette casi sono gli stessi già elencati nella registrazione precedente della task 25. Cargo ha indicato gli artefatti sotto `build/target\\debug`; il profilo test risultava già compilato. Nessuna build o esecuzione runtime dell'applicazione è stata effettuata.
+
+Questa voce registra la nuova conferma senza duplicare o alterare il risultato della prima esecuzione.
