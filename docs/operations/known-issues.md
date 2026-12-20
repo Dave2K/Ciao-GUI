@@ -936,6 +936,32 @@ La voce è quindi **completata**. La sequenza ha incluso un comando di ripristin
 
 
 
+## Windows — falsi cambiamenti di modalità nei tre script Google Drive Unix
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA DIAGNOSTICARE — segnalazione confermata, causa non ancora verificata** |
+| Sistema | Windows / VS Code |
+| Data | 20 dicembre 2026 |
+| File interessati | `scripts/configure-google-drive-ios-macos.sh`, `scripts/configure-google-drive-linux.sh`, `scripts/configure-google-drive-macos.sh` |
+
+### Sintomo
+
+In Windows, VS Code mostra tutti e tre i file come modificati e pronti per il commit, nonostante l'utente segnali che non intende modificarne il contenuto e sospetti una differenza di attributi o permessi.
+
+### Evidenza GitHub
+
+Nel branch `feature/project-workspace-structure`, i tre file risultano registrati con modalità Git `100755` (eseguibili). I corrispondenti script PowerShell Windows sono invece registrati come `100644`. Questa è la modalità attesa per gli script shell che devono poter essere eseguiti direttamente su sistemi Unix-like; non va rimossa senza una verifica della causa.
+
+Non è ancora stato acquisito il diff locale mostrato da VS Code, quindi non è dimostrato che la differenza segnalata riguardi esclusivamente il bit eseguibile né che i contenuti siano identici.
+
+### Verifiche e decisione
+
+- Verificare il diff dei tre file e distinguere modifiche al contenuto da modifiche alla modalità.
+- Verificare la configurazione Git effettiva su Windows e il comportamento del filesystem/condivisione utilizzata.
+- Non modificare il contenuto degli script e non rimuovere la modalità eseguibile versionata su GitHub senza evidenza.
+- Considerare la voce risolta soltanto quando VS Code/Git non segnala più modifiche spurie e la modalità `100755` resta correttamente preservata nel repository.
+
 ## Windows — test del repository su VirtioFS
 
 | Campo | Valore |
