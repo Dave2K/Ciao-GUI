@@ -1129,3 +1129,21 @@ La verifica positiva di Web Debug è distinta dal problema di inizializzazione a
 5. La prova `03 RUN - Web Debug` è stata successivamente riferita dall'utente come **OK**; non ripeterla come prerequisito per chiudere questa voce. Resta da risolvere e verificare separatamente l'avvio automatico di `Ciao-GUI: prepara directory build`.
 
 **Decisione:** la precedente modifica `task.allowAutomaticTasks: on` non è sufficiente a risolvere il problema nel caso reale osservato. La voce resta aperta; non dichiarare la correzione riuscita e non chiedere all'utente di lanciare manualmente la task come soluzione definitiva. Non attribuire una causa finché non è supportata da evidenze.
+
+## Linux/Kubuntu — task 02 Desktop Release e task 04 Web Release
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguite — esito OK comunicato dall'utente** |
+| Sistema | Linux/Kubuntu |
+| Data | 20 dicembre 2026 |
+| Task | `02 RUN - Desktop Release`; `04 RUN - Web Release` |
+
+### Evidenza comunicata
+
+L'utente ha riferito **«release: desktop e web in linux OK»**, confermando l'esito positivo di entrambe le prove Release:
+
+- `02 RUN - Desktop Release`: esito OK;
+- `04 RUN - Web Release`: esito OK.
+
+Non sono stati forniti output, log, versioni, dettagli del browser o ulteriori passaggi di verifica. La registrazione attesta quindi l'esito comunicato, senza aggiungere dettagli non osservati. Non implica test Android, iOS o build su altri sistemi operativi.
