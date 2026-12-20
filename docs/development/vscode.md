@@ -50,11 +50,11 @@ Con `targetDir: true`, rust-analyzer usa una sottodirectory `rust-analyzer` dell
 
 | Sistema | CARGO_TARGET_DIR ereditata da VS Code | Output rust-analyzer |
 |---|---|---|
-| Kubuntu/Linux | `build/target` | `linux/native/cargo/rust-analyzer` |
-| Windows | `build/target` | `windows/native/cargo/rust-analyzer` |
-| macOS | `build/target` | `macos/native/cargo/rust-analyzer` |
+| Kubuntu/Linux | `build/target` | `build/target/rust-analyzer` |
+| Windows | `build/target` | `build/target/rust-analyzer` |
+| macOS | `build/target` | `build/target/rust-analyzer` |
 
-Non viene usata una cache condivisa tra host. Le task di build continuano a impostare esplicitamente il proprio `CARGO_TARGET_DIR`; il launcher non sostituisce le configurazioni specifiche delle task.
+La directory `build/target` è condivisa tra gli host: non eseguire contemporaneamente build o processi Cargo/Trunk/Xcode/Gradle da sistemi diversi. Le task di build impostano esplicitamente lo stesso `CARGO_TARGET_DIR`; il launcher prepara l'ambiente ereditato da rust-analyzer.
 
 ### Avvio su Kubuntu e macOS
 
@@ -80,7 +80,7 @@ Chiudere prima tutte le finestre e i processi di Visual Studio Code. Da PowerShe
 
 ```powershell
 Clear-Host
-Set-Location 'W:\\repos\\Ciao-GUI'
+Set-Location 'W:\\Ciao-GUI'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/vscodeOS-run.ps1
 ```
 
@@ -96,9 +96,9 @@ Le task sono definite in .vscode/tasks.json e usano la root del workspace come d
 
 | Task | Funzione |
 |---|---|
-| Ciao-GUI: prepara directory build | Esegue lo script setup-build appropriato all'host; crea soltanto le directory previste |
-| Ciao-GUI: controllo ambiente | Esegue i controlli non modificativi disponibili per il sistema |
-| Ciao-GUI: aggiorna ambiente | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
+| `Ciao-GUI: prepara directory build` | Esegue lo script setup-build appropriato all'host; crea soltanto le directory previste |
+| `23 CONTROL - Controllo ambiente` | Esegue i controlli non modificativi disponibili per il sistema |
+| `30 UPDATE - Aggiorna ambiente` | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
 
 La task **Ciao-GUI: prepara directory build** è configurata per essere eseguita all'apertura del workspace (`runOn: folderOpen`). Al primo avvio VS Code può chiedere di autorizzare le attività automatiche: consentirle per permettere la creazione idempotente di `build`. La stessa task resta disponibile manualmente dopo un clone o quando la directory build viene ricreata. Non occorre ripeterla dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
 
@@ -106,9 +106,9 @@ La task **Ciao-GUI: prepara directory build** è configurata per essere eseguita
 
 | Task | Funzione |
 |---|---|
-| Ciao-GUI: build desktop Debug | Compila il binario Native Debug; è nascosta nei normali elenchi e viene usata dal preLaunchTask del debugger |
-| Ciao-GUI: run desktop Debug | Compila e avvia Native in Debug senza collegare CodeLLDB |
-| Ciao-GUI: run desktop Release | Compila e avvia Native in Release senza collegare CodeLLDB |
+| `Ciao-GUI: build desktop Debug` | Compila il binario Native Debug; è nascosta nei normali elenchi e viene usata dal preLaunchTask del debugger |
+| `01 RUN - Desktop Debug` | Compila e avvia Native in Debug senza collegare CodeLLDB |
+| `02 RUN - Desktop Release` | Compila e avvia Native in Release senza collegare CodeLLDB |
 
 Le task impostano CARGO_TARGET_DIR e CIAO_GUI_LOG_DIR nelle directory Native dell'host. I log di esecuzione/debug desktop finiscono in `{host}/native/logs`. La task build desktop Debug non avvia l'applicazione.
 
@@ -116,8 +116,8 @@ Le task impostano CARGO_TARGET_DIR e CIAO_GUI_LOG_DIR nelle directory Native del
 
 | Task | Funzione |
 |---|---|
-| Ciao-GUI: serve Web Debug | Avvia Trunk in Debug con simboli DWARF e server locale |
-| Ciao-GUI: serve Web Release | Avvia Trunk in Release e il server locale |
+| `03 RUN - Web Debug` | Avvia Trunk in Debug con simboli DWARF e server locale |
+| `04 RUN - Web Release` | Avvia Trunk in Release e il server locale |
 
 Sono task background. Il server ascolta su 127.0.0.1:8080 e resta attivo finché la task non viene interrotta. Le cache Cargo e la directory dist sono specifiche dell'host.
 
@@ -125,9 +125,9 @@ Sono task background. Il server ascolta su 127.0.0.1:8080 e resta attivo finché
 
 | Task | Host | Funzione |
 |---|---|---|
-| Ciao-GUI: Android (Kubuntu) | Kubuntu/Linux | Compila, installa e avvia l'app su emulatore o dispositivo |
-| Ciao-GUI: iOS Debug (script + Xcode) | macOS | Compila Debug e apre Xcode per il debug con LLDB |
-| Ciao-GUI: iOS Release (script) | macOS | Compila Release e installa sul simulatore o dispositivo selezionato |
+| `05 RUN - Android (Kubuntu)` | Kubuntu/Linux | Compila, installa e avvia l'app su emulatore o dispositivo |
+| `06 RUN - iOS Debug (macOS)` | macOS | Compila Debug e apre Xcode per il debug con LLDB |
+| `07 RUN - iOS Release (macOS)` | macOS | Compila Release e installa sul simulatore o dispositivo selezionato |
 
 Le task Android e iOS dichiarano esplicitamente errore sugli host non previsti. L'attività iOS Debug apre Xcode: il debugger LLDB è gestito da Xcode, non dalla configurazione launch.json di VS Code. La task iOS Release non avvia automaticamente l'app su un dispositivo fisico.
 
@@ -163,7 +163,7 @@ La configurazione avvia il binario in Debug e non ferma l'esecuzione all'ingress
 ### Ciao-GUI: Debug Web (Chrome + DWARF)
 
 - Tipo: pwa-chrome.
-- Pre-launch: Ciao-GUI: serve Web Debug.
+- Pre-launch: `03 RUN - Web Debug`.
 - URL: http://127.0.0.1:8080.
 - Web root: sources/apps/web.
 - DWARF: abilitato.
@@ -191,5 +191,5 @@ Quando si modifica `.vscode/tasks.json`, `.vscode/launch.json` o `.vscode/settin
 1. aggiornare questa guida e mantenere esatti i nomi delle task;
 2. verificare che i percorsi CARGO_TARGET_DIR corrispondano alla struttura di build;
 3. verificare le sezioni windows, osx e linux;
-4. non aggiungere una dipendenza automatica tra task indipendenti, in particolare tra Web e il controllo di modularizzazione;
+4. mantenere esplicite e limitate le dipendenze `dependsOn` delle task aggregate;
 5. distinguere sempre tra task di build, avvio, test, controllo ambiente e aggiornamento ambiente.
