@@ -1,5 +1,6 @@
 {
   "files.eol": "\n",
   "rust-analyzer.statusBar.showStatusBar": "always",
-  "cargo.automaticCheck": false
+  "cargo.automaticCheck": false,
+  "task.allowAutomaticTasks": "on"
 }
