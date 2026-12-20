@@ -2603,3 +2603,21 @@ Il commit coincide con l'HEAD di `main` verificato direttamente su GitHub (`a319
 Il problema non era l'assenza del branch `main` su GitHub: la configurazione di fetch locale includeva esclusivamente `feature/project-workspace-structure`, quindi Git non aggiornava né creava `origin/main`. Estendendo il refspec a tutti i branch, il fetch ha acquisito `main` e la creazione del branch locale con tracking è riuscita.
 
 **Stato:** branch locale Kubuntu `main` creato, collegato a `origin/main` e allineato all'HEAD GitHub `a319851`. Il branch locale `feature/project-workspace-structure` non è stato cancellato né sovrascritto; resta disponibile.
+
+
+## Kubuntu — eliminazione del branch feature locale e remoto
+
+**Verifica segnalata dall'utente:** 20 dicembre 2026. Dal checkout Kubuntu `/home/davide/My_Workspace/repos/Ciao-GUI`, l'utente ha eseguito l'eliminazione del branch remoto e poi del branch locale `feature/project-workspace-structure`.
+
+### Output confermato
+
+- Push di eliminazione: GitHub ha risposto `[deleted] feature/project-workspace-structure`.
+- Eliminazione locale: Git ha confermato `Branch feature/project-workspace-structure eliminato (era 4fe6055)`.
+- `git branch -a` mostra soltanto `main`, `remotes/origin/HEAD -> origin/main` e `remotes/origin/main`.
+- `git status -sb` mostra `## main...origin/main`, senza modifiche o divergenze segnalate.
+
+### Verifica GitHub
+
+La consultazione diretta dei branch del repository conferma che esiste soltanto `main`, all'HEAD `f6e7b84a88a2fd722863fabf3606a717570e2e38`. Il branch `feature/project-workspace-structure` non compare più nell'elenco remoto.
+
+**Esito:** eliminazione del branch feature completata sia su GitHub sia nel checkout Kubuntu. Il branch `main` è rimasto intatto e il checkout locale risulta allineato al riferimento remoto secondo l'output fornito dall'utente.
