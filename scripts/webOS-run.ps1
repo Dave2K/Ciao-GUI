@@ -34,6 +34,7 @@ $env:TRUNK_BUILD_DIST = $TrunkBuildDist
 $ProfileLogDir = Join-Path $BuildRoot ("windows/web/logs/" + $Profile.ToLowerInvariant())
 New-Item -ItemType Directory -Force -Path $ProfileLogDir | Out-Null
 $env:CIAO_GUI_LOG_DIR = $ProfileLogDir
+$TrunkLog = Join-Path $ProfileLogDir 'trunk.log'
 $BackendLogDir = Join-Path $BuildRoot 'windows/web/logs/debug'
 New-Item -ItemType Directory -Force -Path $BackendLogDir | Out-Null
 
@@ -121,11 +122,11 @@ try {
     Set-Location $WebDir
     if ($Profile -eq 'Debug') {
         Write-Host 'Avvio Web Debug su http://127.0.0.1:8080'
-        & trunk --config Trunk.debug.toml serve
+        & trunk --config Trunk.debug.toml serve 2>&1 | Tee-Object -FilePath $TrunkLog
     }
     else {
         Write-Host 'Avvio Web Release su http://127.0.0.1:8080'
-        & trunk --config Trunk.toml serve --release
+        & trunk --config Trunk.toml serve --release 2>&1 | Tee-Object -FilePath $TrunkLog
     }
     $TrunkExitCode = $LASTEXITCODE
 }

@@ -75,7 +75,7 @@ CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p 
 Windows PowerShell:
 
 ~~~powershell
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\build/Ciao-GUI-build\windows\native\cargo'
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
 cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
@@ -100,7 +100,7 @@ CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-nat
 Windows:
 
 ~~~powershell
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\build/Ciao-GUI-build\windows\native\cargo'
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
 cargo check --locked -p ciao-gui-native
 ~~~
 
@@ -123,7 +123,7 @@ CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-un
 Windows PowerShell:
 
 ~~~powershell
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\build/Ciao-GUI-build\windows\web\cargo'
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\web\cargo'
 cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
@@ -204,7 +204,7 @@ La matrice è una traccia di copertura, non una certificazione che tutti i casi 
 
 ## 8. Diagnostica e log
 
-- Native desktop: log su stderr e file sotto `build/Ciao-GUI-build/{host}/native/logs`; le task e gli script impostano CIAO_GUI_LOG_DIR. Web: log backend in `build/Ciao-GUI-build/{host}/web/logs`.
+- Native desktop: log su stderr e file sotto `build/{host}/native/logs/{debug,release}`; le task e gli script impostano CIAO_GUI_LOG_DIR. Web: log backend in `build/{host}/web/logs/{debug,release}`.
 - Android: controllare ADB/logcat. Lo script mostra una selezione dei log pertinenti se l'app termina subito.
 - iOS: usare la console Xcode e LLDB durante Debug; controllare Devices and Simulators per i log del dispositivo.
 - Web: usare Console e Network degli strumenti sviluppatore del browser; controllare anche il terminale Trunk per gli errori di build.

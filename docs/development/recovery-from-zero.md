@@ -71,11 +71,11 @@ Il progetto usa una sola area di lavoro condivisa. I percorsi previsti sono:
 | Sistema | Repository | Directory build locale |
 |---|---|---|
 | Kubuntu host | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
-| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\build |
+| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build\build |
 | macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 Ripristinare la condivisione in modo che:
-- Windows veda il repository in W:\Ciao-GUI;
+- Windows veda il repository in W:\repos\Ciao-GUI;
 - macOS veda la stessa cartella in /Volumes/My_Workspace/Ciao-GUI;
 - la directory locale `build` sia raggiungibile dagli stessi sistemi;
 - i tre percorsi mostrino gli stessi file, non cloni indipendenti.
@@ -249,7 +249,7 @@ git -C /home/davide/My_Workspace/Ciao-GUI log -1 --oneline
 Il ramo di lavoro previsto è main. Non eseguire pull se il working tree contiene modifiche da conservare o non comprese.
 
 Windows e macOS aprono la stessa root condivisa:
-- Windows: W:\Ciao-GUI;
+- Windows: W:\repos\Ciao-GUI;
 - macOS: /Volumes/My_Workspace/Ciao-GUI.
 
 Non eseguire git clone nelle VM. Non eseguire operazioni Git concorrenti dalla stessa working tree: completare commit, pull, checkout o merge da un sistema prima di usare Git da un altro.
@@ -278,7 +278,7 @@ La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `androi
 La directory è condivisa: se Windows e macOS vedono lo stesso build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
 
 ~~~powershell
-Set-Location W:\Ciao-GUI
+Set-Location W:\repos\Ciao-GUI
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
 ~~~
 
@@ -340,33 +340,13 @@ Installare le estensioni consigliate dal file .vscode/extensions.json:
 
 Per Codex, completare l'accesso con l'account ChatGPT. Codex è disponibile anche sui piani Free e Go con limiti d'uso variabili; Codex Cloud non è incluso in tali piani. Consultare la [guida Codex per IDE](https://developers.openai.com/codex/ide).
 
-Impostare nelle preferenze utente di ciascun VS Code il target directory di rust-analyzer, mantenendo le altre preferenze già presenti.
+Aprire il file workspace versionato corrispondente al sistema operativo. I tre workspace impostano già `rust-analyzer.cargo.targetDir` su una directory dedicata sotto `build/<host>/native/cargo/rust-analyzer`:
 
-Kubuntu:
+- Kubuntu: `Ciao-GUI.Kubuntu.code-workspace` → `build/linux/native/cargo/rust-analyzer`;
+- Windows: `Ciao-GUI.Windows.code-workspace` → `build/windows/native/cargo/rust-analyzer`;
+- macOS: `Ciao-GUI.macOS.code-workspace` → `build/macos/native/cargo/rust-analyzer`.
 
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": true
-}
-~~~
-
-Windows:
-
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": true
-}
-~~~
-
-macOS:
-
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": true
-}
-~~~
-
-Non creare un .vscode/settings.json condiviso con percorsi specifici di un solo sistema. Le task e le configurazioni di debug sono già versionate in .vscode/tasks.json e .vscode/launch.json.
+Non impostare `rust-analyzer.cargo.targetDir` a `true` nelle preferenze utente: il percorso è già definito nel workspace specifico. Non creare un `.vscode/settings.json` condiviso con un percorso macchina-specifico. Le task e le configurazioni di debug sono versionate in `.vscode/tasks.json` e `.vscode/launch.json`.
 
 Su Windows, se VS Code non vede cl.exe e link.exe, chiuderlo e riaprirlo da Developer PowerShell for VS. Su Kubuntu e macOS, aprire un nuovo terminale dopo aver aggiornato il profilo shell con le variabili Android o altri percorsi richiesti.
 
@@ -417,12 +397,12 @@ CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-un
 ### Windows
 
 ~~~powershell
-Set-Location W:\Ciao-GUI
-$env:CARGO_TARGET_DIR = 'W:\Ciao-GUI\build\build\windows\native\cargo'
+Set-Location W:\repos\Ciao-GUI
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
 cargo metadata --locked --no-deps --format-version 1
 cargo test --locked -p ciao-core -p ciao-i18n
 cargo check --locked -p ciao-gui-native
-$env:CARGO_TARGET_DIR = 'W:\Ciao-GUI\build\build\windows\web\cargo'
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\web\cargo'
 cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 

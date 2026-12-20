@@ -33,7 +33,7 @@ Durante l'audit statico è emersa una discrepanza: la guida richiedeva l'apertur
 
 **Stato:** correzione pubblicata sul branch; esecuzione dei launcher non ancora verificata su Windows e macOS.
 
-## Audit statico workspace, task e configurazioni — esito documentale
+## Audit statico workspace, task e configurazioni — esito documentale storico (schema precedente)
 
 La revisione statica dei tre file workspace, delle configurazioni VS Code (settings.json, tasks.json, launch.json, extensions.json), di .cargo/config.toml, Cargo.toml, .gitignore e degli script di preparazione build e avvio VS Code/Desktop/Web ha rilevato quanto segue:
 
