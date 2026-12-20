@@ -2285,3 +2285,21 @@ La presenza di numerosi file `._*` è compatibile con file AppleDouble/sidecar d
 Non cancellare `dist/`, `.stage/` o i file `._*`, e non terminare processi o rimuovere lock senza una diagnosi. Prima di intervenire, occorre accertare come il volume condiviso espone gli elementi AppleDouble e verificare se Trunk sta operando su un percorso SMB. Il processo Ruby di Homebrew mostrato separatamente dall'utente detiene lock di formule Homebrew; non è stata fornita evidenza che sia collegato al server Trunk o all'errore di distribuzione.
 
 **Esito attuale:** build Rust/WASM riuscita; distribuzione Trunk incompleta; server avviato ma HTTP 404 confermato; frontend non raggiungibile e causa filesystem/Trunk ancora da isolare.
+
+
+### Verifica del filesystem: repository macOS su SMB 3.1.1
+
+L'utente ha eseguito `mount | grep 'My_Workspace'` e `smbutil statshares -a`. L'output conferma:
+
+- share `//davide@100.97.176.67/My_Workspace`;
+- mount point `/Volumes/My_Workspace`;
+- filesystem `smbfs`;
+- protocollo SMB negoziato **3.1.1**;
+- share di tipo `DISK`;
+- sessione montata dall'utente macOS `davide`.
+
+Il percorso del repository usato da Trunk (`/Volumes/My_Workspace/repos/Ciao-GUI`) è quindi effettivamente collocato sul volume SMB. Questo conferma il contesto filesystem condiviso nel quale sono stati osservati i file AppleDouble `._*` e l'errore di spostamento di `dist/.stage/._assets`.
+
+**Valutazione aggiornata:** l'ipotesi di un'interazione tra Trunk e il filesystem SMB è ora supportata dal contesto operativo verificato, ma non è ancora dimostrata come causa dell'errore. Non è stato eseguito alcun test comparativo su filesystem locale e non si deve ancora concludere che SMB sia l'unico responsabile.
+
+**Prossimo accertamento:** verificare in modo non distruttivo le opzioni di mount SMB e il comportamento dei file AppleDouble, quindi pianificare un test comparativo isolato senza cancellare o spostare l'attuale distribuzione e senza modificare il repository condiviso.
