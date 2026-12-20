@@ -2062,29 +2062,39 @@ Il wrapper è stato raggiunto e ha rilevato l'assenza del prerequisito Bash inst
 Non considerare risolto il problema finché il prerequisito non risulta installato e la task Web Debug non viene ripetuta con esito documentato.
 
 
-## macOS — task 30 UPDATE in compilazione della dipendenza gettext per Bash
+## macOS — task 30 UPDATE completata: Bash Homebrew, Rust e Trunk
 
 | Campo | Valore |
 |---|---|
-| Stato | **In corso — nessun errore o completamento ancora osservato** |
+| Stato | **Aggiornamento completato — output finale senza errori** |
 | Sistema | macOS Intel x86_64 |
 | Data | 20 dicembre 2026 |
 | Task | `30 UPDATE - Aggiorna ambiente` |
 | Comando | `bash scripts/update-environment.sh` |
 | Branch | `feature/project-workspace-structure` |
 
-### Output fornito
+### Evidenze fornite
 
-La task ha completato l'aggiornamento dell'indice Homebrew (`Already up-to-date`) e ha rilevato che Bash 5.3.20 deve essere compilato dai sorgenti, insieme alla dipendenza `gettext 1.0`. Homebrew ha segnalato che macOS Intel x86_64 è una piattaforma Tier 3 e che non vengono più prodotte nuove bottle per questa configurazione.
+L'utente ha fornito l'output completo della task. Homebrew ha compilato e installato correttamente la dipendenza `gettext 1.0` dai sorgenti (**10 minuti**) e successivamente Bash **5.3.20** (**1 minuto e 25 secondi**). Il wrapper Bash moderno è stato rilevato in `/usr/local/opt/bash/bin/bash`. Il Bash Apple di sistema non è stato sostituito.
 
-Il download e la verifica delle sorgenti di Bash, gettext e delle patch di Bash sono terminati correttamente. È iniziata l'installazione della dipendenza gettext; l'ultima riga fornita è l'avvio di `./configure`, con output troncato durante l'elaborazione dei parametri di configurazione.
+Gli altri componenti gestiti dallo script risultano:
 
-### Diagnosi e valutazione
+- **Homebrew:** indice già aggiornato.
+- **XcodeGen:** versione **2.49.1**, già installata.
+- **ios-deploy:** versione **1.12.2**, già installata.
+- **Rustup:** versione **1.29.4**, invariata.
+- **Rust stable:** `rustc 1.100.1`, toolchain `stable-x86_64-apple-darwin` invariata.
+- **Componenti Rust:** `rustfmt`, `clippy` e target `wasm32-unknown-unknown` aggiornati/verificati.
+- **Trunk:** versione **0.22.2** compilata e installata correttamente; Cargo ha riportato `Finished release profile` e sostituito l'eseguibile `~/.cargo/bin/trunk`. Tempo di compilazione: **7m19s**.
+- **Estensioni VS Code:** tutte già installate: `openai.chatgpt`, `rust-lang.rust-analyzer`, `Slint.slint`, `vadimcn.vscode-lldb`, `ms-vscode.wasm-dwarf-debugging`.
+- **Target Rust iOS:** `x86_64-apple-ios` e `aarch64-apple-ios` già aggiornati.
 
-L'output non mostra un errore: la procedura è entrata nella fase di configurazione/compilazione di gettext. Su Intel, in assenza di bottle compatibili, questa fase può richiedere tempo e può produrre periodi prolungati senza nuove righe nel terminale.
+### Avvisi e valutazione
 
-**La task non può ancora essere dichiarata completata né bloccata.** Non sono disponibili l'esito della compilazione di gettext, l'installazione di Bash, né i successivi aggiornamenti di XcodeGen, ios-deploy, Rust, Trunk o estensioni VS Code.
+Homebrew ha avvisato che macOS Intel x86_64 è una configurazione **Tier 3** e che non produce più nuove bottle per questa piattaforma. La compilazione dai sorgenti è quindi il comportamento osservato e ha avuto esito positivo. Durante l'installazione di Trunk Cargo ha segnalato alcune dipendenze *yanked* presenti nel lockfile usato per installare Trunk; nonostante gli avvisi, la compilazione e la sostituzione del binario sono terminate correttamente. Non risulta alcuna modifica al `Cargo.lock` del progetto.
 
-### Attività residua
+La task ha terminato con il messaggio **«Aggiornamento dei componenti gestiti da Ciao-GUI completato»**. Non sono stati segnalati errori. Questo risultato attesta l'aggiornamento dell'ambiente, non build o run delle applicazioni.
 
-Attendere l'output successivo senza interrompere il processo. Se la compilazione termina con errore o resta apparentemente inattiva per un periodo prolungato, acquisire l'output completo e verificare l'attività del processo prima di decidere come procedere. Dopo la conclusione della task, registrare l'esito effettivo e proseguire con il controllo ambiente previsto.
+### Attività successiva
+
+Lo script indica di eseguire `bash scripts/check-environment.sh`. Il controllo ambiente è quindi il prossimo accertamento da registrare; non considerare ancora verificato il suo esito sulla base della sola task UPDATE.
