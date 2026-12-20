@@ -145,3 +145,42 @@ Un problema si chiude soltanto quando:
 - la documentazione collega problema, test, piattaforme coperte e commit.
 
 Un test che non riesce a riprodurre un'anomalia intermittente non è una prova di correzione. Le attività non automatizzabili restano elencate separatamente, con motivazione e procedura minima.
+
+
+## 8. Ciclo di segnalazione durante il test manuale
+
+Il test manuale dell'utente deve alimentare direttamente la suite automatica: una segnalazione non resta una nota libera, ma diventa un caso riproducibile e, quando possibile, una regressione permanente.
+
+### Raccolta immediata
+
+Dopo aver incontrato un errore su Kubuntu, dalla root del repository eseguire:
+
+```bash
+python3 scripts/capture-test-incident.py
+```
+
+Lo script:
+- raccoglie piattaforma, versioni Python/Rust/Cargo e commit locale quando disponibili;
+- recupera il riepilogo dell'ultima esecuzione della suite;
+- chiede schermata/funzione, passaggi, risultato atteso, risultato osservato e frequenza;
+- crea un rapporto Markdown in `build/linux/test-reports/`;
+- non invia dati in rete, non legge credenziali e non copia log grezzi o archivi applicativi.
+
+Il rapporto va condiviso nella conversazione insieme, se necessario, al messaggio d'errore o a uno screenshot senza dati personali. Non inserire password, token, Client Secret o dati riservati.
+
+### Gestione della segnalazione
+
+Per ogni errore:
+1. classificare piattaforma, componente e gravità;
+2. verificare se esiste già una segnalazione o un test che copre lo stesso comportamento;
+3. riprodurre il problema con fixture isolate e dati sintetici;
+4. aggiungere prima la regressione automatica, quando tecnicamente possibile;
+5. correggere il codice senza alterare dati reali dell'utente;
+6. eseguire il test mirato e la suite completa pertinente;
+7. aggiornare il registro problemi e la documentazione con diagnosi, commit ed evidenze.
+
+Se il problema dipende da hardware, sistema operativo o servizio reale, automatizzare comunque i controlli del codice comune e la raccolta diagnostica; lasciare manuale soltanto il passaggio che richiede quel contesto.
+
+### Stato dell'integrazione
+
+La raccolta locale della segnalazione è implementata. L'automazione della riproduzione, la conversione assistita delle segnalazioni in test Playwright/Native e l'aggancio automatico dei log applicativi sono fasi successive: non sono da considerare già disponibili finché non vengono implementate e verificate.
