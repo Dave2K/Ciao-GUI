@@ -259,9 +259,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CIAO_IOS_PROFILE": "Debug",
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+          "CIAO_IOS_PROFILE": "Debug"
         }
       },
       "windows": {
@@ -311,9 +309,7 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CIAO_IOS_PROFILE": "Release",
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
+          "CIAO_IOS_PROFILE": "Release"
         }
       },
       "windows": {

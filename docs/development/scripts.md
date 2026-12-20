@@ -76,7 +76,7 @@ Vanno eseguiti dopo il clone iniziale, dopo una formattazione o quando la strutt
 
 ## Launcher Visual Studio Code
 
-I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono stati rimossi: l'apertura di VS Code avviene direttamente tramite il file workspace versionato per il sistema operativo. La destinazione Cargo comune è definita da `.cargo/config.toml`; Rust Analyzer usa la sottodirectory esplicita `build/<host>/native/cargo/rust-analyzer` configurata in `.vscode/settings.json`, quindi non dipende da `CARGO_TARGET_DIR` ereditato dal launcher. Non usare copie dei launcher eventualmente presenti in backup o in vecchie istruzioni.
+I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono stati rimossi: l'apertura di VS Code avviene direttamente tramite il file workspace versionato per il sistema operativo. `.cargo/config.toml` definisce un fallback `build/cargo`; ciascun workspace configura Rust Analyzer sulla directory Native del proprio host e gli script/task selezionano la directory di piattaforma. Non usare copie dei launcher eventualmente presenti in backup o in vecchie istruzioni.
 
 ## Script desktop
 
@@ -92,7 +92,7 @@ Non accettano percorsi CARGO_TARGET_DIR arbitrari: selezionano la directory prev
 
 | File | Chiamante | Destinazione Cargo | Output Trunk |
 |---|---|---|---|
-| scripts/webOS-run.sh | terminale/task Linux/macOS | {host}/web/cargo | {host}/web/dist |
+| scripts/webOS-run.sh | terminale/task Linux/macOS | {host}/web/cargo | {host}/web/artifacts/dist |
 | scripts/webOS-run.ps1 | PowerShell/task Windows | windows/web/cargo | windows/web/dist |
 
 Lo script Bash riconosce Linux e macOS; su Windows si usa la versione PowerShell. Bash accetta --debug o --release; senza parametro chiede il profilo. PowerShell accetta -Profile Debug oppure -Profile Release. Le task VS Code passano già il parametro.
@@ -132,14 +132,14 @@ scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=
 Prerequisiti: Xcode completo, xcodebuild, xcrun, XcodeGen, Python 3, OpenSSL, Rust e target iOS richiesto. Per installare su iOS 15/16 in Release serve ios-deploy; per iOS 17+ lo script usa devicectl.
 
 Effetti:
-- se trova il vecchio `sources/apps/native/ios/Ciao-GUI.xcodeproj` generato, lo sposta senza cancellarlo in `build/ios/xcode/legacy-generated-project`; poi rigenera `build/ios/artifacts/xcode/project/Ciao-GUI.xcodeproj` da `sources/apps/native/ios/project.yml` con XcodeGen;
+- se trova il vecchio `sources/apps/native/ios/Ciao-GUI.xcodeproj` generato, lo sposta senza cancellarlo in `build/ios/temp/legacy-generated-project`; poi rigenera `build/ios/xcode/project/Ciao-GUI.xcodeproj` da `sources/apps/native/ios/project.yml` con XcodeGen;
 - esegue ensure_debug_scheme.py per scrivere lo scheme Debug condiviso nel progetto generato;
 - può avviare un simulatore;
-- chiama xcodebuild usando `build/ios/xcode/DerivedData` come DerivedData e `build/cargo` per Cargo;
+- chiama xcodebuild usando `build/ios/xcode/DerivedData` come DerivedData e `build/ios/cargo` per Cargo;
 - Debug apre Xcode per avvio e breakpoint con LLDB;
 - Release installa il bundle .app sul simulatore o sul dispositivo selezionato; lo script non avvia l'app sul dispositivo fisico.
 
-Crea il file temporaneo della lista dispositivi sotto `build/ios/logs/{debug,release}`, la staging temporanea sotto `build/ios/staging` e il log di build Xcode sotto `build/ios/logs/{debug,release}`. Il trap finale rimuove soltanto i file temporanei creati dallo stesso script; il log di build viene conservato. Non pulisce DerivedData o le cache Cargo. Non riutilizza un vecchio progetto Xcode se XcodeGen manca: in quel caso fallisce.
+Crea il file temporaneo della lista dispositivi sotto `build/ios/logs/{debug,release}`, la staging temporanea sotto `build/ios/temp/staging` e il log di build Xcode sotto `build/ios/logs/{debug,release}`. Il trap finale rimuove soltanto i file temporanei creati dallo stesso script; il log di build viene conservato. Non pulisce DerivedData o le cache Cargo. Non riutilizza un vecchio progetto Xcode se XcodeGen manca: in quel caso fallisce.
 
 ## Helper iOS richiamato da Xcode
 
