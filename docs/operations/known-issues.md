@@ -701,3 +701,24 @@ Totale: **38 test superati e 0 falliti**; anche il controllo di compilazione Nat
 
 Questa registrazione riguarda esclusivamente gli esiti delle quattro attività eseguite singolarmente. Non attribuisce risultati a esecuzioni diverse da quelle riportate.
 
+
+
+## Verifica pratica Windows — autorizzazione task automatiche
+
+| Campo | Valore |
+|---|---|
+| Stato | **Da completare — autorizzazione negata dall'utente; inizializzazione automatica non verificata** |
+| Sistema | Windows |
+| Data | 20 dicembre 2026 |
+| Workspace | `Ciao-GUI.Windows.code-workspace` |
+
+### Esito osservato
+
+All'apertura del workspace Windows in VS Code è comparsa la richiesta di autorizzazione per l'esecuzione delle attività automatiche. L'utente ha selezionato **No**.
+
+Di conseguenza VS Code non è stato autorizzato a eseguire la task configurata con `runOn: folderOpen`. Non è quindi possibile concludere da questa prova se lo script di preparazione crei correttamente le directory `build/`; lo script non va considerato guasto e la prova di inizializzazione resta da eseguire.
+
+### Prossimo controllo
+
+Quando si vorrà verificare l'inizializzazione automatica, autorizzare le attività automatiche tramite il comando VS Code `Tasks: Manage Automatic Tasks` e riaprire il workspace. Verificare quindi la creazione delle sole directory mancanti sotto `build/` e la conservazione dei contenuti già presenti.
+
