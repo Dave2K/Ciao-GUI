@@ -15,6 +15,7 @@ Il comando individua autonomamente la root del repository e l'host, quindi esegu
 - validazione dei manifest Cargo;
 - controllo della formattazione Rust;
 - test Rust Native e crate condivisi;
+- controllo di compilazione Native Linux con la directory Cargo isolata;
 - test del backend Google Drive Web;
 - controllo di compilazione WebAssembly;
 - controllo sintattico degli script Bash disponibili.
