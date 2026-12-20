@@ -1951,3 +1951,15 @@ Non è stato modificato il Bash di sistema né alcuno script del progetto. I due
 ### Prossimo accertamento
 
 Verificare la presenza di MacPorts e il percorso del suo eseguibile prima di ripetere l'installazione; non presumere che `/opt/local/bin/port` sia presente.
+
+
+### Esito verifica MacPorts
+
+La verifica successiva ha mostrato che MacPorts non è presente in questo ambiente macOS:
+
+- `command -v port` non restituisce alcun percorso;
+- `/opt/local` e `/opt/local/bin` non esistono;
+- `/opt/local/bin/port` e `/opt/local/bin/bash` non esistono;
+- il PATH della sessione non contiene `/opt/local/bin`.
+
+**Conclusione aggiornata:** non si tratta soltanto di un PATH non configurato; MacPorts non risulta installato nel filesystem verificato. Il precedente contesto che indicava MacPorts installato non corrisponde allo stato attuale di questa VM. Per installare Bash 5 tramite MacPorts occorre prima installare MacPorts per la versione/architettura macOS effettiva; in alternativa va valutato un altro gestore compatibile. Nessuna installazione è stata eseguita.
