@@ -117,9 +117,9 @@ Rinviare l'analisi e la correzione. Il problema non blocca l'avvio della Fase 2 
 La gestione da tastiera è cresciuta per correzioni puntuali, senza una definizione unica e verificata del comportamento atteso per tutti i controlli. Sono stati segnalati i seguenti casi:
 
 1. **Completamento delle attività:** il controllo di spunta non risultava attivabile in modo affidabile da tastiera. È stata aggiunta una gestione di Invio e Spazio al testo dell'attività nelle viste Web e un'attivazione tramite il componente di navigazione da tastiera nella UI nativa. Queste modifiche sono un tentativo da verificare, non una conferma di risoluzione.
-2. **Finestre di dialogo To Do:** focus, Invio e annullamento con Esc non hanno avuto un comportamento uniforme. Il codice attuale gestisce Invio/Esc per le modali applicative di avviso duplicato, conferma eliminazione e conferma importazione; la gestione Web è collegata al contenitore principale dell'applicazione. Anche questo comportamento richiede una prova end-to-end.
+2. **Finestre di dialogo To Do:** focus, Invio e annullamento con Esc non hanno avuto un comportamento uniforme. Il codice gestisce Invio/Esc per le modali applicative di avviso duplicato e conferma eliminazione; la conferma di importazione è stata rimossa e non rientra più tra le modali da verificare. La gestione Web è collegata al contenitore principale dell'applicazione. Anche il comportamento residuo richiede una prova end-to-end.
 3. **Primo avviso di gruppo duplicato:** è stato segnalato un caso intermittente che si presenta entrando per la prima volta in To Do e inserendo subito un gruppo già esistente. Premendo Invio, il testo dell'avviso cambia da «Esiste già un gruppo con questo nome.» a «Inserisci il testo dell'attività.». È stata introdotta una modifica per evitare che il campo Nuova attività riceva il focus automaticamente al primo montaggio, ma la segnalazione deve rimanere aperta finché non viene riprodotta o esclusa con una verifica mirata.
-4. **Importazione ed esportazione:** occorre distinguere le modali disegnate dall'applicazione dai selettori di file. La conferma di importazione è una modale applicativa; il selettore del file è invece gestito dal browser o dal sistema operativo. L'esportazione Web avvia un download, mentre l'esportazione nativa apre il selettore di salvataggio del sistema. La navigazione e i comandi interni di queste finestre esterne non sono controllati dai gestori di tastiera dell'applicazione.
+4. **Importazione ed esportazione:** occorre distinguere le modali disegnate dall'applicazione dai selettori di file. La conferma applicativa dell'importazione è stata rimossa; il selettore del file è invece gestito dal browser o dal sistema operativo. L'esportazione Web avvia un download, mentre l'esportazione nativa apre il selettore di salvataggio del sistema. La navigazione e i comandi interni di queste finestre esterne non sono controllati dai gestori di tastiera dell'applicazione.
 
 ### Decisione
 
@@ -2715,10 +2715,11 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 ### Tutte
 
 - **Directory di build, artefatti e log:** riorganizzazione e predisposizione della struttura `build/` completate; l'utente conferma che nella root del repository non esiste una directory `target`. Non è quindi un problema aperto della categoria «Tutte». L'eventuale verifica dei percorsi effettivi di log e artefatti resta distinta e va richiesta solo dove esistono evidenze di un'anomalia.
-- **Interazione da tastiera dell'interfaccia:** revisione complessiva di focus, Tab, Shift+Tab, Invio, Spazio ed Esc. Ambito documentato: UI Native e Web, non tutti i target.
+- **Interazione da tastiera dell'interfaccia:** **DA VERIFICARE** su tutti i target Native (Linux, Windows, macOS, Android e iOS) e sul target Web. Verificare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc nelle modali, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 
 ### Linux
 
+- **Interazione da tastiera To Do e dialoghi:** **DA VERIFICARE** su Linux Native. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Linux Native. Provare importazione da file locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
 - **Native — XDG application ID:** approfondire l'inizializzazione Slint e il warning osservato su Linux/KDE/Wayland.
@@ -2729,6 +2730,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Android
 
+- **Interazione da tastiera To Do e dialoghi:** **DA VERIFICARE** su Android Native, per i controlli effettivamente utilizzabili con tastiera fisica. Verificare focus, Tab/Shift+Tab, Invio/Spazio ed Esc dove applicabili, oltre al focus nelle modali.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Android Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
 - **Warning SDK XML:** verificare la compatibilità tra versione degli strumenti SDK e metadati XML.
@@ -2737,6 +2739,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### macOS
 
+- **Interazione da tastiera To Do e dialoghi:** **DA VERIFICARE** su macOS Native. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su macOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Google Drive Native — richiesta password:** identificare la risorsa/processo che provoca il prompt durante importazione/esportazione Cloud.
 - **Web Debug — distribuzione Trunk incompleta e HTTP 404:** diagnosticare l'errore sul trasferimento degli elementi AppleDouble e l'assenza di `dist/index.html`; l'interazione con SMB è un'ipotesi supportata dal contesto, non una causa definitivamente provata.
@@ -2749,6 +2752,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### iOS
 
+- **Interazione da tastiera To Do e dialoghi:** **DA VERIFICARE** su iOS Native, limitatamente ai dispositivi e controlli con tastiera fisica supportata; distinguere la tastiera fisica dalla tastiera virtuale e verificare focus e attivazione dei controlli dove applicabili.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su iOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Scrollbar To Do — fine corsa:** riprodurre e correggere il problema residuo dopo la correzione parziale già integrata.
 - **iOS Simulator Xcode:** raccogliere il sintomo preciso e diagnosticare il comportamento segnalato; la build su iPhone fisico riuscita non costituisce una verifica del simulatore.
@@ -2757,6 +2761,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Windows
 
+- **Interazione da tastiera To Do e dialoghi:** **DA VERIFICARE** su Windows Native. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Windows Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop — ACL:** diagnosticare l'errore `Set-Acl` relativo a `SeSecurityPrivilege` e verificare i permessi effettivi senza richiedere privilegi non necessari.
 - **Repository su VirtioFS:** eseguire e registrare il test ancora mancante.
@@ -2768,6 +2773,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Web
 
+- **Interazione da tastiera To Do e dialoghi:** **DA VERIFICARE** sul target Web. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** sul target Web. Provare importazione locale e Google Drive, sostituzione dell'archivio IndexedDB e download di esportazione invariato.
 - **Dialoghi modali degli errori:** progettare e implementare un componente riutilizzabile per gli errori significativi, con accessibilità, focus e dettagli tecnici.
 - **Google Drive Web:** completare il collaudo end-to-end su Linux e chiarire il supporto backend su macOS; Windows ha una verifica positiva limitata ai casi già documentati.
