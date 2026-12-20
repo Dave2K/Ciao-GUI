@@ -91,7 +91,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "android-smoke", "all"),
         default="all",
         help="Esegue un solo gruppo di controlli (default: all).",
     )
@@ -242,6 +242,68 @@ def main() -> int:
                     {"name": "Web browser E2E", "status": "BLOCKED", "reason": str(error)}
                 )
                 print(f"[BLOCKED] Impossibile inizializzare Playwright: {error}")
+
+    if args.step == "native-logging":
+        if host != "linux":
+            results.append(
+                {"name": "Logging Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+            )
+            print("[BLOCKED] Logging Native: step supportato solo su Kubuntu/Linux.")
+        else:
+            run_command(
+                "Test logging Native Linux",
+                ["bash", str(ROOT / "scripts" / "test-native-logging.sh")],
+                base_env,
+            )
+
+    if args.step == "android-smoke":
+        if host != "linux":
+            results.append(
+                {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+            )
+            print("[BLOCKED] Smoke test Android: step supportato solo su Kubuntu/Linux.")
+        elif shutil.which("adb") is None:
+            results.append(
+                {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
+            )
+            print("[BLOCKED] Smoke test Android: adb non disponibile.")
+        else:
+            device_result = subprocess.run(
+                ["adb", "devices"],
+                cwd=ROOT, env=base_env, text=True,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+            )
+            online_devices = [
+                line.split()[0]
+                for line in device_result.stdout.splitlines()[1:]
+                if len(line.split()) >= 2 and line.split()[1] == "device"
+            ]
+            selected_device = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+            if device_result.returncode != 0:
+                results.append(
+                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": device_result.stderr.strip() or "adb devices fallito"}
+                )
+                print("[BLOCKED] Smoke test Android: impossibile interrogare ADB.")
+            elif selected_device and selected_device not in online_devices:
+                results.append(
+                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": f"seriale selezionato non disponibile: {selected_device}"}
+                )
+                print(f"[BLOCKED] Dispositivo Android non disponibile: {selected_device}.")
+            elif not selected_device and len(online_devices) != 1:
+                reason = "nessun dispositivo ADB autorizzato" if not online_devices else "più dispositivi ADB: impostare CIAO_GUI_ANDROID_SERIAL"
+                results.append(
+                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": reason}
+                )
+                print(f"[BLOCKED] Smoke test Android: {reason}.")
+            else:
+                selected_device = selected_device or online_devices[0]
+                android_env = base_env.copy()
+                android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
+                run_command(
+                    f"Smoke test Android ({selected_device})",
+                    [sys.executable, str(ROOT / "scripts" / "test-android-smoke.py")],
+                    android_env,
+                )
 
     if args.step in ("all", "shell"):
         bash = shutil.which("bash")
