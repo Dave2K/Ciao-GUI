@@ -1275,3 +1275,33 @@ L'utente ha riferito che le prove Android **Debug e Release** sono entrambe term
 - Profilo Release: OK, secondo comunicazione dell'utente.
 
 Non sono stati forniti output, log, modello di dispositivo/emulatore o dettagli delle verifiche. La registrazione attesta esclusivamente gli esiti comunicati e non aggiunge dettagli non osservati. Non implica verifiche iOS né build Android su altri sistemi host.
+
+
+## Windows — falsi cambiamenti di modalità nei tre script Google Drive Unix — correzione verificata
+
+| Campo | Valore |
+|---|---|
+| Stato | **Correzione locale applicata e verificata — working tree pulita** |
+| Sistema | Windows / PowerShell |
+| Data | 20 dicembre 2026 |
+| Repository | `W:\\repos\\Ciao-GUI` |
+
+### Esito
+
+Dopo aver applicato dalla root del repository:
+
+```powershell
+git config core.filemode false
+```
+
+l'utente ha rieseguito `git status --short`, che non ha restituito alcuna riga. I tre falsi cambiamenti di modalità sono quindi scomparsi dalla working tree.
+
+La verifica precedente aveva mostrato esclusivamente variazioni del bit eseguibile (`100755 → 100644`) per:
+
+- `scripts/configure-google-drive-ios-macos.sh`;
+- `scripts/configure-google-drive-linux.sh`;
+- `scripts/configure-google-drive-macos.sh`.
+
+Il diff non conteneva modifiche ai file. La configurazione `core.filemode=false` è stata impostata senza modificare o aggiungere i tre script; GitHub conserva le modalità eseguibili originali.
+
+**Esito verificato:** `git status --short` pulito dopo la correzione. La causa sottostante della variazione del bit eseguibile non è stata identificata; il test del repository su VirtioFS resta una verifica separata.
