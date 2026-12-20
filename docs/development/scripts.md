@@ -224,7 +224,7 @@ Gli script di aggiornamento installano o aggiornano soltanto le toolchain e i co
 | `scripts/update-environment.sh` | Kubuntu/Linux e macOS | APT/Homebrew specifici per Ciao-GUI, Rust stable, target, Trunk e componenti piattaforma |
 | `scripts/update-environment.ps1` | Windows PowerShell 5.1+ | Rust stable, target WebAssembly, Trunk, estensioni VS Code, Git e Visual Studio Build Tools |
 
-La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host corrente. Per impostazione predefinita, lo script chiede di digitare esattamente `AGGIORNA` prima di intervenire. La conferma può essere saltata solo invocando esplicitamente Bash con `--yes` oppure PowerShell con `-Yes`; non è l'impostazione della task VS Code.
+La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host corrente. Gli script procedono direttamente, senza richiesta interattiva di conferma. La task VS Code richiama lo script dell'host con lo stesso comportamento.
 
 ### Aggiornamenti Kubuntu/Linux
 
