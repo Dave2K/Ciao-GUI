@@ -96,5 +96,6 @@ ios/xcode/DerivedData
 ios/cache
 ios/temp
 DIRS
-printf '\nStruttura build pronta.\nRepository: %s\nTarget Cargo: %s\nLog: %s\nCache: %s\nArtefatti: %s\n' "$REPO_DIR" "$BUILD_ROOT/target" "$BUILD_ROOT/logs" "$BUILD_ROOT/cache" "$BUILD_ROOT/artifacts"
+printf '\nStruttura build pronta.\nRepository: %s\nPiattaforme: linux, macos, windows, android, ios\n' "$REPO_DIR"
+printf 'Directory isolate predisposte; nessuna build e nessun file rimosso o spostato.\n'
 printf 'Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spostato.\n'
