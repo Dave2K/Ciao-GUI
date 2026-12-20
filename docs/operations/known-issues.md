@@ -1618,23 +1618,55 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA SISTEMARE** |
+| Stato | **Rustup corretto; anomalia Cargo metadata precedente non riprodotta; controllo ambiente completo da ripetere** |
 | Sistema | macOS |
-| Data | 20 dicembre 2026 |
+| Data aggiornamento | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
 | Controllo | `scripts/check-environment.sh` |
 
 ### Evidenze raccolte
 
-- Il controllo ambiente ha riportato un avviso perché `rustup check` termina con codice **100**.
-- Esecuzione manuale: toolchain `stable-x86_64-apple-darwin` alla versione **1.100.1** risulta aggiornata; il programma **rustup 1.29.3** segnala invece la disponibilità della versione **1.29.4**.
-- Il comando Cargo esatto usato dallo script, `cargo metadata --locked --no-deps --format-version 1`, è stato rieseguito manualmente e ha restituito **EXIT CODE: 0**.
-- Anche `cargo metadata --locked --format-version 1` (senza `--no-deps`) ha restituito **EXIT CODE: 0**.
+- Il controllo ambiente iniziale aveva riportato un avviso perché `rustup check` terminava con codice **100**.
+- La toolchain `stable-x86_64-apple-darwin` alla versione **1.100.1** risultava già aggiornata; il programma Rustup era invece alla versione **1.29.3**, con aggiornamento disponibile alla **1.29.4**.
+- Eseguito `rustup self update`: aggiornamento completato correttamente da **1.29.3** a **1.29.4**.
+- Verificata la versione installata: `rustup 1.29.4`; il compilatore attivo resta `rustc 1.100.1`.
+- Ripetuto `rustup check`: toolchain e programma Rustup risultano entrambi **up to date**; il comando non segnala più aggiornamenti disponibili.
+- Il comando Cargo esatto usato dallo script, `cargo metadata --locked --no-deps --format-version 1`, aveva già restituito manualmente **EXIT CODE: 0**. Anche la variante senza `--no-deps` aveva restituito **EXIT CODE: 0**.
+- Dopo l'aggiornamento Rustup, l'utente ha nuovamente confermato **EXIT CODE: 0** per Cargo metadata e ha verificato che `rustup check` non segnala più aggiornamenti (Rustup 1.29.4, toolchain 1.100.1).
 
-### Attività DA SISTEMARE
+### Stato e attività residue
 
-1. Aggiornare il programma Rustup da **1.29.3** a **1.29.4** e ripetere `rustup check` per verificare che termini con codice 0.
-2. Rieseguire il controllo ambiente completo su macOS e verificare l'esito di `cargo metadata`.
-3. Chiarire perché il precedente controllo ambiente aveva segnalato `cargo metadata --locked --no-deps --format-version 1` come non riuscito, nonostante la successiva esecuzione manuale dello stesso comando abbia restituito codice 0. La causa non è ancora identificata.
+1. **Rustup — RISOLTO:** aggiornamento a 1.29.4 completato e verifica `rustup check` senza aggiornamenti disponibili.
+2. **Cargo metadata — anomalia non riprodotta:** il controllo ambiente iniziale lo aveva segnalato come fallito, ma le esecuzioni manuali del comando esatto restituiscono codice 0. La causa della discrepanza iniziale non è stata identificata.
+3. **Controllo ambiente complessivo — DA RIPETERE:** rieseguire `scripts/check-environment.sh` dopo l'aggiornamento Rustup e registrare il nuovo riepilogo OK/avvisi/errori. Verificare in particolare che la voce Cargo metadata non ricompaia.
+4. Se Cargo metadata dovesse fallire nuovamente solo all'interno dello script, acquisire il comando effettivo, stderr e codice di uscita senza sopprimere l'output, così da individuare la differenza rispetto all'esecuzione manuale.
 
-**Nota:** l'aggiornamento della toolchain Rust non è richiesto dalle evidenze attuali; la toolchain 1.100.1 risulta già aggiornata. Questa voce non è chiusa finché non sono state ripetute e verificate le prove indicate.
+**Nota:** non è richiesto aggiornare la toolchain Rust: la versione 1.100.1 risulta aggiornata. La voce Rustup è chiusa; la voce Cargo metadata e il controllo ambiente complessivo restano aperti fino alla ripetizione del controllo integrato.
+
+## macOS — giro di verifica piattaforma e task
+
+| Campo | Valore |
+|---|---|
+| Stato | **Verifiche parziali documentate; giro macOS non ancora dichiarato concluso** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+### Verifiche eseguite con esito positivo
+
+- **Task 21 — Cargo check Native:** `cargo check --locked -p ciao-gui-native` completato correttamente in profilo dev; durata riportata **5m28s**.
+- **Task di preparazione build:** `bash scripts/setup-build.sh` completato correttamente. Lo script ha predisposto le directory previste per Linux, macOS, Windows, Android e iOS. La prova non ha eseguito build o avvii e non ha cancellato o spostato contenuti.
+- **Controlli preliminari ambiente:** filesystem APFS verificato; Xcode completo selezionato in `/Applications/Xcode.app/Contents/Developer`; XcodeGen, Python, OpenSSL, ios-deploy, target iOS fisico e target simulatore x86_64-apple-ios rilevati; Git, Rust/Cargo, rustfmt, clippy, target WASM, Trunk ed estensioni VS Code controllati.
+- **Rustup:** anomalia iniziale risolta con aggiornamento a 1.29.4, come registrato nella sezione precedente.
+
+### Problemi e attività DA SISTEMARE
+
+1. **Task di controllo ambiente:** la prima esecuzione si era conclusa con **23 OK, 1 avviso e 1 errore**. L'avviso era dovuto alla versione Rustup 1.29.3, ora aggiornata. L'errore era associato a Cargo metadata, ma il comando eseguito manualmente ha restituito codice 0. Manca una nuova esecuzione completa dello script per confermare il risultato integrato.
+2. **Cargo metadata:** la causa del precedente esito negativo all'interno del controllo ambiente resta sconosciuta e non è stata riprodotta nelle esecuzioni manuali.
+3. **Applicazione Web macOS:** resta aperta la voce specifica già documentata nella sezione “Applicazione Web su macOS”. È inoltre già stata rilevata una differenza certa negli script: su macOS viene avviato Trunk, ma non il backend locale Google Drive atteso sulla porta 8081. Questo limite operativo è distinto dal sintomo originario Web, la cui causa non è ancora nota.
+4. **Google Drive Native macOS:** resta aperta la voce già documentata relativa alla richiesta di password durante importazione/esportazione Cloud; la diagnosi e le verifiche indicate in quella sezione non risultano chiuse.
+5. **Launcher e task VS Code macOS:** l'audit statico dei riferimenti è stato eseguito, ma l'esecuzione pratica dei launcher e delle singole task macOS deve essere registrata con i rispettivi output. Non dedurre il loro esito dalla sola validazione statica.
+
+### Criterio di chiusura del giro macOS
+
+Non dichiarare completato il collaudo macOS sulla base del solo `cargo check` e dello script di preparazione directory. Registrare separatamente gli esiti effettivi delle task e dei target previsti per macOS (Desktop Native e Web, oltre alle prove iOS previste), distinguendo build, avvio e verifica funzionale. Le anomalie elencate restano aperte fino alla riproduzione, correzione e verifica documentata.
