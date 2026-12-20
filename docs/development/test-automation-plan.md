@@ -259,7 +259,7 @@ La logica di salvataggio è stata separata in una funzione interna che accetta i
 
 1. Eseguire su Kubuntu gli step `native-storage` e `android-smoke` quando ADB rileva un dispositivo autorizzato; correggere eventuali problemi.
 2. Completato su Kubuntu il 2026-12-21: `python3 scripts/test-suite.py --step native-storage` PASS=1, FAIL=0, BLOCKED=0, SKIP=0; tutti i 9 test sono PASS, inclusi JSON corrotto, errore lettura e fallimento scrittura temporanea con archivio originale conservato. Resta da valutare una prova POSIX dei permessi con un utente non privilegiato, senza rendere i test dipendenti dall'utente root.
-3. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili. Prima copertura proposta: To Do locale e persistenza; in seguito import/export tramite selettore file e gestione degli errori. Google Drive va testato con risposte HTTP controllate e token simulati, mantenendo separata qualsiasi prova live.
+3. Backend Google Drive Web: prima tranche implementata su `da-sistemare` con sette test OAuth basati su server HTTP locale e token/callback sintetici (form authorization-code, scope, refresh token assente/presente, refresh riuscito, `invalid_grant` e errore temporaneo). Eseguire `python3 scripts/test-suite.py --step web-tests` su Kubuntu e registrare l'esito. Poi estendere i test alle Drive Files API (ricerca, zero/uno/duplicati, creazione multipart, aggiornamento, download e JSON backup non valido). Popup GIS e OAuth live restano verifiche manuali separate. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili: To Do locale/persistenza e poi import/export tramite selettore file.
 4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
 
 Non considerare i due nuovi step come test funzionali completi: sono rispettivamente un test del logging e uno smoke test del ciclo di vita Android.
@@ -284,3 +284,19 @@ Il terzo caso simula un impedimento di scrittura tramite collisione directory/fi
 ### Esito Kubuntu 2026-12-21 — regressioni storage Native Linux
 
 Eseguito dall'utente `python3 scripts/test-suite.py --step native-storage` dopo il pull del commit `c4b2401`: PASS=1, FAIL=0, BLOCKED=0, SKIP=0, exit 0. Tutti i 9 test `todo::storage::tests` sono PASS (9 passed, 0 failed), inclusi i tre casi aggiunti: JSON malformato senza alterazione dei byte originali, errore di lettura filesystem segnalato e fallimento deterministico della scrittura temporanea con conservazione dell'archivio precedente. Verifica eseguita su Kubuntu; report locale: `build/linux/test-reports/test-suite-native-storage.json`.
+
+
+### Backend Google Drive Web — test OAuth con HTTP simulato
+
+Il package `ciao-gui-web-server` mantiene gli endpoint OAuth e il refresh token separati dal browser. Le funzioni di scambio del codice e rinnovo access token sono state estratte in helper con endpoint HTTP e operazioni sul token iniettabili, lasciando invariato il percorso di produzione. Questo permette test locali su loopback senza chiamare Google e senza accedere al portachiavi reale.
+
+Aggiunti test con server HTTP temporaneo per:
+- verifica dei parametri form dello scambio authorization-code (client ID/secret, code, grant type e redirect URI) e salvataggio del refresh token tramite callback simulata;
+- rifiuto dello scope Drive mancante senza salvare il token;
+- rifiuto della prima connessione se Google non restituisce un refresh token;
+- accettazione di una nuova autorizzazione senza refresh token quando ne esiste già uno;
+- rinnovo riuscito e restituzione dell'access token senza cancellare il refresh token;
+- risposta `invalid_grant`: cancellazione del token tramite callback e richiesta di nuova autorizzazione;
+- errore HTTP temporaneo: nessuna cancellazione del refresh token.
+
+Esecuzione su Kubuntu: `python3 scripts/test-suite.py --step web-tests` (internamente `cargo test --locked -p ciao-gui-web-server`). I test usano solo un server HTTP locale effimero, token sintetici e callback in memoria; non usano credenziali, keyring o account Google reali. Implementazione pubblicata su `da-sistemare`; esito Kubuntu ancora da raccogliere. Questa tranche non copre ancora le chiamate Drive Files API (ricerca, creazione, aggiornamento e download) né il popup Google Identity Services nel browser.
