@@ -51,6 +51,8 @@ else
         *) fail "Scelta del profilo non valida." ;;
     esac
 fi
+IOS_PROFILE_LOG_DIR="$BUILD_ROOT/ios/logs/${CONFIGURATION,,}"
+mkdir -p -- "$IOS_PROFILE_LOG_DIR"
 
 # Permette di scegliere tra il simulatore e un iPhone fisico collegato al Mac.
 echo
@@ -153,7 +155,7 @@ for runtime_devices in devices.values():
     done
 else
     # xcdevice elenca anche i dispositivi legacy che non supportano CoreDevice/devicectl.
-    DEVICE_JSON="$(mktemp "$BUILD_ROOT/logs/ios/ciao-gui-ios-devices.XXXXXX")"
+    DEVICE_JSON="$(mktemp "$BUILD_ROOT/ios/logs/ciao-gui-ios-devices.XXXXXX")"
     xcrun xcdevice list > "$DEVICE_JSON" || \
         fail "Non riesco a leggere i dispositivi Xcode. Collega e sblocca l'iPhone, poi autorizza il Mac nella finestra di dialogo sul telefono."
 
@@ -362,7 +364,7 @@ if [[ "$DESTINATION_KIND" == "device" ]]; then
     )
 fi
 
-XCODEBUILD_LOG="$BUILD_ROOT/logs/ios/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
+XCODEBUILD_LOG="$IOS_PROFILE_LOG_DIR/xcodebuild-$(date +%Y%m%d-%H%M%S)-$$.log"
 BUILD_STAMP="$(date +%Y%m%d-%H%M%S)-$$"
 ARCHIVE_PATH=""
 IPA_EXPORT_DIR=""
@@ -373,13 +375,13 @@ if [[ "$DESTINATION_KIND" == "device" && "$CONFIGURATION" == "Release" ]]; then
     # Archive ed export sono separati dagli output intermedi di DerivedData.
     ARCHIVE_PATH="$BUILD_ROOT/ios/artifacts/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
     IPA_EXPORT_DIR="$BUILD_ROOT/ios/artifacts/ipa/$BUILD_STAMP"
-    mkdir -p -- "$BUILD_ROOT/artifacts/ios/archive" "$IPA_EXPORT_DIR"
+    mkdir -p -- "$BUILD_ROOT/ios/artifacts/archive" "$IPA_EXPORT_DIR"
 
     echo "Creazione archivio iOS: $ARCHIVE_PATH"
     xcodebuild "${XCODEBUILD_ARGS[@]}" -archivePath "$ARCHIVE_PATH" archive | tee "$XCODEBUILD_LOG"
     APP_PATH="$ARCHIVE_PATH/Products/Applications/Ciao-GUI.app"
 
-    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/cache/ios/staging/export-options-$$.plist"
+    EXPORT_OPTIONS_PLIST="$BUILD_ROOT/ios/temp/staging/export-options-$$.plist"
     cat > "$EXPORT_OPTIONS_PLIST" <<EXPORT_OPTIONS
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -424,8 +426,8 @@ fi
 
 # Il bundle viene copiato in una staging temporanea dentro il target iOS di
 # build prima di passarlo agli strumenti di installazione Xcode.
-mkdir -p -- "$BUILD_ROOT/cache/ios/staging"
-STAGING_DIR="$(mktemp -d "$BUILD_ROOT/cache/ios/staging/ciao-gui-ios-app.XXXXXX")"
+mkdir -p -- "$BUILD_ROOT/ios/temp/staging"
+STAGING_DIR="$(mktemp -d "$BUILD_ROOT/ios/temp/staging/ciao-gui-ios-app.XXXXXX")"
 STAGED_APP_PATH="$STAGING_DIR/Ciao-GUI.app"
 ditto "$APP_PATH" "$STAGED_APP_PATH"
 

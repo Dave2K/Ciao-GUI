@@ -22,7 +22,6 @@ WEB_LOG_ROOT="$BUILD_ROOT/$HOST_OS/web/logs"
 
 [[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
-mkdir -p "$WEB_LOG_DIR"
 export CARGO_TARGET_DIR TRUNK_BUILD_DIST
 
 require_command cargo
