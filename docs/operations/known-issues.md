@@ -2192,3 +2192,42 @@ Questo run supera il precedente blocco di sintassi Bash: lo script Web è stato 
 
 Aprire `http://127.0.0.1:8080/` nel browser e verificare caricamento dell'interfaccia, console e richieste degli asset. Registrare se l'applicazione è utilizzabile e se sono presenti risorse mancanti. Solo questa prova potrà chiarire se l'errore di applicazione della distribuzione ha compromesso il frontend servito.
 
+
+
+## macOS — Web Debug: HTTP 404 alla radice del server Trunk
+
+| Campo | Valore |
+|---|---|
+| Stato | **Frontend non raggiungibile alla radice — causa non ancora identificata** |
+| Sistema / architettura | macOS Intel x86_64 |
+| Data | 20 dicembre 2026 |
+| URL verificato | `http://127.0.0.1:8080/` |
+| Branch | `feature/project-workspace-structure` |
+
+### Esito della verifica browser
+
+Dopo il precedente run Web Debug, nel quale Trunk aveva dichiarato il server in ascolto sulla porta 8080 pur segnalando un errore durante l'applicazione della distribuzione relativo a `dist/.stage/._assets`, l'utente ha aperto l'URL dichiarato dal server nel browser.
+
+Il browser ha restituito:
+
+- «Impossibile trovare la pagina 127.0.0.1»;
+- «Nessuna pagina web trovata per l'indirizzo web: http://127.0.0.1:8080/»;
+- **HTTP ERROR 404**.
+
+### Valutazione
+
+La risposta HTTP 404 dimostra che la richiesta alla radice dell'host/porta raggiunge un servizio HTTP, ma che il percorso `/` non restituisce una pagina trovata. Il frontend Ciao-GUI **non è verificato e, alla URL provata, non è raggiungibile**.
+
+La compilazione Rust/WASM completata in precedenza resta un esito positivo distinto. Non dimostra che la distribuzione statica sia stata applicata correttamente né che il server stia servendo l'index e gli asset dell'applicazione.
+
+L'errore Trunk relativo a `._assets` precede questa verifica e potrebbe essere correlato al problema di distribuzione, ma il solo 404 non prova un nesso causale. Non è ancora noto se la radice sia assente dalla distribuzione, se Trunk stia servendo una directory diversa o se intervenga un'altra configurazione del server.
+
+### Stato e prossima diagnosi
+
+- **Build Rust/WASM:** completata.
+- **Applicazione della distribuzione Trunk:** errore segnalato su `._assets`.
+- **Server HTTP:** Trunk ne ha dichiarato l'avvio; il browser riceve una risposta 404 alla radice.
+- **Interfaccia Ciao-GUI:** non caricata/verificata.
+- **Backend Google Drive locale:** lo script dichiara che l'avvio automatico è disponibile soltanto su Kubuntu/Linux.
+
+Prima di qualsiasi pulizia o modifica, occorre esaminare il contenuto effettivo della directory di distribuzione e il log Trunk completo, mantenendo il server disponibile finché la verifica non è terminata. Non cancellare `build/`, `dist/`, `.stage/` o file `._*` come tentativo esplorativo.
