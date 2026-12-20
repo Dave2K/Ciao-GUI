@@ -17,9 +17,8 @@ pub(crate) fn handle_todo_dialog_keydown(
     let delete_request = state.todo_delete_request.get();
     let delete_open = !delete_request.0.is_empty();
     let duplicate_open = state.todo_duplicate_alert_open.get();
-    let import_open = state.todo_import_confirm_open.get();
 
-    if !delete_open && !duplicate_open && !import_open {
+    if !delete_open && !duplicate_open {
         return;
     }
 
@@ -69,13 +68,6 @@ pub(crate) fn handle_todo_dialog_keydown(
         state.set_todo_duplicate_alert_open.set(false);
         state.set_todo_status.set(String::new());
         trigger_todo_duplicate_highlight(target, state.set_todo_duplicate_highlight);
-    } else if import_open {
-        state.set_todo_import_confirm_open.set(false);
-        if confirm {
-            if let Some(input) = state.todo_import_input.get() {
-                input.click();
-            }
-        }
     }
 }
 
@@ -83,7 +75,6 @@ pub(crate) fn handle_todo_dialog_keydown(
 pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
     let delete_dialog_ref = NodeRef::<html::Section>::new();
     let duplicate_dialog_ref = NodeRef::<html::Section>::new();
-    let import_dialog_ref = NodeRef::<html::Section>::new();
 
     // Ogni finestra riceve davvero il focus quando viene montata.
     let delete_focus_ref = delete_dialog_ref.clone();
@@ -106,26 +97,15 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
         }
     });
 
-    let import_focus_ref = import_dialog_ref.clone();
-    let import_focus_request = state.todo_import_confirm_open;
-    Effect::new(move |_| {
-        if import_focus_request.get() {
-            if let Some(dialog) = import_focus_ref.get() {
-                let _ = dialog.focus();
-            }
-        }
-    });
-
     let TodoState {
         todo_archive, set_todo_archive, todo_archive_writable,
         todo_selected_group_id, set_todo_selected_group_id,
         todo_selected_task_id, set_todo_selected_task_id,
         set_todo_expanded_group_id,
         todo_delete_request, set_todo_delete_request,
-        todo_import_confirm_open, set_todo_import_confirm_open,
         todo_duplicate_alert_open, set_todo_duplicate_alert_open,
         todo_duplicate_target, set_todo_duplicate_highlight,
-        todo_status, set_todo_status, todo_import_input,
+        todo_status, set_todo_status,
         ..
     } = state;
 
@@ -227,36 +207,6 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
                 </div>
             </Show>
 
-            <Show when=move || todo_import_confirm_open.get() fallback=|| ()>
-                <div class="todo-confirm-overlay">
-                    <section
-                        class="todo-confirm-dialog"
-                        role="alertdialog"
-                        aria-modal="true"
-                        aria-labelledby="todo-import-confirm-title"
-                        tabindex="-1"
-                        node_ref=import_dialog_ref
-                    >
-                        <h2 id="todo-import-confirm-title">"Conferma importazione"</h2>
-                        <p>"L'importazione sostituirà l'archivio locale. Vuoi continuare?"</p>
-                        <div class="todo-confirm-actions">
-                            <button
-                                class="todo-confirm-cancel"
-                                type="button"
-                                on:click=move |_| set_todo_import_confirm_open.set(false)
-                            >"Annulla"</button>
-                            <button
-                                class="todo-confirm-continue"
-                                type="button"
-                                on:click=move |_| {
-                                    set_todo_import_confirm_open.set(false);
-                                    if let Some(input) = todo_import_input.get() { input.click(); }
-                                }
-                            >"Continua"</button>
-                        </div>
-                    </section>
-                </div>
-            </Show>
         </>
     }
 }
