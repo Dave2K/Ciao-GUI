@@ -5,14 +5,18 @@
 
 ## 1. Aprire il workspace corretto
 
-Aprire in VS Code la directory radice del repository Ciao-GUI, non una sottocartella e non build.
+Aprire in VS Code il **file workspace versionato** corrispondente al sistema operativo, non la cartella del repository con **File > Apri cartella**:
 
-Percorsi correnti:
-- Kubuntu: /home/davide/My_Workspace/Ciao-GUI
-- Windows VM: W:\Ciao-GUI
-- macOS VM: /Volumes/My_Workspace/Ciao-GUI
+- Kubuntu/Linux: `Ciao-GUI.Kubuntu.code-workspace`
+- Windows: `Ciao-GUI.Windows.code-workspace`
+- macOS: `Ciao-GUI.macOS.code-workspace`
 
-Le configurazioni di VS Code risolvono i percorsi a partire dalla cartella radice del workspace; aprire la root è quindi necessario affinché i percorsi a script, manifest e directory build sorella si risolvano correttamente.
+I tre file si trovano nella root del repository e dichiarano `.` come cartella di lavoro: in questo modo VS Code apre la root di Ciao-GUI applicando anche le esclusioni e le impostazioni specifiche della piattaforma.
+
+Percorsi correnti della root:
+- Kubuntu: `/home/davide/My_Workspace/Ciao-GUI`
+- Windows VM: `W:\\Ciao-GUI`
+- macOS VM: `/Volumes/My_Workspace/Ciao-GUI`
 
 Il repository condiviso è una sola working tree. Prima di cambiare branch, aggiornare Git o modificare sorgenti da un altro sistema, coordinare l'operazione e verificare che non siano in corso build sulle altre VM.
 
