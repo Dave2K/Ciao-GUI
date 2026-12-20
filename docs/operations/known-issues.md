@@ -1305,3 +1305,41 @@ La verifica precedente aveva mostrato esclusivamente variazioni del bit eseguibi
 Il diff non conteneva modifiche ai file. La configurazione `core.filemode=false` è stata impostata senza modificare o aggiungere i tre script; GitHub conserva le modalità eseguibili originali.
 
 **Esito verificato:** `git status --short` pulito dopo la correzione. La causa sottostante della variazione del bit eseguibile non è stata identificata; il test del repository su VirtioFS resta una verifica separata.
+
+
+## Windows — prime prove runtime Desktop e Web
+
+| Campo | Valore |
+|---|---|
+| Stato | **Desktop Debug/Release OK comunicati; Web Debug avviato, esito ancora da confermare** |
+| Sistema | Windows / VS Code |
+| Data | 20 dicembre 2026 |
+
+### Desktop
+
+L'utente ha comunicato esito **OK** per entrambe le task:
+
+- `01 RUN - Desktop Debug`: OK;
+- `02 RUN - Desktop Release`: OK.
+
+La registrazione attesta gli esiti comunicati, senza aggiungere dettagli di output non forniti.
+
+### Web Debug
+
+L'utente ha avviato `03 RUN - Web Debug`. L'output fornito conferma:
+
+- compilazione del backend Google Drive locale completata;
+- backend avviato e disponibile all'indirizzo `http://127.0.0.1:8081`;
+- avvio di Trunk 0.22.2 e inizio della build Web Debug;
+- Trunk ha stampato `starting build`.
+
+Al momento della registrazione non è ancora disponibile l'output successivo di Trunk né la conferma che l'applicazione Web sia stata servita e verificata nel browser. La prova resta quindi **in corso / esito non ancora confermato**.
+
+La task è intenzionalmente configurata come processo in background (`isBackground: true`) e usa un problem matcher che considera raggiunto lo stato pronto quando compare l'indirizzo `127.0.0.1:8080`. Lo script esegue `trunk serve` in primo piano: è quindi normale che il terminale della task resti attivo mentre il server Web è in esecuzione. Non chiudere il terminale per il solo fatto che rimane aperto.
+
+### Da completare
+
+- Confermare che Trunk termini la build iniziale e segnali il servizio su `http://127.0.0.1:8080`; quindi verificare l'applicazione nel browser.
+- Eseguire `04 RUN - Web Release` e registrare l'esito separatamente.
+
+Questa registrazione non dichiara superata la prova Web Debug sulla base del solo messaggio `starting build`.
