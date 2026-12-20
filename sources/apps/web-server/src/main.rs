@@ -1072,13 +1072,19 @@ mod tests {
     }
 
     #[test]
-    fn drive_search_rejects_duplicate_marked_backups_without_modifying_them() {
-        let (files_endpoint, _, server) = mock_drive_server(vec![(
+    fn drive_export_rejects_duplicate_marked_backups_without_modifying_them() {
+        let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![(
             "200 OK".to_owned(),
             r#"{"files":[{"id":"backup-1"},{"id":"backup-2"}]}"#.to_owned(),
         )]);
-        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test")
-            .unwrap_err();
+        let error = upload_todo_json_with(
+            &Client::new(),
+            &files_endpoint,
+            &upload_endpoint,
+            "access-test",
+            r#"{"groups":[]}"#,
+        )
+        .unwrap_err();
         assert!(error.contains("più backup"));
         assert!(error.contains("Nessun file è stato modificato"));
         assert_eq!(server.join().unwrap().len(), 1);
