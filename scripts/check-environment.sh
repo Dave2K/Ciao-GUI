@@ -151,6 +151,22 @@ check_macos() {
   else warn "diskutil non disponibile"; fi
   DEV_DIR="$(xcode-select -p 2>/dev/null || true)"
   case "$DEV_DIR" in *.app/Contents/Developer) [ -x "$DEV_DIR/usr/bin/xcodebuild" ] && ok "Xcode completo selezionato: $DEV_DIR" || fail "xcodebuild non trovato in $DEV_DIR";; *) fail "Xcode completo non selezionato: $DEV_DIR";; esac
+  if has brew; then
+    BREW_BASH_PREFIX="$(brew --prefix bash 2>/dev/null || true)"
+    BREW_BASH="$BREW_BASH_PREFIX/bin/bash"
+    if [ -x "$BREW_BASH" ]; then
+      BREW_BASH_VERSION="$("$BREW_BASH" --version 2>/dev/null | awk 'NR==1 {print $4}')"
+      BREW_BASH_MAJOR="${BREW_BASH_VERSION%%.*}"
+      case "$BREW_BASH_MAJOR" in
+        ''|*[!0-9]*) fail "Impossibile determinare la versione di Bash Homebrew: $BREW_BASH_VERSION" ;;
+        *) [ "$BREW_BASH_MAJOR" -ge 4 ] && ok "Bash Homebrew $BREW_BASH_VERSION (richiesto >= 4)" || fail "Bash Homebrew $BREW_BASH_VERSION obsoleto; richiesto >= 4" ;;
+      esac
+    else
+      fail "Bash Homebrew non installato; eseguire 30 UPDATE - Aggiorna ambiente"
+    fi
+  else
+    fail "Homebrew mancante: necessario per installare e aggiornare Bash moderno su macOS"
+  fi
   has xcodegen && ok "XcodeGen: $(xcodegen --version 2>&1 | head -n1)" || warn "XcodeGen mancante"
   has python3 && ok "Python: $(python3 --version 2>&1)" || warn "Python 3 mancante"
   has openssl && ok "OpenSSL: $(openssl version 2>&1 | head -n1)" || warn "OpenSSL mancante"
