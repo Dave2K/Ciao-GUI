@@ -7,12 +7,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 # Android è un target autonomo e usa una directory indipendente da Linux.
-BUILD_ROOT="$(dirname -- "$REPO_DIR")/Ciao-GUI-build"
-ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
-mkdir -p "$ANDROID_LOG_DIR"
-ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
-# Registra tutta l'esecuzione, inclusi errori e uscite precedenti alle fasi Cargo/Gradle.
-exec > >(tee -a "$ANDROID_RUN_LOG") 2>&1
+BUILD_ROOT="$REPO_DIR/build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
 PACKAGE_ID="com.dave2k.ciaogui"
 
@@ -44,9 +39,15 @@ case "${PROFILE_CHOICE:-1}" in
     *) fail "Scelta del profilo non valida." ;;
 esac
 
+ANDROID_LOG_DIR="$BUILD_ROOT/android/logs/${PROFILE_NAME,,}"
+mkdir -p "$ANDROID_LOG_DIR"
+ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
+# Registra l’intera procedura nel ramo del profilo selezionato.
+exec > >(tee -a "$ANDROID_RUN_LOG") 2>&1
+
 # Conserva separatamente stdout e stderr delle fasi Rust e Gradle.
 # tee mantiene l'output visibile; pipefail preserva il codice di uscita.
-ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
+ANDROID_LOG_DIR="$BUILD_ROOT/android/logs/${PROFILE_NAME,,}"
 mkdir -p "$ANDROID_LOG_DIR"
 
 run_logged() {
@@ -111,11 +112,11 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 require_command adb
 
-# Gradle e AGP sono isolati nella directory Ciao-GUI-build.
+# Gradle e AGP sono isolati nella directory build.
 # AGP 9.1.1 richiede Gradle 9.3.1 e JDK 17; la distribuzione è verificata SHA-256.
 GRADLE_VERSION="9.3.1"
 GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
-GRADLE_ROOT="$BUILD_ROOT/android/tools/gradle"
+GRADLE_ROOT="$BUILD_ROOT/android/cache/tools/gradle"
 GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
 GRADLE_BIN="$GRADLE_HOME/bin/gradle"
 require_command curl
@@ -123,8 +124,8 @@ require_command unzip
 require_command sha256sum
 
 if [[ ! -x "$GRADLE_BIN" ]]; then
-    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/downloads"
-    GRADLE_ARCHIVE="$BUILD_ROOT/android/downloads/gradle-$GRADLE_VERSION-bin.zip"
+    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/cache/downloads"
+    GRADLE_ARCHIVE="$BUILD_ROOT/android/cache/downloads/gradle-$GRADLE_VERSION-bin.zip"
     GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
     if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
         rm -f "$GRADLE_ARCHIVE" "$GRADLE_TEMP"
@@ -140,9 +141,9 @@ if [[ ! -x "$GRADLE_BIN" ]]; then
     unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
 fi
 [[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non è stato predisposto correttamente."
-export GRADLE_USER_HOME="$BUILD_ROOT/android/gradle/user-home"
+export GRADLE_USER_HOME="$BUILD_ROOT/android/cache/gradle/user-home"
 export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/android/gradle/build"
-export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/android/jniLibs"
+export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/android/artifacts/jniLibs"
 
 # Dopo aver preparato gli strumenti, la persona sceglie emulatore o dispositivo.
 echo
@@ -273,7 +274,7 @@ fi
 # Per la build Release locale usiamo una chiave di sviluppo dedicata,
 # senza richiedere o inserire nel repository credenziali di distribuzione.
 if [[ "$PROFILE_NAME" == "Release" && -z "${CARGO_APK_RELEASE_KEYSTORE:-}" ]]; then
-    DEBUG_KEYSTORE="$BUILD_ROOT/android/signing/debug.keystore"
+    DEBUG_KEYSTORE="$BUILD_ROOT/android/cache/signing/debug.keystore"
     mkdir -p "$(dirname "$DEBUG_KEYSTORE")"
     chmod 700 "$(dirname "$DEBUG_KEYSTORE")"
 
@@ -327,7 +328,7 @@ cd "$REPO_DIR"
 
 echo
 echo "==> Compilazione Rust Android ($PROFILE_NAME)"
-CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/apps/native/Cargo.toml" --package ciao-gui-native --lib --target "$RUST_TARGET")
+CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/sources/apps/native/Cargo.toml" --package ciao-gui-native --lib --target "$RUST_TARGET")
 PROFILE_DIR="debug"
 GRADLE_VARIANT="Debug"
 if [[ "$PROFILE_NAME" == "Release" ]]; then
@@ -347,11 +348,15 @@ echo "==> Creazione APK con Gradle $GRADLE_VERSION ($GRADLE_VARIANT)"
 GRADLE_TASK="assemble$GRADLE_VARIANT"
 run_logged "Build Gradle Android $PROFILE_NAME" "$ANDROID_LOG_DIR/gradle-${PROFILE_DIR}.log" \
     "$GRADLE_BIN" --no-daemon --console=plain \
-    --project-cache-dir "$BUILD_ROOT/android/gradle/project-cache" \
-    -p "$REPO_DIR/apps/native/android" ":app:$GRADLE_TASK"
+    --project-cache-dir "$BUILD_ROOT/android/cache/gradle/project-cache" \
+    -p "$REPO_DIR/sources/apps/native/android" ":app:$GRADLE_TASK"
 
-APK_PATH="$CIAO_GUI_ANDROID_GRADLE_BUILD_DIR/outputs/apk/${GRADLE_VARIANT,,}/app-${GRADLE_VARIANT,,}.apk"
-[[ -s "$APK_PATH" ]] || fail "APK non trovato dopo la build Gradle: $APK_PATH"
+APK_BUILD_PATH="$CIAO_GUI_ANDROID_GRADLE_BUILD_DIR/outputs/apk/${GRADLE_VARIANT,,}/app-${GRADLE_VARIANT,,}.apk"
+[[ -s "$APK_BUILD_PATH" ]] || fail "APK non trovato dopo la build Gradle: $APK_BUILD_PATH"
+APK_PATH="$BUILD_ROOT/android/artifacts/apk/app-${GRADLE_VARIANT,,}.apk"
+mkdir -p "$(dirname "$APK_PATH")"
+cp -- "$APK_BUILD_PATH" "$APK_PATH"
+echo "APK conservato in: $APK_PATH"
 
 echo
 echo "==> Installazione APK su $DEVICE_ID"
@@ -371,7 +376,7 @@ done
 if (( APP_RUNNING == 0 )); then
     echo >&2
     echo "Log Android pertinenti all'avvio:" >&2
-    ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/android-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
+    ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/${PROFILE_NAME,,}/android-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
     adb -s "$DEVICE_ID" logcat -d -t 500 | \
         grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
         tail -n 120 | tee "$ANDROID_FAILURE_LOG" >&2 || true

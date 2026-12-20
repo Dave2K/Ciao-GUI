@@ -1,0 +1,35 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "files.eol": "\n",
+    "files.exclude": {
+      "android/**": true,
+      "**/android-res/**": true,
+      "**/robius-android-env/**": true,
+      "**/androidOS-run.sh": true,
+      "**/src/android.rs": true,
+      "ios/**": true,
+      "**/ios_keyboard.rs": true,
+      "**/iOS-run.sh": true,
+      "**/configure-google-drive-ios-macos.sh": true
+    },
+    "search.exclude": {
+      "**/build/**": true,
+      "android/**": true,
+      "**/android-res/**": true,
+      "**/robius-android-env/**": true,
+      "**/androidOS-run.sh": true,
+      "**/src/android.rs": true,
+      "ios/**": true,
+      "**/ios_keyboard.rs": true,
+      "**/iOS-run.sh": true,
+      "**/configure-google-drive-ios-macos.sh": true
+    },
+    "task.quickOpen.history": 0,
+    "rust-analyzer.cargo.targetDir": "build/windows/native/cargo/rust-analyzer"
+  }
+}

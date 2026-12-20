@@ -2,57 +2,31 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Ciao-GUI: prepara directory build",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup-build.sh"
-      ],
-      "detail": "Crea soltanto le directory previste in Ciao-GUI-build; non cancella né sposta file.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "powershell.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup-build.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "Ciao-GUI: build desktop Debug",
+      "label": "01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
+      "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
       "args": [
-        "build",
+        "run",
         "--locked",
         "--package",
         "ciao-gui-native",
         "--bin",
         "ciao-gui"
       ],
-      "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
           }
         }
       },
@@ -60,8 +34,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
           }
         }
       },
@@ -69,18 +43,17 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         }
       },
       "problemMatcher": [
         "$rustc"
-      ],
-      "hide": true
+      ]
     },
     {
-      "label": "Ciao-GUI: run desktop Release",
+      "label": "02 RUN - Desktop Release",
       "type": "process",
       "command": "cargo",
       "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
@@ -96,16 +69,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/release"
           }
         }
       },
@@ -113,8 +86,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/release"
           }
         }
       },
@@ -122,8 +95,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
           }
         }
       },
@@ -132,58 +105,7 @@
       ]
     },
     {
-      "label": "Ciao-GUI: run desktop Debug",
-      "type": "process",
-      "command": "cargo",
-      "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
-      "args": [
-        "run",
-        "--locked",
-        "--package",
-        "ciao-gui-native",
-        "--bin",
-        "ciao-gui"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
-        }
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
-          }
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ]
-    },
-    {
-      "label": "Ciao-GUI: serve Web Debug",
+      "label": "03 RUN - Web Debug",
       "type": "process",
       "command": "bash",
       "args": [
@@ -195,7 +117,7 @@
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-ExecutionPolicy",
@@ -212,7 +134,13 @@
       "osx": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/webOS-run.sh",
+          "--debug"
+        ]
       },
       "linux": {
         "options": {
@@ -235,7 +163,7 @@
       "isBackground": true
     },
     {
-      "label": "Ciao-GUI: serve Web Release",
+      "label": "04 RUN - Web Release",
       "type": "process",
       "command": "bash",
       "args": [
@@ -247,7 +175,7 @@
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-ExecutionPolicy",
@@ -264,7 +192,13 @@
       "osx": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/webOS-run.sh",
+          "--release"
+        ]
       },
       "linux": {
         "options": {
@@ -287,7 +221,7 @@
       "isBackground": true
     },
     {
-      "label": "Ciao-GUI: Android (Kubuntu)",
+      "label": "05 RUN - Android (Kubuntu)",
       "type": "process",
       "command": "bash",
       "args": [
@@ -298,7 +232,7 @@
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-Command",
@@ -327,7 +261,7 @@
       }
     },
     {
-      "label": "Ciao-GUI: iOS Debug (script + Xcode)",
+      "label": "06 RUN - iOS Debug (macOS)",
       "type": "process",
       "command": "bash",
       "args": [
@@ -341,14 +275,18 @@
         }
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-Command",
           "Write-Error 'Il debug iOS richiede macOS e Xcode.'; exit 1"
         ],
         "options": {
-          "cwd": "${workspaceFolder}"
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
+          }
         }
       },
       "problemMatcher": [],
@@ -364,12 +302,23 @@
           "echo 'La build iOS richiede macOS e Xcode.'; exit 1"
         ],
         "options": {
-          "cwd": "${workspaceFolder}"
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+          }
         }
+      },
+      "osx": {
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/iOS-run.sh"
+        ]
       }
     },
     {
-      "label": "Ciao-GUI: iOS Release (script)",
+      "label": "07 RUN - iOS Release (macOS)",
       "type": "process",
       "command": "bash",
       "args": [
@@ -383,14 +332,18 @@
         }
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-Command",
           "Write-Error 'La build iOS Release richiede macOS e Xcode.'; exit 1"
         ],
         "options": {
-          "cwd": "${workspaceFolder}"
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/release"
+          }
         }
       },
       "problemMatcher": [],
@@ -406,12 +359,23 @@
           "echo 'La build iOS richiede macOS e Xcode.'; exit 1"
         ],
         "options": {
-          "cwd": "${workspaceFolder}"
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
+          }
         }
+      },
+      "osx": {
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/iOS-run.sh"
+        ]
       }
     },
     {
-      "label": "Ciao-GUI: test ciao-core",
+      "label": "20 CONTROL - Test ciao-core",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -423,16 +387,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
           }
         }
       },
@@ -440,8 +404,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
           }
         }
       },
@@ -449,8 +413,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         }
       },
@@ -461,7 +425,7 @@
       "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
     },
     {
-      "label": "Ciao-GUI: check Native",
+      "label": "21 CONTROL - Check Native",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -474,16 +438,16 @@
       "options": {
         "cwd": "${workspaceFolder}",
         "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
         }
       },
       "windows": {
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/windows/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
           }
         }
       },
@@ -491,8 +455,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/macos/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
           }
         }
       },
@@ -500,8 +464,8 @@
         "options": {
           "cwd": "${workspaceFolder}",
           "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/../Ciao-GUI-build/linux/native/logs"
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         }
       },
@@ -511,18 +475,20 @@
       "group": "build"
     },
     {
-      "label": "Ciao-GUI: verifica modularizzazione",
+      "label": "22 CONTROL - Verifica test e check Rust",
       "dependsOn": [
-        "Ciao-GUI: test ciao-core",
-        "Ciao-GUI: check Native"
+        "20 CONTROL - Test ciao-core",
+        "24 CONTROL - Test Cloud Native",
+        "25 CONTROL - Test Cloud Web",
+        "21 CONTROL - Check Native"
       ],
       "dependsOrder": "sequence",
-      "detail": "Verifica la separazione dei componenti condivisi eseguendo i test di ciao-core e il controllo di compilazione Native. Le task Web Debug e Web Release restano indipendenti.",
+      "detail": "Esegue in sequenza i test di ciao-core, Native e Web e il controllo di compilazione Native. Verifica test e compilazione dei package interessati; non esegue né certifica alcuna modularizzazione.",
       "problemMatcher": [],
       "group": "test"
     },
     {
-      "label": "Ciao-GUI: controllo ambiente",
+      "label": "23 CONTROL - Controllo ambiente",
       "type": "process",
       "command": "bash",
       "args": [
@@ -533,7 +499,7 @@
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-ExecutionPolicy",
@@ -548,18 +514,18 @@
       "problemMatcher": []
     },
     {
-      "label": "Ciao-GUI: aggiorna ambiente",
+      "label": "30 UPDATE - Aggiorna ambiente",
       "type": "process",
       "command": "bash",
       "args": [
         "scripts/update-environment.sh"
       ],
-      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI; richiede conferma esplicita.",
+      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI, senza conferma interattiva.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "powershell.exe",
+        "command": "pwsh.exe",
         "args": [
           "-NoProfile",
           "-ExecutionPolicy",
@@ -572,6 +538,183 @@
         }
       },
       "problemMatcher": []
+    },
+    {
+      "label": "Ciao-GUI: build desktop Debug",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "build",
+        "--locked",
+        "--package",
+        "ciao-gui-native",
+        "--bin",
+        "ciao-gui"
+      ],
+      "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+          }
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "hide": true
+    },
+    {
+      "label": "Ciao-GUI: prepara directory build",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup-build.sh"
+      ],
+      "detail": "All'apertura del workspace crea la struttura build isolata per piattaforma, componente e profilo; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "pwsh.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup-build.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    },
+    {
+      "label": "24 CONTROL - Test Cloud Native",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "-p",
+        "ciao-gui-native"
+      ],
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+          }
+        }
+      },
+      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google.",
+      "group": "test"
+    },
+    {
+      "label": "25 CONTROL - Test Cloud Web",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "-p",
+        "ciao-gui-web-server"
+      ],
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/web/cargo"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/web/cargo"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
+          }
+        }
+      },
+      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi.",
+      "group": "test"
     }
   ]
 }

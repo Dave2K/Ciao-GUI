@@ -17,7 +17,7 @@ static LOG_FILE: OnceLock<Mutex<Option<File>>> = OnceLock::new();
 ///
 /// Le build desktop usano la cartella logs del target corrente. Gli script
 /// ufficiali impostano `CIAO_GUI_LOG_DIR`; il fallback ricava la directory
-/// `<target>/native/logs` dalla posizione dell'eseguibile Cargo.
+/// `<platform>/native/logs/<profile>` dalla posizione dell'eseguibile Cargo.
 pub fn init() {
     let (file, path, warning) = match open_log_file() {
         Ok((path, file)) => (Some(file), Some(path), None),
@@ -129,7 +129,7 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
 
 /// Determina la cartella dei log e crea un file esclusivo per questo avvio.
 fn open_log_file() -> io::Result<(PathBuf, File)> {
-    // Le app mobili non possono scrivere nella directory Ciao-GUI-build
+    // Le app mobili non possono scrivere nella directory build dell'host
     // dell'host: i log runtime sono raccolti da Logcat (Android) o Xcode (iOS).
     if cfg!(any(target_os = "android", target_os = "ios")) {
         return Err(io::Error::other(
@@ -162,7 +162,8 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
             });
 
         if let Some(native_directory) = native_target_directory {
-            native_directory.join("logs")
+            let profile = if is_build_profile { executable_directory.file_name().and_then(|name| name.to_str()).unwrap_or("debug") } else { "runtime" };
+            native_directory.join("logs").join(profile)
         } else if is_build_profile {
             executable_directory
                 .parent()

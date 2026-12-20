@@ -1,6 +1,4 @@
 #requires -Version 5.1
-[CmdletBinding()]
-param([switch]$Yes)
 $ErrorActionPreference = 'Stop'
 
 function Test-Command([string]$Name) { return [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
@@ -29,11 +27,6 @@ Operazioni previste:
 
 Non verranno eseguiti Windows Update, SFC /scannow, DISM /RestoreHealth, pulizie o rimozioni.
 '@
-if (-not $Yes) {
-    $confirmation = Read-Host 'Per confermare digita AGGIORNA'
-    if ($confirmation -cne 'AGGIORNA') { Write-Host 'Operazione annullata: nessuna modifica eseguita.'; exit 0 }
-}
-
 Write-Host ''
 Write-Host '==> Aggiornamento rustup' -ForegroundColor Cyan
 & rustup self update

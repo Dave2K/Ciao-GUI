@@ -1,6 +1,6 @@
 # Roadmap e obiettivi futuri
 
-**Scopo:** offrire una vista sintetica delle direzioni di lavoro conosciute. La roadmap non sostituisce il registro operativo: per sintomi, criteri di chiusura e verifiche da eseguire, la fonte canonica è [Problemi noti e debito tecnico](operations/known-issues.md).
+**Scopo:** offrire una vista sintetica delle direzioni di lavoro conosciute e, in questa fase del branch, una tabella di marcia operativa distinta per ciascun host. La roadmap non sostituisce il registro operativo: per sintomi, criteri di chiusura e verifiche da eseguire, la fonte canonica è [Problemi noti e debito tecnico](operations/known-issues.md).
 
 Le priorità qui riportate sono un ordinamento indicativo ricavato dalle attività già registrate, non una promessa di rilascio o una scadenza.
 
@@ -9,6 +9,64 @@ Le priorità qui riportate sono un ordinamento indicativo ricavato dalle attivit
 Ciao-GUI è una applicazione multipiattaforma con interfaccia Native Slint e interfaccia Web Leptos/WASM. Le funzionalità di dominio Ciao, Indovinello e To Do sono condivise nei crate Rust. La persistenza locale è distinta per installazione Native e origine Web; Google Drive fornisce un trasferimento manuale del backup, non una sincronizzazione automatica.
 
 La prima tranche del layout responsive Native, l'icona desktop comune e il miglioramento del dimensionamento dei MessageBox sono integrati in main. Le verifiche grafiche del MessageBox risultano completate sui cinque target Native. Le integrazioni Google Drive e le verifiche responsive hanno ancora differenze di copertura tra piattaforme: consultare le rispettive guide e il registro problemi. La regressione della scrollbar To Do su iPhone con due o più gruppi è stata corretta nella PR #15, integrata in `main` e provata manualmente dall'utente.
+
+## Tabella di marcia operativa per host
+
+**Regole della fase corrente**
+- Si eseguono esclusivamente task VS Code della categoria **CONTROLLO** e audit statici GitHub.
+- Non avviare task BUILD, RUN o UPDATE in questa fase.
+- La task `22 CONTROL - Verifica test e check Rust` è stata completata su Windows il 20 dicembre 2026: 38 test superati e `cargo check` Native positivo. Non ripeterla su Windows; l'esito non certifica automaticamente gli altri host.
+- La task `23 CONTROL - Controllo ambiente` è non invasiva: controlla prerequisiti e integrità senza installare, aggiornare o riparare componenti.
+- Non attribuire a un host una verifica che non sia stata eseguita e confermata su quell'host.
+- Le task 20, 21, 24 e 25 sono componenti della task aggregata 22; non vanno rilanciate separatamente per ripetere la stessa baseline.
+
+### Windows — host corrente quando si lavora nella VM Windows
+
+**Repository condiviso:** `W:\repos\Ciao-GUI`  
+**Target assegnati:** Native desktop Windows e Web (client + backend locale). Windows non è host di build Android o iOS.
+
+| Ordine | Task / controllo | Stato registrato | Indicazione |
+|---|---|---|---|
+| 1 | `20 CONTROL - Test ciao-core` | **Completata su Windows: 21 passed, 0 failed (20 dicembre 2026)** | Esito registrato; non ripetere. |
+| 2 | `21 CONTROL - Check ciao-gui-native` | **Completata su Windows: check riuscito (20 dicembre 2026)** | Esito registrato; non ripetere. |
+| 3 | `22 CONTROL - Verifica test e check Rust` | **Completata su Windows: 38 test superati, 0 falliti; check Native OK (20 dicembre 2026)** | Baseline aggregata registrata; non ripetere su Windows. |
+| 4 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato; resta distinta la prova pratica del launcher sul sistema. |
+| 5 | `23 CONTROL - Controllo ambiente` | **Completata su Windows: 19 OK, 0 errori, 2 avvisi (20 dicembre 2026)** | Controllo non distruttivo concluso. Avvisi: DISM/SFC richiedono PowerShell amministratore; `cl.exe`/`link.exe` assenti dal PATH della sessione, pur con MSVC e Windows SDK presenti. `rustup` 1.29.4 disponibile ma non aggiornato. |
+| 6 | Controlli statici residui specifici Windows | Da valutare solo se emerge una discrepanza | Nessuna task nuova va inventata: usare esclusivamente etichette presenti in `.vscode/tasks.json`. |
+
+**Fuori perimetro Windows:** build Android e iOS. Android è assegnato a Kubuntu/Linux; iOS a macOS/Xcode.
+
+### Kubuntu / Linux
+
+**Repository condiviso:** `~/My_Workspace/repos/Ciao-GUI`  
+**Target assegnati:** Native desktop Linux, Web (client + backend locale) e Android.
+
+| Ordine | Task / controllo | Stato registrato | Indicazione |
+|---|---|---|---|
+| 1 | Struttura condivisa `build/` e directory di output | Verificata su Kubuntu | Non ripetere la semplice verifica di creazione/inizializzazione già completata. |
+| 2 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato. |
+| 3 | `22 CONTROL - Verifica test e check Rust` | Baseline eseguita; host da non presumere se non indicato nel rapporto originale | Non ripetere la task aggregata nella fase corrente. |
+| 4 | `23 CONTROL - Controllo ambiente` | Esito specifico Kubuntu non registrato in questa roadmap | Eseguirla soltanto quando il lavoro torna su Kubuntu e se non risulta già completata; non sostituirla con task BUILD/RUN/UPDATE. |
+
+**Fuori perimetro Kubuntu:** build iOS. Android è assegnato a questo host.
+
+### macOS
+
+**Repository condiviso:** `/Volumes/My_Workspace/Ciao-GUI`  
+**Target assegnati:** Native desktop macOS, iOS tramite Xcode e Web frontend. Il backend Google Drive Web non è avviato dallo script macOS attuale.
+
+| Ordine | Task / controllo | Stato registrato | Indicazione |
+|---|---|---|---|
+| 1 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato. |
+| 2 | `22 CONTROL - Verifica test e check Rust` | Baseline eseguita; esecuzione specifica macOS non attestata | Non ripetere la task aggregata nella fase corrente. |
+| 3 | `23 CONTROL - Controllo ambiente` | **Completata su macOS: esito OK (20 dicembre 2026)** | Controllo non invasivo concluso; esito confermato dall'utente. |
+| 4 | Verifica statica dei riferimenti Xcode/iOS e dei launcher macOS | Configurazioni e percorsi già inclusi nell'audit statico | Non lanciare Xcode o build iOS in questa fase CONTROLLO. |
+
+**Fuori perimetro macOS:** build Android. iOS è assegnato esclusivamente a macOS/Xcode.
+
+### Regola di avanzamento tra host
+
+La tabella dell'host attivo determina il prossimo controllo. Quando si cambia sistema, si passa alla tabella di quel sistema senza trasferire automaticamente gli esiti di build, test runtime o controlli d'ambiente da un host all'altro. Ogni esito va registrato indicando host, task esatta, data e risultato. Le task già completate non si ripetono solo per uniformare le tabelle.
 
 ## Priorità operative successive
 
@@ -22,7 +80,6 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | Media | UI Web | Progettare e realizzare dialoghi modali riutilizzabili per errori significativi | [DA SISTEMARE](operations/known-issues.md) |
 | Media | Responsive Native | Completare verifiche e correzioni su Linux, Windows, macOS e Android; verificare resize, dialoghi, safe area e tastiera virtuale | [DA SISTEMARE](operations/known-issues.md) |
 | Media | Tastiera e accessibilità | Definire e verificare focus, navigazione e semantica dei controlli Native/Web | [DA SISTEMARE](operations/known-issues.md) |
-
 
 ## Obiettivi di prodotto e valutazioni future
 

@@ -9,8 +9,8 @@ Per l'ordine completo di ripristino dopo una formattazione vedere [Ripristino co
 Le fonti da consultare in caso di modifica sono:
 
 - `Cargo.toml`, i manifest dei singoli package e `Cargo.lock` per Rust e le dipendenze applicative;
-- `apps/web/Trunk.toml` e `apps/web/Trunk.debug.toml` per Trunk;
-- `apps/native/ios/project.yml` per Xcode e il deployment target iOS;
+- `sources/apps/web/Trunk.toml` e `sources/apps/web/Trunk.debug.toml` per Trunk;
+- `sources/apps/native/ios/project.yml` per Xcode e il deployment target iOS;
 - gli script in `scripts/` per i controlli effettivamente applicati durante le build.
 
 | Componente | Vincolo o stato nel progetto |
@@ -146,7 +146,7 @@ android --sdk="$ANDROID_HOME" sdk install --beta platforms/android-37.0
 
 La documentazione Android indica che `sdkmanager` è deprecato per la gestione dei pacchetti e raccomanda `android sdk`; gli script del repository privilegiano Android CLI e mantengono `sdkmanager` soltanto come fallback per installazioni precedenti e per l'accettazione delle licenze. Il canale Beta descrive la pubblicazione del pacchetto SDK, non lo stato di sviluppo del sistema operativo. Non abbassare il target a 36 senza una modifica deliberata al requisito applicativo. Creare in Device Manager un emulatore API 37 con AVD name `Medium_Phone_API_37.0`, oppure impostare `ANDROID_AVD_NAME` al nome dell'AVD realmente creato.
 
-Non occorre installare cargo-apk2 per questa procedura. Lo script Android scarica la distribuzione ufficiale Gradle 9.3.1 in `Ciao-GUI-build/android/tools/gradle` e ne verifica il checksum SHA-256 prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1 e Google Play Services Auth 22.0.0 per `AuthorizationClient`; Gradle, cache e output restano fuori dal repository.
+Non occorre installare cargo-apk2 per questa procedura. Lo script Android scarica la distribuzione ufficiale Gradle 9.3.1 in `build/android/cache/tools/gradle` e ne verifica il checksum SHA-256 prima dell'estrazione. Il progetto usa Android Gradle Plugin 9.1.1 e Google Play Services Auth 22.0.0 per `AuthorizationClient`; Gradle, cache e output restano fuori dal repository.
 
 Configurare l'ambiente in `~/.profile` o `~/.bashrc` (adattare il percorso del JDK se diverso):
 
@@ -162,7 +162,7 @@ Lo script usa NDK r30 come predefinito per evitare di selezionare automaticament
 
 Il JDK 17 è un vincolo implementato dallo script Ciao-GUI per questo packaging Android: lo script controlla sia `java` sia `javac` e rifiuta versioni diverse. Non va interpretato come requisito universale di Android Studio o di ogni progetto Slint. È possibile indicare un JDK alternativo tramite `ANDROID_JAVA_HOME`; lo script verifica quel percorso prima di richiedere gli eseguibili nel `PATH`.
 
-Per la build Release locale, se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script usa o crea `Ciao-GUI-build/android/signing/debug.keystore` per la firma di sviluppo. Se trova il vecchio `~/.android/debug.keystore` e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma senza cancellare l'originale. La directory ha permessi 700 e il keystore 600. Non è una chiave per distribuire l'app sul Play Store.
+Per la build Release locale, se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script usa o crea `build/android/cache/signing/debug.keystore` per la firma di sviluppo. Se trova il vecchio `~/.android/debug.keystore` e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma senza cancellare l'originale. La directory ha permessi 700 e il keystore 600. Non è una chiave per distribuire l'app sul Play Store.
 
 Riferimenti:
 - [Slint Android](https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/)
@@ -263,7 +263,7 @@ python3 --version
 openssl version
 ~~~
 
-XcodeGen genera `Ciao-GUI.xcodeproj` da `apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera il progetto prima della build. Alla data del 16 dicembre 2026 la formula Homebrew propone XcodeGen 2.49.1; il progetto non ne blocca ancora la versione. La formula richiede Xcode 15.3 o successivo per compilare. Il supporto ai pacchetti binari Homebrew elencato nella formula è per Apple Silicon: sulla VM Intel il pacchetto può essere compilato localmente da Homebrew.
+XcodeGen genera `Ciao-GUI.xcodeproj` da `sources/apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera il progetto prima della build. Alla data del 16 dicembre 2026 la formula Homebrew propone XcodeGen 2.49.1; il progetto non ne blocca ancora la versione. La formula richiede Xcode 15.3 o successivo per compilare. Il supporto ai pacchetti binari Homebrew elencato nella formula è per Apple Silicon: sulla VM Intel il pacchetto può essere compilato localmente da Homebrew.
 
 Python 3 è un prerequisito separato: lo script di controllo verifica il comando python3 e la procedura iOS usa l'interprete disponibile nel PATH. Non è gestito dalla formula Homebrew python nello script di aggiornamento, evitando di imporre una compilazione di Python e delle sue dipendenze su macOS Intel.
 
@@ -332,7 +332,7 @@ I controlli di filesystem e dei componenti Windows sono verifiche, non riparazio
 
 ### Aggiornamento esplicito
 
-Lo script di aggiornamento richiede di digitare `AGGIORNA` e interviene soltanto sui componenti elencati dal proprio script host. L'opzione `--yes` (Bash) o `-Yes` (PowerShell) salta la conferma solo quando viene richiesta esplicitamente.
+Gli script di aggiornamento procedono senza conferma interattiva e intervengono soltanto sui componenti elencati dal proprio script host.
 
 - **Kubuntu/Linux:** pacchetti APT necessari per desktop e JDK 17; Rust stable, componenti e target Web/Android; Trunk 0.22.2; pacchetti Android SDK/NDK nominati, compresa API 37 dal canale Beta/Preview, Build-Tools 37.0.0 e NDK r30; Gradle 9.3.1 predisposto dallo script Android.
 - **macOS:** formule Homebrew XcodeGen e ios-deploy; Python 3 verificato separatamente; Rust stable, componenti e target Web/iOS; Trunk 0.22.2 ed estensioni VS Code raccomandate.

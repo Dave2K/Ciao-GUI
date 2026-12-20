@@ -6,11 +6,11 @@
 
 ### Ciao
 
-Raccoglie il nome, normalizza gli spazi e presenta un saluto. La regola di dominio è condivisa in crates/ciao-core; il testo presentato è generato da ciao-i18n.
+Raccoglie il nome, normalizza gli spazi e presenta un saluto. La regola di dominio è condivisa in sources/crates/ciao-core; il testo presentato è generato da ciao-i18n.
 
 ### Indovinello
 
-Gioco numerico con intervallo da 1 a 100. Gli input non numerici e fuori intervallo vengono rifiutati; i tentativi validi vengono confrontati con il numero segreto e il conteggio viene aggiornato. Dopo una vittoria è possibile avviare una nuova partita. Il dominio comune è in crates/ciao-core; Native e Web forniscono il generatore casuale relativo alla piattaforma.
+Gioco numerico con intervallo da 1 a 100. Gli input non numerici e fuori intervallo vengono rifiutati; i tentativi validi vengono confrontati con il numero segreto e il conteggio viene aggiornato. Dopo una vittoria è possibile avviare una nuova partita. Il dominio comune è in sources/crates/ciao-core; Native e Web forniscono il generatore casuale relativo alla piattaforma.
 
 ### To Do
 
@@ -20,7 +20,7 @@ Le operazioni applicative devono usare le API di ciao-core invece di replicare l
 
 ## Dati e schema
 
-L'archivio To Do usa TodoArchive, TodoGroup e TodoTask definiti in crates/ciao-core. La versione corrente dello schema è TODO_SCHEMA_VERSION = 1.
+L'archivio To Do usa TodoArchive, TodoGroup e TodoTask definiti in sources/crates/ciao-core. La versione corrente dello schema è TODO_SCHEMA_VERSION = 1.
 
 - I gruppi contengono una lista ordinata di attività.
 - Ogni gruppo e attività ha un identificatore.
@@ -53,7 +53,7 @@ I target, i meccanismi OAuth e lo stato delle prove sono descritti in [Prima int
 
 ## Localizzazione
 
-Il crate crates/ciao-i18n converte gli esiti e gli errori strutturati in testi presentabili. La lingua implementata è italiano (it-IT). Il dominio non deve contenere stringhe UI né dipendere dal catalogo linguistico.
+Il crate sources/crates/ciao-i18n converte gli esiti e gli errori strutturati in testi presentabili. La lingua implementata è italiano (it-IT). Il dominio non deve contenere stringhe UI né dipendere dal catalogo linguistico.
 
 Per aggiungere una lingua, estendere il catalogo centralizzato e verificare sia Native sia Web. Per i menu contestuali dei widget Slint standard consultare [Traduzioni dei widget Slint](../development/slint-translations.md).
 
@@ -63,7 +63,7 @@ Per aggiungere una lingua, estendere il catalogo centralizzato e verificare sia 
 - **Web:** Rust, Leptos CSR e WebAssembly, con HTML/CSS e API browser.
 - **Condivisione:** regole di dominio, modelli e catalogo messaggi; non vengono condivisi i componenti grafici o i rispettivi cicli eventi.
 
-Le icone SVG comuni sono in apps/shared/assets/icons; altre risorse e comportamenti possono essere specifici per piattaforma.
+Le icone SVG comuni sono in sources/apps/shared/sources/assets/icons; altre risorse e comportamenti possono essere specifici per piattaforma.
 
 ## Impostazioni applicative
 

@@ -9,7 +9,7 @@ Il percorso operativo è deliberatamente ordinato:
 3. ripristinare la condivisione dei sorgenti;
 4. recuperare una sola working tree Git;
 5. installare le toolchain necessarie su ogni host;
-6. ricreare la directory esterna di build;
+6. ricreare la directory locale `build`;
 7. configurare VS Code;
 8. verificare separatamente ogni piattaforma.
 
@@ -35,7 +35,7 @@ GitHub **non** ripristina:
 - impostazioni personali e variabili d'ambiente dell'utente;
 - cache Cargo, output Trunk, AVD e DerivedData.
 
-La directory Ciao-GUI-build è ricreabile e non è la copia di sicurezza dei sorgenti o dei dati applicativi.
+La directory build è ricreabile e non è la copia di sicurezza dei sorgenti o dei dati applicativi.
 
 ## 1. Ripristinare prima host, VM e condivisione
 
@@ -68,16 +68,16 @@ La guida del progetto non crea le VM né sostituisce le procedure di ripristino 
 
 Il progetto usa una sola area di lavoro condivisa. I percorsi previsti sono:
 
-| Sistema | Repository | Directory build sorella |
+| Sistema | Repository | Directory build locale |
 |---|---|---|
-| Kubuntu host | /home/davide/My_Workspace/repos/Ciao-GUI | /home/davide/My_Workspace/repos/Ciao-GUI-build |
-| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI-build |
-| macOS VM | /Volumes/My_Workspace/repos/Ciao-GUI | /Volumes/My_Workspace/repos/Ciao-GUI-build |
+| Kubuntu host | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
+| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build |
+| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 Ripristinare la condivisione in modo che:
 - Windows veda il repository in W:\repos\Ciao-GUI;
-- macOS veda la stessa cartella in /Volumes/My_Workspace/repos/Ciao-GUI;
-- la directory sorella Ciao-GUI-build sia raggiungibile dagli stessi sistemi;
+- macOS veda la stessa cartella in /Volumes/My_Workspace/Ciao-GUI;
+- la directory locale `build` sia raggiungibile dagli stessi sistemi;
 - i tre percorsi mostrino gli stessi file, non cloni indipendenti.
 
 Kubuntu è il punto di riferimento per la working tree Git. Non creare una seconda copia del repository su disco locale nelle VM se il mount non è disponibile. Se il volume manca, fermarsi e correggere rete, condivisione o mapping.
@@ -136,7 +136,7 @@ Dopo aver reso disponibile Android CLI, verificare ANDROID_HOME e procedere con 
 - NDK r30 30.0.16248370;
 - JDK 17;
 - i target Rust Android per le ABI effettivamente utilizzate (l'updater predispone ARM64 e x86_64; ARMv7 e x86 sono opzionali);
-- Gradle 9.3.1 viene scaricato e verificato da `scripts/androidOS-run.sh` nella directory `Ciao-GUI-build`.
+- Gradle 9.3.1 viene scaricato e verificato da `scripts/androidOS-run.sh` nella directory `build`.
 
 Il manifest dichiara target API 37. La pagina ufficiale di setup SDK mostra Android Cinnamon Bun nella sezione Preview; il package path esposto da Android CLI è `platforms/android-37.0`, installato con `android sdk install --beta platforms/android-37.0`. L'updater usa questo package path e il canale Beta; se disponibile soltanto sdkmanager legacy usa `--channel=1` e il nome compatibile `platforms;android-37.0`. Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
 
@@ -228,8 +228,8 @@ Eseguire questa operazione da Kubuntu, una sola volta, dopo avere ripristinato l
 Se il repository non esiste:
 
 ~~~bash
-mkdir -p /home/davide/My_Workspace/repos
-cd /home/davide/My_Workspace/repos
+mkdir -p /home/davide/My_Workspace
+cd /home/davide/My_Workspace
 git clone https://github.com/Dave2K/Ciao-GUI.git
 cd Ciao-GUI
 git switch main
@@ -239,30 +239,30 @@ git pull --ff-only origin main
 Se la directory esiste già, **non clonare sopra e non cancellarla**. Controllare:
 
 ~~~bash
-git -C /home/davide/My_Workspace/repos/Ciao-GUI rev-parse --show-toplevel
-git -C /home/davide/My_Workspace/repos/Ciao-GUI remote -v
-git -C /home/davide/My_Workspace/repos/Ciao-GUI branch --show-current
-git -C /home/davide/My_Workspace/repos/Ciao-GUI status --short --branch
-git -C /home/davide/My_Workspace/repos/Ciao-GUI log -1 --oneline
+git -C /home/davide/My_Workspace/Ciao-GUI rev-parse --show-toplevel
+git -C /home/davide/My_Workspace/Ciao-GUI remote -v
+git -C /home/davide/My_Workspace/Ciao-GUI branch --show-current
+git -C /home/davide/My_Workspace/Ciao-GUI status --short --branch
+git -C /home/davide/My_Workspace/Ciao-GUI log -1 --oneline
 ~~~
 
 Il ramo di lavoro previsto è main. Non eseguire pull se il working tree contiene modifiche da conservare o non comprese.
 
 Windows e macOS aprono la stessa root condivisa:
 - Windows: W:\repos\Ciao-GUI;
-- macOS: /Volumes/My_Workspace/repos/Ciao-GUI.
+- macOS: /Volumes/My_Workspace/Ciao-GUI.
 
 Non eseguire git clone nelle VM. Non eseguire operazioni Git concorrenti dalla stessa working tree: completare commit, pull, checkout o merge da un sistema prima di usare Git da un altro.
 
-## 4. Ricreare la directory esterna Ciao-GUI-build
+## 4. Ricreare la directory locale `build`
 
-Ciao-GUI-build è una directory sorella del repository e non è versionata da Git. Deve essere accessibile tramite gli stessi percorsi condivisi.
+`build` è interna al repository ma esclusa da Git tramite `.gitignore`. Deve essere accessibile tramite gli stessi percorsi condivisi.
 
 Dopo il clone iniziale, eseguire da Kubuntu:
 
 ~~~bash
 clear
-cd ~/My_Workspace/repos/Ciao-GUI
+cd ~/My_Workspace/Ciao-GUI
 bash scripts/setup-build.sh
 ~~~
 
@@ -273,9 +273,9 @@ Lo script crea le directory per:
 - iOS, progetto Xcode generato, DerivedData, staging e log;
 - cache rust-analyzer separate.
 
-La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `android/` e `ios/`. Web è l'unica eccezione e si trova sotto l'host compilatore (`linux/web`, `windows/web` o `macos/web`). Android non è dentro Linux; iOS non è dentro macOS. Su macOS non si usa una directory di build locale sotto `~/Library/Developer`: anche Native macOS e iOS compilano esclusivamente nella directory sorella condivisa `Ciao-GUI-build`.
+La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `android/` e `ios/`. Web è l'unica eccezione e si trova sotto l'host compilatore (`linux/web`, `windows/web` o `macos/web`). Android non è dentro Linux; iOS non è dentro macOS. Su macOS non si usa una directory di build locale sotto `~/Library/Developer`: anche Native macOS e iOS compilano esclusivamente nella directory locale condivisa `build`.
 
-La directory è condivisa: se Windows e macOS vedono lo stesso Ciao-GUI-build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
+La directory è condivisa: se Windows e macOS vedono lo stesso build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
 
 ~~~powershell
 Set-Location W:\repos\Ciao-GUI
@@ -292,7 +292,7 @@ cd /Volumes/My_Workspace/repos/Ciao-GUI
 bash scripts/setup-build.sh
 ~~~
 
-Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera Ciao-GUI-build per correggere un errore di compilazione.
+Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera build per correggere un errore di compilazione.
 
 ## 5. Aggiornare i componenti gestiti dal repository
 
@@ -318,7 +318,7 @@ Windows:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/update-environment.ps1
 ~~~
 
-Per impostazione predefinita viene chiesto di digitare AGGIORNA. Leggere il riepilogo e confermare solo quando le operazioni previste sono chiare. Non aggiungere --yes o -Yes durante il primo ripristino: mantenere la conferma interattiva.
+Gli script di aggiornamento procedono senza conferma interattiva. Prima di eseguirli, leggere il riepilogo delle operazioni previste e verificare che i prerequisiti di bootstrap siano già installati.
 
 Lo script aggiorna soltanto i componenti dichiarati nella guida Toolchain; non effettua l'aggiornamento generale del sistema operativo e non ripara Windows/macOS. In particolare:
 - Linux aggiorna i pacchetti APT nominati, Rust, Trunk e i pacchetti SDK/NDK se Android CLI o sdkmanager legacy è disponibile;
@@ -329,7 +329,7 @@ Gli aggiornamenti non sono transazionali: se un passaggio fallisce, quelli prece
 
 ## 6. Configurare VS Code su ogni host
 
-Installare VS Code in Kubuntu, Windows e macOS. Aprire la root del repository, non una sottocartella e non Ciao-GUI-build.
+Installare VS Code in Kubuntu, Windows e macOS. Aprire la root del repository, non una sottocartella e non build.
 
 Installare le estensioni consigliate dal file .vscode/extensions.json:
 - openai.chatgpt (Codex ufficiale OpenAI);
@@ -340,33 +340,13 @@ Installare le estensioni consigliate dal file .vscode/extensions.json:
 
 Per Codex, completare l'accesso con l'account ChatGPT. Codex è disponibile anche sui piani Free e Go con limiti d'uso variabili; Codex Cloud non è incluso in tali piani. Consultare la [guida Codex per IDE](https://developers.openai.com/codex/ide).
 
-Impostare nelle preferenze utente di ciascun VS Code il target directory di rust-analyzer, mantenendo le altre preferenze già presenti.
+Aprire il file workspace versionato corrispondente al sistema operativo. I tre workspace impostano già `rust-analyzer.cargo.targetDir` su una directory dedicata sotto `build/<host>/native/cargo/rust-analyzer`:
 
-Kubuntu:
+- Kubuntu: `Ciao-GUI.Kubuntu.code-workspace` → `build/linux/native/cargo/rust-analyzer`;
+- Windows: `Ciao-GUI.Windows.code-workspace` → `build/windows/native/cargo/rust-analyzer`;
+- macOS: `Ciao-GUI.macOS.code-workspace` → `build/macos/native/cargo/rust-analyzer`.
 
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/linux/rust-analyzer"
-}
-~~~
-
-Windows:
-
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/windows/rust-analyzer"
-}
-~~~
-
-macOS:
-
-~~~json
-{
-  "rust-analyzer.cargo.targetDir": "../Ciao-GUI-build/macos/rust-analyzer"
-}
-~~~
-
-Non creare un .vscode/settings.json condiviso con percorsi specifici di un solo sistema. Le task e le configurazioni di debug sono già versionate in .vscode/tasks.json e .vscode/launch.json.
+Non impostare `rust-analyzer.cargo.targetDir` a `true` nelle preferenze utente: il percorso è già definito nel workspace specifico. Non creare un `.vscode/settings.json` condiviso con un percorso macchina-specifico. Le task e le configurazioni di debug sono versionate in `.vscode/tasks.json` e `.vscode/launch.json`.
 
 Su Windows, se VS Code non vede cl.exe e link.exe, chiuderlo e riaprirlo da Developer PowerShell for VS. Su Kubuntu e macOS, aprire un nuovo terminale dopo aver aggiornato il profilo shell con le variabili Android o altri percorsi richiesti.
 
@@ -408,21 +388,21 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 
 ~~~bash
 cd /home/davide/My_Workspace/repos/Ciao-GUI
-CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
-CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
-CARGO_TARGET_DIR="../Ciao-GUI-build/linux/native/cargo" cargo check --locked -p ciao-gui-native
-CARGO_TARGET_DIR="../Ciao-GUI-build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 ### Windows
 
 ~~~powershell
 Set-Location W:\repos\Ciao-GUI
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\native\cargo'
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
 cargo metadata --locked --no-deps --format-version 1
 cargo test --locked -p ciao-core -p ciao-i18n
 cargo check --locked -p ciao-gui-native
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI-build\windows\web\cargo'
+$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\web\cargo'
 cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
@@ -432,10 +412,10 @@ Eseguire questi comandi da Developer PowerShell for VS o da una sessione che abb
 
 ~~~bash
 cd /Volumes/My_Workspace/repos/Ciao-GUI
-CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo metadata --locked --no-deps --format-version 1
-CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
-CARGO_TARGET_DIR="../Ciao-GUI-build/macos/native/cargo" cargo check --locked -p ciao-gui-native
-CARGO_TARGET_DIR="../Ciao-GUI-build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo metadata --locked --no-deps --format-version 1
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 Questi comandi controllano manifest, test e compilazione dei package sull'host. Non sostituiscono le build complete, il packaging mobile, l'avvio GUI o i test manuali descritti in [Build e avvio](build-and-run.md) e [Test e verifiche locali](testing.md).
@@ -469,7 +449,7 @@ Il ripristino è completo solo quando tutte le verifiche applicabili sono state 
 |---|---|
 | Host Kubuntu | Repository corretto, toolchain Linux, check ambiente e test crate condivisi riusciti |
 | Condivisione | Kubuntu, Windows e macOS vedono lo stesso repository e lo stesso commit |
-| Directory build | Ciao-GUI-build presente e organizzata per target indipendenti (con Web sotto l'host compilatore) |
+| Directory build | build presente e organizzata per target indipendenti (con Web sotto l'host compilatore) |
 | Windows VM | MSVC e Windows SDK disponibili, check Native, avvio desktop e Web verificati |
 | macOS VM | Xcode selezionato, build Native, Web e build/install iOS verificati |
 | Android | SDK/NDK/JDK, Gradle/AGP, AVD/dispositivo, installazione e avvio verificati |
@@ -485,8 +465,8 @@ Annotare per ogni verifica la data, l'host, il target, la versione delle toolcha
 - Non compilare quando il mount W: o My_Workspace non è quello corretto.
 - Non usare la directory build predefinita target dentro il repository condiviso.
 - Non condividere cache Cargo o Trunk tra Linux, Windows e macOS.
-- Non cancellare l'intera Ciao-GUI-build per risolvere un errore generico.
-- Non lanciare direttamente apps/native/ios/build_for_ios_with_cargo.bash: è un helper richiamato da Xcode.
+- Non cancellare l'intera build per risolvere un errore generico.
+- Non lanciare direttamente sources/apps/native/ios/build_for_ios_with_cargo.bash: è un helper richiamato da Xcode.
 - Non considerare la chiave debug Android una chiave di distribuzione.
 - Non salvare password, certificati o chiavi private nel repository.
 - Non dichiarare una build o un test riuscito senza averne osservato l'esito.

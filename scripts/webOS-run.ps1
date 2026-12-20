@@ -9,12 +9,12 @@ if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
-$WebDir = Join-Path $RepoDir 'apps/web'
-$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+$WebDir = Join-Path $RepoDir 'sources/apps/web'
+$BuildRoot = Join-Path $RepoDir 'build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/web/cargo'
-$TrunkBuildDist = Join-Path $BuildRoot 'windows/web/dist'
+$TrunkBuildDist = Join-Path $BuildRoot 'windows/web/artifacts/dist'
 $BackendExecutable = Join-Path $CargoTargetDir 'debug/ciao-gui-web-server.exe'
-$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs'
+$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs/debug'
 $BackendStdoutLog = Join-Path $BackendLogDir 'google-drive-server.stdout.log'
 $BackendStderrLog = Join-Path $BackendLogDir 'google-drive-server.stderr.log'
 $BackendUrl = 'http://127.0.0.1:8081'
@@ -24,14 +24,19 @@ $TrunkExitCode = 0
 
 foreach ($Path in @($CargoTargetDir, $TrunkBuildDist)) {
     if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
-        throw 'Directory Web assenti. Esegui prima: powershell.exe -NoProfile -File scripts/setup-build.ps1'
+        throw 'Directory Web assenti. Esegui prima: pwsh.exe -NoProfile -File scripts/setup-build.ps1'
     }
 }
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.lock non trovato.' }
 
 $env:CARGO_TARGET_DIR = $CargoTargetDir
 $env:TRUNK_BUILD_DIST = $TrunkBuildDist
-$env:CIAO_GUI_LOG_DIR = $BackendLogDir
+$ProfileLogDir = Join-Path $BuildRoot ("windows/web/logs/" + $Profile.ToLowerInvariant())
+New-Item -ItemType Directory -Force -Path $ProfileLogDir | Out-Null
+$env:CIAO_GUI_LOG_DIR = $ProfileLogDir
+$TrunkLog = Join-Path $ProfileLogDir 'trunk.log'
+$BackendLogDir = Join-Path $BuildRoot 'windows/web/logs/debug'
+New-Item -ItemType Directory -Force -Path $BackendLogDir | Out-Null
 
 foreach ($Command in @('cargo', 'rustup', 'trunk')) {
     if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "Comando '$Command' non trovato." }
@@ -117,13 +122,26 @@ try {
     Set-Location $WebDir
     if ($Profile -eq 'Debug') {
         Write-Host 'Avvio Web Debug su http://127.0.0.1:8080'
-        & trunk --config Trunk.debug.toml serve
+        $TrunkArguments = @('--config', 'Trunk.debug.toml', 'serve')
     }
     else {
         Write-Host 'Avvio Web Release su http://127.0.0.1:8080'
-        & trunk --config Trunk.toml serve --release
+        $TrunkArguments = @('--config', 'Trunk.toml', 'serve', '--release')
     }
-    $TrunkExitCode = $LASTEXITCODE
+
+    # Windows PowerShell 5.1 converte stderr dei processi nativi in ErrorRecord.
+    # Con ErrorActionPreference=Stop, un normale messaggio di Trunk puo' interrompere
+    # la pipeline 2>&1 | Tee-Object. Mantieni Continue solo durante questa pipeline:
+    # gli errori reali vengono poi rilevati dal codice di uscita del processo nativo.
+    $PreviousErrorActionPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & trunk @TrunkArguments 2>&1 | Tee-Object -FilePath $TrunkLog
+        $TrunkExitCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $PreviousErrorActionPreference
+    }
 }
 finally {
     if ($StartedBackend -and $null -ne $BackendProcess) {

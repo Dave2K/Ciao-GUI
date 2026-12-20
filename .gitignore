@@ -1,3 +1,6 @@
+# Directory unica degli artefatti locali (mai versionata)
+/build/
+
 # Rust build artifacts
 **/target/
 
@@ -11,7 +14,7 @@ Thumbs.db
 .vscode/*.code-workspace
 
 # Progetto Xcode generato
-apps/native/ios/Ciao-GUI.xcodeproj/
+sources/apps/native/ios/Ciao-GUI.xcodeproj/
 
 # Metadati AppleDouble generati da macOS
 ._*

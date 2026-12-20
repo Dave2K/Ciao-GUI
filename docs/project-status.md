@@ -40,12 +40,12 @@ La lingua implementata nel catalogo condiviso è italiano (`it-IT`).
 
 | Percorso / package | Responsabilità |
 |---|---|
-| `crates/ciao-core` / `ciao-core` | Dominio, gioco, modelli To Do, validazione e JSON |
-| `crates/ciao-i18n` / `ciao-i18n` | Catalogo e conversione degli errori in messaggi |
-| `apps/native` / `ciao-gui-native` | Slint, callback Rust, storage locale, file picker, OAuth e adattatori di piattaforma |
-| `apps/web` / `ciao-gui-web` | Leptos CSR, WebAssembly, IndexedDB e client browser |
-| `apps/web-server` / `ciao-gui-web-server` | Backend locale HTTP per OAuth e trasferimenti Google Drive Web |
-| `crates/robius-android-env` | Patch locale di un package esterno al workspace principale, usata dall'integrazione Android |
+| `sources/crates/ciao-core` / `ciao-core` | Dominio, gioco, modelli To Do, validazione e JSON |
+| `sources/crates/ciao-i18n` / `ciao-i18n` | Catalogo e conversione degli errori in messaggi |
+| `sources/apps/native` / `ciao-gui-native` | Slint, callback Rust, storage locale, file picker, OAuth e adattatori di piattaforma |
+| `sources/apps/web` / `ciao-gui-web` | Leptos CSR, WebAssembly, IndexedDB e client browser |
+| `sources/apps/web-server` / `ciao-gui-web-server` | Backend locale HTTP per OAuth e trasferimenti Google Drive Web |
+| `sources/crates/robius-android-env` | Patch locale di un package esterno al workspace principale, usata dall'integrazione Android |
 
 Il workspace principale comprende cinque membri: i tre crate condivisi/app Native/Web sopra elencati e il backend `ciao-gui-web-server`. `robius-android-env` resta un workspace separato selezionato con `[patch.crates-io]`.
 
@@ -153,7 +153,7 @@ Le voci operative complete sono in [Problemi noti e debito tecnico](operations/k
 ## 8. Vincoli operativi da preservare
 
 - Una sola working tree del repository condivisa tra Kubuntu, Windows e macOS; non creare copie indipendenti per le VM.
-- Sorgenti e documentazione in `Ciao-GUI`; tutti gli artefatti di build nella directory sorella `Ciao-GUI-build`, con directory indipendenti `linux`, `windows`, `macos`, `android` e `ios`. Web resta sotto il target host.
+- Sorgenti e documentazione in `Ciao-GUI`; tutti gli artefatti di build nella directory locale `build/Ciao-GUI-build`, con directory indipendenti `linux`, `windows`, `macos`, `android` e `ios`. Web resta sotto il target host.
 - Non cancellare indiscriminatamente cache o directory dati per risolvere errori.
 - Prima di formattare, esportare gli archivi To Do e salvare separatamente VM, credenziali, chiavi, certificati, profili e configurazioni.
 - Non considerare il backup Google Drive un sistema di sincronizzazione automatica o un backup completo dell'ambiente.

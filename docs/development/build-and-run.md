@@ -11,7 +11,7 @@ Prima di una build:
 1. aprire la root del repository Ciao-GUI sul sistema previsto;
 2. verificare che la condivisione sorgenti sia montata correttamente, se si lavora in VM;
 3. installare la toolchain richiesta per la piattaforma secondo [Toolchain e dipendenze](toolchains.md);
-4. creare la struttura esterna Ciao-GUI-build dopo un clone iniziale o una sua ricreazione.
+4. creare la struttura esterna build dopo un clone iniziale o una sua ricreazione.
 
 Kubuntu/macOS:
 
@@ -29,20 +29,20 @@ La preparazione è idempotente e non cancella cache o output esistenti. Non va r
 
 ## 2. Directory di output
 
-Ogni host scrive in una destinazione distinta:
+Ogni piattaforma e componente usa un proprio output Cargo:
 
-| Target | Directory Cargo / Trunk | Output aggiuntivo |
-|---|---|---|
-| Native Linux | Ciao-GUI-build/linux/native/cargo | Ciao-GUI-build/linux/native/logs |
-| Native Windows | Ciao-GUI-build/windows/native/cargo | Ciao-GUI-build/windows/native/logs |
-| Native macOS | Ciao-GUI-build/macos/native/cargo | bundle in macos/native/app; log in macos/native/logs |
-| Web Linux | Ciao-GUI-build/linux/web/cargo | Ciao-GUI-build/linux/web/dist |
-| Web Windows | Ciao-GUI-build/windows/web/cargo | Ciao-GUI-build/windows/web/dist |
-| Web macOS | Ciao-GUI-build/macos/web/cargo | Ciao-GUI-build/macos/web/dist |
-| Android | Ciao-GUI-build/android/cargo | Ciao-GUI-build/android/gradle, jniLibs, tools, downloads e logs |
-| iOS | Ciao-GUI-build/ios/cargo | Ciao-GUI-build/ios/xcode/DerivedData (Xcode) e logs |
+| Build | Directory Cargo | Log | Artefatti |
+|---|---|---|---|
+| Native Linux | `build/linux/native/cargo` | `build/linux/native/logs/{debug,release}` | eventuali bundle in `native/artifacts` |
+| Native macOS | `build/macos/native/cargo` | `build/macos/native/logs/{debug,release}` | `native/artifacts/app` |
+| Native Windows | `build/windows/native/cargo` | `build/windows/native/logs/{debug,release}` | `native/artifacts` |
+| Web Linux/macOS/Windows | `build/<host>/web/cargo` | `web/logs/{debug,release}` | `web/artifacts/dist` |
+| Android | `build/android/cargo` | `build/android/logs/{debug,release}` | APK/JNI in `build/android/artifacts` |
+| iOS | `build/ios/cargo` | `build/ios/logs/{debug,release}` | app/archive/IPA in `build/ios/artifacts` |
 
-Non condividere una directory Cargo tra sistemi operativi. Non copiare cache o binari da un host a un altro. La struttura completa è documentata in [Struttura degli artefatti](build-artifacts.md).
+Cargo crea autonomamente le sottodirectory `debug/`, `release/` e quelle dei target Rust. Non si duplica il profilo nel nome del target directory. Le directory di ogni host sono indipendenti; non copiare cache o binari tra host.
+
+La struttura completa è documentata in [Struttura degli artefatti](build-artifacts.md).
 
 ## 3. Native desktop
 
@@ -72,7 +72,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windowsOS-run.ps
 
 Lo script chiede Release o Debug; Invio seleziona Release. Il terminale deve essere configurato per MSVC e deve poter individuare il linker e le librerie del Windows SDK.
 
-Le task VS Code Ciao-GUI: run desktop Release e Ciao-GUI: run desktop Debug selezionano direttamente il profilo e usano Ciao-GUI-build/windows/native/cargo.
+Le task VS Code Ciao-GUI: run desktop Release e Ciao-GUI: run desktop Debug selezionano direttamente il profilo e usano build/<host>/native/cargo.
 
 ### macOS
 
@@ -82,7 +82,7 @@ Dalla root del repository:
 bash scripts/macOS-run.sh
 ~~~
 
-Lo script chiede Release o Debug; Invio seleziona Release. L'output è separato in Ciao-GUI-build/macos/native/cargo.
+Lo script chiede Release o Debug; Invio seleziona Release. L'output è separato in build/<host>/native/cargo.
 
 ### Debug desktop con CodeLLDB
 
@@ -144,7 +144,7 @@ Le task Ciao-GUI: serve Web Debug e Ciao-GUI: serve Web Release avviano il serve
 2. premere F5;
 3. attendere l'avvio di Trunk e la connessione di Chrome.
 
-La configurazione abilita DWARF e usa come webRoot apps/web. Per accedere manualmente all'applicazione aprire l'URL locale sopra indicato.
+La configurazione abilita DWARF e usa come webRoot sources/apps/web. Per accedere manualmente all'applicazione aprire l'URL locale sopra indicato.
 
 Non avviare contemporaneamente due server che tentano di usare la stessa porta 8080. Interrompere la task background quando il test Web è concluso.
 
@@ -159,7 +159,7 @@ bash scripts/androidOS-run.sh
 La procedura:
 1. chiede Release o Debug, con Release predefinito;
 2. individua Android SDK e NDK e richiede JDK 17;
-3. scarica e verifica Gradle 9.3.1 in Ciao-GUI-build e controlla JDK 17;
+3. scarica e verifica Gradle 9.3.1 in build e controlla JDK 17;
 4. chiede emulatore o dispositivo USB;
 5. se non trova un emulatore già attivo, tenta di avviare l'AVD configurato;
 6. legge l'ABI del dispositivo e seleziona il target Rust corrispondente;
@@ -180,7 +180,7 @@ Collegare e autorizzare il dispositivo USB, quindi verificare che ADB lo riporti
 
 - Debug usa il profilo Cargo predefinito.
 - Release usa --release.
-- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script usa Ciao-GUI-build/android/signing/debug.keystore con credenziali note di sviluppo. Se trova il vecchio ~/.android/debug.keystore e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma, senza cancellare l'originale. La directory è protetta con permessi 700 e il keystore con permessi 600.
+- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script usa build/android/cache/signing/debug.keystore con credenziali note di sviluppo. Se trova il vecchio ~/.android/debug.keystore e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma, senza cancellare l'originale. La directory è protetta con permessi 700 e il keystore con permessi 600.
 
 Il keystore automatico è destinato a installazioni locali di test. Non è una chiave di distribuzione e non deve essere usato per pubblicare l'app. Non inserire password o keystore personali nel repository.
 
@@ -191,7 +191,7 @@ Variabili principali:
 - ANDROID_AVD_NAME: AVD da avviare se necessario;
 - CARGO_APK_RELEASE_KEYSTORE e CARGO_APK_RELEASE_KEYSTORE_PASSWORD: firma Release locale alternativa.
 
-La task VS Code Ciao-GUI: Android (Kubuntu) richiama lo stesso script. Il progetto Gradle è in apps/native/android; gli output Cargo, Gradle, JNI e le cache restano in Ciao-GUI-build. Android non è previsto nelle VM Windows/macOS.
+La task VS Code Ciao-GUI: Android (Kubuntu) richiama lo stesso script. Il progetto Gradle è in sources/apps/native/android; gli output Cargo, Gradle, JNI e le cache restano in build. Android non è previsto nelle VM Windows/macOS.
 
 ## 6. iOS su macOS
 
@@ -201,7 +201,7 @@ La procedura ufficiale è scripts/iOS-run.sh:
 bash scripts/iOS-run.sh
 ~~~
 
-Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode generato non è la fonte di configurazione: lo script rigenera Ciao-GUI.xcodeproj dal file apps/native/ios/project.yml e prepara lo scheme Debug condiviso.
+Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode generato non è la fonte di configurazione: lo script rigenera Ciao-GUI.xcodeproj dal file sources/apps/native/ios/project.yml e prepara lo scheme Debug condiviso.
 
 ### Profili
 
@@ -231,20 +231,20 @@ Per dispositivi iOS 15/16 la procedura Release richiede ios-deploy. Per iOS 17 e
 
 ### Build helper iOS
 
-apps/native/ios/build_for_ios_with_cargo.bash è richiamato dalla fase postCompile di Xcode. Non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi di output; l'helper traduce l'architettura in target Rust, esegue Cargo e colloca l'eseguibile nel bundle.
+sources/apps/native/ios/build_for_ios_with_cargo.bash è richiamato dalla fase postCompile di Xcode. Non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi di output; l'helper traduce l'architettura in target Rust, esegue Cargo e colloca l'eseguibile nel bundle.
 
-Il progetto Xcode generato è Ciao-GUI-build/ios/xcode/project/Ciao-GUI.xcodeproj; DerivedData è Ciao-GUI-build/ios/xcode/DerivedData; la staging temporanea e Cargo restano sotto Ciao-GUI-build/ios. Il target iOS è indipendente da macOS e nessun progetto Xcode generato viene scritto dentro apps/native/ios. Per una Release su iPhone fisico lo script esegue anche l'azione Archive ed esporta il pacchetto di sviluppo: l'archivio `.xcarchive` viene conservato in `Ciao-GUI-build/ios/archive/`, mentre il file `.ipa` viene esportato in una sottocartella con timestamp di `Ciao-GUI-build/ios/ipa/`. La build per simulatore e la build Debug non producono un IPA. La cartella staging usata per l'installazione viene rimossa al termine.
+Il progetto Xcode generato è build/ios/xcode/project/Ciao-GUI.xcodeproj; DerivedData è build/ios/xcode/DerivedData; la staging temporanea e Cargo restano sotto build/ios. Il target iOS è indipendente da macOS e nessun progetto Xcode generato viene scritto dentro sources/apps/native/ios. Per una Release su iPhone fisico lo script esegue anche l'azione Archive ed esporta il pacchetto di sviluppo: l'archivio `.xcarchive` viene conservato in `build/ios/artifacts/archive/`, mentre il file `.ipa` viene esportato in una sottocartella con timestamp di `build/ios/artifacts/ipa/`. La build per simulatore e la build Debug non producono un IPA. La cartella staging usata per l'installazione viene rimossa al termine.
 
 ## 7. Log diagnostici Native
 
 Il logger nativo invia i messaggi a stderr e, quando possibile, crea un file distinto per ogni avvio.
 
-Per le esecuzioni desktop Cargo, il percorso predefinito è la directory logs accanto alla directory di output Cargo dell'app, per esempio:
+Gli script desktop impostano esplicitamente la directory dei log per host e profilo, ad esempio:
 
 ~~~text
-Ciao-GUI-build/linux/native/logs/
-Ciao-GUI-build/windows/native/logs/
-Ciao-GUI-build/macos/native/logs/
+build/linux/native/logs/debug/ (oppure release)
+build/windows/native/logs/debug/ (oppure release)
+build/macos/native/logs/debug/ (oppure release)
 ~~~
 
 La variabile CIAO_GUI_LOG_DIR consente di specificare una directory diversa per il processo. Se non è possibile creare il file, il logger continua a scrivere su stderr e segnala l'avviso.

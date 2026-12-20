@@ -1,4 +1,6 @@
 {
-    "files.eol": "\n",
-    "rust-analyzer.cargo.targetDir": true
+  "files.eol": "\n",
+  "rust-analyzer.statusBar.showStatusBar": "always",
+  "cargo.automaticCheck": false,
+  "task.allowAutomaticTasks": "on"
 }

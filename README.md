@@ -33,27 +33,29 @@ La root è un workspace Cargo (resolver 2, Rust edition 2024, MSRV dichiarata 1.
 
 | Percorso | Package | Responsabilità |
 |---|---|---|
-| crates/ciao-core | ciao-core | Regole di dominio, gioco, modelli e validazione To Do |
-| crates/ciao-i18n | ciao-i18n | Testi e messaggi localizzati condivisi |
-| apps/native | ciao-gui-native | UI Slint desktop, Android e iOS |
-| apps/web | ciao-gui-web | UI Leptos CSR e target WebAssembly |
-| apps/web-server | ciao-gui-web-server | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
-| crates/robius-android-env | robius-android-env | Adattamento locale usato dal packaging Android |
+| sources/crates/ciao-core | ciao-core | Regole di dominio, gioco, modelli e validazione To Do |
+| sources/crates/ciao-i18n | ciao-i18n | Testi e messaggi localizzati condivisi |
+| sources/apps/native | ciao-gui-native | UI Slint desktop, Android e iOS |
+| sources/apps/web | ciao-gui-web | UI Leptos CSR e target WebAssembly |
+| sources/apps/web-server | ciao-gui-web-server | Backend HTTP locale per OAuth e trasferimenti Google Drive Web |
+| sources/crates/robius-android-env | robius-android-env | Adattamento locale usato dal packaging Android |
 
-I membri effettivi del workspace sono i primi cinque package della tabella, incluso il backend Web. crates/robius-android-env è invece un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
+I membri effettivi del workspace sono i primi cinque package della tabella, incluso il backend Web. sources/crates/robius-android-env è invece un package Cargo separato, selezionato dal workspace tramite [patch.crates-io]; non è un membro del workspace principale. Il dettaglio è in [Workspace Cargo e dipendenze](docs/architecture/workspace.md).
 
 La panoramica dei livelli e dei confini applicativi è in [Architettura](docs/architecture/overview.md); la mappa dei singoli file e moduli è in [Moduli e responsabilità](docs/architecture/modules.md).
 
 ## Repository e artefatti
 
+La struttura canonica, con la separazione tra `sources/`, `build/` e il workspace VS Code versionato, è descritta in [Struttura del progetto](docs/development/project-layout.md).
+
 Il progetto separa i sorgenti dagli output generati:
 
 - **Ciao-GUI** è il repository Git: codice, asset originali, manifest, configurazioni, script e documentazione.
-- **Ciao-GUI-build** è l'unica directory di output, sorella esterna al repository: ogni target ha una cartella indipendente (`linux`, `windows`, `macos`, `android`, `ios`); Web è sotto l'host compilatore. Cargo, Xcode project/DerivedData, Gradle, bundle, distribuzioni e log non devono essere creati dentro `Ciao-GUI` né in directory alternative.
+- **build/** è l'unica directory locale di output, interna al repository ma esclusa da Git. Linux, macOS e Windows separano Native e Web sotto `build/<host>/`; Android e iOS hanno radici dedicate. Ogni componente separa output Cargo, log, cache, artefatti e temporanei.
 
-La struttura di build è separata per target e operazione. Android non è annidato in Linux, iOS non è annidato in macOS; soltanto Web è annidato nella cartella del sistema host. Gli script correnti usano esclusivamente le nuove directory descritte in [Gestione degli artefatti](docs/development/build-artifacts.md).
+Gli script e le task ufficiali impostano directory Cargo indipendenti per piattaforma e componente. Non eseguire build simultanee da host diversi sullo stesso volume condiviso: cache e strumenti esterni possono comunque interferire. Vedere [Gestione degli artefatti](docs/development/build-artifacts.md).
 
-Dopo un clone iniziale, eseguire una volta lo script di preparazione relativo al sistema operativo. Uno strumento equivalente è disponibile anche come task VS Code. Un normale git pull non elimina né ricrea la directory esterna, quindi non richiede di ripetere la preparazione. Lo script è idempotente e crea solo directory mancanti: non cancella né sposta file. La procedura completa è in [Ripristino da zero](docs/development/recovery-from-zero.md).
+Dopo un clone iniziale, aprire `Ciao-GUI.code-workspace` e avviare una volta lo script di preparazione relativo al sistema operativo. Uno strumento equivalente è disponibile anche come task VS Code. Un normale git pull non elimina né ricrea la directory locale `build/`, quindi non richiede di ripetere la preparazione. Lo script è idempotente e crea solo directory mancanti: non cancella né sposta file. La procedura completa è in [Ripristino da zero](docs/development/recovery-from-zero.md).
 
 ## Build, esecuzione e verifiche
 
@@ -67,7 +69,7 @@ Gli script ufficiali sono:
 - Android su Kubuntu/Linux: scripts/androidOS-run.sh
 - iOS su macOS: scripts/iOS-run.sh
 
-La compilazione iOS richiama apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali di ogni script.
+La compilazione iOS richiama sources/apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali di ogni script.
 
 Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire bash scripts/check-environment.sh su Kubuntu/macOS o powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-environment.ps1 su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
 
@@ -78,10 +80,10 @@ Le attività VS Code sono verifiche locali. Il repository non contiene attualmen
 1. Ripristinare la condivisione dei sorgenti e i percorsi previsti per Kubuntu, Windows e macOS.
 2. Installare le toolchain richieste nella guida [Toolchain e dipendenze](docs/development/toolchains.md).
 3. Clonare o aggiornare il repository sul ramo main.
-4. Eseguire lo script setup-build relativo al sistema operativo per creare Ciao-GUI-build.
+4. Eseguire lo script setup-build relativo al sistema operativo per creare build.
 5. Aprire la root Ciao-GUI in VS Code e usare le task documentate.
 
-Non eseguire script di pulizia generici e non cancellare l'intera directory Ciao-GUI-build per risolvere un errore di compilazione.
+Non eseguire script di pulizia generici e non cancellare l'intera directory build per risolvere un errore di compilazione.
 
 ## Documentazione tecnica
 
@@ -106,6 +108,7 @@ Per una fotografia consolidata di funzionalità, verifiche, problemi aperti e ro
 **Sviluppo e manutenzione**
 - [Ripristino completo da zero](docs/development/recovery-from-zero.md)
 - [Ambienti di sviluppo](docs/development/environments.md)
+- [Struttura del progetto](docs/development/project-layout.md)
 - [Visual Studio Code](docs/development/vscode.md)
 - [Toolchain e dipendenze](docs/development/toolchains.md)
 - [Build e avvio](docs/development/build-and-run.md)

@@ -378,9 +378,13 @@ fn find_file_id(client: &Client, access_token: &str) -> Result<Option<String>, S
         .json()
         .map_err(|error| format!("Risposta di ricerca Google Drive non valida: {error}"))?;
 
-    match files.files.len() {
+    select_file_id(files.files)
+}
+
+fn select_file_id(files: Vec<DriveFile>) -> Result<Option<String>, String> {
+    match files.len() {
         0 => Ok(None),
-        1 => Ok(files.files.into_iter().next().map(|file| file.id)),
+        1 => Ok(files.into_iter().next().map(|file| file.id)),
         _ => Err(
             "Sono presenti più backup Ciao-GUI contrassegnati nella root di Google Drive. Nessun file è stato modificato."
                 .to_owned(),
@@ -609,4 +613,125 @@ fn send_json(
         .write_all(response.as_bytes())
         .and_then(|()| stream.write_all(&body))
         .map_err(|error| format!("Invio risposta HTTP fallito: {error}"))
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::{Read, Write},
+        net::{TcpListener, TcpStream},
+        thread,
+    };
+
+    fn send_test_request(request: &str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let allowed_origin = DEFAULT_WEB_ORIGIN.to_owned();
+        let server = thread::spawn(move || {
+            let (stream, _) = listener.accept().unwrap();
+            handle_connection(stream, &allowed_origin).unwrap();
+        });
+
+        let mut client = TcpStream::connect(address).unwrap();
+        client.write_all(request.as_bytes()).unwrap();
+        client.shutdown(std::net::Shutdown::Write).unwrap();
+
+        let mut response = String::new();
+        client.read_to_string(&mut response).unwrap();
+        server.join().unwrap();
+        response
+    }
+
+    #[test]
+    fn drive_file_selection_preserves_zero_one_and_duplicate_cases() {
+        assert_eq!(select_file_id(Vec::new()).unwrap(), None);
+        assert_eq!(
+            select_file_id(vec![DriveFile {
+                id: "backup-1".to_owned()
+            }])
+            .unwrap(),
+            Some("backup-1".to_owned())
+        );
+        let error = select_file_id(vec![
+            DriveFile {
+                id: "backup-1".to_owned()
+            },
+            DriveFile {
+                id: "backup-2".to_owned()
+            },
+        ])
+        .unwrap_err();
+        assert!(error.contains("più backup"));
+        assert!(error.contains("Nessun file è stato modificato"));
+    }
+
+    #[test]
+    fn health_endpoint_is_available_before_origin_validation() {
+        let response = send_test_request(
+            "GET /api/health HTTP/1.1\r\nHost: localhost\r\nOrigin: https://untrusted.example\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 200 OK"));
+        assert!(response.contains(r#"{"ok":true}"#));
+        assert!(response.contains("Cache-Control: no-store"));
+    }
+
+    #[test]
+    fn protected_endpoint_rejects_an_untrusted_origin() {
+        let response = send_test_request(
+            "GET /api/config HTTP/1.1\r\nHost: localhost\r\nOrigin: https://untrusted.example\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 403 Forbidden"));
+        assert!(response.contains("Origine Web non autorizzata"));
+        assert!(!response.contains("Access-Control-Allow-Origin: https://untrusted.example"));
+    }
+
+    #[test]
+    fn preflight_accepts_only_the_configured_origin() {
+        let allowed = send_test_request(
+            "OPTIONS /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\n\r\n",
+        );
+        assert!(allowed.starts_with("HTTP/1.1 204 No Content"));
+        assert!(allowed.contains("Access-Control-Allow-Origin: http://127.0.0.1:8080"));
+        assert!(allowed.contains("X-Requested-With"));
+
+        let rejected = send_test_request(
+            "OPTIONS /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: https://untrusted.example\r\n\r\n",
+        );
+        assert!(rejected.starts_with("HTTP/1.1 403 Forbidden"));
+    }
+
+    #[test]
+    fn oauth_code_endpoint_requires_the_anti_csrf_header() {
+        let response = send_test_request(
+            "POST /api/oauth/code HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nContent-Length: 0\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+        assert!(response.contains("intestazione anti-CSRF mancante"));
+    }
+
+    #[test]
+    fn request_body_over_one_mib_is_rejected_before_reading_it() {
+        let response = send_test_request(
+            "POST /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nContent-Length: 1048577\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 413 Payload Too Large"));
+        assert!(response.contains("Richiesta troppo grande"));
+    }
+
+    #[test]
+    fn unknown_endpoint_returns_not_found_with_no_store_and_cors() {
+        let response = send_test_request(
+            "GET /api/unknown HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 404 Not Found"));
+        assert!(response.contains("Cache-Control: no-store"));
+        assert!(response.contains("Access-Control-Allow-Origin: http://127.0.0.1:8080"));
+    }
 }

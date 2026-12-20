@@ -6,7 +6,7 @@ set -Eeuo pipefail
 export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 [[ "$(basename -- "$REPO_ROOT")" == "Ciao-GUI" ]] || { echo "Root repository inattesa: $REPO_ROOT" >&2; exit 1; }
 
 cd "$REPO_ROOT" || exit 1
@@ -33,7 +33,7 @@ if [[ -n "${CIAO_GUI_GOOGLE_IOS_CLIENT_ID:-}" ]]; then
     export CIAO_GUI_GOOGLE_IOS_CLIENT_ID
 fi
 
-BUILD_ROOT="$(dirname -- "$REPO_ROOT")/Ciao-GUI-build"
+BUILD_ROOT="$REPO_ROOT/build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
 [[ -d "$CARGO_TARGET_DIR" ]] || { echo "Directory iOS Cargo assente. Esegui prima scripts/setup-build.sh." >&2; exit 1; }
 : "${PLATFORM_NAME:?Xcode non ha definito PLATFORM_NAME}"
@@ -115,7 +115,7 @@ for ARCH in $ARCHS; do
     # per Release evita di espandere un array vuoto con Bash macOS + set -u.
     CARGO_BUILD_ARGS=(
         --locked
-        --manifest-path apps/native/Cargo.toml
+        --manifest-path sources/apps/native/Cargo.toml
         --target "$CARGO_TARGET"
         --bin "$BINARY"
     )

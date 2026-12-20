@@ -6,7 +6,7 @@ if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
-$BuildRoot = Join-Path (Split-Path -Parent $RepoDir) 'Ciao-GUI-build'
+$BuildRoot = Join-Path $RepoDir 'build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/native/cargo'
 if (-not (Test-Path -LiteralPath $CargoTargetDir -PathType Container)) {
     throw 'Directory build assente. Esegui prima: powershell.exe -NoProfile -File scripts/setup-build.ps1'
@@ -14,7 +14,7 @@ if (-not (Test-Path -LiteralPath $CargoTargetDir -PathType Container)) {
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.lock non trovato.' }
 
 $env:CARGO_TARGET_DIR = $CargoTargetDir
-$env:CIAO_GUI_LOG_DIR = Join-Path $BuildRoot 'windows/native/logs'
+$env:CIAO_GUI_LOG_DIR = $null
 Write-Host 'Profilo di esecuzione:'
 Write-Host '  1) Release'
 Write-Host '  2) Debug'
@@ -26,6 +26,9 @@ switch ($ProfileChoice) {
     '2' { $ProfileArgs = @(); $ProfileName = 'Debug' }
     default { throw 'Scelta non valida.' }
 }
+$LogProfile = if ($ProfileName -eq 'Release') { 'release' } else { 'debug' }
+$env:CIAO_GUI_LOG_DIR = Join-Path $BuildRoot "windows/native/logs/$LogProfile"
+New-Item -ItemType Directory -Force -Path $env:CIAO_GUI_LOG_DIR | Out-Null
 
 Set-Location $RepoDir
 Write-Host "Avvio Ciao-GUI Windows ($ProfileName)"
