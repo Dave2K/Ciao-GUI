@@ -1349,40 +1349,30 @@ Questa registrazione non dichiara superata la prova Web Debug sulla base del sol
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA SISTEMARE — Web Debug non completato; probabile incompatibilità nella gestione stderr di PowerShell** |
-| Sistema | Windows / PowerShell |
+| Stato | **Correzione pubblicata — verifica runtime Windows ancora da eseguire** |
+| Sistema | Windows / Windows PowerShell 5.1 |
 | Data | 20 dicembre 2026 |
 | Task | `03 RUN - Web Debug` |
 | Script | `scripts/webOS-run.ps1` |
 
 ### Evidenza osservata
 
-L'utente ha eseguito `03 RUN - Web Debug`. La compilazione del backend Google Drive locale è terminata correttamente e il backend è stato avviato su `http://127.0.0.1:8081`. Trunk 0.22.2 ha iniziato la build Web e ha stampato:
+L'esecuzione precedente di `03 RUN - Web Debug` aveva compilato correttamente il backend Google Drive locale e lo aveva avviato su `http://127.0.0.1:8081`. Trunk 0.22.2 aveva iniziato la build Web e stampato `Compiling web-sys v0.3.107`; subito dopo PowerShell aveva segnalato `NativeCommandError` sulla pipeline `2>&1 | Tee-Object`, terminando con codice 1. Il backend era stato arrestato dal blocco `finally`. Non era stato verificato il servizio Web sulla porta 8080.
 
-- `Starting trunk 0.22.2`;
-- `starting build`;
-- `node packages []`;
-- `Compiling web-sys v0.3.107`.
+### Correzione pubblicata
 
-Subito dopo PowerShell ha segnalato `NativeCommandError` sulla riga dello script che esegue:
+In `scripts/webOS-run.ps1` la pipeline di Trunk ora imposta temporaneamente `$ErrorActionPreference = 'Continue'` e ripristina il valore precedente in un blocco `finally`. La modifica è limitata all'esecuzione di Trunk e consente a Windows PowerShell 5.1 di inoltrare a `Tee-Object` i messaggi provenienti da stderr dei processi nativi senza trasformare ogni `NativeCommandError` in un'interruzione terminante.
 
-```powershell
-& trunk --config Trunk.debug.toml serve 2>&1 | Tee-Object -FilePath $TrunkLog
-```
+Gli argomenti Debug/Release vengono preparati separatamente e il valore di `$LASTEXITCODE` viene acquisito subito dopo la pipeline, mantenendo la propagazione del codice di uscita effettivo di Trunk. Il log continua a essere scritto in `trunk.log`; il blocco `finally` continua ad arrestare il backend avviato dallo script quando Trunk termina.
 
-Il processo è terminato con codice 1 e il blocco `finally` ha arrestato il backend Google Drive avviato dallo script. Non è stato osservato l'avvio del server Web su porta 8080 né verificata l'applicazione nel browser. **Web Debug Windows resta non superato.**
+**La modifica è stata verificata staticamente su GitHub, ma non è ancora stata eseguita su Windows.** Non è quindi dimostrato che la build Web termini correttamente né che l'applicazione si avvii.
 
-### Diagnosi tecnica preliminare
+### Verifica residua
 
-Lo script imposta `$ErrorActionPreference = 'Stop'` e reindirizza lo stream stderr del processo nativo Trunk nello stream PowerShell con `2>&1`. In Windows PowerShell 5.1, gli output stderr dei programmi nativi possono essere convertiti in record di errore PowerShell; con la preferenza `Stop` ciò può interrompere la pipeline anche quando la riga ricevuta è un normale messaggio di compilazione (qui: `Compiling web-sys v0.3.107`).
+1. Eseguire nuovamente `03 RUN - Web Debug` su Windows.
+2. Verificare che Trunk completi la compilazione e renda disponibile `http://127.0.0.1:8080`.
+3. Aprire l'applicazione nel browser e verificarne il funzionamento.
+4. Se la task termina con errore, acquisire il nuovo output completo e il contenuto di `build/windows/web/logs/debug/trunk.log`; distinguere il codice di uscita di Trunk da eventuali errori PowerShell.
+5. Eseguire e registrare separatamente `04 RUN - Web Release`.
 
-Questa è una spiegazione coerente con l'errore mostrato, ma non è ancora una causa confermata: occorre verificare la versione effettiva di PowerShell e riprodurre/gestire separatamente stderr e codice di uscita di Trunk. Non si può concludere dal solo messaggio che la compilazione Rust/WASM sia fallita.
-
-### Attività DA SISTEMARE
-
-1. Verificare la versione PowerShell usata dalla task (il comando mostrato avvia Windows PowerShell tramite `powershell.exe`) e il comportamento della pipeline con stderr di Trunk.
-2. Correggere `scripts/webOS-run.ps1` affinché i messaggi diagnostici stderr di Trunk non siano trattati come errori terminanti, mantenendo la registrazione completa dell'output e la corretta propagazione del vero codice di uscita del processo.
-3. Ripetere `03 RUN - Web Debug`: attendere il completamento della build, verificare che Trunk serva l'applicazione su `http://127.0.0.1:8080` e provarla nel browser.
-4. Registrare separatamente l'esito di `04 RUN - Web Release`.
-
-**Decisione:** non classificare l'evento come errore di compilazione `web-sys` senza ulteriori evidenze. La prova Web Debug è fallita a livello di esecuzione dello script PowerShell e deve essere ripetuta dopo la correzione.
+**Decisione:** la causa sospettata nella gestione stderr di Windows PowerShell è stata affrontata nello script. La voce resta aperta fino alla prova runtime; Web Debug Windows non è ancora dichiarato superato.
