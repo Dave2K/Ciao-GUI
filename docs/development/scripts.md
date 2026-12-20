@@ -76,12 +76,7 @@ Vanno eseguiti dopo il clone iniziale, dopo una formattazione o quando la strutt
 
 ## Launcher Visual Studio Code
 
-| File | Sistema | Input | Effetto |
-|---|---|---|---|
-| `scripts/vscodeOS-run.sh` | Kubuntu/Linux e macOS | nessun parametro | verifica che VS Code sia chiuso, imposta `CARGO_TARGET_DIR` per l'host e avvia il workspace |
-| `scripts/vscodeOS-run.ps1` | Windows PowerShell 5.1+ | nessun parametro | esegue gli stessi controlli e avvia il workspace con la directory Cargo Windows |
-
-I launcher sono necessari affinché rust-analyzer erediti la directory Cargo Native corretta. Poiché VS Code riutilizza l'ambiente della prima istanza già avviata, i launcher si rifiutano di procedere se rilevano un processo VS Code attivo: non terminano processi e non chiudono finestre. Chiudere tutte le istanze e avviare il repository tramite il launcher dell'host. La configurazione condivisa `.vscode/settings.json` imposta `rust-analyzer.cargo.targetDir: true`, che confina Flycheck e gli artefatti dell'analizzatore nella sottodirectory `rust-analyzer` della directory Cargo Native.
+I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono stati rimossi: l'apertura di VS Code avviene direttamente tramite il file workspace versionato per il sistema operativo. Non usare copie dei launcher eventualmente presenti in backup o in vecchie istruzioni.
 
 ## Script desktop
 
