@@ -89,7 +89,14 @@ rustup component add --toolchain stable rustfmt clippy
 rustup target add --toolchain stable wasm32-unknown-unknown
 echo
 echo "==> Trunk 0.22.2"
-cargo +stable install --locked --version 0.22.2 --force trunk
+TRUNK_REQUIRED="trunk 0.22.2"
+TRUNK_INSTALLED="$(trunk --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
+if [ "$TRUNK_INSTALLED" = "0.22.2" ]; then
+  echo "Trunk $TRUNK_INSTALLED già installato: nessuna reinstallazione."
+else
+  echo "Installazione Trunk 0.22.2 (versione rilevata: ${TRUNK_INSTALLED:-assente})."
+  cargo +stable install --locked --version 0.22.2 trunk
+fi
 
 if [ "$HOST" = Linux ]; then
   echo
