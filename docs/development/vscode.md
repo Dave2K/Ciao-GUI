@@ -15,7 +15,7 @@ I tre file si trovano nella root del repository e dichiarano `.` come cartella d
 
 Percorsi correnti della root:
 - Kubuntu: `/home/davide/My_Workspace/repos/Ciao-GUI`
-- Windows VM: `W:\\Ciao-GUI`
+- Windows VM: `W:\Ciao-GUI`
 - macOS VM: `/Volumes/My_Workspace/Ciao-GUI`
 
 Il repository condiviso è una sola working tree. Prima di cambiare branch, aggiornare Git o modificare sorgenti da un altro sistema, coordinare l'operazione e verificare che non siano in corso build sulle altre VM.
@@ -84,7 +84,7 @@ Chiudere prima tutte le finestre e i processi di Visual Studio Code. Da PowerShe
 
 ```powershell
 Clear-Host
-Set-Location 'W:\\Ciao-GUI'
+Set-Location 'W:\Ciao-GUI'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/vscodeOS-run.ps1
 ```
 
@@ -160,7 +160,7 @@ Il file .vscode/launch.json definisce due configurazioni.
 - Terminale: integrato in VS Code.
 - Sorgenti: Rust.
 
-Il package Cargo si chiama ciao-gui-native, mentre il target eseguibile desktop è ciao-gui. Il percorso del binario cambia per sistema operativo: Linux usa linux/native/cargo/debug/ciao-gui, Windows usa windows/native/cargo/debug/ciao-gui.exe e macOS usa macos/native/cargo/debug/ciao-gui.
+Il package Cargo si chiama ciao-gui-native, mentre il target eseguibile desktop è ciao-gui. Il percorso del binario cambia per sistema operativo: Linux usa `build/target/debug/ciao-gui`, Windows usa `build/target/debug/ciao-gui.exe` e macOS usa `build/target/debug/ciao-gui`.
 
 La configurazione avvia il binario in Debug e non ferma l'esecuzione all'ingresso del processo. Per usare i breakpoint, aprire la vista Run and Debug e selezionare la configurazione desktop.
 
