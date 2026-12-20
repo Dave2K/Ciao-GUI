@@ -119,17 +119,17 @@ def main() -> int:
 
             group_name = "E2E Gruppo Playwright"
             task_name = "E2E Attività Playwright"
-            group_input = page.locator(".todo-groups-panel input[placeholder='Nuovo gruppo']")
+            group_input = page.locator(".todo-mobile-create input[placeholder='Nuovo gruppo']")
             group_input.fill(group_name)
-            page.locator(".todo-groups-panel button[aria-label='Crea gruppo']").click()
-            group_row = page.locator(".todo-group-item").filter(has_text=group_name)
+            page.locator(".todo-mobile-create button[aria-label='Crea gruppo']").click()
+            group_row = page.locator(".todo-mobile-group:visible").filter(has_text=group_name)
             group_row.wait_for(state="visible", timeout=10000)
             local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
             record("To Do: creazione gruppo e salvataggio", group_row.is_visible())
 
-            task_input = page.locator(".todo-tasks-panel input[placeholder='Nuova attività']")
+            task_input = page.locator(".todo-mobile-create input[placeholder='Nuova attività']")
             task_input.fill(task_name)
-            page.locator(".todo-tasks-panel button[aria-label='Aggiungi attività']").click()
+            page.locator(".todo-mobile-create button[aria-label='Aggiungi attività']").click()
             task_row = page.locator(".todo-task:visible").filter(has_text=task_name)
             task_row.wait_for(state="visible", timeout=10000)
             local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
@@ -188,9 +188,9 @@ def main() -> int:
             page.locator(".todo-page").wait_for(state="visible", timeout=30000)
             local_status = page.locator(".todo-page > p.todo-status:not(.cloud-status)")
             local_status.filter(has_text="Archivio locale pronto.").wait_for(timeout=15000)
-            group_row = page.locator(".todo-group-item").filter(has_text=group_name)
+            group_row = page.locator(".todo-mobile-group:visible").filter(has_text=group_name)
             group_row.wait_for(state="visible", timeout=10000)
-            group_row.locator("button.todo-group-select").click()
+            group_row.locator("button.todo-mobile-group-select").click()
             task_row = page.locator(".todo-task:visible").filter(has_text=task_name)
             task_row.wait_for(state="visible", timeout=10000)
             record(
