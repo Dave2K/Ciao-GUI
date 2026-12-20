@@ -26,7 +26,7 @@ Questa è la **prima baseline automatizzata**, non ancora la suite completa: non
 
 ### Smoke test browser Web (facoltativo, Kubuntu)
 
-È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
+È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. In un contesto Chromium isolato crea un gruppo e un'attività sintetici, completa l'attività, controlla il record IndexedDB, ricarica la pagina per verificare il ripristino, quindi elimina attività e gruppo verificando anche la persistenza delle eliminazioni. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
 
 Prerequisiti installati/aggiornati automaticamente da `scripts/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema. Quando viene rilevata la nuova Android CLI (`android`), lo script esegue prima `android update` e poi gestisce i pacchetti SDK: non è necessario aggiornare manualmente la CLI.
 
@@ -38,7 +38,7 @@ python3 scripts/test-suite.py --step web-e2e
 
 La suite riconosce automaticamente l'ambiente virtuale anche quando viene avviata con `python3`. Lo step resta esplicito e non viene eseguito dalla suite ordinaria `--step all`. Se l'ambiente non è stato predisposto, il report indica `BLOCKED` e rimanda allo script di aggiornamento. Risultati e log Trunk sono salvati in `build/linux/test-reports/web-e2e-latest.json` e `web-e2e-trunk.log`.
 
-La copertura è iniziale: non sostituisce test completi di IndexedDB, import/export, responsive, tastiera e dialoghi.
+La copertura IndexedDB verifica il ciclo CRUD essenziale e il ripristino dopo reload con dati sintetici. Restano fuori import/export JSON, casi IndexedDB corrotti o non disponibili, responsive su più viewport, tastiera, accessibilità/dialoghi e Google Drive.
 
 ## 1. Livelli di verifica
 
@@ -290,3 +290,4 @@ Il rapporto viene salvato in `build/<host>/test-reports/` e può essere condivis
 | 2026-12-20 | Kubuntu | `web-e2e` | 1 FAIL | Riesecuzione dopo la modifica del viewport interrotta da `NameError: name 'page' is not defined`. La causa è una sequenza `\\n` letterale nel commento Python che inglobava l'assegnazione di `page`; corretta in `scripts/test-web-e2e.py`. Nessun nuovo flusso browser è stato verificato in questa esecuzione. |
 | 2026-12-20 | Kubuntu | `web-e2e` | 3 PASS, 1 FAIL | Dopo `git pull` e `scripts/update-environment.sh`, Trunk 0.22.2, Playwright 1.66.1 e Chromium risultano predisposti; `android update` termina con `Already up-to-date`. Apertura UI, titolo e flusso Ciao superati. Il pulsante `button.menu-toggle` esiste ma è nascosto perché il test usa viewport 1280 px: da 860 px il CSS attiva la sidebar desktop permanente e nasconde l'hamburger. Il test è stato corretto impostando viewport 800×800 per esercitare il menu overlay. |
 | 2026-12-20 | Kubuntu | `web-e2e` | 6 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP | Dopo la correzione del viewport e del `NameError`, superati apertura UI, titolo, flusso Ciao, navigazione Indovinello, navigazione To Do e controllo errori JavaScript runtime. Durata 2,011 s; exit 0. Report `build/linux/test-reports/web-e2e-latest.json`; log Trunk `build/linux/test-reports/web-e2e-trunk.log`. |
+| 2026-12-20 | Kubuntu | `web-e2e` | Implementazione estesa, runtime da verificare | Aggiunti test To Do per creazione gruppo/attività, completamento, lettura diretta di IndexedDB, ripristino dopo reload ed eliminazione con verifica della persistenza. Il contesto Chromium è isolato e usa dati sintetici; il risultato runtime della nuova copertura è ancora da raccogliere. |
