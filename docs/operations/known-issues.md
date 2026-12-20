@@ -1114,12 +1114,18 @@ La verifica su GitHub conferma che:
 
 Questi controlli confermano la configurazione versionata, ma non identificano la causa per cui VS Code non esegue la task. Non è stato verificato se il workspace risulti attendibile, né sono disponibili log o messaggi diagnostici di VS Code sufficienti a distinguere tra problema di Workspace Trust, caricamento delle impostazioni, contesto di apertura o altro.
 
+### Verifica successiva — Web Debug
+
+Dopo la prova di riapertura di VS Code, l'utente ha successivamente comunicato **«web OK»**, confermando l'esito positivo di `03 RUN - Web Debug`. Non sono stati forniti ulteriori dettagli di output: questa registrazione attesta soltanto l'esito comunicato dall'utente e non deduce come fossero disponibili le directory richieste dal runner. Non attesta `04 RUN - Web Release`.
+
+La verifica positiva di Web Debug è distinta dal problema di inizializzazione automatica: non dimostra che `Ciao-GUI: prepara directory build` sia partita tramite `folderOpen`.
+
 ### Attività DA SISTEMARE
 
 1. Raccogliere lo stato di Workspace Trust del workspace effettivamente aperto in VS Code e verificare che il file `Ciao-GUI.Kubuntu.code-workspace` sia quello caricato.
 2. Acquisire le informazioni diagnostiche di VS Code relative ai task automatici/`folderOpen` e alle impostazioni effettive applicate al workspace.
 3. Identificare la causa specifica e correggere la configurazione o il meccanismo di inizializzazione, mantenendo la preparazione automatica all'apertura e senza trasformarla in un passaggio manuale richiesto all'utente.
 4. Ripetere la prova chiudendo e riaprendo VS Code sul workspace versionato: la task deve partire da sola e terminare con `Struttura build pronta`.
-5. Solo dopo il superamento della prova, ripetere `03 RUN - Web Debug`.
+5. La prova `03 RUN - Web Debug` è stata successivamente riferita dall'utente come **OK**; non ripeterla come prerequisito per chiudere questa voce. Resta da risolvere e verificare separatamente l'avvio automatico di `Ciao-GUI: prepara directory build`.
 
 **Decisione:** la precedente modifica `task.allowAutomaticTasks: on` non è sufficiente a risolvere il problema nel caso reale osservato. La voce resta aperta; non dichiarare la correzione riuscita e non chiedere all'utente di lanciare manualmente la task come soluzione definitiva. Non attribuire una causa finché non è supportata da evidenze.
