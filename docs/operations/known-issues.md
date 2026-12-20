@@ -2428,3 +2428,14 @@ CIAO_IOS_PROFILE=Debug bash scripts/with-modern-bash.sh scripts/iOS-run.sh
 ```
 
 Questa invocazione imposta direttamente il profilo Debug e lascia allo script la scelta del dispositivo. L'esito della build iOS resta **non verificato** fino al completamento della successiva esecuzione Xcode. L'errore corrente è attribuito all'invocazione con Bash 3.2, non a una compilazione Rust fallita.
+
+
+## macOS — `setup-build` funziona all'apertura di VS Code
+
+**Verifica segnalata dall'utente:** 20 dicembre 2026. Su macOS, lo script/task `setup-build` viene eseguito correttamente all'avvio del workspace.
+
+**Esito:** inizializzazione automatica di `build/` all'apertura su macOS segnalata come funzionante. Non è stato segnalato un errore durante l'avvio.
+
+**Limiti della verifica:** la conferma riguarda il funzionamento di `setup-build` all'avvio; non costituisce una verifica delle build Web o iOS, né delle rispettive task di run. Non sono disponibili in questa segnalazione output dettagliati o una verifica indipendente dei contenuti creati.
+
+**Stato:** funzionamento all'avvio su macOS confermato dall'utente; mantenere distinte le successive verifiche di compilazione ed esecuzione.
