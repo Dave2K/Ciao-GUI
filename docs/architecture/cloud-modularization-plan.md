@@ -152,16 +152,16 @@ Prima di considerare completata la baseline occorre aggiungere test con dipenden
 
 **Stato esecuzione:** i test sono stati aggiunti al branch ma non sono ancora stati eseguiti in un ambiente locale. I risultati non vanno considerati superati fino all'esecuzione effettiva dei task 24 e 25 (o del task aggregativo 22).
 
-### Prima esecuzione locale — 20 dicembre 2026
+### Verifica locale — 20 dicembre 2026
 
-L'utente ha eseguito i task di test singoli e ha riportato questi risultati:
+L'utente ha eseguito i task di test e ha riportato questi risultati:
 
 - `ciao-core`: **21/21 test superati**; doc-test 0, nessun errore.
-- Native: **9/10 test totali superati**. Tra gli 8 test Cloud, 7 sono passati e 1 è fallito; i 2 test di storage To Do sono passati.
-- Il fallimento riguarda esclusivamente il test `drive_query_values_escape_backslashes_and_quotes`. La funzione `escape_query_value` raddoppia correttamente ogni backslash per la query Drive; il fixture del test conteneva già due backslash ma si aspettava il risultato corrispondente a un solo backslash in ingresso. È stata corretta l'aspettativa del fixture, impostando un singolo backslash nell'input e verificando il raddoppio nell'output. Nessuna modifica alla funzione applicativa.
-- La correzione è stata pubblicata direttamente su questo branch nel commit `fab2c9586868dd8e301d1f188f6a1acf74566751`.
+- Native: **10/10 test superati**, inclusi tutti gli 8 test Cloud e i 2 test di storage To Do. Il test `drive_query_values_escape_backslashes_and_quotes`, corretto nel fixture con il commit `fab2c9586868dd8e301d1f188f6a1acf74566751`, è ora superato.
+- Web backend: **7/7 test superati**, inclusi health, Origin, preflight CORS, anti-CSRF, limite body e risposta 404.
+- `cargo check --locked -p ciao-gui-native`: completato correttamente.
 
-**Stato:** la correzione non è ancora stata rieseguita localmente. Il test Native resta da confermare; i test Web non risultano ancora eseguiti in base ai risultati ricevuti. Non iniziare le estrazioni modulari finché la correzione e la baseline Web non sono verificate e la copertura mancante non è completata.
+**Stato:** la prima tranche di baseline è stata eseguita con esito positivo per core, Native e Web; anche il check Native è riuscito. La copertura resta parziale rispetto ai casi elencati nella sezione “Copertura ancora mancante”: non dichiarare completata l'intera baseline né iniziare le estrazioni prima di aver deciso e completato i test mancanti previsti dal piano.
 
 ## 3. Sequenza di implementazione
 
