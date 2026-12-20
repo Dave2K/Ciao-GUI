@@ -290,8 +290,8 @@ Sono assenti test d'integrazione dedicati al flusso completo. I test automatizza
 
 ### Evidenze rilevate nell'audit del codice
 
-- `sources/apps/native/src/todo/cloud_transfer.rs`: la registrazione esplicita in `show_cloud_error` è stata rimossa nel commit `2a6163b`, lasciando al callback generale del MessageBox la registrazione dell'errore quando il dialogo viene aperto. Il nuovo script `scripts/test-native-logging.sh` controlla staticamente che questa duplicazione non venga reintrodotta; la verifica runtime su Kubuntu è ancora da eseguire.
-- `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. Gli errori di scrittura/flush del file non vengono restituiti al chiamante: attualmente non è possibile verificare dal chiamante che la registrazione persistente sia riuscita.
+- `sources/apps/native/src/todo/cloud_transfer.rs`: la registrazione esplicita in `show_cloud_error` è stata rimossa nel commit `2a6163b`, lasciando al callback generale del MessageBox la registrazione. Lo script controlla staticamente che la duplicazione non venga reintrodotta.
+- `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. La nuova implementazione controlla `write_all` e `flush`: se uno dei due fallisce, segnala il problema su `stderr` e disabilita il sink persistente guasto, evitando di ripetere errori a ogni messaggio. Tre test unitari dedicati coprono write fallita, flush fallito e sink funzionante; l'esecuzione su Kubuntu è ancora da raccogliere.
 - `sources/apps/native/src/android.rs` contiene una scrittura specifica in Logcat per alcuni eventi Android; la sua relazione con il logger comune deve essere resa uniforme e verificabile.
 
 Queste sono osservazioni statiche del codice, non risultati di test runtime.
@@ -312,9 +312,10 @@ L'utente ha eseguito un controllo sul checkout Kubuntu (`/home/davide/My_Workspa
 Nei log storici Linux compare il warning `Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized`. Un successivo avvio Debug fornito dall'utente il 20 dicembre 2026 registra invece `INFO Wayland/XDG application ID impostato: ciao-gui`; anche il log Release fornito nella stessa sessione registra `INFO Wayland/XDG application ID impostato: ciao-gui`. Il warning è quindi storico e non riprodotto negli ultimi avvii mostrati.
 ### Collaudo Linux predisposto
 
-È stato aggiunto `scripts/test-native-logging.sh` per eseguire con un solo comando:
+Lo script `scripts/test-native-logging.sh` esegue con un solo comando:
 - tutti i test Rust dei package `ciao-core`, `ciao-i18n` e `ciao-gui-native`;
 - controlli statici del collegamento `AppDialog.presented` → callback Rust → logger;
+- test unitari del logger che simulano write fallita, flush fallito e sink funzionante;
 - una prova runtime isolata del logger reale, verificando scrittura su file e stderr, ordine, assenza di duplicazioni e fallback quando il file non può essere aperto.
 
 **Comando Kubuntu:** `bash scripts/test-native-logging.sh`
@@ -325,15 +326,15 @@ Nei log storici Linux compare il warning `Impostazione dell'XDG application ID f
 - prova runtime del logger: INFO/ERROR scritti una sola volta su file e stderr, nell'ordine corretto;
 - directory di log non utilizzabile: fallback su stderr verificato.
 
-La prova conferma il logger runtime e il cablaggio nel sorgente, ma non simula il rendering grafico del MessageBox né dimostra che la scrittura/flush fallita venga gestita: `logging.rs` ignora ancora i relativi `Result`. Restano da verificare l'ordine effettivo rispetto alla visualizzazione UI e i guasti di scrittura/flush.
+La prova del 20 dicembre ha confermato il logger runtime e il cablaggio nel sorgente. La nuova modifica a `logging.rs` gestisce esplicitamente gli errori di write/flush e aggiunge tre test unitari mirati, ma questi test non sono ancora stati eseguiti su Kubuntu. Il callback Slint è collegato al cambio sincrono della proprietà `opened`; il controllo statico non dimostra da solo l'ordine rispetto al rendering effettivo. Restano quindi da eseguire lo script aggiornato su Kubuntu e la verifica visiva del dialogo.
 
 ### Interventi da eseguire
 
 - definire un unico percorso di segnalazione degli errori, con contesto e dettaglio originale;
-- garantire che la registrazione avvenga prima della presentazione del MessageBox;
+- verificare sul runtime grafico Kubuntu che il callback di logging venga completato prima che il MessageBox sia effettivamente presentato;
 - eliminare le registrazioni duplicate dello stesso errore;
 - completare l'inizializzazione e l'integrazione del logger Android con Logcat;
-- introdurre test d'integrazione automatici per verificare ordine, contenuto, unicità e gestione dei guasti del logging;
+- eseguire su Kubuntu lo script aggiornato, inclusi i test write/flush simulati, e completare la prova UI end-to-end;
 - verificare gli adattatori di logging sulle piattaforme Native supportate.
 
 La verifica grafica del MessageBox, inclusa selezione e copia del testo, è già stata completata su tutte le piattaforme Native e non rientra in questa voce.
@@ -2771,7 +2772,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 - **To Do — importazione senza conferma:** **VERIFICATA su Linux Native in Debug e Release il 20 dicembre 2026**. Gli altri target restano da verificare.
 - **Helper OAuth Desktop:** **VERIFICATO su Kubuntu il 20 dicembre 2026** — test isolato completato con `PASS=30 FAIL=0`; coperti input, mantenimento/sostituzione credenziali, file, permessi, input non validi e pulizia. OAuth live e trasferimenti Google Drive esclusi.
 - **Native — XDG application ID:** correzione pubblicata su `da-sistemare` nel commit `787a525` (chiamata `slint::set_xdg_app_id("ciao-gui")` spostata dopo `MainWindow::new()`). **Debug e Release verificati su Kubuntu il 20 dicembre 2026:** il log runtime Debug `ciao-gui-1797799596448-115053.log` e il log runtime Release `ciao-gui-1797799742740-115830.log` registrano entrambi `INFO Wayland/XDG application ID impostato: ciao-gui`. I warning presenti nei log precedenti appartengono a compilazioni/avvii antecedenti alla correzione. **Icona e raggruppamento KDE verificati su Kubuntu:** l'utente conferma che la taskbar mostra l'icona corretta di Ciao-GUI e raggruppa sotto la stessa icona una finestra Release e una Debug. Verifica XDG completata.
-- **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate. Per il primo collaudo automatizzato eseguire `bash scripts/test-native-logging.sh` (aggiunto il 20 dicembre 2026; esito ancora da raccogliere).
+- **Native — logging runtime:** **IN REVISIONE**. Le destinazioni Debug/Release, i 35 test Rust, i controlli statici del cablaggio e la prova runtime precedente sono già PASS. È stata pubblicata una correzione per rilevare write/flush falliti, segnalare il guasto su stderr e disabilitare il file sink; lo script aggiornato aggiunge tre test unitari mirati. **DA VERIFICARE su Kubuntu:** eseguire `bash scripts/test-native-logging.sh` sul codice aggiornato e controllare visivamente che il MessageBox venga presentato dopo il logging.
 - **Native desktop — log di compilazione Cargo:** implementazione presente su `da-sistemare`; **VERIFICATA su Kubuntu il 20 dicembre 2026**. Le prove reali Debug e Release hanno confermato output Cargo visibile nel terminale, registrazione nei rispettivi `build/linux/native/logs/{debug,release}/cargo-build.log` e registrazione dell'esito OK. Un test locale temporaneo, eseguito su una copia dell'helper e senza modificare il repository o i log reali, ha inoltre verificato stdout e stderr sia in caso di successo sia in caso di errore, la registrazione dell'errore Cargo e la propagazione del codice di uscita `37`; un'ulteriore prova con Cargo reale e comando inesistente ha confermato la propagazione di un esito non-zero. I log runtime Debug e Release mostrano avvio e terminazione regolari dell'applicazione. I warning XDG restano tracciati nell'attività dedicata; l'errore OAuth osservato durante i test era atteso perché Internet era disattivato intenzionalmente.
 - **Native — Google Drive OAuth:** la richiesta fallita a `oauth2.googleapis.com/token` durante i test del 20 dicembre 2026 è stata causata dalla connessione Internet disattivata intenzionalmente; non costituisce un'anomalia dell'applicazione e non richiede una verifica tecnica.
 - **Google Drive Web:** ripetere il collaudo completo del backend locale e del flusso OAuth/refresh token/import/export su Kubuntu.
