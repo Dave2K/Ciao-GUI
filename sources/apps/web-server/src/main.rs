@@ -660,7 +660,7 @@ fn send_json(
 mod tests {
     use super::*;
     use std::{
-        io::{Read, Write},
+        io::{BufRead, Read, Write},
         net::{TcpListener, TcpStream},
         thread,
     };
