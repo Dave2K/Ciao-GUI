@@ -19,7 +19,7 @@ Una build riuscita non sostituisce i test funzionali.
 
 ## 2. Test automatizzati presenti
 
-Nel codice sono presenti test Rust nei due crate condivisi:
+Nel codice sono presenti test Rust in più package e moduli. L'inventario seguente distingue i test effettivamente individuati dalla copertura ancora mancante:
 
 ### ciao-core
 
@@ -44,7 +44,7 @@ I test verificano:
 
 ### ciao-gui-native
 
-Nel package Native sono presenti due test unitari in `sources/apps/native/src/todo/storage.rs`:
+Nel package Native sono presenti test unitari in `sources/apps/native/src/todo/storage.rs`:
 - un archivio non valido non può essere sovrascritto da una modifica;
 - un archivio assente viene interpretato come un nuovo archivio vuoto.
 
@@ -60,7 +60,15 @@ cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 
 La task VS Code Ciao-GUI: test ciao-core esegue soltanto il crate ciao-core. Per eseguire l'inventario completo dei test unitari usare il comando sopra, con `CARGO_TARGET_DIR` impostato alla directory esterna dell'host.
 
-Non risultano nel repository test automatizzati di interfaccia, test browser end-to-end o test di installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono manuali.
+### Backend Google Drive Web
+
+In `sources/apps/web-server/src/main.rs` sono presenti test unitari per selezione del backup, escaping della query Drive, vettore PKCE, messaggi OAuth e callback desktop. Non coprono ancora l'intero protocollo HTTP né i flussi Drive tramite un server simulato.
+
+### Helper e logging
+
+Sono presenti `scripts/test-native-logging.sh` e il workflow GitHub Actions `.github/workflows/linux-native-cargo-test.yml`, che verifica l'helper Cargo Linux con un eseguibile Cargo simulato. Il workflow non esegue ancora la suite completa Rust, Web o UI.
+
+Non risultano test browser end-to-end, test automatici completi dell'interfaccia Native o test d'installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono ancora manuali.
 
 ## 3. Directory di output dei test
 
@@ -213,8 +221,8 @@ Prima di segnalare un problema conservare il primo errore utile, non soltanto le
 
 ## 9. Limiti della verifica automatica
 
-Il repository non contiene attualmente una pipeline GitHub Actions. Le task VS Code sono locali e non vengono eseguite automaticamente dal server Git.
+È presente un workflow GitHub Actions circoscritto all'helper Cargo Linux. Manca una pipeline generale con test Rust, controlli statici, build Web, test browser e matrice multipiattaforma.
 
-Non risultano test UI automatizzati o end-to-end nel codice versionato. I test unitari presenti proteggono soprattutto il dominio e il catalogo messaggi; i layout, la tastiera, le finestre, il file picker, la persistenza dei sistemi operativi e l'installazione vanno verificati manualmente sulle piattaforme pertinenti.
+Non risultano test UI automatizzati o end-to-end del browser nel codice versionato. I test unitari proteggono dominio, localizzazione, alcune parti Native e alcuni helper OAuth/backend; layout, tastiera, finestre, file picker, persistenza reale e installazione richiedono ancora copertura dedicata. Il piano di estensione è in [Piano di automazione e copertura](test-automation-plan.md).
 
 Non dichiarare una build o un test riuscito senza averne osservato l'esito sul sistema interessato.
