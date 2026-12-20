@@ -2575,3 +2575,31 @@ feature/project-workspace-structure
 Non spostare né eliminare il branch feature e non effettuare push. Creare il branch locale `main` a partire da `origin/main`, dopo aver aggiornato i riferimenti remoti. Il branch feature deve rimanere intatto, così da conservare i due commit locali che lo rendono avanti rispetto al remoto.
 
 **Stato:** branch e commit locali identificati; checkout pulito; creazione/allineamento del branch locale `main` ancora da eseguire.
+
+
+
+## Kubuntu — branch locale `main` creato e allineato a GitHub
+
+**Verifica segnalata dall'utente:** 20 dicembre 2026. Dopo aver identificato che `remote.origin.fetch` era limitato al solo branch `feature/project-workspace-structure`, la configurazione è stata estesa a tutti i branch remoti:
+
+```text
++refs/heads/*:refs/remotes/origin/*
+```
+
+L'utente ha quindi eseguito `git fetch origin` e `git switch --track -c main origin/main`.
+
+### Evidenze dell'output
+
+- Fetch riuscito: nuovo riferimento `origin/main` creato.
+- Branch locale `main` creato e configurato per tracciare `origin/main`.
+- Cambio branch completato: «Si è passati a un nuovo branch 'main'».
+- `git status -sb`: `## main...origin/main`, senza divergenze o modifiche segnalate.
+- `git log -1 --oneline`: `a319851 (HEAD -> main, origin/main, origin/HEAD) docs(kubuntu): identifica branch locale dopo pull main`.
+
+Il commit coincide con l'HEAD di `main` verificato direttamente su GitHub (`a31985137372226797e8af3b02aaa7b3db1b4b11`).
+
+### Diagnosi conclusiva
+
+Il problema non era l'assenza del branch `main` su GitHub: la configurazione di fetch locale includeva esclusivamente `feature/project-workspace-structure`, quindi Git non aggiornava né creava `origin/main`. Estendendo il refspec a tutti i branch, il fetch ha acquisito `main` e la creazione del branch locale con tracking è riuscita.
+
+**Stato:** branch locale Kubuntu `main` creato, collegato a `origin/main` e allineato all'HEAD GitHub `a319851`. Il branch locale `feature/project-workspace-structure` non è stato cancellato né sovrascritto; resta disponibile.
