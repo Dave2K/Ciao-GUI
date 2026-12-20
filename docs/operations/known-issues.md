@@ -1534,3 +1534,27 @@ L'interfaccia della Guida TV dovrebbe leggere il modello normalizzato e non cono
 La fase di analisi potrà essere chiusa quando saranno documentate le fonti effettivamente utilizzabili, le relative condizioni, la copertura reale dei canali e una proposta architetturale verificabile. La voce di implementazione dovrà restare distinta: questa annotazione non attesta che il modulo esista o che i dati EPG siano già disponibili.
 
 **Decisione attuale:** mantenere la Guida TV come proposta personale/didattica DA SISTEMARE. Preferire fonti gratuite e lecite; nessun abbonamento o provider a pagamento è approvato o richiesto.
+
+## Timestamp di compilazione — visualizzazione in ora italiana
+
+| Campo | Valore |
+|---|---|
+| Stato | **Correzione pubblicata — verifica runtime Native e Web ancora da eseguire** |
+| Ambito | Schermata Ciao, etichetta `Build:`, target Native e Web |
+| Segnalazione | 20 dicembre 2026 |
+
+### Problema osservato
+
+Il timestamp veniva generato dai build script in UTC e mostrato direttamente nell'interfaccia nel formato ISO `YYYY-MM-DD HH:mm:ss UTC`. Questo rendeva poco immediata la lettura dell'ora di compilazione in Italia.
+
+### Correzione pubblicata
+
+I build script `sources/apps/native/build.rs` e `sources/apps/web/build.rs` ora convertono il momento Unix della compilazione nel fuso civile italiano:
+- CET (UTC+1) nel periodo di ora solare;
+- CEST (UTC+2) nel periodo di ora legale, applicando le transizioni europee dell'ultima domenica di marzo e ottobre alle 01:00 UTC.
+
+Il valore incorporato viene formattato come `GG/MM/AAAA HH:mm:ss`, senza suffisso UTC. La conversione è esplicita e non dipende dal fuso orario impostato sul computer che esegue la build.
+
+### Verifica residua
+
+La modifica è stata controllata staticamente su GitHub. Eseguire una nuova build Native e Web per verificare il valore mostrato nella schermata Ciao; controllare anche una data in periodo CET e una in periodo CEST prima di considerare la gestione del cambio d'ora completamente verificata.
