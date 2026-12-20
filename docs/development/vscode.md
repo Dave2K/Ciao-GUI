@@ -15,7 +15,7 @@ I tre file si trovano nella root del repository e dichiarano `.` come cartella d
 
 Percorsi correnti della root:
 - Kubuntu: `/home/davide/My_Workspace/repos/Ciao-GUI`
-- Windows VM: `W:\Ciao-GUI`
+- Windows VM: `W:\repos\Ciao-GUI`
 - macOS VM: `/Volumes/My_Workspace/Ciao-GUI`
 
 Il repository condiviso è una sola working tree. Prima di cambiare branch, aggiornare Git o modificare sorgenti da un altro sistema, coordinare l'operazione e verificare che non siano in corso build sulle altre VM.
@@ -84,7 +84,7 @@ Chiudere prima tutte le finestre e i processi di Visual Studio Code. Da PowerShe
 
 ```powershell
 Clear-Host
-Set-Location 'W:\Ciao-GUI'
+Set-Location 'W:\repos\Ciao-GUI'
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/vscodeOS-run.ps1
 ```
 
