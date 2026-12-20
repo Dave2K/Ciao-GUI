@@ -255,3 +255,4 @@ Non dichiarare una build o un test riuscito senza averne osservato l'esito sul s
 |---|---|---|---|---|
 | 2026-12-20 | Kubuntu | `manifest` | PASS (exit 0) | Validazione manifest Cargo tramite `scripts/test-suite.py --step manifest`. |
 | 2026-12-20 | Kubuntu | `format` | PASS (exit 0) | `cargo fmt --all -- --check`; durata 0,124 s. |
+| 2026-12-20 | Kubuntu | `native-tests` | PASS (exit 0) | 41 test superati: 24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n; nessun fallimento. Durata suite 10,602 s. |
