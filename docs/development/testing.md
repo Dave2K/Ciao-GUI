@@ -48,6 +48,18 @@ Lo step dedicato esegue `scripts/test-native-logging.sh`, che combina test Rust,
 python3 scripts/test-suite.py --step native-logging
 ~~~
 
+### Test storage To Do Native Linux (Kubuntu)
+
+Lo step dedicato esegue i test unitari del modulo storage Native con percorsi temporanei. Copre archivio assente/non valido, round-trip salvataggio/rilettura, sostituzione di un archivio esistente, rollback dello stato in memoria dopo un errore di scrittura simulato e conservazione del file originale in caso di errore filesystem. Nessun test legge o modifica la directory dati reale dell'applicazione.
+
+Esecuzione:
+
+~~~bash
+python3 scripts/test-suite.py --step native-storage
+~~~
+
+Lo step richiede Kubuntu/Linux e Cargo. L'implementazione è pubblicata su `da-sistemare`; l'esito runtime deve essere registrato soltanto dopo l'esecuzione locale dell'utente. Il caso di errore di scrittura del callback è simulato; il test filesystem usa un percorso temporaneo non valido.
+
 ### Smoke test Android via ADB
 
 Lo step `android-smoke` verifica un'app Ciao-GUI già installata su un solo emulatore o dispositivo autorizzato: controlla il package, arresta l'eventuale processo, invia l'intent launcher e verifica che il processo resti attivo. Non compila, non installa APK, non cancella dati applicativi e non svuota Logcat. Se sono collegati più dispositivi, selezionare quello desiderato tramite `CIAO_GUI_ANDROID_SERIAL`.
