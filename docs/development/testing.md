@@ -52,7 +52,8 @@ I test verificano:
 - rifiuto dei nomi e delle attività duplicate;
 - errori specifici per riferimenti mancanti;
 - validazione degli ID e dei dati;
-- serializzazione JSON, round-trip e versione dello schema.
+- serializzazione JSON, round-trip e versione dello schema;
+- rifiuto in importazione di gruppi duplicati e attività duplicate nello stesso gruppo, con la stessa normalizzazione usata dalle operazioni di inserimento; la stessa attività resta consentita in gruppi diversi.
 
 ### ciao-i18n
 
