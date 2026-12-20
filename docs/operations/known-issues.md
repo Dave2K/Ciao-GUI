@@ -1698,3 +1698,30 @@ I dieci test della libreria comprendono verifiche Cloud/Google Drive (escaping d
 **Task `cargo test --locked -p ciao-gui-native`: OK.** Questo risultato certifica i test automatici del package Native su macOS; non certifica da solo l'avvio dell'applicazione desktop, il funzionamento manuale dell'interfaccia o i target Web/iOS.
 
 La verifica viene aggiunta al giro macOS già in corso. Il collaudo complessivo della piattaforma resta parziale fino alla registrazione delle altre task e dei target previsti.
+
+
+## macOS — task test Rust Web Server
+
+| Campo | Valore |
+|---|---|
+| Stato | **OK — test unitari superati** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Comando | `cargo test --locked -p ciao-gui-web-server` |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenza fornita
+
+L'output della task conferma:
+
+- compilazione del profilo test completata correttamente in **1m50s**;
+- **7 test superati, 0 falliti, 0 ignorati** per `ciao-gui-web-server`;
+- esecuzione dei test unitari da `src/main.rs` terminata senza errori.
+
+I test verificano la selezione dei file Drive nei casi zero/uno/duplicati, la protezione anti-CSRF dell'endpoint OAuth, la disponibilità dell'endpoint health prima della validazione dell'origine, il rifiuto dei body oltre 1 MiB prima della lettura, il rifiuto delle origini non attendibili sugli endpoint protetti, la risposta 404 con header no-store e CORS e l'accettazione delle richieste preflight soltanto per l'origine configurata.
+
+### Valutazione
+
+**Task `cargo test --locked -p ciao-gui-web-server`: OK.** Il risultato certifica i sette test automatici del package Web Server su macOS. Non certifica da solo l'avvio operativo del servizio, il collegamento al frontend Trunk o il funzionamento end-to-end di Google Drive.
+
+La verifica viene aggiunta al giro macOS già in corso. Il collaudo complessivo della piattaforma resta parziale fino alla registrazione delle altre task e dei target previsti.
