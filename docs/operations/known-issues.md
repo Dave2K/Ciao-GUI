@@ -556,6 +556,9 @@ Non considerare la voce risolta finché ogni target non è stato compilato e ver
 
 ## Build Native — directory degli artefatti e log non separati per piattaforma
 
+**Aggiornamento del 20 dicembre 2026:** l'utente conferma che attualmente non esiste una directory `target` nella root del repository. La precedente presenza di `target/logs` resta un'evidenza storica dell'incidente, non descrive lo stato attuale del checkout. La riorganizzazione della struttura `build/` e la sua predisposizione sono state completate. Non richiedere nuovamente la verifica della semplice assenza della directory `target`. Restano da considerare separatamente soltanto eventuali anomalie documentate sui percorsi runtime di log o artefatti.
+
+
 | Campo | Valore |
 |---|---|
 | Stato | **Aperto — riorganizzazione implementata sulla branch `fix/log-directory-structure`; verifica multi-target ancora da eseguire** |
@@ -2653,7 +2656,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 ### Tutte
 
 - **Gestione centralizzata degli errori e logging Native:** uniformare registrazione, contesto, ordine rispetto alla presentazione dei MessageBox, gestione delle duplicazioni e test d'integrazione. Ambito Native: Linux, Windows, macOS, iOS e Android.
-- **Directory di build, artefatti e log:** completare il collaudo degli entry point e verificare la separazione delle destinazioni per host e target, evitando ricadute nella directory `target` interna al repository. La voce è trasversale alle build Native, Android e iOS; Web usa directory dedicate sotto l'host compilatore.
+- **Directory di build, artefatti e log:** riorganizzazione e predisposizione della struttura `build/` completate; l'utente conferma che nella root del repository non esiste una directory `target`. Non è quindi un problema aperto della categoria «Tutte». L'eventuale verifica dei percorsi effettivi di log e artefatti resta distinta e va richiesta solo dove esistono evidenze di un'anomalia.
 - **Interazione da tastiera dell'interfaccia:** revisione complessiva di focus, Tab, Shift+Tab, Invio, Spazio ed Esc. Ambito documentato: UI Native e Web, non tutti i target.
 - **Conferma prima della sovrascrittura durante l'esportazione To Do:** introdurre e verificare la conferma quando il file di destinazione esiste già; estensione multipiattaforma ancora da accertare.
 
