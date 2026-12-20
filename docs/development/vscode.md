@@ -50,7 +50,7 @@ Aprire direttamente in Visual Studio Code il file workspace versionato relativo 
 
 Gli script `vscodeOS-run.sh` e `vscodeOS-run.ps1` non fanno più parte del progetto: non sono necessari per aprire VS Code e non devono essere richiamati. VS Code eredita l'ambiente dal processo che lo avvia; non esiste più un launcher del repository che imposti `CARGO_TARGET_DIR` per l'intero processo.
 
-La configurazione condivisa in `.vscode/settings.json` mantiene `rust-analyzer.cargo.targetDir: true`. Le task di build e controllo continuano a impostare esplicitamente le proprie variabili d'ambiente e le destinazioni Cargo previste. Non confondere l'apertura del workspace con l'esecuzione di una build: all'apertura viene eseguita soltanto la task di preparazione directory build descritta sotto.
+La configurazione condivisa in `.vscode/settings.json` imposta esplicitamente `rust-analyzer.cargo.targetDir` su `build/target/rust-analyzer`, relativo alla root del workspace. Il file `.cargo/config.toml` imposta la directory Cargo comune su `build/target`; Rust Analyzer usa quindi una sottodirectory dedicata senza dipendere da variabili d'ambiente ereditate dal processo che avvia VS Code. L'impostazione `rust-analyzer.statusBar.showStatusBar: always` mantiene visibile l'indicatore dell'estensione anche quando il file attivo non è Rust. Queste impostazioni rendono esplicita la destinazione e la visibilità dell'indicatore, ma non dimostrano da sole che il server sia avviato o funzionante. Non confondere l'apertura del workspace con l'esecuzione di una build: all'apertura viene eseguita soltanto la task di preparazione directory build descritta sotto.
 
 ## 4. Task disponibili
 
