@@ -75,9 +75,9 @@ def main() -> int:
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
-            # 680 px attiva sia il menu overlay (sotto 860 px) sia il layout
-            # To Do mobile (sotto 700 px). A 800 px il To Do resta desktop.
-            page = browser.new_page(viewport={"width": 680, "height": 800})
+            # 800 px mantiene il menu overlay e il workspace To Do desktop,
+            # usato per creare e completare i dati iniziali del test.
+            page = browser.new_page(viewport={"width": 800, "height": 800})
             page_errors: list[str] = []
             page.on("pageerror", lambda error: page_errors.append(str(error)))
 
@@ -269,8 +269,9 @@ def main() -> int:
                 download.suggested_filename,
             )
 
-            # Il test usa viewport mobile (680 px): dopo l'importazione
-            # il gruppo è una riga mobile, non .todo-group-item desktop.
+            # Solo la fase di cleanup passa al layout mobile (<=700 px).
+            # Il resto del test usa il workspace desktop a 800 px.
+            page.set_viewport_size({"width": 680, "height": 800})
             group_row = page.locator(".todo-mobile-group").filter(has_text=imported_group_name)
             group_row.wait_for(state="visible", timeout=10000)
             group_row.locator("button.todo-mobile-group-select").click()
