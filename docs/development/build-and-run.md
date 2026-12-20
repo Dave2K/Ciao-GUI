@@ -60,7 +60,7 @@ Lo script chiede il profilo:
 - Release (predefinito): compilazione ottimizzata;
 - Debug: compilazione con simboli e senza ottimizzazioni Release.
 
-La task VS Code Ciao-GUI: run desktop Release oppure Ciao-GUI: run desktop Debug esegue direttamente Cargo con il profilo indicato e la directory Linux corretta.
+La task VS Code Ciao-GUI: run desktop Release oppure Ciao-GUI: run desktop Debug usa `scripts/linux-native-cargo.sh`: stdout e stderr di Cargo vengono registrati in `build/linux/native/logs/{debug,release}/cargo-build.log` e restano visibili nel terminale. Lo stesso helper è usato dalla build `linuxOS-run.sh` e dalla build Debug preparatoria di CodeLLDB. Il log è cumulativo.
 
 ### Windows
 
