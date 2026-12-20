@@ -1758,3 +1758,32 @@ Durante l'installazione di Trunk Cargo ha segnalato che alcune versioni presenti
 **Task `bash scripts/update-environment.sh`: completata secondo l'output fornito.** Non risultano aggiornamenti effettivi necessari per Homebrew, Rust, componenti Rust, estensioni VS Code o target iOS; Trunk è stato ricompilato e sostituito.
 
 Il controllo integrato dell'ambiente macOS era già stato eseguito e il suo esito è registrato nella sezione precedente. Lo script di aggiornamento lo indicava come passaggio successivo, ma questo non significa che sia ancora da lanciare: non riproporlo come attività mancante senza una nuova evidenza che richieda una ripetizione. Gli avvisi *yanked* di Cargo sono registrati come avvisi non bloccanti, senza modifiche autonome alle dipendenze del progetto.
+
+
+## macOS — controllo ambiente ripetuto dopo aggiornamento Rustup
+
+| Campo | Valore |
+|---|---|
+| Stato | **OK — controllo ambiente superato** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026, 08:30:41 PST |
+| Comando | `bash scripts/check-environment.sh` |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenze fornite
+
+Prima del controllo integrato è stato aggiornato Rustup da **1.29.3** a **1.29.4**. La versione attiva del compilatore è rimasta **rustc 1.100.1**; sia la toolchain `stable-x86_64-apple-darwin` sia Rustup risultano `up to date`.
+
+Il nuovo controllo integrato ha restituito:
+
+- **24 verifiche OK**
+- **0 avvisi**
+- **0 errori**
+
+Sono risultati positivi, tra gli altri, la verifica APFS (fsck exit code 0), la selezione dell'installazione completa di Xcode, XcodeGen, Python, OpenSSL, ios-deploy, target iOS fisico e simulatore, aggiornamenti macOS/Apple, configurazione del repository SMB, Git, Rust/Cargo, rustfmt, clippy, target WebAssembly, coerenza Workspace/Cargo.lock, Trunk ed estensioni VS Code.
+
+### Valutazione
+
+Il controllo integrato dell'ambiente macOS è ora **superato**. L'avviso Rustup precedente è risolto e l'errore Cargo metadata inizialmente osservato non si è ripresentato: il controllo segnala workspace Cargo/Cargo.lock coerenti. Non occorre ripetere questo controllo come attività residua.
+
+Questo esito riguarda la preparazione dell'ambiente e non certifica le build o l'esecuzione delle applicazioni. Prosegue quindi il giro pratico dei run macOS: Desktop Native Debug/Release, Web Debug/Release e iOS Debug/Release, con registrazione separata degli output e degli eventuali problemi.
