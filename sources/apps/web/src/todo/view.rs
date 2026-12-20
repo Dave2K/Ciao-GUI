@@ -26,7 +26,7 @@ pub(super) fn todo_list_rows(archive: &TodoArchive, expanded_group_id: &str) -> 
 
     for group in &groups {
         rows.push(TodoListRow {
-            key: format!("group:{}", group.id),
+            key: format!("group:{}:{}", group.id, group.name),
             group_id: group.id.clone(),
             task_id: String::new(),
             label: group.name.clone(),
@@ -52,7 +52,7 @@ pub(super) fn todo_list_rows(archive: &TodoArchive, expanded_group_id: &str) -> 
             tasks.sort_by(|left, right| left.text.to_lowercase().cmp(&right.text.to_lowercase()));
             for task in &tasks {
                 rows.push(TodoListRow {
-                    key: format!("task:{}", task.id),
+                    key: format!("task:{}:{}", task.id, task.text),
                     group_id: group.id.clone(),
                     task_id: task.id.clone(),
                     label: task.text.clone(),
