@@ -2550,3 +2550,28 @@ I contenuti del commit `4fe6055` sono stati applicati al checkout locale, ma il 
 Verificare senza modifiche il branch attivo e il commit corrente con `git status -sb` e `git branch --show-current`. Solo dopo averne letto l'esito decidere come creare/allineare il branch locale `main`. Non eseguire reset, checkout forzati o altre operazioni che possano alterare il lavoro locale.
 
 **Stato:** aggiornamento dei file al commit `4fe6055` confermato dall'output; branch locale attivo da identificare.
+
+
+## Kubuntu — branch locale dopo il pull di main
+
+**Verifica segnalata dall'utente:** 20 dicembre 2026. Dopo il controllo non modificante del checkout `/home/davide/My_Workspace/repos/Ciao-GUI/`, l'utente ha fornito:
+
+```text
+## feature/project-workspace-structure...origin/feature/project-workspace-structure [avanti 2]
+feature/project-workspace-structure
+4fe6055 (HEAD -> feature/project-workspace-structure) docs(kubuntu): registra percorso workspace locale
+```
+
+### Diagnosi
+
+- Il branch locale attivo è `feature/project-workspace-structure`, non `main`.
+- Il checkout risulta pulito: `git status -sb` non mostra modifiche o file non tracciati.
+- `HEAD` è il commit `4fe6055`.
+- Il branch locale è avanti di due commit rispetto a `origin/feature/project-workspace-structure`.
+- Il branch remoto `main` esiste su GitHub. Il commit corrente verificato su GitHub è `f81934b0c27826ca5cac0521b7e48d28ee934e2f`; il checkout Kubuntu è quindi ancora al precedente commit `4fe6055` e non contiene l'ultimo aggiornamento documentale registrato su `main`.
+
+### Decisione operativa
+
+Non spostare né eliminare il branch feature e non effettuare push. Creare il branch locale `main` a partire da `origin/main`, dopo aver aggiornato i riferimenti remoti. Il branch feature deve rimanere intatto, così da conservare i due commit locali che lo rendono avanti rispetto al remoto.
+
+**Stato:** branch e commit locali identificati; checkout pulito; creazione/allineamento del branch locale `main` ancora da eseguire.
