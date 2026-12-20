@@ -2346,7 +2346,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 
 Poiché il file si trova in `sources/apps/native/ios`, risalire di tre livelli porta a `sources`, non alla root `Ciao-GUI`. Il controllo sul basename fallisce correttamente e interrompe la fase Xcode prima di `cargo build`.
 
-### Diagnosi e intervento da verificare
+### Diagnosi e correzione pubblicata
 
-Il percorso relativo deve risalire di quattro livelli (`../../../../`) per raggiungere la root del repository. La correzione non è ancora stata applicata né testata; non dichiarare risolta la build finché una nuova esecuzione Xcode non supera questa fase.
+Il percorso relativo deve risalire di quattro livelli (`../../../../`) per raggiungere la root del repository. Il 20 dicembre 2026 la correzione è stata applicata direttamente al file `sources/apps/native/ios/build_for_ios_with_cargo.bash` sul branch `feature/project-workspace-structure` (commit `4b2ec738ef2adf3b46c016206e85a64aa7e77afb`). La nuova esecuzione Xcode su iPhone è ancora necessaria: fino al superamento della fase `Build Rust application` e al completamento della build, la correzione è pubblicata ma non verificata runtime.
 
