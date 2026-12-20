@@ -391,3 +391,19 @@ Aggiunti test con server HTTP temporaneo per:
 - errore HTTP temporaneo: nessuna cancellazione del refresh token.
 
 Esecuzione su Kubuntu: `python3 scripts/test-suite.py --step web-tests` (internamente `cargo test --locked -p ciao-gui-web-server`). I test usano solo un server HTTP locale effimero, token sintetici e callback in memoria; non usano credenziali, keyring o account Google reali. Verifica Kubuntu completata il 21/12/2026: `python3 scripts/test-suite.py --step web-tests` — `[PASS] Test Rust backend Web`, `14 passed; 0 failed`, suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0` (exit 0). Il test include i sette casi OAuth sopra descritti e gli altri test backend già presenti. Questa tranche non copre ancora le chiamate Drive Files API (ricerca, creazione, aggiornamento e download) né il popup Google Identity Services nel browser.
+
+
+### Backend Google Drive Web — Drive Files API con HTTP simulato
+
+Le funzioni di ricerca, creazione, aggiornamento e download sono state separate in helper che accettano endpoint HTTP iniettabili. Il percorso di produzione continua a usare gli endpoint Google ufficiali; i test usano un server HTTP temporaneo su loopback, token sintetici e risposte controllate, senza account Google, credenziali o portachiavi.
+
+Aggiunti sette test di integrazione HTTP:
+- ricerca del backup con query `appProperties`, root, `trashed=false`, limite risultati e autorizzazione Bearer;
+- prima esportazione: ricerca vuota seguita da creazione multipart con nome, MIME type, root e proprietà private del backup;
+- esportazione successiva: PATCH del file già trovato, senza creare un duplicato;
+- download del file identificato con `alt=media`;
+- import da Drive senza backup: errore e nessuna seconda richiesta;
+- più backup contrassegnati: errore senza modificare alcun file;
+- errore HTTP 403 nella ricerca: propagazione del dettaglio e nessuna richiesta successiva.
+
+I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). Implementazione pubblicata su `da-sistemare`; esito Kubuntu ancora da raccogliere. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione dell'archivio JSON importato e il flusso browser restano coperture separate.
