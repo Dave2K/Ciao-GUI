@@ -50,7 +50,6 @@ export component MainWindow inherits Window {
     in property <bool> todo_cloud_actions_visible: false;
     in property <bool> todo_icon_only_actions: false;
     in-out property <bool> todo_cloud_actions_busy: false;
-    in-out property <bool> todo_cloud_import_pending: false;
     in property <[TodoRow]> todo_rows: [];
     in property <[TodoRow]> todo_group_rows: [];
     in property <[TodoRow]> todo_task_rows: [];
@@ -73,7 +72,6 @@ export component MainWindow inherits Window {
     in-out property <length> ciao_panel_x: 0px;
     in-out property <length> ciao_panel_y: 0px;
     in-out property <bool> todo_confirm_delete_open: false;
-    in-out property <bool> todo_confirm_import_open: false;
     in-out property <bool> todo_duplicate_alert_open: false;
     in-out property <bool> todo_storage_error_open: false;
     in-out property <bool> todo_storage_error_acknowledged: false;
@@ -157,10 +155,6 @@ export component MainWindow inherits Window {
             } else if (event.text == Key.Escape && root.todo_confirm_delete_open) {
                 root.todo_confirm_delete_open = false;
                 accept
-            } else if (event.text == Key.Escape && root.todo_confirm_import_open) {
-                root.todo_confirm_import_open = false;
-                root.todo_cloud_import_pending = false;
-                accept
             } else if (event.text == Key.Return && root.todo_cloud_export_success_open) {
                 root.todo_cloud_export_success_open = false;
                 accept
@@ -186,15 +180,6 @@ export component MainWindow inherits Window {
                     root.todo_selected_group_id,
                     root.todo_selected_task_id
                 );
-                accept
-            } else if (event.text == Key.Return && root.todo_confirm_import_open) {
-                root.todo_confirm_import_open = false;
-                if root.todo_cloud_import_pending {
-                    root.todo_cloud_import_pending = false;
-                    root.import_todo_cloud();
-                } else {
-                    root.import_todo();
-                }
                 accept
             } else {
                 reject
@@ -539,15 +524,9 @@ export component MainWindow inherits Window {
                 navigate_group_selection(direction) => { root.navigate_todo_group(direction); }
                 group_selection_changed(group_id) => { root.todo_group_selection_changed(group_id); }
                 delete_selection(group_id, task_id) => { root.delete_todo_selection(group_id, task_id); }
-                import_clicked => {
-                    root.todo_cloud_import_pending = false;
-                    root.todo_confirm_import_open = true;
-                }
+                import_clicked => { root.import_todo(); }
                 export_clicked => { root.export_todo(); }
-                import_cloud_clicked => {
-                    root.todo_cloud_import_pending = true;
-                    root.todo_confirm_import_open = true;
-                }
+                import_cloud_clicked => { root.import_todo_cloud(); }
                 export_cloud_clicked => { root.export_todo_cloud(); }
             }
             }
@@ -746,37 +725,7 @@ export component MainWindow inherits Window {
                 root.todo_confirm_delete_open = false;
             }
         }
-        
-        // Conferma importazione tramite il componente condiviso.
-        AppDialog {
-            presented(heading, message, detail, is_error) => {
-                root.log_message_dialog(heading, message, detail, is_error);
-            }
-            z: 100;
-            opened: root.todo_confirm_import_open;
-            heading: "Conferma importazione";
-            message: "L'importazione sostituirà l'archivio locale. Vuoi continuare?";
-            primary_label: "Continua";
-            secondary_label: "Annulla";
-            show_secondary: true;
-            accent_color: AppTheme.primary;
-            dialog_width: root.width;
-            dialog_height: root.height;
-            dialog_max_width: 360px;
-            accepted => {
-                root.todo_confirm_import_open = false;
-                if root.todo_cloud_import_pending {
-                    root.todo_cloud_import_pending = false;
-                    root.import_todo_cloud();
-                } else {
-                    root.import_todo();
-                }
-            }
-            cancelled => {
-                root.todo_confirm_import_open = false;
-                root.todo_cloud_import_pending = false;
-            }
-        }
+
 
         // Il numberPad iOS non include Return: offre Invio sopra la tastiera.
         if root.show_keyboard_submit_button
