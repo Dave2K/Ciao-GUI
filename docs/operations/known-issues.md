@@ -27,6 +27,12 @@ Il branch sarà pronto quando i workspace multipiattaforma e l'inizializzazione 
 
 Questo documento raccoglie problemi osservati e aree che richiedono una revisione, ma che non bloccano il normale sviluppo. Le voci restano aperte finché il comportamento non è stato riprodotto, corretto e verificato sulle piattaforme interessate.
 
+## Audit launcher VS Code — corretto
+
+Durante l'audit statico è emersa una discrepanza: la guida richiedeva l'apertura del workspace versionato specifico per sistema operativo, mentre i launcher Linux/macOS e Windows aprivano la sola cartella del repository. I launcher ora aprono rispettivamente `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.macOS.code-workspace` e `Ciao-GUI.Windows.code-workspace`, mantenendo l'impostazione di `CARGO_TARGET_DIR`. La guida è stata allineata anche alla posizione effettiva della cache rust-analyzer (`build/target/rust-analyzer`), condivisa tra host.
+
+**Stato:** correzione pubblicata sul branch; esecuzione dei launcher non ancora verificata su Windows e macOS.
+
 ## Convenzioni
 
 - **Priorità bassa / non urgente**: problema da tenere tracciato, senza pianificare ora un intervento.
