@@ -551,9 +551,6 @@
     },
     {
       "label": "Ciao-GUI: prepara directory build",
-      "runOptions": {
-        "runOn": "folderOpen"
-      },
       "type": "process",
       "command": "bash",
       "args": [
