@@ -15,7 +15,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 **Regole della fase corrente**
 - Si eseguono esclusivamente task VS Code della categoria **CONTROLLO** e audit statici GitHub.
 - Non avviare task BUILD, RUN o UPDATE in questa fase.
-- Non ripetere la task `22 CONTROL - Verifica test e check Rust`: è già stata eseguita e ha riportato 38 test superati e `cargo check` Native positivo. Il risultato è una baseline registrata, non una certificazione automatica di ogni host.
+- La task `22 CONTROL - Verifica test e check Rust` è stata completata su Windows il 20 dicembre 2026: 38 test superati e `cargo check` Native positivo. Non ripeterla su Windows; l'esito non certifica automaticamente gli altri host.
 - La task `23 CONTROL - Controllo ambiente` è non invasiva: controlla prerequisiti e integrità senza installare, aggiornare o riparare componenti.
 - Non attribuire a un host una verifica che non sia stata eseguita e confermata su quell'host.
 - Le task 20, 21, 24 e 25 sono componenti della task aggregata 22; non vanno rilanciate separatamente per ripetere la stessa baseline.
@@ -29,9 +29,10 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 |---|---|---|---|
 | 1 | `20 CONTROL - Test ciao-core` | **Completata su Windows: 21 passed, 0 failed (20 dicembre 2026)** | Esito registrato; non ripetere. |
 | 2 | `21 CONTROL - Check ciao-gui-native` | **Completata su Windows: check riuscito (20 dicembre 2026)** | Esito registrato; non ripetere. |
-| 2 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato; resta distinta la prova pratica del launcher sul sistema. |
-| 3 | `23 CONTROL - Controllo ambiente` | Da confermare su Windows | Prossimo controllo CONTROLLO da eseguire, se non già completato. Usa lo script PowerShell senza installare, aggiornare o riparare componenti. |
-| 4 | Controlli statici residui specifici Windows | Da valutare solo se emerge una discrepanza | Nessuna task nuova va inventata: usare esclusivamente etichette presenti in `.vscode/tasks.json`. |
+| 3 | `22 CONTROL - Verifica test e check Rust` | **Completata su Windows: 38 test superati, 0 falliti; check Native OK (20 dicembre 2026)** | Baseline aggregata registrata; non ripetere su Windows. |
+| 4 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato; resta distinta la prova pratica del launcher sul sistema. |
+| 5 | `23 CONTROL - Controllo ambiente` | Da confermare su Windows | Prossimo controllo CONTROLLO da eseguire, se non già completato. Usa lo script PowerShell senza installare, aggiornare o riparare componenti. |
+| 6 | Controlli statici residui specifici Windows | Da valutare solo se emerge una discrepanza | Nessuna task nuova va inventata: usare esclusivamente etichette presenti in `.vscode/tasks.json`. |
 
 **Fuori perimetro Windows:** build Android e iOS. Android è assegnato a Kubuntu/Linux; iOS a macOS/Xcode.
 
