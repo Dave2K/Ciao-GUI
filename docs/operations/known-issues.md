@@ -2060,3 +2060,31 @@ Il wrapper è stato raggiunto e ha rilevato l'assenza del prerequisito Bash inst
 3. Ripetere **Web Debug macOS** e registrare il nuovo output. Solo dopo l'avvio effettivo di `webOS-run.sh` sarà possibile valutare la build e il run.
 
 Non considerare risolto il problema finché il prerequisito non risulta installato e la task Web Debug non viene ripetuta con esito documentato.
+
+
+## macOS — task 30 UPDATE in compilazione della dipendenza gettext per Bash
+
+| Campo | Valore |
+|---|---|
+| Stato | **In corso — nessun errore o completamento ancora osservato** |
+| Sistema | macOS Intel x86_64 |
+| Data | 20 dicembre 2026 |
+| Task | `30 UPDATE - Aggiorna ambiente` |
+| Comando | `bash scripts/update-environment.sh` |
+| Branch | `feature/project-workspace-structure` |
+
+### Output fornito
+
+La task ha completato l'aggiornamento dell'indice Homebrew (`Already up-to-date`) e ha rilevato che Bash 5.3.20 deve essere compilato dai sorgenti, insieme alla dipendenza `gettext 1.0`. Homebrew ha segnalato che macOS Intel x86_64 è una piattaforma Tier 3 e che non vengono più prodotte nuove bottle per questa configurazione.
+
+Il download e la verifica delle sorgenti di Bash, gettext e delle patch di Bash sono terminati correttamente. È iniziata l'installazione della dipendenza gettext; l'ultima riga fornita è l'avvio di `./configure`, con output troncato durante l'elaborazione dei parametri di configurazione.
+
+### Diagnosi e valutazione
+
+L'output non mostra un errore: la procedura è entrata nella fase di configurazione/compilazione di gettext. Su Intel, in assenza di bottle compatibili, questa fase può richiedere tempo e può produrre periodi prolungati senza nuove righe nel terminale.
+
+**La task non può ancora essere dichiarata completata né bloccata.** Non sono disponibili l'esito della compilazione di gettext, l'installazione di Bash, né i successivi aggiornamenti di XcodeGen, ios-deploy, Rust, Trunk o estensioni VS Code.
+
+### Attività residua
+
+Attendere l'output successivo senza interrompere il processo. Se la compilazione termina con errore o resta apparentemente inattiva per un periodo prolungato, acquisire l'output completo e verificare l'attività del processo prima di decidere come procedere. Dopo la conclusione della task, registrare l'esito effettivo e proseguire con il controllo ambiente previsto.
