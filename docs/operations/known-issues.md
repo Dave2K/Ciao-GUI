@@ -1974,3 +1974,8 @@ L'utente ha fornito:
 - PATH corrente privo di `/opt/local/bin`; `/opt/local` assente.
 
 Il sistema è quindi macOS 26 Tahoe su Intel. La pagina ufficiale MacPorts pubblica un installer specifico per macOS 26; la comunicazione MacPorts conferma che gli installer 2.12.x per macOS 26 sono universal (arm64/x86_64). L'eventuale installazione va effettuata con il pacchetto ufficiale Tahoe, non con quello Sequoia. Prima di procedere va tenuto presente che su Intel Tahoe la disponibilità di pacchetti binari MacPorts non è completa e alcune porte possono richiedere compilazione da sorgente. Nessun installer è stato scaricato o eseguito in questa fase.
+
+
+### Nuova ripetizione del run — conferma del problema
+
+L'utente ha ripetuto la task VS Code `bash scripts/iOS-run.sh` con profilo Debug. L'output è identico alla segnalazione precedente: `scripts/iOS-run.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`, con codice di uscita 1. La ripetizione conferma che il problema è ancora presente; non aggiunge evidenze sulla build iOS, che non viene raggiunta. La voce resta aperta e non è stata modificata alcuna parte del codice.
