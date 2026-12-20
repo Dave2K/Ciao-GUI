@@ -2681,6 +2681,18 @@ Per tutti e quattro i file:
 
 **Limite:** i percorsi Windows sono registrati dal processo con la lettera di unità `W:` e separatori misti, mentre la verifica da Kubuntu individua gli stessi file tramite il percorso relativo sul volume condiviso. Non emerge una discrepanza di destinazione: nome file, directory del profilo e contenuto coincidono.
 
+## To Do — decisione sulle conferme di importazione ed esportazione
+
+**Decisione dell'utente:** rimuovere le conferme prima dell'importazione e non introdurre una nuova conferma prima dell'esportazione.
+
+- Native: i comandi di importazione locale e da Google Drive avviano direttamente le rispettive operazioni; per l'importazione locale viene aperto direttamente il selettore file.
+- Web: il comando di importazione locale apre direttamente il selettore file; l'importazione da Google Drive parte direttamente.
+- Esportazione: nessuna nuova finestra di conferma viene aggiunta. Restano invariati il selettore di salvataggio Native e il download Web.
+- L'importazione sostituisce l'archivio locale senza una conferma intermedia, come richiesto.
+
+**Stato della modifica:** codice aggiornato su `da-sistemare`; build e prove funzionali multipiattaforma ancora da eseguire. Non dichiarare la modifica verificata a runtime finché tali prove non saranno completate.
+
+
 ## Classificazione preliminare dei problemi per piattaforma
 
 **Aggiornamento:** 20 dicembre 2026  
@@ -2693,7 +2705,6 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 - **Directory di build, artefatti e log:** riorganizzazione e predisposizione della struttura `build/` completate; l'utente conferma che nella root del repository non esiste una directory `target`. Non è quindi un problema aperto della categoria «Tutte». L'eventuale verifica dei percorsi effettivi di log e artefatti resta distinta e va richiesta solo dove esistono evidenze di un'anomalia.
 - **Interazione da tastiera dell'interfaccia:** revisione complessiva di focus, Tab, Shift+Tab, Invio, Spazio ed Esc. Ambito documentato: UI Native e Web, non tutti i target.
-- **Conferma prima della sovrascrittura durante l'esportazione To Do:** introdurre e verificare la conferma quando il file di destinazione esiste già; estensione multipiattaforma ancora da accertare.
 
 ### Linux
 
