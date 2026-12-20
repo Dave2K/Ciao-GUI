@@ -1787,3 +1787,54 @@ Sono risultati positivi, tra gli altri, la verifica APFS (fsck exit code 0), la 
 Il controllo integrato dell'ambiente macOS è ora **superato**. L'avviso Rustup precedente è risolto e l'errore Cargo metadata inizialmente osservato non si è ripresentato: il controllo segnala workspace Cargo/Cargo.lock coerenti. Non occorre ripetere questo controllo come attività residua.
 
 Questo esito riguarda la preparazione dell'ambiente e non certifica le build o l'esecuzione delle applicazioni. Prosegue quindi il giro pratico dei run macOS: Desktop Native Debug/Release, Web Debug/Release e iOS Debug/Release, con registrazione separata degli output e degli eventuali problemi.
+
+
+## macOS — collaudo Desktop Native Debug e Release
+
+| Campo | Valore |
+|---|---|
+| Stato | **OK — entrambi i run completati** |
+| Sistema / architettura | macOS / x86_64 |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+### Desktop Debug
+
+Comando eseguito dalla task VS Code:
+
+`cargo run --locked --package ciao-gui-native --bin ciao-gui`
+
+- Compilazione completata correttamente in **13,58 s**.
+- Eseguibile avviato da `build/macos/native/cargo/debug/ciao-gui`.
+- Log: `build/macos/native/logs/debug/ciao-gui-1797784348676-10649.log`.
+- La finestra Slint è stata creata; lingua selezionata: italiano (`it`).
+- Profilo rilevato: **DEBUG**.
+- Il ciclo eventi è terminato regolarmente e l'applicazione si è chiusa regolarmente.
+
+### Desktop Release
+
+Comando eseguito dalla task VS Code:
+
+`cargo run --locked --release --package ciao-gui-native --bin ciao-gui`
+
+- Compilazione release completata correttamente in **6m44s**.
+- Eseguibile avviato da `build/macos/native/cargo/release/ciao-gui`.
+- Log: `build/macos/native/logs/release/ciao-gui-1797784783694-10695.log`.
+- La finestra Slint è stata creata; lingua selezionata: italiano (`it`).
+- Profilo rilevato: **RELEASE**.
+- Il ciclo eventi è terminato regolarmente e l'applicazione si è chiusa regolarmente.
+
+### Avvisi runtime
+
+In entrambi i run il backend grafico ha emesso i messaggi:
+
+- `RGFX: ... the guest's Metal has the MTLArchitecture class`
+- `UNSUPPORTED (log once): setProvokingVertexMode: unsupported!`
+
+Questi messaggi non hanno impedito l'avvio, la creazione della finestra o la chiusura regolare dell'applicazione. Sono registrati come avvisi runtime dell'ambiente grafico virtualizzato, non come errori bloccanti. L'output mostra inoltre l'apertura dei messaggi di conferma per eliminazione e importazione; non costituisce da solo una verifica completa di tutte le funzioni applicative.
+
+### Valutazione e stato del giro macOS
+
+**Desktop Native Debug: OK. Desktop Native Release: OK.** Entrambi i profili sono stati compilati ed eseguiti con terminazione regolare.
+
+Restano da collaudare: **Web Debug, Web Release, iOS Debug e iOS Release**. Le prove pratiche di launcher e task VS Code restano da registrare separatamente.
