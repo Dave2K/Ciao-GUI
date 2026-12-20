@@ -305,23 +305,52 @@ La verifica grafica del MessageBox, inclusa selezione e copia del testo, è già
 
 | Campo | Valore |
 |---|---|
-| Stato | **Completata — correzione integrata e provata manualmente dall'utente** |
-| Priorità | Risolta |
+| Stato | **Parzialmente risolto — resta aperto il problema del fine corsa** |
+| Priorità | Da sistemare |
 | Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale su iPhone |
-| Segnalazione | 19 dicembre 2026 |
-| Correzione | PR #15, merge in `main` il 19 dicembre 2026 |
+| Segnalazione iniziale | 19 dicembre 2026 |
+| Correzione parziale | PR #15, merge in `main` il 19 dicembre 2026 |
+| Aggiornamento | 20 dicembre 2026 |
 
-### Problema e correzione
+### Problema e correzione già integrata
 
-Il problema riprodotto su iPhone riguardava la scrollbar con due o più gruppi. La PR #15 modifica il calcolo dell'altezza della scrollbar mobile usando esclusivamente i gruppi e le attività del gruppo espanso, mantenendo invariati il modello piatto completo e gli indici delle righe.
+Il problema iniziale riprodotto su iPhone riguardava la scrollbar con due o più gruppi. La PR #15 modifica il calcolo dell'altezza della scrollbar mobile usando esclusivamente i gruppi e le attività del gruppo espanso, mantenendo invariati il modello piatto completo e gli indici delle righe.
+
+### Stato residuo: fine corsa
+
+Resta da sistemare il comportamento della scrollbar in prossimità del **fine corsa**. La correzione della PR #15 e la prova positiva precedentemente eseguita non devono essere interpretate come risoluzione completa di questo ulteriore problema.
+
+Il comportamento preciso del fine corsa e le condizioni di riproduzione devono essere verificati prima di formulare una diagnosi o scegliere una correzione.
 
 ### Verifica ed evidenza
 
-- L'utente ha provato manualmente la correzione e ne ha confermato l'esito positivo.
+- L'utente aveva provato manualmente la correzione della PR #15 e ne aveva confermato l'esito positivo per il caso iniziale.
 - La correzione è stata integrata in `main` tramite [PR #15](https://github.com/Dave2K/Ciao-GUI/pull/15).
+- Il problema residuo del fine corsa è segnalato dall'utente il 20 dicembre 2026 ed è **ancora da sistemare**.
 - La build automatica non è stata verificata nella sessione della PR: non viene dichiarata superata.
 
-La correzione funzionale è considerata completata sulla base della prova manuale confermata. L'eventuale verifica automatica/build resta una copertura non attestata, non un problema funzionale ancora aperto.
+La PR #15 resta una correzione parziale verificata per il problema iniziale; non chiude la segnalazione relativa al fine corsa.
+
+## To Do — conferma prima della sovrascrittura durante l'esportazione su file
+
+| Campo | Valore |
+|---|---|
+| Stato | **Aperto — da sistemare** |
+| Priorità | Da valutare |
+| Ambito | Schermata To Do; esportazione dell'archivio su file locale |
+| Segnalazione | 20 dicembre 2026 |
+
+### Problema
+
+Durante l'esportazione dei dati To Do verso un file, manca una richiesta esplicita di conferma quando il file di destinazione esiste già e l'operazione sta per sovrascriverlo.
+
+### Comportamento atteso
+
+Prima di sovrascrivere un file esistente, l'applicazione deve mostrare una conferma chiara. L'esportazione deve procedere solo dopo l'accettazione dell'utente; in caso di annullamento, il file esistente deve rimanere invariato.
+
+### Stato della verifica
+
+La mancanza della conferma è stata segnalata dall'utente. La causa tecnica, l'estensione esatta del comportamento sulle diverse piattaforme e la correzione non sono ancora state verificate. Non dichiarare il problema risolto prima di una prova pratica dell'esportazione verso un file già esistente.
 
 ## Applicazione Web — valutare pubblicazione con GitHub Pages
 
