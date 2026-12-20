@@ -703,22 +703,28 @@ Questa registrazione riguarda esclusivamente gli esiti delle quattro attività e
 
 
 
-## Verifica pratica Windows — autorizzazione task automatiche
+
+## Verifica pratica Windows — richiesta task automatiche e preparazione build da distinguere
 
 | Campo | Valore |
 |---|---|
-| Stato | **Da completare — autorizzazione negata dall'utente; inizializzazione automatica non verificata** |
+| Stato | **In verifica — origine della preparazione di `build/` da distinguere** |
 | Sistema | Windows |
 | Data | 20 dicembre 2026 |
 | Workspace | `Ciao-GUI.Windows.code-workspace` |
 
 ### Esito osservato
 
-All'apertura del workspace Windows in VS Code è comparsa la richiesta di autorizzazione per l'esecuzione delle attività automatiche. L'utente ha selezionato **No**.
+All'apertura del workspace Windows in VS Code è comparsa la richiesta di autorizzazione per le attività automatiche. L'utente ha selezionato **No**.
 
-Di conseguenza VS Code non è stato autorizzato a eseguire la task configurata con `runOn: folderOpen`. Non è quindi possibile concludere da questa prova se lo script di preparazione crei correttamente le directory `build/`; lo script non va considerato guasto e la prova di inizializzazione resta da eseguire.
+Questo esito documenta soltanto il rifiuto della richiesta di VS Code. Non dimostra che la directory `build/` non venga creata: su Kubuntu l'utente ha riferito che, pur avendo ignorato/rifiutato l'esecuzione automatica, `build/` è stata comunque creata.
 
-### Prossimo controllo
+È quindi necessario distinguere l'eventuale preparazione eseguita dal launcher Windows dall'attività VS Code configurata con `runOn: folderOpen`. Non attribuire la creazione di `build/` alla task automatica senza aver identificato quale componente l'ha eseguita.
 
-Quando si vorrà verificare l'inizializzazione automatica, autorizzare le attività automatiche tramite il comando VS Code `Tasks: Manage Automatic Tasks` e riaprire il workspace. Verificare quindi la creazione delle sole directory mancanti sotto `build/` e la conservazione dei contenuti già presenti.
+### Verifica ancora necessaria
+
+- controllare se `build/` è stata creata all'apertura del workspace Windows nonostante il rifiuto;
+- identificare se la creazione è avvenuta nel launcher oppure nella task VS Code;
+- verificare separatamente il comportamento della task automatica, senza confonderlo con la preparazione eseguita dal launcher;
+- verificare che siano create soltanto le directory mancanti e che i contenuti preesistenti restino invariati.
 
