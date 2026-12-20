@@ -3,6 +3,26 @@
 **Ambito:** test automatizzati presenti nel repository, controlli Cargo e verifiche manuali per piattaforma.  
 **Stato:** descrizione ricavata dai moduli di test, dai manifest e dalle configurazioni versionate; non è un rapporto di esecuzione dei test.
 
+## 1.1 Suite automatizzata unificata
+
+È disponibile il primo orchestratore Python, senza dipendenze Python aggiuntive:
+
+```bash
+python scripts/test-suite.py
+```
+
+Il comando individua autonomamente la root del repository e l'host, quindi esegue:
+- validazione dei manifest Cargo;
+- controllo della formattazione Rust;
+- test Rust Native e crate condivisi;
+- test del backend Google Drive Web;
+- controllo di compilazione WebAssembly;
+- controllo sintattico degli script Bash disponibili.
+
+Gli output Cargo sono separati in `build/<host>/native/cargo` e `build/<host>/web/cargo`. Il riepilogo JSON è scritto in `build/<host>/test-reports/test-suite-latest.json`. Un test fallito o un prerequisito obbligatorio mancante restituisce un codice di uscita diverso da zero; le verifiche non disponibili sono distinte dai test superati.
+
+Questa è la **prima baseline automatizzata**, non ancora la suite completa: non esegue test browser Playwright, test end-to-end Native, Android/iOS su emulatori o test OAuth live. Queste estensioni sono pianificate in [Piano di automazione e copertura](test-automation-plan.md).
+
 ## 1. Livelli di verifica
 
 Le verifiche vanno interpretate come livelli diversi:
