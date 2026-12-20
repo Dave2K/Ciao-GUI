@@ -91,7 +91,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "android-smoke", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-smoke", "all"),
         default="all",
         help="Esegue un solo gruppo di controlli (default: all).",
     )
@@ -254,6 +254,20 @@ def main() -> int:
                 "Test logging Native Linux",
                 ["bash", str(ROOT / "scripts" / "test-native-logging.sh")],
                 base_env,
+                results,
+            )
+
+    if args.step == "native-storage":
+        if host != "linux":
+            results.append(
+                {"name": "Storage To Do Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+            )
+            print("[BLOCKED] Storage Native: step supportato solo su Kubuntu/Linux.")
+        else:
+            run_command(
+                "Test storage To Do Native Linux",
+                ["cargo", "test", "--locked", "-p", "ciao-gui-native", "todo::storage::tests"],
+                native_env,
                 results,
             )
 
