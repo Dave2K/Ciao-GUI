@@ -91,13 +91,20 @@ def main() -> int:
             greeting.wait_for()
             record("Flusso Ciao", "Test Playwright" in greeting.inner_text(), greeting.inner_text())
 
-            page.get_by_role("button", name="Apri menu").click()
-            page.get_by_role("button", name="Indovinello").click()
+            # Il nome accessibile del pulsante hamburger può variare con
+            # l'aggiornamento del DOM Leptos; la classe dedicata è stabile.
+            menu_toggle = page.locator("button.menu-toggle")
+            menu_toggle.wait_for(state="visible")
+            menu_toggle.click()
+            sidebar = page.locator("nav.sidebar.open")
+            sidebar.wait_for(state="visible")
+            sidebar.locator("button.sidebar-item").filter(has_text="Indovinello").click()
             page.locator("#guess-title").wait_for(state="visible")
             record("Navigazione Indovinello", page.locator("#guess-title").is_visible())
 
-            page.get_by_role("button", name="Apri menu").click()
-            page.get_by_role("button", name="To Do").click()
+            menu_toggle.click()
+            sidebar.wait_for(state="visible")
+            sidebar.locator("button.sidebar-item").filter(has_text="To Do").click()
             todo_page = page.locator(".todo-page")
             todo_page.wait_for(state="visible")
             record("Navigazione To Do", todo_page.is_visible())
