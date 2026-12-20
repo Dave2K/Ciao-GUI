@@ -198,6 +198,77 @@ def main() -> int:
                 task_row.locator("button.todo-check").get_attribute("aria-pressed") == "true",
             )
 
+            # Un JSON malformato deve mostrare un errore e lasciare intatto
+            # l'archivio IndexedDB già valido.
+            before_invalid_import = read_indexeddb_archive()
+            page.locator("input.todo-file-input").set_input_files({
+                "name": "e2e-invalid.json",
+                "mimeType": "application/json",
+                "buffer": b'{"groups": [',
+            })
+            page.wait_for_function(
+                """() => {
+                    const status = document.querySelector(".todo-page > p.todo-status:not(.cloud-status)");
+                    return status && status.textContent.includes("non valido");
+                }""",
+                timeout=15000,
+            )
+            after_invalid_import = read_indexeddb_archive()
+            record(
+                "Import JSON: rifiuta file malformato senza modificare IndexedDB",
+                after_invalid_import == before_invalid_import,
+            )
+
+            # Reimporta una variante sintetica dell'archivio creato dal test.
+            # Il formato deriva da un archivio valido prodotto dall'app stessa.
+            imported_archive = json.loads(json.dumps(before_invalid_import))
+            imported_group_name = "E2E Gruppo Importato"
+            imported_task_name = "E2E Attività Importata"
+            imported_archive["groups"][0]["name"] = imported_group_name
+            imported_archive["groups"][0]["tasks"][0]["text"] = imported_task_name
+            imported_json = json.dumps(imported_archive, ensure_ascii=False)
+            page.locator("input.todo-file-input").set_input_files({
+                "name": "e2e-valid.json",
+                "mimeType": "application/json",
+                "buffer": imported_json.encode("utf-8"),
+            })
+            page.wait_for_function(
+                """() => {
+                    const status = document.querySelector(".todo-page > p.todo-status:not(.cloud-status)");
+                    return status && status.textContent.includes("Archivio importato:");
+                }""",
+                timeout=15000,
+            )
+            after_valid_import = read_indexeddb_archive()
+            imported_group = next(
+                (item for item in (after_valid_import or {}).get("groups", [])
+                 if item.get("name") == imported_group_name),
+                None,
+            )
+            record(
+                "Import JSON: sostituisce e persiste archivio valido",
+                imported_group is not None
+                and any(item.get("text") == imported_task_name for item in imported_group.get("tasks", [])),
+            )
+
+            # L'esportazione deve produrre un download JSON leggibile e
+            # contenente esattamente i dati attualmente persistiti.
+            with page.expect_download(timeout=15000) as download_info:
+                page.locator("a[aria-label='Esporta archivio']").click()
+            download = download_info.value
+            exported_archive = json.loads(Path(download.path()).read_text(encoding="utf-8"))
+            exported_group = next(
+                (item for item in exported_archive.get("groups", [])
+                 if item.get("name") == imported_group_name),
+                None,
+            )
+            record(
+                "Export JSON: download valido con archivio corrente",
+                exported_group is not None
+                and any(item.get("text") == imported_task_name for item in exported_group.get("tasks", [])),
+                download.suggested_filename,
+            )
+
             task_row.locator("button[aria-label='Elimina attività']").click()
             delete_dialog = page.get_by_role("alertdialog")
             delete_dialog.wait_for(state="visible")
