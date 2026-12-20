@@ -254,6 +254,7 @@ def main() -> int:
                 "Test logging Native Linux",
                 ["bash", str(ROOT / "scripts" / "test-native-logging.sh")],
                 base_env,
+                results,
             )
 
     if args.step == "android-smoke":
@@ -303,6 +304,7 @@ def main() -> int:
                     f"Smoke test Android ({selected_device})",
                     [sys.executable, str(ROOT / "scripts" / "test-android-smoke.py")],
                     android_env,
+                    results,
                 )
 
     if args.step in ("all", "shell"):
