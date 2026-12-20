@@ -64,7 +64,7 @@ Le task sono definite in .vscode/tasks.json e usano la root del workspace come d
 | `23 CONTROL - Controllo ambiente` | Esegue i controlli non modificativi disponibili per il sistema |
 | `30 UPDATE - Aggiorna ambiente` | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
 
-La task **Ciao-GUI: prepara directory build** è configurata per essere eseguita all'apertura del workspace (`runOn: folderOpen`). Al primo avvio VS Code può chiedere di autorizzare le attività automatiche: consentirle per permettere la creazione idempotente di `build`. La stessa task resta disponibile manualmente dopo un clone o quando la directory build viene ricreata. Non occorre ripeterla dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
+All'apertura di un file `.code-workspace` non viene avviata alcuna task automatica e non viene eseguita alcuna build Debug. La task **Ciao-GUI: prepara directory build** resta disponibile manualmente dopo un clone o quando la directory build viene ricreata; crea soltanto le directory previste e non compila. Non occorre ripeterla dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
 
 ### Desktop Native
 
