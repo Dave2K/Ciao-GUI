@@ -269,12 +269,12 @@ def main() -> int:
                 download.suggested_filename,
             )
 
-            # L'importazione azzera la selezione: selezionare il gruppo
-            # importato prima di completare il ciclo di eliminazione.
-            group_row = page.locator(".todo-group-item").filter(has_text=imported_group_name)
+            # Il test usa viewport mobile (800 px): dopo l'importazione
+            # il gruppo è una riga mobile, non .todo-group-item desktop.
+            group_row = page.locator(".todo-mobile-group").filter(has_text=imported_group_name)
             group_row.wait_for(state="visible", timeout=10000)
-            group_row.locator("button.todo-group-select").click()
-            task_row = page.locator(".todo-task:visible").filter(has_text=imported_task_name)
+            group_row.locator("button.todo-mobile-group-select").click()
+            task_row = page.locator(".todo-mobile-task-row:visible").filter(has_text=imported_task_name)
             task_row.wait_for(state="visible", timeout=10000)
 
             task_row.locator("button[aria-label='Elimina attività']").click()
