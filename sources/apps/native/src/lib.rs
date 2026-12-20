@@ -45,9 +45,18 @@ fn run_inner(
 ) -> Result<(), slint::PlatformError> {
     logging::info(format_args!("Inizializzazione della finestra principale"));
 
+    let window = MainWindow::new().map_err(|error| {
+        logging::error(format_args!(
+            "Creazione della finestra Slint fallita: {error}"
+        ));
+        error
+    })?;
+
     // Su Wayland l'icona non viene impostata tramite Window.icon:
     // il compositor la ricava dalla desktop entry con lo stesso app_id.
     // linuxOS-run.sh installa ciao-gui.desktop prima di avviare il binario.
+    // La finestra è già stata creata, quindi Slint ha inizializzato il contesto
+    // della piattaforma; l'ID viene comunque impostato prima di window.run().
     #[cfg(target_os = "linux")]
     {
         match slint::set_xdg_app_id("ciao-gui") {
@@ -57,13 +66,6 @@ fn run_inner(
             )),
         }
     }
-
-    let window = MainWindow::new().map_err(|error| {
-        logging::error(format_args!(
-            "Creazione della finestra Slint fallita: {error}"
-        ));
-        error
-    })?;
 
     // La UI applicativa usa il tema chiaro: allinea anche la palette interna
     // dei widget Slint, in particolare TextEdit usato nei MessageBox di errore.
