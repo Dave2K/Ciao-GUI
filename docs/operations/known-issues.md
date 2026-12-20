@@ -1916,3 +1916,38 @@ L'errore è coerente con quello già rilevato nel run Web Release macOS: entramb
 - Coordinare la correzione con l'incompatibilità analoga registrata per `webOS-run.sh`, senza considerare risolti i due casi finché entrambi i run non saranno ripetuti.
 - iOS Release macOS resta da provare.
 
+
+
+## macOS — tentativo installazione Bash tramite MacPorts
+
+| Campo | Valore |
+|---|---|
+| Stato | **Installazione non eseguita — MacPorts non raggiungibile dal terminale** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Comando tentato | `sudo port install bash` |
+| Branch | `feature/project-workspace-structure` |
+
+### Output fornito
+
+Dopo il controllo ambiente macOS (24 OK, 0 avvisi, 0 errori), è stato tentato:
+
+```bash
+sudo port install bash
+/opt/local/bin/bash --version
+```
+
+Il terminale ha restituito:
+
+- `sudo: port: command not found`
+- `zsh: no such file or directory: /opt/local/bin/bash`
+
+### Valutazione
+
+L'installazione di Bash non è iniziata: il comando `port` non è disponibile nel PATH della sessione e il percorso previsto per il Bash MacPorts non esiste. L'output non dimostra se MacPorts sia assente o semplicemente installato in un percorso diverso/non inizializzato nella shell.
+
+Non è stato modificato il Bash di sistema né alcuno script del progetto. I due run macOS già interrotti per sintassi non supportata da Bash 3.2 (Web Release e iOS Debug) restano aperti.
+
+### Prossimo accertamento
+
+Verificare la presenza di MacPorts e il percorso del suo eseguibile prima di ripetere l'installazione; non presumere che `/opt/local/bin/port` sia presente.
