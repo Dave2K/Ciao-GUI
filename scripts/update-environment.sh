@@ -39,7 +39,7 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Pacchetti APT richiesti da Ciao-GUI"
   sudo apt-get update
-  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
+  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
 else
   command -v brew >/dev/null 2>&1 || { echo "Homebrew non trovato. Installarlo dalla procedura ufficiale https://brew.sh/." >&2; exit 1; }
   echo
@@ -90,6 +90,18 @@ rustup target add --toolchain stable wasm32-unknown-unknown
 echo
 echo "==> Trunk 0.22.2"
 cargo +stable install --locked --version 0.22.2 --force trunk
+
+if [ "$HOST" = Linux ]; then
+  echo
+  echo "==> Ambiente Playwright per smoke test Web"
+  SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+  REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+  E2E_VENV="$REPO_DIR/build/linux/web-e2e-venv"
+  python3 -m venv "$E2E_VENV"
+  "$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
+  sudo "$E2E_VENV/bin/python" -m playwright install-deps chromium
+  "$E2E_VENV/bin/python" -m playwright install chromium
+fi
 
 EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
