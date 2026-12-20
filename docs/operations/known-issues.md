@@ -2522,3 +2522,10 @@ Mantenere il problema aperto come **DA SISTEMARE**. Non attribuire una causa e n
 - indicazione se il problema si presenta avviando il simulatore, installando l'app o eseguendola.
 
 **Esito:** problema registrato; diagnosi e correzione non ancora eseguite.
+
+
+## macOS — task 23 CONTROL - Controllo ambiente superata
+
+**Verifica segnalata dall'utente:** 20 dicembre 2026. L'utente conferma che la task VS Code **23 CONTROL - Controllo ambiente** su macOS è OK.
+
+**Esito:** controllo ambiente macOS segnalato come superato. Non è stato fornito in questa conferma l'output dettagliato; non vengono quindi attribuiti al test singoli prerequisiti o controlli specifici oltre all'esito positivo riferito.
