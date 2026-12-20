@@ -2439,3 +2439,23 @@ Questa invocazione imposta direttamente il profilo Debug e lascia allo script la
 **Limiti della verifica:** la conferma riguarda il funzionamento di `setup-build` all'avvio; non costituisce una verifica delle build Web o iOS, né delle rispettive task di run. Non sono disponibili in questa segnalazione output dettagliati o una verifica indipendente dei contenuti creati.
 
 **Stato:** funzionamento all'avvio su macOS confermato dall'utente; mantenere distinte le successive verifiche di compilazione ed esecuzione.
+
+
+### macOS — conferma pratica di setup-build all'apertura del workspace VS Code
+
+**Verifica:** 20 dicembre 2026. Dopo aver disabilitato la voce di avvio macOS visualizzata come “Microsoft Corporation” in Elementi login, l'utente ha avviato VS Code e aperto il workspace Ciao-GUI. VS Code ha eseguito automaticamente:
+
+```text
+Esecuzione dell'attività nella cartella Ciao-GUI: bash scripts/setup-build.sh
+
+Struttura build pronta.
+Repository: /Volumes/My_Workspace/repos/Ciao-GUI
+Piattaforme: linux, macos, windows, android, ios
+Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spostato.
+```
+
+**Esito:** esecuzione di `scripts/setup-build.sh` all'apertura del workspace VS Code macOS confermata dall'output fornito dall'utente. L'inizializzazione dichiara di predisporre soltanto le directory, senza build/run e senza rimozioni o spostamenti.
+
+**Distinzione importante:** la voce “Microsoft Corporation” disabilitata negli Elementi login macOS è separata dall'attività VS Code mostrata nell'output. Non è stata dimostrata alcuna relazione tra quella voce e `setup-build`; l'esecuzione osservata è avvenuta all'apertura del workspace in VS Code, come previsto.
+
+**Limiti:** questa prova non verifica le build o i run Web/iOS, né dimostra che la voce Microsoft fosse stata creata dal progetto.
