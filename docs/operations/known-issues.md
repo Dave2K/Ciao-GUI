@@ -290,6 +290,20 @@ Sono assenti test d'integrazione dedicati al flusso completo. I test automatizza
 
 Queste sono osservazioni statiche del codice, non risultati di test runtime.
 
+### Verifica runtime delle destinazioni dei log — Kubuntu
+
+**Esito del controllo del 20 dicembre 2026: destinazioni Debug e Release verificate.**
+
+L'utente ha eseguito un controllo sul checkout Kubuntu (`/home/davide/My_Workspace/repos/Ciao-GUI`) e ha fornito i contenuti dei due log runtime:
+
+- Debug: il logger dichiara il file `/home/davide/My_Workspace/repos/Ciao-GUI/build/linux/native/logs/debug/ciao-gui-1797762114817-854604.log`; il file è presente nella stessa directory. Il log registra avvio, creazione finestra, profilo `DEBUG` e terminazione regolare.
+- Release: il logger dichiara il file `/home/davide/My_Workspace/repos/Ciao-GUI/build/linux/native/logs/release/ciao-gui-1797763738445-877897.log`; il file è presente nella stessa directory. Il log registra avvio, creazione finestra, profilo `RELEASE` e terminazione regolare.
+- La ricerca ricorsiva di `ciao-gui-*.log` nel repository ha restituito sei file: due Linux, due Windows e due macOS, tutti nelle rispettive directory `build/<piattaforma>/native/logs/{debug,release}`. Non sono emersi altri file con questo schema di nome fuori da tali directory.
+- Gli orari di ultima modifica dei due file Linux corrispondono alle terminazioni registrate nei rispettivi log.
+
+**Conclusione limitata:** è verificata la corretta destinazione runtime dei log Native Linux Debug e Release e, nel checkout esaminato, la collocazione dei sei file elencati. I file Windows e macOS sono stati soltanto individuati, non aperti né confrontati con i percorsi dichiarati dal logger; la loro correttezza runtime resta da verificare sulle rispettive piattaforme. Questa prova non dimostra ancora la centralizzazione end-to-end degli errori, l'assenza di duplicazioni o la gestione dei guasti di scrittura.
+
+In entrambi i log Linux compare il warning `Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized`. È un rilievo separato dalla destinazione dei log e non è classificato come errore di scrittura.
 ### Interventi da eseguire
 
 - definire un unico percorso di segnalazione degli errori, con contesto e dettaglio originale;
