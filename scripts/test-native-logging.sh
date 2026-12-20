@@ -29,6 +29,10 @@ root = Path(sys.argv[1])
 lib = (root / "sources/apps/native/src/lib.rs").read_text()
 slint = (root / "sources/apps/native/ui/main.slint").read_text()
 dialog = (root / "sources/apps/native/ui/components/app_dialog.slint").read_text()
+cloud = (root / "sources/apps/native/src/todo/cloud_transfer.rs").read_text()
+cloud_error_start = cloud.index("fn show_cloud_error(")
+cloud_error_end = cloud.index("\\n}\\n", cloud_error_start) + 3
+cloud_error = cloud[cloud_error_start:cloud_error_end]
 
 checks = {
     "callback Rust registrata": "window.on_log_message_dialog(" in lib,
@@ -45,6 +49,10 @@ checks = {
     "AppDialog emette presented quando opened diventa true": (
         "changed opened =>" in dialog
         and "root.presented(root.heading, root.message, root.detail, root.is_error);" in dialog
+    ),
+    "gli errori Google Drive non vengono registrati due volte prima del MessageBox": (
+        "window.set_todo_cloud_error_open(true);" in cloud_error
+        and "logging::error(" not in cloud_error
     ),
 }
 for label, ok in checks.items():
