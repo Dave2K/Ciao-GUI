@@ -248,3 +248,10 @@ Prima di segnalare un problema conservare il primo errore utile, non soltanto le
 Non risultano test UI automatizzati o end-to-end del browser nel codice versionato. I test unitari proteggono dominio, localizzazione, alcune parti Native e alcuni helper OAuth/backend; layout, tastiera, finestre, file picker, persistenza reale e installazione richiedono ancora copertura dedicata. Il piano di estensione è in [Piano di automazione e copertura](test-automation-plan.md).
 
 Non dichiarare una build o un test riuscito senza averne osservato l'esito sul sistema interessato.
+
+## 10. Registro esecuzioni locali
+
+| Data | Host | Step | Esito | Dettagli |
+|---|---|---|---|---|
+| 2026-12-20 | Kubuntu | `manifest` | PASS (exit 0) | Validazione manifest Cargo tramite `scripts/test-suite.py --step manifest`. |
+| 2026-12-20 | Kubuntu | `format` | PASS (exit 0) | `cargo fmt --all -- --check`; durata 0,124 s. |
