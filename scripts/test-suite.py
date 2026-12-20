@@ -126,6 +126,12 @@ def main() -> int:
         native_env,
         results,
     )
+    run_command(
+        "Controllo compilazione Native Linux",
+        ["cargo", "check", "--locked", "-p", "ciao-gui-native"],
+        native_env,
+        results,
+    )
 
     web_env = base_env.copy()
     web_env["CARGO_TARGET_DIR"] = str(web_target)
