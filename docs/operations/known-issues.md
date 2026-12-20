@@ -2014,3 +2014,18 @@ Le modifiche sono state pubblicate su GitHub, ma non sono ancora state eseguite 
 ### Nota specifica per macOS Intel Tahoe
 
 Homebrew classifica macOS Intel come Tier 3 e ha cessato la produzione di nuove bottle Intel: l'installazione/aggiornamento di Bash può quindi richiedere una compilazione da sorgente, potenzialmente lunga. Per questo lo script usa esplicitamente `--build-from-source` per la formula Bash su `x86_64`. La disponibilità di Homebrew non equivale a supporto ufficiale Tier 1/2 per questa architettura. MacPorts resta un'alternativa per Intel, ma in questa VM non è installato e la copertura di pacchetti binari per Tahoe Intel non è completa. Se la compilazione Homebrew non riesce, registrare l'output prima di cambiare gestore o tentare installazioni alternative.
+
+## Kubuntu — ripetere i test dopo le modifiche Bash specifiche per macOS
+
+| Campo | Valore |
+|---|---|
+| Stato | **Da ritestare — nessuna nuova prova Kubuntu ancora registrata** |
+| Sistema | Kubuntu / Linux |
+| Data annotazione | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+Le modifiche recenti introducono un percorso Bash moderno specifico per macOS: le task Web e iOS macOS passano dal wrapper `scripts/with-modern-bash.sh` e dal Bash installato tramite Homebrew. Il percorso Linux/Kubuntu deve continuare a utilizzare il Bash di sistema e le proprie procedure Linux, senza dipendere da Homebrew o dal wrapper macOS.
+
+**Attività residua:** ripetere su Kubuntu i test pertinenti dopo queste modifiche e verificare che la separazione tra Linux e macOS sia effettiva. Registrare gli output delle task eseguite, eventuali avvisi/errori e l'esito di ciascun target. In particolare, verificare il controllo e l'aggiornamento dell'ambiente e il giro di test/build/run previsto per Kubuntu.
+
+Fino a quando le prove non saranno ripetute e documentate, la compatibilità operativa di Kubuntu con la configurazione aggiornata resta **da verificare**. Non considerare il percorso Linux già ritestato sulla sola base della revisione statica delle configurazioni GitHub.
