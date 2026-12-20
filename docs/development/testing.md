@@ -249,6 +249,16 @@ Non risultano test UI automatizzati o end-to-end del browser nel codice versiona
 
 Non dichiarare una build o un test riuscito senza averne osservato l'esito sul sistema interessato.
 
+## Segnalare un errore durante il test dell'applicazione
+
+Quando durante l'uso manuale di Ciao-GUI compare un problema, raccogliere una segnalazione strutturata con:
+
+```bash
+python3 scripts/capture-test-incident.py
+```
+
+Il rapporto viene salvato in `build/<host>/test-reports/` e può essere condiviso per la diagnosi e la creazione di un test di regressione. Lo script non invia dati in rete e non raccoglie log grezzi o credenziali. Procedura e limiti sono descritti nel [Piano di automazione e copertura](test-automation-plan.md#8-ciclo-di-segnalazione-durante-il-test-manuale).
+
 ## 10. Registro esecuzioni locali
 
 | Data | Host | Step | Esito | Dettagli |
