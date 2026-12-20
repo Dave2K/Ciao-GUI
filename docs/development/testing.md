@@ -22,11 +22,11 @@ Il comando individua autonomamente la root del repository e l'host, quindi esegu
 
 Gli output Cargo sono separati in `build/<host>/native/cargo` e `build/<host>/web/cargo`. Il riepilogo JSON è scritto in `build/<host>/test-reports/test-suite-latest.json`. Un test fallito o un prerequisito obbligatorio mancante restituisce un codice di uscita diverso da zero; le verifiche non disponibili sono distinte dai test superati.
 
-Questa è la **prima baseline automatizzata**, non ancora la suite completa: non esegue test browser Playwright, test end-to-end Native, Android/iOS su emulatori o test OAuth live. Queste estensioni sono pianificate in [Piano di automazione e copertura](test-automation-plan.md).
+Questa è la **baseline automatizzata locale**. Lo step browser Playwright facoltativo copre navigazione, CRUD To Do, persistenza IndexedDB dopo reload e import/export JSON locali; non esegue test end-to-end Native, Android/iOS su emulatori o test OAuth live. Le lacune residue sono elencate nel [Piano di automazione e copertura](test-automation-plan.md).
 
 ### Smoke test browser Web (facoltativo, Kubuntu)
 
-È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. In un contesto Chromium isolato crea un gruppo e un'attività sintetici, completa l'attività, controlla il record IndexedDB, ricarica la pagina per verificare il ripristino, quindi elimina attività e gruppo verificando anche la persistenza delle eliminazioni. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
+È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. In un contesto Chromium isolato crea un gruppo e un'attività sintetici, completa l'attività, controlla IndexedDB, ricarica la pagina e verifica il ripristino. Prova inoltre a importare un JSON malformato verificando che l'archivio resti invariato, importa un archivio valido sintetico, esporta il contenuto corrente e controlla il file scaricato; infine elimina attività e gruppo e verifica la persistenza delle eliminazioni. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
 
 Prerequisiti installati/aggiornati automaticamente da `scripts/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema. Quando viene rilevata la nuova Android CLI (`android`), lo script esegue prima `android update` e poi gestisce i pacchetti SDK: non è necessario aggiornare manualmente la CLI.
 
@@ -38,7 +38,7 @@ python3 scripts/test-suite.py --step web-e2e
 
 La suite riconosce automaticamente l'ambiente virtuale anche quando viene avviata con `python3`. Lo step resta esplicito e non viene eseguito dalla suite ordinaria `--step all`. Se l'ambiente non è stato predisposto, il report indica `BLOCKED` e rimanda allo script di aggiornamento. Risultati e log Trunk sono salvati in `build/linux/test-reports/web-e2e-latest.json` e `web-e2e-trunk.log`.
 
-La copertura IndexedDB verifica il ciclo CRUD essenziale e il ripristino dopo reload con dati sintetici. Restano fuori import/export JSON, casi IndexedDB corrotti o non disponibili, responsive su più viewport, tastiera, accessibilità/dialoghi e Google Drive.
+La copertura IndexedDB verifica il ciclo CRUD essenziale e il ripristino dopo reload con dati sintetici. Import/export JSON locale verifica file malformati, mancata modifica dell'archivio in caso di errore, importazione valida e contenuto del download. Restano fuori casi IndexedDB corrotti o non disponibili, responsive su più viewport, tastiera, accessibilità/dialoghi e Google Drive.
 
 ## 1. Livelli di verifica
 
@@ -261,7 +261,7 @@ Prima di segnalare un problema conservare il primo errore utile, non soltanto le
 
 I workflow GitHub Actions sono stati rimossi. La suite viene eseguita localmente; non è prevista una pipeline cloud.
 
-Non risultano test UI automatizzati o end-to-end del browser nel codice versionato. I test unitari proteggono dominio, localizzazione, alcune parti Native e alcuni helper OAuth/backend; layout, tastiera, finestre, file picker, persistenza reale e installazione richiedono ancora copertura dedicata. Il piano di estensione è in [Piano di automazione e copertura](test-automation-plan.md).
+È presente uno smoke test browser end-to-end Playwright facoltativo per Web, inclusi CRUD To Do, IndexedDB, import/export JSON locali. Non copre ancora tutti i layout responsive, tastiera/accessibilità, ogni dialogo, casi IndexedDB corrotti o non disponibili, Google Drive, UI Native e installazione sui dispositivi. Il piano di estensione è in [Piano di automazione e copertura](test-automation-plan.md).
 
 Non dichiarare una build o un test riuscito senza averne osservato l'esito sul sistema interessato.
 
@@ -297,3 +297,5 @@ Il rapporto viene salvato in `build/<host>/test-reports/` e può essere condivis
 | 2026-12-20 | Kubuntu | `web-e2e` | 8 controlli PASS, 1 FAIL | Superati apertura UI, titolo, Ciao, navigazione, creazione gruppo/attività e persistenza IndexedDB dell'attività completata. Dopo il reload il test attendeva direttamente `.todo-page`, ma l'applicazione riparte dalla schermata iniziale; corretta la sequenza E2E per riaprire To Do prima di verificare il ripristino. Ripetere il test per verificare reload e operazioni successive. |
 
 | 2026-12-20 | Kubuntu | `web-e2e` | 12 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP | Dopo la correzione del riavvio, superati tutti i controlli: apertura UI, titolo, flusso Ciao, navigazione Indovinello/To Do, creazione gruppo e attività, persistenza IndexedDB dell'attività completata, ripristino di gruppo/attività dopo reload, eliminazione attività e gruppo con persistenza, assenza di errori JavaScript runtime. Durata 2,74 s; exit 0. Report `build/linux/test-reports/web-e2e-latest.json`; log Trunk `build/linux/test-reports/web-e2e-trunk.log`. La copertura CRUD/IndexedDB essenziale è verificata su Kubuntu con dati sintetici e contesto browser isolato. Restano fuori import/export JSON, errori IndexedDB, responsive multi-viewport, tastiera/accessibilità, dialoghi e Google Drive. |
+
+| 2026-12-20 | Kubuntu | `web-e2e` | Import/export JSON implementato, runtime da verificare | Aggiunti test con file sintetici: rifiuto JSON malformato senza alterare IndexedDB, importazione di archivio valido e verifica del download JSON esportato. I test usano il browser isolato e non coinvolgono Google Drive; esito runtime da raccogliere su Kubuntu. |
