@@ -88,7 +88,7 @@ In `sources/apps/web-server/src/main.rs` sono presenti test unitari per selezion
 
 ### Helper e logging
 
-Sono presenti `scripts/test-native-logging.sh` e il workflow GitHub Actions `.github/workflows/linux-native-cargo-test.yml`, che verifica l'helper Cargo Linux con un eseguibile Cargo simulato. Il workflow non esegue ancora la suite completa Rust, Web o UI.
+È presente `scripts/test-native-logging.sh`, helper per la verifica del logging Native. I workflow GitHub Actions sono stati rimossi: le verifiche della suite sono esclusivamente locali.
 
 Non risultano test browser end-to-end, test automatici completi dell'interfaccia Native o test d'installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono ancora manuali.
 
@@ -243,7 +243,7 @@ Prima di segnalare un problema conservare il primo errore utile, non soltanto le
 
 ## 9. Limiti della verifica automatica
 
-È presente un workflow GitHub Actions circoscritto all'helper Cargo Linux. Manca una pipeline generale con test Rust, controlli statici, build Web, test browser e matrice multipiattaforma.
+I workflow GitHub Actions sono stati rimossi. La suite viene eseguita localmente; non è prevista una pipeline cloud.
 
 Non risultano test UI automatizzati o end-to-end del browser nel codice versionato. I test unitari proteggono dominio, localizzazione, alcune parti Native e alcuni helper OAuth/backend; layout, tastiera, finestre, file picker, persistenza reale e installazione richiedono ancora copertura dedicata. Il piano di estensione è in [Piano di automazione e copertura](test-automation-plan.md).
 
@@ -256,3 +256,4 @@ Non dichiarare una build o un test riuscito senza averne osservato l'esito sul s
 | 2026-12-20 | Kubuntu | `manifest` | PASS (exit 0) | Validazione manifest Cargo tramite `scripts/test-suite.py --step manifest`. |
 | 2026-12-20 | Kubuntu | `format` | PASS (exit 0) | `cargo fmt --all -- --check`; durata 0,124 s. |
 | 2026-12-20 | Kubuntu | `native-tests` | PASS (exit 0) | 41 test superati: 24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n; nessun fallimento. Durata suite 10,602 s. |
+| 2026-12-20 | Kubuntu | `native-check` | PASS (exit 0) | `cargo check --locked -p ciao-gui-native`; compilazione Native Linux completata in 5,616 s. |
