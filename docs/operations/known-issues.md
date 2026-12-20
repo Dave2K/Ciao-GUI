@@ -2691,7 +2691,6 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 ### Tutte
 
-- **Gestione centralizzata degli errori e logging Native:** uniformare registrazione, contesto, ordine rispetto alla presentazione dei MessageBox, gestione delle duplicazioni e test d'integrazione. Ambito Native: Linux, Windows, macOS, iOS e Android.
 - **Directory di build, artefatti e log:** riorganizzazione e predisposizione della struttura `build/` completate; l'utente conferma che nella root del repository non esiste una directory `target`. Non è quindi un problema aperto della categoria «Tutte». L'eventuale verifica dei percorsi effettivi di log e artefatti resta distinta e va richiesta solo dove esistono evidenze di un'anomalia.
 - **Interazione da tastiera dell'interfaccia:** revisione complessiva di focus, Tab, Shift+Tab, Invio, Spazio ed Esc. Ambito documentato: UI Native e Web, non tutti i target.
 - **Conferma prima della sovrascrittura durante l'esportazione To Do:** introdurre e verificare la conferma quando il file di destinazione esiste già; estensione multipiattaforma ancora da accertare.
@@ -2700,6 +2699,8 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 
 - **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
 - **Native — XDG application ID:** approfondire l'inizializzazione Slint e il warning osservato su Linux/KDE/Wayland.
+- **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
+- **Native desktop — log di compilazione Cargo:** implementare e verificare la conservazione di stdout/stderr per Debug e Release nella directory `build/linux/native/logs`, mantenendo l'output nel terminale.
 - **Google Drive Web:** ripetere il collaudo completo del backend locale e del flusso OAuth/refresh token/import/export su Kubuntu.
 - **Build e run multipiattaforma:** completare le verifiche Linux residue previste dal piano, senza confonderle con i test già dichiarati superati.
 
@@ -2708,6 +2709,7 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 - **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
 - **Warning SDK XML:** verificare la compatibilità tra versione degli strumenti SDK e metadati XML.
 - **Libreria nativa non strip-ata:** valutare l'avviso relativo alla libreria inclusa nell'APK e stabilire se richiede intervento.
+- **Native — logging runtime Android:** completare l'integrazione del logger comune con Logcat e verificare uniformità, contenuto, ordine e assenza di duplicazioni. I log di build Android Rust/Gradle Debug e Release sono già verificati: non ripetere queste prove.
 
 ### macOS
 
@@ -2717,19 +2719,24 @@ La classificazione raggruppa le voci aperte e le verifiche residue secondo le pi
 - **Applicazione Web macOS — anomalia originaria:** raccogliere un sintomo riproducibile, ancora non descritto con precisione.
 - **Compiler family detection:** approfondire il warning non bloccante osservato durante la build iOS su Mac, se necessario.
 - **Launcher e task VS Code:** completare le verifiche pratiche residue, distinguendole dai controlli statici e dalle prove già riuscite.
+- **Native — logging runtime macOS:** verificare l'adattatore e il flusso centralizzato degli errori (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
+- **Native desktop — log di compilazione Cargo:** implementare e verificare la conservazione di stdout/stderr per Debug e Release in `build/macos/native/logs`, mantenendo l'output nel terminale.
 
 ### iOS
 
 - **Scrollbar To Do — fine corsa:** riprodurre e correggere il problema residuo dopo la correzione parziale già integrata.
 - **iOS Simulator Xcode:** raccogliere il sintomo preciso e diagnosticare il comportamento segnalato; la build su iPhone fisico riuscita non costituisce una verifica del simulatore.
-- **Build iOS Release e artefatti:** completare le prove Release e verificare la produzione/conservazione di `.xcarchive`, `.ipa` e log nelle directory previste.
+- **Build iOS Release e artefatti:** completare le prove Release e verificare la produzione/conservazione di `.xcarchive`, `.ipa` e log nelle directory previste; la build Debug su iPhone fisico è già riuscita.
+- **Native — logging runtime iOS:** verificare l'adattatore verso la console dispositivo/Xcode e il flusso centralizzato degli errori, inclusi contesto, ordine prima del MessageBox e assenza di duplicazioni.
 
 ### Windows
 
 - **Helper OAuth Desktop — ACL:** diagnosticare l'errore `Set-Acl` relativo a `SeSecurityPrivilege` e verificare i permessi effettivi senza richiedere privilegi non necessari.
 - **Repository su VirtioFS:** eseguire e registrare il test ancora mancante.
 - **Web Debug — NativeCommandError:** chiarire la segnalazione PowerShell su stderr, completare la verifica funzionale nel browser e verificare separatamente Debug e Release.
-- **Logging Web:** controllare la conservazione dei log Trunk e la separazione stdout/stderr per Debug e Release.
+- **Logging Web:** implementare e verificare su Windows la conservazione separata di stdout/stderr di Trunk per Debug e Release in `build/windows/web/logs`, mantenendo l'output nel terminale e il codice di uscita.
+- **Native — logging runtime Windows:** verificare l'adattatore e il flusso centralizzato degli errori (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
+- **Native desktop — log di compilazione Cargo:** implementare e verificare la conservazione di stdout/stderr per Debug e Release in `build/windows/native/logs`, mantenendo l'output nel terminale.
 - **Launcher e task VS Code:** verificare a runtime le correzioni pubblicate, incluso l'uso effettivo di PowerShell 7.7.1.
 
 ### Web
