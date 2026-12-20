@@ -191,3 +191,6 @@ Verifica runtime Kubuntu (2026-12-20): lo smoke test iniziale ha superato sei co
 
 
 Esito parziale Kubuntu 2026-12-20 della copertura To Do/IndexedDB: apertura UI, titolo, flusso Ciao, navigazione e creazione gruppo superati. Il test si è fermato alla creazione attività perché il selettore `.todo-task` corrispondeva contemporaneamente alle righe desktop e mobile presenti nel DOM. Il runner è stato corretto usando `.todo-task:visible`; l'intera estensione CRUD/IndexedDB resta da verificare nuovamente su Kubuntu.
+
+
+Esito Kubuntu 2026-12-20 della seconda esecuzione CRUD/IndexedDB: superati apertura UI, titolo, flusso Ciao, navigazione Indovinello/To Do, creazione gruppo, creazione attività e lettura diretta di IndexedDB con attività completata persistita. Dopo il reload il test cercava subito `.todo-page` e scadeva: il reload riporta l'applicazione alla schermata iniziale. Corretto il runner per riaprire To Do tramite il menu prima di verificare il ripristino; la correzione resta da verificare su Kubuntu.
