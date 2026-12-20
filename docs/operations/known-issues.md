@@ -2397,3 +2397,34 @@ Il confronto dimostra che il Mac esegue il file dal percorso previsto, ma il con
 ### Prossimo passo
 
 Allineare esclusivamente il file locale `sources/apps/native/ios/build_for_ios_with_cargo.bash` al contenuto GitHub del branch corrente, quindi verificare che la riga `REPO_ROOT` contenga quattro livelli (`../../../..`) prima di rilanciare la build iOS Debug.
+
+
+## macOS — launcher iOS avviato con Bash di sistema invece del wrapper moderno
+
+**Verifica:** 20 dicembre 2026. Dopo il pull fast-forward del branch da `fbe3074` a `f866ba3`, l'utente ha avviato manualmente:
+
+```bash
+bash scripts/iOS-run.sh
+```
+
+Dopo aver selezionato Debug, lo script si è arrestato alla riga 54 con:
+
+```text
+scripts/iOS-run.sh: line 54: ${CONFIGURATION,,}: bad substitution
+```
+
+### Diagnosi
+
+La sintassi Bash `${variabile,,}` richiede Bash 4 o successivo e non è supportata dal Bash 3.2 fornito da macOS. Il repository contiene già `scripts/with-modern-bash.sh`, wrapper compatibile con il Bash di sistema che individua Bash Homebrew, ne verifica la versione maggiore (>= 4) e avvia lo script richiesto con quella versione.
+
+La task VS Code `06 RUN - iOS Debug (macOS)` richiama già il wrapper `scripts/with-modern-bash.sh`. L'esecuzione manuale diretta con `bash scripts/iOS-run.sh` ha invece aggirato il wrapper. Il controllo ambiente macOS registrato in precedenza aveva rilevato Bash Homebrew 5.3.20; non c'è quindi evidenza che occorra installare o aggiornare Bash.
+
+### Decisione e prossimo passo
+
+Non modificare il launcher iOS né introdurre una seconda implementazione della conversione in minuscolo. Ripetere l'avvio manuale passando dal wrapper:
+
+```bash
+CIAO_IOS_PROFILE=Debug bash scripts/with-modern-bash.sh scripts/iOS-run.sh
+```
+
+Questa invocazione imposta direttamente il profilo Debug e lascia allo script la scelta del dispositivo. L'esito della build iOS resta **non verificato** fino al completamento della successiva esecuzione Xcode. L'errore corrente è attribuito all'invocazione con Bash 3.2, non a una compilazione Rust fallita.
