@@ -82,7 +82,8 @@ I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono st
 
 | File | Chiamante | Destinazione Cargo | Operazione |
 |---|---|---|---|
-| scripts/linuxOS-run.sh | terminale/task | linux/native/cargo | chiede Release/Debug, esegue cargo run |
+| scripts/linuxOS-run.sh | terminale/task | linux/native/cargo | chiede Release/Debug, esegue Cargo tramite `linux-native-cargo.sh` e avvia l'app |
+| scripts/linux-native-cargo.sh | script/task Linux | profilo Native Linux | registra stdout/stderr Cargo in `logs/<profilo>/cargo-build.log` con `tee`, preservando il codice di uscita |
 | scripts/macOS-run.sh | terminale/task | macos/native/cargo | chiede Release/Debug, esegue cargo run |
 | scripts/windowsOS-run.ps1 | PowerShell | windows/native/cargo | chiede Release/Debug, esegue cargo run |
 
