@@ -236,9 +236,9 @@ def main() -> int:
         "summary": counts,
     }
     report_path = report_dir / f"test-suite-{args.step}.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-    print("\\n===== RIEPILOGO =====")
+    print("\n===== RIEPILOGO =====")
     print(" ".join(f"{key}={value}" for key, value in counts.items()))
     print(f"Report: {report_path.relative_to(ROOT).as_posix()}")
 
