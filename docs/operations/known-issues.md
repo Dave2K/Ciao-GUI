@@ -1876,3 +1876,43 @@ La causa è un'incompatibilità dello script con la versione di Bash disponibile
 - Dopo la correzione, ripetere il run Web Release su macOS e registrare separatamente build, avvio del server e disponibilità del backend Cloud.
 - Web Debug macOS resta da provare.
 
+
+
+## macOS — run iOS Debug interrotto da incompatibilità Bash
+
+| Campo | Valore |
+|---|---|
+| Stato | **Fallito — processo non avviato; build non raggiunta** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Comando | `bash scripts/iOS-run.sh` |
+| Profilo richiesto | Debug |
+| Script / riga | `scripts/iOS-run.sh:54` |
+| Branch | `feature/project-workspace-structure` |
+
+### Output fornito
+
+La task VS Code ha impostato il profilo Debug e ha tentato di eseguire:
+
+`bash scripts/iOS-run.sh`
+
+L'avvio dello script è stato interrotto dal seguente errore:
+
+`scripts/iOS-run.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`
+
+VS Code ha quindi riportato che non è stato possibile avviare il processo del terminale, con codice di uscita 1.
+
+### Diagnosi
+
+L'espansione Bash `${variabile,,}`, usata per convertire in minuscolo il valore di una variabile, non è supportata dal Bash 3.2 fornito di default da macOS; è una funzionalità introdotta in Bash 4.
+
+L'errore è coerente con quello già rilevato nel run Web Release macOS: entrambi gli script usano espansioni di maiuscole/minuscole non compatibili con Bash 3.2. Si tratta di due punti distinti (`webOS-run.sh:116` e `iOS-run.sh:54`) che evidenziano una possibile incompatibilità comune degli script shell con il Bash predefinito di macOS.
+
+### Valutazione e attività residue
+
+- **iOS Debug macOS: NON SUPERATO.** Lo script è terminato prima di raggiungere le operazioni di build o avvio.
+- L'output non dimostra l'esito della compilazione Rust, della generazione del progetto Xcode, della firma o dell'installazione sul dispositivo; nessuna di queste fasi può essere considerata verificata.
+- **DA SISTEMARE:** rendere compatibile con Bash 3.2 la conversione di `CONFIGURATION` in minuscolo, oppure richiedere e verificare esplicitamente una versione Bash 4 o successiva.
+- Coordinare la correzione con l'incompatibilità analoga registrata per `webOS-run.sh`, senza considerare risolti i due casi finché entrambi i run non saranno ripetuti.
+- iOS Release macOS resta da provare.
+
