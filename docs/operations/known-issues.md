@@ -41,6 +41,9 @@ La revisione statica dei tre file workspace, delle configurazioni VS Code (setti
 - le task Cargo e il debugger desktop usano build/target, coerente con .cargo/config.toml; le variabili dei log sono separate per host;
 - gli script setup-build.sh e setup-build.ps1 predispongono le directory previste senza eseguire build o cancellare contenuti;
 - i launcher VS Code aprono il workspace versionato corretto per il sistema operativo e impostano l'ambiente previsto;
+- tutti i percorsi `scripts/*.sh` e `scripts/*.ps1` richiamati dalle task in `.vscode/tasks.json` corrispondono a file presenti nel repository;
+- tutti i riferimenti `dependsOn` delle task e i `preLaunchTask` di `.vscode/launch.json` puntano a etichette esistenti; i percorsi dei binari del debugger desktop corrispondono a `build/target/debug` (con estensione `.exe` su Windows);
+- il controllo di `scripts/webOS-run.sh` e `scripts/webOS-run.ps1` conferma la differenza di supporto del backend Cloud Web su macOS, già descritta nelle voci dedicate del registro (sezioni Applicazione Web su macOS e Google Drive Web);
 - sono state corrette nella guida VS Code due incongruenze descrittive: il percorso Windows riportava un separatore duplicato e i percorsi del binario Debug non corrispondevano alla destinazione Cargo effettiva (build/target/debug).
 
 Non sono emerse, in questa porzione dell'audit statico, incongruenze bloccanti nelle configurazioni esaminate. La revisione statica non sostituisce le prove di esecuzione dei launcher e delle task sui rispettivi sistemi.
