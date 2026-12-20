@@ -1046,7 +1046,7 @@ mod tests {
 
     #[test]
     fn drive_import_validates_json_and_returns_archive_counts() {
-        let valid = r#"{"groups":[]}"#;
+        let valid = r#"{"schema_version":1,"groups":[]}"#;
         let result = import_todo_json(valid).unwrap();
         assert_eq!(result["content"], valid);
         assert_eq!(result["groups"], 0);
@@ -1085,8 +1085,8 @@ mod tests {
         let headers = &requests[1][..headers_end].to_ascii_lowercase();
         let boundary = headers.split("boundary=").nth(1).unwrap().trim();
         let body = &requests[1][headers_end + 4..];
-        assert!(body.starts_with(&format!("--{boundary}\r\ncontent-type: application/json; charset=utf-8\r\n\r\n")));
-        assert!(body.contains(&format!("\r\n--{boundary}\r\ncontent-type: application/json\r\n\r\n{content}")));
+        assert!(body.starts_with(&format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n")));
+        assert!(body.contains(&format!("\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}")));
         assert!(body.ends_with(&format!("\r\n--{boundary}--\r\n")));
     }
 
