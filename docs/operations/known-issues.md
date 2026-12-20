@@ -656,6 +656,39 @@ Durante le build Android Debug e Release entrambe concluse con successo e APK in
 Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.
 
 
+
+## Workspace VS Code — verifica della task aggregativa 22
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE — test locale da eseguire** |
+| Priorità | Normale — verifica necessaria prima di considerare consolidata la task |
+| Ambito | Task VS Code `22 CONTROL - Verifica test e check Rust`, su Kubuntu/Linux |
+| Segnalazione | 20 dicembre 2026 |
+
+### Attività da eseguire
+
+Dopo il pull del branch `feature/project-workspace-structure`, eseguire manualmente da VS Code la task:
+
+`22 CONTROL - Verifica test e check Rust`
+
+La task deve essere verificata come aggregazione completa delle seguenti attività:
+
+1. test di `ciao-core`;
+2. check di compilazione Native;
+3. test del package Native;
+4. test del backend Web.
+
+Registrare l'output completo e verificare che:
+- tutte e quattro le attività vengano effettivamente avviate nell'ordine previsto;
+- un errore in una delle attività venga propagato e renda fallita la task aggregativa;
+- l'esito finale corrisponda agli esiti dei singoli comandi;
+- non venga presentata come verifica di modularizzazione: la task controlla test e compilazione, non effettua refactoring.
+
+### Criterio di chiusura
+
+Chiudere questa voce soltanto dopo aver eseguito la task 22 su Kubuntu e averne verificato l'output completo. Fino ad allora la task è aggiornata nel repository ma non ancora collaudata localmente.
+
 ## Audit strutturale della modularizzazione — concentrazione dei componenti Cloud Native e Web
 
 | Campo | Valore |
