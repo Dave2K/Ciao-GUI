@@ -2720,7 +2720,7 @@ Per tutti e quattro i file:
 
 **Target e verifiche richieste:**
 
-- **Linux Native:** verificare importazione locale e Google Drive senza conferma, corretta apertura del selettore file, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
+- **Linux Native:** **VERIFICATA il 20 dicembre 2026 in Debug e Release**. L'utente ha confermato l'esito positivo dell'importazione senza conferma; gli altri target restano da verificare.
 - **Windows Native:** stessi controlli per importazione locale, Google Drive ed esportazione.
 - **macOS Native:** stessi controlli per importazione locale, Google Drive ed esportazione.
 - **Android Native:** verificare importazione locale e Google Drive senza conferma, selezione del file, sostituzione dell'archivio e comportamento dell'esportazione.
@@ -2751,7 +2751,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 
 ### Linux
 
-- **To Do — importazione senza conferma:** **DA VERIFICARE** su Linux Native. Provare importazione da file locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
+- **To Do — importazione senza conferma:** **VERIFICATA su Linux Native in Debug e Release il 20 dicembre 2026**. Gli altri target restano da verificare.
 - **Helper OAuth Desktop:** **VERIFICATO su Kubuntu il 20 dicembre 2026** — test isolato completato con `PASS=30 FAIL=0`; coperti input, mantenimento/sostituzione credenziali, file, permessi, input non validi e pulizia. OAuth live e trasferimenti Google Drive esclusi.
 - **Native — XDG application ID:** correzione pubblicata su `da-sistemare` nel commit `787a525` (chiamata `slint::set_xdg_app_id("ciao-gui")` spostata dopo `MainWindow::new()`). **Debug e Release verificati su Kubuntu il 20 dicembre 2026:** il log runtime Debug `ciao-gui-1797799596448-115053.log` e il log runtime Release `ciao-gui-1797799742740-115830.log` registrano entrambi `INFO Wayland/XDG application ID impostato: ciao-gui`. I warning presenti nei log precedenti appartengono a compilazioni/avvii antecedenti alla correzione. **Icona e raggruppamento KDE verificati su Kubuntu:** l'utente conferma che la taskbar mostra l'icona corretta di Ciao-GUI e raggruppa sotto la stessa icona una finestra Release e una Debug. Verifica XDG completata.
 - **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
