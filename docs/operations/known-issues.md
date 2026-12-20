@@ -718,7 +718,15 @@ L'audit statico è stato completato per il perimetro descritto. Il rilievo resta
 
 Sono stati aggiunti i task VS Code 24 (test Cloud Native) e 25 (test Cloud Web); il task 22 li esegue ora in sequenza insieme ai test ciao-core e al check Native.
 
-**Esito non ancora verificato:** i task sono stati configurati ma non eseguiti dall'utente. Restano da aggiungere test con trasporto HTTP e storage sostituibili per le operazioni Drive, lo scambio/rinnovo OAuth, invalid_grant, il retry Android HTTP 401 e i casi callback iOS. La voce rimane **DA SISTEMARE** e non si passa ancora all'estrazione dei moduli.
+**Prima esecuzione locale — 20 dicembre 2026:**
+
+- `ciao-core`: 21/21 test superati.
+- Native: 9/10 test totali superati; 7/8 test Cloud superati. È fallito soltanto `drive_query_values_escape_backslashes_and_quotes`.
+- Diagnosi: il fixture passava due backslash ma l'asserzione attendeva l'escape di un singolo backslash. La funzione applicativa raddoppia correttamente i backslash; è stato corretto soltanto il dato di ingresso del test.
+- Correzione pubblicata direttamente sul branch nel commit `fab2c9586868dd8e301d1f188f6a1acf74566751`; riesecuzione ancora necessaria.
+- I test Web non risultano ancora eseguiti nei risultati ricevuti.
+
+Restano da verificare la correzione Native e la baseline Web, oltre ad aggiungere test con trasporto HTTP e storage sostituibili per le operazioni Drive, lo scambio/rinnovo OAuth, `invalid_grant`, il retry Android HTTP 401 e i casi callback iOS. La voce rimane **DA SISTEMARE** e non si passa ancora all'estrazione dei moduli.
 
 
 La struttura prevista dal piano è:
