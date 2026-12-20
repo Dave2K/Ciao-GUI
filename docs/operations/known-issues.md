@@ -2009,3 +2009,8 @@ Su macOS Intel Homebrew usa normalmente il prefisso `/usr/local`; il wrapper non
 3. Ripetere i run Web e iOS. Il wrapper deve mostrare eventuali errori di prerequisito oppure trasferire l'esecuzione al Bash moderno.
 
 Le modifiche sono state pubblicate su GitHub, ma non sono ancora state eseguite nella VM macOS. Non dichiarare risolti i run Web Release e iOS Debug finché l'installazione di Bash, il controllo ambiente e le rispettive ripetizioni non avranno prodotto output positivi. Il Bash Apple resta invariato.
+
+
+### Nota specifica per macOS Intel Tahoe
+
+Homebrew classifica macOS Intel come Tier 3 e ha cessato la produzione di nuove bottle Intel: l'installazione/aggiornamento di Bash può quindi richiedere una compilazione da sorgente, potenzialmente lunga. Per questo lo script usa esplicitamente `--build-from-source` per la formula Bash su `x86_64`. La disponibilità di Homebrew non equivale a supporto ufficiale Tier 1/2 per questa architettura. MacPorts resta un'alternativa per Intel, ma in questa VM non è installato e la copertura di pacchetti binari per Tahoe Intel non è completa. Se la compilazione Homebrew non riesce, registrare l'output prima di cambiare gestore o tentare installazioni alternative.
