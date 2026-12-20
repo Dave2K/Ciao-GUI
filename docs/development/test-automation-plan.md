@@ -236,6 +236,25 @@ CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step andro
 
 **Stato:** implementazione pubblicata. Prima esecuzione Kubuntu 2026-12-21: `native-logging` ha rilevato un bug nel runner (`run_command()` chiamato senza `results`); corretto nel commit `6e0f8fd` per entrambi i nuovi step. `android-smoke` è risultato `BLOCKED` perché non erano presenti dispositivi ADB autorizzati. Il test Native deve essere ripetuto dopo il pull della correzione; lo smoke Android quando un dispositivo è autorizzato. Il report viene generato nella directory `build/linux/test-reports` dall'orchestratore.
 
+### Incremento storage Native Linux
+
+È stato aggiunto lo step locale `native-storage` in `scripts/test-suite.py`, separato dalla suite ordinaria:
+
+~~~bash
+python3 scripts/test-suite.py --step native-storage
+~~~
+
+Lo step esegue i test del modulo `todo::storage::tests` del crate Native. La copertura aggiunta usa esclusivamente percorsi temporanei e verifica:
+- round-trip di salvataggio e rilettura JSON;
+- sostituzione di un archivio già esistente;
+- rollback dello stato in memoria quando il salvataggio restituisce errore;
+- conservazione del file originale in presenza di un errore filesystem;
+- regressioni già presenti per archivio assente e JSON non valido.
+
+La logica di salvataggio è stata separata in una funzione interna che accetta il percorso esplicito; il flusso di produzione continua a usare la directory dati standard. Il test di rollback inietta un errore nel callback di salvataggio, mentre il test filesystem usa un percorso temporaneo non valido. Nessun test tocca l'archivio reale dell'utente.
+
+**Stato:** implementazione pubblicata su `da-sistemare`; esecuzione su Kubuntu ancora da raccogliere. Non dichiarare la copertura verificata prima dell'esito runtime locale.
+
 ### Passi successivi
 
 1. Eseguire i due nuovi step su Kubuntu e correggere eventuali problemi del runner.
