@@ -850,18 +850,14 @@ La task è **completata con avvisi non bloccanti**: nessun errore è stato rilev
 
 | Campo | Valore |
 |---|---|
-| Stato | **Procedura indicata — esito dell'esecuzione in attesa di conferma** |
-| Sistema | Windows / PowerShell come amministratore |
+| Stato | **Completata — tutti i comandi terminati correttamente; nessuna violazione di integrità rilevata** |
+| Sistema | Windows 11 / PowerShell 7.7.1, sessione elevata |
 | Data | 20 dicembre 2026 |
 | Contesto | Avvisi della task `23 CONTROL - Controllo ambiente` |
 
-### Contesto
+### Procedura eseguita
 
-La task 23 ha rilevato che la versione del gestore `rustup` installata era `1.29.3`, mentre risultava disponibile la versione `1.29.4`. La toolchain Rust `1.100.1` risultava già aggiornata. La stessa task non ha eseguito controlli DISM/SFC privilegiati: ha segnalato che tali verifiche richiedono una sessione PowerShell elevata.
-
-### Procedura richiesta
-
-Aprire **PowerShell come amministratore** ed eseguire in sequenza:
+L'utente ha eseguito in sequenza, in PowerShell come amministratore, tutti i comandi previsti:
 
 ```powershell
 rustup self update
@@ -871,17 +867,20 @@ DISM /Online /Cleanup-Image /RestoreHealth
 sfc /scannow
 ```
 
-Significato e ordine:
-1. `rustup self update`: aggiorna il gestore rustup.
-2. `rustup update`: aggiorna le toolchain Rust installate.
-3. `DISM ... /ScanHealth`: verifica la presenza di danneggiamenti nell'immagine Windows.
-4. `DISM ... /RestoreHealth`: tenta di riparare l'immagine Windows.
-5. `sfc /scannow`: verifica i file di sistema protetti e ripara quelli che può ripristinare usando le risorse disponibili.
+### Risultati effettivi
 
-Attendere il completamento di ciascun comando prima di procedere al successivo. Se gli strumenti richiedono un riavvio, riavviare Windows al termine della sequenza.
+| Comando | Esito osservato |
+|---|---|
+| `rustup self update` | Aggiornamento riuscito: rustup da **1.29.3** a **1.29.4** |
+| `rustup update` | Toolchain `stable-x86_64-pc-windows-msvc` invariata e aggiornata: **rustc 1.100.1** |
+| `DISM /Online /Cleanup-Image /ScanHealth` | Nessun danneggiamento dell'archivio dei componenti rilevato; operazione completata |
+| `DISM /Online /Cleanup-Image /RestoreHealth` | Operazione di ripristino riuscita; operazione completata |
+| `sfc /scannow` | Verifica completata al 100%; **nessuna violazione di integrità trovata** |
 
-### Limiti dell'evidenza
+DISM ha riportato versione strumento **10.0.26100.10068** e versione immagine **10.0.26300.10253**.
 
-La procedura è stata fornita all'utente, ma al momento della registrazione non è stato ancora ricevuto l'output dei comandi. Non si dichiara quindi che rustup sia stato aggiornato, che DISM abbia trovato o riparato corruzioni, né che SFC abbia rilevato o corretto file danneggiati. Aggiornare questa voce con gli esiti effettivi dopo aver ricevuto il riepilogo o gli output dell'esecuzione.
+### Valutazione conclusiva
 
-Questa procedura riguarda gli strumenti Rust e l'integrità di Windows. Non modifica i file del repository Ciao-GUI, non esegue task del progetto e non autorizza build, run o modifiche al branch.
+Tutti e cinque i comandi sono terminati senza errori riportati nell'output. Il gestore rustup è stato aggiornato; la toolchain Rust era già aggiornata e non ha richiesto modifiche. La scansione DISM non ha rilevato danneggiamenti dell'archivio componenti; il comando RestoreHealth ha comunque completato correttamente l'operazione. SFC non ha trovato violazioni di integrità.
+
+La voce è quindi **completata**. Non emerge da questi controlli la necessità di ulteriori riparazioni di Windows. Non è stato eseguito alcun comando di build o run Ciao-GUI e nessun file del repository è stato modificato localmente.
