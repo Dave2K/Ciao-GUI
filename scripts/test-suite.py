@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import platform
@@ -90,7 +91,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "all"),
         default="all",
         help="Esegue un solo gruppo di controlli (default: all).",
     )
@@ -199,6 +200,46 @@ def main() -> int:
                 web_env,
                 results,
             )
+
+    if args.step == "web-e2e":
+        if host != "linux":
+            results.append(
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step attualmente supportato solo su Kubuntu/Linux"}
+            )
+            print("[BLOCKED] Web browser E2E: step supportato solo su Kubuntu/Linux.")
+        elif importlib.util.find_spec("playwright") is None:
+            results.append(
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "installare Playwright: python3 -m pip install --user playwright"}
+            )
+            print("[BLOCKED] Playwright Python non installato.")
+        elif shutil.which("trunk") is None:
+            results.append(
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Trunk non disponibile nel PATH"}
+            )
+            print("[BLOCKED] Trunk non disponibile nel PATH.")
+        else:
+            try:
+                from playwright.sync_api import sync_playwright
+
+                with sync_playwright() as playwright:
+                    browser_path = Path(playwright.chromium.executable_path)
+                if not browser_path.is_file():
+                    results.append(
+                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Chromium Playwright non installato; eseguire: python3 -m playwright install chromium"}
+                    )
+                    print("[BLOCKED] Chromium Playwright non installato.")
+                else:
+                    run_command(
+                        "Test browser Web Playwright",
+                        [sys.executable, str(ROOT / "scripts" / "test-web-e2e.py")],
+                        base_env,
+                        results,
+                    )
+            except Exception as error:
+                results.append(
+                    {"name": "Web browser E2E", "status": "BLOCKED", "reason": str(error)}
+                )
+                print(f"[BLOCKED] Impossibile inizializzare Playwright: {error}")
 
     if args.step in ("all", "shell"):
         bash = shutil.which("bash")
