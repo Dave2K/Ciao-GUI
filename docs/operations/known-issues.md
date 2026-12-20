@@ -726,7 +726,9 @@ In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`,
 
 La verifica statica identifica quindi la task di apertura come il meccanismo configurato per la preparazione; l'osservazione pratica conferma che la directory è stata preparata nonostante la risposta negativa al prompt. Non classificare la prova come fallita.
 
-### Verifiche residue
+### Verifica della struttura condivisa — decisione
 
-Resta da verificare il contenuto preciso delle directory predisposte e la conservazione dei file preesistenti. Non ripetere la prova di semplice creazione di `build/` su Windows, già osservata dall'utente.
+I sorgenti e la directory `build/` sono centralizzati in un'unica posizione condivisa tra Kubuntu e Windows. L'utente ha chiarito che VS Code è già stato avviato su Kubuntu e che, in tale contesto, la preparazione della build è stata eseguita correttamente. Poiché Windows accede alla stessa struttura condivisa, questo esito verifica anche la disponibilità della medesima struttura per Windows: non esiste una seconda build indipendente da inizializzare e non va richiesto di ripetere il controllo su Windows.
+
+**Decisione:** considerare verificata la preparazione della struttura `build/` condivisa tramite la prova eseguita su Kubuntu. Non richiedere ulteriori prove di semplice creazione o inizializzazione su Windows. La precedente indicazione di verificare separatamente su Windows il contenuto delle directory predisposte non si applica alla struttura centralizzata condivisa.
 
