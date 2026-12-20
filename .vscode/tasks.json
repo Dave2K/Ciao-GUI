@@ -134,7 +134,13 @@
       "osx": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/webOS-run.sh",
+          "--debug"
+        ]
       },
       "linux": {
         "options": {
@@ -186,7 +192,13 @@
       "osx": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/webOS-run.sh",
+          "--release"
+        ]
       },
       "linux": {
         "options": {
@@ -296,6 +308,13 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         }
+      },
+      "osx": {
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/iOS-run.sh"
+        ]
       }
     },
     {
@@ -346,6 +365,13 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
           }
         }
+      },
+      "osx": {
+        "command": "bash",
+        "args": [
+          "scripts/with-modern-bash.sh",
+          "scripts/iOS-run.sh"
+        ]
       }
     },
     {
