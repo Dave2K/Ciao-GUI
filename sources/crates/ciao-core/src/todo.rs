@@ -117,12 +117,20 @@ impl TodoArchive {
             return Err(TodoError::UnsupportedSchemaVersion(self.schema_version));
         }
         let mut ids = HashSet::new();
+        let mut group_names = HashSet::new();
         for group in &self.groups {
             if group.id.trim().is_empty() || group.name.trim().is_empty() { return Err(TodoError::InvalidGroup); }
             if !ids.insert(group.id.as_str()) { return Err(TodoError::DuplicateId); }
+            if !group_names.insert(todo_duplicate_key(&group.name)) {
+                return Err(TodoError::DuplicateGroupName);
+            }
+            let mut task_texts = HashSet::new();
             for task in &group.tasks {
                 if task.id.trim().is_empty() || task.text.trim().is_empty() { return Err(TodoError::InvalidTask); }
                 if !ids.insert(task.id.as_str()) { return Err(TodoError::DuplicateId); }
+                if !task_texts.insert(todo_duplicate_key(&task.text)) {
+                    return Err(TodoError::DuplicateTaskText);
+                }
             }
         }
         Ok(())
@@ -191,6 +199,50 @@ mod tests {
             }],
         };
         assert!(duplicate_ids.validate().is_err());
+    }
+
+    #[test]
+    fn from_json_rifiuta_gruppi_duplicati_come_add_group() {
+        let json = r#"{
+            "schema_version": 1,
+            "groups": [
+                {"id":"g1","name":" Spesa ","tasks":[]},
+                {"id":"g2","name":"spesa","tasks":[]}
+            ]
+        }"#;
+        assert_eq!(
+            TodoArchive::from_json(json).unwrap_err(),
+            super::TodoError::DuplicateGroupName
+        );
+    }
+
+    #[test]
+    fn from_json_rifiuta_attivita_duplicate_nello_stesso_gruppo() {
+        let json = r#"{
+            "schema_version": 1,
+            "groups": [{
+                "id":"g1","name":"Spesa","tasks":[
+                    {"id":"t1","text":"Pane","completed":false},
+                    {"id":"t2","text":" pane ","completed":true}
+                ]
+            }]
+        }"#;
+        assert_eq!(
+            TodoArchive::from_json(json).unwrap_err(),
+            super::TodoError::DuplicateTaskText
+        );
+    }
+
+    #[test]
+    fn from_json_consente_la_stessa_attivita_in_gruppi_diversi() {
+        let json = r#"{
+            "schema_version": 1,
+            "groups": [
+                {"id":"g1","name":"Spesa","tasks":[{"id":"t1","text":"Pane","completed":false}]},
+                {"id":"g2","name":"Casa","tasks":[{"id":"t2","text":"pane","completed":false}]}
+            ]
+        }"#;
+        assert!(TodoArchive::from_json(json).is_ok());
     }
 
     #[test]
