@@ -40,6 +40,30 @@ La suite riconosce automaticamente l'ambiente virtuale anche quando viene avviat
 
 La copertura IndexedDB verifica il ciclo CRUD essenziale e il ripristino dopo reload con dati sintetici. Import/export JSON locale verifica file malformati, mancata modifica dell'archivio in caso di errore, importazione valida e contenuto del download. Restano fuori casi IndexedDB corrotti o non disponibili, responsive su più viewport, tastiera, accessibilità/dialoghi e Google Drive.
 
+### Test Native logging Linux (Kubuntu)
+
+Lo step dedicato esegue `scripts/test-native-logging.sh`, che combina test Rust, controllo statico del collegamento MessageBox/logger, test isolati write/flush e una prova runtime del logger su file temporanei. Non sostituisce la verifica grafica del MessageBox. È separato dalla suite ordinaria:
+
+~~~bash
+python3 scripts/test-suite.py --step native-logging
+~~~
+
+### Smoke test Android via ADB
+
+Lo step `android-smoke` verifica un'app Ciao-GUI già installata su un solo emulatore o dispositivo autorizzato: controlla il package, arresta l'eventuale processo, invia l'intent launcher e verifica che il processo resti attivo. Non compila, non installa APK, non cancella dati applicativi e non svuota Logcat. Se sono collegati più dispositivi, selezionare quello desiderato tramite `CIAO_GUI_ANDROID_SERIAL`.
+
+~~~bash
+python3 scripts/test-suite.py --step android-smoke
+~~~
+
+Il test richiede Kubuntu/Linux, `adb`, un dispositivo autorizzato e l'app installata (`com.dave2k.ciaogui`). Se manca un prerequisito ambientale, il runner registra `BLOCKED`; se l'app non è installata o non resta attiva dopo l'avvio, registra `FAIL`. Per più dispositivi:
+
+~~~bash
+CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step android-smoke
+~~~
+
+Questo è un primo smoke test di ciclo di vita, non un test funzionale della UI, del To Do, dei selettori file o di Google Drive. Questi flussi richiedono un successivo harness Android strumentato e verifiche di accessibilità/semantica dei controlli Slint.
+
 ## 1. Livelli di verifica
 
 Le verifiche vanno interpretate come livelli diversi:
