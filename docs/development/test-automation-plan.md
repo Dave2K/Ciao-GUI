@@ -49,10 +49,10 @@ Le dipendenze esterne devono essere sostituibili nei test. Per Google OAuth/Driv
 
 ### Livello B — Python come orchestratore
 
-Introdurre una suite `pytest` con un entry point unico, ad esempio:
+Estendere l'orchestratore Python già presente in `scripts/test-suite.py`, mantenendo un entry point unico:
 
 ```bash
-python -m pytest
+python scripts/test-suite.py
 ```
 
 Il runner dovrà:
@@ -141,7 +141,7 @@ I report restano sotto `build/linux/test-reports`; nessuna credenziale, archivio
 Un problema si chiude soltanto quando:
 - esiste un test automatico che falliva prima e passa dopo la correzione, oppure una prova assistita motivata quando l'automazione è impossibile;
 - il test è ripetibile e non dipende da dati o credenziali personali;
-- il test viene eseguito nella pipeline appropriata;
+- il test viene eseguito nella suite locale e sul target pertinente;
 - la documentazione collega problema, test, piattaforme coperte e commit.
 
 Un test che non riesce a riprodurre un'anomalia intermittente non è una prova di correzione. Le attività non automatizzabili restano elencate separatamente, con motivazione e procedura minima.
