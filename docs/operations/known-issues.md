@@ -1392,3 +1392,41 @@ La pipeline PowerShell continua tuttavia a visualizzare un `NativeCommandError` 
 
 **Verifica residua:** aprire `http://127.0.0.1:8080/` nel browser e controllare che l'applicazione si carichi e funzioni. Acquisire inoltre l'esito finale della task e l'eventuale codice di uscita quando il server viene arrestato, per verificare la propagazione del codice di Trunk.
 
+
+
+## Windows — task VS Code migrate a PowerShell 7 e directory Android/iOS visibili
+
+| Campo | Valore |
+|---|---|
+| Stato | **Correzione pubblicata su GitHub — verifica runtime Windows ancora da eseguire** |
+| Sistema | Windows / VS Code / PowerShell 7.7.1 |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenze
+
+L'output fornito dall'utente per `03 RUN - Web Debug` mostrava che VS Code avviava:
+
+```text
+C:\\WINDOWS\\System32\\WindowsPowerShell\\v1.0\\powershell.exe
+```
+
+Quindi la task non stava usando PowerShell 7.7.1 installato dall'utente. La causa verificabile era la definizione esplicita di `powershell.exe` nelle sezioni Windows di `.vscode/tasks.json`, non il profilo del terminale integrato.
+
+Inoltre `Ciao-GUI.Windows.code-workspace` usava i pattern generici `**/android/**` e `**/ios/**` in `files.exclude` e `search.exclude`. Questi pattern includevano anche `build/android/` e `build/ios/`, rendendole invisibili nell'Explorer e nella ricerca. Le esclusioni non cancellavano le directory.
+
+### Correzioni pubblicate
+
+- Tutte le otto invocazioni Windows di `powershell.exe` nelle task VS Code sono state sostituite con `pwsh.exe`, incluse le task Web Debug/Release, setup build e controlli/aggiornamenti.
+- Le esclusioni del workspace sono state ristrette a `android/**` e `ios/**`, sia in `files.exclude` sia in `search.exclude`. Le directory omonime sotto `build/` non sono più escluse.
+- Il messaggio di istruzioni in `scripts/webOS-run.ps1` ora indica `pwsh.exe` per l'esecuzione di setup.
+
+### Verifica residua
+
+Dopo aver aggiornato il repository su Windows e riaperto il workspace:
+
+1. Verificare che le directory `build/android/` e `build/ios/` siano visibili nell'Explorer. La modifica corregge le esclusioni; non attesta che le directory siano già state create sul disco.
+2. Eseguire `03 RUN - Web Debug`: il comando avviato da VS Code deve essere `pwsh.exe`, quindi verificare la versione con `$PSVersionTable.PSVersion` se necessario.
+3. Controllare se il messaggio `NativeCommandError` si ripresenta e verificare separatamente il completamento Trunk e il servizio Web nel browser.
+
+**Esito:** correzioni di configurazione pubblicate e da verificare nell'ambiente Windows. Non si dichiara ancora risolto il comportamento runtime di Web Debug né confermata la creazione fisica delle directory Android/iOS.
