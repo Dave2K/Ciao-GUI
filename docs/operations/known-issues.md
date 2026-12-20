@@ -1558,3 +1558,17 @@ Il valore incorporato viene formattato come `GG/MM/AAAA HH:mm:ss`, senza suffiss
 ### Verifica residua
 
 La modifica è stata controllata staticamente su GitHub. Eseguire una nuova build Native e Web per verificare il valore mostrato nella schermata Ciao; controllare anche una data in periodo CET e una in periodo CEST prima di considerare la gestione del cambio d'ora completamente verificata.
+
+## Verifica Windows — visibilità delle cinque directory di piattaforma in VS Code
+
+| Campo | Valore |
+|---|---|
+| Stato | **Visibilità confermata dall'utente** |
+| Sistema | Windows / VS Code |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+
+L'utente riferisce che, aprendo il progetto in VS Code su Windows, risultano visibili tutte e cinque le directory di piattaforma previste sotto `build/` (`linux`, `macos`, `windows`, `android` e `ios`). L'utente precisa di non aver dovuto lanciare manualmente lo script di preparazione delle directory.
+
+Questa evidenza conferma la visibilità delle cinque directory nell'Explorer di VS Code nell'ambiente Windows. Non identifica, da sola, quando o da quale procedura le directory siano state create, né dimostra che lo script `setup-build.ps1` sia stato eseguito automaticamente. Non viene quindi attribuita l'inizializzazione a una task o a uno script senza un'ulteriore evidenza.
+
