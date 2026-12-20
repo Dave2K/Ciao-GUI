@@ -572,7 +572,7 @@
       "args": [
         "scripts/setup-build.sh"
       ],
-      "detail": "All'apertura del workspace crea prima logs, cache e artifacts e per ultimo build/target; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
+      "detail": "All'apertura del workspace crea la struttura build isolata per piattaforma, componente e profilo; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
