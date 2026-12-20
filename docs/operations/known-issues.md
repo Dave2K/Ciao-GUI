@@ -321,14 +321,16 @@ La verifica grafica del MessageBox, inclusa selezione e copia del testo, è già
 |---|---|
 | Stato | **Parzialmente risolto — resta aperto il problema del fine corsa** |
 | Priorità | Da sistemare |
-| Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale su iPhone |
+| Ambito | Elenco dei Gruppi nella schermata To Do; scrollbar verticale su tutti i target: Native desktop (Linux, Windows, macOS), Native mobile (Android, iOS) e Web |
 | Segnalazione iniziale | 19 dicembre 2026 |
 | Correzione parziale | PR #15, merge in `main` il 19 dicembre 2026 |
 | Aggiornamento | 20 dicembre 2026 |
 
 ### Problema e correzione già integrata
 
-Il problema iniziale riprodotto su iPhone riguardava la scrollbar con due o più gruppi. La PR #15 modifica il calcolo dell'altezza della scrollbar mobile usando esclusivamente i gruppi e le attività del gruppo espanso, mantenendo invariati il modello piatto completo e gli indici delle righe.
+La prima riproduzione documentata era stata eseguita su iPhone con due o più gruppi. L'utente ha poi chiarito esplicitamente che il problema della scrollbar To Do riguarda tutti i target e tutte le piattaforme, non soltanto iPhone. È stata ipotizzata una causa comune, ma non è ancora dimostrata.
+
+La PR #15 modifica il calcolo dell'altezza della scrollbar mobile usando esclusivamente i gruppi e le attività del gruppo espanso, mantenendo invariati il modello piatto completo e gli indici delle righe. Questa correzione parziale non dimostra la risoluzione del problema su tutti i target.
 
 ### Stato residuo: fine corsa
 
@@ -2719,10 +2721,12 @@ Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le
 
 ### Tutte
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su tutti i target: Linux Native, Windows Native, macOS Native, Android Native, iOS Native e Web (desktop e mobile). Verificare il comportamento della scrollbar dell'elenco Gruppi e Attività, in particolare in prossimità del fine corsa e con più gruppi. La correzione parziale della PR #15 non vale come verifica sugli altri target; la possibile causa comune resta da dimostrare.
 - **Tastiera e gestione del focus:** **DA IMPLEMENTARE E VERIFICARE** su tutti i target: Native desktop (Linux, Windows, macOS), Native mobile (Android e iOS) e Web, includendo la modalità mobile/responsive. Definire e realizzare un comportamento coerente per navigazione, focus visibile, attivazione dei controlli, dialoghi e tastiere virtuali/fisiche. Su mobile non basta verificare il supporto esistente: occorre implementare i comportamenti mancanti, considerando touch, apertura/chiusura della tastiera virtuale, spostamento del focus e visibilità dei campi. Verificare inoltre Tab/Shift+Tab, Invio/Spazio ed Esc dove applicabili, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 
 ### Linux
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su Linux Native. Verificare la scrollbar dell'elenco Gruppi e Attività, soprattutto al fine corsa e con più gruppi.
 - **Tastiera e gestione del focus:** **DA VERIFICARE** su Linux Native. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Linux Native. Provare importazione da file locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop:** riconciliare le evidenze discordanti e registrare una verifica ripetibile di input, file generati e permessi.
@@ -2734,6 +2738,7 @@ Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le
 
 ### Android
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su Android Native. Verificare la scrollbar dell'elenco Gruppi e Attività, soprattutto al fine corsa e con più gruppi.
 - **Tastiera e gestione del focus:** **DA IMPLEMENTARE E VERIFICARE** su Android Native e nell'interfaccia Web in modalità mobile. Oltre alla tastiera fisica, implementare e verificare l'interazione touch e con tastiera virtuale: focus dei campi, apertura/chiusura della tastiera, visibilità del campo attivo, scorrimento/ri-posizionamento dei contenuti e gestione dei dialoghi.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Android Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
@@ -2743,6 +2748,7 @@ Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le
 
 ### macOS
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su macOS Native. Verificare la scrollbar dell'elenco Gruppi e Attività, soprattutto al fine corsa e con più gruppi.
 - **Tastiera e gestione del focus:** **DA VERIFICARE** su macOS Native. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su macOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Google Drive Native — richiesta password:** identificare la risorsa/processo che provoca il prompt durante importazione/esportazione Cloud.
@@ -2756,6 +2762,7 @@ Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le
 
 ### iOS
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su iOS Native. Verificare la scrollbar dell'elenco Gruppi e Attività, soprattutto al fine corsa e con più gruppi. La correzione parziale della PR #15 non chiude questa verifica.
 - **Tastiera e gestione del focus:** **DA IMPLEMENTARE E VERIFICARE** su iOS Native e nell'interfaccia Web in modalità mobile. Implementare e verificare l'interazione touch e con tastiera virtuale, oltre al supporto della tastiera fisica dove disponibile: focus dei campi, apertura/chiusura della tastiera, visibilità del campo attivo, scorrimento/ri-posizionamento dei contenuti e gestione dei dialoghi.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su iOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Scrollbar To Do — fine corsa:** riprodurre e correggere il problema residuo dopo la correzione parziale già integrata.
@@ -2765,6 +2772,7 @@ Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le
 
 ### Windows
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su Windows Native. Verificare la scrollbar dell'elenco Gruppi e Attività, soprattutto al fine corsa e con più gruppi.
 - **Tastiera e gestione del focus:** **DA VERIFICARE** su Windows Native. Controllare Tab/Shift+Tab, focus visibile, Invio/Spazio, Esc, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Windows Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop — ACL:** diagnosticare l'errore `Set-Acl` relativo a `SeSecurityPrivilege` e verificare i permessi effettivi senza richiedere privilegi non necessari.
@@ -2777,6 +2785,7 @@ Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le
 
 ### Web
 
+- **Scrollbar To Do — fine corsa:** **DA SISTEMARE E VERIFICARE** su Web desktop e mobile. Verificare la scrollbar dell'elenco Gruppi e Attività, soprattutto al fine corsa e con più gruppi.
 - **Tastiera e gestione del focus:** **DA VERIFICARE** sul target Web desktop e mobile. Verificare navigazione e focus da tastiera su desktop; su mobile implementare e verificare interazione touch e tastiera virtuale, focus dei campi, visibilità del campo attivo, scorrimento dei contenuti e comportamento dei dialoghi.
 - **To Do — importazione senza conferma:** **DA VERIFICARE** sul target Web. Provare importazione locale e Google Drive, sostituzione dell'archivio IndexedDB e download di esportazione invariato.
 - **Dialoghi modali degli errori:** progettare e implementare un componente riutilizzabile per gli errori significativi, con accessibilità, focus e dettagli tecnici.
