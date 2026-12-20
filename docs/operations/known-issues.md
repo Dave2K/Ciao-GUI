@@ -2459,3 +2459,34 @@ Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spo
 **Distinzione importante:** la voce “Microsoft Corporation” disabilitata negli Elementi login macOS è separata dall'attività VS Code mostrata nell'output. Non è stata dimostrata alcuna relazione tra quella voce e `setup-build`; l'esecuzione osservata è avvenuta all'apertura del workspace in VS Code, come previsto.
 
 **Limiti:** questa prova non verifica le build o i run Web/iOS, né dimostra che la voce Microsoft fosse stata creata dal progetto.
+
+## macOS — build iOS Debug su iPhone reale riuscita
+
+**Verifica:** 20 dicembre 2026. L'utente segnala l'esito «iPhone real debug OK» e fornisce il log della task iOS Debug eseguita da Xcode sul dispositivo collegato.
+
+### Evidenze del log
+
+- Dispositivo selezionato: **iPhone8,2**, iOS **15.8.8**.
+- Destinazione: iphoneos, architettura Rust aarch64-apple-ios (arm64).
+- Target minimo iOS: **15.0**.
+- SDK usato dalla sessione Xcode: **iPhoneOS 26.5**.
+- Compilazione Rust completata: Finished dev profile [unoptimized + debuginfo] target(s) in 13m 24s.
+- Eseguibile prodotto in build/ios/xcode/DerivedData/Build/Products/Debug-iphoneos/Ciao-GUI.app/Ciao-GUI.
+- Asset catalog e Info.plist elaborati; firma Apple Development applicata con il provisioning profile per com.dave2k.ciaogui.
+- Fasi CodeSign, Validate e Touch completate.
+- Esito finale Xcode: **BUILD SUCCEEDED**.
+- Log: build/ios/logs/debug/xcodebuild-20261220-100328-2142.log.
+
+### Avviso non bloccante
+
+Durante la compilazione è apparso:
+
+Compiler family detection failed due to error: IOError: Operation not supported (os error 45)
+
+L'avviso non ha interrotto Cargo né Xcode: la compilazione Rust è terminata e Xcode ha completato la build e la firma dell'app. L'origine dell'avviso non è ancora diagnosticata; conservarlo come elemento da approfondire se dovesse produrre effetti in altre build.
+
+### Esito e perimetro della prova
+
+La build iOS Debug per il dispositivo reale è riuscita sul repository ospitato nel volume SMB /Volumes/My_Workspace. L'utente ha inoltre indicato «iPhone real debug OK». Il log allegato dimostra in modo indipendente compilazione, generazione dell'app, firma e validazione Xcode; non contiene invece un transcript LLDB o dettagli dell'interazione runtime nell'app.
+
+**Stato:** build iOS Debug su iPhone reale confermata; avviso di rilevamento della famiglia del compilatore non bloccante, da diagnosticare separatamente se necessario.
