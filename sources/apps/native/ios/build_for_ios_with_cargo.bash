@@ -6,7 +6,7 @@ set -Eeuo pipefail
 export PATH="/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
 [[ "$(basename -- "$REPO_ROOT")" == "Ciao-GUI" ]] || { echo "Root repository inattesa: $REPO_ROOT" >&2; exit 1; }
 
 cd "$REPO_ROOT" || exit 1
