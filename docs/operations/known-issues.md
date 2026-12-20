@@ -634,7 +634,7 @@ La voce potrà essere chiusa solo dopo aver eseguito almeno una build e un avvio
 
 | Campo | Valore |
 |---|---|
-| Stato | **Correzione pubblicata su `da-sistemare` — DA VERIFICARE su Kubuntu** |
+| Stato | **Completata — Debug, Release, icona e raggruppamento KDE verificati su Kubuntu il 20 dicembre 2026** |
 | Priorità | Bassa — non blocca l'avvio dell'applicazione |
 | Ambito | Avvio Native Linux, in particolare KDE/Wayland e impostazione dell'XDG application ID |
 | Segnalazione | 19 dicembre 2026 |
@@ -662,13 +662,13 @@ La documentazione dell'API precisa inoltre che l'ID deve essere impostato prima 
 - Modifica: spostamento della chiamata XDG dopo la creazione di `MainWindow`; mantenuti ID `ciao-gui`, logging di successo/errore e compilazione condizionale Linux.
 - La desktop entry `ciao-gui.desktop` e il launcher non sono stati modificati.
 
-La diagnosi è supportata dall'ordine effettivo delle chiamate nel sorgente e dal contratto dell'API Slint. La correzione è plausibile ma **non è ancora verificata runtime**: non dichiarare chiusa la voce finché non sono completate le prove su Kubuntu.
+La diagnosi è supportata dall'ordine effettivo delle chiamate nel sorgente e dal contratto dell'API Slint. **Verifica runtime completata su Kubuntu il 20 dicembre 2026:** Debug e Release registrano il successo; icona Ciao-GUI e raggruppamento di una finestra Debug e una Release nella stessa icona sono stati confermati dall'utente.
 
 ### Verifiche richieste su Kubuntu
 
 - compilare e avviare Native Debug e Release;
 - controllare che in entrambi i log compaia `Wayland/XDG application ID impostato: ciao-gui` e non compaia più il warning `No default Slint platform was selected...`;
-- verificare che la finestra sia associata alla desktop entry `ciao-gui.desktop` e che icona e raggruppamento nella taskbar KDE siano corretti;
+- verificare che la finestra sia associata alla desktop entry `ciao-gui.desktop` e che icona e raggruppamento nella taskbar KDE siano corretti — **verificato su Kubuntu il 20 dicembre 2026**;
 - ripetere almeno una prova nella sessione grafica effettivamente usata (Wayland o X11), annotando il backend.
 
 ### Ulteriori verifiche
@@ -2753,7 +2753,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 
 - **To Do — importazione senza conferma:** **DA VERIFICARE** su Linux Native. Provare importazione da file locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
 - **Helper OAuth Desktop:** **VERIFICATO su Kubuntu il 20 dicembre 2026** — test isolato completato con `PASS=30 FAIL=0`; coperti input, mantenimento/sostituzione credenziali, file, permessi, input non validi e pulizia. OAuth live e trasferimenti Google Drive esclusi.
-- **Native — XDG application ID:** correzione pubblicata su `da-sistemare` nel commit `787a525` (chiamata `slint::set_xdg_app_id("ciao-gui")` spostata dopo `MainWindow::new()`). **Debug e Release verificati su Kubuntu il 20 dicembre 2026:** il log runtime Debug `ciao-gui-1797799596448-115053.log` e il log runtime Release `ciao-gui-1797799742740-115830.log` registrano entrambi `INFO Wayland/XDG application ID impostato: ciao-gui`. I warning presenti nei log precedenti appartengono a compilazioni/avvii antecedenti alla correzione. **Icona verificata su Kubuntu:** l'utente conferma che nella taskbar è visibile l'icona corretta di Ciao-GUI. Resta da verificare soltanto il comportamento del raggruppamento nella taskbar KDE.
+- **Native — XDG application ID:** correzione pubblicata su `da-sistemare` nel commit `787a525` (chiamata `slint::set_xdg_app_id("ciao-gui")` spostata dopo `MainWindow::new()`). **Debug e Release verificati su Kubuntu il 20 dicembre 2026:** il log runtime Debug `ciao-gui-1797799596448-115053.log` e il log runtime Release `ciao-gui-1797799742740-115830.log` registrano entrambi `INFO Wayland/XDG application ID impostato: ciao-gui`. I warning presenti nei log precedenti appartengono a compilazioni/avvii antecedenti alla correzione. **Icona e raggruppamento KDE verificati su Kubuntu:** l'utente conferma che la taskbar mostra l'icona corretta di Ciao-GUI e raggruppa sotto la stessa icona una finestra Release e una Debug. Verifica XDG completata.
 - **Native — logging runtime:** verificare l'adattatore e il flusso centralizzato degli errori su Linux (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
 - **Native desktop — log di compilazione Cargo:** implementazione presente su `da-sistemare`; **VERIFICATA su Kubuntu il 20 dicembre 2026**. Le prove reali Debug e Release hanno confermato output Cargo visibile nel terminale, registrazione nei rispettivi `build/linux/native/logs/{debug,release}/cargo-build.log` e registrazione dell'esito OK. Un test locale temporaneo, eseguito su una copia dell'helper e senza modificare il repository o i log reali, ha inoltre verificato stdout e stderr sia in caso di successo sia in caso di errore, la registrazione dell'errore Cargo e la propagazione del codice di uscita `37`; un'ulteriore prova con Cargo reale e comando inesistente ha confermato la propagazione di un esito non-zero. I log runtime Debug e Release mostrano avvio e terminazione regolari dell'applicazione. I warning XDG restano tracciati nell'attività dedicata; l'errore OAuth osservato durante i test era atteso perché Internet era disattivato intenzionalmente.
 - **Native — Google Drive OAuth:** la richiesta fallita a `oauth2.googleapis.com/token` durante i test del 20 dicembre 2026 è stata causata dalla connessione Internet disattivata intenzionalmente; non costituisce un'anomalia dell'applicazione e non richiede una verifica tecnica.
