@@ -46,7 +46,17 @@
             "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/linux-native-cargo.sh",
+          "run",
+          "--locked",
+          "--package",
+          "ciao-gui-native",
+          "--bin",
+          "ciao-gui"
+        ]
       },
       "problemMatcher": [
         "$rustc"
@@ -98,7 +108,18 @@
             "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
           }
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/linux-native-cargo.sh",
+          "run",
+          "--locked",
+          "--release",
+          "--package",
+          "ciao-gui-native",
+          "--bin",
+          "ciao-gui"
+        ]
       },
       "problemMatcher": [
         "$rustc"
@@ -584,7 +605,17 @@
             "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
-        }
+        },
+        "command": "bash",
+        "args": [
+          "scripts/linux-native-cargo.sh",
+          "build",
+          "--locked",
+          "--package",
+          "ciao-gui-native",
+          "--bin",
+          "ciao-gui"
+        ]
       },
       "problemMatcher": [
         "$rustc"
