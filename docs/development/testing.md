@@ -69,7 +69,7 @@ Anche i test Cargo devono scrivere nella directory esterna dell'host. Eseguire i
 Kubuntu:
 
 ~~~bash
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
 Windows PowerShell:
@@ -82,7 +82,7 @@ cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 macOS:
 
 ~~~bash
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
 Non eseguire Cargo senza impostare una directory target esterna, perché la cartella predefinita target finirebbe nel repository condiviso.
@@ -94,7 +94,7 @@ Non eseguire Cargo senza impostare una directory target esterna, perché la cart
 Kubuntu:
 
 ~~~bash
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/native/cargo" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
 ~~~
 
 Windows:
@@ -107,7 +107,7 @@ cargo check --locked -p ciao-gui-native
 macOS:
 
 ~~~bash
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/native/cargo" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo check --locked -p ciao-gui-native
 ~~~
 
 La task VS Code Ciao-GUI: check Native esegue questo controllo con la directory dell'host. cargo check verifica la compilazione senza avviare l'applicazione.
@@ -117,7 +117,7 @@ La task VS Code Ciao-GUI: check Native esegue questo controllo con la directory 
 Kubuntu:
 
 ~~~bash
-CARGO_TARGET_DIR="build/Ciao-GUI-build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 Windows PowerShell:
@@ -130,7 +130,7 @@ cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 macOS:
 
 ~~~bash
-CARGO_TARGET_DIR="build/Ciao-GUI-build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+CARGO_TARGET_DIR="build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 Questo controllo usa il target WebAssembly, ma non esegue Trunk né avvia un browser. Per una build completa della distribuzione e una verifica runtime usare lo script Web descritto in [Build e avvio](build-and-run.md).

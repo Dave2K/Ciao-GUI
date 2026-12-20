@@ -239,7 +239,7 @@ Il progetto Xcode generato è build/ios/xcode/project/Ciao-GUI.xcodeproj; Derive
 
 Il logger nativo invia i messaggi a stderr e, quando possibile, crea un file distinto per ogni avvio.
 
-Per le esecuzioni desktop Cargo, il percorso predefinito è la directory logs accanto alla directory di output Cargo dell'app, per esempio:
+Gli script desktop impostano esplicitamente la directory dei log per host e profilo, ad esempio:
 
 ~~~text
 build/linux/native/logs/debug/ (oppure release)

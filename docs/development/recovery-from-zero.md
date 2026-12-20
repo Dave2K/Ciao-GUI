@@ -288,7 +288,7 @@ Su macOS, per inizializzare la stessa struttura dalla VM, usare:
 
 ~~~bash
 clear
-cd /Volumes/My_Workspace/Ciao-GUI
+cd /Volumes/My_Workspace/repos/Ciao-GUI
 bash scripts/setup-build.sh
 ~~~
 
@@ -407,11 +407,11 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 ### Kubuntu
 
 ~~~bash
-cd /home/davide/My_Workspace/Ciao-GUI
-CARGO_TARGET_DIR="build/target" cargo metadata --locked --no-deps --format-version 1
-CARGO_TARGET_DIR="build/target" cargo test --locked -p ciao-core -p ciao-i18n
-CARGO_TARGET_DIR="build/target" cargo check --locked -p ciao-gui-native
-CARGO_TARGET_DIR="build/target" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+cd /home/davide/My_Workspace/repos/Ciao-GUI
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 ### Windows
@@ -431,11 +431,11 @@ Eseguire questi comandi da Developer PowerShell for VS o da una sessione che abb
 ### macOS
 
 ~~~bash
-cd /Volumes/My_Workspace/Ciao-GUI
-CARGO_TARGET_DIR="build/target" cargo metadata --locked --no-deps --format-version 1
-CARGO_TARGET_DIR="build/target" cargo test --locked -p ciao-core -p ciao-i18n
-CARGO_TARGET_DIR="build/target" cargo check --locked -p ciao-gui-native
-CARGO_TARGET_DIR="build/target" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
+cd /Volumes/My_Workspace/repos/Ciao-GUI
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo metadata --locked --no-deps --format-version 1
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
+CARGO_TARGET_DIR="build/macos/native/cargo" cargo check --locked -p ciao-gui-native
+CARGO_TARGET_DIR="build/macos/web/cargo" cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
 Questi comandi controllano manifest, test e compilazione dei package sull'host. Non sostituiscono le build complete, il packaging mobile, l'avvio GUI o i test manuali descritti in [Build e avvio](build-and-run.md) e [Test e verifiche locali](testing.md).

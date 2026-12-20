@@ -8,7 +8,7 @@
 
 1. **Struttura dei workspace e dell'ambiente di sviluppo**
    - Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma.
-   - All'apertura del workspace, predisporre automaticamente sotto `build/` le directory `logs`, `cache`, `artifacts` e infine `target`.
+   - All'apertura del workspace, predisporre sotto `build/` le directory isolate per piattaforma: Linux/macOS/Windows con `native/` e `web/`; Android e iOS con strutture dedicate e directory `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo necessità.
    - Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti e non avviare build, run o installazioni.
    - Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
 
@@ -49,6 +49,20 @@ La revisione statica dei tre file workspace, delle configurazioni VS Code (setti
 Non sono emerse, in questa porzione dell'audit statico, incongruenze bloccanti nelle configurazioni esaminate. La revisione statica non sostituisce le prove di esecuzione dei launcher e delle task sui rispettivi sistemi.
 
 **Stato:** verifiche statiche dei workspace/configurazioni e dei principali launcher completate; restano le verifiche pratiche dei launcher su Windows e macOS e il controllo operativo multipiattaforma previsto dal piano.
+
+## Riorganizzazione multipiattaforma di build/ — implementata, test da eseguire
+
+Il branch adotta una struttura per piattaforma e componente:
+
+- Linux, macOS e Windows: `build/<host>/native/` e `build/<host>/web/`;
+- Android: `build/android/`;
+- iOS: `build/ios/`.
+
+Gli entry point desktop, Web, Android e iOS, le task VS Code, il debugger, Rust Analyzer e gli script di preparazione sono stati aggiornati per usare directory Cargo indipendenti. I log sono separati per profilo Debug/Release; Trunk, Gradle e Xcode hanno destinazioni dedicate. Il fallback Cargo manuale è `build/cargo`; per le build operative usare gli script/task, che impostano `CARGO_TARGET_DIR` specifico.
+
+**Verifica disponibile:** revisione statica dei file e dei riferimenti su GitHub. **Non sono ancora stati eseguiti test di shell, PowerShell, Cargo, Trunk, Gradle o Xcode dopo la modifica.** Le prove pratiche sui sistemi interessati sono quindi ancora necessarie. Non considerare la riorganizzazione runtime verificata finché tali prove non saranno completate.
+
+Le voci storiche più sotto che citano `build/target`, `Ciao-GUI-build` o la vecchia struttura piatta descrivono gli incidenti e le configurazioni precedenti alla riorganizzazione; non sono percorsi operativi attuali.
 
 ## Convenzioni
 
