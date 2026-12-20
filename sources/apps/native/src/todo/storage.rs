@@ -178,6 +178,54 @@ mod tests {
 
 
     #[test]
+    fn json_malformato_viene_rifiutato_senza_modificare_il_file() {
+        let path = temporary_archive_path();
+        let original = br#"{"schema_version":1,"groups":[}"#;
+        fs::write(&path, original).expect("scrittura JSON malformato");
+
+        assert!(load_todo_archive_from_path(&path).is_err());
+        assert_eq!(
+            fs::read(&path).expect("rilettura JSON malformato").as_slice(),
+            original.as_slice(),
+            "il caricamento non deve correggere o sovrascrivere automaticamente un archivio corrotto"
+        );
+
+        fs::remove_file(path).expect("rimozione JSON malformato");
+    }
+
+    #[test]
+    fn errore_di_lettura_filesystem_viene_segnalato() {
+        let path = temporary_archive_path();
+        fs::create_dir_all(&path).expect("creazione directory al posto del file");
+
+        assert!(load_todo_archive_from_path(&path).is_err());
+
+        fs::remove_dir(path).expect("rimozione directory test");
+    }
+
+    #[test]
+    fn errore_scrittura_file_temporaneo_conserva_archivio_originale() {
+        let directory = temporary_archive_path();
+        fs::create_dir_all(&directory).expect("creazione directory test");
+        let path = directory.join("todo.json");
+        let original = archive_with_group("Originale");
+        let replacement = archive_with_group("Nuovo");
+        save_todo_archive_to_path(&original, &path).expect("salvataggio iniziale");
+
+        // Un directory al posto del file temporaneo rende impossibile scriverlo,
+        // in modo deterministico anche quando i test girano come root.
+        fs::create_dir(path.with_extension("json.tmp"))
+            .expect("blocco deterministico della scrittura temporanea");
+        assert!(save_todo_archive_to_path(&replacement, &path).is_err());
+        assert_eq!(
+            load_todo_archive_from_path(&path).expect("rilettura archivio originale"),
+            original
+        );
+
+        fs::remove_dir_all(directory).expect("rimozione directory test");
+    }
+
+    #[test]
     fn salvataggio_e_rilettura_round_trip() {
         let path = temporary_archive_path();
         let archive = archive_with_group("Spesa");
