@@ -846,7 +846,7 @@ Il controllo segnala inoltre che è disponibile `rustup 1.29.4` rispetto alla ve
 La task è **completata con avvisi non bloccanti**: nessun errore è stato rilevato. Gli avvisi descrivono verifiche privilegiate non eseguite e una configurazione del PATH della sessione, non un'assenza dei componenti MSVC. Non avviare installazioni o aggiornamenti in questa fase CONTROLLO.
 
 
-## Windows — aggiornamento Rust e verifica/riparazione integrità del sistema
+## Windows — aggiornamento Rust e controlli di integrità con ripristino
 
 | Campo | Valore |
 |---|---|
@@ -854,6 +854,12 @@ La task è **completata con avvisi non bloccanti**: nessun errore è stato rilev
 | Sistema | Windows 11 / PowerShell 7.7.1, sessione elevata |
 | Data | 20 dicembre 2026 |
 | Contesto | Avvisi della task `23 CONTROL - Controllo ambiente` |
+
+### Classificazione corretta della procedura
+
+Questa sequenza **non era un semplice controllo**: comprendeva aggiornamenti (`rustup self update`, `rustup update`), verifiche (`DISM ... /ScanHealth`) e interventi di ripristino (`DISM ... /RestoreHealth`). Anche `sfc /scannow` esegue una scansione che può riparare automaticamente eventuali file di sistema danneggiati. La precedente descrizione come procedura di sola verifica sarebbe quindi imprecisa.
+
+Se l'obiettivo è esclusivamente controllare lo stato senza aggiornare o riparare, occorre predisporre una sequenza separata composta da comandi di sola lettura/verifica. Non attribuire a questa esecuzione tale caratteristica.
 
 ### Procedura eseguita
 
@@ -881,6 +887,6 @@ DISM ha riportato versione strumento **10.0.26100.10068** e versione immagine **
 
 ### Valutazione conclusiva
 
-Tutti e cinque i comandi sono terminati senza errori riportati nell'output. Il gestore rustup è stato aggiornato; la toolchain Rust era già aggiornata e non ha richiesto modifiche. La scansione DISM non ha rilevato danneggiamenti dell'archivio componenti; il comando RestoreHealth ha comunque completato correttamente l'operazione. SFC non ha trovato violazioni di integrità.
+Tutti e cinque i comandi sono terminati senza errori riportati nell'output. Il gestore rustup è stato aggiornato; la toolchain Rust era già aggiornata e non ha richiesto modifiche. La scansione DISM non ha rilevato danneggiamenti dell'archivio componenti; `RestoreHealth` ha comunque eseguito il proprio passaggio di ripristino con esito positivo. SFC non ha trovato violazioni di integrità.
 
-La voce è quindi **completata**. Non emerge da questi controlli la necessità di ulteriori riparazioni di Windows. Non è stato eseguito alcun comando di build o run Ciao-GUI e nessun file del repository è stato modificato localmente.
+La voce è quindi **completata**. La sequenza ha incluso un comando di ripristino, ma l'output non mostra danni da correggere né violazioni di integrità. Per le prossime verifiche ordinarie, non proporre `RestoreHealth` o comandi di aggiornamento se l'utente chiede soltanto un controllo. Non è stato eseguito alcun comando di build o run Ciao-GUI e nessun file del repository è stato modificato localmente.
