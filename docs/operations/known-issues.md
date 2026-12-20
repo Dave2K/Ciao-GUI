@@ -2350,3 +2350,12 @@ Poiché il file si trova in `sources/apps/native/ios`, risalire di tre livelli p
 
 Il percorso relativo deve risalire di quattro livelli (`../../../../`) per raggiungere la root del repository. Il 20 dicembre 2026 la correzione è stata applicata direttamente al file `sources/apps/native/ios/build_for_ios_with_cargo.bash` sul branch `feature/project-workspace-structure` (commit `4b2ec738ef2adf3b46c016206e85a64aa7e77afb`). La nuova esecuzione Xcode su iPhone è ancora necessaria: fino al superamento della fase `Build Rust application` e al completamento della build, la correzione è pubblicata ma non verificata runtime.
 
+## Build iOS su iPhone — root del repository nel build helper
+
+**Segnalazione:** 20 dicembre 2026. La task iOS Debug su macOS genera correttamente il progetto Xcode, rileva l'iPhone iDave con iOS 15.8.8 e individua il profilo di provisioning e il Team ID. La compilazione si arresta però nella fase Xcode **Build Rust application** con:
+
+`Root repository inattesa: /Volumes/My_Workspace/repos/Ciao-GUI/sources`.
+
+La fase Xcode richiama il file `sources/apps/native/ios/build_for_ios_with_cargo.bash`, non un generico helper sotto `scripts/ios/`. Sul branch GitHub corrente, il file ha SHA `b867fbb2ab04de9e9d661e636cc4849ec9d84b2c` e calcola la root con quattro livelli (`../../../..`) dalla directory `sources/apps/native/ios`, ottenendo la root `Ciao-GUI`. Il percorso nel log indica quindi che il helper effettivamente eseguito sul Mac non coincide con il contenuto attuale verificato su GitHub, oppure che Xcode sta usando un percorso helper diverso da quello atteso.
+
+**Stato:** build iOS ancora fallita; nessuna correzione ulteriore applicata. Prima di modificare il codice occorre confrontare il contenuto del helper sul Mac e il percorso assoluto incorporato nello script di build Xcode con il file e la configurazione presenti sul branch. Non sono stati cancellati DerivedData né altri artefatti.
