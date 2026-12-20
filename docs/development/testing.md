@@ -28,7 +28,7 @@ Questa è la **prima baseline automatizzata**, non ancora la suite completa: non
 
 È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
 
-Prerequisiti installati/aggiornati automaticamente da `scripts/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema.
+Prerequisiti installati/aggiornati automaticamente da `scripts/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema. Quando viene rilevata la nuova Android CLI (`android`), lo script esegue prima `android update` e poi gestisce i pacchetti SDK: non è necessario aggiornare manualmente la CLI.
 
 Esecuzione:
 
@@ -287,3 +287,4 @@ Il rapporto viene salvato in `build/<host>/test-reports/` e può essere condivis
 
 | 2026-12-20 | Kubuntu | `all` | 22 PASS, 3 FAIL | Suite completa: manifest, format, 41 test condivisi/Native, check Native, 7 test backend Web e check WASM superati. I 3 FAIL erano falsi positivi: file AppleDouble `._*.sh` inclusi nel glob dei controlli Bash (exit 126). Filtro corretto in `scripts/test-suite.py`; rieseguire la suite per confermare il risultato dopo la correzione. |
 | 2026-12-20 | Kubuntu | `all` | 22 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP | Riesecuzione completa dopo la correzione del filtro AppleDouble. Manifest, formattazione, 41 test Native/condivisi, check Native Linux, 7 test backend Web, check WebAssembly e tutti i controlli sintattici Bash superati. Exit 0. |
+| 2026-12-20 | Kubuntu | `web-e2e` | 3 PASS, 1 FAIL | Dopo `git pull` e `scripts/update-environment.sh`, Trunk 0.22.2 era già installato; Playwright 1.66.1 e Chromium risultavano predisposti. Apertura UI, titolo e flusso Ciao superati. Fallita la ricerca del pulsante hamburger tramite nome accessibile `Apri menu` (timeout 30 s); nessuna verifica di navigazione completata. Segnalata anche la necessità di eseguire manualmente `android update` prima dell'aggiornamento SDK. Correzioni dei due script pubblicate, da rieseguire su Kubuntu. |
