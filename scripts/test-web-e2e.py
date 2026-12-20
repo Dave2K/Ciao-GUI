@@ -75,9 +75,9 @@ def main() -> int:
 
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(headless=True)
-            # 800 px mantiene attivo il menu overlay: da 860 px il CSS passa
-            # alla sidebar desktop permanente e nasconde il pulsante hamburger.
-            page = browser.new_page(viewport={"width": 800, "height": 800})
+            # 680 px attiva sia il menu overlay (sotto 860 px) sia il layout
+            # To Do mobile (sotto 700 px). A 800 px il To Do resta desktop.
+            page = browser.new_page(viewport={"width": 680, "height": 800})
             page_errors: list[str] = []
             page.on("pageerror", lambda error: page_errors.append(str(error)))
 
@@ -269,7 +269,7 @@ def main() -> int:
                 download.suggested_filename,
             )
 
-            # Il test usa viewport mobile (800 px): dopo l'importazione
+            # Il test usa viewport mobile (680 px): dopo l'importazione
             # il gruppo è una riga mobile, non .todo-group-item desktop.
             group_row = page.locator(".todo-mobile-group").filter(has_text=imported_group_name)
             group_row.wait_for(state="visible", timeout=10000)
