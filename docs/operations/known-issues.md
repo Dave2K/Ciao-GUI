@@ -950,3 +950,45 @@ I test unitari si sono conclusi in 0,01 secondi. La fase di compilazione/test pr
 L'utente ha fornito un'ulteriore esecuzione della task con il comando `cargo test --locked -p ciao-gui-web-server`. Anche questa esecuzione ha terminato correttamente: **7 passed, 0 failed, 0 ignored**, in 0,01 secondi. I sette casi sono gli stessi già elencati nella registrazione precedente della task 25. Cargo ha indicato gli artefatti sotto `build/target\\debug`; il profilo test risultava già compilato. Nessuna build o esecuzione runtime dell'applicazione è stata effettuata.
 
 Questa voce registra la nuova conferma senza duplicare o alterare il risultato della prima esecuzione.
+
+
+## Windows — task 30 UPDATE: aggiornamento ambiente
+
+| Campo | Valore |
+|---|---|
+| Stato | **Eseguita — aggiornamenti Rust/Trunk ed estensioni verificati; Git e Visual Studio Build Tools da ricontrollare** |
+| Sistema | Windows / PowerShell |
+| Data | 20 dicembre 2026 |
+| Task | `30 UPDATE - Aggiorna ambiente` |
+
+### Evidenza comunicata
+
+L'utente ha eseguito da VS Code lo script `scripts/update-environment.ps1`. Le operazioni osservate hanno prodotto i seguenti risultati:
+
+| Componente | Esito |
+|---|---|
+| rustup | Già aggiornato, versione **1.29.4** |
+| Rust stable | Già aggiornata, **rustc 1.100.1** |
+| rustfmt e Clippy | Componenti già aggiornati |
+| Target `wasm32-unknown-unknown` | Già installato e aggiornato |
+| Trunk | Reinstallazione forzata completata con successo, versione **0.22.2** |
+| Estensioni VS Code raccomandate | Tutte già installate: `openai.chatgpt`, `rust-lang.rust-analyzer`, `slint.slint`, `vadimcn.vscode-lldb`, `ms-vscode.wasm-dwarf-debugging` |
+
+La compilazione di Trunk è terminata con `Finished release profile` e la sostituzione di `trunk.exe` è riuscita. Durante l'installazione Cargo ha segnalato quattro dipendenze presenti nel lockfile di Trunk come *yanked* su crates.io (`pin-project-lite 0.2.17`, `serde_derive 1.0.229`, `serde_core 1.0.229`, `serde 1.0.229`). Nonostante gli avvisi, l'installazione di Trunk è terminata correttamente; non sono stati modificati i file Cargo del repository.
+
+### Avvisi e attività non completate
+
+1. **Git for Windows:** winget ha comunicato che non è disponibile alcun aggiornamento e che non esistono versioni più recenti nelle sorgenti configurate. Lo script ha comunque riportato un avviso con codice `-1978335189`. Non risulta quindi installata una nuova versione di Git; l'output non dimostra un malfunzionamento di Git.
+2. **Visual Studio Build Tools / Windows SDK:** lo script ha segnalato che Visual Studio Installer richiede una sessione amministratore. L'aggiornamento di MSVC e Windows SDK non è pertanto attestato come eseguito. L'output disponibile non chiarisce se la sessione che ha avviato la task fosse elevata; registra soltanto il requisito segnalato dall'Installer.
+
+### Avvisi secondari
+
+La CLI di VS Code/Node ha emesso il warning `DEP0169` relativo a `url.parse()` durante i comandi di installazione delle estensioni. Tutte le estensioni risultavano già installate e il warning non ne ha impedito la verifica.
+
+Nel testo mostrato dal terminale compare inoltre una sequenza di caratteri anomala nella parola accentata del titolo (`Ã¨`): è un possibile problema di codifica dell'output visualizzato, non sufficiente da solo a identificare un errore nello script.
+
+### Valutazione
+
+La task è terminata con il messaggio **«Aggiornamento componenti Ciao-GUI completato»**, ma l'esito va qualificato: Rust, target WASM, Trunk ed estensioni VS Code risultano aggiornati o già allo stato richiesto; Git non aveva aggiornamenti disponibili; l'aggiornamento di Visual Studio Build Tools/Windows SDK resta da verificare in una sessione amministrativa. Non sono stati eseguiti Windows Update, SFC, DISM, pulizie o rimozioni, come dichiarato dallo script.
+
+Lo script indica come passaggio successivo l'esecuzione di `scripts/check-environment.ps1`. La task UPDATE non costituisce una build o un avvio dell'applicazione e non attesta test runtime.
