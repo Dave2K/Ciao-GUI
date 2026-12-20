@@ -41,7 +41,7 @@ I percorsi specifici sono predisposti da `scripts/setup-build.sh` su Kubuntu/mac
 
 ## Inizializzazione
 
-Dopo un clone iniziale, aprire `Ciao-GUI.code-workspace`. La task VS Code **Ciao-GUI: prepara directory build** è configurata per l'apertura del workspace e crea la struttura vuota. La stessa operazione può essere eseguita manualmente:
+Dopo un clone iniziale, aprire il workspace versionato della piattaforma. La task VS Code **Ciao-GUI: prepara directory build** è configurata per l'apertura del workspace (`runOn: folderOpen`) e crea la struttura vuota. VS Code richiede che il workspace sia considerato attendibile e che l'utente autorizzi le attività automatiche; nelle versioni recenti tale autorizzazione è disabilitata per impostazione predefinita e non può essere forzata dal file workspace. La stessa operazione può essere eseguita manualmente:
 
 - Kubuntu/macOS: `bash scripts/setup-build.sh`
 - Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1`
