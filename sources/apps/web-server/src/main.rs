@@ -380,9 +380,14 @@ fn upload_todo_json_with(
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
                 .body(content.to_owned())
                 .send()
-                .map_err(|error| format!("Aggiornamento del backup Google Drive fallito: {error}"))?;
+                .map_err(|error| {
+                    format!("Aggiornamento del backup Google Drive fallito: {error}")
+                })?;
             if !response.status().is_success() {
-                return Err(response_error("Google Drive non ha consentito l'aggiornamento", response));
+                return Err(response_error(
+                    "Google Drive non ha consentito l'aggiornamento",
+                    response,
+                ));
             }
         }
         None => create_todo_file_with(client, upload_endpoint, access_token, content)?,
@@ -401,7 +406,9 @@ fn download_todo_json_with(
     access_token: &str,
 ) -> Result<String, String> {
     let file_id = find_file_id_with(client, files_endpoint, access_token)?
-        .ok_or_else(|| "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned())?;
+        .ok_or_else(|| {
+            "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned()
+        })?;
     let response = client
         .get(format!("{files_endpoint}/{file_id}?alt=media"))
         .bearer_auth(access_token)
