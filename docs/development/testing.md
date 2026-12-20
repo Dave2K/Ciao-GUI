@@ -370,3 +370,8 @@ Aggiunti tre casi al modulo `todo::storage::tests`:
 - impossibilità deterministica di creare/scrivere il file temporaneo: il salvataggio fallisce e l'archivio precedente resta leggibile e invariato.
 
 Il terzo caso simula un impedimento di scrittura tramite collisione directory/file, anziché modificare i permessi POSIX: in questo modo è deterministico anche quando il test viene eseguito come root. Non equivale a una prova del bit `chmod`/ACL sul filesystem reale. I test usano esclusivamente directory temporanee. Eseguire `python3 scripts/test-suite.py --step native-storage`; non attribuire PASS finché non arriva il risultato locale.
+
+
+### Esito Kubuntu 2026-12-21 — regressioni storage Native Linux
+
+Eseguito dall'utente `python3 scripts/test-suite.py --step native-storage` dopo il pull del commit `c4b2401`: PASS=1, FAIL=0, BLOCKED=0, SKIP=0, exit 0. Tutti i 9 test `todo::storage::tests` sono PASS (9 passed, 0 failed), inclusi i tre casi aggiunti: JSON malformato senza alterazione dei byte originali, errore di lettura filesystem segnalato e fallimento deterministico della scrittura temporanea con conservazione dell'archivio precedente. Verifica eseguita su Kubuntu; report locale: `build/linux/test-reports/test-suite-native-storage.json`.
