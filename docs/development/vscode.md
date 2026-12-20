@@ -135,11 +135,13 @@ Le task Android e iOS dichiarano esplicitamente errore sugli host non previsti. 
 
 | Task | Funzione |
 |---|---|
-| Ciao-GUI: test ciao-core | Esegue i test unitari e i doc-test del crate condiviso ciao-core |
-| Ciao-GUI: check Native | Esegue cargo check del package ciao-gui-native sull'host corrente |
-| Ciao-GUI: verifica modularizzazione | Esegue in sequenza test ciao-core e check Native |
+| `20 CONTROL - Test ciao-core` | Esegue i test unitari e i doc-test del crate condiviso ciao-core |
+| `21 CONTROL - Check Native` | Esegue `cargo check` del package ciao-gui-native sull'host corrente |
+| `24 CONTROL - Test Cloud Native` | Esegue i test del package Native, inclusi i test caratterizzanti del provider Cloud |
+| `25 CONTROL - Test Cloud Web` | Esegue i test del backend Web, inclusi i contratti HTTP e i controlli di sicurezza |
+| `22 CONTROL - Verifica test e check Rust` | Esegue in sequenza le quattro task precedenti |
 
-La verifica modularizzazione è un controllo mirato alla separazione del dominio condiviso e dell'app Native. **Non esegue il build Web, Android, iOS né una matrice completa di test multipiattaforma.** Le task Web restano indipendenti.
+La task aggregativa 22 verifica test e compilazione dei package interessati. **Il suo nome non implica che sia stata eseguita una modularizzazione**: i test Cloud sono controlli sul comportamento esistente e non trasformano la proposta architetturale Cloud in un obiettivo obbligatorio del branch. Il controllo non sostituisce le build e le verifiche pratiche dei target multipiattaforma.
 
 ## 5. Configurazioni di debug
 
