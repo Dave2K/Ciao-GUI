@@ -29,20 +29,20 @@ La preparazione è idempotente e non cancella cache o output esistenti. Non va r
 
 ## 2. Directory di output
 
-Ogni host scrive in una destinazione distinta:
+Ogni piattaforma e componente usa un proprio output Cargo:
 
-| Target | Directory Cargo / Trunk | Output aggiuntivo |
-|---|---|---|
-| Native Linux | build/target | build/logs/linux/native |
-| Native Windows | build/target | build/logs/windows/native |
-| Native macOS | build/target | bundle in macos/native/app; log in macos/native/logs |
-| Web Linux | build/target | build/artifacts/linux/web/dist |
-| Web Windows | build/target | build/artifacts/windows/web/dist |
-| Web macOS | build/target | build/artifacts/macos/web/dist |
-| Android | build/target | build/android/gradle, jniLibs, tools, downloads e logs |
-| iOS | build/target | build/ios/xcode/DerivedData (Xcode) e logs |
+| Build | Directory Cargo | Log | Artefatti |
+|---|---|---|---|
+| Native Linux | `build/linux/native/cargo` | `build/linux/native/logs/{debug,release}` | eventuali bundle in `native/artifacts` |
+| Native macOS | `build/macos/native/cargo` | `build/macos/native/logs/{debug,release}` | `native/artifacts/app` |
+| Native Windows | `build/windows/native/cargo` | `build/windows/native/logs/{debug,release}` | `native/artifacts` |
+| Web Linux/macOS/Windows | `build/<host>/web/cargo` | `web/logs/{debug,release}` | `web/artifacts/dist` |
+| Android | `build/android/cargo` | `build/android/logs/{debug,release}` | APK/JNI in `build/android/artifacts` |
+| iOS | `build/ios/cargo` | `build/ios/logs/{debug,release}` | app/archive/IPA in `build/ios/artifacts` |
 
-Non condividere una directory Cargo tra sistemi operativi. Non copiare cache o binari da un host a un altro. La struttura completa è documentata in [Struttura degli artefatti](build-artifacts.md).
+Cargo crea autonomamente le sottodirectory `debug/`, `release/` e quelle dei target Rust. Non si duplica il profilo nel nome del target directory. Le directory di ogni host sono indipendenti; non copiare cache o binari tra host.
+
+La struttura completa è documentata in [Struttura degli artefatti](build-artifacts.md).
 
 ## 3. Native desktop
 
@@ -72,7 +72,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windowsOS-run.ps
 
 Lo script chiede Release o Debug; Invio seleziona Release. Il terminale deve essere configurato per MSVC e deve poter individuare il linker e le librerie del Windows SDK.
 
-Le task VS Code Ciao-GUI: run desktop Release e Ciao-GUI: run desktop Debug selezionano direttamente il profilo e usano build/target.
+Le task VS Code Ciao-GUI: run desktop Release e Ciao-GUI: run desktop Debug selezionano direttamente il profilo e usano build/<host>/native/cargo.
 
 ### macOS
 
@@ -82,7 +82,7 @@ Dalla root del repository:
 bash scripts/macOS-run.sh
 ~~~
 
-Lo script chiede Release o Debug; Invio seleziona Release. L'output è separato in build/target.
+Lo script chiede Release o Debug; Invio seleziona Release. L'output è separato in build/<host>/native/cargo.
 
 ### Debug desktop con CodeLLDB
 
@@ -180,7 +180,7 @@ Collegare e autorizzare il dispositivo USB, quindi verificare che ADB lo riporti
 
 - Debug usa il profilo Cargo predefinito.
 - Release usa --release.
-- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script usa build/android/signing/debug.keystore con credenziali note di sviluppo. Se trova il vecchio ~/.android/debug.keystore e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma, senza cancellare l'originale. La directory è protetta con permessi 700 e il keystore con permessi 600.
+- Se Release non riceve un keystore esplicito tramite CARGO_APK_RELEASE_KEYSTORE, lo script usa build/android/cache/signing/debug.keystore con credenziali note di sviluppo. Se trova il vecchio ~/.android/debug.keystore e il nuovo file non esiste, ne copia il contenuto per mantenere la continuità della firma, senza cancellare l'originale. La directory è protetta con permessi 700 e il keystore con permessi 600.
 
 Il keystore automatico è destinato a installazioni locali di test. Non è una chiave di distribuzione e non deve essere usato per pubblicare l'app. Non inserire password o keystore personali nel repository.
 
@@ -233,7 +233,7 @@ Per dispositivi iOS 15/16 la procedura Release richiede ios-deploy. Per iOS 17 e
 
 sources/apps/native/ios/build_for_ios_with_cargo.bash è richiamato dalla fase postCompile di Xcode. Non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi di output; l'helper traduce l'architettura in target Rust, esegue Cargo e colloca l'eseguibile nel bundle.
 
-Il progetto Xcode generato è build/ios/xcode/project/Ciao-GUI.xcodeproj; DerivedData è build/ios/xcode/DerivedData; la staging temporanea e Cargo restano sotto build/ios. Il target iOS è indipendente da macOS e nessun progetto Xcode generato viene scritto dentro sources/apps/native/ios. Per una Release su iPhone fisico lo script esegue anche l'azione Archive ed esporta il pacchetto di sviluppo: l'archivio `.xcarchive` viene conservato in `build/ios/archive/`, mentre il file `.ipa` viene esportato in una sottocartella con timestamp di `build/ios/ipa/`. La build per simulatore e la build Debug non producono un IPA. La cartella staging usata per l'installazione viene rimossa al termine.
+Il progetto Xcode generato è build/ios/xcode/project/Ciao-GUI.xcodeproj; DerivedData è build/ios/xcode/DerivedData; la staging temporanea e Cargo restano sotto build/ios. Il target iOS è indipendente da macOS e nessun progetto Xcode generato viene scritto dentro sources/apps/native/ios. Per una Release su iPhone fisico lo script esegue anche l'azione Archive ed esporta il pacchetto di sviluppo: l'archivio `.xcarchive` viene conservato in `build/ios/artifacts/archive/`, mentre il file `.ipa` viene esportato in una sottocartella con timestamp di `build/ios/artifacts/ipa/`. La build per simulatore e la build Debug non producono un IPA. La cartella staging usata per l'installazione viene rimossa al termine.
 
 ## 7. Log diagnostici Native
 
@@ -242,9 +242,9 @@ Il logger nativo invia i messaggi a stderr e, quando possibile, crea un file dis
 Per le esecuzioni desktop Cargo, il percorso predefinito è la directory logs accanto alla directory di output Cargo dell'app, per esempio:
 
 ~~~text
-build/logs/linux/native/
-build/logs/windows/native/
-build/logs/macos/native/
+build/linux/native/logs/debug/ (oppure release)
+build/windows/native/logs/debug/ (oppure release)
+build/macos/native/logs/debug/ (oppure release)
 ~~~
 
 La variabile CIAO_GUI_LOG_DIR consente di specificare una directory diversa per il processo. Se non è possibile creare il file, il logger continua a scrivere su stderr e segnala l'avviso.

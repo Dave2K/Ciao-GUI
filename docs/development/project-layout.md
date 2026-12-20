@@ -6,8 +6,9 @@ La cartella del progetto è `My_Workspace/Ciao-GUI`. Il repository Git coincide 
 
 - `sources/` contiene codice applicativo, crate e asset originali.
 - `build/` contiene esclusivamente output, cache, log e artefatti locali; l'intera cartella è esclusa da Git.
-- `build/target/` è l'unica directory Cargo, condivisa da tutte le configurazioni del progetto.
-- `build/logs/`, `build/cache/` e `build/artifacts/` separano rispettivamente log, cache e prodotti generati.
+- `build/<piattaforma>/` separa Linux, macOS, Windows, Android e iOS.
+- Linux, macOS e Windows hanno directory indipendenti `native/` e `web/`; Android e iOS hanno strutture dedicate.
+- Ogni componente separa `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo le proprie esigenze.
 - `Ciao-GUI.code-workspace` è nella root del repository ed è versionato.
 - `docs/`, `scripts/`, `.vscode/` e i manifest di workspace restano nella root.
 
@@ -30,25 +31,11 @@ My_Workspace/
     │   ├── crates/
     │   └── assets/
     └── build/                         # locale, non versionata
-        ├── target/                    # CARGO_TARGET_DIR
-        │   ├── debug/
-        │   ├── release/
-        │   └── rust-analyzer/
-        ├── logs/
-        │   ├── linux/
-        │   ├── windows/
-        │   ├── macos/
-        │   ├── android/
-        │   └── ios/
-        ├── cache/
-        │   ├── android/
-        │   └── ios/
-        └── artifacts/
-            ├── linux/
-            ├── windows/
-            ├── macos/
-            ├── android/
-            └── ios/
+        ├── linux/{native,web}/
+        ├── macos/{native,web}/
+        ├── windows/{native,web}/
+        ├── android/{cargo,logs,artifacts,gradle,cache,temp}/
+        └── ios/{cargo,logs,artifacts,xcode,cache,temp}/
 ```
 
 Le directory `apps`, `crates` e `assets` sono collocate sotto `sources/`. I manifest Cargo e i riferimenti agli asset puntano alla nuova posizione.
@@ -63,14 +50,14 @@ Le configurazioni condivise di task, debug ed estensioni restano in `.vscode/`. 
 
 La sola radice degli output generati è `Ciao-GUI/build/`:
 
-- `build/target/`: output Cargo per Native, Web, Android e iOS.
-- `build/logs/`: log separati per sistema e componente.
-- `build/cache/`: cache di strumenti esterni, Gradle, Xcode e rust-analyzer.
-- `build/artifacts/`: bundle, distribuzioni, staging persistente, archivi e pacchetti.
+- `build/linux/native/`, `build/macos/native/`, `build/windows/native/`: output Native per host.
+- `build/<host>/web/`: output Cargo, log e distribuzione Trunk per Web.
+- `build/android/`: output Cargo/Gradle/JNI/APK, log, cache e firma locale.
+- `build/ios/`: output Cargo, progetto/DerivedData Xcode, log, archive e IPA.
 
 Gli script di preparazione creano tutte le directory previste, incluse quelle vuote, senza cancellare o spostare dati esistenti. La task VS Code di preparazione viene proposta automaticamente all'apertura del workspace. La procedura è idempotente.
 
-La configurazione versionata `.cargo/config.toml` imposta `build/target` come directory Cargo predefinita; gli script esportano anche `CARGO_TARGET_DIR=build/target` in modo esplicito. Non devono essere creati output in `sources/`, in `target/` nella root o in directory build alternative.
+Gli script e le task ufficiali impostano `CARGO_TARGET_DIR` sulla directory della piattaforma e del componente. `.cargo/config.toml` usa `build/cargo` soltanto come fallback per comandi manuali non instradati dagli entry point ufficiali. Non devono essere creati output in `sources/` o nella directory `target/` della root.
 
 ## Regole per le modifiche
 
@@ -78,6 +65,6 @@ La configurazione versionata `.cargo/config.toml` imposta `build/target` come di
 2. Documentazione generale e script di orchestrazione restano in `docs/` e `scripts/`.
 3. Il workspace Cargo resta nella root; i suoi membri puntano ai manifest sotto `sources/`.
 4. Il workspace VS Code resta versionato nella root.
-5. Gli output generati vanno esclusivamente in `build/`, nelle quattro directory previste.
+5. Gli output generati vanno esclusivamente in `build/`, nelle directory specifiche della piattaforma e del componente.
 6. `build/` non deve essere aggiunta a Git.
 7. Ogni modifica a manifest, script, task o configurazioni deve aggiornare questa guida e le guide operative coinvolte.

@@ -50,7 +50,7 @@ Aprire direttamente in Visual Studio Code il file workspace versionato relativo 
 
 Gli script `vscodeOS-run.sh` e `vscodeOS-run.ps1` non fanno più parte del progetto: non sono necessari per aprire VS Code e non devono essere richiamati. VS Code eredita l'ambiente dal processo che lo avvia; non esiste più un launcher del repository che imposti `CARGO_TARGET_DIR` per l'intero processo.
 
-La configurazione condivisa in `.vscode/settings.json` imposta esplicitamente `rust-analyzer.cargo.targetDir` su `build/target/rust-analyzer`, relativo alla root del workspace. Il file `.cargo/config.toml` imposta la directory Cargo comune su `build/target`; Rust Analyzer usa quindi una sottodirectory dedicata senza dipendere da variabili d'ambiente ereditate dal processo che avvia VS Code. L'impostazione `rust-analyzer.statusBar.showStatusBar: always` mantiene visibile l'indicatore dell'estensione anche quando il file attivo non è Rust. Queste impostazioni rendono esplicita la destinazione e la visibilità dell'indicatore, ma non dimostrano da sole che il server sia avviato o funzionante. Non confondere l'apertura del workspace con l'esecuzione di una build: all'apertura viene eseguita soltanto la task di preparazione directory build descritta sotto.
+I tre file workspace (Kubuntu, Windows e macOS) impostano `rust-analyzer.cargo.targetDir` sulla sottodirectory `rust-analyzer` del target Native del rispettivo host. Le task e gli script impostano `CARGO_TARGET_DIR` per ciascuna piattaforma. `.cargo/config.toml` fornisce soltanto un fallback per i comandi manuali. L'impostazione `rust-analyzer.statusBar.showStatusBar: always` mantiene visibile l'indicatore dell'estensione anche quando il file attivo non è Rust. Queste impostazioni rendono esplicita la destinazione e la visibilità dell'indicatore, ma non dimostrano da sole che il server sia avviato o funzionante. Non confondere l'apertura del workspace con l'esecuzione di una build: all'apertura viene eseguita soltanto la task di preparazione directory build descritta sotto.
 
 ## 4. Task disponibili
 
@@ -120,7 +120,7 @@ Il file .vscode/launch.json definisce due configurazioni.
 - Terminale: integrato in VS Code.
 - Sorgenti: Rust.
 
-Il package Cargo si chiama ciao-gui-native, mentre il target eseguibile desktop è ciao-gui. Il percorso del binario cambia per sistema operativo: Linux usa `build/target/debug/ciao-gui`, Windows usa `build/target/debug/ciao-gui.exe` e macOS usa `build/target/debug/ciao-gui`.
+Il package Cargo si chiama ciao-gui-native, mentre il target eseguibile desktop è ciao-gui. Il percorso del binario cambia per sistema operativo: Linux usa `build/<host>/native/cargo/debug/ciao-gui`, Windows usa `build/<host>/native/cargo/debug/ciao-gui.exe` e macOS usa `build/<host>/native/cargo/debug/ciao-gui`.
 
 La configurazione avvia il binario in Debug e non ferma l'esecuzione all'ingresso del processo. Per usare i breakpoint, aprire la vista Run and Debug e selezionare la configurazione desktop.
 
