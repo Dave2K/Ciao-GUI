@@ -1670,3 +1670,31 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 ### Criterio di chiusura del giro macOS
 
 Non dichiarare completato il collaudo macOS sulla base del solo `cargo check` e dello script di preparazione directory. Registrare separatamente gli esiti effettivi delle task e dei target previsti per macOS (Desktop Native e Web, oltre alle prove iOS previste), distinguendo build, avvio e verifica funzionale. Le anomalie elencate restano aperte fino alla riproduzione, correzione e verifica documentata.
+
+## macOS — task test Rust Native
+
+| Campo | Valore |
+|---|---|
+| Stato | **OK — test unitari superati** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Comando | `cargo test --locked -p ciao-gui-native` |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenza fornita
+
+L'output della task conferma:
+
+- compilazione del profilo test completata correttamente in **5m05s**;
+- **10 test superati, 0 falliti, 0 ignorati** per `ciao_gui_native`;
+- test del binario `main.rs`: **0 test, nessun errore**;
+- Doc-tests: **0 test, nessun errore**;
+- risultato complessivo del comando: esecuzione terminata senza errori.
+
+I dieci test della libreria comprendono verifiche Cloud/Google Drive (escaping dei valori di query, selezione file, PKCE, risposta callback, messaggi di errore OAuth, parsing dei parametri e validazione dello state) e verifiche dello storage Todo (archivio assente e archivio non valido).
+
+### Valutazione
+
+**Task `cargo test --locked -p ciao-gui-native`: OK.** Questo risultato certifica i test automatici del package Native su macOS; non certifica da solo l'avvio dell'applicazione desktop, il funzionamento manuale dell'interfaccia o i target Web/iOS.
+
+La verifica viene aggiunta al giro macOS già in corso. Il collaudo complessivo della piattaforma resta parziale fino alla registrazione delle altre task e dei target previsti.
