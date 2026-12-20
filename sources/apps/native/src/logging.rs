@@ -129,7 +129,7 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
 
 /// Determina la cartella dei log e crea un file esclusivo per questo avvio.
 fn open_log_file() -> io::Result<(PathBuf, File)> {
-    // Le app mobili non possono scrivere nella directory Ciao-GUI-build
+    // Le app mobili non possono scrivere nella directory build dell'host
     // dell'host: i log runtime sono raccolti da Logcat (Android) o Xcode (iOS).
     if cfg!(any(target_os = "android", target_os = "ios")) {
         return Err(io::Error::other(
@@ -162,7 +162,7 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
             });
 
         if let Some(native_directory) = native_target_directory {
-            let profile = executable_directory.file_name().and_then(|name| name.to_str()).unwrap_or("debug");
+            let profile = if is_build_profile { executable_directory.file_name().and_then(|name| name.to_str()).unwrap_or("debug") } else { "runtime" };
             native_directory.join("logs").join(profile)
         } else if is_build_profile {
             executable_directory
