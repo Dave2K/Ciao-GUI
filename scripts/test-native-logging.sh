@@ -31,7 +31,7 @@ slint = (root / "sources/apps/native/ui/main.slint").read_text()
 dialog = (root / "sources/apps/native/ui/components/app_dialog.slint").read_text()
 cloud = (root / "sources/apps/native/src/todo/cloud_transfer.rs").read_text()
 cloud_error_start = cloud.index("fn show_cloud_error(")
-cloud_error_end = cloud.index("\\n}\\n", cloud_error_start) + 3
+cloud_error_end = cloud.index("\n}\n", cloud_error_start) + 3
 cloud_error = cloud[cloud_error_start:cloud_error_end]
 
 checks = {
