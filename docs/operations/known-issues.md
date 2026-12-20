@@ -993,7 +993,7 @@ La voce potrà essere chiusa dopo aver eseguito e registrato le verifiche operat
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA ESEGUIRE — prove runtime non ancora documentate** |
+| Stato | **Completata secondo il criterio concordato — build e avvio confermati da console** |
 | Sistema | Windows |
 | Data registrazione | 20 dicembre 2026 |
 | Task previste | `01 RUN - Desktop Debug`; `02 RUN - Desktop Release`; `03 RUN - Web Debug`; `04 RUN - Web Release` |
@@ -1012,6 +1012,17 @@ Alla data di questa registrazione non è disponibile nel registro un'evidenza di
 ### Criterio di completamento
 
 Per ciascuna task registrare l'esito effettivamente osservato e, quando disponibile, l'output del terminale. Non considerare superata una prova sulla base dei soli test unitari, del controllo ambiente o della configurazione statica delle task. Le prove vanno eseguite dal workspace Windows versionato, senza dedurre il risultato da quanto verificato su Linux/Kubuntu.
+
+### Aggiornamento successivo — esiti comunicati dall'utente
+
+Le quattro prove sono state successivamente eseguite dall'utente e considerate **OK** sulla base degli output console:
+
+- `01 RUN - Desktop Debug`: OK;
+- `02 RUN - Desktop Release`: OK;
+- `03 RUN - Web Debug`: compilazione iniziale completata, distribuzione Trunk applicata (`success`) e server in ascolto su `127.0.0.1:8080`; backend locale avviato su `127.0.0.1:8081`;
+- `04 RUN - Web Release`: compilazione Cargo `release` completata, distribuzione Trunk applicata (`success`) e server in ascolto su `127.0.0.1:8080`.
+
+L'utente ha esplicitamente confermato che, per questa verifica Windows, gli esiti console di build e avvio server sono sufficienti. Il controllo funzionale nel browser non fa parte del criterio concordato e non è attestato; non è quindi un'attività bloccante.
 
 
 ## Windows — task 24 CONTROL: test Cloud Native
@@ -1579,7 +1590,7 @@ Questa evidenza conferma la visibilità delle cinque directory nell'Explorer di 
 
 | Campo | Valore |
 |---|---|
-| Stato | **Build iniziali e avvio server confermati; verifica funzionale browser ancora da eseguire** |
+| Stato | **Build iniziali e avvio server confermati da console — criterio Windows accettato dall'utente** |
 | Sistema | Windows / VS Code / PowerShell 7 (pwsh.exe) |
 | Data | 20 dicembre 2026 |
 | Script | scripts/webOS-run.ps1 |
@@ -1598,6 +1609,6 @@ L'utente ha eseguito scripts/webOS-run.ps1 -Profile Release. L'output conferma:
 
 Il backend Google Drive locale risulta invece compilato con profilo dev e i relativi log sono collocati nella directory logs/debug; questo non modifica il profilo Release del frontend Web.
 
-### Esito e verifica residua
+### Esito e criterio concordato
 
-Le evidenze confermano la build iniziale e l'avvio del server per Web Debug e Web Release. Non attestano ancora che l'applicazione si carichi e funzioni correttamente nel browser. Eseguire la verifica funzionale su http://127.0.0.1:8080/ per entrambi i profili, distinguendo gli eventuali risultati. Non dichiarare conclusa la verifica Web Windows prima di tale controllo.
+Le evidenze console confermano per entrambi i profili la build iniziale completata, la distribuzione Trunk applicata e il server in ascolto. L'utente ha confermato che questi risultati sono sufficienti per considerare **Web Debug e Web Release Windows OK**. Il caricamento e il funzionamento nel browser non sono stati attestati e non fanno parte del criterio di completamento concordato per questa verifica.
