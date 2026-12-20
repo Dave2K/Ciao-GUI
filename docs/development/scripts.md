@@ -76,7 +76,7 @@ Vanno eseguiti dopo il clone iniziale, dopo una formattazione o quando la strutt
 
 ## Launcher Visual Studio Code
 
-I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono stati rimossi: l'apertura di VS Code avviene direttamente tramite il file workspace versionato per il sistema operativo. Non usare copie dei launcher eventualmente presenti in backup o in vecchie istruzioni.
+I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono stati rimossi: l'apertura di VS Code avviene direttamente tramite il file workspace versionato per il sistema operativo. La destinazione Cargo comune è definita da `.cargo/config.toml`; Rust Analyzer usa la sottodirectory esplicita `build/target/rust-analyzer` configurata in `.vscode/settings.json`, quindi non dipende da `CARGO_TARGET_DIR` ereditato dal launcher. Non usare copie dei launcher eventualmente presenti in backup o in vecchie istruzioni.
 
 ## Script desktop
 
