@@ -33,6 +33,20 @@ Durante l'audit statico è emersa una discrepanza: la guida richiedeva l'apertur
 
 **Stato:** correzione pubblicata sul branch; esecuzione dei launcher non ancora verificata su Windows e macOS.
 
+## Audit statico workspace, task e configurazioni — esito documentale
+
+La revisione statica dei tre file workspace, delle configurazioni VS Code (settings.json, tasks.json, launch.json, extensions.json), di .cargo/config.toml, Cargo.toml, .gitignore e degli script di preparazione build e avvio VS Code/Desktop/Web ha rilevato quanto segue:
+
+- i tre workspace puntano alla root del repository e mantengono le esclusioni coerenti con le piattaforme; build/ resta visibile nell'Explorer, esclusa dalla ricerca e da Git;
+- le task Cargo e il debugger desktop usano build/target, coerente con .cargo/config.toml; le variabili dei log sono separate per host;
+- gli script setup-build.sh e setup-build.ps1 predispongono le directory previste senza eseguire build o cancellare contenuti;
+- i launcher VS Code aprono il workspace versionato corretto per il sistema operativo e impostano l'ambiente previsto;
+- sono state corrette nella guida VS Code due incongruenze descrittive: il percorso Windows riportava un separatore duplicato e i percorsi del binario Debug non corrispondevano alla destinazione Cargo effettiva (build/target/debug).
+
+Non sono emerse, in questa porzione dell'audit statico, incongruenze bloccanti nelle configurazioni esaminate. La revisione statica non sostituisce le prove di esecuzione dei launcher e delle task sui rispettivi sistemi.
+
+**Stato:** verifiche statiche dei workspace/configurazioni e dei principali launcher completate; restano le verifiche pratiche dei launcher su Windows e macOS e il controllo operativo multipiattaforma previsto dal piano.
+
 ## Convenzioni
 
 - **Priorità bassa / non urgente**: problema da tenere tracciato, senza pianificare ora un intervento.
