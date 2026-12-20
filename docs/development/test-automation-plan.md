@@ -244,3 +244,6 @@ CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step andro
 4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
 
 Non considerare i due nuovi step come test funzionali completi: sono rispettivamente un test del logging e uno smoke test del ciclo di vita Android.
+
+
+Esito Kubuntu 2026-12-21 — `python3 scripts/test-suite.py --step native-logging` ripetuto dopo il fix di `run_command`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Superati 41 test Rust (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), cablaggio statico MessageBox/logger, 3 test write/flush e prove runtime del logger su file e stderr con fallback. La parte Native logging automatizzata è quindi verificata su Kubuntu. Restano manuali il rendering grafico del MessageBox e la conferma pratica dei guasti filesystem; i test write/flush usano guasti simulati. Lo smoke Android rimane in attesa di un dispositivo ADB autorizzato.
