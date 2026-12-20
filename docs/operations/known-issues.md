@@ -732,3 +732,6 @@ I sorgenti e la directory `build/` sono centralizzati in un'unica posizione cond
 
 **Decisione:** considerare verificata la preparazione della struttura `build/` condivisa tramite la prova eseguita su Kubuntu. Non richiedere ulteriori prove di semplice creazione o inizializzazione su Windows. La precedente indicazione di verificare separatamente su Windows il contenuto delle directory predisposte non si applica alla struttura centralizzata condivisa.
 
+## Percorso repository Windows — correzione
+
+Il percorso locale corretto del repository Ciao-GUI su Windows è `W:\\repos\\Ciao-GUI`. Questo percorso sostituisce ogni precedente riferimento a `W:\\Ciao-GUI`. I comandi PowerShell relativi al repository devono prima pulire la console con `cls` e poi posizionarsi nella directory corretta.
