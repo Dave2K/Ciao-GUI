@@ -2231,3 +2231,57 @@ L'errore Trunk relativo a `._assets` precede questa verifica e potrebbe essere c
 - **Backend Google Drive locale:** lo script dichiara che l'avvio automatico è disponibile soltanto su Kubuntu/Linux.
 
 Prima di qualsiasi pulizia o modifica, occorre esaminare il contenuto effettivo della directory di distribuzione e il log Trunk completo, mantenendo il server disponibile finché la verifica non è terminata. Non cancellare `build/`, `dist/`, `.stage/` o file `._*` come tentativo esplorativo.
+
+
+## macOS — Web Debug: distribuzione incompleta e HTTP 404 confermato
+
+| Campo | Valore |
+|---|---|
+| Stato | **Build completata; pubblicazione della distribuzione fallita; frontend non raggiungibile alla radice** |
+| Sistema / architettura | macOS Intel x86_64 |
+| Data | 20 dicembre 2026 |
+| URL verificato | `http://127.0.0.1:8080/` |
+| Branch | `feature/project-workspace-structure` |
+
+### Evidenze filesystem
+
+L'ispezione di `build/macos/web/artifacts/dist` ha mostrato:
+
+- `dist/index.html` **assente**;
+- `dist/.stage/index.html` **presente**;
+- `dist/.stage/style-7f87bfea85ee0c38.css` e `dist/.stage/ciao-gui-web-7e547aa377a8a6ad.js` presenti;
+- il file WASM `dist/ciao-gui-web-26a9db942617e757_bg.wasm` presente alla radice;
+- numerosi elementi AppleDouble con prefisso `._`, tra cui `dist/._assets`, `dist/._snippets`, `dist/._ciao-gui-web-7e547aa377a8a6ad.js` e `dist/.stage/._index.html`.
+
+Il contenuto mostra quindi una distribuzione incompleta: l'index generato è rimasto nella directory temporanea `.stage` e non è stato pubblicato alla radice di `dist`.
+
+### Evidenze Trunk e HTTP
+
+Il log `build/macos/web/logs/debug/trunk.log` riporta che, durante `applying new distribution`, Trunk non è riuscito a spostare:
+
+```text
+dist/.stage/._assets
+    -> dist/._assets
+No such file or directory (os error 2)
+```
+
+Subito dopo Trunk ha dichiarato il server in ascolto su `127.0.0.1:8080`. La richiesta HTTP eseguita con `curl` ha però restituito:
+
+```text
+HTTP/1.1 404 Not Found
+content-length: 0
+```
+
+Questa risposta conferma in modo riproducibile il 404 già visto nel browser.
+
+### Valutazione
+
+La compilazione Rust/WASM era terminata con successo, ma l'applicazione della distribuzione Trunk non è stata completata. L'assenza di `dist/index.html` spiega direttamente il 404 alla radice: il server non trova la pagina iniziale nella directory di distribuzione.
+
+La presenza di numerosi file `._*` è compatibile con file AppleDouble/sidecar di metadati macOS, plausibilmente introdotti o gestiti dal filesystem condiviso SMB. La correlazione con l'errore di rename è concreta, ma non è ancora dimostrato se l'origine sia il filesystem SMB, il modo in cui Trunk enumera/copia gli elementi o un'interazione tra i due. Non attribuire ancora una causa definitiva.
+
+### Precauzioni e prossimo accertamento
+
+Non cancellare `dist/`, `.stage/` o i file `._*`, e non terminare processi o rimuovere lock senza una diagnosi. Prima di intervenire, occorre accertare come il volume condiviso espone gli elementi AppleDouble e verificare se Trunk sta operando su un percorso SMB. Il processo Ruby di Homebrew mostrato separatamente dall'utente detiene lock di formule Homebrew; non è stata fornita evidenza che sia collegato al server Trunk o all'errore di distribuzione.
+
+**Esito attuale:** build Rust/WASM riuscita; distribuzione Trunk incompleta; server avviato ma HTTP 404 confermato; frontend non raggiungibile e causa filesystem/Trunk ancora da isolare.
