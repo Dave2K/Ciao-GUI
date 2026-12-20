@@ -1572,3 +1572,31 @@ L'utente riferisce che, aprendo il progetto in VS Code su Windows, risultano vis
 
 Questa evidenza conferma la visibilità delle cinque directory nell'Explorer di VS Code nell'ambiente Windows. Non identifica, da sola, quando o da quale procedura le directory siano state create, né dimostra che lo script `setup-build.ps1` sia stato eseguito automaticamente. Non viene quindi attribuita l'inizializzazione a una task o a uno script senza un'ulteriore evidenza.
 
+
+
+## Windows — Web Debug e Web Release: build e server avviati
+
+| Campo | Valore |
+|---|---|
+| Stato | **Build iniziali e avvio server confermati; verifica funzionale browser ancora da eseguire** |
+| Sistema | Windows / VS Code / PowerShell 7 (pwsh.exe) |
+| Data | 20 dicembre 2026 |
+| Script | scripts/webOS-run.ps1 |
+
+### Web Debug
+
+L'output fornito dall'utente conferma che la compilazione iniziale Trunk/Cargo è terminata, che Trunk ha pubblicato la distribuzione e che il server Web è rimasto in ascolto su http://127.0.0.1:8080/. Il backend Google Drive locale è stato compilato in profilo dev e avviato su http://127.0.0.1:8081. Non è stata ancora fornita una verifica funzionale dell'applicazione nel browser.
+
+### Web Release
+
+L'utente ha eseguito scripts/webOS-run.ps1 -Profile Release. L'output conferma:
+- avvio dello script tramite pwsh.exe;
+- compilazione Cargo del frontend Web completata con Finished release profile [optimized];
+- Trunk ha applicato la nuova distribuzione e segnalato success;
+- server Web in ascolto su http://127.0.0.1:8080/.
+
+Il backend Google Drive locale risulta invece compilato con profilo dev e i relativi log sono collocati nella directory logs/debug; questo non modifica il profilo Release del frontend Web.
+
+### Esito e verifica residua
+
+Le evidenze confermano la build iniziale e l'avvio del server per Web Debug e Web Release. Non attestano ancora che l'applicazione si carichi e funzioni correttamente nel browser. Eseguire la verifica funzionale su http://127.0.0.1:8080/ per entrambi i profili, distinguendo gli eventuali risultati. Non dichiarare conclusa la verifica Web Windows prima di tale controllo.
