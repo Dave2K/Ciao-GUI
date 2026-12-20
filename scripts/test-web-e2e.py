@@ -111,6 +111,106 @@ def main() -> int:
             todo_page.wait_for(state="visible")
             record("Navigazione To Do", todo_page.is_visible())
 
+
+            # Il contesto browser è nuovo e isolato: i dati sintetici non toccano
+            # l'archivio IndexedDB del browser personale.
+            local_status = page.locator(".todo-page > p.todo-status:not(.cloud-status)")
+            local_status.filter(has_text="Archivio locale pronto.").wait_for(timeout=15000)
+
+            group_name = "E2E Gruppo Playwright"
+            task_name = "E2E Attività Playwright"
+            group_input = page.locator(".todo-groups-panel input[placeholder='Nuovo gruppo']")
+            group_input.fill(group_name)
+            page.locator(".todo-groups-panel button[aria-label='Crea gruppo']").click()
+            group_row = page.locator(".todo-group-item").filter(has_text=group_name)
+            group_row.wait_for(state="visible", timeout=10000)
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            record("To Do: creazione gruppo e salvataggio", group_row.is_visible())
+
+            task_input = page.locator(".todo-tasks-panel input[placeholder='Nuova attività']")
+            task_input.fill(task_name)
+            page.locator(".todo-tasks-panel button[aria-label='Aggiungi attività']").click()
+            task_row = page.locator(".todo-task").filter(has_text=task_name)
+            task_row.wait_for(state="visible", timeout=10000)
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            record("To Do: creazione attività", task_row.is_visible())
+
+            check_button = task_row.locator("button.todo-check")
+            check_button.click()
+            page.wait_for_function(
+                "() => document.querySelector('.todo-task .todo-check')?.getAttribute('aria-pressed') === 'true'",
+                timeout=10000,
+            )
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+
+            def read_indexeddb_archive():
+                return page.evaluate("""async () => await new Promise((resolve, reject) => {
+                    const request = indexedDB.open("ciao-gui-local");
+                    request.onerror = () => reject(request.error);
+                    request.onsuccess = () => {
+                        const database = request.result;
+                        if (!database.objectStoreNames.contains("todo")) {
+                            database.close();
+                            reject(new Error("Object store todo assente"));
+                            return;
+                        }
+                        const transaction = database.transaction("todo", "readonly");
+                        const get = transaction.objectStore("todo").get("current");
+                        get.onsuccess = () => resolve(get.result ?? null);
+                        get.onerror = () => reject(get.error);
+                        transaction.oncomplete = () => database.close();
+                        transaction.onerror = () => reject(transaction.error);
+                    };
+                })""")
+
+            stored_archive = read_indexeddb_archive()
+            stored_group = next(
+                (item for item in (stored_archive or {}).get("groups", []) if item.get("name") == group_name),
+                None,
+            )
+            stored_task = next(
+                (item for item in (stored_group or {}).get("tasks", []) if item.get("text") == task_name),
+                None,
+            )
+            record(
+                "IndexedDB: archivio e attività completata persistiti",
+                stored_task is not None and stored_task.get("completed") is True,
+            )
+
+            page.reload(wait_until="domcontentloaded")
+            page.locator(".todo-page").wait_for(state="visible")
+            local_status = page.locator(".todo-page > p.todo-status:not(.cloud-status)")
+            local_status.filter(has_text="Archivio locale pronto.").wait_for(timeout=15000)
+            group_row = page.locator(".todo-group-item").filter(has_text=group_name)
+            group_row.wait_for(state="visible", timeout=10000)
+            group_row.locator("button.todo-group-select").click()
+            task_row = page.locator(".todo-task").filter(has_text=task_name)
+            task_row.wait_for(state="visible", timeout=10000)
+            record(
+                "IndexedDB: gruppo e attività ripristinati dopo reload",
+                task_row.locator("button.todo-check").get_attribute("aria-pressed") == "true",
+            )
+
+            task_row.locator("button[aria-label='Elimina attività']").click()
+            delete_dialog = page.get_by_role("alertdialog")
+            delete_dialog.wait_for(state="visible")
+            delete_dialog.get_by_role("button", name="Elimina").click()
+            task_row.wait_for(state="detached", timeout=10000)
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            record("To Do: eliminazione attività", not task_row.count())
+
+            group_row.locator("button[aria-label='Elimina gruppo']").click()
+            delete_dialog = page.get_by_role("alertdialog")
+            delete_dialog.wait_for(state="visible")
+            delete_dialog.get_by_role("button", name="Elimina").click()
+            group_row.wait_for(state="detached", timeout=10000)
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            final_archive = read_indexeddb_archive()
+            record(
+                "IndexedDB: eliminazione gruppo persistita",
+                not any(item.get("name") == group_name for item in (final_archive or {}).get("groups", [])),
+            )
+
             record("Errori JavaScript runtime", not page_errors, "; ".join(page_errors[:3]))
             browser.close()
 
