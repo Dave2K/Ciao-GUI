@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Esegue la baseline automatizzata Ciao-GUI senza dipendenze Python esterne."""
+
+from __future__ import annotations
+
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def host_name() -> str:
+    system = platform.system().lower()
+    return {"linux": "linux", "windows": "windows", "darwin": "macos"}.get(
+        system, system
+    )
+
+
+def run_command(
+    name: str,
+    command: list[str],
+    env: dict[str, str],
+    results: list[dict[str, Any]],
+    *,
+    required: bool = True,
+) -> None:
+    executable = command[0]
+    if shutil.which(executable) is None:
+        status = "BLOCKED" if required else "SKIP"
+        print(f"[{status}] {name}: comando non disponibile: {executable}")
+        results.append(
+            {"name": name, "status": status, "command": command, "reason": "missing executable"}
+        )
+        return
+
+    print(f"\n===== {name} =====")
+    print("$ " + subprocess.list2cmdline(command))
+    started = time.monotonic()
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=ROOT,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+        duration = round(time.monotonic() - started, 3)
+        if completed.stdout:
+            print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
+        if completed.stderr:
+            print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
+        status = "PASS" if completed.returncode == 0 else "FAIL"
+        print(f"[{status}] {name} ({duration}s, exit={completed.returncode})")
+        results.append(
+            {
+                "name": name,
+                "status": status,
+                "command": command,
+                "exit_code": completed.returncode,
+                "duration_seconds": duration,
+            }
+        )
+    except OSError as error:
+        duration = round(time.monotonic() - started, 3)
+        print(f"[BLOCKED] {name}: {error}")
+        results.append(
+            {
+                "name": name,
+                "status": "BLOCKED",
+                "command": command,
+                "reason": str(error),
+                "duration_seconds": duration,
+            }
+        )
+
+
+def main() -> int:
+    os.chdir(ROOT)
+    host = host_name()
+    build_root = ROOT / "build" / host
+    native_target = build_root / "native" / "cargo"
+    web_target = build_root / "web" / "cargo"
+    report_dir = build_root / "test-reports"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    native_target.mkdir(parents=True, exist_ok=True)
+    web_target.mkdir(parents=True, exist_ok=True)
+
+    base_env = os.environ.copy()
+    base_env["CARGO_TERM_COLOR"] = "never"
+    results: list[dict[str, Any]] = []
+
+    run_command(
+        "Manifest Cargo",
+        ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"],
+        base_env,
+        results,
+    )
+    run_command(
+        "Formattazione Rust",
+        ["cargo", "fmt", "--all", "--", "--check"],
+        base_env,
+        results,
+    )
+
+    native_env = base_env.copy()
+    native_env["CARGO_TARGET_DIR"] = str(native_target)
+    run_command(
+        "Test Rust Native e crate condivisi",
+        [
+            "cargo", "test", "--locked",
+            "-p", "ciao-core",
+            "-p", "ciao-i18n",
+            "-p", "ciao-gui-native",
+        ],
+        native_env,
+        results,
+    )
+
+    web_env = base_env.copy()
+    web_env["CARGO_TARGET_DIR"] = str(web_target)
+    run_command(
+        "Test Rust backend Web",
+        ["cargo", "test", "--locked", "-p", "ciao-gui-web-server"],
+        web_env,
+        results,
+    )
+
+    target_check = subprocess.run(
+        ["rustup", "target", "list", "--installed"],
+        cwd=ROOT,
+        env=base_env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    ) if shutil.which("rustup") else None
+
+    if target_check is None or target_check.returncode != 0:
+        results.append(
+            {
+                "name": "Target WebAssembly installato",
+                "status": "BLOCKED",
+                "reason": "rustup non disponibile o controllo target fallito",
+            }
+        )
+        print("[BLOCKED] Target WebAssembly: impossibile verificare rustup.")
+    elif "wasm32-unknown-unknown" not in target_check.stdout.split():
+        results.append(
+            {
+                "name": "Target WebAssembly installato",
+                "status": "BLOCKED",
+                "reason": "installare wasm32-unknown-unknown con rustup",
+            }
+        )
+        print("[BLOCKED] Target WebAssembly: wasm32-unknown-unknown non installato.")
+    else:
+        run_command(
+            "Controllo compilazione WebAssembly",
+            [
+                "cargo", "check", "--locked",
+                "--target", "wasm32-unknown-unknown",
+                "-p", "ciao-gui-web",
+            ],
+            web_env,
+            results,
+        )
+
+    bash = shutil.which("bash")
+    shell_files = sorted((ROOT / "scripts").glob("*.sh"))
+    shell_files += sorted((ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash"))
+    if bash:
+        for path in shell_files:
+            run_command(
+                f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
+                [bash, "-n", str(path)],
+                base_env,
+                results,
+            )
+    else:
+        results.append(
+            {
+                "name": "Sintassi script Bash",
+                "status": "SKIP",
+                "reason": "Bash non installato su questo host",
+            }
+        )
+        print("[SKIP] Sintassi script Bash: Bash non disponibile.")
+
+    counts = {
+        status: sum(1 for item in results if item["status"] == status)
+        for status in ("PASS", "FAIL", "BLOCKED", "SKIP")
+    }
+    report = {
+        "project": "Ciao-GUI",
+        "host": host,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "root": str(ROOT),
+        "results": results,
+        "summary": counts,
+    }
+    report_path = report_dir / "test-suite-latest.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    print("\n===== RIEPILOGO =====")
+    print(" ".join(f"{key}={value}" for key, value in counts.items()))
+    print(f"Report: {report_path.relative_to(ROOT).as_posix()}")
+
+    return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
