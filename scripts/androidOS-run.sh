@@ -8,11 +8,6 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 # Android è un target autonomo e usa una directory indipendente da Linux.
 BUILD_ROOT="$REPO_DIR/build"
-ANDROID_LOG_DIR="$BUILD_ROOT/android/logs"
-mkdir -p "$ANDROID_LOG_DIR"
-ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
-# Registra tutta l'esecuzione, inclusi errori e uscite precedenti alle fasi Cargo/Gradle.
-exec > >(tee -a "$ANDROID_RUN_LOG") 2>&1
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
 PACKAGE_ID="com.dave2k.ciaogui"
 
@@ -43,6 +38,12 @@ case "${PROFILE_CHOICE:-1}" in
     2) PROFILE_NAME="Debug" ;;
     *) fail "Scelta del profilo non valida." ;;
 esac
+
+ANDROID_LOG_DIR="$BUILD_ROOT/android/logs/${PROFILE_NAME,,}"
+mkdir -p "$ANDROID_LOG_DIR"
+ANDROID_RUN_LOG="$ANDROID_LOG_DIR/run-$(date +%Y%m%d-%H%M%S)-${BASHPID}.log"
+# Registra l’intera procedura nel ramo del profilo selezionato.
+exec > >(tee -a "$ANDROID_RUN_LOG") 2>&1
 
 # Conserva separatamente stdout e stderr delle fasi Rust e Gradle.
 # tee mantiene l'output visibile; pipefail preserva il codice di uscita.
