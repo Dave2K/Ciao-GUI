@@ -2139,3 +2139,56 @@ La task è dichiarata non distruttiva: non installa, aggiorna, ripara o rimuove 
 
 Ripetere i run macOS Web Debug, Web Release, iOS Debug e iOS Release tramite il wrapper Bash moderno e registrare separatamente gli output. In particolare, i precedenti run Web Release e iOS Debug erano stati interrotti prima della build per incompatibilità Bash; il controllo ambiente positivo verifica ora il prerequisito Bash, ma la risoluzione operativa deve essere confermata ripetendo i rispettivi run.
 
+## macOS — Web Debug: compilazione completata, errore Trunk su ._assets
+
+| Campo | Valore |
+|---|---|
+| Stato | **Parziale — compilazione riuscita e server avviato; errore durante l'applicazione della distribuzione** |
+| Sistema / architettura | macOS Intel x86_64 |
+| Data | 20 dicembre 2026 |
+| Task / comando | `bash scripts/with-modern-bash.sh scripts/webOS-run.sh --debug` |
+| Branch | `feature/project-workspace-structure` |
+| Log Trunk | `build/macos/web/logs/debug/trunk.log` |
+| URL dichiarato dal server | `http://127.0.0.1:8080/` |
+
+### Output fornito
+
+Il wrapper ha eseguito lo script Web con Bash moderno. Lo script ha segnalato che il backend Google Drive locale automatico è disponibile per ora soltanto su Kubuntu/Linux e ha avviato il profilo Web Debug.
+
+Trunk **0.22.2** ha avviato la build. Cargo ha compilato le dipendenze e i crate del progetto, inclusi `ciao-core`, `ciao-gui-web` e `ciao-i18n`. La compilazione si è conclusa con:
+
+`Finished dev profile [unoptimized + debuginfo] target(s) in 2m 15s`
+
+Subito dopo, durante `applying new distribution`, Trunk ha restituito:
+
+`error moving ".../dist/.stage/._assets" to ".../dist/._assets"`
+
+con causa:
+
+`No such file or directory (os error 2)`
+
+Nonostante l'errore di applicazione della distribuzione, Trunk ha proseguito e ha dichiarato:
+
+- `serving static assets at -> /`;
+- server in ascolto su `http://127.0.0.1:8080/`;
+- URL aggiuntivo `http://localhost.:8080/`.
+
+### Valutazione tecnica
+
+- **Prerequisito Bash moderno:** verificato indirettamente dal fatto che il wrapper ha trasferito l'esecuzione allo script e il run è proseguito oltre il precedente errore di sintassi.
+- **Compilazione Web Debug Rust/WASM:** completata con successo in 2m 15s.
+- **Applicazione della distribuzione Trunk:** segnalato errore durante lo spostamento dell'elemento `._assets` dalla directory temporanea `.stage` alla destinazione `dist`.
+- **Avvio del server HTTP:** Trunk dichiara il server in ascolto sulla porta 8080 nonostante l'errore precedente.
+- **Funzionamento effettivo del frontend:** non verificato; l'output non include una prova di caricamento nel browser né conferma che tutti gli asset siano serviti correttamente.
+- **Backend Google Drive locale:** non avviato automaticamente su macOS, secondo il messaggio esplicito dello script.
+
+Il nome `._assets` è compatibile con un file AppleDouble/sidecar di metadati macOS. Questa è un'indicazione utile per la diagnosi, non una causa dimostrata: l'output non chiarisce perché Trunk lo abbia incluso nella fase di spostamento né perché non fosse presente nella posizione temporanea al momento del rename. Non cancellare directory o file di build come tentativo di correzione senza aver prima identificato la causa.
+
+### Esito rispetto al precedente problema Bash
+
+Questo run supera il precedente blocco di sintassi Bash: lo script Web è stato eseguito, la compilazione è terminata e il server è stato avviato. Il problema Bash che impediva il run Web Debug non descrive più l'esito di questo tentativo. Rimane invece aperta l'anomalia Trunk relativa a `._assets`.
+
+### Verifica ancora necessaria
+
+Aprire `http://127.0.0.1:8080/` nel browser e verificare caricamento dell'interfaccia, console e richieste degli asset. Registrare se l'applicazione è utilizzabile e se sono presenti risorse mancanti. Solo questa prova potrà chiarire se l'errore di applicazione della distribuzione ha compromesso il frontend servito.
+
