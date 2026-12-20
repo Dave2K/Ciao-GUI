@@ -202,8 +202,14 @@ def main() -> int:
 
     if args.step in ("all", "shell"):
         bash = shutil.which("bash")
-        shell_files = sorted((ROOT / "scripts").glob("*.sh"))
-        shell_files += sorted((ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash"))
+        shell_files = sorted(
+            path for path in (ROOT / "scripts").glob("*.sh")
+            if not path.name.startswith("._")
+        )
+        shell_files += sorted(
+            path for path in (ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash")
+            if not path.name.startswith("._")
+        )
         if bash:
             for path in shell_files:
                 run_command(
