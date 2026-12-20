@@ -117,15 +117,16 @@ def main() -> int:
             base_env,
             results,
         )
-        if args.step in ("all", "format"):
+
+    if args.step in ("all", "format"):
         run_command(
             "Formattazione Rust",
             ["cargo", "fmt", "--all", "--", "--check"],
             base_env,
             results,
         )
-    
-        native_env = base_env.copy()
+
+    native_env = base_env.copy()
     native_env["CARGO_TARGET_DIR"] = str(native_target)
     if args.step in ("all", "native-tests"):
         run_command(
@@ -139,15 +140,16 @@ def main() -> int:
             native_env,
             results,
         )
-        if args.step in ("all", "native-check"):
+
+    if args.step in ("all", "native-check"):
         run_command(
             "Controllo compilazione Native Linux",
             ["cargo", "check", "--locked", "-p", "ciao-gui-native"],
             native_env,
             results,
         )
-    
-        web_env = base_env.copy()
+
+    web_env = base_env.copy()
     web_env["CARGO_TARGET_DIR"] = str(web_target)
     if args.step in ("all", "web-tests"):
         run_command(
@@ -156,8 +158,8 @@ def main() -> int:
             web_env,
             results,
         )
-    
-        if args.step in ("all", "wasm"):
+
+    if args.step in ("all", "wasm"):
         target_check = subprocess.run(
             ["rustup", "target", "list", "--installed"],
             cwd=ROOT,
@@ -167,7 +169,7 @@ def main() -> int:
             stderr=subprocess.PIPE,
             check=False,
         ) if shutil.which("rustup") else None
-    
+
         if target_check is None or target_check.returncode != 0:
             results.append(
                 {
@@ -197,8 +199,8 @@ def main() -> int:
                 web_env,
                 results,
             )
-    
-        if args.step in ("all", "shell"):
+
+    if args.step in ("all", "shell"):
         bash = shutil.which("bash")
         shell_files = sorted((ROOT / "scripts").glob("*.sh"))
         shell_files += sorted((ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash"))
@@ -219,8 +221,8 @@ def main() -> int:
                 }
             )
             print("[SKIP] Sintassi script Bash: Bash non disponibile.")
-    
-        counts = {
+
+    counts = {
         status: sum(1 for item in results if item["status"] == status)
         for status in ("PASS", "FAIL", "BLOCKED", "SKIP")
     }
@@ -229,13 +231,14 @@ def main() -> int:
         "host": host,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "root": str(ROOT),
+        "step": args.step,
         "results": results,
         "summary": counts,
     }
-    report_path = report_dir / "test-suite-latest.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path = report_dir / f"test-suite-{args.step}.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
 
-    print("\n===== RIEPILOGO =====")
+    print("\\n===== RIEPILOGO =====")
     print(" ".join(f"{key}={value}" for key, value in counts.items()))
     print(f"Report: {report_path.relative_to(ROOT).as_posix()}")
 
