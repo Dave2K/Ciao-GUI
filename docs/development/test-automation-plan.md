@@ -234,7 +234,7 @@ Per scegliere esplicitamente un dispositivo quando ce ne sono più di uno:
 CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step android-smoke
 ~~~
 
-**Stato:** implementazione e documentazione pubblicate; non sono ancora state eseguite su Kubuntu in questa sessione. Il report viene generato nella directory `build/linux/test-reports` dall'orchestratore.
+**Stato:** implementazione pubblicata. Prima esecuzione Kubuntu 2026-12-21: `native-logging` ha rilevato un bug nel runner (`run_command()` chiamato senza `results`); corretto nel commit `6e0f8fd` per entrambi i nuovi step. `android-smoke` è risultato `BLOCKED` perché non erano presenti dispositivi ADB autorizzati. Il test Native deve essere ripetuto dopo il pull della correzione; lo smoke Android quando un dispositivo è autorizzato. Il report viene generato nella directory `build/linux/test-reports` dall'orchestratore.
 
 ### Passi successivi
 
