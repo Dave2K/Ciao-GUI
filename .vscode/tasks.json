@@ -478,7 +478,7 @@
       "args": [
         "scripts/update-environment.sh"
       ],
-      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI; richiede conferma esplicita.",
+      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI, senza conferma interattiva.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
