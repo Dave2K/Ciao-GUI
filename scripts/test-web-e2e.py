@@ -77,7 +77,7 @@ def main() -> int:
             browser = playwright.chromium.launch(headless=True)
             # 800 px mantiene il menu overlay e il workspace To Do desktop,
             # usato per creare e completare i dati iniziali del test.
-            page = browser.new_page(viewport={"width": 800, "height": 800})
+            page = browser.new_page(viewport={"width": 680, "height": 800})
             page_errors: list[str] = []
             page.on("pageerror", lambda error: page_errors.append(str(error)))
 
