@@ -357,3 +357,6 @@ Esito Kubuntu 2026-12-21 — prima esecuzione dei nuovi step Native/Android dopo
 
 
 Esito Kubuntu 2026-12-21 — ripetizione di `python3 scripts/test-suite.py --step native-logging` dopo la correzione del runner: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. L'helper ha superato i 41 test Rust dei tre package (24 + 13 + 4), i controlli statici del collegamento MessageBox/logger, i 3 test unitari write/flush e le prove runtime di scrittura INFO/ERROR su file e stderr e fallback su stderr quando il file non è apribile. Restano manuali la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem reali; i test write/flush simulano i guasti. Il test non copre il rendering grafico end-to-end.
+
+
+Esito Kubuntu 2026-12-21 — `python3 scripts/test-suite.py --step native-storage`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Tutti i 6 test `todo::storage::tests` sono PASS, inclusi round-trip, sostituzione archivio, rollback in memoria dopo errore di scrittura simulato e conservazione del file originale in caso di errore filesystem reale su percorso temporaneo. Nessun dato dell'applicazione è stato modificato. La copertura automatizzata storage To Do Native Linux è verificata su Kubuntu.
