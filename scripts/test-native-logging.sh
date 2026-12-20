@@ -64,7 +64,15 @@ PY
 pass "cablaggio sorgente MessageBox/logger"
 
 echo
-echo "===== 3/3 PROVA RUNTIME DEL LOGGER ====="
+echo "===== 3/4 TEST UNITARI WRITE/FLUSH ====="
+TEST_BIN="$(mktemp)"
+rustc --edition=2021 --test sources/apps/native/src/logging.rs -o "$TEST_BIN"
+"$TEST_BIN"
+rm -f "$TEST_BIN"
+pass "test unitari write, flush e sink funzionante"
+
+echo
+echo "===== 4/4 PROVA RUNTIME DEL LOGGER ====="
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cat > "$TMP/logger_probe.rs" <<'RS'
@@ -105,5 +113,6 @@ pass "fallback su stderr quando il file log non può essere aperto"
 echo
 echo "===== LIMITI NON COPERTI DA QUESTO TEST ====="
 echo "DA VERIFICARE MANUALMENTE: apertura visiva del MessageBox dopo la registrazione."
-echo "NON TESTATO: errori di write/flush del file; logging.rs attualmente ignora i relativi Result."
-echo "ESITO: test automatizzati, cablaggio statico e logger runtime completati; test UI end-to-end non eseguito."
+echo "WRITE/FLUSH: guasti simulati nei test unitari; resta la conferma pratica sul filesystem Kubuntu."
+echo "UI: il callback è invocato sul cambio sincrono di opened; il rendering grafico resta da verificare manualmente."
+echo "ESITO: test Rust, cablaggio statico, write/flush simulati e logger runtime; test UI end-to-end non eseguito."
