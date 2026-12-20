@@ -1612,3 +1612,29 @@ Il backend Google Drive locale risulta invece compilato con profilo dev e i rela
 ### Esito e criterio concordato
 
 Le evidenze console confermano per entrambi i profili la build iniziale completata, la distribuzione Trunk applicata e il server in ascolto. L'utente ha confermato che questi risultati sono sufficienti per considerare **Web Debug e Web Release Windows OK**. Il caricamento e il funzionamento nel browser non sono stati attestati e non fanno parte del criterio di completamento concordato per questa verifica.
+
+
+## macOS — controllo ambiente: aggiornamento Rustup e anomalia Cargo metadata
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA SISTEMARE** |
+| Sistema | macOS |
+| Data | 20 dicembre 2026 |
+| Branch | `feature/project-workspace-structure` |
+| Controllo | `scripts/check-environment.sh` |
+
+### Evidenze raccolte
+
+- Il controllo ambiente ha riportato un avviso perché `rustup check` termina con codice **100**.
+- Esecuzione manuale: toolchain `stable-x86_64-apple-darwin` alla versione **1.100.1** risulta aggiornata; il programma **rustup 1.29.3** segnala invece la disponibilità della versione **1.29.4**.
+- Il comando Cargo esatto usato dallo script, `cargo metadata --locked --no-deps --format-version 1`, è stato rieseguito manualmente e ha restituito **EXIT CODE: 0**.
+- Anche `cargo metadata --locked --format-version 1` (senza `--no-deps`) ha restituito **EXIT CODE: 0**.
+
+### Attività DA SISTEMARE
+
+1. Aggiornare il programma Rustup da **1.29.3** a **1.29.4** e ripetere `rustup check` per verificare che termini con codice 0.
+2. Rieseguire il controllo ambiente completo su macOS e verificare l'esito di `cargo metadata`.
+3. Chiarire perché il precedente controllo ambiente aveva segnalato `cargo metadata --locked --no-deps --format-version 1` come non riuscito, nonostante la successiva esecuzione manuale dello stesso comando abbia restituito codice 0. La causa non è ancora identificata.
+
+**Nota:** l'aggiornamento della toolchain Rust non è richiesto dalle evidenze attuali; la toolchain 1.100.1 risulta già aggiornata. Questa voce non è chiusa finché non sono state ripetute e verificate le prove indicate.
