@@ -31,7 +31,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | 2 | `21 CONTROL - Check ciao-gui-native` | **Completata su Windows: check riuscito (20 dicembre 2026)** | Esito registrato; non ripetere. |
 | 3 | `22 CONTROL - Verifica test e check Rust` | **Completata su Windows: 38 test superati, 0 falliti; check Native OK (20 dicembre 2026)** | Baseline aggregata registrata; non ripetere su Windows. |
 | 4 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato; resta distinta la prova pratica del launcher sul sistema. |
-| 5 | `23 CONTROL - Controllo ambiente` | Da confermare su Windows | Prossimo controllo CONTROLLO da eseguire, se non già completato. Usa lo script PowerShell senza installare, aggiornare o riparare componenti. |
+| 5 | `23 CONTROL - Controllo ambiente` | **Completata su Windows: 19 OK, 0 errori, 2 avvisi (20 dicembre 2026)** | Controllo non distruttivo concluso. Avvisi: DISM/SFC richiedono PowerShell amministratore; `cl.exe`/`link.exe` assenti dal PATH della sessione, pur con MSVC e Windows SDK presenti. `rustup` 1.29.4 disponibile ma non aggiornato. |
 | 6 | Controlli statici residui specifici Windows | Da valutare solo se emerge una discrepanza | Nessuna task nuova va inventata: usare esclusivamente etichette presenti in `.vscode/tasks.json`. |
 
 **Fuori perimetro Windows:** build Android e iOS. Android è assegnato a Kubuntu/Linux; iOS a macOS/Xcode.
