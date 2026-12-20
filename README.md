@@ -51,9 +51,9 @@ La struttura canonica, con la separazione tra `sources/`, `build/` e il workspac
 Il progetto separa i sorgenti dagli output generati:
 
 - **Ciao-GUI** è il repository Git: codice, asset originali, manifest, configurazioni, script e documentazione.
-- **build/** è l'unica directory locale di output, interna al repository ma esclusa da Git. Cargo usa `build/target/`; log, cache e prodotti generati sono separati in `build/logs/`, `build/cache/` e `build/artifacts/`.
+- **build/** è l'unica directory locale di output, interna al repository ma esclusa da Git. Linux, macOS e Windows separano Native e Web sotto `build/<host>/`; Android e iOS hanno radici dedicate. Ogni componente separa output Cargo, log, cache, artefatti e temporanei.
 
-La directory Cargo `build/target/` è condivisa: non eseguire build simultanee da host diversi. Gli script usano le directory previste dalla guida [Gestione degli artefatti](docs/development/build-artifacts.md).
+Gli script e le task ufficiali impostano directory Cargo indipendenti per piattaforma e componente. Non eseguire build simultanee da host diversi sullo stesso volume condiviso: cache e strumenti esterni possono comunque interferire. Vedere [Gestione degli artefatti](docs/development/build-artifacts.md).
 
 Dopo un clone iniziale, aprire `Ciao-GUI.code-workspace` e avviare una volta lo script di preparazione relativo al sistema operativo. Uno strumento equivalente è disponibile anche come task VS Code. Un normale git pull non elimina né ricrea la directory locale `build/`, quindi non richiede di ripetere la preparazione. Lo script è idempotente e crea solo directory mancanti: non cancella né sposta file. La procedura completa è in [Ripristino da zero](docs/development/recovery-from-zero.md).
 

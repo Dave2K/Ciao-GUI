@@ -71,7 +71,7 @@ Il progetto usa una sola area di lavoro condivisa. I percorsi previsti sono:
 | Sistema | Repository | Directory build locale |
 |---|---|---|
 | Kubuntu host | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
-| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build\build |
+| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build |
 | macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
 
 Ripristinare la condivisione in modo che:

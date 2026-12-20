@@ -76,7 +76,7 @@ Root del progetto:
 cd /home/davide/My_Workspace/Ciao-GUI
 ~~~
 
-Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `build/android`. Il debug desktop Linux usa il binario sotto build/target.
+Kubuntu è il sistema di riferimento per il repository e l'ambiente previsto per le build Android. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `build/android`. Il debug desktop Linux usa il binario sotto build/linux/native/cargo.
 
 ### Windows VM
 
@@ -96,7 +96,7 @@ Root del progetto:
 cd /Volumes/My_Workspace/Ciao-GUI
 ~~~
 
-Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `build/macos/native`; iOS è un target autonomo e Xcode genera il progetto in `build/artifacts/ios/xcode/project`, usa DerivedData in `ios/xcode/DerivedData` e Cargo in `ios/cargo`. Le Release per iPhone fisico producono anche archivi in `ios/archive` e IPA in `ios/ipa`; Web usa `build/macos/web`.
+Verificare che My_Workspace sia montato prima di usare VS Code o Xcode. macOS compila Native in `build/macos/native/cargo`; iOS è un target autonomo e Xcode genera il progetto in `build/ios/xcode/project`, usa DerivedData in `build/ios/xcode/DerivedData` e Cargo in `build/ios/cargo`. Le Release per iPhone fisico producono anche archivi in `ios/artifacts/archive` e IPA in `ios/artifacts/ipa`; Web usa `build/macos/web`.
 
 Il repository è esposto al guest tramite SMB (smbfs). Su questo mount macOS può presentare come eseguibili anche file che Git registra con modalità 100644; Git può quindi mostrare molti file modificati pur avendo contenuti identici. Dalla root del repository, impostare una sola volta:
 
