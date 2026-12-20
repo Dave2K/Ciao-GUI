@@ -20,11 +20,11 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 IOS_DIR="$REPO_DIR/sources/apps/native/ios"
 # Il target iOS è indipendente dal target macOS e usa esclusivamente build.
 BUILD_ROOT="$REPO_DIR/build"
-XCODE_PROJECT_DIR="$BUILD_ROOT/artifacts/ios/xcode/project"
+XCODE_PROJECT_DIR="$BUILD_ROOT/ios/xcode/project"
 XCODE_PROJECT="$XCODE_PROJECT_DIR/Ciao-GUI.xcodeproj"
-DERIVED_DATA="$BUILD_ROOT/cache/ios/xcode/DerivedData"
-export CARGO_TARGET_DIR="$BUILD_ROOT/target"
-mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$BUILD_ROOT/logs/ios" "$BUILD_ROOT/cache/ios/staging"
+DERIVED_DATA="$BUILD_ROOT/ios/xcode/DerivedData"
+export CARGO_TARGET_DIR="$BUILD_ROOT/ios/cargo"
+mkdir -p -- "$XCODE_PROJECT_DIR" "$DERIVED_DATA" "$CARGO_TARGET_DIR" "$BUILD_ROOT/ios/logs" "$BUILD_ROOT/ios/temp/staging"
 
 require_command xcodebuild
 require_command xcrun
@@ -72,7 +72,7 @@ esac
 # rigenerato nella directory target dedicata.
 LEGACY_XCODE_PROJECT="$IOS_DIR/Ciao-GUI.xcodeproj"
 if [[ -d "$LEGACY_XCODE_PROJECT" ]]; then
-    LEGACY_PROJECT_STASH="$BUILD_ROOT/ios/xcode/legacy-generated-project"
+    LEGACY_PROJECT_STASH="$BUILD_ROOT/ios/temp/legacy-generated-project"
     [[ ! -e "$LEGACY_PROJECT_STASH" ]] || fail "Esiste già una copia del vecchio progetto Xcode: $LEGACY_PROJECT_STASH"
     mv -- "$LEGACY_XCODE_PROJECT" "$LEGACY_PROJECT_STASH"
     echo "Vecchio progetto Xcode spostato fuori dai sorgenti: $LEGACY_PROJECT_STASH"
@@ -371,8 +371,8 @@ APP_PATH=""
 if [[ "$DESTINATION_KIND" == "device" && "$CONFIGURATION" == "Release" ]]; then
     # Una build Release per iPhone produce anche un archivio distribuibile e un IPA.
     # Archive ed export sono separati dagli output intermedi di DerivedData.
-    ARCHIVE_PATH="$BUILD_ROOT/artifacts/ios/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
-    IPA_EXPORT_DIR="$BUILD_ROOT/artifacts/ios/ipa/$BUILD_STAMP"
+    ARCHIVE_PATH="$BUILD_ROOT/ios/artifacts/archive/Ciao-GUI-$BUILD_STAMP.xcarchive"
+    IPA_EXPORT_DIR="$BUILD_ROOT/ios/artifacts/ipa/$BUILD_STAMP"
     mkdir -p -- "$BUILD_ROOT/artifacts/ios/archive" "$IPA_EXPORT_DIR"
 
     echo "Creazione archivio iOS: $ARCHIVE_PATH"

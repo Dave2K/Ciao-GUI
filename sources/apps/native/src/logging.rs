@@ -17,7 +17,7 @@ static LOG_FILE: OnceLock<Mutex<Option<File>>> = OnceLock::new();
 ///
 /// Le build desktop usano la cartella logs del target corrente. Gli script
 /// ufficiali impostano `CIAO_GUI_LOG_DIR`; il fallback ricava la directory
-/// `<target>/native/logs` dalla posizione dell'eseguibile Cargo.
+/// `<platform>/native/logs/<profile>` dalla posizione dell'eseguibile Cargo.
 pub fn init() {
     let (file, path, warning) = match open_log_file() {
         Ok((path, file)) => (Some(file), Some(path), None),
@@ -162,7 +162,8 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
             });
 
         if let Some(native_directory) = native_target_directory {
-            native_directory.join("logs")
+            let profile = executable_directory.file_name().and_then(|name| name.to_str()).unwrap_or("debug");
+            native_directory.join("logs").join(profile)
         } else if is_build_profile {
             executable_directory
                 .parent()
