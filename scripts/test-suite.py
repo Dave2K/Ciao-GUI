@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import platform
@@ -86,6 +87,15 @@ def run_command(
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
+    parser.add_argument(
+        "--step",
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "all"),
+        default="all",
+        help="Esegue un solo gruppo di controlli (default: all).",
+    )
+    args = parser.parse_args()
+
     os.chdir(ROOT)
     host = host_name()
     build_root = ROOT / "build" / host
@@ -100,110 +110,117 @@ def main() -> int:
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
 
-    run_command(
-        "Manifest Cargo",
-        ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"],
-        base_env,
-        results,
-    )
-    run_command(
-        "Formattazione Rust",
-        ["cargo", "fmt", "--all", "--", "--check"],
-        base_env,
-        results,
-    )
-
-    native_env = base_env.copy()
-    native_env["CARGO_TARGET_DIR"] = str(native_target)
-    run_command(
-        "Test Rust Native e crate condivisi",
-        [
-            "cargo", "test", "--locked",
-            "-p", "ciao-core",
-            "-p", "ciao-i18n",
-            "-p", "ciao-gui-native",
-        ],
-        native_env,
-        results,
-    )
-    run_command(
-        "Controllo compilazione Native Linux",
-        ["cargo", "check", "--locked", "-p", "ciao-gui-native"],
-        native_env,
-        results,
-    )
-
-    web_env = base_env.copy()
-    web_env["CARGO_TARGET_DIR"] = str(web_target)
-    run_command(
-        "Test Rust backend Web",
-        ["cargo", "test", "--locked", "-p", "ciao-gui-web-server"],
-        web_env,
-        results,
-    )
-
-    target_check = subprocess.run(
-        ["rustup", "target", "list", "--installed"],
-        cwd=ROOT,
-        env=base_env,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        check=False,
-    ) if shutil.which("rustup") else None
-
-    if target_check is None or target_check.returncode != 0:
-        results.append(
-            {
-                "name": "Target WebAssembly installato",
-                "status": "BLOCKED",
-                "reason": "rustup non disponibile o controllo target fallito",
-            }
-        )
-        print("[BLOCKED] Target WebAssembly: impossibile verificare rustup.")
-    elif "wasm32-unknown-unknown" not in target_check.stdout.split():
-        results.append(
-            {
-                "name": "Target WebAssembly installato",
-                "status": "BLOCKED",
-                "reason": "installare wasm32-unknown-unknown con rustup",
-            }
-        )
-        print("[BLOCKED] Target WebAssembly: wasm32-unknown-unknown non installato.")
-    else:
+    if args.step in ("all", "manifest"):
         run_command(
-            "Controllo compilazione WebAssembly",
+            "Manifest Cargo",
+            ["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"],
+            base_env,
+            results,
+        )
+        if args.step in ("all", "format"):
+        run_command(
+            "Formattazione Rust",
+            ["cargo", "fmt", "--all", "--", "--check"],
+            base_env,
+            results,
+        )
+    
+        native_env = base_env.copy()
+    native_env["CARGO_TARGET_DIR"] = str(native_target)
+    if args.step in ("all", "native-tests"):
+        run_command(
+            "Test Rust Native e crate condivisi",
             [
-                "cargo", "check", "--locked",
-                "--target", "wasm32-unknown-unknown",
-                "-p", "ciao-gui-web",
+                "cargo", "test", "--locked",
+                "-p", "ciao-core",
+                "-p", "ciao-i18n",
+                "-p", "ciao-gui-native",
             ],
+            native_env,
+            results,
+        )
+        if args.step in ("all", "native-check"):
+        run_command(
+            "Controllo compilazione Native Linux",
+            ["cargo", "check", "--locked", "-p", "ciao-gui-native"],
+            native_env,
+            results,
+        )
+    
+        web_env = base_env.copy()
+    web_env["CARGO_TARGET_DIR"] = str(web_target)
+    if args.step in ("all", "web-tests"):
+        run_command(
+            "Test Rust backend Web",
+            ["cargo", "test", "--locked", "-p", "ciao-gui-web-server"],
             web_env,
             results,
         )
-
-    bash = shutil.which("bash")
-    shell_files = sorted((ROOT / "scripts").glob("*.sh"))
-    shell_files += sorted((ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash"))
-    if bash:
-        for path in shell_files:
+    
+        if args.step in ("all", "wasm"):
+        target_check = subprocess.run(
+            ["rustup", "target", "list", "--installed"],
+            cwd=ROOT,
+            env=base_env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        ) if shutil.which("rustup") else None
+    
+        if target_check is None or target_check.returncode != 0:
+            results.append(
+                {
+                    "name": "Target WebAssembly installato",
+                    "status": "BLOCKED",
+                    "reason": "rustup non disponibile o controllo target fallito",
+                }
+            )
+            print("[BLOCKED] Target WebAssembly: impossibile verificare rustup.")
+        elif "wasm32-unknown-unknown" not in target_check.stdout.split():
+            results.append(
+                {
+                    "name": "Target WebAssembly installato",
+                    "status": "BLOCKED",
+                    "reason": "installare wasm32-unknown-unknown con rustup",
+                }
+            )
+            print("[BLOCKED] Target WebAssembly: wasm32-unknown-unknown non installato.")
+        else:
             run_command(
-                f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
-                [bash, "-n", str(path)],
-                base_env,
+                "Controllo compilazione WebAssembly",
+                [
+                    "cargo", "check", "--locked",
+                    "--target", "wasm32-unknown-unknown",
+                    "-p", "ciao-gui-web",
+                ],
+                web_env,
                 results,
             )
-    else:
-        results.append(
-            {
-                "name": "Sintassi script Bash",
-                "status": "SKIP",
-                "reason": "Bash non installato su questo host",
-            }
-        )
-        print("[SKIP] Sintassi script Bash: Bash non disponibile.")
-
-    counts = {
+    
+        if args.step in ("all", "shell"):
+        bash = shutil.which("bash")
+        shell_files = sorted((ROOT / "scripts").glob("*.sh"))
+        shell_files += sorted((ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash"))
+        if bash:
+            for path in shell_files:
+                run_command(
+                    f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
+                    [bash, "-n", str(path)],
+                    base_env,
+                    results,
+                )
+        else:
+            results.append(
+                {
+                    "name": "Sintassi script Bash",
+                    "status": "SKIP",
+                    "reason": "Bash non installato su questo host",
+                }
+            )
+            print("[SKIP] Sintassi script Bash: Bash non disponibile.")
+    
+        counts = {
         status: sum(1 for item in results if item["status"] == status)
         for status in ("PASS", "FAIL", "BLOCKED", "SKIP")
     }
