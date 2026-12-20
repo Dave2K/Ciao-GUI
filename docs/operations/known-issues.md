@@ -2029,3 +2029,34 @@ Le modifiche recenti introducono un percorso Bash moderno specifico per macOS: l
 **Attività residua:** ripetere su Kubuntu i test pertinenti dopo queste modifiche e verificare che la separazione tra Linux e macOS sia effettiva. Registrare gli output delle task eseguite, eventuali avvisi/errori e l'esito di ciascun target. In particolare, verificare il controllo e l'aggiornamento dell'ambiente e il giro di test/build/run previsto per Kubuntu.
 
 Fino a quando le prove non saranno ripetute e documentate, la compatibilità operativa di Kubuntu con la configurazione aggiornata resta **da verificare**. Non considerare il percorso Linux già ritestato sulla sola base della revisione statica delle configurazioni GitHub.
+
+## macOS — Web Debug bloccato per Bash Homebrew assente
+
+| Campo | Valore |
+|---|---|
+| Stato | **Prerequisito mancante — run Web non avviato** |
+| Sistema | macOS Intel |
+| Data | 20 dicembre 2026 |
+| Task | Web Debug |
+| Comando | `bash scripts/with-modern-bash.sh scripts/webOS-run.sh --debug` |
+| Branch | `feature/project-workspace-structure` |
+
+### Output fornito
+
+La task ha invocato il wrapper `scripts/with-modern-bash.sh`, che ha restituito:
+
+`Bash Homebrew non installato. Eseguire la task 30 UPDATE - Aggiorna ambiente.`
+
+VS Code ha riportato codice di uscita **1** e non è riuscito ad avviare il processo della task.
+
+### Valutazione
+
+Il wrapper è stato raggiunto e ha rilevato l'assenza del prerequisito Bash installato tramite Homebrew. Lo script applicativo `scripts/webOS-run.sh` non è stato eseguito: questo tentativo non fornisce alcuna evidenza sull'esito della build Web, sull'avvio del server o sul frontend. **Web Debug macOS resta da verificare**, non è un errore della build.
+
+### Attività residua
+
+1. Eseguire la task **30 UPDATE - Aggiorna ambiente** per installare/aggiornare Bash tramite Homebrew.
+2. Eseguire la task **23 CONTROL - Controllo ambiente** e verificare che Bash Homebrew sia rilevato e abbia versione >= 4.
+3. Ripetere **Web Debug macOS** e registrare il nuovo output. Solo dopo l'avvio effettivo di `webOS-run.sh` sarà possibile valutare la build e il run.
+
+Non considerare risolto il problema finché il prerequisito non risulta installato e la task Web Debug non viene ripetuta con esito documentato.
