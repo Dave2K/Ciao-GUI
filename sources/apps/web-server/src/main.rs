@@ -362,10 +362,20 @@ fn api_import() -> Result<Value, String> {
 
 fn upload_todo_json(access_token: &str, content: &str) -> Result<(), String> {
     let client = http_client()?;
-    match find_file_id(&client, access_token)? {
+    upload_todo_json_with(&client, FILES_ENDPOINT, UPLOAD_ENDPOINT, access_token, content)
+}
+
+fn upload_todo_json_with(
+    client: &Client,
+    files_endpoint: &str,
+    upload_endpoint: &str,
+    access_token: &str,
+    content: &str,
+) -> Result<(), String> {
+    match find_file_id_with(client, files_endpoint, access_token)? {
         Some(file_id) => {
             let response = client
-                .patch(format!("{UPLOAD_ENDPOINT}/{file_id}?uploadType=media"))
+                .patch(format!("{upload_endpoint}/{file_id}?uploadType=media"))
                 .bearer_auth(access_token)
                 .header(reqwest::header::CONTENT_TYPE, "application/json")
                 .body(content.to_owned())
@@ -375,17 +385,25 @@ fn upload_todo_json(access_token: &str, content: &str) -> Result<(), String> {
                 return Err(response_error("Google Drive non ha consentito l'aggiornamento", response));
             }
         }
-        None => create_todo_file(&client, access_token, content)?,
+        None => create_todo_file_with(client, upload_endpoint, access_token, content)?,
     }
     Ok(())
 }
 
 fn download_todo_json(access_token: &str) -> Result<String, String> {
     let client = http_client()?;
-    let file_id = find_file_id(&client, access_token)?
+    download_todo_json_with(&client, FILES_ENDPOINT, access_token)
+}
+
+fn download_todo_json_with(
+    client: &Client,
+    files_endpoint: &str,
+    access_token: &str,
+) -> Result<String, String> {
+    let file_id = find_file_id_with(client, files_endpoint, access_token)?
         .ok_or_else(|| "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned())?;
     let response = client
-        .get(format!("{FILES_ENDPOINT}/{file_id}?alt=media"))
+        .get(format!("{files_endpoint}/{file_id}?alt=media"))
         .bearer_auth(access_token)
         .send()
         .map_err(|error| format!("Download da Google Drive fallito: {error}"))?;
@@ -398,11 +416,19 @@ fn download_todo_json(access_token: &str) -> Result<String, String> {
 }
 
 fn find_file_id(client: &Client, access_token: &str) -> Result<Option<String>, String> {
+    find_file_id_with(client, FILES_ENDPOINT, access_token)
+}
+
+fn find_file_id_with(
+    client: &Client,
+    files_endpoint: &str,
+    access_token: &str,
+) -> Result<Option<String>, String> {
     let query = format!(
         "appProperties has {{ key='{BACKUP_PROPERTY_KEY}' and value='{BACKUP_PROPERTY_VALUE}' }} and 'root' in parents and trashed=false"
     );
     let response = client
-        .get(FILES_ENDPOINT)
+        .get(files_endpoint)
         .bearer_auth(access_token)
         .query(&[
             ("q", query.as_str()),
@@ -433,6 +459,15 @@ fn select_file_id(files: Vec<DriveFile>) -> Result<Option<String>, String> {
 }
 
 fn create_todo_file(client: &Client, access_token: &str, content: &str) -> Result<(), String> {
+    create_todo_file_with(client, UPLOAD_ENDPOINT, access_token, content)
+}
+
+fn create_todo_file_with(
+    client: &Client,
+    upload_endpoint: &str,
+    access_token: &str,
+    content: &str,
+) -> Result<(), String> {
     let metadata = json!({
         "name": BACKUP_FILE_NAME,
         "mimeType": "application/json",
@@ -453,7 +488,7 @@ fn create_todo_file(client: &Client, access_token: &str, content: &str) -> Resul
     );
 
     let response = client
-        .post(format!("{UPLOAD_ENDPOINT}?uploadType=multipart"))
+        .post(format!("{upload_endpoint}?uploadType=multipart"))
         .bearer_auth(access_token)
         .header(
             reqwest::header::CONTENT_TYPE,
