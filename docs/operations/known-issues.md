@@ -2710,7 +2710,12 @@ Per tutti e quattro i file:
 **Branch:** `da-sistemare`  
 **Stato:** classificazione iniziale da rivedere insieme; non modifica lo stato delle singole segnalazioni e non dichiara risolto alcun problema.
 
-La classificazione raggruppa le voci aperte e le verifiche residue secondo le piattaforme interessate. Le voci trasversali sono inserite in **Tutte** soltanto quando il loro ambito documentato comprende tutti i target; le attività condivise da un sottoinsieme restano nelle categorie pertinenti o sono esplicitamente indicate.
+La classificazione segue due regole operative:
+
+1. **Problema o verifica che coinvolge tutti i target:** inserire la voce in **Tutte** e ripeterla in ciascuna categoria di piattaforma coinvolta (Linux, Windows, macOS, Android, iOS e Web), così da rendere esplicito il giro completo da eseguire. La voce in **Tutte** è il riepilogo trasversale, non sostituisce le assegnazioni ai singoli target.
+2. **Problema o verifica che coinvolge soltanto alcuni target:** inserirla esclusivamente nelle categorie dei target effettivamente interessati, senza estenderla a **Tutte** né alle piattaforme non coinvolte.
+
+Ogni verifica residua deve quindi comparire in ogni singolo target coinvolto. Le voci aggregate non devono nascondere dove occorre intervenire o provare.
 
 ### Tutte
 
