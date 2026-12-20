@@ -295,7 +295,6 @@ fn run_cloud_operation<T>(
 }
 
 fn show_cloud_error(window: &MainWindow, message: String) {
-    crate::logging::error(format_args!("Errore Google Drive: {message}"));
     window.set_todo_status(message.clone().into());
     window.set_todo_cloud_error_message(message.into());
     window.set_todo_cloud_error_open(true);
