@@ -935,6 +935,32 @@ Tutti e cinque i comandi sono terminati senza errori riportati nell'output. Il g
 La voce è quindi **completata**. La sequenza ha incluso un comando di ripristino, ma l'output non mostra danni da correggere né violazioni di integrità. Per le prossime verifiche ordinarie, non proporre `RestoreHealth` o comandi di aggiornamento se l'utente chiede soltanto un controllo. Non è stato eseguito alcun comando di build o run Ciao-GUI e nessun file del repository è stato modificato localmente.
 
 
+
+## Windows — verifiche runtime Desktop e Web
+
+| Campo | Valore |
+|---|---|
+| Stato | **DA ESEGUIRE — prove runtime non ancora documentate** |
+| Sistema | Windows |
+| Data registrazione | 20 dicembre 2026 |
+| Task previste | `01 RUN - Desktop Debug`; `02 RUN - Desktop Release`; `03 RUN - Web Debug`; `04 RUN - Web Release` |
+
+### Stato delle verifiche
+
+Le verifiche di controllo già documentate su Windows (task 22, 23, 24 e 25, oltre alla task 30 UPDATE) non equivalgono all'avvio runtime delle applicazioni Desktop e Web.
+
+Alla data di questa registrazione non è disponibile nel registro un'evidenza di esecuzione Windows per le seguenti quattro prove:
+
+- `01 RUN - Desktop Debug`: da eseguire e registrare;
+- `02 RUN - Desktop Release`: da eseguire e registrare;
+- `03 RUN - Web Debug`: da eseguire e registrare;
+- `04 RUN - Web Release`: da eseguire e registrare.
+
+### Criterio di completamento
+
+Per ciascuna task registrare l'esito effettivamente osservato e, quando disponibile, l'output del terminale. Non considerare superata una prova sulla base dei soli test unitari, del controllo ambiente o della configurazione statica delle task. Le prove vanno eseguite dal workspace Windows versionato, senza dedurre il risultato da quanto verificato su Linux/Kubuntu.
+
+
 ## Windows — task 24 CONTROL: test Cloud Native
 
 | Campo | Valore |
@@ -1156,6 +1182,8 @@ La verifica positiva di Web Debug è distinta dal problema di inizializzazione a
 3. Identificare la causa specifica e correggere la configurazione o il meccanismo di inizializzazione, mantenendo la preparazione automatica all'apertura e senza trasformarla in un passaggio manuale richiesto all'utente.
 4. Ripetere la prova chiudendo e riaprendo VS Code sul workspace versionato: la task deve partire da sola e terminare con `Struttura build pronta`.
 5. La prova `03 RUN - Web Debug` è stata successivamente riferita dall'utente come **OK**; non ripeterla come prerequisito per chiudere questa voce. Resta da risolvere e verificare separatamente l'avvio automatico di `Ciao-GUI: prepara directory build`.
+
+**Impatto sul piano di verifica:** le prove Desktop/Web/Android Debug e Release su Linux/Kubuntu risultano completate con esito OK comunicato dall'utente. Questa anomalia riguarda esclusivamente l'avvio automatico della task `folderOpen`: resta aperta e non invalida gli esiti delle prove runtime già completate.
 
 **Decisione:** la precedente modifica `task.allowAutomaticTasks: on` non è sufficiente a risolvere il problema nel caso reale osservato. La voce resta aperta; non dichiarare la correzione riuscita e non chiedere all'utente di lanciare manualmente la task come soluzione definitiva. Non attribuire una causa finché non è supportata da evidenze.
 
