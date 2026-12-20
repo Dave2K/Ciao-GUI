@@ -433,7 +433,7 @@
       "group": "build"
     },
     {
-      "label": "22 CONTROL - Verifica modularizzazione",
+      "label": "22 CONTROL - Verifica test e check Rust",
       "dependsOn": [
         "20 CONTROL - Test ciao-core",
         "24 CONTROL - Test Cloud Native",
@@ -441,7 +441,7 @@
         "21 CONTROL - Check Native"
       ],
       "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza i test di ciao-core, i test caratterizzanti Cloud Native e Web e il controllo di compilazione Native. Non sostituisce l'audit statico né le build dei target multipiattaforma.",
+      "detail": "Esegue in sequenza i test di ciao-core, Native e Web e il controllo di compilazione Native. Verifica test e compilazione dei package interessati; non esegue né certifica alcuna modularizzazione.",
       "problemMatcher": [],
       "group": "test"
     },
