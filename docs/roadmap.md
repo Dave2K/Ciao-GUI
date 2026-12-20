@@ -59,7 +59,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 |---|---|---|---|
 | 1 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato. |
 | 2 | `22 CONTROL - Verifica test e check Rust` | Baseline eseguita; esecuzione specifica macOS non attestata | Non ripetere la task aggregata nella fase corrente. |
-| 3 | `23 CONTROL - Controllo ambiente` | Esito specifico macOS da confermare | Eseguirla soltanto quando il lavoro torna su macOS e se non risulta già completata; è un controllo, non un aggiornamento. |
+| 3 | `23 CONTROL - Controllo ambiente` | **Completata su macOS: esito OK (20 dicembre 2026)** | Controllo non invasivo concluso; esito confermato dall'utente. |
 | 4 | Verifica statica dei riferimenti Xcode/iOS e dei launcher macOS | Configurazioni e percorsi già inclusi nell'audit statico | Non lanciare Xcode o build iOS in questa fase CONTROLLO. |
 
 **Fuori perimetro macOS:** build Android. iOS è assegnato esclusivamente a macOS/Xcode.
