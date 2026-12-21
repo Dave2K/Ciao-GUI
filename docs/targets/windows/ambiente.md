@@ -13,7 +13,7 @@ La root del clone locale è mantenuta esclusivamente in [Workspace e sincronizza
 
 ## Verifica e aggiornamento ambiente
 
-La task unica `30 UPDATE - Verifica e aggiorna ambiente` esegue i controlli diagnostici iniziali, installa i componenti mancanti, aggiorna quelli obsoleti, lascia invariati quelli già conformi e ripete i controlli al termine. Gli script di controllo sono helper interni e non task autonome. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali del sistema operativo restano separati.
+La task unica `30 UPDATE - Verifica e aggiorna ambiente` integra direttamente nello script PowerShell i controlli diagnostici iniziali e finali. I controlli iniziali segnalano lo stato prima delle correzioni; al termine la verifica finale determina l'esito della procedura. Non esistono script o task autonomi `check-environment`. La procedura installa i componenti mancanti, aggiorna quelli obsoleti e lascia invariati quelli già conformi. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali di Windows restano separati.
 
 ## Regole
 
