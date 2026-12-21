@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Test UI end-to-end Native Slint su Desktop Linux o emulatore Android AVD."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "com.dave2k.ciaogui"
+PORT = 8091
+URL = f"http://127.0.0.1:{PORT}/mcp"
+
+
+class SlintMcp:
+    def __init__(self, url: str = URL) -> None:
+        self.url = url
+        self.request_id = 0
+
+    def rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        self.request_id += 1
+        payload = {
+            "jsonrpc": "2.0",
+            "id": self.request_id,
+            "method": method,
+            "params": params or {},
+        }
+        request = urllib.request.Request(
+            self.url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        if "error" in result:
+            raise RuntimeError(result["error"].get("message", "errore JSON-RPC"))
+        return result.get("result", {})
+
+    def tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+        result = self.rpc("tools/call", {"name": name, "arguments": arguments or {}})
+        if result.get("isError"):
+            blocks = result.get("content", [])
+            detail = blocks[0].get("text", "errore MCP") if blocks else "errore MCP"
+            raise RuntimeError(detail)
+        for block in result.get("content", []):
+            if block.get("type") == "text":
+                try:
+                    return json.loads(block["text"])
+                except (KeyError, json.JSONDecodeError):
+                    continue
+        return result
+
+    def connect(self) -> tuple[dict[str, Any], dict[str, Any]]:
+        self.rpc(
+            "initialize",
+            {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "ciao-gui-ui-e2e", "version": "1.0"},
+            },
+        )
+        windows = self.tool("list_windows").get("windowHandles", [])
+        if len(windows) != 1:
+            raise RuntimeError(f"attesa una finestra Slint, trovate {len(windows)}")
+        window = windows[0]
+        properties = self.tool("get_window_properties", {"windowHandle": window})
+        root = properties.get("rootElementHandle")
+        if not root:
+            raise RuntimeError("Slint non ha restituito rootElementHandle")
+        return window, root
+
+    def tree(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+        result = self.tool("get_element_tree", {"elementHandle": root, "maxElements": 1000})
+        if result.get("truncated"):
+            raise RuntimeError("albero UI oltre 1000 elementi: impossibile verificare tutti i controlli")
+        return result.get("elements", [])
+
+    def wait_element(
+        self,
+        root: dict[str, Any],
+        predicate,
+        description: str,
+        *,
+        present: bool = True,
+        timeout: float = 8.0,
+    ) -> dict[str, Any] | None:
+        deadline = time.monotonic() + timeout
+        last: list[dict[str, Any]] = []
+        while time.monotonic() < deadline:
+            last = self.tree(root)
+            matches = [element for element in last if predicate(element)]
+            if present and matches:
+                return matches[0]
+            if not present and not matches:
+                return None
+            time.sleep(0.2)
+        if present:
+            labels = [
+                e.get("accessibleLabel", "")
+                for e in last
+                if e.get("accessibleLabel")
+            ]
+            raise RuntimeError(f"controllo non trovato: {description}; etichette viste: {labels[:30]}")
+        raise RuntimeError(f"controllo ancora presente: {description}")
+
+    def by_label(self, root: dict[str, Any], label: str) -> dict[str, Any]:
+        return self.wait_element(
+            root,
+            lambda e: e.get("accessibleLabel") == label
+            and e.get("accessibleRole") == "Button"
+            and e.get("handle"),
+            f"pulsante «{label}»",
+        )  # type: ignore[return-value]
+
+    def by_input(self, root: dict[str, Any], placeholder: str) -> dict[str, Any]:
+        return self.wait_element(
+            root,
+            lambda e: e.get("accessibleRole") == "TextInput"
+            and e.get("accessiblePlaceholderText") == placeholder
+            and e.get("handle"),
+            f"campo «{placeholder}»",
+        )  # type: ignore[return-value]
+
+    def click(self, element: dict[str, Any]) -> None:
+        self.tool("click_element", {"elementHandle": element["handle"]})
+
+    def enter_text(self, root: dict[str, Any], placeholder: str, value: str) -> None:
+        field = self.by_input(root, placeholder)
+        self.click(field)
+        self.tool("set_element_value", {"elementHandle": field["handle"], "value": value})
+
+    def press_return(self, window: dict[str, Any]) -> None:
+        self.tool(
+            "dispatch_key_event",
+            {"windowHandle": window, "text": "\n", "eventType": "PressAndRelease"},
+        )
+
+    def screenshot(self, window: dict[str, Any], path: Path) -> None:
+        result = self.rpc("tools/call", {
+            "name": "take_screenshot",
+            "arguments": {"windowHandle": window, "imageMimeType": "image/png"},
+        })
+        for block in result.get("content", []):
+            if block.get("type") == "image" and block.get("data"):
+                path.write_bytes(base64.b64decode(block["data"]))
+                return
+
+
+def adb_run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [adb, "-s", serial, *args],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=timeout,
+        check=False,
+    )
+
+
+def choose_avd(adb: str) -> str:
+    result = subprocess.run(
+        [adb, "devices"],
+        cwd=ROOT,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        timeout=15,
+        check=False,
+    )
+    if result.returncode:
+        raise RuntimeError(f"adb devices fallito: {result.stdout.strip()}")
+    online = [
+        line.split()[0]
+        for line in result.stdout.splitlines()[1:]
+        if len(line.split()) >= 2 and line.split()[1] == "device"
+    ]
+    requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+    if requested:
+        if requested not in online:
+            raise RuntimeError(f"AVD selezionato non disponibile: {requested}")
+        candidates = [requested]
+    else:
+        candidates = online
+    avds = []
+    for serial in candidates:
+        result = adb_run(adb, serial, "shell", "getprop", "ro.kernel.qemu")
+        if result.returncode == 0 and result.stdout.strip() == "1":
+            avds.append(serial)
+    if len(avds) != 1:
+        raise RuntimeError(
+            "nessun AVD autorizzato" if not avds
+            else "più AVD autorizzati: impostare CIAO_GUI_ANDROID_SERIAL"
+        )
+    return avds[0]
+
+
+def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
+    serial = choose_avd(adb)
+    installed = adb_run(adb, serial, "shell", "pm", "path", PACKAGE)
+    if installed.returncode or "package:" not in installed.stdout:
+        raise RuntimeError(f"{PACKAGE} non è installata sull'AVD {serial}")
+    subprocess.run([adb, "forward", "--remove", f"tcp:{PORT}"], cwd=ROOT,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    forward = subprocess.run(
+        [adb, "-s", serial, "forward", f"tcp:{PORT}", f"tcp:{PORT}"],
+        cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+    )
+    if forward.returncode:
+        raise RuntimeError(f"adb forward fallito: {forward.stdout.strip()}")
+
+    def restart() -> None:
+        stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
+        if stopped.returncode:
+            raise RuntimeError("impossibile arrestare Ciao-GUI sull'AVD")
+        started = adb_run(
+            adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
+            "--ez", "ciao_gui_ui_testing", "true",
+        )
+        if started.returncode:
+            raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
+
+    client = SlintMcp()
+    return client, restart, lambda: None
+
+
+def run_desktop() -> tuple[SlintMcp, Any, Any]:
+    cargo = shutil.which("cargo")
+    if not cargo:
+        raise RuntimeError("cargo non disponibile")
+    target = ROOT / "build" / "linux" / "native" / "cargo"
+    target.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["CARGO_TARGET_DIR"] = str(target)
+    env["SLINT_EMIT_DEBUG_INFO"] = "1"
+    build = subprocess.run(
+        [
+            cargo, "build", "--locked",
+            "--manifest-path", str(ROOT / "sources" / "apps" / "native" / "Cargo.toml"),
+            "--package", "ciao-gui-native", "--bin", "ciao-gui",
+            "--features", "ui-testing",
+        ],
+        cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        check=False,
+    )
+    if build.returncode:
+        raise RuntimeError("build Desktop UI-testing fallita:\n" + build.stdout[-12000:])
+
+    executable = target / "debug" / ("ciao-gui.exe" if os.name == "nt" else "ciao-gui")
+    if not executable.is_file():
+        raise RuntimeError(f"eseguibile non trovato: {executable}")
+
+    temp = tempfile.TemporaryDirectory(prefix="ciao-gui-ui-e2e-")
+    data = Path(temp.name)
+    env.update({
+        "SLINT_MCP_PORT": str(PORT),
+        "XDG_DATA_HOME": str(data / "data"),
+        "XDG_CONFIG_HOME": str(data / "config"),
+        "XDG_CACHE_HOME": str(data / "cache"),
+        "CIAO_GUI_LOG_DIR": str(data / "logs"),
+    })
+    for name in ("data", "config", "cache", "logs"):
+        (data / name).mkdir(parents=True, exist_ok=True)
+    log_path = ROOT / "build" / "linux" / "test-reports" / "native-ui-e2e-app.log"
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log = log_path.open("w", encoding="utf-8")
+    process: subprocess.Popen | None = None
+
+    def start() -> None:
+        nonlocal process
+        process = subprocess.Popen(
+            [str(executable)], cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
+        )
+
+    def restart() -> None:
+        nonlocal process
+        if process and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+        start()
+
+    def cleanup() -> None:
+        if process and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+        log.close()
+        temp.cleanup()
+
+    start()
+    return SlintMcp(), restart, cleanup
+
+
+def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any], dict[str, Any]]:
+    deadline = time.monotonic() + timeout
+    last_error = ""
+    while time.monotonic() < deadline:
+        try:
+            return client.connect()
+        except (OSError, RuntimeError, ValueError) as error:
+            last_error = str(error)
+            time.sleep(0.5)
+    raise RuntimeError(
+        f"server MCP Slint non disponibile su {URL}: {last_error}. "
+        "Android: avviare prima CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh."
+    )
+
+
+def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
+    stamp = datetime.now().strftime("%H%M%S")
+    group = f"E2E gruppo {stamp}"
+    task = f"E2E attività {stamp}"
+
+    nav = client.by_label(root, "To Do")
+    client.click(nav)
+
+    client.enter_text(root, "Nuovo gruppo", group)
+    client.click(client.by_label(root, "Aggiungi gruppo"))
+    group_label = f"Seleziona gruppo: {group}"
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
+                        group_label)
+
+    client.click(client.by_label(root, group_label))
+    client.enter_text(root, "Nuova attività", task)
+    client.click(client.by_label(root, "Aggiungi attività"))
+    task_open = f"Completa attività: {task}"
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_open, task_open)
+
+    client.click(client.by_label(root, task_open))
+    task_done = f"Riapri attività: {task}"
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
+
+    # Il riavvio è intenzionale: verifica che gruppo, attività e completamento
+    # siano stati realmente scritti nello storage dell'applicazione.
+    restart_marker = getattr(client, "restart", None)
+    if restart_marker:
+        restart_marker()
+    window, root = wait_server(client)
+    client.click(client.by_label(root, "To Do"))
+    client.click(client.by_label(root, group_label))
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
+
+    client.click(client.by_label(root, task_done))
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_open, task_open)
+
+    client.click(client.by_label(root, f"Elimina gruppo: {group}"))
+    client.press_return(window)
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
+                        group_label, present=False)
+
+    if restart_marker:
+        restart_marker()
+        window, root = wait_server(client)
+        client.click(client.by_label(root, "To Do"))
+        client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
+                            group_label, present=False)
+
+    print("PASS: navigazione verso To Do.")
+    print("PASS: creazione gruppo e attività tramite controlli UI.")
+    print("PASS: completamento e riapertura dell'attività.")
+    print("PASS: persistenza di gruppo, attività e stato dopo riavvio.")
+    print("PASS: eliminazione gruppo e persistenza dell'eliminazione dopo riavvio.")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Test UI Native Slint Desktop/Android.")
+    parser.add_argument("--target", choices=("desktop", "android"), required=True)
+    args = parser.parse_args()
+    client: SlintMcp | None = None
+    cleanup = lambda: None
+    try:
+        if args.target == "desktop":
+            client, restart, cleanup = run_desktop()
+        else:
+            adb = os.environ.get("ADB", "adb")
+            if shutil.which(adb) is None:
+                raise RuntimeError(f"ADB non disponibile: {adb}")
+            client, restart, cleanup = run_android(adb)
+        client.restart = restart  # type: ignore[attr-defined]
+        window, root = wait_server(client)
+        functional_flow(client, window, root)
+        print(f"ESITO: UI E2E {args.target} superato.")
+        return 0
+    except (OSError, RuntimeError, subprocess.TimeoutExpired, urllib.error.URLError) as error:
+        print(f"FAIL: UI E2E {args.target}: {error}")
+        if client:
+            try:
+                windows = client.tool("list_windows").get("windowHandles", [])
+                if windows:
+                    properties = client.tool("get_window_properties", {"windowHandle": windows[0]})
+                    root = properties.get("rootElementHandle")
+                    if root:
+                        report = ROOT / "build" / "linux" / "test-reports"
+                        report.mkdir(parents=True, exist_ok=True)
+                        client.screenshot(windows[0], report / f"{args.target}-ui-e2e-failure.png")
+            except Exception:
+                pass
+        return 1
+    finally:
+        cleanup()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
