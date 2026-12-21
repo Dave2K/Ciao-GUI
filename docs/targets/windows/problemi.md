@@ -1,15 +1,15 @@
 # Problemi Windows
 
-## K03 — Helper OAuth Desktop Windows: errore ACL
+## K03 — Helper OAuth Desktop Windows: verifica ACL
 
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-21.
-- **Stato:** DA SISTEMARE.
+- **Stato:** TESTATO E VERIFICATO.
 - **Target:** Windows / Native.
 - **Gravità/Priorità:** S3/P2.
-- **Problema:** verifica ACL dell'helper OAuth Desktop non conclusa. La prima esecuzione del test su Windows si è interrotta perché il contatore della funzione `Read-Host` simulata non era accessibile dallo scope dello script helper.
-- **Verifica automatica disponibile:** `scripts/test/test-google-drive-oauth-windows.ps1`, documentata in [Testing — Windows desktop](testing.md). Il test usa una configurazione temporanea e credenziali fittizie; non sostituisce il controllo della configurazione reale.
-- **Prossimo passo:** correggere la condivisione del contatore tra gli scope PowerShell e ripetere il test ACL su Windows con l'account normale. Mantenere DA SISTEMARE fino alla prova runtime.
+- **Esito:** PASS del test `scripts/test/test-google-drive-oauth-windows.ps1` su Windows. Entrambi i file OAuth temporanei contengono i valori fittizi attesi e hanno ACL protette con accesso completo soltanto all'utente corrente, a SYSTEM e al gruppo Administrators.
+- **Commit testato:** `b251a73bc81efdf81659a0ced386b2302e1c0b49`.
+- **Ambito:** verifica isolata dell'helper e delle ACL; non certifica il consenso OAuth reale con Google né configurazioni preesistenti.
 
 ## K04 — Gestione dell'esito winget durante l'aggiornamento Git
 
