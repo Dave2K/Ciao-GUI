@@ -1,28 +1,15 @@
 # Problemi noti e debito tecnico
 
-## Scopo e perimetro del branch `feature/project-workspace-structure`
+## Scopo e perimetro del registro
 
-> **Direttiva di lavoro:** questo branch riguarda il completamento della struttura multipiattaforma del progetto. La modularizzazione del codice Cloud Native e Web è stata rilevata e annotata come possibile intervento architetturale nella sezione **DA SISTEMARE**; la sua inclusione tra gli obiettivi e i criteri di completamento del branch non è stata deliberata.
+Questo è il registro canonico dei problemi, delle verifiche residue e del debito tecnico del progetto. Il branch operativo corrente è da-sistemare. Le sezioni storiche che citano branch precedenti descrivono il contesto in cui furono raccolte le evidenze e non cambiano il branch su cui lavorare.
 
-### Obiettivi del branch
+Il registro distingue:
+- **Tutte:** attività trasversali che coinvolgono più target o non sono ancora assegnabili a un singolo sistema;
+- **Linux / Kubuntu:** attività assegnate a Kubuntu, incluse le verifiche Android tramite AVD;
+- **Android, Windows, macOS, iOS e Web:** attività specifiche dei rispettivi target.
 
-1. **Struttura dei workspace e dell'ambiente di sviluppo**
-   - Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma. L'autorizzazione di sicurezza alle attività automatiche è locale a ciascuna installazione/ambiente VS Code e va concessa separatamente; non è condivisa tramite Git.
-   - Predisporre sotto `build/` le directory isolate per piattaforma: Linux/macOS/Windows con `native/` e `web/`; Android e iOS con strutture dedicate e directory `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo necessità. La task `Ciao-GUI: prepara directory build` è configurata per l'esecuzione automatica all'apertura (`folderOpen`); su Kubuntu è stata avviata e osservata dopo aver autorizzato le attività automatiche. Windows e macOS richiedono la stessa autorizzazione locale, mentre gli script e la configurazione sono già versionati e condivisi.
-   - Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti e non avviare build, run o installazioni.
-   - Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
-
-### Regole di lavoro
-
-- Il perimetro operativo di questo branch è la struttura dei workspace e dell'ambiente multipiattaforma.
-- La modularizzazione Cloud resta un rilievo architetturale **DA SISTEMARE**, con una proposta tecnica documentata separatamente; non è un requisito di completamento del branch in assenza di una decisione esplicita.
-- Non dichiarare conclusa una fase senza le verifiche previste e senza registrare gli esiti effettivamente ottenuti.
-- Nessun merge in `main` senza approvazione esplicita.
-
-### Criteri di completamento
-
-Il branch sarà pronto quando i workspace multipiattaforma e l'inizializzazione sicura di `build/` saranno coerenti e verificati sui rispettivi sistemi. La modularizzazione Cloud non rientra in questo criterio di completamento, salvo diversa decisione esplicita.
-
+La coda operativa di Kubuntu non deve includere le voci di **Tutte** né attività assegnate esclusivamente ad altri host. Le voci completate restano documentate come evidenza, ma non compaiono nella coda **DA SISTEMARE**.
 ---
 
 Questo documento raccoglie problemi osservati e aree che richiedono una revisione, ma che non bloccano il normale sviluppo. Le voci restano aperte finché il comportamento non è stato riprodotto, corretto e verificato sulle piattaforme interessate.
@@ -65,6 +52,28 @@ Gli entry point desktop, Web, Android e iOS, le task VS Code, il debugger, Rust 
 Le voci storiche più sotto che citano `build/target`, `Ciao-GUI-build` o la vecchia struttura piatta descrivono gli incidenti e le configurazioni precedenti alla riorganizzazione; non sono percorsi operativi attuali.
 
 ## Convenzioni e stati di avanzamento
+
+### Gravità e priorità
+
+Ogni problema aperto deve avere due classificazioni distinte: **gravità (S1–S4)** e **priorità di intervento (P1–P4)**. La gravità descrive l'impatto del difetto; la priorità stabilisce quando affrontarlo. Un warning non bloccante non deve precedere un malfunzionamento funzionale solo perché è più facile da diagnosticare.
+
+| Livello | Gravità | Criterio |
+|---|---|---|
+| **S1** | Critica | App inutilizzabile, perdita/corruzione dei dati o rischio concreto per sicurezza/riservatezza. |
+| **S2** | Alta | Funzione principale compromessa o flusso importante non utilizzabile. |
+| **S3** | Media | Funzione secondaria difettosa, comportamento errato circoscritto o regressione UI. |
+| **S4** | Bassa | Warning non bloccante, rifinitura, inefficienza o debito tecnico senza impatto funzionale immediato. |
+
+| Livello | Priorità | Criterio |
+|---|---|---|
+| **P1** | Immediata | Da affrontare subito per rischio attivo o blocco grave. |
+| **P2** | Alta | Prossima attività utile dopo gli eventuali P1. |
+| **P3** | Normale | Da pianificare nella normale sequenza di manutenzione. |
+| **P4** | Bassa | Differibile; non deve bloccare attività funzionali più importanti. |
+
+**Ordinamento:** prima gravità più alta (S1 → S4); a parità di gravità, priorità più alta (P1 → P4). Lo stato (DA SISTEMARE, TESTATO, TESTATO E VERIFICATO, VERIFICATO) resta indipendente da S/P. Una voce sospesa conserva la classificazione ma viene esclusa dalla coda finché non viene riattivata.
+
+**Esempi di calibrazione:** scrollbar che non raggiunge il fine corsa = S3/P2; warning SDK XML che non blocca le build = S4/P4; libreria non strip-ata senza impatto sul funzionamento = S4/P4. Le classificazioni sono aggiornabili quando emergono nuove evidenze.
 
 Gli stati sono distinti e si applicano sia alla sezione **Tutte** sia alle singole sezioni dei target. Non sono sinonimi e non vanno usati in modo intercambiabile.
 
@@ -2751,107 +2760,52 @@ Per tutti e quattro i file:
 
 **Stato:** modifica pubblicata su `da-sistemare`; tutte le verifiche sopra elencate sono **DA VERIFICARE**. Non risultano ancora build o prove funzionali eseguite dopo la modifica.
 
-## Classificazione preliminare dei problemi per piattaforma
+## Coda operativa e classificazione per gravità/priorità
 
-**Aggiornamento:** 20 dicembre 2026  
-**Branch:** `da-sistemare`  
-**Stato:** classificazione iniziale da rivedere insieme; non modifica lo stato delle singole segnalazioni e non dichiara risolto alcun problema.
+**Aggiornamento:** 21 dicembre 2026  
+**Branch operativo:** da-sistemare
 
-La classificazione segue gli stati ufficiali descritti nelle **Convenzioni e stati di avanzamento**. In particolare, una voce trasversale ancora da implementare resta in **Tutte** come DA SISTEMARE; dopo l'implementazione viene tracciata separatamente nei target interessati. Per ogni target il ciclo può proseguire da DA SISTEMARE a TESTATO e poi a TESTATO E VERIFICATO. Se il primo controllo non rileva alcun difetto e non serve un intervento, usare direttamente VERIFICATO.
+Questa sezione è l'indice sintetico delle attività aperte. I dettagli, le evidenze e i criteri di chiusura restano nelle rispettive sezioni precedenti. Le attività completate non vengono riportate nella coda.
 
-Non confondere il completamento dei test automatici con la conferma visiva/manuale dell'utente. Non mantenere la stessa attività in **Tutte** e nei target con stati contraddittori: indicare sempre il perimetro e lo stato effettivo di ciascun target.
+### Kubuntu / Linux — attività assegnate a questo host
 
-### Tutte
+Kubuntu gestisce Native desktop Linux, Web client/backend e Android. Le verifiche Android si eseguono prioritariamente sull'AVD Medium_Phone_API_37.0.
 
-- **Collaudo toolchain su ambienti puliti dedicati — pianificato dopo il completamento dell'applicazione:** al termine dello sviluppo verranno create VM dedicate allo scopo di verificare da zero gli strumenti necessari sulle tre piattaforme host (Kubuntu/Linux, Windows e macOS). In ciascuna VM si partirà da un'installazione pulita, si seguiranno le guide di prerequisiti e ripristino, si eseguiranno gli script di controllo e aggiornamento e si verificheranno build, avvio e test pertinenti al sistema. La VM macOS includerà anche la verifica del flusso iOS tramite Xcode e simulatore; Kubuntu includerà Android tramite AVD. Fino a quel collaudo, la documentazione delle toolchain è una base operativa verificata rispetto agli script e ai manifest, ma non una certificazione di installazione pulita completa. Non anticipare questa attività durante il completamento delle funzionalità dell'app.
+| Ordine | Attività aperta | Gravità | Priorità | Prossimo passo |
+|---:|---|---|---|---|
+| 1 | Google Drive Android — rinnovo token dopo HTTP 401 | **S2** | **P2** | Completare il test Release su AVD in una condizione autorizzata di token scaduto/rifiutato; verificare rinnovo, un solo retry e gestione del secondo 401. I test host sono già PASS e non vanno ripetuti. |
+| 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Eseguire i test aggiornati write/flush su Kubuntu e completare la verifica del flusso errore → log → MessageBox; Android Logcat è già verificato e non va ripetuto. |
+| 3 | Android — strip della libreria nativa Release | **S4** | **P3** | La modifica al launcher Release è pubblicata; manca una build Release successiva e il controllo dell'APK/libreria effettivamente inclusa. Non ripetere la diagnostica su una libreria Release non presente negli artefatti esistenti. |
+| 4 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
 
+**Non inserire in questa coda:**
+- la scrollbar To Do al fine corsa: è un problema trasversale in **Tutte**, non un'attività assegnata esclusivamente a Kubuntu;
+- tastiera/focus, multilingua, rotazione generale dei log e collaudo toolchain su VM pulite: sono attività trasversali in **Tutte**;
+- attività esclusivamente Windows, macOS o iOS.
 
-- **Avvio automatico della preparazione workspace — Kubuntu/Linux, Windows e macOS; iOS Simulator su macOS:** **TESTATO su Kubuntu; autorizzazione da impostare sulle altre piattaforme**. La task `Ciao-GUI: prepara directory build` è configurata con `runOn: folderOpen` e avvia in sequenza `cleanup-macos-metadata` → `setup-build`. Su Kubuntu l'utente ha autorizzato le attività automatiche tramite la Command Palette (`Attività: Gestisci attività automatiche` → `Consenti attività automatiche nella cartella`), ha riaperto/ricaricato VS Code e ha osservato nel terminale i messaggi di entrambi gli script: esito **TESTATO** per l'avvio automatico su Kubuntu. L'autorizzazione di sicurezza delle attività automatiche è una preferenza di VS Code locale all'ambiente/istanza e non viene trasferita dal repository insieme ai sorgenti: va concessa anche nelle installazioni VS Code usate su Windows e macOS, aprendo il workspace su ciascuna piattaforma e autorizzando la cartella quando richiesto o dalla Command Palette. La configurazione e gli script, invece, sono versionati e condivisi nel repository; non occorre duplicarli né modificarli per piattaforma. La directory `build/` è condivisa dove lo è il workspace, ma l'autorizzazione di VS Code non lo è. Cargo e Rust Analyzer possono creare autonomamente directory di target prima o indipendentemente dalla task: la loro comparsa non dimostra che `setup-build` sia partito. La prova corretta è vedere nel terminale i marker `CIAO-GUI WORKSPACE STARTUP | STEP 1/2` e `STEP 2/2`, seguiti dai rispettivi marker di completamento. `setup-build` prepara anche le directory iOS quando eseguito sul workspace macOS; il simulatore iPhone non è un host separato e richiede Xcode sul Mac. Questa voce resta esclusivamente in **Tutte**, non è un problema specifico di Kubuntu. Per Windows e macOS lo stato dell'autorizzazione e l'avvio automatico restano da verificare sulle rispettive installazioni VS Code.
+### Tutte — attività trasversali, fuori dalla coda Kubuntu
 
-- **Gestione multilingua:** **DA IMPLEMENTARE** per tutti i target: Native desktop (Linux, Windows, macOS), Native mobile (Android e iOS) e Web. Definire e implementare una gestione centralizzata delle lingue e delle traduzioni, evitando testi applicativi duplicati o codificati direttamente nelle singole interfacce. Prevedere la selezione della lingua nell'applicazione, una lingua predefinita e un fallback per le traduzioni mancanti; mantenere coerenti tutte le sezioni, i messaggi, i dialoghi e le notifiche. Gestire correttamente anche i formati locali di date, orari e numeri dove pertinenti. La soluzione deve essere condivisa tra i target ove possibile e consentire l'aggiunta di nuove lingue senza modifiche sparse al codice. Dopo l'implementazione, spostare la voce nelle sezioni dei singoli target come DA VERIFICARE secondo le regole di classificazione qui sopra.
+| Attività | Gravità | Priorità | Nota |
+|---|---|---|---|
+| To Do — scrollbar al fine corsa | **S3** | **P2** | Difetto UI segnalato su più target; la correzione parziale della PR #15 non chiude il problema residuo. |
+| Tastiera, navigazione e gestione del focus | **S3** | **P3** | Revisione complessiva da pianificare; distinguere controlli applicativi e dialoghi del sistema. |
+| Rotazione e limite dei file di log | **S4** | **P3** | Debito di manutenzione; definire limite e rotazione senza eliminare il file attivo. |
+| Audit dipendenze Cargo e modularità | **S4** | **P4** | Analisi architetturale, non blocca il funzionamento corrente. |
+| Gestione multilingua | **S4** | **P4** | Evoluzione funzionale da implementare dopo la stabilizzazione. |
+| Collaudo toolchain su ambienti puliti | **S4** | **P4** | Pianificato dopo il completamento dell'applicazione. |
 
-- **Audit dipendenze Cargo e modularità del workspace:** **DA IMPLEMENTARE**. Analizzare il `Cargo.lock` e gli alberi delle dipendenze effettive per ciascun target, distinguendo dipendenze dirette e transitive, build/dev/feature-specific e target-specific; individuare versioni duplicate e dipendenze introdotte dai framework. Valutare se la suddivisione attuale dei crate e delle applicazioni mantiene responsabilità e dipendenze ben isolate. Documentare i risultati e proporre eventuali semplificazioni soltanto quando motivate da evidenze; non eliminare o sostituire librerie in base al solo numero di righe o pacchetti del lockfile.
+### Android — attività specifiche del target, eseguite da Kubuntu
 
-- **Rotazione ciclica dei file di log:** **DA IMPLEMENTARE** per tutti i target. Definire un limite `N` di file conservati per ciascuna directory di log (separando almeno piattaforma e profilo Debug/Release); quando la creazione di un nuovo log supera il limite, eliminare automaticamente il file più datato fino a rientrare nel limite. Non cancellare mai il file attualmente aperto dal logger. Stabilire e documentare il valore predefinito di `N` e, se previsto, renderlo configurabile.
+Le due voci Android ancora aperte sono già incluse nella coda Kubuntu sopra. Non duplicarle come ulteriori attività: il rinnovo HTTP 401 è S2/P2; strip e warning SDK XML sono S4 con priorità rispettivamente P3 e P4. Le verifiche già concluse (UI E2E AVD, logging Logcat, test host 401 e importazione senza conferma) restano nelle sezioni di evidenza e non devono essere ripetute.
 
-- **Scrollbar To Do — fine corsa:** **DA IMPLEMENTARE** per tutti i target: Linux Native, Windows Native, macOS Native, Android Native, iOS Native e Web (desktop e mobile). Verificare il comportamento della scrollbar dell'elenco Gruppi e Attività, in particolare in prossimità del fine corsa e con più gruppi. La correzione parziale della PR #15 non vale come verifica sugli altri target; la possibile causa comune resta da dimostrare.
-- **Tastiera e gestione del focus:** **DA IMPLEMENTARE** per tutti i target: Native desktop (Linux, Windows, macOS), Native mobile (Android e iOS) e Web, includendo la modalità mobile/responsive. Definire e realizzare un comportamento coerente per navigazione, focus visibile, attivazione dei controlli, dialoghi e tastiere virtuali/fisiche. Su mobile non basta verificare il supporto esistente: occorre implementare i comportamenti mancanti, considerando touch, apertura/chiusura della tastiera virtuale, spostamento del focus e visibilità dei campi. Verificare inoltre Tab/Shift+Tab, Invio/Spazio ed Esc dove applicabili, focus iniziale e ripristino alla chiusura; riprodurre o escludere il problema intermittente del primo avviso di gruppo duplicato.
+### Altri target
 
-### Linux / Kubuntu
+Le attività Windows, macOS, iOS e Web restano descritte nelle rispettive sezioni dettagliate di questo registro. Non entrano nella sequenza operativa Kubuntu e vanno riprese soltanto quando il relativo host/target viene riaperto.
 
-#### DA SISTEMARE
-_Nessun problema Linux specifico è attualmente aperto._
+### Regole di aggiornamento
 
-#### TESTATO
-- **Backend Web server — test unitari:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito `cargo test --locked -p ciao-gui-web-server`: 36 test PASS, 0 FAIL, exit 0. Inclusi i controlli di rifiuto di intestazioni HTTP duplicate (`Content-Length`, `Origin`) e di righe header malformate. Non ripetere senza modifiche o regressioni.
-- **UI E2E Web Playwright:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito `python3 scripts/test/test-suite.py --step web-e2e`; tutti i 15 controlli sono PASS: apertura UI e titolo applicazione, navigazione Ciao/Indovinello/To Do, invio Ciao, creazione gruppo e attività, completamento e persistenza IndexedDB dopo reload, import JSON valido/non valido, export JSON, eliminazioni persistenti e assenza di errori JavaScript runtime. Esito suite: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`; test browser `exit=0` in 3.653 s. Report: `build/linux/test-reports/web-e2e-latest.json` e `build/linux/test-reports/test-suite-web-e2e.json`. Non ripetere il test già superato. La prova Playwright automatizza l'interazione e verifica il DOM; non è registrata una distinta conferma visiva/manuale dell'utente, quindi resta TESTATO.
-- **UI E2E Native Desktop Slint:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito il flusso interattivo completo tramite interfaccia: navigazione Ciao/Indovinello/To Do e invio moduli; vittoria dell'Indovinello in 7 tentativi con verifica del messaggio e del conteggio; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione di attività e gruppo con verifica della persistenza. Esito riportato: `ESITO: UI E2E desktop superato`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. Non ripetere il test già superato.
-- **Helper OAuth Desktop:** verificato su Kubuntu il 20 dicembre 2026; test isolato `PASS=30 FAIL=0`. Coperti input, mantenimento/sostituzione credenziali, file, permessi, input non validi e pulizia. OAuth live e trasferimenti Google Drive esclusi.
-- **Native desktop — log di compilazione Cargo:** Debug e Release verificati su Kubuntu il 20 dicembre 2026. Output visibile nel terminale e registrato nei rispettivi `cargo-build.log`; verificata anche la propagazione degli esiti di errore.
-
-#### TESTATO E VERIFICATO
-- **Build e run multipiattaforma Linux — Native:** **VERIFICATA su Kubuntu il 21 dicembre 2026** con le task `01 RUN - Desktop Debug` e `02 RUN - Desktop Release`, tramite `scripts/build/linux-native-cargo.sh`. Entrambi i profili hanno compilato ed eseguito `ciao-gui` dalle destinazioni dedicate `build/linux/native/cargo/debug/ciao-gui` e `build/linux/native/cargo/release/ciao-gui`; nei log runtime risultano creazione della finestra Slint, avvio e terminazione regolare del ciclo eventi e terminazione regolare dell'applicazione. In entrambi i casi `Esito Cargo: OK`. Le verifiche Web sono già completate: Web Debug con Trunk, asset in `build/linux/web/artifacts/dist`, server su `127.0.0.1:8080` e conferma dell'utente di apertura/navigazione/To Do; Web Release e destinazioni Cargo Native/Web già verificate. Non ripetere queste prove.
-- **To Do — importazione senza conferma:** Linux Native Debug e Release verificati il 20 dicembre 2026. L'importazione procede senza conferma applicativa.
-- **Native — XDG application ID:** Debug e Release verificati su Kubuntu il 20 dicembre 2026; log runtime con `Wayland/XDG application ID impostato: ciao-gui`. Icona e raggruppamento KDE verificati.
-- **Native — logging runtime:** verificato su Kubuntu il 20 dicembre 2026. 38 test Rust PASS, controlli del cablaggio MessageBox/logger e test write/flush PASS; prova runtime con scrittura singola su file/stderr e fallback stderr. L'utente ha confermato anche la comparsa del MessageBox dopo la registrazione dell'errore.
-- **Google Drive Web:** verificato su Kubuntu il 20 dicembre 2026: test backend 7/7, helper OAuth e controlli statici PASS; l'utente ha confermato OAuth reale, esportazione su Drive e successiva importazione.
-
-#### VERIFICATO
-- **`23 CONTROL - Controllo ambiente`: VERIFICATA** su Kubuntu il 21 dicembre 2026. Esito: 30 controlli OK, 0 avvisi, 0 errori. Verificati integrità dpkg/APT/systemd/journal, pacchetti richiesti e assenza di aggiornamenti APT per tali pacchetti; Android SDK, NDK r30, JDK 17, platform/build-tools 37, ADB, Emulator, AVD `Medium_Phone_API_37.0` e target Rust Android; Git, Rust 1.100.1, toolchain stable aggiornata, rustfmt, clippy, target WASM, workspace Cargo/Cargo.lock, Trunk 0.22.2 ed estensioni VS Code richieste. Controllo non distruttivo: nessuna installazione, modifica, riparazione o rimozione. Gradle 9.3.1 viene scaricato e verificato da `androidOS-run.sh` al primo avvio, quindi non è stato richiesto come prerequisito già presente.
-
-**Decisioni che non costituiscono attività aperte**
-- Le conferme applicative prima dell'importazione sono state rimosse per decisione. L'importazione senza conferma è verificata su Linux Native Debug e Release.
-- Non introdurre una nuova conferma prima dell'esportazione: la conferma di sovrascrittura è stata rimossa intenzionalmente. Non va ripristinata né proposta come test da eseguire.
-
-
-### Android
-
-- **UI E2E Native Android (AVD):** **TESTATO E VERIFICATO il 21 dicembre 2026** sull'emulatore `Medium_Phone_API_37.0`. Eseguito il flusso interattivo completo tramite UI: navigazione Ciao/Indovinello/To Do e invio moduli; vittoria dell'Indovinello in 7 tentativi con verifica del messaggio e del conteggio; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione di attività e gruppo con verifica della persistenza. Esito riportato: `ESITO: UI E2E android superato`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`; successivamente l'utente ha confermato la verifica visiva/manuale. Non ripetere il test già superato.
-
-- **Google Drive — rinnovo token dopo HTTP 401:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito `python3 scripts/test/test-suite.py --step android-cloud-auth`: 3 test Rust PASS, 0 FAIL; suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Coperti invalidazione del token rifiutato, richiesta di un nuovo token, un solo retry, rifiuto del token rinnovato senza loop e mancata invalidazione per errori diversi da HTTP 401. Test deterministici, senza chiamate reali a Google Play Services. Resta da verificare il flusso Release reale su AVD con un token scaduto/rifiutato.
-- **To Do — importazione senza conferma:** **VERIFICATO** su Android Native, secondo conferma dell'utente; non è stato necessario un test correttivo. Importazione senza dialogo intermedio considerata OK. Non introdurre conferme prima dell'esportazione.
-- **Warning SDK XML:** **DA SISTEMARE — diagnosi ripresa su richiesta il 21 dicembre 2026**. Le build Debug e Release e le installazioni APK sono già riuscite; non ripeterle soltanto per questo warning. La diagnosi era stata sospesa su richiesta dell'utente, che il 21 dicembre 2026 ne ha chiesto esplicitamente la ripresa. Procedere con controlli mirati, senza richiedere report completi se non indispensabili.
-- **Libreria nativa non strip-ata:** **DA SISTEMARE — diagnosi ripresa su richiesta il 21 dicembre 2026**. L'avviso non ha bloccato packaging o installazione. `llvm-strip` dell'NDK 30 funziona su una copia temporanea; il task Gradle diagnostico è risultato `NO-SOURCE`, quindi la causa resta irrisolta. L'utente ha chiesto di riprendere la diagnosi il 21 dicembre 2026. Non disabilitare controlli Gradle alla cieca.
-- **Native — logging runtime Android:** **TESTATO su AVD il 21 dicembre 2026**. Dopo la build/installazione Debug su `Medium_Phone_API_37.0`, Logcat ha mostrato i messaggi INFO di avvio Ciao-GUI e inizializzazione finestra con tag `Ciao-GUI`, confermando il sink Android a runtime. I test host e i controlli statici del percorso `android_main` → logger comune → Logcat sono anch'essi PASS. Non ripetere la verifica del logger né le build/installazioni Debug/Release già completate. La prova su dispositivo USB reale e la verifica grafica/funzionale dell'interfaccia sono attività distinte.
-
-### macOS
-
-- **To Do — importazione senza conferma:** **DA VERIFICARE** su macOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
-- **Google Drive Native — richiesta password:** identificare la risorsa/processo che provoca il prompt durante importazione/esportazione Cloud.
-- **Web Debug — distribuzione Trunk incompleta e HTTP 404:** diagnosticare l'errore sul trasferimento degli elementi AppleDouble e l'assenza di `dist/index.html`; l'interazione con SMB è un'ipotesi supportata dal contesto, non una causa definitivamente provata.
-- **Google Drive Web — backend locale:** lo script macOS non avvia il backend richiesto dal client sulla porta 8081; decidere e verificare il supporto.
-- **Applicazione Web macOS — anomalia originaria:** raccogliere un sintomo riproducibile, ancora non descritto con precisione.
-- **Compiler family detection:** approfondire il warning non bloccante osservato durante la build iOS su Mac, se necessario.
-- **Launcher e task VS Code:** completare le verifiche pratiche residue, distinguendole dai controlli statici e dalle prove già riuscite.
-- **Native — logging runtime macOS:** verificare l'adattatore e il flusso centralizzato degli errori (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
-- **Native desktop — log di compilazione Cargo:** implementare e verificare la conservazione di stdout/stderr per Debug e Release in `build/macos/native/logs`, mantenendo l'output nel terminale.
-
-### iOS
-
-- **To Do — importazione senza conferma:** **DA VERIFICARE** su iOS Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
-- **iOS Simulator Xcode:** raccogliere il sintomo preciso e diagnosticare il comportamento segnalato; la build su iPhone fisico riuscita non costituisce una verifica del simulatore.
-- **Build iOS Release e artefatti:** completare le prove Release e verificare la produzione/conservazione di `.xcarchive`, `.ipa` e log nelle directory previste; la build Debug su iPhone fisico è già riuscita.
-- **Native — logging runtime iOS:** verificare l'adattatore verso la console dispositivo/Xcode e il flusso centralizzato degli errori, inclusi contesto, ordine prima del MessageBox e assenza di duplicazioni.
-
-### Windows
-
-- **To Do — importazione senza conferma:** **DA VERIFICARE** su Windows Native. Provare importazione locale e Google Drive, sostituzione dell'archivio e assenza di regressioni nell'esportazione.
-- **Helper OAuth Desktop — ACL:** diagnosticare l'errore `Set-Acl` relativo a `SeSecurityPrivilege` e verificare i permessi effettivi senza richiedere privilegi non necessari.
-- **Repository su VirtioFS:** eseguire e registrare il test ancora mancante.
-- **Web Debug — NativeCommandError:** chiarire la segnalazione PowerShell su stderr, completare la verifica funzionale nel browser e verificare separatamente Debug e Release.
-- **Logging Web:** implementare e verificare su Windows la conservazione separata di stdout/stderr di Trunk per Debug e Release in `build/windows/web/logs`, mantenendo l'output nel terminale e il codice di uscita.
-- **Native — logging runtime Windows:** verificare l'adattatore e il flusso centralizzato degli errori (ordine prima del MessageBox, contesto, assenza di duplicazioni e gestione degli errori di scrittura/flush); le destinazioni dei log Debug/Release sono già verificate.
-- **Native desktop — log di compilazione Cargo:** implementare e verificare la conservazione di stdout/stderr per Debug e Release in `build/windows/native/logs`, mantenendo l'output nel terminale.
-- **Launcher e task VS Code:** verificare a runtime le correzioni pubblicate, incluso l'uso effettivo di PowerShell 7.7.1.
-
-### Web
-
-- **To Do — importazione senza conferma:** **DA VERIFICARE** sul target Web. Provare importazione locale e Google Drive, sostituzione dell'archivio IndexedDB e download di esportazione invariato.
-- **Dialoghi modali degli errori:** progettare e implementare un componente riutilizzabile per gli errori significativi, con accessibilità, focus e dettagli tecnici.
-- **Google Drive Web:** completare il collaudo end-to-end su Linux e chiarire il supporto backend su macOS; Windows ha una verifica positiva limitata ai casi già documentati.
-- **Pubblicazione GitHub Pages:** valutare hosting statico, backend remoto HTTPS, routing e configurazione OAuth.
-- **Progressive Web App:** valutare manifest, service worker, caching, installazione, aggiornamento e comportamento offline.
-
-### Criterio di utilizzo della classificazione
-
-Questa sezione è un indice organizzativo preliminare, non sostituisce le descrizioni, le evidenze e i criteri di chiusura delle singole voci nel resto del documento. Durante la revisione le voci potranno essere accorpate, riclassificate o rimosse; prima di chiuderle occorre aggiornare anche la rispettiva sezione dettagliata. Le attività di valutazione (ad esempio GitHub Pages e PWA) sono mantenute distinte dai malfunzionamenti riproducibili.
+1. Ogni nuova voce **DA SISTEMARE** deve riportare target, gravità S1–S4, priorità P1–P4, sintomo, prossimo passo e criterio di chiusura.
+2. Non assegnare gravità o priorità alle voci già completate, salvo necessità storica.
+3. Non trasformare warning non bloccanti in problemi ad alta priorità.
+4. Se una voce trasversale viene implementata, spostare la verifica residua nei target effettivamente interessati senza confondere **Tutte** con Kubuntu.
+5. Quando un problema viene chiuso, rimuoverlo dalla coda aperta ma conservare la sua evidenza nella sezione storica e aggiornare il registro di lavoro.
