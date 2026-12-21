@@ -92,7 +92,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
