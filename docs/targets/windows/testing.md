@@ -16,7 +16,7 @@ Per verificare in modo isolato l'helper OAuth Native Windows, eseguire dalla roo
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test/test-google-drive-oauth-windows.ps1
 ```
 
-Il test sostituisce temporaneamente `APPDATA` con una directory temporanea, fornisce un Client ID e un Client Secret fittizi tramite una funzione `Read-Host` simulata e invoca l'helper reale `configure-google-drive-windows.ps1`. Controlla che entrambi i file siano creati, contengano i valori fittizi previsti e abbiano ACL protette con accesso completo soltanto all'utente corrente, a SYSTEM e al gruppo Administrators. La directory temporanea viene rimossa al termine. Non usa credenziali reali, non contatta Google e non modifica la configurazione dell'utente.
+Il test sostituisce temporaneamente `APPDATA` con una directory temporanea, fornisce un Client ID e un Client Secret fittizi tramite una funzione `Read-Host` simulata con contatore condiviso tra gli scope PowerShell e invoca l'helper reale `configure-google-drive-windows.ps1`. Controlla che entrambi i file siano creati, contengano i valori fittizi previsti e abbiano ACL protette con accesso completo soltanto all'utente corrente, a SYSTEM e al gruppo Administrators. La directory temporanea viene rimossa al termine. Non usa credenziali reali, non contatta Google e non modifica la configurazione dell'utente.
 
 Il test va eseguito con l'account Windows normale, senza elevazione: usa una directory temporanea nel profilo dell'utente e verifica che l'helper applichi gli ACL previsti nel contesto ordinario. Un PASS dimostra soltanto il comportamento isolato dell'helper sul Windows in cui è stato eseguito; non certifica configurazioni preesistenti né altri sistemi operativi.
 
