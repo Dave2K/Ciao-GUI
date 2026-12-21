@@ -442,3 +442,12 @@ Aggiornamento Kubuntu 2026-12-21: quarta esecuzione dei 23 test backend Web anco
 ### Esito Kubuntu 2026-12-21 — backend Google Drive Web, tranche corretta
 
 Dopo il pull fino al commit `ddfec9c`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: tutti i **24 test Rust** del package `ciao-gui-web-server` sono PASS (`24 passed; 0 failed; 0 ignored`); lo step termina con `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono quindi verificati su Kubuntu anche il test diretto di `multipart_body` (due parti JSON e boundary finale), il test HTTP di esportazione multipart, la ricerca paginata con rilevamento duplicati e la validazione JSON dell'import. Questo esito sostituisce gli stati precedenti «in attesa di nuova esecuzione» relativi alla tranche da 24 test. Restano fuori da questa verifica le chiamate live a Google Drive, il flusso GIS/OAuth nel browser e il retry completo dopo HTTP 401; i test usano server HTTP simulati su loopback e dati sintetici.
+
+
+### Backend Google Drive Web — retry singolo dopo HTTP 401
+
+Le operazioni di import/export Drive eseguono ora un solo nuovo tentativo quando una richiesta Drive risponde `HTTP 401`. Il backend richiede un nuovo access token tramite il refresh token conservato nel portachiavi e ripete l'intera operazione; non ripete gli errori HTTP diversi da 401 e non entra in un ciclo se anche il secondo tentativo fallisce. Un errore di rinnovo OAuth viene restituito senza proseguire.
+
+I test simulati coprono 401 durante la ricerca del backup in export, durante l'aggiornamento di un backup esistente e durante il download in import; verificano l'uso del nuovo token, il numero finito di richieste, il mancato retry su 403 e l'arresto dopo un secondo 401. I test usano server HTTP loopback e token sintetici: non verificano account Google reali né chiamate live.
+
+Esecuzione su Kubuntu: `python3 scripts/test-suite.py --step web-tests`. Il codice è pubblicato su `da-sistemare`; l'esito locale deve essere registrato dopo la nuova esecuzione dell'utente.
