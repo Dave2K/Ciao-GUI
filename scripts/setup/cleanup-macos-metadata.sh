@@ -2,6 +2,11 @@
 # Rimuove esclusivamente i metadati AppleDouble/Finder dal repository.
 set -Eeuo pipefail
 
+printf '\n=========================================\n'
+printf ' CIAO-GUI WORKSPACE STARTUP | STEP 1/2\n'
+printf ' VS CODE folderOpen -> cleanup script\n'
+printf '=========================================\n'
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 REPO_DIR="$(git -C "$SCRIPT_DIR/../.." rev-parse --show-toplevel 2>/dev/null)" || {
   printf 'ERRORE: repository Git non trovato.\n' >&2
