@@ -256,13 +256,6 @@ if ($trunkVersion -eq '0.22.2') {
 }
 
 # Python 3.11 è il runtime richiesto per gli script di test del repository.
-if (Test-Command 'winget') {
-    Write-Host ''
-    Write-Host '==> Tentativo aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
-    & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements
-    if ($LASTEXITCODE -ne 0) { Write-Warning "winget non ha applicato un aggiornamento a Python 3.11 (codice $LASTEXITCODE); verifico comunque il runtime disponibile." }
-}
-
 $pythonVersion = $null
 if (Test-Command 'python') {
     $pythonOutput = (& python --version 2>&1 | Out-String).Trim()
@@ -277,7 +270,15 @@ if (-not $pythonVersion -or $pythonVersion -lt [version]'3.11.0') {
         if ($LASTEXITCODE -ne 0) { throw "Installazione/aggiornamento Python 3.11 fallito (codice $LASTEXITCODE)." }
         Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell per aggiornare il PATH.' -ForegroundColor Yellow
     } else { Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.' }
-} else { Write-Host "Python $pythonVersion già conforme: nessun intervento." -ForegroundColor Green }
+} else {
+    Write-Host "Python $pythonVersion soddisfa il requisito minimo." -ForegroundColor Green
+    if (Test-Command 'winget') {
+        Write-Host ''
+        Write-Host '==> Tentativo aggiornamento Python 3.11 gestito da winget' -ForegroundColor Cyan
+        & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Nessun aggiornamento Python 3.11 applicato da winget (codice $LASTEXITCODE); il runtime già disponibile resta conforme." }
+    } else { Write-Warning 'winget non disponibile: aggiornamento automatico del pacchetto Python non eseguibile.' }
+}
 
 # Playwright e Chromium sono prerequisiti gestiti dalla task, non installazioni manuali.
 if (-not (Test-Command 'python')) { throw 'Python non disponibile dopo la fase di installazione: impossibile predisporre Playwright.' }
