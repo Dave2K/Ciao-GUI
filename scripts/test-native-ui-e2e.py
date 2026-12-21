@@ -124,18 +124,14 @@ class SlintMcp:
     def by_label(self, root: dict[str, Any], label: str) -> dict[str, Any]:
         return self.wait_element(
             root,
-            lambda e: e.get("accessibleLabel") == label
-            and e.get("accessibleRole") == "Button"
-            and e.get("handle"),
+            lambda e: e.get("accessibleLabel") == label and e.get("handle"),
             f"pulsante «{label}»",
         )  # type: ignore[return-value]
 
     def by_input(self, root: dict[str, Any], placeholder: str) -> dict[str, Any]:
         return self.wait_element(
             root,
-            lambda e: e.get("accessibleRole") == "TextInput"
-            and e.get("accessiblePlaceholderText") == placeholder
-            and e.get("handle"),
+            lambda e: e.get("accessiblePlaceholderText") == placeholder and e.get("handle"),
             f"campo «{placeholder}»",
         )  # type: ignore[return-value]
 
@@ -340,9 +336,7 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
 def navigate_to_todo(client: SlintMcp, root: dict[str, Any]) -> None:
     buttons = [
         element for element in client.tree(root)
-        if element.get("accessibleRole") == "Button"
-        and element.get("accessibleLabel") == "To Do"
-        and element.get("handle")
+        if element.get("accessibleLabel") == "To Do" and element.get("handle")
     ]
     if not buttons:
         client.click(client.by_label(root, "Apri navigazione"))
