@@ -443,7 +443,6 @@ python3 scripts/test-suite.py --step native-ui-e2e
 Per Android, la fase corrente dà priorità agli AVD:
 ```bash
 CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
-python3 scripts/test-suite.py --step android-ui-e2e
 ```
 Nel launcher selezionare Debug e un AVD. Se ci sono più emulatori, impostare `CIAO_GUI_ANDROID_SERIAL`. I dispositivi fisici non sono vietati: sono semplicemente fuori dal target prioritario di questa tranche.
 
