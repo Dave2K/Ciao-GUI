@@ -525,3 +525,8 @@ Dopo il pull fino al commit `13b287b`, l'utente ha eseguito `python3 scripts/tes
 
 
 Esito implementazione Android — 21 dicembre 2026: individuata la regressione per cui l'entry point `android_main` non inizializzava il logger comune e il logger comune non inoltrava i record a Logcat. Correzione pubblicata su `da-sistemare`: inizializzazione logger/panic hook in `android_main`, sink Logcat per ERROR/WARN/INFO/DEBUG e test di regressione nello script helper; aggiunto un test unitario per mapping severità e sanitizzazione NUL. **Non dichiarare il test superato:** l'esecuzione Kubuntu aggiornata e la verifica runtime su Android devono ancora essere fornite dall'utente.
+
+
+### Esito Kubuntu 2026-12-21 — regressione logging Native Android
+
+Dopo il pull fino al commit `78be7f6`, l'utente ha eseguito `python3 scripts/test-suite.py --step native-logging`: **41 test Rust PASS** (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), controlli statici MessageBox/logger e percorso `android_main` → logger comune → Logcat PASS, test unitari write/flush e dispatch Android PASS, prove runtime logger Linux PASS. Riepilogo: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Successivamente è stata compilata e installata con successo la build Android **Debug** sull'emulatore `Medium_Phone_API_37.0` (ABI x86_64); il processo è rimasto attivo. Logcat mostra i messaggi INFO di avvio Ciao-GUI e inizializzazione finestra, confermando il sink Logcat a runtime. L'avviso che il file di log non è disponibile è previsto su Android: i log sono instradati al sistema nativo. **Verifica assistita su emulatore superata; dispositivo USB reale e interazione grafica/funzionale dell'interfaccia ancora da verificare.**
