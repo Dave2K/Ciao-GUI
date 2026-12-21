@@ -474,3 +474,7 @@ Documenta test parser HTTP: Content-Length malformato o duplicato e Transfer-Enc
 ### Backend Web Linux — esito verifica Kubuntu
 
 Il test `python3 scripts/test-suite.py --step web-tests` è stato eseguito su Kubuntu dopo il pull del commit `3867e56`: **34 test Rust superati, 0 falliti, 0 ignorati** (`cargo test --locked -p ciao-gui-web-server`); step `[PASS] Test Rust backend Web`, riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Confermati anche i tre nuovi test: `malformed_content_length_is_rejected`, `duplicate_content_length_is_rejected` e `transfer_encoding_is_rejected_explicitly`. Test locali su Kubuntu, senza chiamate Google live.
+
+### Backend Web Linux — intestazioni HTTP ambigue
+
+Estesa la validazione del parser: ora rifiuta qualsiasi intestazione duplicata (non soltanto `Content-Length`) e qualsiasi riga di intestazione priva di separatore `:`. Aggiunti i test `duplicate_origin_header_is_rejected` e `malformed_header_line_is_rejected`. **Stato: implementati, da eseguire su Kubuntu**; non conteggiare ancora questi due casi come verificati.
