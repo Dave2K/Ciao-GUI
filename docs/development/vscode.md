@@ -62,7 +62,7 @@ Le task sono definite in .vscode/tasks.json e usano la root del workspace come d
 |---|---|
 | `Ciao-GUI: prepara directory build` | Esegue lo script setup-build appropriato all'host; crea soltanto le directory previste |
 | `23 CONTROL - Controllo ambiente` | Esegue i controlli non modificativi disponibili per il sistema |
-| `30 UPDATE - Aggiorna ambiente` | Richiama lo script di aggiornamento dell'host; richiede la conferma esplicita prevista dallo script |
+| `30 UPDATE - Aggiorna ambiente` | Richiama lo script di aggiornamento dell'host; esegue le operazioni previste dallo script e può richiedere elevazione dei privilegi |
 
 All'apertura di un file `.code-workspace` viene avviata automaticamente soltanto la task **Ciao-GUI: prepara directory build** (`runOn: folderOpen`). Per consentire l'esecuzione, `.vscode/settings.json` imposta `task.allowAutomaticTasks: on`: nelle versioni recenti di VS Code (da 1.109) l'esecuzione dei task automatici è disabilitata per impostazione predefinita. Il workspace deve inoltre essere considerato attendibile da VS Code; i task automatici non vengono eseguiti in un workspace non attendibile. La task crea le directory previste e non compila né avvia l'applicazione. Inoltre, `cargo.automaticCheck: false` impedisce all'estensione Cargo di lanciare il proprio `cargo check` automatico all'apertura. La task **Ciao-GUI: build desktop Debug** resta riservata al pre-launch della configurazione Debug desktop, quando l'utente avvia esplicitamente il debug. Non occorre ripetere la preparazione dopo ogni pull. Le task di controllo e aggiornamento sono distinte: il controllo non installa o aggiorna componenti, l'aggiornamento modifica gli strumenti dichiarati nella guida Toolchain.
 
