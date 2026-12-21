@@ -49,7 +49,7 @@ Windows è previsto per Native desktop e Web. Gli script Windows sono PowerShell
 - Configurazione OAuth Desktop: scripts/configure/google-drive/configure-google-drive-windows.ps1.
 - Configurazione OAuth Web: scripts/configure/google-drive/configure-google-drive-web-windows.ps1.
 
-La Web avvia Trunk sulla porta 8080 e il backend sulla 8081; lo script Windows controlla l'endpoint health del backend e registra i log dedicati in build/Ciao-GUI-build/windows/web/. Il collaudo Web Windows è stato confermato il 18 dicembre 2026.
+La Web avvia Trunk sulla porta 8080 e il backend sulla 8081; lo script Windows controlla l'endpoint health del backend e registra i log dedicati in build/windows/web/. Il collaudo Web Windows è stato confermato il 18 dicembre 2026.
 
 **Attenzione:** il helper OAuth Desktop Windows ha un problema ACL Set-Acl ancora aperto. Non confonderlo con il helper OAuth Web Windows, il cui esito è stato registrato separatamente come positivo. La voce canonica è in [Problemi noti](../operations/known-issues.md).
 
