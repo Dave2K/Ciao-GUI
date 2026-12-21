@@ -446,10 +446,16 @@ def wait_named_text(
 ) -> None:
     client.wait_element(
         root,
-        lambda e: any(
-            element_id in item.get("id", "")
-            for item in e.get("typeNamesAndIds", [])
-            if isinstance(item, dict)
+        lambda e: (
+            any(
+                element_id in item.get("id", "")
+                for item in e.get("typeNamesAndIds", [])
+                if isinstance(item, dict)
+            )
+            or (
+                contains is not None
+                and contains.casefold() in e.get("accessibleLabel", "").casefold()
+            )
         ) and (
             bool(e.get("accessibleLabel")) if contains is None
             else contains.casefold() in e.get("accessibleLabel", "").casefold()
