@@ -297,7 +297,7 @@ Non disattivare la protezione ACL e non eseguire PowerShell come amministratore 
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — da progettare e sistemare** |
+| Stato | **TESTATO — test automatizzati e logger runtime superati; verifica UI manuale residua** |
 | Priorità | Da definire |
 | Ambito | Errori applicativi Native su Linux, Windows, macOS, iOS e Android |
 | Segnalazione | 19 dicembre 2026 |
@@ -311,8 +311,8 @@ Sono assenti test d'integrazione dedicati al flusso completo. I test automatizza
 ### Evidenze rilevate nell'audit del codice
 
 - `sources/apps/native/src/todo/cloud_transfer.rs`: la registrazione esplicita in `show_cloud_error` è stata rimossa nel commit `2a6163b`, lasciando al callback generale del MessageBox la registrazione. Lo script controlla staticamente che la duplicazione non venga reintrodotta.
-- `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. La nuova implementazione controlla `write_all` e `flush`: se uno dei due fallisce, segnala il problema su `stderr` e disabilita il sink persistente guasto, evitando di ripetere errori a ogni messaggio. Tre test unitari dedicati coprono write fallita, flush fallito e sink funzionante; l'esecuzione su Kubuntu è ancora da raccogliere.
-- **Android — difetto riprodotto e correzione pubblicata il 21 dicembre 2026:** `android_main` è l'entry point effettivo e non esegue `main.rs`, quindi non inizializzava `logging::init()` né il panic hook comune. Inoltre `logging.rs` scriveva soltanto su stderr; la funzione separata in `android.rs` inoltrava a Logcat soltanto alcuni messaggi e sempre come ERROR. Gli eventi INFO/WARN/ERROR generati dal logger comune non avevano quindi un instradamento esplicito a Logcat. Correzione: inizializzazione del logger e del panic hook all'inizio di `android_main`; inoltro del logger comune a `__android_log_write` con priorità coerenti ERROR=6, WARN=5, INFO=4, DEBUG=3; gli errori Android specifici passano ora dal logger comune. Aggiunti test di dispatch/severità/sanitizzazione NUL e controlli di regressione nello script `scripts/test/test-native-logging.sh`. **Stato: codice e test pubblicati, esecuzione Kubuntu e conferma runtime Logcat ancora da raccogliere.**
+- `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. La nuova implementazione controlla `write_all` e `flush`: se uno dei due fallisce, segnala il problema su `stderr` e disabilita il sink persistente guasto, evitando di ripetere errori a ogni messaggio. I test unitari dedicati coprono write fallita, flush fallito e sink funzionante.
+- **Android — difetto riprodotto e correzione pubblicata il 21 dicembre 2026:** `android_main` è l'entry point effettivo e non esegue `main.rs`, quindi non inizializzava `logging::init()` né il panic hook comune. Inoltre `logging.rs` scriveva soltanto su stderr; la funzione separata in `android.rs` inoltrava a Logcat soltanto alcuni messaggi e sempre come ERROR. Gli eventi INFO/WARN/ERROR generati dal logger comune non avevano quindi un instradamento esplicito a Logcat. Correzione: inizializzazione del logger e del panic hook all'inizio di `android_main`; inoltro del logger comune a `__android_log_write` con priorità coerenti ERROR=6, WARN=5, INFO=4, DEBUG=3; gli errori Android specifici passano ora dal logger comune. Aggiunti test di dispatch/severità/sanitizzazione NUL e controlli di regressione nello script `scripts/test/test-native-logging.sh`. **Stato: codice e test pubblicati; la prova Logcat AVD è stata successivamente superata.**
 
 Queste sono osservazioni statiche del codice, non risultati di test runtime.
 
@@ -341,21 +341,27 @@ Lo script `scripts/test/test-native-logging.sh` esegue con un solo comando:
 **Comando Kubuntu:** `bash scripts/test/test-native-logging.sh`
 
 **Esecuzione Kubuntu del 20 dicembre 2026: PASS.** L'utente ha eseguito lo script sul branch `da-sistemare` dopo il pull del commit `d2a292c`:
-- test Rust: 35 superati, 0 falliti (21 `ciao-core`, 10 `ciao-gui-native`, 4 `ciao-i18n`);
-- controlli statici: callback Rust, inoltro `AppDialog.presented`, classificazione error/info e assenza di doppia registrazione Google Drive tutti superati;
-- prova runtime del logger: INFO/ERROR scritti una sola volta su file e stderr, nell'ordine corretto;
-- directory di log non utilizzabile: fallback su stderr verificato.
+- test Rust: 35 superati, 0 falliti;
+- controlli statici del collegamento MessageBox/logger superati;
+- prova runtime INFO/ERROR: una sola scrittura su file e stderr, nell'ordine corretto;
+- fallback su stderr quando il file non può essere aperto.
 
-La prova del 20 dicembre ha confermato il logger runtime e il cablaggio nel sorgente. La nuova modifica a `logging.rs` gestisce esplicitamente gli errori di write/flush e aggiunge tre test unitari mirati, ma questi test non sono ancora stati eseguiti su Kubuntu. Il callback Slint è collegato al cambio sincrono della proprietà `opened`; il controllo statico non dimostra da solo l'ordine rispetto al rendering effettivo. Restano quindi da eseguire lo script aggiornato su Kubuntu e la verifica visiva del dialogo.
+**Esecuzione aggiornata Kubuntu del 21 dicembre 2026: PASS.** Dopo `git pull --ff-only origin da-sistemare`, l'utente ha eseguito `bash scripts/test/test-native-logging.sh`:
+- suite Rust workspace: 24 + 24 test superati, 0 falliti; test aggiuntivi dei package: 4 superati, 0 falliti;
+- collegamento MessageBox → callback Rust → logger: tutti i controlli statici PASS, inclusi evento `presented`, inizializzazione `android_main` e assenza di doppia registrazione Google Drive;
+- test write/flush: 4 superati, 0 falliti, inclusi write failure, flush failure e sink funzionante;
+- prova runtime: INFO/ERROR scritti una sola volta su file e stderr nell'ordine corretto; fallback su stderr quando il file non può essere aperto;
+- suite: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit=0, 7.562 s;
+- report: `build/linux/test-reports/test-suite-native-logging.json`.
 
-### Interventi da eseguire
+**Conclusione:** i test aggiornati, i guasti write/flush simulati e il comportamento runtime del logger sono TESTATI su Kubuntu. Non è stato eseguito un test UI end-to-end e lo script dichiara esplicitamente che il rendering grafico non è coperto.
 
-- definire un unico percorso di segnalazione degli errori, con contesto e dettaglio originale;
-- verificare sul runtime grafico Kubuntu che il callback di logging venga completato prima che il MessageBox sia effettivamente presentato;
-- eliminare le registrazioni duplicate dello stesso errore;
-- eseguire il test di regressione aggiornato su Kubuntu e verificare su emulatore/dispositivo che INFO, WARN ed ERROR compaiano in Logcat con tag `Ciao-GUI`;
-- eseguire su Kubuntu lo script aggiornato, inclusi i test write/flush simulati, e completare la prova UI end-to-end;
-- verificare gli adattatori di logging sulle piattaforme Native supportate.
+### Verifiche residue
+
+- aprire un MessageBox reale e confermare visivamente che il dialogo venga presentato dopo la registrazione dell'errore;
+- confermare sul filesystem Kubuntu il comportamento pratico in caso di write/flush fallito (i guasti sono per ora simulati nei test unitari);
+- non ripetere lo script, i test write/flush, la prova runtime file/stderr o il controllo Logcat in assenza di modifiche/regressioni;
+- verificare gli adattatori di logging sugli altri target soltanto quando il rispettivo host rientrerà nel perimetro operativo.
 
 La verifica grafica del MessageBox, inclusa selezione e copia del testo, è già stata completata su tutte le piattaforme Native e non rientra in questa voce.
 
@@ -2791,7 +2797,7 @@ Kubuntu gestisce Native desktop Linux, Web client/backend e Android. Le verifich
 | Ordine | Attività aperta | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
 | 1 | Google Drive Android — rinnovo token dopo HTTP 401 | **S2** | **P2** | Completare il test Release su AVD in una condizione autorizzata di token scaduto/rifiutato; verificare rinnovo, un solo retry e gestione del secondo 401. I test host sono già PASS e non vanno ripetuti. |
-| 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Eseguire i test aggiornati write/flush su Kubuntu e completare la verifica del flusso errore → log → MessageBox; Android Logcat è già verificato e non va ripetuto. |
+| 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Test script, write/flush simulati e logger runtime Kubuntu superati il 21/12; resta la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem. Non ripetere test già PASS. |
 | 3 | Android — strip della libreria nativa Release | **S4** | **P3** | La modifica al launcher Release è pubblicata; manca una build Release successiva e il controllo dell'APK/libreria effettivamente inclusa. Non ripetere la diagnostica su una libreria Release non presente negli artefatti esistenti. |
 | 4 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
 
