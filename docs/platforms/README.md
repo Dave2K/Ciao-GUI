@@ -19,10 +19,10 @@ Android viene compilato sull'host Linux indicato; iOS viene compilato su macOS c
 
 ## Regole comuni
 
-1. Aprire in VS Code la root del repository, non una sottocartella e non build/Ciao-GUI-build.
+1. Aprire in VS Code la root del repository, non una sottocartella e non `build/`.
 2. Dopo un clone o la ricreazione della directory build eseguire setup-build.sh oppure setup-build.ps1 in base all'host.
 3. Usare gli script ufficiali: impostano il profilo, il target e la directory di output corretti.
-4. Le cache e i risultati sono collocati nella directory sorella build/Ciao-GUI-build, separata per target. Linux, Windows e macOS hanno directory Native indipendenti; Android e iOS sono target autonomi; soltanto Web è sotto il sistema host.
+4. Le cache e i risultati sono collocati nella directory sorella build, separata per target. Linux, Windows e macOS hanno directory Native indipendenti; Android e iOS sono target autonomi; soltanto Web è sotto il sistema host.
 
 Riferimenti dettagliati: [Build e avvio](../development/build-and-run.md), [Toolchain e dipendenze](../development/toolchains.md), [Script](../development/scripts.md), [Artefatti di build](../development/build-artifacts.md), [Ambienti di sviluppo](../development/environments.md).
 
@@ -53,7 +53,7 @@ La Web avvia Trunk sulla porta 8080 e il backend sulla 8081; lo script Windows c
 
 **Attenzione:** il helper OAuth Desktop Windows ha un problema ACL Set-Acl ancora aperto. Non confonderlo con il helper OAuth Web Windows, il cui esito è stato registrato separatamente come positivo. La voce canonica è in [Problemi noti](../operations/known-issues.md).
 
-La VM Windows usa la stessa working tree condivisa del progetto: non crearne una copia dei sorgenti e non eseguire aggiornamenti Git mentre altre VM stanno compilando.
+La VM Windows usa il proprio clone Git locale indipendente. Sincronizzare le modifiche con gli altri host tramite il remote GitHub e il branch `da-sistemare`.
 
 ## macOS VM
 
@@ -69,7 +69,7 @@ Per iOS è necessario Xcode completo, XcodeGen e target Rust coerente con simula
 
 Su macOS Native Google Drive durante Import/Export è stata osservata una richiesta password di sistema in Debug e Release. La causa non è stata dimostrata e resta aperta; non disabilitare le protezioni del Portachiavi. Vedi [Problemi noti](../operations/known-issues.md).
 
-Il repository condiviso è montato sulla VM macOS; la directory degli artefatti è la sorella condivisa build/Ciao-GUI-build; Native macOS è sotto macos/ e iOS è sotto ios/.
+La VM macOS usa il proprio clone Git locale indipendente e la propria directory `build/`; Native macOS è sotto `build/macos/` e iOS sotto `build/ios/`.
 
 ## Android
 
@@ -96,7 +96,7 @@ iOS è un target Native compilato esclusivamente su macOS tramite Xcode.
 - Firma: necessaria per iPhone fisico; il simulatore non richiede un'identità personale.
 - OAuth: client iOS distinto, ASWebAuthenticationSession, PKCE e Keychain. Non usa un Client Secret Desktop.
 
-Il codice iOS è stato incluso in main tramite PR #10. Il flusso completo Google Drive su dispositivo (consenso, callback, PKCE, persistenza del token e trasferimenti) resta da collaudare end-to-end; vedere [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
+Il codice iOS è stato incluso nel repository tramite PR #10 (riferimento storico). Il flusso completo Google Drive su dispositivo (consenso, callback, PKCE, persistenza del token e trasferimenti) resta da collaudare end-to-end; vedere [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
 
 ## Web
 
