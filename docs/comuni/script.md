@@ -26,7 +26,3 @@ La procedura esegue i controlli iniziali, applica gli interventi previsti per i 
 - Non eseguire manualmente helper che sono chiamati da Xcode o da un altro launcher.
 - Usare le guide del target per i comandi operativi e le variabili specifiche.
 - Dopo una modifica a uno script, aggiornare solo la guida canonica interessata e verificarne i riferimenti.
-
-**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
-
-**Cronologia — 2026-12-21:** documentata la procedura unica multipiattaforma di verifica e aggiornamento ambiente.
