@@ -130,8 +130,8 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
             $chromiumProbeExit = $LASTEXITCODE
             if ($chromiumProbeExit -eq 0 -and $chromiumPath -and (Test-Path -LiteralPath $chromiumPath -PathType Leaf)) {
                 Write-Ok "Chromium Playwright presente: $chromiumPath"
-            } else {
-                Write-RepairableIssue 'Chromium Playwright mancante: verrà installato/aggiornato dalla procedura.' ([bool]$BeforeCorrections)
+            } elseif (-not $BeforeCorrections) {
+                Write-Fail 'Chromium Playwright mancante dopo il tentativo di installazione.'
             }
         } else {
             Write-RepairableIssue 'Pacchetto Python Playwright mancante: verrà installato/aggiornato dalla procedura.' ([bool]$BeforeCorrections)
