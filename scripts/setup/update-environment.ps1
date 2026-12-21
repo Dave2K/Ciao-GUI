@@ -68,7 +68,20 @@ if ($LASTEXITCODE -ne 0) { Write-Warning 'rustup e gestito da un package manager
 Invoke-Checked 'rustup' @('update', 'stable')
 Invoke-Checked 'rustup' @('component', 'add', '--toolchain', 'stable', 'rustfmt', 'clippy')
 Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unknown-unknown')
-Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
+$trunkVersion = $null
+if (Test-Command 'trunk') {
+    $trunkVersionOutput = (& trunk --version 2>$null | Select-Object -First 1)
+    if ($trunkVersionOutput -match '^trunk\s+([0-9]+\.[0-9]+\.[0-9]+)') {
+        $trunkVersion = $Matches[1]
+    }
+}
+
+if ($trunkVersion -eq '0.22.2') {
+    Write-Host 'Trunk 0.22.2 è già installato: compilazione non necessaria.' -ForegroundColor Green
+} else {
+    Write-Host "==> Installazione/aggiornamento Trunk 0.22.2 (versione rilevata: $($trunkVersion ?? 'assente o non riconosciuta'))" -ForegroundColor Cyan
+    Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
+}
 
 # Python 3.11 è il runtime richiesto per gli script di test del repository.
 if (Test-Command 'winget') {
