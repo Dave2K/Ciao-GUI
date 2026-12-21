@@ -19,6 +19,8 @@ Android viene compilato sull'host Linux indicato; iOS viene compilato su macOS c
 
 ## Regole comuni
 
+Kubuntu/Linux, Windows e macOS hanno ciascuno un clone Git locale indipendente della repository `Dave2K/Ciao-GUI`. Tutti usano il remote GitHub e il branch operativo `da-sistemare`; le modifiche passano da commit, push e pull. Non condividere la working tree o la directory `build/` tramite SMB o mount.
+
 1. Aprire in VS Code la root del repository, non una sottocartella e non `build/`.
 2. Dopo un clone o la ricreazione della directory build eseguire setup-build.sh oppure setup-build.ps1 in base all'host.
 3. Usare gli script ufficiali: impostano il profilo, il target e la directory di output corretti.
