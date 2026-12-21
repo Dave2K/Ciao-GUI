@@ -3,6 +3,36 @@
 **Ambito:** test automatizzati presenti nel repository, controlli Cargo e verifiche manuali per piattaforma.  
 **Stato:** descrizione ricavata dai moduli di test, dai manifest e dalle configurazioni versionate; non è un rapporto di esecuzione dei test.
 
+## Metodo di progettazione e categorie dei test
+
+I test del progetto sono classificati per **finalità**. Le categorie sono complementari: un test di regressione, per esempio, può essere realizzato come test unitario, d'integrazione o end-to-end. Non si aggiungono test soltanto per aumentare il numero dei casi o la percentuale di copertura.
+
+| Categoria | Scopo | Quando usarla |
+|---|---|---|
+| **Unitari** | Verificare una funzione o una regola isolata, con dipendenze controllate | Regole di dominio, validazioni, serializzazione, mapping e casi limite di una funzione |
+| **Regressione di bug** | Riprodurre un difetto concreto e impedire che ricompaia | Ogni problema segnalato o individuato nel codice che sia riproducibile; è la categoria prioritaria quando si corregge un bug |
+| **Integrazione / contratto** | Verificare che componenti o adattatori collaborino correttamente ai loro confini | Storage, filesystem, HTTP, OAuth/Drive simulati, logger, callback e servizi di piattaforma |
+| **Funzionali end-to-end / smoke** | Verificare un flusso osservabile dell'applicazione nel suo ambiente | Navigazione e CRUD Web, avvio Native/Android, interazione UI e servizi reali quando necessario |
+
+### Procedura obbligatoria per un bug riproducibile
+
+1. **Individuare e descrivere il difetto:** piattaforma, versione/build, condizioni iniziali, sequenza minima per riprodurlo e risultato atteso/ottenuto. Non trasformare un'ipotesi in un bug confermato.
+2. **Creare il test prima della correzione:** scegliere il livello più basso che riproduce davvero il problema. Il test deve fallire per la ragione attesa; un errore di compilazione o una fixture errata non costituiscono una riproduzione valida.
+3. **Verificare il fallimento:** eseguire il test e conservare l'esito/log essenziale. Se il problema dipende da UI, OS, dispositivo o servizio non simulabile, predisporre una prova assistita ripetibile e dichiarare il limite.
+4. **Correggere il codice dell'applicazione:** intervenire sul comportamento difettoso. Non indebolire le asserzioni, cambiare il risultato atteso o rimuovere il caso per ottenere un PASS.
+5. **Rieseguire lo stesso test:** deve passare dopo la correzione; eseguire inoltre i controlli pertinenti per verificare che la modifica non rompa il comportamento vicino.
+6. **Documentare il ciclo:** problema, riproduzione, causa, file corretti, test aggiunto, esito prima/dopo e verifiche ancora da fare. Non dichiarare verificato un test che non è stato eseguito sul target richiesto.
+
+### Regole per evitare test senza valore
+
+- Prima si cerca nel registro problemi, nelle segnalazioni e nel codice un comportamento difettoso concreto; poi si decide se serve un test.
+- Un test nuovo è giustificato da un bug, da un confine tra componenti con rischio concreto o da un requisito funzionale non verificato. Non si aggiungono casi duplicati per gonfiare la suite.
+- Preferire un test deterministico, isolato e mirato. Riutilizzare runner e helper già presenti; evitare script separati quando il test può essere integrato nel workflow esistente.
+- Se il difetto non è riproducibile, raccogliere diagnostica e lasciare lo stato aperto: non inventare un test che simuli un problema diverso.
+- Tenere distinti gli esiti **test automatico**, **verifica assistita su dispositivo** e **verifica manuale UI**. Un controllo statico del sorgente non dimostra da solo il comportamento runtime.
+- La copertura e il numero di test sono indicatori secondari; il criterio principale è la correzione verificata di problemi reali e la protezione dei flussi usati dall'utente.
+
+
 ## 1.1 Suite automatizzata unificata
 
 È disponibile il primo orchestratore Python, senza dipendenze Python aggiuntive:
