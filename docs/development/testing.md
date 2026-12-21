@@ -52,7 +52,7 @@ Il comando individua autonomamente la root del repository e l'host, quindi esegu
 
 Gli output Cargo sono separati in `build/<host>/native/cargo` e `build/<host>/web/cargo`. Il riepilogo JSON è scritto in `build/<host>/test-reports/test-suite-latest.json`. Un test fallito o un prerequisito obbligatorio mancante restituisce un codice di uscita diverso da zero; le verifiche non disponibili sono distinte dai test superati.
 
-Questa è la **baseline automatizzata locale**. Lo step browser Playwright facoltativo copre navigazione, CRUD To Do, persistenza IndexedDB dopo reload e import/export JSON locali; non esegue test end-to-end Native, Android/iOS su emulatori o test OAuth live. Le lacune residue sono elencate nel [Piano di automazione e copertura](test-automation-plan.md).
+Questa è la **baseline automatizzata locale**. Il browser Playwright copre navigazione, CRUD To Do, persistenza IndexedDB dopo reload e import/export JSON locali. Sono stati aggiunti anche step UI E2E Native Desktop e Android AVD basati sul server MCP integrato in Slint 1.19.1; la loro implementazione è pubblicata ma resta da compilare ed eseguire su Kubuntu. Non sono ancora verificati i flussi UI Native/Android né i test OAuth live. Le lacune residue sono elencate nel [Piano di automazione e copertura](test-automation-plan.md).
 
 ### Smoke test browser Web (facoltativo, Kubuntu)
 
@@ -104,7 +104,7 @@ Il test richiede Kubuntu/Linux, `adb`, un dispositivo autorizzato e l'app instal
 CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step android-smoke
 ~~~
 
-Questo è un primo smoke test di ciclo di vita, non un test funzionale della UI, del To Do, dei selettori file o di Google Drive. Questi flussi richiedono un successivo harness Android strumentato e verifiche di accessibilità/semantica dei controlli Slint.
+Questo è uno smoke test di ciclo di vita, non un test funzionale della UI. I flussi UI To Do sono ora coperti da uno step E2E Slint separato; selettori file e Google Drive restano fuori da questa tranche.
 
 ## 1. Livelli di verifica
 
@@ -546,6 +546,30 @@ python3 scripts/test-suite.py --step android-ui-probe
 Il report della suite resta in `build/linux/test-reports/test-suite-android-ui-probe.json`; screenshot, gerarchia XML e stato finestra sono conservati nella sottodirectory `android-ui`. Se sono connessi più target ADB, impostare `CIAO_GUI_ANDROID_SERIAL`.
 
 
-# Android UI probe — vincolo AVD
+# Android UI probe — priorità AVD nella fase corrente
 
-Le verifiche UI Android automatizzate devono usare esclusivamente emulatori Android AVD; i dispositivi fisici USB non fanno parte del target di test. Lo script `scripts/test-android-ui-probe.py` verifica `ro.kernel.qemu=1` prima di avviare l'app e rifiuta i target che non sono emulatori. Avviare l'AVD da Android Studio Device Manager, attendere che ADB lo mostri come `device`, quindi eseguire `python3 scripts/test-suite.py --step android-ui-probe`. Se non è disponibile un AVD autorizzato, il risultato corretto è BLOCKED, non una richiesta di collegare un telefono reale.
+In questa fase la priorità delle verifiche Android UI è sugli emulatori AVD; i dispositivi fisici non sono vietati e potranno essere aggiunti in seguito. Il probe `scripts/test-android-ui-probe.py` usa attualmente un AVD e resta soltanto diagnostico: avvia l'app, acquisisce screenshot e gerarchia UIAutomator, ma non esegue interazioni funzionali. Se non è disponibile un AVD autorizzato, il risultato corretto è BLOCKED.
+
+
+### UI E2E Native Desktop e Android AVD con Slint MCP
+
+La UI Native è realizzata con Slint 1.19.1. Per evitare coordinate arbitrarie e duplicazioni di test, il repository usa il server MCP integrato in Slint, attivato soltanto dalla feature Cargo `ui-testing` nelle build di prova. Il server espone l'albero UI, ruoli/etichette accessibili, proprietà, clic, input testo, tasti e screenshot. Il listener resta su `127.0.0.1:8091`; non è attivo nelle build normali/di produzione. Gli elementi To Do e i campi di testo espongono etichette accessibili per l'automazione.
+
+**Desktop Kubuntu:** lo step compila una build Debug con `SLINT_EMIT_DEBUG_INFO=1`, avvia l'app in una directory XDG temporanea e pilota la finestra reale tramite MCP:
+
+```bash
+python3 scripts/test-suite.py --step native-ui-e2e
+```
+
+**Android:** per ora si dà priorità agli AVD. Compilare e avviare la build Debug con il server MCP attivo (selezionare Emulatore Android e un AVD):
+
+```bash
+CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
+python3 scripts/test-suite.py --step android-ui-e2e
+```
+
+Se sono presenti più AVD, impostare `CIAO_GUI_ANDROID_SERIAL`. Il launcher di test passa un extra esplicito all'Activity Android e attiva il listener solo in questa modalità; ADB inoltra la porta 8091 su loopback. Il test non seleziona automaticamente dispositivi fisici. Le verifiche su dispositivi fisici restano possibili in una fase successiva.
+
+Gli scenari automatizzati sono condivisi: navigazione To Do, creazione gruppo/attività, completamento e riapertura, riavvio dell'app per verificare la persistenza e cancellazione con verifica dopo un secondo riavvio. I dati Desktop sono isolati in una directory temporanea; su Android il test usa nomi sintetici univoci e tenta la pulizia anche in caso di errore. Import/export, selettore file, Google Drive, permessi e dialoghi di sistema restano fuori da questa prima tranche.
+
+**Stato:** codice e step pubblicati su `da-sistemare`; compilazione e prima esecuzione runtime Kubuntu/AVD ancora da raccogliere. Non conteggiare questi step come PASS finché l'utente non li esegue e riporta il risultato.
