@@ -1,0 +1,49 @@
+name: Android authorization JVM tests
+
+on:
+  push:
+    branches:
+      - da-sistemare
+    paths:
+      - "sources/apps/native/android/**"
+      - "scripts/test/test-suite.py"
+      - ".github/workflows/android-auth-unit-tests.yml"
+  pull_request:
+    branches:
+      - da-sistemare
+    paths:
+      - "sources/apps/native/android/**"
+      - "scripts/test/test-suite.py"
+      - ".github/workflows/android-auth-unit-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  authorization-unit-tests:
+    name: Mocked Google Authorization bridge
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Run JVM unit tests
+        working-directory: sources/apps/native/android
+        run: gradle --no-daemon --console=plain :app:testDebugUnitTest
