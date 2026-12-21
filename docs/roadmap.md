@@ -77,7 +77,7 @@ La sequenza corrente riguarda esclusivamente Kubuntu/Linux e Android tramite AVD
 
 | Ordine | Attività | Gravità | Priorità | Azione |
 |---:|---|---|---|---|
-| 1 | Google Drive Android — rinnovo token HTTP 401 | S2 | P2 | Test Release mirato su Medium_Phone_API_37.0; non ripetere i 3 test host già superati. |
+| 1 | Google Drive Android — bridge AuthorizationClient e rinnovo HTTP 401 | S2 | P2 | Aggiungere test deterministici del bridge Java tramite gateway fake; i 3 test Rust host e la prova offline AVD sono già conclusi. Non usare account/token reali per simulare 401. |
 | 2 | Native — gestione centralizzata errori/logging | S3 | P2 | Test Rust, write/flush simulati e logger runtime Kubuntu PASS il 21/12; resta verifica visiva MessageBox e conferma pratica dei guasti filesystem. Non ripetere i test superati. |
 | 3 | Android — strip libreria nativa Release | S4 | P3 | **TESTATO E VERIFICATO** su AVD Medium_Phone_API_37.0 (x86_64), 21/12: libreria nell'APK stripped e SHA-256 identico allo staging; non ripetere. |
 | 4 | Android — warning SDK XML versione 4 | S4 | P4 | Identificare il componente che emette il warning con diagnostica mirata; non ripetere build già riuscite. |
