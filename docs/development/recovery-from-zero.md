@@ -353,7 +353,7 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 ### Kubuntu
 
 ~~~bash
-cd /percorso/locale/del/clone/Ciao-GUI
+cd /home/davide/My_Workspace/repos/Ciao-GUI
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
@@ -377,7 +377,7 @@ Eseguire questi comandi da Developer PowerShell for VS o da una sessione che abb
 ### macOS
 
 ~~~bash
-cd /percorso/locale/del/clone/Ciao-GUI
+# Aprire il Terminale nella root del clone locale macOS.
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo metadata --locked --no-deps --format-version 1
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo check --locked -p ciao-gui-native
