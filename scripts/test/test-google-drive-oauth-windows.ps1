@@ -13,7 +13,8 @@ $HelperPath = Join-Path $PSScriptRoot '..\configure\google-drive\configure-googl
 $HelperPath = (Resolve-Path -LiteralPath $HelperPath).Path
 $OriginalAppData = $env:APPDATA
 $TestAppData = Join-Path ([System.IO.Path]::GetTempPath()) ('Ciao-GUI-K03-' + [Guid]::NewGuid().ToString('N'))
-$PromptIndex = 0
+$OriginalGlobalPromptIndex = Get-Variable -Name CiaoGuiK03PromptIndex -Scope Global -ErrorAction SilentlyContinue
+$global:CiaoGuiK03PromptIndex = 0
 $ExitCode = 0
 
 # Simula i due prompt dell'helper senza usare credenziali reali.
@@ -23,13 +24,13 @@ function Read-Host {
         [switch]$AsSecureString
     )
 
-    $script:PromptIndex++
+    $global:CiaoGuiK03PromptIndex++
 
-    if ($script:PromptIndex -eq 1 -and -not $AsSecureString) {
+    if ($global:CiaoGuiK03PromptIndex -eq 1 -and -not $AsSecureString) {
         return '123456789012-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com'
     }
 
-    if ($script:PromptIndex -eq 2 -and $AsSecureString) {
+    if ($global:CiaoGuiK03PromptIndex -eq 2 -and $AsSecureString) {
         return ConvertTo-SecureString 'K03-Test-Only-Fake-Secret-123' -AsPlainText -Force
     }
 
@@ -42,8 +43,8 @@ try {
 
     & $HelperPath
 
-    if ($PromptIndex -ne 2) {
-        throw "Numero di prompt inatteso: $PromptIndex (attesi 2)."
+    if ($global:CiaoGuiK03PromptIndex -ne 2) {
+        throw "Numero di prompt inatteso: $global:CiaoGuiK03PromptIndex (attesi 2)."
     }
 
     $ConfigDir = Join-Path $TestAppData 'Dave2K\Ciao-GUI\config'
@@ -117,6 +118,13 @@ catch {
 }
 finally {
     $env:APPDATA = $OriginalAppData
+
+    if ($null -ne $OriginalGlobalPromptIndex) {
+        Set-Variable -Name CiaoGuiK03PromptIndex -Scope Global -Value $OriginalGlobalPromptIndex.Value
+    }
+    else {
+        Remove-Variable -Name CiaoGuiK03PromptIndex -Scope Global -ErrorAction SilentlyContinue
+    }
 
     if ([System.IO.Directory]::Exists($TestAppData)) {
         Remove-Item -LiteralPath $TestAppData -Recurse -Force -ErrorAction SilentlyContinue
