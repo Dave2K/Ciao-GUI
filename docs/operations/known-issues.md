@@ -2790,6 +2790,17 @@ Per tutti e quattro i file:
 
 **Stato:** modifica pubblicata su `da-sistemare`; tutte le verifiche sopra elencate sono **DA VERIFICARE**. Non risultano ancora build o prove funzionali eseguite dopo la modifica.
 
+## Google Drive Android — prova di connessione Internet assente
+
+**Data:** 21 dicembre 2026  
+**Target:** Android AVD `Medium_Phone_API_37.0`, build Release.
+
+L'utente ha disattivato intenzionalmente la connessione Internet durante la prova. Dopo una precedente esportazione completata correttamente su Google Drive, la successiva ricerca del backup ha restituito `error sending request` verso l'API Drive.
+
+**Esito: TESTATO — comportamento di errore in assenza di rete confermato.** L'errore è atteso perché il dispositivo non disponeva di connessione Internet; non indica un HTTP 401, un rifiuto del token o un difetto del flusso di autenticazione. La prova documenta che la richiesta Drive non può essere inviata quando la rete è disabilitata.
+
+La prova non verifica il rinnovo del token, l'HTTP 401 o il retry singolo. Questi restano separati e da verificare. Anche i warning di Google Play Services sull'account selezionato non esposto restano un'osservazione distinta.
+
 ## Coda operativa e classificazione per gravità/priorità
 
 **Aggiornamento:** 21 dicembre 2026  
@@ -2803,7 +2814,7 @@ Kubuntu gestisce Native desktop Linux, Web client/backend e Android. Le verifich
 
 | Ordine | Attività aperta | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
-| 1 | Google Drive Android — autenticazione e richieste API | **S2** | **P2** | Test host 401 già PASS. Su AVD Release l'esportazione è riuscita, ma una successiva ricerca backup è fallita con `error sending request`; Logcat non mostra status HTTP né 401. Ricorrono anche warning sull'account selezionato non esposto da Google Play Services. Diagnosticare separatamente il problema di trasporto/account e predisporre un test deterministico del bridge AuthorizationClient per 401, refresh e retry singolo, senza alterare credenziali reali. |
+| 1 | Google Drive Android — autenticazione e richieste API | **S2** | **P2** | Test host 401 già PASS; resta da verificare su AVD Release il rinnovo token e il retry singolo dopo un vero HTTP 401, oltre ai warning sull'account non esposto da Google Play Services. Il test di assenza connessione è stato eseguito intenzionalmente: la ricerca backup fallisce con errore di invio richiesta quando Internet è disattivato; comportamento atteso, non difetto di autenticazione. Predisporre un test deterministico del bridge AuthorizationClient senza alterare credenziali reali. |
 | 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Test script, write/flush simulati e logger runtime Kubuntu superati il 21/12; resta la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem. Non ripetere test già PASS. |
 | 3 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
 
