@@ -121,6 +121,72 @@ class SlintMcp:
             raise RuntimeError(f"controllo non trovato: {description}; etichette viste: {labels[:30]}")
         raise RuntimeError(f"controllo ancora presente: {description}")
 
+    def list_handle(self, root: dict[str, Any], hints: tuple[str, ...]) -> dict[str, Any]:
+        for element in self.tree(root):
+            identifiers = [
+                item.get("id", "")
+                for item in element.get("typeNamesAndIds", [])
+                if isinstance(item, dict)
+            ]
+            if element.get("handle") and any(
+                hint in identifier for hint in hints for identifier in identifiers
+            ):
+                return element["handle"]
+        raise RuntimeError(f"ListView non trovata per gli identificatori {hints}")
+
+    def wait_element_scrolling(
+        self,
+        root: dict[str, Any],
+        predicate,
+        description: str,
+        list_hints: tuple[str, ...],
+        timeout: float = 15.0,
+    ) -> dict[str, Any]:
+        list_handle = self.list_handle(root, list_hints)
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            elements = self.tree(root)
+            matches = [element for element in elements if predicate(element)]
+            if matches:
+                return matches[0]
+            self.tool("scroll_element", {"elementHandle": list_handle, "deltaY": -450})
+            time.sleep(0.2)
+        raise RuntimeError(f"elemento non trovato scorrendo la lista: {description}")
+
+    def click_label_scrolling(
+        self,
+        root: dict[str, Any],
+        label: str,
+        list_hints: tuple[str, ...],
+    ) -> None:
+        element = self.wait_element_scrolling(
+            root, lambda e: e.get("accessibleLabel") == label,
+            label, list_hints,
+        )
+        self.click(element)
+
+    def scroll_list_to_end(self, root: dict[str, Any], list_hints: tuple[str, ...]) -> None:
+        list_handle = self.list_handle(root, list_hints)
+        previous_labels = None
+        stable_rounds = 0
+        for _ in range(100):
+            elements = self.tree(root)
+            labels = tuple(sorted(
+                element.get("accessibleLabel", "")
+                for element in elements
+                if element.get("accessibleLabel")
+            ))
+            if labels == previous_labels:
+                stable_rounds += 1
+                if stable_rounds >= 2:
+                    return
+            else:
+                stable_rounds = 0
+            previous_labels = labels
+            self.tool("scroll_element", {"elementHandle": list_handle, "deltaY": -500})
+            time.sleep(0.15)
+        raise RuntimeError("ListView non ha raggiunto un fine corsa stabile")
+
     def by_label(self, root: dict[str, Any], label: str) -> dict[str, Any]:
         return self.wait_element(
             root,
@@ -355,16 +421,21 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     client.enter_text(root, "Nuovo gruppo", group)
     client.click(client.by_label(root, "Aggiungi gruppo"))
     group_label = f"Seleziona gruppo: {group}"
-    client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
-                        group_label)
+    client.wait_element_scrolling(
+        root, lambda e: e.get("accessibleLabel") == group_label,
+        group_label, ("group_list", "mobile_rows_list"),
+    )
 
-    client.click(client.by_label(root, group_label))
+    client.click_label_scrolling(root, group_label, ("group_list", "mobile_rows_list"))
     client.enter_text(root, "Nuova attività", task)
     client.click(client.by_label(root, "Aggiungi attività"))
     task_open = f"Completa attività: {task}"
-    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_open, task_open)
+    client.wait_element_scrolling(
+        root, lambda e: e.get("accessibleLabel") == task_open,
+        task_open, ("task_list", "mobile_rows_list"),
+    )
 
-    client.click(client.by_label(root, task_open))
+    client.click_label_scrolling(root, task_open, ("task_list", "mobile_rows_list"))
     task_done = f"Riapri attività: {task}"
     client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
 
@@ -378,11 +449,14 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     client.click(client.by_label(root, group_label))
     client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
 
-    client.click(client.by_label(root, task_done))
-    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_open, task_open)
+    client.click_label_scrolling(root, task_done, ("task_list", "mobile_rows_list"))
+    client.wait_element_scrolling(
+        root, lambda e: e.get("accessibleLabel") == task_open,
+        task_open, ("task_list", "mobile_rows_list"),
+    )
 
     # La cancellazione dell'attività è distinta dalla cancellazione del gruppo.
-    client.click(client.by_label(root, f"Elimina attività: {task}"))
+    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "mobile_rows_list"))
     client.press_return(window)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
@@ -392,14 +466,14 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     restart_marker()
     window, root = wait_server(client)
     navigate_to_todo(client, root)
-    client.click(client.by_label(root, group_label))
+    client.click_label_scrolling(root, group_label, ("group_list", "mobile_rows_list"))
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label, group_label)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
         f"attività {task} dopo riavvio", present=False,
     )
 
-    client.click(client.by_label(root, f"Elimina gruppo: {group}"))
+    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "mobile_rows_list"))
     client.press_return(window)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                         group_label, present=False)
@@ -408,6 +482,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
+        client.scroll_list_to_end(root, ("group_list", "mobile_rows_list"))
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
