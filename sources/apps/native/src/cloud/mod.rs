@@ -196,6 +196,7 @@ fn with_drive_access_token<T>(
 
 // Logica pura condivisa con i test host: dopo un 401 invalida il token,
 // ne richiede uno nuovo e ripete l'operazione una sola volta.
+#[cfg(any(target_os = "android", test))]
 fn with_single_unauthorized_retry<T>(
     current_token: String,
     operation: impl Fn(&str) -> Result<T, String>,
@@ -1010,7 +1011,7 @@ mod tests {
                 let call = calls.fetch_add(1, Ordering::SeqCst);
                 if call == 0 {
                     assert_eq!(token, "expired-token");
-                    Err("HTTP 401 Unauthorized".to_owned())
+                    Err::<&str, String>("HTTP 401 Unauthorized".to_owned())
                 } else {
                     assert_eq!(token, "fresh-token");
                     Ok("success")
@@ -1037,7 +1038,7 @@ mod tests {
             "expired-token".to_owned(),
             |_| {
                 calls.fetch_add(1, Ordering::SeqCst);
-                Err("HTTP 401 Unauthorized".to_owned())
+                Err::<(), String>("HTTP 401 Unauthorized".to_owned())
             },
             |_| Ok(()),
             || Ok("still-invalid-token".to_owned()),
@@ -1056,7 +1057,7 @@ mod tests {
         let refreshes = AtomicUsize::new(0);
         let error = with_single_unauthorized_retry(
             "valid-token".to_owned(),
-            |_| Err("HTTP 500 Internal Server Error".to_owned()),
+            |_| Err::<(), String>("HTTP 500 Internal Server Error".to_owned()),
             |_| {
                 invalidations.fetch_add(1, Ordering::SeqCst);
                 Ok(())
