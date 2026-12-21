@@ -22,4 +22,4 @@ Il test browser non usa credenziali reali e non certifica OAuth/Google Drive. Il
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14.
-- **Ultimo aggiornamento:** 2026-12-21 17:29 — baseline Web registrata per il solo host Kubuntu.
+- **Ultimo aggiornamento:** 2026-12-21 23:11 — adattato il runner E2E Playwright al passo singolo Windows; runtime ancora da verificare.
