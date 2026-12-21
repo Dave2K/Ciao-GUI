@@ -108,7 +108,7 @@ Implementazione pubblicata:
 - Android: lo stesso driver controlla l'app reale sull'AVD; `CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh` compila la variante MCP e avvia l'Activity con l'extra di test, quindi ADB inoltra la porta locale;
 - `scripts/test-suite.py` espone gli step espliciti `native-ui-e2e` e `android-ui-e2e`, non inclusi in `--step all`.
 
-Scenari condivisi: navigazione To Do, creazione gruppo/attività, completamento/riapertura, riavvio e verifica persistenza, eliminazione e verifica dopo un secondo riavvio. La fase Android corrente dà priorità agli AVD per la ripetibilità; i dispositivi fisici non sono vietati e potranno essere aggiunti in seguito. iOS Simulator resta un'attività futura.
+Scenari condivisi: navigazione To Do, creazione gruppo/attività, completamento/riapertura, riavvio e verifica persistenza, eliminazione separata dell'attività e del gruppo e verifica di entrambe le eliminazioni dopo riavvio. La fase Android corrente dà priorità agli AVD per la ripetibilità; i dispositivi fisici non sono vietati e potranno essere aggiunti in seguito. iOS Simulator resta un'attività futura.
 
 La prima esecuzione di compilazione/runtime Desktop e Android AVD è ancora da raccogliere: l'implementazione pubblicata non equivale a test superato. Import/export, selettore file, Google Drive, permessi di sistema, tastiere virtuali e comportamenti specifici del produttore restano fuori da questa prima tranche e potranno richiedere verifiche assistite.
 
