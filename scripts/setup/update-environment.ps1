@@ -59,6 +59,9 @@ foreach ($command in @('rustup', 'cargo')) {
 function Write-Ok([string]$Message) { Write-Host "[OK]      $Message" -ForegroundColor Green; $script:PassCount++ }
 function Write-Warn([string]$Message) { Write-Host "[AVVISO]  $Message" -ForegroundColor Yellow; $script:WarnCount++ }
 function Write-Fail([string]$Message) { Write-Host "[ERRORE]  $Message" -ForegroundColor Red; $script:FailCount++ }
+function Write-RepairableIssue([string]$Message, [bool]$BeforeCorrections) {
+    if ($BeforeCorrections) { Write-Warn $Message } else { Write-Fail $Message }
+}
 function Write-Section([string]$Message) { Write-Host ''; Write-Host "==== $Message ====" -ForegroundColor Cyan }
 function Test-VersionAtLeast([string]$Actual, [string]$Required) {
     try { return ([version]$Actual -ge [version]$Required) } catch { return $false }
@@ -69,7 +72,7 @@ function Get-RustTargets {
     return @($items | ForEach-Object { "$_".Trim() })
 }
 
-function Invoke-EnvironmentCheck {
+function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     $ErrorActionPreference = 'Continue'
     $script:PassCount = 0
     $script:WarnCount = 0
@@ -128,13 +131,13 @@ function Invoke-EnvironmentCheck {
             if ($chromiumProbeExit -eq 0 -and $chromiumPath -and (Test-Path -LiteralPath $chromiumPath -PathType Leaf)) {
                 Write-Ok "Chromium Playwright presente: $chromiumPath"
             } else {
-                Write-Fail 'Chromium Playwright mancante: eseguire scripts/setup/update-environment.ps1.'
+                Write-RepairableIssue 'Chromium Playwright mancante: verrà installato/aggiornato dalla procedura.' ([bool]$BeforeCorrections)
             }
         } else {
-            Write-Fail 'Pacchetto Python Playwright mancante: eseguire scripts/setup/update-environment.ps1.'
+            Write-RepairableIssue 'Pacchetto Python Playwright mancante: verrà installato/aggiornato dalla procedura.' ([bool]$BeforeCorrections)
         }
     } else {
-        Write-Fail 'Impossibile verificare Playwright: Python non disponibile.'
+        Write-RepairableIssue 'Playwright non verificabile perché Python non è disponibile; la procedura tenterà di predisporre Python e Playwright.' ([bool]$BeforeCorrections)
     }
     
     Write-Section 'Rust e workspace Cargo'
@@ -215,7 +218,7 @@ function Invoke-EnvironmentCheck {
 
 Write-Host ''
 Write-Host '==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ====' -ForegroundColor Cyan
-Invoke-EnvironmentCheck
+Invoke-EnvironmentCheck -BeforeCorrections
 $preCheckExit = [int]($script:FailCount -gt 0)
 Write-Host "Verifica iniziale terminata (codice: $preCheckExit)." -ForegroundColor Yellow
 
