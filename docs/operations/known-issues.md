@@ -879,11 +879,13 @@ Questa sezione registra una decisione precedente, valida quando Kubuntu e Window
 
 Il percorso `W:\\repos\\Ciao-GUI` era quello registrato per il checkout Windows nella configurazione precedente. Con i cloni locali indipendenti, non va più assunto come percorso universale o condiviso: i comandi PowerShell devono essere eseguiti dalla root del clone locale Windows effettivamente in uso. Il percorso assoluto attuale non è fissato in questa guida.
 
-## Windows — Git rileva falsamente modifiche ai bit eseguibili degli script
+## Windows — Git rilevava modifiche ai bit eseguibili degli script (storico)
+
+> Questa diagnosi si riferisce al vecchio checkout Windows e alla configurazione filesystem di quella sessione. Con i cloni locali indipendenti non applicare automaticamente `core.filemode=false`: verificare prima il filesystem e lo stato Git del clone Windows attualmente in uso. Non modificare la configurazione locale se `git status` non segnala il problema.
 
 | Campo | Valore |
 |---|---|
-| Stato | **Diagnosi completata — correzione della configurazione locale necessaria** |
+| Stato | **Storico — non applicare come istruzione generale al clone attuale** |
 | Sistema | Windows / PowerShell |
 | Data | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
@@ -902,7 +904,7 @@ L'indice Git conferma per tutti i cinque file la modalità versionata `100755`. 
 
 ### Decisione e correzione
 
-Queste modifiche sono spurie: non devono essere committate né pubblicate. La correzione consiste nell'impostare `core.filemode=false` nella configurazione **locale del clone Windows**.
+Queste modifiche sono spurie: non devono essere committate né pubblicate. Nella vecchia configurazione la correzione proposta consisteva nell'impostare `core.filemode=false` nella configurazione locale di quel checkout. Non è una prescrizione per il clone Windows indipendente attuale.
 
 Questa impostazione risiede in `.git/config`, che non è versionato e non viene trasferito con pull. Non è quindi possibile correggere la configurazione locale del clone modificando un file del repository su GitHub. Dopo aver applicato la configurazione locale, verificare che `git status --short` non mostri più i cinque cambiamenti e che le modalità versionate restino `100755`.
 
