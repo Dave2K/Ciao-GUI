@@ -82,14 +82,6 @@
 
 **Vincolo operativo:** non spostare Android sulla VM Windows o la build iOS su Kubuntu.
 
-## D-011 — Nessuna CI GitHub Actions attiva
-
-**Decisione attuale:** le build, i test e le verifiche versionate sono task locali; non esiste una pipeline GitHub Actions nel repository.
-
-**Evidenza:** assenza di workflow versionati in .github/workflows e note in README/testing.
-
-**Effetto:** una PR o un merge non attesta automaticamente la build di tutte le piattaforme. La verifica manuale va dichiarata con il relativo sistema/target.
-
 ## Manutenzione del registro
 
 - Aggiungere una decisione quando un vincolo architetturale o operativo viene scelto e mantenuto nel progetto.
