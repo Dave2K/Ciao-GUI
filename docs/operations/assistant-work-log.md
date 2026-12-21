@@ -133,3 +133,11 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Evidenza non ottenuta: nessun HTTP 401, invalidazione del token, pulizia cache Play Services, richiesta di nuovo token o retry compare nell'output. Il caso di rinnovo dopo 401 resta quindi **DA VERIFICARE**; non dichiarare superato il relativo test AVD.
 - Osservazione accessoria: Google Play Services non ha esposto l'account selezionato e la selezione è stata segnalata come riproponibile in due occasioni; nonostante ciò l'esportazione è riuscita. Non classificare da questo solo messaggio un malfunzionamento del caricamento.
 - Nessuna credenziale, autorizzazione o token reale è stato alterato. Prossimo passo: predisporre un test deterministico del bridge Android/AuthorizationClient, con provider/mock controllato, per simulare 401 e secondo 401 senza intervenire sull'account reale.
+
+
+### 2026-12-21 — Ulteriore errore Google Drive su AVD Release
+- Nuovo output Logcat fornito dall'utente per `com.dave2k.ciaogui`.
+- Evidenze: dopo l'esportazione completata di `Ciao-GUI-ToDo.json`, Google Play Services ha nuovamente segnalato che l'account selezionato non era esposto; in seguito l'app ha mostrato `Errore Google Drive` durante la ricerca del backup su `drive/v3/files`.
+- Dettaglio riportato: `error sending request for url (.../drive/v3/files?q=...)`. L'errore indica un fallimento nell'invio della richiesta, ma l'output non contiene uno status HTTP né prova che il server abbia risposto 401.
+- Valutazione: non classificare questo evento come token rifiutato/401. Distinguere il problema di trasporto o disponibilità della richiesta dal warning di account non esposto e dal test specifico di refresh token. L'esportazione precedente resta riuscita; la ricerca backup successiva è fallita.
+- Nessuna modifica a credenziali o autorizzazioni reali. Prossimo passo: acquisire la causa completa dell'errore di trasporto (catena source/error) e verificare la gestione dell'account esposto dal bridge AuthorizationClient; mantenere il test deterministico 401 separato.
