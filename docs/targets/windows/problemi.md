@@ -7,9 +7,9 @@
 - **Stato:** DA SISTEMARE.
 - **Target:** Windows / Native.
 - **Gravità/Priorità:** S3/P2.
-- **Problema:** verifica ACL dell'helper OAuth Desktop non conclusa.
+- **Problema:** verifica ACL dell'helper OAuth Desktop non conclusa. La prima esecuzione del test su Windows si è interrotta perché il contatore della funzione `Read-Host` simulata non era accessibile dallo scope dello script helper.
 - **Verifica automatica disponibile:** `scripts/test/test-google-drive-oauth-windows.ps1`, documentata in [Testing — Windows desktop](testing.md). Il test usa una configurazione temporanea e credenziali fittizie; non sostituisce il controllo della configurazione reale.
-- **Prossimo passo:** eseguire il test ACL su Windows con l'account normale, esaminare l'output e verificare i permessi effettivi. Mantenere DA SISTEMARE fino alla prova runtime.
+- **Prossimo passo:** correggere la condivisione del contatore tra gli scope PowerShell e ripetere il test ACL su Windows con l'account normale. Mantenere DA SISTEMARE fino alla prova runtime.
 
 ## K04 — Gestione dell'esito winget durante l'aggiornamento Git
 
