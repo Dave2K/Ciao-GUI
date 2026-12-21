@@ -49,12 +49,12 @@ Prima della formattazione:
 5. controllare su GitHub che i commit siano presenti sul branch `da-sistemare`;
 6. conservare separatamente i file locali intenzionalmente non versionati.
 
-Comandi di sola lettura:
+Comandi di sola lettura, da eseguire dalla root del clone:
 
 ~~~bash
-git -C /home/davide/My_Workspace/repos/Ciao-GUI branch --show-current
-git -C /home/davide/My_Workspace/repos/Ciao-GUI status --short --branch
-git -C /home/davide/My_Workspace/repos/Ciao-GUI log -1 --oneline
+git branch --show-current
+git status --short --branch
+git log -1 --oneline
 ~~~
 
 Non eseguire un reset o una pulizia generica per rendere pulito il working tree. Prima identificare ogni file modificato o non tracciato e decidere se conservarlo.
