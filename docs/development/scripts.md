@@ -26,7 +26,7 @@ Gli script annidati calcolano la root del repository risalendo dalla propria sot
 
 ## Principi di sicurezza
 
-- Gli script ufficiali usano percorsi fissi sotto la directory sorella build.
+- Gli script ufficiali usano percorsi fissi sotto `build/`, nella root del clone locale.
 - Prima della build verificano che la struttura sia stata creata con setup-build.
 - Gli script di build non cancellano cache, directory Cargo o dati applicativi.
 - I target Rust si installano durante la configurazione, non automaticamente durante il build.
