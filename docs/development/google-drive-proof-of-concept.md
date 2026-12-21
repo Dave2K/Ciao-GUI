@@ -52,7 +52,7 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 
 | Script | Sistema | Stato | Comportamento |
 |---|---|---|---|
-| `scripts/configure/google-drive/configure-google-drive-linux.sh` | Linux | **Test sintassi e smoke test isolato; da collaudare su Kubuntu** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
+| `scripts/configure/google-drive/configure-google-drive-linux.sh` | Linux | **Verificato su Kubuntu il 20 dicembre 2026: 30 PASS, 0 FAIL** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
 | `scripts/configure/google-drive/configure-google-drive-macos.sh` | macOS | **Testato su macOS** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
 | `scripts/configure/google-drive/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Helper eseguito; verifica ACL non conclusa** | Durante il setup è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; l'app Native Windows è stata collaudata separatamente. La voce ACL resta aperta in [Problemi noti](../operations/known-issues.md). |
 | `scripts/configure/google-drive/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
