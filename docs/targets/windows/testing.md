@@ -4,7 +4,7 @@
 
 ## Comandi
 
-Usare gli step `manifest`, `format`, `native-tests` e `native-check` quando pertinenti. La UI e il launcher devono essere verificati nella VM Windows: un PASS su Kubuntu non vale come PASS Windows.
+Usare gli step `manifest`, `format`, `native-tests` e `native-check` quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su Windows: i PASS ottenuti su Kubuntu sono baseline di riferimento, non PASS Windows. È aperta l'attività di allineamento della copertura UI Linux su Windows: portare/eseguire l'E2E Native Desktop Slint (`native-ui-e2e`) e l'E2E Web Playwright (`web-e2e`), adattando harness e prerequisiti al sistema Windows. Integrare entrambi gli scenari nella suite `windows-desktop` e nella relativa task VS Code, quando l'automazione sarà compatibile. Fino ad allora non considerarli coperti.
 
 Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`. Per una verifica circoscritta usare `--step <nome>`; il comando aggregato può ripetere test già superati.
 
@@ -20,4 +20,4 @@ Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`.
 - Il controllo ambiente non è un test funzionale UI né una verifica E2E.
 - DISM `/ScanHealth` ha riportato «L'archivio dei componenti è ripristinabile» pur terminando con codice 0; non è stata eseguita una riparazione. SFC `/verifyonly` non ha rilevato violazioni.
 
-Non interpretare il controllo ambiente come certificazione completa dell'applicazione.
+Non interpretare il controllo ambiente o i test Rust come certificazione completa dell'applicazione. La copertura UI Native e Web su Windows resta da allineare e verificare.
