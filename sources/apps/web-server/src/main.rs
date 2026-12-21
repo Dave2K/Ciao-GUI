@@ -585,16 +585,24 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
         }
         if let Some((name, value)) = line.split_once(':') {
             let name = name.trim().to_ascii_lowercase();
-            if name == "content-length" && headers.contains_key(&name) {
+            if headers.contains_key(&name) {
                 send_json(
                     &mut stream,
                     400,
-                    &json!({ "error": "Intestazione Content-Length duplicata." }),
+                    &json!({ "error": format!("Intestazione {name} duplicata.") }),
                     None,
                 )?;
                 return Ok(());
             }
             headers.insert(name, value.trim().to_owned());
+        } else {
+            send_json(
+                &mut stream,
+                400,
+                &json!({ "error": "Riga di intestazione HTTP non valida." }),
+                None,
+            )?;
+            return Ok(());
         }
     }
 
@@ -1530,6 +1538,26 @@ mod tests {
 
         assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
         assert!(response.contains("Content-Length duplicata"));
+    }
+
+    #[test]
+    fn duplicate_origin_header_is_rejected() {
+        let response = send_test_request(
+            "GET /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin: https://untrusted.example\\r\\nOrigin: http://127.0.0.1:8080\\r\\n\\r\\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+        assert!(response.contains("Intestazione origin duplicata"));
+    }
+
+    #[test]
+    fn malformed_header_line_is_rejected() {
+        let response = send_test_request(
+            "GET /api/config HTTP/1.1\\r\\nHost: localhost\\r\\nOrigin http://127.0.0.1:8080\\r\\n\\r\\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+        assert!(response.contains("Riga di intestazione HTTP non valida"));
     }
 
     #[test]
