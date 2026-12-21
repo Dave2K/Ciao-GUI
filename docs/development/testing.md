@@ -183,7 +183,7 @@ In `sources/apps/web-server/src/main.rs` sono presenti test unitari per selezion
 
 ### Helper e logging
 
-È presente `scripts/test/test-native-logging.sh`, helper per la verifica del logging Native. I workflow GitHub Actions sono stati rimossi: le verifiche della suite sono esclusivamente locali.
+È presente `scripts/test/test-native-logging.sh`, helper per la verifica del logging Native.
 
 È presente il test browser end-to-end Playwright, verificato su Kubuntu il 21 dicembre 2026. Sono presenti anche test UI E2E Native Desktop e Android AVD, entrambi superati nella stessa data su Kubuntu. Questi esiti non certificano Windows, macOS o iOS; le verifiche di installazione e runtime per tali target restano distinte.
 
@@ -338,7 +338,7 @@ Prima di segnalare un problema conservare il primo errore utile, non soltanto le
 
 ## 9. Limiti della verifica automatica
 
-I workflow GitHub Actions sono stati rimossi. La suite viene eseguita localmente; non è prevista una pipeline cloud.
+La suite e gli helper di verifica vengono eseguiti localmente.
 
 È presente uno smoke test browser end-to-end Playwright facoltativo per Web, inclusi CRUD To Do, IndexedDB, import/export JSON locali. Non copre ancora tutti i layout responsive, tastiera/accessibilità, ogni dialogo, casi IndexedDB corrotti o non disponibili, Google Drive, UI Native e installazione sui dispositivi. Il piano di estensione è in [Piano di automazione e copertura](test-automation-plan.md).
 
