@@ -42,8 +42,8 @@ La priorità è risolvere difetti reali di Kubuntu/Linux e Android e proteggere 
 | Backend Google Drive Web | Test unitari inline per PKCE, callback, query e selezione file | HTTP, CORS/CSRF, limiti richiesta, token e API Drive con server simulato |
 | Helper Cargo Linux | Script di test e workflow GitHub Actions mirato | Estendere i controlli agli altri script e alla suite generale |
 | Web UI | Playwright per navigazione, CRUD To Do, persistenza IndexedDB/reload e test import/export JSON locale aggiunti | Verificare su Kubuntu la nuova copertura JSON; ampliare tastiera, responsive, dialoghi e regressioni |
-| Native UI | Nessuna suite end-to-end multipiattaforma individuata | Interazioni Slint e differenze fra sistemi |
-| Android/iOS | Script di build/installazione | Test funzionali ripetibili su emulatore/simulatore |
+| Native UI | Server MCP integrato Slint 1.19.1, etichette accessibili e driver E2E condiviso per Desktop/Android | Implementazione pubblicata; prima compilazione/esecuzione Kubuntu e AVD ancora da raccogliere |
+| Android/iOS | Android: build di test MCP e UI E2E su AVD; iOS: script di build | Verifica runtime Android ancora da raccogliere; UI iOS non coperta |
 
 L'inventario è una ricognizione del branch, non una misura completa della copertura delle singole righe di codice. Prima di dichiarare una copertura percentuale occorre generare report dagli strumenti e verificare quali moduli siano effettivamente inclusi.
 
@@ -101,14 +101,16 @@ Usare profili browser temporanei e dati sintetici. Per i file usare fixture crea
 
 ### Livello D — Native e dispositivi
 
-Prima scelta: test Rust d'integrazione sui confini tra callback, dominio, storage e servizi. Per la UI Slint valutare un harness supportato dalla versione Slint adottata, evitando di introdurre automazione basata su coordinate e tempi arbitrari.
+Prima scelta: test Rust d'integrazione sui confini tra callback, dominio, storage e servizi. Per la UI Slint 1.19.1 è stato scelto il server MCP integrato (`slint/mcp`), attivato dalla feature locale `ui-testing`: permette di interrogare l'albero UI, trovare controlli per ruolo/etichetta, cliccare, inserire testo, inviare tasti e acquisire screenshot senza coordinate arbitrarie. Le build di test impostano `SLINT_EMIT_DEBUG_INFO=1`; il listener è limitato a `127.0.0.1:8091` e non viene attivato nelle build normali.
 
-Successivamente:
-- Linux/Windows/macOS: test UI automatizzati solo dove esiste un'interfaccia di automazione stabile;
-- Android: emulatori CI per installazione, avvio, logcat e flussi locali;
-- iOS: Simulator su runner macOS per build, installazione e flussi supportati.
+Implementazione pubblicata:
+- Linux Desktop: `scripts/test-native-ui-e2e.py --target desktop` compila e avvia l'app reale con profilo dati XDG temporaneo;
+- Android: lo stesso driver controlla l'app reale sull'AVD; `CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh` compila la variante MCP e avvia l'Activity con l'extra di test, quindi ADB inoltra la porta locale;
+- `scripts/test-suite.py` espone gli step espliciti `native-ui-e2e` e `android-ui-e2e`, non inclusi in `--step all`.
 
-Dispositivi fisici, tastiere virtuali, permessi di sistema, Keychain/portachiavi e comportamenti specifici del produttore possono richiedere una verifica assistita. La suite deve comunque automatizzare tutto ciò che precede e segue l'interazione manuale.
+Scenari condivisi: navigazione To Do, creazione gruppo/attività, completamento/riapertura, riavvio e verifica persistenza, eliminazione e verifica dopo un secondo riavvio. La fase Android corrente dà priorità agli AVD per la ripetibilità; i dispositivi fisici non sono vietati e potranno essere aggiunti in seguito. iOS Simulator resta un'attività futura.
+
+La prima esecuzione di compilazione/runtime Desktop e Android AVD è ancora da raccogliere: l'implementazione pubblicata non equivale a test superato. Import/export, selettore file, Google Drive, permessi di sistema, tastiere virtuali e comportamenti specifici del produttore restano fuori da questa prima tranche e potranno richiedere verifiche assistite.
 
 ## 4. Problemi intermittenti e non riproducibili
 
@@ -277,7 +279,7 @@ La logica di salvataggio è stata separata in una funzione interna che accetta i
 3. Backend Google Drive Web: prima tranche implementata su `da-sistemare` con sette test OAuth basati su server HTTP locale e token/callback sintetici (form authorization-code, scope, refresh token assente/presente, refresh riuscito, `invalid_grant` e errore temporaneo). Verifica Kubuntu completata il 21/12/2026: `python3 scripts/test-suite.py --step web-tests` PASS, 14 test Rust superati, 0 falliti; riepilogo suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La tranche Drive Files API iniziale è stata verificata su Kubuntu il 21/12/2026: 21 test superati. Una revisione successiva ha corretto la paginazione della ricerca e aggiunto due test; i 23 test aggiornati sono in attesa di nuova esecuzione Kubuntu. I sette test HTTP simulati coprono ricerca, creazione multipart, aggiornamento, download, backup assente, duplicati e risposta HTTP 403. La ricerca paginata, la validazione JSON e la struttura multipart sono state aggiunte dopo la revisione; attendono verifica runtime Kubuntu. Popup GIS e OAuth live restano verifiche manuali separate. Per Android, dopo aver verificato lo smoke test, introdurre test strumentati solo dove l'interfaccia Slint espone controlli identificabili e accessibili: To Do locale/persistenza e poi import/export tramite selettore file.
 4. Valutare l'automazione della UI Native Linux dopo aver verificato la possibilità di identificare i controlli Slint senza dipendere da coordinate e ritardi arbitrari.
 
-Non considerare i due nuovi step come test funzionali completi: sono rispettivamente un test del logging e uno smoke test del ciclo di vita Android.
+Non considerare `native-logging` e `android-smoke` come test funzionali completi: sono rispettivamente un test del logging e uno smoke test del ciclo di vita. Gli step UI E2E Native Desktop e Android AVD sono separati e, allo stato attuale, implementati ma non ancora verificati runtime.
 
 
 Esito Kubuntu 2026-12-21 — `python3 scripts/test-suite.py --step native-logging` ripetuto dopo il fix di `run_command`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Superati 41 test Rust (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), cablaggio statico MessageBox/logger, 3 test write/flush e prove runtime del logger su file e stderr con fallback. La parte Native logging automatizzata è quindi verificata su Kubuntu. Restano manuali il rendering grafico del MessageBox e la conferma pratica dei guasti filesystem; i test write/flush usano guasti simulati. Lo smoke Android rimane in attesa di un dispositivo ADB autorizzato.
@@ -427,6 +429,24 @@ L'utente ha eseguito lo step `native-logging` dopo il pull del commit `78be7f6`:
 
 
 
-### Android UI — ricognizione automatizzabile
+### UI E2E Native — Desktop e Android
 
-Il primo passo è un probe ADB non distruttivo, integrato nella suite con lo step `android-ui-probe`. Avvia l'app installata, verifica che sia in primo piano e acquisisce screenshot e gerarchia UIAutomator. Il risultato stabilirà se i controlli Slint sono accessibili a UIAutomator e quindi se è possibile costruire interazioni E2E basate su identificatori stabili. Non simula tocchi e non va contato come test funzionale UI. Se il backend Android espone soltanto una superficie grafica senza nodi azionabili, valutare un adattatore di test o una strategia visiva prima di introdurre coordinate fragili.
+Il probe `android-ui-probe` resta una ricognizione non distruttiva: avvia l'app, acquisisce screenshot e gerarchia UIAutomator, ma non simula interazioni e non è un test funzionale.
+
+Per i test funzionali è stato aggiunto un driver basato sul server MCP integrato in Slint 1.19.1. La feature `ui-testing` abilita `slint/mcp`; `SLINT_EMIT_DEBUG_INFO=1` include gli identificatori degli elementi. I controlli To Do, navigazione e campi testo espongono etichette accessibili. Il server ascolta su loopback, porta 8091, soltanto nella build di test.
+
+Comandi Kubuntu:
+```bash
+python3 scripts/test-suite.py --step native-ui-e2e
+```
+
+Per Android, la fase corrente dà priorità agli AVD:
+```bash
+CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
+python3 scripts/test-suite.py --step android-ui-e2e
+```
+Nel launcher selezionare Debug e un AVD. Se ci sono più emulatori, impostare `CIAO_GUI_ANDROID_SERIAL`. I dispositivi fisici non sono vietati: sono semplicemente fuori dal target prioritario di questa tranche.
+
+Il driver verifica navigazione To Do, creazione gruppo/attività, completamento e riapertura, persistenza dopo riavvio, eliminazione e persistenza dell'eliminazione. I dati Desktop sono isolati in XDG temporaneo; su Android usa nomi sintetici univoci e tenta la pulizia anche in caso di errore.
+
+**Stato:** codice pubblicato su `da-sistemare`; prima compilazione e prima esecuzione runtime Kubuntu/AVD ancora da raccogliere. Non dichiarare PASS finché gli step non vengono eseguiti. Import/export, selettore file, Google Drive, permessi e dialoghi di sistema restano fuori da questa prima tranche.
