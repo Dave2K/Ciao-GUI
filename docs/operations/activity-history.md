@@ -1,25 +1,11 @@
-# Cronologia delle attività aperte
+# Indice delle cronologie delle attività aperte
 
-Registro cronologico degli eventi relativi alle attività non ancora concluse. Lo standard è definito in [Tracciabilità delle attività e delle modifiche](documentation-lifecycle.md); il riepilogo dei problemi correnti resta in [Problemi aperti](known-issues.md).
+Le cronologie operative sono separate per target, così da consultare soltanto gli eventi relativi alla piattaforma attiva.
 
-## Eventi
+- Le attività di un singolo target sono registrate in `docs/targets/{target}/cronologia.md`, creato quando esiste almeno un'attività da tracciare.
+- Le attività che coinvolgono più target sono registrate in `docs/comuni/cronologia-trasversale.md`.
+- Le attività concluse e consolidate confluiscono in [Cronologia incidenti](incident-history.md).
 
-Aggiungere gli eventi in ordine cronologico, raggruppati per ID. Non ricostruire timestamp non disponibili.
+Il formato, i timestamp, gli ID e le regole di consolidamento sono definiti in [Documentazione e cronologia](../comuni/documentazione-e-cronologia.md).
 
-### Modello
-
-```markdown
-## KXX — Titolo breve
-
-- Creato: AAAA-MM-GG HH:MM
-- Ultimo aggiornamento: AAAA-MM-GG HH:MM
-
-| Data e ora | Tipo | Evento ed evidenza |
-|---|---|---|
-| AAAA-MM-GG HH:MM | Segnalazione utente | Richiesta o sintomo riferito. |
-| AAAA-MM-GG HH:MM | Intervento | Modifica effettuata; file/commit. |
-| AAAA-MM-GG HH:MM | Test | Comando e risultato osservato. |
-| AAAA-MM-GG HH:MM | Verifica utente | Conferma manuale o esito ancora atteso. |
-```
-
-Quando l'attività è conclusa, trasferire la cronologia utile in [Cronologia incidenti e correzioni](incident-history.md) e rimuovere qui la relativa sezione.
+Non creare file vuoti. Quando una voce storica non ha data originaria ricostruibile, registrare il timestamp corrente come momento di introduzione della cronologia, senza attribuirlo all'evento originario.
