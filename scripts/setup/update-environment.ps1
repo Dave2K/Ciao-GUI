@@ -256,6 +256,13 @@ if ($trunkVersion -eq '0.22.2') {
 }
 
 # Python 3.11 è il runtime richiesto per gli script di test del repository.
+if (Test-Command 'winget') {
+    Write-Host ''
+    Write-Host '==> Tentativo aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
+    & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) { Write-Warning "winget non ha applicato un aggiornamento a Python 3.11 (codice $LASTEXITCODE); verifico comunque il runtime disponibile." }
+}
+
 $pythonVersion = $null
 if (Test-Command 'python') {
     $pythonOutput = (& python --version 2>&1 | Out-String).Trim()
@@ -265,8 +272,7 @@ if (-not $pythonVersion -or $pythonVersion -lt [version]'3.11.0') {
     if (Test-Command 'winget') {
         Write-Host ''
         Write-Host '==> Installazione/aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
-        if (-not $pythonVersion) { & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements }
-        else { & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements }
+        & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements
         if ($LASTEXITCODE -ne 0) { throw "Installazione/aggiornamento Python 3.11 fallito (codice $LASTEXITCODE)." }
         Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell per aggiornare il PATH.' -ForegroundColor Yellow
     } else { Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.' }
@@ -280,6 +286,9 @@ $playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [i
 if ($playwrightPythonVersion -lt [version]'3.11.0') { throw "Playwright richiede Python 3.11 o superiore; rilevato $pythonVersionOutput." }
 if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto." }
 Write-Host ''
+Write-Host '==> Aggiornamento pip' -ForegroundColor Cyan
+Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'pip')
+Write-Host ''
 Write-Host '==> Installazione/aggiornamento Playwright per Python' -ForegroundColor Cyan
 Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'playwright')
 Write-Host ''
@@ -287,10 +296,12 @@ Write-Host "==> Installazione/aggiornamento Chromium Playwright in $env:PLAYWRIG
 Invoke-Checked 'python' @('-m', 'playwright', 'install', 'chromium')
 
 if (Test-Command 'code') {
-    $installedExtensions = @(& code --list-extensions 2>$null)
     foreach ($extension in @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
-        if ($installedExtensions -contains $extension) { Write-Host "Estensione già presente: $extension (aggiornamenti automatici gestiti da VS Code)." -ForegroundColor Green }
-        else { Invoke-Checked 'code' @('--install-extension', $extension) }
+        try {
+            Invoke-Checked 'code' @('--install-extension', $extension, '--force')
+        } catch {
+            Write-Warning "Aggiornamento/installazione dell'estensione $extension non riuscito: $_"
+        }
     }
 } else {
     Write-Warning 'Comando code non disponibile: aggiornamento estensioni VS Code saltato.'
