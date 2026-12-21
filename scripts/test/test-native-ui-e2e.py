@@ -134,17 +134,42 @@ class SlintMcp:
         raise RuntimeError(f"controllo ancora presente: {description}")
 
     def list_handle(self, root: dict[str, Any], hints: tuple[str, ...]) -> dict[str, Any]:
-        for element in self.tree(root):
-            identifiers = [
-                item.get("id", "")
-                for item in element.get("typeNamesAndIds", [])
-                if isinstance(item, dict)
-            ]
+        elements = self.tree(root)
+        discovered: list[str] = []
+        for element in elements:
+            # Slint MCP espone i nomi in camelCase; accettiamo anche snake_case
+            # per mantenere il test compatibile con serializzazioni protobuf diverse.
+            type_names_and_ids = element.get(
+                "typeNamesAndIds", element.get("type_names_and_ids", [])
+            )
+            identifiers: list[str] = []
+            for item in type_names_and_ids:
+                if isinstance(item, dict):
+                    identifier = item.get("id", item.get("elementId", ""))
+                elif isinstance(item, str):
+                    identifier = item
+                else:
+                    identifier = ""
+                if identifier:
+                    identifiers.append(str(identifier))
+                    discovered.append(str(identifier))
             if element.get("handle") and any(
                 hint in identifier for hint in hints for identifier in identifiers
             ):
                 return element["handle"]
-        raise RuntimeError(f"ListView non trovata per gli identificatori {hints}")
+
+        # Distingue un ID realmente assente da un albero privo di debug info.
+        diagnostic = ""
+        if elements:
+            first = elements[0]
+            diagnostic = (
+                f"; campi elemento: {sorted(first.keys())}; "
+                f"debugInfoMissing={first.get('debugInfoMissing', 'non indicato')}"
+            )
+        raise RuntimeError(
+            f"ListView non trovata per gli identificatori {hints}; "
+            f"ID rilevati: {discovered[:40]}{diagnostic}"
+        )
 
     def wait_element_scrolling(
         self,
