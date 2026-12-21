@@ -398,3 +398,10 @@ fi
 
 echo
 echo "Build $PROFILE_NAME completata: Ciao-GUI è installata e il processo è attivo."
+
+if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
+    echo
+    echo "==> Avvio test funzionali UI E2E Native Android"
+    export CIAO_GUI_ANDROID_SERIAL="$DEVICE_ID"
+    python3 "$REPO_DIR/scripts/test-suite.py" --step android-ui-e2e
+fi
