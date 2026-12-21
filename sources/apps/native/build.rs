@@ -29,8 +29,15 @@ fn main() {
     // Le traduzioni Slint sono incorporate nel binario: non richiedono Gettext
     // installato sul sistema e funzionano anche sui target dove Gettext non è pratico.
     println!("cargo:rerun-if-changed=translations");
-    let compiler_config = slint_build::CompilerConfiguration::new()
+    let mut compiler_config = slint_build::CompilerConfiguration::new()
         .with_bundled_translations("translations");
+
+    // L'introspezione MCP richiede gli ID e i nomi degli elementi generati
+    // durante la compilazione. Abilitarli esplicitamente per ogni build E2E
+    // evita di dipendere da SLINT_EMIT_DEBUG_INFO nell'ambiente del chiamante.
+    if std::env::var_os("CARGO_FEATURE_UI_TESTING").is_some() {
+        compiler_config = compiler_config.with_debug_info(true);
+    }
 
     // Passare la cartella permette a slint-build di leggere slint-project.json
     // e usare l'edizione Slint configurata lì.
