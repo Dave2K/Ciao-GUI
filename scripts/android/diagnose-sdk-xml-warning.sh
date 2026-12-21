@@ -8,6 +8,7 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 OUT="$ROOT/tmp/android-sdk-xml-warning-$STAMP.txt"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 mkdir -p "$(dirname "$OUT")"
+exec 3>&1
 exec > >(tee "$OUT") 2>&1
 
 section() { printf '\n\n========== %s ==========\n' "$1"; }
@@ -133,3 +134,8 @@ fi
 section "FINE REPORT"
 echo "Report completo: $OUT"
 echo "Nessuna configurazione o componente è stato modificato."
+
+# Mostra il report completo nel terminale, senza riversarlo nuovamente nel file.
+exec 1>&3 2>&1
+clear
+cat "$OUT"
