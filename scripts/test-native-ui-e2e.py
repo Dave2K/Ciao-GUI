@@ -472,7 +472,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
 
     navigate_to_page(client, root, "Indovinello")
     client.enter_text(root, "La tua ipotesi", "50")
-    client.click(client.by_label(root, "Prova"))
+    client.press_return(window)
     wait_named_text(client, root, "game_message_text", None)
 
     navigate_to_todo(client, root)
