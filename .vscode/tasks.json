@@ -691,8 +691,11 @@
         "Ciao-GUI: crea directory build"
       ],
       "dependsOrder": "sequence",
-      "detail": "TEMPORANEAMENTE DISABILITATA per verificare la creazione delle directory da parte di Cargo. Le due task dipendenti e gli script restano invariati; ripristinare runOptions.runOn=folderOpen al termine della prova.",
-      "problemMatcher": []
+      "detail": "All'apertura del workspace esegue in sequenza la pulizia dei metadati macOS e la preparazione delle directory build, senza avviare build, run o installazioni.",
+      "problemMatcher": [],
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
     },
     {
       "label": "Ciao-GUI: crea directory build",
