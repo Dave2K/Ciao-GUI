@@ -20,6 +20,15 @@ Il runner non introduce ancora un target iOS automatico: le verifiche iOS restan
 
 ## Regole
 
+### Stati da registrare nel registro problemi
+
+- **DA SISTEMARE**: problema presente o correzione ancora necessaria.
+- **TESTATO**: test pertinenti superati; eventuale conferma visiva/manuale dell'utente ancora da fare.
+- **TESTATO E VERIFICATO**: test superati e soluzione successivamente confermata visivamente/manualmente dall'utente sul target.
+- **VERIFICATO**: al primo controllo non è emerso alcun problema e non è servita una correzione né un test correttivo.
+
+È possibile parcheggiare un target con voci TESTATO: i test restano registrati e la verifica manuale viene ripresa quando si torna su quel target. Ogni target ha il proprio stato; il PASS su uno non si estende agli altri.
+
 - Scegliere prima il target applicativo, poi l'host sul quale è supportato.
 - Eseguire un solo step mirato con `--step`; non usare la suite predefinita `--step all` per una verifica specifica.
 - I test dei crate condivisi sono trasversali: non equivalgono alla verifica runtime di ciascuna UI.
@@ -101,6 +110,7 @@ I test di `ciao-core` e `ciao-i18n` proteggono regole e messaggi condivisi. Sono
 Per ogni verifica annotare:
 
 - target applicativo e host;
+- stato del registro (**TESTATO**, **TESTATO E VERIFICATO** o **VERIFICATO**) secondo le definizioni sopra; non usare TESTATO E VERIFICATO senza la conferma dell'utente;
 - comando o task esatta;
 - versione OS, profilo Debug/Release e AVD/browser quando pertinenti;
 - data e risultato PASS/FAIL/BLOCKED;
