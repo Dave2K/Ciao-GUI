@@ -1,4 +1,4 @@
-# Registro operativo dell'assistente
+# Registro operativo sintetico
 
 ## Scopo e perimetro
 
