@@ -100,3 +100,16 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Registrato che la ricerca package.xml non ha trovato schemaVersion e che il componente che emette il warning XML resta non identificato.
 - Registrata la correzione strip Release già pubblicata nel commit 7b174346711ea268761ca004f07c0553dd95f62b: strip della sola copia di staging, senza modificare l'artefatto Cargo originale. Nessuna verifica APK dichiarata perché la libreria Release non era presente negli artefatti esistenti.
 - Aggiornato project-status.md per allineare stato Google Drive Web Kubuntu, test Android HTTP 401, logging e packaging Android.
+
+
+### 2026-12-21 — Test aggiornato Native logging su Kubuntu
+
+- Branch: `da-sistemare`; `git pull --ff-only origin da-sistemare` ha restituito "Già aggiornato".
+- Comando eseguito dall'utente: `bash scripts/test/test-native-logging.sh` (invocato dalla suite come test logging Native Linux).
+- Esito: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit=0, durata 7.562 s; report `build/linux/test-reports/test-suite-native-logging.json`.
+- Test Rust: workspace 24 + 24 test PASS; ulteriori 4 test package PASS; nessun fallimento.
+- Controlli statici MessageBox → callback Rust → logger PASS; evento `presented`, inizializzazione `android_main`, livelli Logcat e assenza di doppia registrazione Google Drive confermati dal controllo sorgente.
+- Write/flush: 4 test PASS, inclusi write failure, flush failure e sink funzionante.
+- Logger runtime: INFO/ERROR una sola volta su file e stderr nell'ordine corretto; fallback stderr quando il file non è apribile.
+- Limiti dichiarati dallo script: nessun test UI end-to-end; resta la verifica visiva del MessageBox e la conferma pratica dei guasti write/flush sul filesystem. Non ripetere i test già superati in assenza di modifiche o regressioni.
+- Aggiornato lo stato Native logging in `known-issues.md`, `project-status.md` e `roadmap.md`: test automatizzati/runtime Kubuntu TESTATO, due verifiche manuali residue.
