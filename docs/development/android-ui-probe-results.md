@@ -28,3 +28,15 @@ python3 scripts/test-suite.py --step android-ui-probe
 ```
 
 La verifica resta aperta. Non classificare la UI Android come verificata finché il probe non acquisisce screenshot e gerarchia e finché il risultato non viene esaminato. Il codice di uscita 0 del runner non trasforma un esito `BLOCKED` in PASS.
+
+
+## Verifica funzionale UI Native
+
+Il probe diagnostico non è più il percorso per pilotare i controlli. È stato aggiunto un driver E2E basato sul server MCP integrato in Slint. Per la verifica funzionale su AVD, compilare e avviare la build Debug di test, quindi eseguire lo step dedicato:
+
+```bash
+CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
+python3 scripts/test-suite.py --step android-ui-e2e
+```
+
+La prima compilazione e l'esecuzione runtime restano da raccogliere su Kubuntu; l'esito BLOCKED del probe del 21 dicembre non è una verifica funzionale e non viene reinterpretato come PASS.
