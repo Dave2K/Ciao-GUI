@@ -550,7 +550,8 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"),
     )
 
-    client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    # add_group seleziona già il nuovo gruppo e lo espande; su mobile un ulteriore
+    # tocco sulla riga lo richiuderebbe, nascondendo l’attività appena creata.
     client.enter_text(root, "Nuova attività", task)
     client.click(client.by_label(root, "Aggiungi attività"))
     task_open = f"Completa attività: {task}"
