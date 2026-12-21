@@ -15,9 +15,11 @@ La root del clone locale è mantenuta esclusivamente in [Workspace e sincronizza
 
 Nel workspace Windows è disabilitato il pulsante **Sincronizza modifiche** (`git.showActionButton.sync: false`), che esegue sia pull sia push. Per ricevere gli aggiornamenti remoti usare il comando **Git: Pull** dalla tavolozza dei comandi o **Pull** dal menu `...` di Controllo codice sorgente. Il pulsante di sincronizzazione nella barra di stato è distinto e non viene modificato da questa impostazione.
 
-## Task di aggiornamento ambiente
+## Verifica e aggiornamento ambiente
 
-La task **30 UPDATE - Aggiorna ambiente** richiede privilegi amministrativi. Su Windows lo script apre una nuova finestra di **Windows Terminal** elevata tramite UAC ed esegue al suo interno PowerShell 7 (`pwsh.exe`). Se Windows Terminal non è disponibile, usa come ripiego una nuova sessione PowerShell elevata. Per Trunk verifica prima la versione installata: se è già `0.22.2`, salta l'installazione e la compilazione; esegue `cargo install` soltanto se Trunk manca o la versione è diversa. La task **23 CONTROL - Controllo ambiente** resta una verifica non distruttiva e non richiede elevazione.
+È stata approvata la riorganizzazione multipiattaforma delle task ambiente: una sola task VS Code dovrà verificare i prerequisiti, installare i componenti mancanti, aggiornare quelli obsoleti, lasciare invariati quelli già aggiornati e ripetere i controlli al termine. Le anomalie non correggibili in sicurezza dovranno essere segnalate senza interventi automatici.
+
+**Stato della transizione:** la task 23 e la task 30 sono ancora presenti nella configurazione e negli script correnti. La loro unificazione non è ancora stata implementata; fino a quel momento, su Windows la task 30 continua a richiedere privilegi amministrativi e apre Windows Terminal elevato tramite UAC, con ripiego su PowerShell elevata se Windows Terminal non è disponibile. Il controllo della versione di Trunk evita la reinstallazione quando è già `0.22.2`.
 
 ## Regole
 
@@ -31,3 +33,5 @@ La task **30 UPDATE - Aggiorna ambiente** richiede privilegi amministrativi. Su 
 **Cronologia — 2026-12-21:** documentata l'apertura di Windows Terminal elevato per la task 30, con ripiego PowerShell se `wt.exe` non è disponibile.
 
 **Cronologia — 2026-12-21 19:35:** documentato il controllo della versione di Trunk per evitare reinstallazione e ricompilazione quando è già presente la versione `0.22.2`.
+
+**Cronologia — 2026-12-21:** registrata l'approvazione dell'unificazione delle task 23 e 30 in una sola procedura di verifica e aggiornamento, comune a Windows, Kubuntu e macOS; implementazione ancora da eseguire.
