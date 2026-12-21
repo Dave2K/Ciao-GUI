@@ -11,10 +11,20 @@ Esito riportato:
 - Codice di uscita: `0`
 - Report locale: `build/linux/test-reports/test-suite-android-ui-probe.json`
 
-Interpretazione: il probe è stato avviato, ma non ha potuto selezionare un emulatore/dispositivo ADB autorizzato. Non è un FAIL e non dimostra né l'avvio dell'app né la visibilità/interattività della UI. Nessuno screenshot o dump UI è stato acquisito secondo l'esito disponibile.
+Interpretazione: nessun target ADB autorizzato era disponibile al probe. L'esito non è un FAIL e non dimostra né l'avvio dell'app né la visibilità/interattività della UI. Nessuno screenshot o dump UI è stato acquisito secondo il risultato riportato.
 
-### Passo necessario
+## Vincolo di esecuzione
 
-Ricollegare/avviare l'emulatore o collegare il dispositivo Android, autorizzare il debug USB accettando la richiesta RSA sul dispositivo quando compare, quindi verificare con `adb devices -l` che la riga del target mostri lo stato `device` (non `unauthorized`). Ripetere quindi `python3 scripts/test-suite.py --step android-ui-probe`.
+Le verifiche Android UI di Ciao-GUI devono essere eseguite esclusivamente su emulatori Android AVD. I dispositivi fisici USB sono esclusi: non collegarli e non chiedere autorizzazioni di debug su telefoni reali.
 
-La verifica resta aperta. Non classificare la UI Android come verificata finché il probe non acquisisce screenshot e gerarchia e finché non viene esaminato il risultato. Il codice di uscita 0 del runner non trasforma un esito `BLOCKED` in PASS.
+Il probe è stato aggiornato per verificare la proprietà Android `ro.kernel.qemu=1` e accettare soltanto emulatori. Se non trova un AVD autorizzato, termina con `BLOCKED`; se sono presenti più emulatori, richiede la selezione tramite `CIAO_GUI_ANDROID_SERIAL`.
+
+## Passo necessario
+
+Avviare l'AVD da Android Studio Device Manager o con l'Android Emulator, attendere che completi l'avvio e verificare che `adb devices -l` mostri l'emulatore come `device`. Quindi ripetere:
+
+```bash
+python3 scripts/test-suite.py --step android-ui-probe
+```
+
+La verifica resta aperta. Non classificare la UI Android come verificata finché il probe non acquisisce screenshot e gerarchia e finché il risultato non viene esaminato. Il codice di uscita 0 del runner non trasforma un esito `BLOCKED` in PASS.
