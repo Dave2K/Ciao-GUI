@@ -19,11 +19,6 @@ xcode-select -p
 xcodebuild -version
 ```
 
-Per i test browser Web, la task 30 crea il virtualenv dedicato `build/macos/web-e2e-venv` e installa Playwright e Chromium. La verifica non distruttiva `scripts/check/check-environment.sh` controlla il pacchetto e l'eseguibile del browser.
+La procedura della task 30 aggiorna gli strumenti macOS richiesti da Ciao-GUI. Non installa un virtualenv Playwright: l'E2E Web non è ancora integrato nella suite macOS. Quando la copertura sarà portata su questo host, i relativi prerequisiti verranno aggiunti insieme all'integrazione del test.
 
 La toolchain completa Xcode, XcodeGen, i target Rust iOS e i requisiti per dispositivi iOS è descritta in [iOS toolchain](../ios/toolchain.md). Il target WebAssembly e Trunk sono in [Web toolchain](../web/toolchain.md).
-
-## Cronologia
-
-- **Cronologia introdotta:** 2026-12-21 17:14 — prerequisiti macOS separati dalle istruzioni iOS/Web.
-- **Ultimo aggiornamento:** 2026-12-21 — documentati i prerequisiti Playwright e Chromium per Web E2E.
