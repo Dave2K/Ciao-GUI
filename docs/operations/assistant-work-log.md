@@ -81,3 +81,14 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Esito osservato: **36 passed, 0 failed, 0 ignored**; exit code 0.
 - I tre casi precedentemente falliti (`duplicate_content_length_is_rejected`, `duplicate_origin_header_is_rejected`, `malformed_header_line_is_rejected`) ora passano insieme agli altri 33 test.
 - Nessuna ulteriore modifica al codice richiesta da questa verifica. Non ripetere questa suite in assenza di modifiche o regressioni.
+
+
+### 2026-12-21 — Riorganizzazione del registro DA SISTEMARE
+
+- Branch GitHub usato: da-sistemare.
+- Ricevuto output Kubuntu dopo il pull del commit 7b17434.
+- Inventario confermato: Android CLI 1.1.17205650; Android Studio build AI-262.10968.63.2623.17261753; ricerca SDK XML nei package senza risultati; warning SDK XML v4 presente nei log Gradle Debug e Release.
+- La libreria Release non era presente negli artefatti esistenti: nessuna verifica strip dell'APK è stata dichiarata.
+- Riorganizzato docs/operations/known-issues.md: separate gravità S1–S4 e priorità P1–P4; distinta la coda Kubuntu dalle attività trasversali “Tutte” e dagli altri host; assegnate classificazioni alle quattro attività correnti Kubuntu/Android.
+- Allineati docs/project-status.md e docs/roadmap.md alla coda operativa Kubuntu. Le verifiche già superate (Web server 36/36, UI E2E, logging Logcat e test host HTTP 401) sono indicate come non ripetibili in assenza di modifiche/regressioni.
+- Nessun test/build è stato eseguito dall'assistente; la modifica documentale non dichiara verifiche runtime aggiuntive.
