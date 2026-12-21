@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe non distruttivo della UI Android: foreground, screenshot e accessibilità ADB."""
+"""Probe non distruttivo della UI Android esclusivamente su emulatore AVD."""
 
 from __future__ import annotations
 
@@ -50,21 +50,28 @@ def main() -> int:
             if len(line.split()) >= 2 and line.split()[1] == "device"
         ]
         if serial and serial not in online:
-            print(f"BLOCKED: seriale ADB selezionato non disponibile: {serial}")
+            print(f"BLOCKED: emulatore AVD selezionato non disponibile: {serial}")
             return 2
-        if not serial:
-            if len(online) != 1:
-                reason = "nessun dispositivo ADB autorizzato" if not online else "più dispositivi: impostare CIAO_GUI_ANDROID_SERIAL"
-                print(f"BLOCKED: {reason}.")
-                return 2
-            serial = online[0]
+        candidates = [serial] if serial else online
+        # Accetta esclusivamente emulatori Android: mai dispositivi fisici USB.
+        emulators = []
+        for candidate in candidates:
+            qemu = adb_run(adb, candidate, "shell", "getprop", "ro.kernel.qemu", timeout=10)
+            if qemu.returncode == 0 and qemu.stdout.strip() == "1":
+                emulators.append(candidate)
+        if not emulators:
+            print("BLOCKED: nessun emulatore Android AVD autorizzato; i dispositivi fisici sono esclusi.")
+            return 2
+        if len(emulators) != 1:
+            print("BLOCKED: più emulatori AVD disponibili; impostare CIAO_GUI_ANDROID_SERIAL.")
+            return 2
+        serial = emulators[0]
 
         installed = adb_run(adb, serial, "shell", "pm", "path", PACKAGE)
         if installed.returncode != 0 or "package:" not in installed.stdout:
-            print(f"FAIL: {PACKAGE} non è installata su {serial}.")
+            print(f"FAIL: {PACKAGE} non è installata sull'emulatore {serial}.")
             return 1
 
-        # Porta l'app in primo piano senza cancellarne dati o preferenze.
         launch = adb_run(
             adb, serial, "shell", "monkey", "-p", PACKAGE,
             "-c", "android.intent.category.LAUNCHER", "1",
@@ -100,7 +107,6 @@ def main() -> int:
         hierarchy = output / "hierarchy.xml"
         window_report = output / "window-state.txt"
 
-        # exec-out screencap è binario: non decodificare il flusso come testo.
         binary = subprocess.run(
             [adb, "-s", serial, "exec-out", "screencap", "-p"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -140,7 +146,7 @@ def main() -> int:
             print(f"BLOCKED: gerarchia UIAutomator XML non valida: {error}")
             return 2
 
-        print(f"PASS: app installata e in primo piano su {serial}.")
+        print(f"PASS: app installata e in primo piano sull'emulatore AVD {serial}.")
         print(f"PASS: screenshot PNG acquisito ({len(binary.stdout)} byte, {screenshot.relative_to(ROOT)}).")
         print(f"PASS: gerarchia UIAutomator acquisita ({len(nodes)} nodi).")
         print(f"Elementi con testo/descrizione/ID: {len(described)}; elementi cliccabili: {len(clickable)}.")
