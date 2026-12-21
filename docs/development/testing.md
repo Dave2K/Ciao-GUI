@@ -210,7 +210,7 @@ macOS:
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
-Non eseguire Cargo senza impostare una directory target esterna, perché la cartella predefinita target finirebbe nel repository condiviso.
+Non eseguire Cargo senza impostare una directory target esterna, perché la cartella predefinita `target/` finirebbe nella root del clone locale e non nella directory `build/` prevista.
 
 ## 4. Controlli di compilazione
 
