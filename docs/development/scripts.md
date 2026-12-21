@@ -216,9 +216,9 @@ Il controllo Android è dettagliato: un messaggio di avviso non significa necess
 - Se la root del repository è su SMB (smbfs), verifica che core.filemode=false sia impostato nella configurazione Git del repository. Se manca o è true, mostra un avviso con il comando da eseguire; non modifica .git/config.
 - Mostra gli aggiornamenti Homebrew disponibili per XcodeGen e ios-deploy e l'elenco degli aggiornamenti software Apple tramite `softwareupdate --list`. Python 3 viene verificato come prerequisito separato, senza richiedere la formula Homebrew.
 
-La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati. Il controllo SMB è specifico del repository condiviso via rete e non viene eseguito su un repository macOS ospitato su un filesystem locale.
+La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati. Il controllo SMB è una salvaguardia per individuare un clone collocato accidentalmente su un mount di rete; l'architettura prevista richiede repository locali indipendenti.
 
-La configurazione Git SMB non viene applicata da update-environment.sh: non è un componente della toolchain, ma una scelta operativa della working tree condivisa. Seguire la procedura in [Ambienti di sviluppo](environments.md).
+Non è richiesta alcuna configurazione Git speciale per SMB: ogni piattaforma deve usare il proprio clone locale. Se il controllo rileva un mount SMB, spostare il clone su un filesystem locale invece di adattare `core.filemode`.
 
 ### Controlli Windows
 
