@@ -515,7 +515,7 @@
       "args": [
         "scripts/setup/update-environment.sh"
       ],
-      "detail": "Controlla i prerequisiti, installa i componenti mancanti, aggiorna quelli obsoleti e ripete i controlli al termine. Non esegue aggiornamenti generali del sistema operativo.",
+      "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
