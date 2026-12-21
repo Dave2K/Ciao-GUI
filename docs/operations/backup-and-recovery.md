@@ -42,11 +42,11 @@ Non assumere che il database IndexedDB venga ripristinato dalla sincronizzazione
 ## 3. Sorgenti e Git
 
 Prima della formattazione:
-1. aprire la working tree principale su Kubuntu;
-2. controllare il ramo e lo stato Git;
+1. controllare separatamente il clone locale di ciascun host;
+2. verificare che il branch operativo sia `da-sistemare` e controllare lo stato Git;
 3. salvare o scartare consapevolmente ogni modifica non committata;
 4. committare e inviare su GitHub le modifiche che devono essere conservate;
-5. controllare su GitHub che il commit sia presente sul ramo main;
+5. controllare su GitHub che i commit siano presenti sul branch `da-sistemare`;
 6. conservare separatamente i file locali intenzionalmente non versionati.
 
 Comandi di sola lettura:
@@ -59,7 +59,7 @@ git -C /home/davide/My_Workspace/repos/Ciao-GUI log -1 --oneline
 
 Non eseguire un reset o una pulizia generica per rendere pulito il working tree. Prima identificare ogni file modificato o non tracciato e decidere se conservarlo.
 
-## 4. VM e infrastruttura condivisa
+## 4. VM e infrastruttura
 
 I dischi virtuali non sono parte del repository Ciao-GUI. Prima di ricreare o formattare il PC host, conservare separatamente:
 - immagini disco delle VM;
@@ -72,10 +72,10 @@ Nel caso in cui le VM vengano ricostruite da zero invece che ripristinate da un 
 
 Dopo il ripristino:
 1. riconnettere host e guest alla rete privata prevista, compreso Tailscale se usato;
-2. ripristinare sul Kubuntu host la condivisione dei sorgenti e le autorizzazioni;
-3. ripristinare il mapping Windows su W:;
-4. ripristinare il mount macOS su /Volumes/My_Workspace;
-5. verificare che tutti e tre i percorsi mostrino lo stesso repository e lo stesso commit.
+2. ripristinare un clone Git locale indipendente nella VM Windows;
+3. ripristinare un clone Git locale indipendente nella VM macOS;
+4. verificare che ogni clone punti al remote `Dave2K/Ciao-GUI` e al branch `da-sistemare`;
+5. sincronizzare i cloni tramite commit, push e pull Git, senza mount o working tree condivise.
 
 Non copiare password, chiavi private o file di stato d'autenticazione Tailscale dentro il repository. Reinstallare il client e autenticare nuovamente il dispositivo secondo le regole del tailnet.
 
