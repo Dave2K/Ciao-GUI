@@ -272,7 +272,8 @@ if (-not $pythonVersion -or $pythonVersion -lt [version]'3.11.0') {
     if (Test-Command 'winget') {
         Write-Host ''
         Write-Host '==> Installazione/aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
-        & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements
+        if (-not $pythonVersion) { & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements }
+        else { & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements }
         if ($LASTEXITCODE -ne 0) { throw "Installazione/aggiornamento Python 3.11 fallito (codice $LASTEXITCODE)." }
         Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell per aggiornare il PATH.' -ForegroundColor Yellow
     } else { Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.' }
