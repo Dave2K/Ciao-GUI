@@ -40,7 +40,7 @@ La priorità è risolvere difetti reali di Kubuntu/Linux e Android e proteggere 
 | Native storage | Test unitari per archivio assente/non valido, round-trip, sostituzione, rollback e percorso filesystem temporaneo; step locale `native-storage` | Ampliare corruzione/permessi e trasferimento end-to-end; eseguire i nuovi test su Kubuntu |
 | Native logging | Test e script dedicato già presenti | Uniformità degli adattatori e catena completa errore → log → MessageBox per target |
 | Backend Google Drive Web | Test unitari inline per PKCE, callback, query e selezione file | HTTP, CORS/CSRF, limiti richiesta, token e API Drive con server simulato |
-| Helper Cargo Linux | Script di test e workflow GitHub Actions mirato | Estendere i controlli agli altri script e alla suite generale |
+| Helper Cargo Linux | Script di test locale dedicato | Estendere i controlli agli altri script e alla suite generale |
 | Web UI | Playwright per navigazione, CRUD To Do, persistenza IndexedDB/reload e test import/export JSON locale aggiunti | Verificare su Kubuntu la nuova copertura JSON; ampliare tastiera, responsive, dialoghi e regressioni |
 | Native UI | Server MCP integrato Slint 1.19.1, etichette accessibili e driver E2E condiviso per Desktop/Android | Implementazione pubblicata; prima compilazione/esecuzione Kubuntu e AVD ancora da raccogliere |
 | Android/iOS | Android: build di test MCP e UI E2E su AVD; iOS: script di build | Verifica runtime Android ancora da raccogliere; UI iOS non coperta |
@@ -132,7 +132,7 @@ Caso prioritario già descritto nel registro: primo avviso di gruppo duplicato i
 
 ## 5. Esecuzione esclusivamente locale
 
-La suite non dipende da GitHub Actions, runner cloud o servizi a pagamento. L'esecuzione ordinaria avviene sul Kubuntu dell'utente e usa soltanto strumenti gratuiti installabili localmente.
+La suite viene eseguita localmente con strumenti gratuiti installabili sull'host di sviluppo.
 
 1. **Baseline Rust:** formattazione, test dei package, controlli Native e WebAssembly e sintassi degli script.
 2. **Analisi statica:** Clippy e controlli di configurazioni/script, quando gli strumenti sono disponibili.
