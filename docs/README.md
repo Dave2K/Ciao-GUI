@@ -8,7 +8,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot storico aggiornato il 19 dicembre 2026; stato e attività residue riconciliati dopo il merge PR #16 |
+| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Sintesi del progetto; per le attività aperte consultare il registro canonico |
 
 ### Architettura
 
@@ -30,10 +30,10 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository locali indipendenti e sincronizzazione Git | Configurazione documentata; sincronizzazione Git da verificare separatamente su ciascun host |
 | [Struttura canonica del progetto](development/project-layout.md) | Gerarchia di sources, build e workspace VS Code | Nuova struttura di riferimento |
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
-| [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive; OAuth Native, Android e Web | Web Windows verificato; Web Kubuntu da ricollaudare; backend Web non avviato dallo script macOS; prompt Portachiavi macOS aperto; OAuth iOS end-to-end da verificare |
+| [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive; OAuth Native, Android e Web | Web Windows verificato; Web Kubuntu verificato per il flusso OAuth/export/import provato il 20 dicembre 2026; backend Web non avviato dallo script macOS; prompt Portachiavi macOS aperto; OAuth iOS end-to-end da verificare |
 | [Traduzioni dei widget Slint](development/slint-translations.md) | Localizzazione italiana dei menu contestuali dei widget standard, con traduzioni incorporate | Implementazione introdotta; test visivo Windows da completare |
 | [Build e avvio](development/build-and-run.md) | Procedure Native desktop, Web, Android e iOS; profili, destinazioni e output | Procedure descritte dal codice degli script; prove multipiattaforma non certificate |
-| [Test e verifiche locali](development/testing.md) | Test presenti, controlli Cargo, verifiche manuali e matrice piattaforme | Test e task inventariati; nessuna esecuzione dichiarata in questa revisione |
+| [Test e verifiche locali](development/testing.md) | Test presenti, controlli Cargo, verifiche manuali e matrice piattaforme | Test e task inventariati; inventario dei test e delle verifiche; gli esiti per target sono nel registro operativo |
 | [Layout responsive multi-target](development/responsive-layout.md) | Breakpoint, composizione e stato responsive Native/Web | Prima tranche integrata tramite PR #11; matrice multipiattaforma ancora da completare |
 
 I documenti distinguono la verifica statica del codice dalle prove operative sui sistemi. La presenza di una guida non significa che la procedura sia stata provata su tutte le piattaforme.
@@ -49,7 +49,7 @@ I documenti distinguono la verifica statica del codice dalle prove operative sui
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Snapshot storico del ramo main; aggiornato dopo il merge PR #16 |
+| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Sintesi da mantenere allineata al branch operativo; attività aperte in known-issues.md |
 | [Panoramica applicativa](application/README.md) | Funzionalità Ciao, Indovinello e To Do, dati, persistenza, localizzazione e UI | Ricostruita da codice e documenti correnti |
 | [Guida alle piattaforme](platforms/README.md) | Host e target Linux, Windows, macOS, Android, iOS e Web | Mappa operativa; procedure dettagliate nelle guide di sviluppo |
 
