@@ -370,7 +370,7 @@ adb -s "$DEVICE_ID" install -r "$APK_PATH"
 adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
 if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
     adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/.CiaoActivity" --ez ciao_gui_ui_testing true >/dev/null
-    adb forward tcp:8091 tcp:8091 >/dev/null
+    adb -s "$DEVICE_ID" forward tcp:8091 tcp:8091 >/dev/null
     echo "Server Slint MCP UI-testing inoltrato su http://127.0.0.1:8091/mcp"
 else
     adb -s "$DEVICE_ID" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 >/dev/null
