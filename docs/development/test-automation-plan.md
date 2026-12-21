@@ -346,3 +346,8 @@ Aggiornamento Kubuntu 2026-12-21: la terza esecuzione dei 23 test backend Web ha
 
 
 Aggiornamento Kubuntu 2026-12-21: quarta esecuzione dei 23 test backend Web ancora con 22 PASS e 1 FAIL. Il panic avviene nell'asserzione multipart che estraeva il boundary dal corpo ricostruito dal mock HTTP. La costruzione del corpo è stata estratta nella funzione condivisa multipart_body e coperta da un test unitario diretto sulle due parti JSON, intestazioni e boundary finale; il test HTTP non analizza più il corpo ricostruito dal mock e mantiene i controlli su endpoint, autorizzazione, metadati e intestazioni. Modifica pubblicata su da-sistemare, in attesa di nuova esecuzione Kubuntu.
+
+
+### Esito Kubuntu 2026-12-21 — backend Google Drive Web, tranche corretta
+
+Dopo il pull fino al commit `ddfec9c`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: tutti i **24 test Rust** del package `ciao-gui-web-server` sono PASS (`24 passed; 0 failed; 0 ignored`); lo step termina con `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono quindi verificati su Kubuntu anche il test diretto di `multipart_body` (due parti JSON e boundary finale), il test HTTP di esportazione multipart, la ricerca paginata con rilevamento duplicati e la validazione JSON dell'import. Questo esito sostituisce gli stati precedenti «in attesa di nuova esecuzione» relativi alla tranche da 24 test. Restano fuori da questa verifica le chiamate live a Google Drive, il flusso GIS/OAuth nel browser e il retry completo dopo HTTP 401; i test usano server HTTP simulati su loopback e dati sintetici.
