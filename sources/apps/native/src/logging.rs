@@ -77,6 +77,7 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
     }
 }
 
+#[cfg(any(target_os = "android", test))]
 fn android_log_priority(level: &str) -> i32 {
     match level {
         "ERROR" => 6, // ANDROID_LOG_ERROR
@@ -87,6 +88,7 @@ fn android_log_priority(level: &str) -> i32 {
     }
 }
 
+#[cfg(any(target_os = "android", test))]
 fn dispatch_android_log(
     level: &str,
     message: &str,
