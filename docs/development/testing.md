@@ -567,7 +567,7 @@ python3 scripts/test-suite.py --step native-ui-e2e
 CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
 ```
 
-Se sono presenti più AVD, impostare `CIAO_GUI_ANDROID_SERIAL`. Il launcher di test passa un extra esplicito all'Activity Android e attiva il listener solo in questa modalità; ADB inoltra la porta 8091 su loopback. Il test non seleziona automaticamente dispositivi fisici. Le verifiche su dispositivi fisici restano possibili in una fase successiva.
+Il launcher compila, installa e avvia l'app sull'AVD selezionato, quindi esegue automaticamente lo step `android-ui-e2e`. Passa un extra esplicito all'Activity Android e attiva il listener solo in questa modalità; ADB inoltra la porta 8091 su loopback. Se si esegue lo step separatamente e sono presenti più AVD, impostare `CIAO_GUI_ANDROID_SERIAL`. Il test non seleziona automaticamente dispositivi fisici. Le verifiche su dispositivi fisici restano possibili in una fase successiva.
 
 Gli scenari automatizzati sono condivisi: navigazione Ciao/Indovinello/To Do, invio di un saluto e di un'ipotesi, creazione gruppo/attività, completamento e riapertura, riavvio per verificare la persistenza, cancellazione separata dell'attività e del gruppo e verifica di entrambe le eliminazioni dopo riavvio. I dati Desktop sono isolati in una directory temporanea; su Android il test usa nomi sintetici univoci e tenta la pulizia anche in caso di errore. Import/export, selettore file, Google Drive, permessi e dialoghi di sistema restano fuori da questa prima tranche.
 
