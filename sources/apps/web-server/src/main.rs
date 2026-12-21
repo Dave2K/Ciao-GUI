@@ -362,7 +362,7 @@ fn with_drive_auth_retry<T>(
 ) -> Result<T, String> {
     let token = get_access_token()?;
     match operation(&token) {
-        Err(error) if error.contains("(HTTP 401)") => {
+        Err(error) if error.contains("(HTTP 401") => {
             let refreshed_token = get_access_token()?;
             operation(&refreshed_token)
         }
