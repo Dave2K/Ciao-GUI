@@ -92,7 +92,7 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 | Android | Native, Gradle, bridge Google Play Services | UI E2E AVD e logging Logcat verificati; tre test host 401 PASS | Test Release mirato del rinnovo token 401; verifica del packaging strip dopo la modifica del launcher; warning SDK XML non bloccante da diagnosticare |
 | iOS/iPhone | Native, Xcode, bridge OAuth e tastiera | Build Release, prove UI/MessageBox e correzione scrollbar To Do con due gruppi confermate | Collaudo end-to-end Google Drive iOS |
 | Web su Windows | Leptos/WASM, Trunk, backend locale | Avvio Web e Google Drive Windows confermati | Error dialog Web e test regressione approfonditi |
-| Web su Kubuntu | Leptos/WASM, Trunk, backend locale | Integrazione e backend implementati; prova precedente di collegamento account riportata nella PR #10 | Ripetere il flusso completo sul setup corrente e conservare evidenze |
+| Web su Kubuntu | Leptos/WASM, Trunk, backend locale | OAuth reale, export su Drive e successiva importazione confermati dall'utente il 20 dicembre 2026 | Verificare soltanto scenari non coperti; non ripetere il flusso già confermato senza modifiche pertinenti |
 | Web su macOS | Leptos/WASM, Trunk | Anomalia Web macOS segnalata ma non descritta in modo riproducibile | Raccogliere sintomo, browser, console e testare backend locale assente |
 
 Questa matrice non è una certificazione di compatibilità universale. Per ogni nuova prova registrare data, sistema/versione, dispositivo o browser, profilo, comando e risultato.
