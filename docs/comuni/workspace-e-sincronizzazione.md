@@ -18,8 +18,20 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 4. Usare `git pull --ff-only origin da-sistemare`; non creare merge impliciti.
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
+7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
 
-## Aggiornamento Kubuntu
+## Differenza tra fetch e pull
+
+- **Fetch** (`git fetch origin`): aggiorna i riferimenti del remote, ad esempio `origin/da-sistemare`, senza modificare il branch corrente o i file di lavoro.
+- **Pull** (`git pull --ff-only origin da-sistemare`): scarica e integra gli aggiornamenti nel branch locale, solo se è possibile avanzare senza creare un merge.
+
+Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
+
+## Pull da terminale
+
+Prima di ogni pull, controllare il branch e lo stato delle modifiche locali. Se ci sono modifiche non salvate, fermarsi e gestirle prima di proseguire. Il comando `--ff-only` impedisce di creare automaticamente un merge se il branch locale e quello remoto sono divergenti.
+
+### Kubuntu
 
 ```bash
 clear
@@ -28,11 +40,30 @@ git status --short --branch
 git pull --ff-only origin da-sistemare
 ```
 
-Per Windows e macOS eseguire le stesse verifiche dalla rispettiva root locale.
+### Windows — PowerShell
+
+```powershell
+Clear-Host
+Set-Location "C:\Users\Davide\Desktop\repos\Ciao-GUI"
+git status --short --branch
+git pull --ff-only origin da-sistemare
+# Fine verifica.
+```
+
+### macOS — Terminale
+
+```bash
+clear
+cd /Volumes/My_Workspace/repos/Ciao-GUI || exit 1
+git status --short --branch
+git pull --ff-only origin da-sistemare
+```
+
+Se `git status` mostra modifiche locali, non eseguire il pull alla cieca: salvare o mettere da parte le modifiche prima. Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
 
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Registrato il:** 2026-12-21 18:50 — abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
 
 Non duplicare questi percorsi in altri documenti: usare un collegamento a questa pagina.
