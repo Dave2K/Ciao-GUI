@@ -79,7 +79,8 @@ if (Test-Command 'trunk') {
 if ($trunkVersion -eq '0.22.2') {
     Write-Host 'Trunk 0.22.2 è già installato: compilazione non necessaria.' -ForegroundColor Green
 } else {
-    Write-Host "==> Installazione/aggiornamento Trunk 0.22.2 (versione rilevata: $($trunkVersion ?? 'assente o non riconosciuta'))" -ForegroundColor Cyan
+    $detectedTrunkVersion = if ($trunkVersion) { $trunkVersion } else { 'assente o non riconosciuta' }
+    Write-Host "==> Installazione/aggiornamento Trunk 0.22.2 (versione rilevata: $detectedTrunkVersion)" -ForegroundColor Cyan
     Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
 }
 
