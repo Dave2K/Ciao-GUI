@@ -446,8 +446,11 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
     window, root = wait_server(client)
     navigate_to_todo(client, root)
-    client.click(client.by_label(root, group_label))
-    client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
+    client.click_label_scrolling(root, group_label, ("group_list", "mobile_rows_list"))
+    client.wait_element_scrolling(
+        root, lambda e: e.get("accessibleLabel") == task_done,
+        task_done, ("task_list", "mobile_rows_list"),
+    )
 
     client.click_label_scrolling(root, task_done, ("task_list", "mobile_rows_list"))
     client.wait_element_scrolling(
