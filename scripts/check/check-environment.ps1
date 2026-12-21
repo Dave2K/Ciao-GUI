@@ -1,5 +1,5 @@
 #requires -Version 5.1
-# Verifica non distruttiva dell'integrita di Windows e dell'ambiente Ciao-GUI.
+# Verifica non distruttiva dell'ambiente di sviluppo Ciao-GUI.
 $ErrorActionPreference = 'Continue'
 $script:PassCount = 0
 $script:WarnCount = 0
@@ -41,20 +41,6 @@ if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Lea
 Write-Host "Ciao-GUI | controllo ambiente | $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss K')"
 Write-Host "Repository: $RepoDir"
 
-Write-Section 'Integrita di Windows'
-$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-$principal = New-Object Security.Principal.WindowsPrincipal($identity)
-$isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-if ($isAdmin) {
-    Write-Host 'Verifica archivio componenti Windows (DISM /ScanHealth)...'
-    & dism.exe /Online /Cleanup-Image /ScanHealth
-    if ($LASTEXITCODE -eq 0) { Write-Ok 'DISM ScanHealth completato' } else { Write-Fail "DISM ScanHealth codice $LASTEXITCODE" }
-    Write-Host 'Verifica file di sistema protetti (SFC /verifyonly)...'
-    & sfc.exe /verifyonly
-    if ($LASTEXITCODE -eq 0) { Write-Ok 'SFC verifyonly completato' } else { Write-Fail "SFC verifyonly codice $LASTEXITCODE" }
-} else {
-    Write-Warn 'Per DISM ScanHealth e SFC verifyonly aprire PowerShell come amministratore. Il resto del controllo prosegue.'
-}
 
 Write-Section 'Python per gli script di test'
 if (Test-Command 'python') {
