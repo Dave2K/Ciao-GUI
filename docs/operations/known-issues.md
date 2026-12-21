@@ -443,7 +443,6 @@ Valutare GitHub Pages come possibile hosting gratuito e HTTPS per il frontend st
 - verificare routing, risorse e percorsi compatibili con la pubblicazione sotto il percorso del repository;
 - definire il dominio/origine definitivo prima di creare o configurare il client OAuth Google Web;
 - aggiornare origini JavaScript autorizzate e URI di reindirizzamento OAuth solo dopo aver definito il flusso effettivo;
-- valutare una pubblicazione automatica tramite GitHub Actions.
 
 La valutazione di GitHub Pages è un'attività futura: non sostituisce il server locale Kubuntu attualmente utilizzato e non comporta una migrazione immediata.
 
