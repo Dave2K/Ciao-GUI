@@ -419,3 +419,8 @@ Dopo il pull fino al commit `13b287b`, l'utente ha eseguito `python3 scripts/tes
 ### Regressione logging Native Android — 21 dicembre 2026
 
 Il difetto individuato era duplice: `android_main` non passava da `main.rs` e quindi non inizializzava il logger/panic hook comuni; inoltre `logging.rs` scriveva su stderr senza un sink Logcat, mentre il bridge Android registrava soltanto alcuni eventi come ERROR. La correzione pubblicata su `da-sistemare` inizializza logger e panic hook all'avvio Android e instrada i livelli ERROR/WARN/INFO/DEBUG verso `__android_log_write`. Il test mirato è stato aggiunto a `scripts/test-native-logging.sh` e il test unitario verifica mapping delle priorità e sanitizzazione NUL. **Stato: codice e test pubblicati; test Kubuntu e prova Logcat su emulatore/dispositivo ancora da eseguire.**
+
+
+### Esito Kubuntu 2026-12-21 — logging Android su emulatore
+
+L'utente ha eseguito lo step `native-logging` dopo il pull del commit `78be7f6`: PASS, zero FAIL/BLOCKED/SKIP; 41 test Rust e controlli statici/unitari/runtime del logger superati. La build Android Debug per x86_64 è stata compilata, installata e avviata sull'AVD `Medium_Phone_API_37.0`. Logcat ha mostrato `INFO Avvio Ciao-GUI Native Android` e `INFO Inizializzazione della finestra principale`, confermando il percorso runtime verso Logcat. Il warning sul file locale è atteso per Android. **Stato: logger verificato su emulatore; test su dispositivo USB reale e verifica manuale della UI ancora pendenti.** Non confondere questo esito con un test E2E della UI.
