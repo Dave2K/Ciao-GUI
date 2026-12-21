@@ -434,9 +434,9 @@ def main() -> int:
 
 
     if args.step == "native-ui-e2e":
-        if host != "linux":
-            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
-            print("[BLOCKED] UI E2E Native Desktop: step supportato su Kubuntu/Linux.")
+        if host not in ("linux", "windows"):
+            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux e Windows"})
+            print("[BLOCKED] UI E2E Native Desktop: step supportato su Kubuntu/Linux e Windows.")
         else:
             run_command(
                 "UI E2E Native Desktop Slint",
