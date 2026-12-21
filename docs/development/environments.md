@@ -9,19 +9,21 @@ Per ricostruire gli host seguire [Ripristino completo dell'ambiente](recovery-fr
 
 Ogni piattaforma mantiene **una propria copia locale indipendente** della repository Git:
 
-- Kubuntu/Linux: clone locale in `/home/davide/My_Workspace/repos/Ciao-GUI`;
-- Windows: clone locale sul disco della VM Windows;
-- macOS: clone locale sul disco della VM macOS.
+- Kubuntu/Linux: `/home/davide/My_Workspace/repos/Ciao-GUI`;
+- Windows: `C:\Users\Davide\Desktop\repos\Ciao-GUI`;
+- macOS: `/Volumes/My_Workspace/repos/Ciao-GUI`.
 
 I tre cloni hanno lo stesso remote GitHub (`Dave2K/Ciao-GUI`) e lavorano sul branch operativo `da-sistemare`. Non sono mount della stessa directory e non condividono `.git`, working tree o directory `build/`.
 
-Il percorso Linux attualmente noto è:
+Percorsi canonici dei tre cloni locali:
 
-~~~bash
-cd /home/davide/My_Workspace/repos/Ciao-GUI
-~~~
+| Host | Root del clone locale |
+|---|---|
+| Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
+| macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
-I percorsi Windows e macOS sono locali alle rispettive VM e non vengono fissati qui con lettere di unità o mount SMB: gli script e i workspace usano percorsi relativi alla root del clone.
+Gli script e i workspace usano comunque percorsi relativi alla root del clone, così la configurazione resta portabile.
 
 ## 2. Responsabilità dei sistemi
 
@@ -67,13 +69,13 @@ Kubuntu è l'ambiente previsto per le build Android e per lo sviluppo Native Lin
 
 ### Windows VM
 
-Clonare la repository in una directory locale della VM Windows e aprire il workspace da quella root. Non usare una lettera di unità mappata a una condivisione SMB come sostituto del clone locale.
+Il clone locale Windows si trova in `C:\Users\Davide\Desktop\repos\Ciao-GUI`. Aprire il workspace da questa root. Non sostituire il clone con una directory di rete condivisa.
 
 Per le build Native il terminale deve essere configurato per MSVC, in modo che `cl.exe` e `link.exe` siano disponibili. Le task VS Code usano `build/windows` e invocano PowerShell per gli script Windows.
 
 ### macOS VM
 
-Clonare la repository in una directory locale della VM macOS e aprire il workspace da quella root. Non usare `/Volumes/My_Workspace` o altri mount SMB come root del repository.
+Il clone locale macOS si trova in `/Volumes/My_Workspace/repos/Ciao-GUI`. Aprire il workspace da questa root. Il percorso `/Volumes/My_Workspace` identifica il volume che ospita il clone macOS: non va confuso con il vecchio mount SMB usato in precedenza per condividere la working tree Kubuntu. Il clone macOS resta indipendente, con la propria directory `.git`.
 
 macOS compila Native in `build/macos/native/cargo`; iOS usa `build/ios/xcode/project`, `build/ios/xcode/DerivedData` e `build/ios/cargo`. Web usa `build/macos/web`.
 
