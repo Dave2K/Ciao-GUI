@@ -381,6 +381,24 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     client.click(client.by_label(root, task_done))
     client.wait_element(root, lambda e: e.get("accessibleLabel") == task_open, task_open)
 
+    # La cancellazione dell'attività è distinta dalla cancellazione del gruppo.
+    client.click(client.by_label(root, f"Elimina attività: {task}"))
+    client.press_return(window)
+    client.wait_element(
+        root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
+        f"controlli attività {task}", present=False,
+    )
+
+    restart_marker()
+    window, root = wait_server(client)
+    navigate_to_todo(client, root)
+    client.click(client.by_label(root, group_label))
+    client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label, group_label)
+    client.wait_element(
+        root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
+        f"attività {task} dopo riavvio", present=False,
+    )
+
     client.click(client.by_label(root, f"Elimina gruppo: {group}"))
     client.press_return(window)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
@@ -397,6 +415,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     print("PASS: creazione gruppo e attività tramite controlli UI.")
     print("PASS: completamento e riapertura dell'attività.")
     print("PASS: persistenza di gruppo, attività e stato dopo riavvio.")
+    print("PASS: eliminazione attività e persistenza dopo riavvio.")
     print("PASS: eliminazione gruppo e persistenza dell'eliminazione dopo riavvio.")
 
 
