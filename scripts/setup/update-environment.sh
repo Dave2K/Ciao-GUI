@@ -8,6 +8,13 @@ case "$HOST" in Linux) HOST_LABEL="Kubuntu/Linux";; Darwin) HOST_LABEL="macOS";;
 command -v rustup >/dev/null 2>&1 || { echo "rustup non trovato: installare prima Rust dal sito ufficiale https://rustup.rs/." >&2; exit 1; }
 command -v cargo >/dev/null 2>&1 || { echo "Cargo non trovato." >&2; exit 1; }
 
+ROOT="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
+echo
+echo "==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ===="
+PRECHECK_STATUS=0
+bash "$ROOT/scripts/check/check-environment.sh" || PRECHECK_STATUS=$?
+echo "Verifica iniziale terminata (codice: $PRECHECK_STATUS)."
+
 echo "Ciao-GUI | aggiornamento componenti | $HOST_LABEL"
 echo
 if [ "$HOST" = Linux ]; then
@@ -95,7 +102,7 @@ if [ "$TRUNK_INSTALLED" = "0.22.2" ]; then
   echo "Trunk $TRUNK_INSTALLED già installato: nessuna reinstallazione."
 else
   echo "Installazione Trunk 0.22.2 (versione rilevata: ${TRUNK_INSTALLED:-assente})."
-  cargo +stable install --locked --version 0.22.2 --force trunk
+  cargo +stable install --locked --version 0.22.2 trunk
 fi
 
 if [ "$HOST" = Linux ]; then
@@ -184,5 +191,9 @@ echo "Aggiornamento dei componenti gestiti da Ciao-GUI completato."
 if [ "$EXTENSION_FAILURES" -ne 0 ]; then
   echo "AVVISO: uno o più aggiornamenti delle estensioni VS Code sono rimasti in sospeso; gli altri componenti sono stati comunque elaborati." >&2
 fi
-echo "Eseguire ora: bash scripts/check/check-environment.sh"
+echo
+echo "==== Verifica finale ambiente ===="
+POSTCHECK_STATUS=0
+bash "$ROOT/scripts/check/check-environment.sh" || POSTCHECK_STATUS=$?
 echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."
+if [ "$POSTCHECK_STATUS" -ne 0 ]; then echo "ERRORE: la verifica finale ha rilevato errori (codice $POSTCHECK_STATUS)." >&2; exit "$POSTCHECK_STATUS"; fi
