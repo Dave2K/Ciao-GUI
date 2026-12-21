@@ -363,7 +363,7 @@ CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-un
 ### Windows
 
 ~~~powershell
-Set-Location <percorso-locale-del-clone>\Ciao-GUI
+# Aprire PowerShell nella root del clone locale Windows.
 $env:CARGO_TARGET_DIR = 'build\windows\native\cargo'
 cargo metadata --locked --no-deps --format-version 1
 cargo test --locked -p ciao-core -p ciao-i18n
