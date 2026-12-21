@@ -1,8 +1,7 @@
 # Problemi Web
 
-## WEB-001 — Dialoghi modali per errori Web assenti
+## K08 — Dialoghi modali per errori Web assenti
 
-- **ID precedente:** K08.
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.

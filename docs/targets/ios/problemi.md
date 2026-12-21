@@ -1,8 +1,7 @@
 # Problemi iOS
 
-## IOS-001 — Google Drive iOS: flusso end-to-end non collaudato
+## K07 — Google Drive iOS: flusso end-to-end non collaudato
 
-- **ID precedente:** K07.
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.
@@ -13,9 +12,8 @@
 - **Prossimo passo:** eseguire build e prova Cloud su iPhone con configurazione OAuth valida.
 - **Cronologia:** 2026-12-21 17:14 — Assistente: voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
 
-## IOS-002 — Simulatore iOS: comportamento problematico
+## K12 — Simulatore iOS: comportamento problematico
 
-- **ID precedente:** K12.
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.

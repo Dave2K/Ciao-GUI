@@ -1,8 +1,7 @@
 # Problemi Windows
 
-## WIN-001 — Helper OAuth Desktop Windows: errore ACL
+## K03 — Helper OAuth Desktop Windows: errore ACL
 
-- **ID precedente:** K03.
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.

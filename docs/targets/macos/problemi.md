@@ -1,8 +1,7 @@
 # Problemi macOS
 
-## MAC-001 — Google Drive Native macOS richiede la password di sistema
+## K02 — Google Drive Native macOS richiede la password di sistema
 
-- **ID precedente:** K02.
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.
