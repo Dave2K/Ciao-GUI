@@ -815,13 +815,20 @@ Il packaging aveva segnalato che non riusciva a eseguire lo strip di libciao_gui
 - per il solo profilo Release, il launcher applica llvm-strip --strip-unneeded alla copia di staging in build/android/artifacts/jniLibs/<abi>/libciao_gui_native.so;
 - l'artefatto Cargo originale resta intatto.
 
-**Verifica ancora necessaria:** nell'inventario degli artefatti esistenti del 21 dicembre non era presente una libreria Release da esaminare. Non è quindi stato possibile verificare l'effetto della modifica e non si dichiara risolto il problema.
+**Verifica completata su Kubuntu — 21 dicembre 2026:**
+- build Release eseguita tramite `bash scripts/run/run-androidOS.sh` su AVD `Medium_Phone_API_37.0`, ABI `x86_64`; compilazione Rust e Gradle concluse con successo e APK installato;
+- il launcher ha eseguito `llvm-strip --strip-unneeded` sulla copia JNI di staging;
+- estratta dall'APK `lib/x86_64/libciao_gui_native.so`: dimensione 28.023.408 byte, identica alla copia di staging;
+- SHA-256 identico per libreria nell'APK e staging: `30309fef4f5ba77e449ac306d9732362925eaddb5ece4619072ed80b668067dd`;
+- `file` identifica la libreria come ELF x86-64 Android, NDK r30, **stripped**; nessuna sezione `.symtab` o `.debug_*` rilevata.
 
-**Prossimo passo:** alla prossima build Android Release prevista, controllare il log del launcher e la libreria effettivamente inclusa nell'APK. Non ripetere build Debug o installazioni già superate; non eseguire strip manuale sull'artefatto Cargo originale.
+Gradle continua a stampare `Unable to strip ... libciao_gui_native.so, packaging them as they are` nel task `stripReleaseDebugSymbols`; ciò non invalida il risultato perché la copia JNI era già stata strip-pata esplicitamente dal launcher prima del packaging. La libreria contenuta nell'APK coincide byte per byte con quella di staging ed è stripped.
+
+**Stato:** **TESTATO E VERIFICATO** per il packaging Release x86_64 su AVD. Non estendere questa evidenza ad ABI Android diverse senza una verifica specifica. Nessuna ulteriore build è necessaria per questa voce.
 
 ### Stato e priorità
 
-Entrambi gli avvisi sono non bloccanti: le build Android Debug e Release precedenti sono terminate con successo. Il warning XML resta S4/P4; la verifica della correzione strip resta S4/P3 perché richiede una sola conferma sul packaging Release aggiornato.
+La verifica strip Release è completata (S4/P3); resta aperta soltanto la diagnosi del warning SDK XML versione 4 (S4/P4).
 
 ## Verifica delle task Rust singole su Kubuntu
 
