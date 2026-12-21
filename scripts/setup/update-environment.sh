@@ -32,7 +32,7 @@ else
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
 - formule Homebrew Bash (>= 4), XcodeGen e ios-deploy; Python 3 viene verificato ma non installato tramite Homebrew;
-- virtualenv Python dedicato con Playwright e browser Chromium per gli E2E Web;
+- strumenti per test Web: Playwright e Chromium sono predisposti soltanto su Linux, dove lo step E2E è integrato;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
 - Trunk 0.22.2;
 - estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
