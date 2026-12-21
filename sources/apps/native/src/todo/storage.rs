@@ -71,6 +71,16 @@ fn update_todo_archive_with_save<T>(
 
 /// Individua il file dati privato dell'applicazione e crea la cartella se serve.
 pub(super) fn todo_storage_path() -> Result<PathBuf, String> {
+    // La build UI-testing può isolare l'archivio E2E senza accedere ai dati
+    // dell'utente. La variabile non ha effetto nelle build normali.
+    #[cfg(feature = "ui-testing")]
+    if let Some(directory) = std::env::var_os("CIAO_GUI_TEST_DATA_DIR") {
+        let directory = PathBuf::from(directory);
+        fs::create_dir_all(&directory)
+            .map_err(|error| format!("creazione cartella dati di test fallita: {error}"))?;
+        return Ok(directory.join("todo.json"));
+    }
+
     let project = ProjectDirs::from("com", "Dave2K", "Ciao-GUI")
         .ok_or_else(|| "directory dati dell'app non individuabile".to_owned())?;
     let directory = project.data_local_dir();
