@@ -389,3 +389,6 @@ Il test `python3 scripts/test-suite.py --step web-tests` è stato eseguito su Ku
 Estesa la validazione del parser: ora rifiuta qualsiasi intestazione duplicata (non soltanto `Content-Length`) e qualsiasi riga di intestazione priva di separatore `:`. Aggiunti i test `duplicate_origin_header_is_rejected` e `malformed_header_line_is_rejected`. **Stato: implementati, da eseguire su Kubuntu**; non conteggiare ancora questi due casi come verificati.
 
 Nota diagnostica: la prima esecuzione dei tre casi di validazione header ha evidenziato due stringhe di test con `\\r\\n` letterali invece dei terminatori CRLF e un'asserzione rimasta sul vecchio testo di `Content-Length`. Corretti i test; la correzione è **in attesa di riesecuzione su Kubuntu**. Non considerare ancora i tre casi verificati.
+
+
+Aggiornamento Kubuntu 2026-12-21: dopo la correzione dei terminatori CRLF, l'esecuzione dei 36 test backend Web ha dato 35 PASS e 1 FAIL (`malformed_header_line_is_rejected`). La causa era nel parser: `split_once(':')` intercettava i due punti di `http://` e accettava un nome intestazione contenente spazi. Corretto il parser validando i caratteri del nome secondo la sintassi token HTTP; la nuova validazione rifiuta nomi vuoti o contenenti caratteri non ammessi. La correzione è pubblicata su `da-sistemare`; esecuzione Kubuntu ancora da raccogliere.
