@@ -6,22 +6,17 @@ Standard comune per problemi, attività, decisioni, modifiche e verifiche.
 
 Formato obbligatorio: `AAAA-MM-GG HH:MM`, fuso `Europe/Rome`, 24 ore.
 
-Ogni voce operativa riporta:
-- **Creato:** quando l'utente ha formulato la richiesta o segnalato il problema, se ricostruibile.
-- **Ultimo aggiornamento:** ultima modifica significativa o cambio di stato.
-- **Cronologia:** eventi significativi, con data/ora, autore, azione ed esito.
+Le voci operative riportano, quando pertinenti, **Creato** e **Ultimo aggiornamento**. La cronologia non è obbligatoria per ogni modifica: va mantenuta soltanto quando gli eventi servono a comprendere lo stato, una decisione, un problema o una regressione. Non inventare date originarie non ricostruibili.
 
-Se la data originaria non è ricostruibile, non inventarla. Quando si modifica una voce storica priva di timestamp, registrare il momento corrente come **Cronologia introdotta** e come **Ultimo aggiornamento**. Esempio: `Creato: non ricostruibile; Cronologia introdotta: 2026-12-21 17:14`. Il timestamp introdotto documenta la registrazione, non l'evento originario.
+## Informazioni da conservare
 
-## Eventi da registrare
+Mantenere nella fonte canonica:
+- stato attuale, problema e prossimo passo per le attività aperte;
+- decisioni approvate e motivazioni ancora rilevanti;
+- soluzione e prove essenziali per problemi risolti, se utili a prevenire regressioni;
+- baseline e risultati di test che servono a valutare la copertura o a prendere decisioni.
 
-Mentre una voce è aperta, aggiungere in ordine cronologico gli eventi significativi:
-1. richiesta o segnalazione dell'utente;
-2. diagnosi, distinguendo fatti e ipotesi;
-3. modifica applicata, con file e commit;
-4. test realmente eseguito, comando e risultato;
-5. verifica o conferma manuale dell'utente;
-6. cambio di stato e prossimo passo.
+Non registrare ogni modifica a file, task o script come evento autonomo. Evitare output estesi, commit di routine, passaggi intermedi e verifiche procedurali concluse. Quando il lavoro è completato, consolidare soltanto il risultato utile e rimuovere la cronaca superata. Non eliminare evidenze necessarie a spiegare una regressione, una decisione o un problema ricorrente.
 
 Non confondere correzione applicata, test superato e conferma manuale. Un esito vale soltanto per il target e lo scenario indicati.
 
@@ -36,12 +31,7 @@ Gli ID già assegnati sono permanenti e non vengono rinominati durante la migraz
 
 ## Chiusura e consolidamento
 
-Finché la voce è aperta, mantenere la cronologia completa degli eventi significativi. Quando l'utente chiede di consolidare, accorpare o eliminare la cronologia:
-- mantenere nel documento operativo stato finale, soluzione e prove essenziali;
-- trasferire nello storico gli eventi che servono a ricostruire il lavoro;
-- eliminare i dettagli intermedi ridondanti solo secondo l'indicazione ricevuta.
-
-Non eliminare o comprimere autonomamente la cronologia di una voce ancora aperta.
+Quando un'attività viene completata, mantenere lo stato finale, la soluzione e le prove essenziali nella fonte canonica. Rimuovere i dettagli operativi conclusi che non aggiungono valore. Trasferire altrove soltanto gli eventi storici che servono davvero a ricostruire decisioni, regressioni o problemi ancora rilevanti.
 
 ## Isolamento e nomi dei documenti
 
@@ -49,11 +39,4 @@ Consultare `generali/`, `comuni/` e soltanto `targets/{target}/` del target atti
 
 I file omologhi mantengono lo stesso nome nei diversi target (ad esempio `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`) quando l'argomento è pertinente. Non creare file vuoti per uniformità. Ogni informazione ha una sola fonte canonica; gli altri documenti contengono soltanto collegamenti.
 
-## Timestamp delle modifiche documentali
-
-Quando una voce esistente non ha una data/ora originaria ricostruibile, durante la modifica registrare la data e ora correnti come `Cronologia introdotta` o evento di aggiornamento. Non attribuire mai quel timestamp all'evento storico originario. Ogni modifica significativa aggiunge un evento sintetico con autore, azione, target e riferimento al commit quando disponibile.
-
-**Cronologia introdotta:** 2026-12-21 17:14 (Europe/Rome).
-
-
-**Ultimo aggiornamento:** 2026-12-21 17:29 — aggiunte le regole di isolamento dei target e dei nomi omologhi.
+**Ultimo aggiornamento:** 2026-12-21 20:06 (Europe/Rome) — semplificata la cronologia: conservare stato, decisioni e prove utili, non il diario delle modifiche completate.
