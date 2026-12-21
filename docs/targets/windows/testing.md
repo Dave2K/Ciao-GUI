@@ -8,6 +8,20 @@ Usare gli step `manifest`, `format`, `native-tests` e `native-check` quando pert
 
 Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`. Per una verifica circoscritta usare `--step <nome>`; il comando aggregato può ripetere test già superati.
 
+### Collaudo ACL OAuth Google Drive
+
+Per verificare in modo isolato l'helper OAuth Native Windows, eseguire dalla root del repository in PowerShell:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test/test-google-drive-oauth-windows.ps1
+```
+
+Il test sostituisce temporaneamente `APPDATA` con una directory temporanea, fornisce un Client ID e un Client Secret fittizi tramite una funzione `Read-Host` simulata e invoca l'helper reale `configure-google-drive-windows.ps1`. Controlla che entrambi i file siano creati, contengano i valori fittizi previsti e abbiano ACL protette con accesso completo soltanto all'utente corrente, a SYSTEM e al gruppo Administrators. La directory temporanea viene rimossa al termine. Non usa credenziali reali, non contatta Google e non modifica la configurazione dell'utente.
+
+Il test va eseguito con l'account Windows normale, senza elevazione: usa una directory temporanea nel profilo dell'utente e verifica che l'helper applichi gli ACL previsti nel contesto ordinario. Un PASS dimostra soltanto il comportamento isolato dell'helper sul Windows in cui è stato eseguito; non certifica configurazioni preesistenti né altri sistemi operativi.
+
+La verifica equivalente su Linux e macOS deve usare controlli specifici dei permessi POSIX e non riutilizzare le asserzioni NTFS/SID di Windows.
+
 La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium per predisporre l'ambiente browser. I controlli di questi prerequisiti sono integrati nello script PowerShell di aggiornamento e vengono eseguiti all'inizio e al termine. Questo non abilita ancora `web-e2e` su Windows: lo script e la suite attualmente lo limitano a Linux. L'adattamento del processo di avvio/arresto del server e l'integrazione nello scenario `windows-desktop` restano necessari. L'E2E Native Slint usa a sua volta un harness attualmente limitato a Linux/Android e non diventa eseguibile su Windows per effetto dell'installazione di Playwright.
 
 ## Baseline registrate
