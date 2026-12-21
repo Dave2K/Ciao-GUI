@@ -6,8 +6,8 @@ Il percorso operativo è deliberatamente ordinato:
 
 1. salvare i dati che Git non contiene;
 2. ripristinare host, VM e rete privata;
-3. ripristinare la condivisione dei sorgenti;
-4. recuperare una sola working tree Git;
+3. ripristinare un clone Git locale indipendente su ciascun host;
+4. collegare ogni clone alla stessa repository remota e sincronizzarlo tramite Git;
 5. installare le toolchain necessarie su ogni host;
 6. ricreare la directory locale `build`;
 7. configurare VS Code;
@@ -28,7 +28,7 @@ GitHub contiene il codice, i manifest, gli asset versionati, gli script, le task
 GitHub **non** ripristina:
 - Kubuntu, Windows o macOS;
 - le immagini e le configurazioni delle VM;
-- Tailscale, Samba, i mapping e i mount;
+- Tailscale e le eventuali configurazioni di rete privata;
 - gli archivi locali To Do;
 - profili browser e IndexedDB;
 - keystore, certificati, chiavi private e provisioning profile;
@@ -37,7 +37,7 @@ GitHub **non** ripristina:
 
 La directory build è ricreabile e non è la copia di sicurezza dei sorgenti o dei dati applicativi.
 
-## 1. Ripristinare prima host, VM e condivisione
+## 1. Ripristinare prima host e VM
 
 ### 1.1 Host Kubuntu
 
@@ -47,7 +47,7 @@ Installare e configurare Kubuntu sul PC host. Prima di procedere con il progetto
 - aggiornamenti e driver necessari al funzionamento del sistema;
 - strumenti di virtualizzazione usati per avviare le VM;
 - Tailscale, se usato per raggiungere i guest o i servizi della rete privata;
-- condivisioni e permessi Samba/SMB necessari al mount macOS.
+- accesso alla rete necessario per Git e per gli altri servizi usati dal progetto.
 
 Il repository Ciao-GUI non installa né configura il sistema operativo host, la rete, il servizio Samba o il software di virtualizzazione.
 
@@ -60,37 +60,25 @@ Prima di aprire VS Code nelle VM:
 - installare o ripristinare i driver/strumenti di integrazione richiesti dalla VM;
 - verificare rete, clipboard e dispositivi condivisi secondo il setup della VM;
 - autenticare nuovamente Tailscale, se presente nel guest;
-- verificare che il mount del progetto sia disponibile.
+- verificare l'accesso a GitHub e la disponibilità della directory locale scelta per il clone.
 
 La guida del progetto non crea le VM né sostituisce le procedure di ripristino di REIMS o QEMU.
 
-### 1.3 Ripristinare l'area condivisa
+### 1.3 Preparare i cloni locali
 
-Il progetto usa una sola area di lavoro condivisa. I percorsi previsti sono:
+Ogni piattaforma deve avere una propria copia locale indipendente della repository:
 
-| Sistema | Repository | Directory build locale |
-|---|---|---|
-| Kubuntu host | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
-| Windows VM | W:\repos\Ciao-GUI | W:\repos\Ciao-GUI\build |
-| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
+| Sistema | Repository |
+|---|---|
+| Kubuntu host | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Windows VM | Clone locale sul disco della VM Windows |
+| macOS VM | Clone locale sul disco della VM macOS |
 
-Ripristinare la condivisione in modo che:
-- Windows veda il repository in W:\repos\Ciao-GUI;
-- macOS veda la stessa cartella in /Volumes/My_Workspace/Ciao-GUI;
-- la directory locale `build` sia raggiungibile dagli stessi sistemi;
-- i tre percorsi mostrino gli stessi file, non cloni indipendenti.
+Non montare la repository Kubuntu via SMB e non riutilizzare i vecchi percorsi condivisi `W:\repos\Ciao-GUI` o `/Volumes/My_Workspace/Ciao-GUI` come root del progetto. I percorsi Windows e macOS dipendono dalla directory locale scelta nella rispettiva VM; tutti gli script ufficiali partono dalla root del clone.
 
-Kubuntu è il punto di riferimento per la working tree Git. Non creare una seconda copia del repository su disco locale nelle VM se il mount non è disponibile. Se il volume manca, fermarsi e correggere rete, condivisione o mapping.
+Il remote comune è `https://github.com/Dave2K/Ciao-GUI.git`; il branch operativo è `da-sistemare`. Non configurare un remote diverso per i singoli host.
 
-Dopo avere montato il repository in macOS via SMB, dalla root della working tree eseguire una sola volta:
-
-~~~bash
-git config --local core.filemode false
-~~~
-
-Questa impostazione viene salvata in .git/config, nella cartella condivisa: si applica quindi a tutti i sistemi che usano quella stessa working tree. Non ripeterla come impostazione globale e non inserirla negli script di aggiornamento della toolchain. Il controllo ambiente macOS verifica che sia presente.
-
-Per le verifiche di mount e le regole di accesso condiviso vedere [Ambienti di sviluppo](environments.md) e [Gestione dei file](file-management.md).
+Per le regole Git e la sincronizzazione dei cloni vedere [Ambienti di sviluppo](environments.md) e [Gestione dei file](file-management.md).
 
 ## 2. Installare gli strumenti di base su ciascun host
 
@@ -221,78 +209,56 @@ Su un Mac Apple Silicon, sostituire il target simulatore Intel con aarch64-apple
 
 Per un iPhone fisico è necessario configurare in Xcode il Team di sviluppo e il provisioning. Il simulatore non richiede una firma personale.
 
-## 3. Recuperare una sola working tree Git
+## 3. Recuperare i cloni Git locali
 
-Eseguire questa operazione da Kubuntu, una sola volta, dopo avere ripristinato la directory condivisa.
+Ripetere la procedura su ciascun host. Non condividere la working tree tra Kubuntu, Windows e macOS.
 
-Se il repository non esiste:
+### Kubuntu
 
 ~~~bash
-mkdir -p /home/davide/My_Workspace
-cd /home/davide/My_Workspace
-git clone https://github.com/Dave2K/Ciao-GUI.git
+mkdir -p /home/davide/My_Workspace/repos
+cd /home/davide/My_Workspace/repos
+git clone --branch da-sistemare https://github.com/Dave2K/Ciao-GUI.git
 cd Ciao-GUI
-git switch main
-git pull --ff-only origin main
+git status --short --branch
+git remote -v
 ~~~
 
-Se la directory esiste già, **non clonare sopra e non cancellarla**. Controllare:
+Se il clone Kubuntu esiste già, non clonare sopra e non cancellarlo: controllare remote, branch e stato prima di aggiornare.
+
+### Windows e macOS
+
+Nella directory locale scelta per ciascuna VM, eseguire il clone del branch operativo:
 
 ~~~bash
-git -C /home/davide/My_Workspace/Ciao-GUI rev-parse --show-toplevel
-git -C /home/davide/My_Workspace/Ciao-GUI remote -v
-git -C /home/davide/My_Workspace/Ciao-GUI branch --show-current
-git -C /home/davide/My_Workspace/Ciao-GUI status --short --branch
-git -C /home/davide/My_Workspace/Ciao-GUI log -1 --oneline
+git clone --branch da-sistemare https://github.com/Dave2K/Ciao-GUI.git
 ~~~
 
-Il ramo di lavoro previsto è main. Non eseguire pull se il working tree contiene modifiche da conservare o non comprese.
+Su Windows il comando può essere eseguito da PowerShell; su macOS da Terminale. Se il clone esiste già, verificare che il remote sia `Dave2K/Ciao-GUI`, che il branch sia `da-sistemare` e che non ci siano modifiche locali da conservare prima di eseguire `git pull --ff-only origin da-sistemare`.
 
-Windows e macOS aprono la stessa root condivisa:
-- Windows: W:\repos\Ciao-GUI;
-- macOS: /Volumes/My_Workspace/Ciao-GUI.
-
-Non eseguire git clone nelle VM. Non eseguire operazioni Git concorrenti dalla stessa working tree: completare commit, pull, checkout o merge da un sistema prima di usare Git da un altro.
+I tre cloni si sincronizzano esclusivamente tramite commit, push e pull Git. Un aggiornamento eseguito su un host non modifica gli altri cloni.
 
 ## 4. Ricreare la directory locale `build`
 
-`build` è interna al repository ma esclusa da Git tramite `.gitignore`. Deve essere accessibile tramite gli stessi percorsi condivisi.
+`build` è interna a ciascun clone ma esclusa da Git tramite `.gitignore`. Ogni host mantiene la propria directory locale e le proprie cache.
 
-Dopo il clone iniziale, eseguire da Kubuntu:
+Dopo il clone iniziale, eseguire dalla root del clone:
+
+Linux/macOS:
 
 ~~~bash
-clear
-cd ~/My_Workspace/Ciao-GUI
 bash scripts/setup/setup-build.sh
 ~~~
 
-Lo script crea le directory per:
-- Native Linux, Windows e macOS;
-- Web per ciascun host;
-- Android;
-- iOS, progetto Xcode generato, DerivedData, staging e log;
-- cache rust-analyzer separate.
-
-La struttura canonica ha radici autonome `linux/`, `windows/`, `macos/`, `android/` e `ios/`. Web è l'unica eccezione e si trova sotto l'host compilatore (`linux/web`, `windows/web` o `macos/web`). Android non è dentro Linux; iOS non è dentro macOS. Su macOS non si usa una directory di build locale sotto `~/Library/Developer`: anche Native macOS e iOS compilano esclusivamente nella directory locale condivisa `build`.
-
-La directory è condivisa: se Windows e macOS vedono lo stesso build, non serve rieseguire la preparazione in ciascun guest. Usare lo script PowerShell soltanto se la struttura non è stata creata e occorre inizializzarla da Windows:
+Windows PowerShell:
 
 ~~~powershell
-Set-Location W:\repos\Ciao-GUI
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup/setup-build.ps1
 ~~~
 
-Gli script sono idempotenti e non cancellano, spostano o sovrascrivono file esistenti. Si interrompono se trovano file o collegamenti simbolici/reparse point in posizioni dove si aspettano directory.
+Gli script creano le directory per Native Linux, Windows e macOS, Web, Android, iOS, progetto Xcode, DerivedData, staging, log e cache rust-analyzer. La struttura è locale al clone: non viene condivisa tra host e non deve essere copiata manualmente.
 
-Su macOS, per inizializzare la stessa struttura dalla VM, usare:
-
-~~~bash
-clear
-cd /Volumes/My_Workspace/repos/Ciao-GUI
-bash scripts/setup/setup-build.sh
-~~~
-
-Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera build per correggere un errore di compilazione.
+Gli script sono idempotenti e non cancellano, spostano o sovrascrivono file esistenti. Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera build per correggere un errore di compilazione.
 
 ## 5. Aggiornare i componenti gestiti dal repository
 
@@ -387,7 +353,7 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 ### Kubuntu
 
 ~~~bash
-cd /home/davide/My_Workspace/repos/Ciao-GUI
+cd /percorso/locale/del/clone/Ciao-GUI
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
@@ -411,7 +377,7 @@ Eseguire questi comandi da Developer PowerShell for VS o da una sessione che abb
 ### macOS
 
 ~~~bash
-cd /Volumes/My_Workspace/repos/Ciao-GUI
+cd /percorso/locale/del/clone/Ciao-GUI
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo metadata --locked --no-deps --format-version 1
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="build/macos/native/cargo" cargo check --locked -p ciao-gui-native
@@ -448,7 +414,7 @@ Il ripristino è completo solo quando tutte le verifiche applicabili sono state 
 | Area | Criterio |
 |---|---|
 | Host Kubuntu | Repository corretto, toolchain Linux, check ambiente e test crate condivisi riusciti |
-| Condivisione | Kubuntu, Windows e macOS vedono lo stesso repository e lo stesso commit |
+| Repository | Tre cloni locali indipendenti puntano al remote GitHub e risultano sincronizzati sul branch operativo |
 | Directory build | build presente e organizzata per target indipendenti (con Web sotto l'host compilatore) |
 | Windows VM | MSVC e Windows SDK disponibili, check Native, avvio desktop e Web verificati |
 | macOS VM | Xcode selezionato, build Native, Web e build/install iOS verificati |
@@ -460,10 +426,10 @@ Annotare per ogni verifica la data, l'host, il target, la versione delle toolcha
 
 ## 12. Cose da non fare
 
-- Non creare cloni indipendenti del repository nelle VM.
-- Non eseguire operazioni Git concorrenti sulla stessa working tree condivisa.
-- Non compilare quando il mount W: o My_Workspace non è quello corretto.
-- Non usare la directory build predefinita target dentro il repository condiviso.
+- Non condividere la working tree o la directory build tra host tramite SMB.
+- Non copiare manualmente sorgenti, cache o artefatti tra i cloni.
+- Non eseguire operazioni Git concorrenti sullo stesso clone locale.
+- Non usare il branch main come branch operativo del progetto.
 - Non condividere cache Cargo o Trunk tra Linux, Windows e macOS.
 - Non cancellare l'intera build per risolvere un errore generico.
 - Non lanciare direttamente sources/apps/native/ios/build_for_ios_with_cargo.bash: è un helper richiamato da Xcode.
