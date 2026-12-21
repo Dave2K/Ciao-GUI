@@ -2803,7 +2803,7 @@ Kubuntu gestisce Native desktop Linux, Web client/backend e Android. Le verifich
 
 | Ordine | Attività aperta | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
-| 1 | Google Drive Android — rinnovo token dopo HTTP 401 | **S2** | **P2** | Test host già PASS; su AVD Release è stata verificata l'esportazione normale, ma nella sessione Logcat non è comparso HTTP 401. Serve un test deterministico del bridge Android/AuthorizationClient senza alterare credenziali reali, per verificare invalidazione, refresh, retry singolo e secondo 401. |
+| 1 | Google Drive Android — autenticazione e richieste API | **S2** | **P2** | Test host 401 già PASS. Su AVD Release l'esportazione è riuscita, ma una successiva ricerca backup è fallita con `error sending request`; Logcat non mostra status HTTP né 401. Ricorrono anche warning sull'account selezionato non esposto da Google Play Services. Diagnosticare separatamente il problema di trasporto/account e predisporre un test deterministico del bridge AuthorizationClient per 401, refresh e retry singolo, senza alterare credenziali reali. |
 | 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Test script, write/flush simulati e logger runtime Kubuntu superati il 21/12; resta la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem. Non ripetere test già PASS. |
 | 3 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
 
