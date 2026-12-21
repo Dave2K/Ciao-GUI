@@ -13,8 +13,8 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 ## Tabella di marcia operativa per host
 
 **Regole della fase corrente**
-- Si eseguono esclusivamente task VS Code della categoria **CONTROLLO** e audit statici GitHub.
-- Non avviare task BUILD, RUN o UPDATE in questa fase.
+- La fase CONTROLLO su Kubuntu è conclusa; sono state completate anche le verifiche pratiche Native Debug e Release previste per la build/run Linux.
+- Non ripetere le verifiche già registrate; proseguire con la prossima attività assegnata all'host, senza avviare task non previste.
 - La task `22 CONTROL - Verifica test e check Rust` è stata completata su Windows il 20 dicembre 2026: 38 test superati e `cargo check` Native positivo. Non ripeterla su Windows; l'esito non certifica automaticamente gli altri host.
 - La task `23 CONTROL - Controllo ambiente` è non invasiva: controlla prerequisiti e integrità senza installare, aggiornare o riparare componenti.
 - Non attribuire a un host una verifica che non sia stata eseguita e confermata su quell'host.
@@ -47,6 +47,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | 2 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato. |
 | 3 | `22 CONTROL - Verifica test e check Rust` | Baseline eseguita; host da non presumere se non indicato nel rapporto originale | Non ripetere la task aggregata nella fase corrente. |
 | 4 | `23 CONTROL - Controllo ambiente` | **Completata su Kubuntu: 30 OK, 0 avvisi, 0 errori (21 dicembre 2026)** | Controllo non distruttivo concluso; prerequisiti e integrità verificati. |
+| 5 | `01 RUN - Desktop Debug` e `02 RUN - Desktop Release` | **Completate su Kubuntu il 21 dicembre 2026** | Entrambi i profili compilati ed eseguiti tramite `scripts/build/linux-native-cargo.sh`; finestre Slint create, ciclo eventi terminato regolarmente, Cargo OK. Eseguibili in `build/linux/native/cargo/debug/ciao-gui` e `build/linux/native/cargo/release/ciao-gui`. |
 
 **Fuori perimetro Kubuntu:** build iOS. Android è assegnato a questo host.
 
