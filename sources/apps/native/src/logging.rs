@@ -1,4 +1,14 @@
 //! Registrazione dei messaggi diagnostici su terminale e file.
+#[cfg(target_os = "android")]
+#[link(name = "log")]
+unsafe extern "C" {
+    fn __android_log_write(
+        priority: i32,
+        tag: *const std::ffi::c_char,
+        text: *const std::ffi::c_char,
+    ) -> i32;
+}
+
 use std::{
     fmt,
     fs::{self, File, OpenOptions},
@@ -53,6 +63,9 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
     let _ = stderr.write_all(line.as_bytes());
     let _ = stderr.flush();
 
+    #[cfg(target_os = "android")]
+    write_android_record(level, &line);
+
     if let Some(log_file) = LOG_FILE.get() {
         match log_file.lock() {
             Ok(mut log_file) => write_file_record(&mut *log_file, &mut stderr, line.as_bytes()),
@@ -62,6 +75,39 @@ fn write(level: &str, message: fmt::Arguments<'_>) {
             }
         }
     }
+}
+
+fn android_log_priority(level: &str) -> i32 {
+    match level {
+        "ERROR" => 6, // ANDROID_LOG_ERROR
+        "WARN" => 5,  // ANDROID_LOG_WARN
+        "INFO" => 4,  // ANDROID_LOG_INFO
+        "DEBUG" => 3, // ANDROID_LOG_DEBUG
+        _ => 2,       // ANDROID_LOG_VERBOSE
+    }
+}
+
+fn dispatch_android_log(
+    level: &str,
+    message: &str,
+    mut sink: impl FnMut(i32, &str),
+) {
+    // CString non accetta NUL interni: sostituirli evita di perdere l'intero record.
+    let sanitized = message.replace('\\0', "�");
+    sink(android_log_priority(level), &sanitized);
+}
+
+#[cfg(target_os = "android")]
+fn write_android_record(level: &str, message: &str) {
+    use std::ffi::CString;
+
+    let tag = CString::new("Ciao-GUI").expect("static log tag");
+    dispatch_android_log(level, message, |priority, message| {
+        let message = CString::new(message).expect("NUL sanitized before Logcat dispatch");
+        unsafe {
+            __android_log_write(priority, tag.as_ptr(), message.as_ptr());
+        }
+    });
 }
 
 fn write_file_record<W: Write, E: Write>(file: &mut Option<W>, stderr: &mut E, line: &[u8]) {
@@ -108,7 +154,7 @@ fn open_log_file() -> io::Result<(PathBuf, File)> {
 
 #[cfg(test)]
 mod tests {
-    use super::write_file_record;
+    use super::{dispatch_android_log, write_file_record};
     use std::io::{self, Write};
 
     #[derive(Default)]
@@ -123,6 +169,19 @@ mod tests {
         fn flush(&mut self) -> io::Result<()> {
             if self.fail_flush { Err(io::Error::other("flush simulato")) } else { Ok(()) }
         }
+    }
+
+    #[test]
+    fn android_log_dispatch_preserves_severity_and_sanitizes_nul() {
+        let mut records = Vec::new();
+        for (level, expected_priority) in [("ERROR", 6), ("WARN", 5), ("INFO", 4), ("DEBUG", 3)] {
+            dispatch_android_log(level, "record\\0detail", |priority, message| {
+                records.push((priority, message.to_owned()));
+            });
+            assert_eq!(records.last().unwrap().0, expected_priority);
+            assert_eq!(records.last().unwrap().1, "record�detail");
+        }
+        assert_eq!(records.len(), 4);
     }
 
     #[test]
