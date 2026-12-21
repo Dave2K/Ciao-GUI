@@ -28,7 +28,7 @@ Il workspace principale comprende questi cinque package. `robius-android-env` è
 
 - **Kubuntu:** CONTROL ambiente 30 OK; Native Desktop Debug/Release avviati; `native-storage` e `native-logging` superati; il registro operativo riporta UI E2E Desktop e Web Playwright superati.
 - **Android AVD:** logger verificato su `Medium_Phone_API_37.0`. Il probe UI del 21/12 è BLOCKED per assenza di dispositivo ADB autorizzato. La UI E2E ha uno stato documentale discordante: il registro sintetico riporta PASS, il piano dettagliato dice prima esecuzione runtime ancora da raccogliere; non considerarla verificata finché il report non viene riconciliato. Il bridge Java e il rinnovo token HTTP 401 restano da completare.
-- **Windows:** baseline operativa: 38 test Rust superati e check Native riuscito; controllo ambiente 19 OK, 0 errori, 2 avvisi.
+- **Windows:** baseline operativa aggiornata: task 22 con 84/84 test Rust superati e `cargo check` Native completato. Restano da allineare e verificare gli E2E Native Desktop e Web Playwright già presenti su Kubuntu.
 - **macOS:** controllo ambiente superato; prove Desktop Debug/Release eseguite, senza esito dettagliato conservato. iOS su dispositivo reale ha avuto una build Debug riuscita.
 - **Google Drive Web:** flusso OAuth/export/import confermato su Kubuntu; Windows provato. Backend non avviato dallo script macOS.
 - **MessageBox Native:** verifica grafica confermata sui cinque target Native.
