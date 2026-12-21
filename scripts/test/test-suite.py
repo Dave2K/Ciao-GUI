@@ -119,13 +119,15 @@ def main() -> int:
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
         for step in target_steps[args.target]:
-            print(f"\\n===== TARGET {args.target}: {step} =====")
+            print(f"\n===== TARGET {args.target}: {step} =====")
             completed = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve()), "--step", step],
                 cwd=ROOT,
                 check=False,
             )
             step_report = report_dir / f"test-suite-{step}.json"
+            if step_report.exists():
+                step_report.unlink()
             if step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
@@ -148,8 +150,8 @@ def main() -> int:
             "summary": counts,
         }
         aggregate_path = report_dir / f"test-suite-target-{args.target}.json"
-        aggregate_path.write_text(json.dumps(aggregate, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-        print("\\n===== RIEPILOGO TARGET =====")
+        aggregate_path.write_text(json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print("\n===== RIEPILOGO TARGET =====")
         print(" ".join(f"{key}={value}" for key, value in counts.items()))
         print(f"Report: {aggregate_path.relative_to(ROOT).as_posix()}")
         return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
