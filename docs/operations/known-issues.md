@@ -248,7 +248,6 @@ La prova valida l'helper locale e la gestione dei file/permessi in directory tem
 Questa voce chiude la verifica dell'helper Linux; non modifica lo stato delle attività Google Drive Web o Native.
 
 ## Windows — helper OAuth Desktop e applicazione delle ACL
-
 | Campo | Valore |
 |---|---|
 | Stato | **Aperto — errore ACL osservato; verifica e correzione da completare** |
@@ -498,7 +497,6 @@ Progettare e implementare un componente Web riutilizzabile per i messaggi di err
 - evitare dialoghi ripetuti o sovrapposti per lo stesso errore;
 - verificare almeno gli errori OAuth, indisponibilità del backend locale, errori HTTP Google Drive e backup remoto assente o non valido;
 - conservare e mostrare il dettaglio originale senza esporre Client Secret, access token o refresh token.
-
 La voce non modifica il comportamento Native già in revisione: riguarda il client Web e dovrà essere collaudata separatamente su browser desktop e mobile.
 
 
@@ -747,8 +745,7 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 
 ### Componenti già verificati — non da ripetere
 
-- **Linux Web:** Debug e Release concluse con successo. I log `linux/web/logs/trunk-debug.log` e `trunk-release.log` riportano il completamento positivo di Trunk; la distribuzione è stata verificata in `linux/web/dist`. Queste prove sono concluse e non devono essere ripetute per chiudere questa voce.
-- **Android:** logging complessivo e logging separato per fase verificati il 19 dicembre 2026. Il launcher conserva l'esecuzione in `android/logs/run-<timestamp>-<pid>.log` e le fasi nei file `rust-debug.log`, `gradle-debug.log`, `rust-release.log` e `gradle-release.log`. Sono stati controllati contenuto e dimensioni di tutti e quattro: Rust Debug e Release riportano rispettivamente `Finished dev profile` e `Finished release profile`; Gradle Debug e Release riportano `BUILD SUCCESSFUL`. Le installazioni APK Debug/Release risultano riuscite. Il warning SDK XML resta tracciato separatamente e non ha bloccato le build. Non sono necessarie altre build Android per questa voce.
+- **Linux Web:** Debug e Release concluse con successo. I log `linux/web/logs/trunk-debug.log` e `trunk-release.log` riportano il completamento positivo di Trunk; la distribuzione è stata verificata in `linux/web/dist`. Queste prove sono concluse e non devono essere ripetute per chiudere questa voce.- **Android:** logging complessivo e logging separato per fase verificati il 19 dicembre 2026. Il launcher conserva l'esecuzione in `android/logs/run-<timestamp>-<pid>.log` e le fasi nei file `rust-debug.log`, `gradle-debug.log`, `rust-release.log` e `gradle-release.log`. Sono stati controllati contenuto e dimensioni di tutti e quattro: Rust Debug e Release riportano rispettivamente `Finished dev profile` e `Finished release profile`; Gradle Debug e Release riportano `BUILD SUCCESSFUL`. Le installazioni APK Debug/Release risultano riuscite. Il warning SDK XML resta tracciato separatamente e non ha bloccato le build. Non sono necessarie altre build Android per questa voce.
 
 ### Criteri di chiusura
 
@@ -995,7 +992,6 @@ DISM ha riportato versione strumento **10.0.26100.10068** e versione immagine **
 Tutti e cinque i comandi sono terminati senza errori riportati nell'output. Il gestore rustup è stato aggiornato; la toolchain Rust era già aggiornata e non ha richiesto modifiche. La scansione DISM non ha rilevato danneggiamenti dell'archivio componenti; `RestoreHealth` ha comunque eseguito il proprio passaggio di ripristino con esito positivo. SFC non ha trovato violazioni di integrità.
 
 La voce è quindi **completata**. La sequenza ha incluso un comando di ripristino, ma l'output non mostra danni da correggere né violazioni di integrità. Per le prossime verifiche ordinarie, non proporre `RestoreHealth` o comandi di aggiornamento se l'utente chiede soltanto un controllo. Non è stato eseguito alcun comando di build o run Ciao-GUI e nessun file del repository è stato modificato localmente.
-
 
 
 ## Windows — falsi cambiamenti di modalità nei tre script Google Drive Unix
@@ -1247,8 +1243,7 @@ La causa individuata è il controllo automatico dell'estensione Cargo di VS Code
 In `.vscode/settings.json` è stata aggiunta l'impostazione:
 
 ```json
-"cargo.automaticCheck": false
-```
+"cargo.automaticCheck": false```
 
 Non sono stati rimossi task, configurazioni CodeLLDB, task di test o build manuali. La build Debug desktop resta disponibile quando si avvia esplicitamente il debug; i controlli Cargo restano disponibili tramite le task CONTROL.
 
@@ -1497,7 +1492,6 @@ Inoltre `Ciao-GUI.Windows.code-workspace` usava i pattern generici `**/android/*
 ### Verifica residua
 
 Dopo aver aggiornato il repository su Windows e riaperto il workspace:
-
 1. Verificare che le directory `build/android/` e `build/ios/` siano visibili nell'Explorer. La modifica corregge le esclusioni; non attesta che le directory siano già state create sul disco.
 2. Eseguire `03 RUN - Web Debug`: il comando avviato da VS Code deve essere `pwsh.exe`, quindi verificare la versione con `$PSVersionTable.PSVersion` se necessario.
 3. Controllare se il messaggio `NativeCommandError` si ripresenta e verificare separatamente il completamento Trunk e il servizio Web nel browser.
@@ -1747,8 +1741,7 @@ Non dichiarare completato il collaudo macOS sulla base del solo `cargo check` e 
 L'output della task conferma:
 
 - compilazione del profilo test completata correttamente in **5m05s**;
-- **10 test superati, 0 falliti, 0 ignorati** per `ciao_gui_native`;
-- test del binario `main.rs`: **0 test, nessun errore**;
+- **10 test superati, 0 falliti, 0 ignorati** per `ciao_gui_native`;- test del binario `main.rs`: **0 test, nessun errore**;
 - Doc-tests: **0 test, nessun errore**;
 - risultato complessivo del comando: esecuzione terminata senza errori.
 
@@ -1997,7 +1990,6 @@ Dopo il controllo ambiente macOS (24 OK, 0 avvisi, 0 errori), è stato tentato:
 sudo port install bash
 /opt/local/bin/bash --version
 ```
-
 Il terminale ha restituito:
 
 - `sudo: port: command not found`
@@ -2248,7 +2240,6 @@ Il nome `._assets` è compatibile con un file AppleDouble/sidecar di metadati ma
 ### Esito rispetto al precedente problema Bash
 
 Questo run supera il precedente blocco di sintassi Bash: lo script Web è stato eseguito, la compilazione è terminata e il server è stato avviato. Il problema Bash che impediva il run Web Debug non descrive più l'esito di questo tentativo. Rimane invece aperta l'anomalia Trunk relativa a `._assets`.
-
 ### Verifica ancora necessaria
 
 Aprire `http://127.0.0.1:8080/` nel browser e verificare caricamento dell'interfaccia, console e richieste degli asset. Registrare se l'applicazione è utilizzabile e se sono presenti risorse mancanti. Solo questa prova potrà chiarire se l'errore di applicazione della distribuzione ha compromesso il frontend servito.
@@ -2498,7 +2489,6 @@ Questa invocazione imposta direttamente il profilo Debug e lascia allo script la
 **Esito:** inizializzazione automatica di `build/` all'apertura su macOS segnalata come funzionante. Non è stato segnalato un errore durante l'avvio.
 
 **Limiti della verifica:** la conferma riguarda il funzionamento di `setup-build` all'avvio; non costituisce una verifica delle build Web o iOS, né delle rispettive task di run. Non sono disponibili in questa segnalazione output dettagliati o una verifica indipendente dei contenuti creati.
-
 **Stato:** funzionamento all'avvio su macOS confermato dall'utente; mantenere distinte le successive verifiche di compilazione ed esecuzione.
 
 
@@ -2747,7 +2737,6 @@ Per tutti e quattro i file:
 
 **Stato:** modifica pubblicata su `da-sistemare`; tutte le verifiche sopra elencate sono **DA VERIFICARE**. Non risultano ancora build o prove funzionali eseguite dopo la modifica.
 
-
 ## Classificazione preliminare dei problemi per piattaforma
 
 **Aggiornamento:** 20 dicembre 2026  
@@ -2763,6 +2752,8 @@ La classificazione distingue chiaramente **implementazione** e **verifica**:
 Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEMENTARE e nelle sezioni dei target come DA VERIFICARE: il passaggio da una fase all'altra va rappresentato spostando la voce. Le voci aggregate non sostituiscono mai le verifiche per singolo target dopo l'implementazione.
 
 ### Tutte
+
+- **Gestione multilingua:** **DA IMPLEMENTARE** per tutti i target: Native desktop (Linux, Windows, macOS), Native mobile (Android e iOS) e Web. Definire e implementare una gestione centralizzata delle lingue e delle traduzioni, evitando testi applicativi duplicati o codificati direttamente nelle singole interfacce. Prevedere la selezione della lingua nell'applicazione, una lingua predefinita e un fallback per le traduzioni mancanti; mantenere coerenti tutte le sezioni, i messaggi, i dialoghi e le notifiche. Gestire correttamente anche i formati locali di date, orari e numeri dove pertinenti. La soluzione deve essere condivisa tra i target ove possibile e consentire l'aggiunta di nuove lingue senza modifiche sparse al codice. Dopo l'implementazione, spostare la voce nelle sezioni dei singoli target come DA VERIFICARE secondo le regole di classificazione qui sopra.
 
 - **Audit dipendenze Cargo e modularità del workspace:** **DA IMPLEMENTARE**. Analizzare il `Cargo.lock` e gli alberi delle dipendenze effettive per ciascun target, distinguendo dipendenze dirette e transitive, build/dev/feature-specific e target-specific; individuare versioni duplicate e dipendenze introdotte dai framework. Valutare se la suddivisione attuale dei crate e delle applicazioni mantiene responsabilità e dipendenze ben isolate. Documentare i risultati e proporre eventuali semplificazioni soltanto quando motivate da evidenze; non eliminare o sostituire librerie in base al solo numero di righe o pacchetti del lockfile.
 
