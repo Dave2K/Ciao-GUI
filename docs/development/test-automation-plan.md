@@ -444,8 +444,8 @@ Per Android, la fase corrente dà priorità agli AVD:
 ```bash
 CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
 ```
-Nel launcher selezionare Debug e un AVD. Se ci sono più emulatori, impostare `CIAO_GUI_ANDROID_SERIAL`. I dispositivi fisici non sono vietati: sono semplicemente fuori dal target prioritario di questa tranche.
+Nel launcher selezionare Debug e un AVD: al termine dell'installazione il launcher avvia automaticamente lo step `android-ui-e2e` sullo stesso seriale. I dispositivi fisici non sono vietati: sono semplicemente fuori dal target prioritario di questa tranche.
 
-Il driver verifica navigazione To Do, creazione gruppo/attività, completamento e riapertura, persistenza dopo riavvio, eliminazione e persistenza dell'eliminazione. I dati Desktop sono isolati in XDG temporaneo; su Android usa nomi sintetici univoci e tenta la pulizia anche in caso di errore.
+Il driver verifica navigazione Ciao/Indovinello/To Do, invio di un saluto e di un'ipotesi, creazione gruppo/attività, completamento e riapertura, persistenza dopo riavvio, eliminazione separata dell'attività e del gruppo e persistenza di entrambe le eliminazioni. I dati Desktop sono isolati in XDG temporaneo; su Android usa nomi sintetici univoci e tenta la pulizia anche in caso di errore.
 
 **Stato:** codice pubblicato su `da-sistemare`; prima compilazione e prima esecuzione runtime Kubuntu/AVD ancora da raccogliere. Non dichiarare PASS finché gli step non vengono eseguiti. Import/export, selettore file, Google Drive, permessi e dialoghi di sistema restano fuori da questa prima tranche.
