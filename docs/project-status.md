@@ -154,8 +154,8 @@ known-issues.md è l'unica fonte operativa per gli stati e le evidenze; questa p
 
 ## 8. Vincoli operativi da preservare
 
-- Una sola working tree del repository condivisa tra Kubuntu, Windows e macOS; non creare copie indipendenti per le VM.
-- Sorgenti e documentazione in `Ciao-GUI`; tutti gli artefatti di build nella directory locale `build/Ciao-GUI-build`, con directory indipendenti `linux`, `windows`, `macos`, `android` e `ios`. Web resta sotto il target host.
+- Kubuntu/Linux, Windows e macOS mantengono ciascuno un clone Git locale indipendente della stessa repository remota `Dave2K/Ciao-GUI`; sincronizzare le modifiche tramite commit, push e pull sul branch operativo `da-sistemare`, non tramite filesystem condiviso.
+- Ogni clone mantiene una sola directory locale `build/`, esclusa da Git. Gli artefatti sono organizzati sotto `build/<host>/`: `linux`, `windows`, `macos`, `android` e `ios`; Web resta sotto il target host. Non esiste una directory `build/Ciao-GUI-build`.
 - Non cancellare indiscriminatamente cache o directory dati per risolvere errori.
 - Prima di formattare, esportare gli archivi To Do e salvare separatamente VM, credenziali, chiavi, certificati, profili e configurazioni.
 - Non considerare il backup Google Drive un sistema di sincronizzazione automatica o un backup completo dell'ambiente.
