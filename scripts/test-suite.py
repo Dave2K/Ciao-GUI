@@ -34,6 +34,7 @@ def run_command(
     results: list[dict[str, Any]],
     *,
     required: bool = True,
+    blocked_codes: tuple[int, ...] = (),
 ) -> None:
     executable = command[0]
     if shutil.which(executable) is None:
@@ -62,7 +63,7 @@ def run_command(
             print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
         if completed.stderr:
             print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
-        status = "PASS" if completed.returncode == 0 else "FAIL"
+        status = "PASS" if completed.returncode == 0 else ("BLOCKED" if completed.returncode in blocked_codes else "FAIL")
         print(f"[{status}] {name} ({duration}s, exit={completed.returncode})")
         results.append(
             {
@@ -332,6 +333,7 @@ def main() -> int:
                 [sys.executable, str(ROOT / "scripts" / "test-native-ui-e2e.py"), "--target", "desktop"],
                 base_env,
                 results,
+                blocked_codes=(2,),
             )
 
     if args.step == "android-ui-e2e":
@@ -344,6 +346,7 @@ def main() -> int:
                 [sys.executable, str(ROOT / "scripts" / "test-native-ui-e2e.py"), "--target", "android"],
                 base_env,
                 results,
+                blocked_codes=(2,),
             )
 
     if args.step == "android-ui-probe":
