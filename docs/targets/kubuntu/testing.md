@@ -14,11 +14,11 @@
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
-## Allineamento task multipiattaforma
+## Task e ambiente
 
-Le task VS Code condivise devono essere allineate a quelle disponibili su Windows: stessi controlli e stessi obiettivi dove applicabili, con comandi e prerequisiti specifici per host. In particolare, mantenere coerenti le task di controllo/test Native e Web, la suite aggregata e la task **30 UPDATE - Verifica e aggiorna ambiente**. Le differenze necessarie per Linux (APT, Android SDK/NDK e virtualenv Playwright) devono restare nelle implementazioni specifiche Linux, senza creare divergenze ingiustificate nelle etichette e nel flusso operativo.
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment.sh` su Linux e `scripts/setup/update-environment.ps1` su Windows.
 
-La task 30 predispone il virtualenv `build/linux/web-e2e-venv`, Playwright e Chromium. `scripts/check/check-environment.sh` verifica anche questi prerequisiti: la presenza di Playwright senza il browser effettivo non è sufficiente.
+Su Linux la task 30 installa Playwright e Chromium in `build/linux/web-e2e-venv`, evitando di installare pacchetti Python nel runtime di sistema. Il controllo non distruttivo `scripts/check/check-environment.sh`, richiamato dalla procedura di aggiornamento, verifica il virtualenv, il pacchetto e l'eseguibile Chromium. Le dipendenze specifiche Linux (APT, Android SDK/NDK) restano nella procedura Linux.
 
 ## Baseline registrate
 
@@ -28,8 +28,3 @@ La task 30 predispone il virtualenv `build/linux/web-e2e-venv`, Playwright e Chr
 - **21/12/2026:** UI E2E Native Desktop e Web Playwright sono riportati come superati nel registro operativo sintetico; collegare il report specifico prima di usare questa baseline come certificazione. Questi scenari costituiscono la baseline funzionale da allineare su Windows e macOS; per iOS/Android occorre adattare l'automazione al target mobile mantenendo, dove pertinenti, gli stessi scenari applicativi.
 
 Non ripetere prove già verificate senza una modifica pertinente. Le prove su Kubuntu non certificano Windows o macOS.
-
-## Cronologia
-
-- **Cronologia introdotta:** 2026-12-21 17:14.
-- **Ultimo aggiornamento:** 2026-12-21 — documentato l'allineamento delle task con Windows e la verifica Playwright/Chromium.
