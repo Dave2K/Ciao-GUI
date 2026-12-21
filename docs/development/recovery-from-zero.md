@@ -353,7 +353,7 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 ### Kubuntu
 
 ~~~bash
-cd .
+# Eseguire dalla root del clone locale.
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
