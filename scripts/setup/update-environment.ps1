@@ -120,7 +120,7 @@ $pythonVersionOutput = (& python --version 2>&1 | Out-String).Trim()
 if ($pythonVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta: $pythonVersionOutput" }
 $playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
 if ($playwrightPythonVersion -lt [version]'3.11.0') { throw "Playwright richiede Python 3.11 o superiore; rilevato $pythonVersionOutput." }
-if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw 'PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto.' }
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto." }
 Write-Host ''
 Write-Host '==> Installazione/aggiornamento Playwright per Python' -ForegroundColor Cyan
 Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'playwright')
