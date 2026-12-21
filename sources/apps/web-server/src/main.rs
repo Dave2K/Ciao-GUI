@@ -584,14 +584,45 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
             break;
         }
         if let Some((name, value)) = line.split_once(':') {
-            headers.insert(name.trim().to_ascii_lowercase(), value.trim().to_owned());
+            let name = name.trim().to_ascii_lowercase();
+            if name == "content-length" && headers.contains_key(&name) {
+                send_json(
+                    &mut stream,
+                    400,
+                    &json!({ "error": "Intestazione Content-Length duplicata." }),
+                    None,
+                )?;
+                return Ok(());
+            }
+            headers.insert(name, value.trim().to_owned());
         }
     }
 
-    let content_length = headers
-        .get("content-length")
-        .and_then(|value| value.parse::<usize>().ok())
-        .unwrap_or(0);
+    if headers.contains_key("transfer-encoding") {
+        send_json(
+            &mut stream,
+            400,
+            &json!({ "error": "Intestazione Transfer-Encoding non supportata." }),
+            None,
+        )?;
+        return Ok(());
+    }
+
+    let content_length = match headers.get("content-length") {
+        Some(value) => match value.parse::<usize>() {
+            Ok(length) => length,
+            Err(_) => {
+                send_json(
+                    &mut stream,
+                    400,
+                    &json!({ "error": "Intestazione Content-Length non valida." }),
+                    None,
+                )?;
+                return Ok(());
+            }
+        },
+        None => 0,
+    };
     if content_length > MAX_REQUEST_BODY {
         send_json(&mut stream, 413, &json!({ "error": "Richiesta troppo grande." }), None)?;
         return Ok(());
@@ -1479,6 +1510,36 @@ mod tests {
 
         assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
         assert!(response.contains("intestazione anti-CSRF mancante"));
+    }
+
+    #[test]
+    fn malformed_content_length_is_rejected() {
+        let response = send_test_request(
+            "POST /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nContent-Length: invalid\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+        assert!(response.contains("Content-Length non valida"));
+    }
+
+    #[test]
+    fn duplicate_content_length_is_rejected() {
+        let response = send_test_request(
+            "POST /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nContent-Length: 0\r\nContent-Length: 0\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+        assert!(response.contains("Content-Length duplicata"));
+    }
+
+    #[test]
+    fn transfer_encoding_is_rejected_explicitly() {
+        let response = send_test_request(
+            "POST /api/drive/export HTTP/1.1\r\nHost: localhost\r\nOrigin: http://127.0.0.1:8080\r\nTransfer-Encoding: chunked\r\n\r\n",
+        );
+
+        assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
+        assert!(response.contains("Transfer-Encoding non supportata"));
     }
 
     #[test]
