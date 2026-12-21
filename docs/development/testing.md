@@ -585,3 +585,25 @@ Il launcher compila, installa e avvia l'app sull'AVD selezionato, quindi esegue 
 Gli scenari automatizzati sono condivisi: navigazione Ciao/Indovinello/To Do, invio di un saluto e di un'ipotesi, creazione gruppo/attività, completamento e riapertura, riavvio per verificare la persistenza, cancellazione separata dell'attività e del gruppo e verifica di entrambe le eliminazioni dopo riavvio. I dati Desktop sono isolati in una directory temporanea; su Android il test usa nomi sintetici univoci e tenta la pulizia anche in caso di errore. Import/export, selettore file, Google Drive, permessi e dialoghi di sistema restano fuori da questa prima tranche.
 
 **Stato:** codice e step pubblicati su `da-sistemare`; compilazione e prima esecuzione runtime Kubuntu/AVD ancora da raccogliere. Non conteggiare questi step come PASS finché l'utente non li esegue e riporta il risultato.
+
+## Esito controllo ambiente Windows — 21 dicembre 2026
+
+L'utente ha eseguito da VS Code la task `23 CONTROL - Controllo ambiente` con elevazione amministrativa, dopo aver aggiornato il PATH utente per rendere disponibili `cl.exe` e `link.exe`.
+
+**Riepilogo:** `OK: 22 | Avvisi: 0 | Errori: 0`.
+
+Verifiche superate:
+- root Git corretta e repository Cargo coerente (`cargo metadata --locked --no-deps`);
+- DISM `/Online /Cleanup-Image /ScanHealth` e SFC `/verifyonly` completati;
+- Rust/rustup/rustc/cargo 1.100.1, toolchain `stable-x86_64-pc-windows-msvc`, rustfmt, clippy e target `wasm32-unknown-unknown`;
+- Trunk 0.22.2;
+- Visual Studio Build Tools con MSVC C++ e Windows SDK;
+- `cl.exe` e `link.exe` disponibili nel PATH;
+- Git 2.56.1.2 e tutte le cinque estensioni VS Code richieste.
+
+**Risultati diagnostici da non appiattire nel conteggio:** DISM ha stampato «L'archivio dei componenti è ripristinabile» pur terminando correttamente; quindi il controllo DISM è stato eseguito, ma ha rilevato una condizione ripristinabile e non certifica un archivio integro. SFC ha riportato «nessuna violazione di integrità trovata». Non è stata eseguita una riparazione DISM.
+
+L'inventario `winget` ha trovato Git, ma non il pacchetto `Microsoft.VisualStudio.2022.BuildTools`; Visual Studio Build Tools e i componenti MSVC/SDK risultano comunque presenti dai controlli indipendenti tramite `vswhere` e filesystem. Nessun avviso o errore è stato conteggiato per questa discrepanza dell'inventario.
+
+La task ha mostrato il prompt finale `Premi INVIO per chiudere`. Questo esito documenta il controllo dell'ambiente Windows e non certifica build, avvio o comportamento funzionale della UI Ciao-GUI.
+
