@@ -35,6 +35,8 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 5. Distinguere sempre ciò che è stato richiesto, ciò che è stato proposto, ciò che è stato preparato e ciò che è stato effettivamente eseguito.
 6. Non dichiarare di avere accesso a terminali, file, dispositivi o ambienti dell'utente se tale accesso non è realmente disponibile.
 7. Quando è necessario un intervento locale non accessibile all'assistente, fornire istruzioni precise per l'ambiente attivo e chiedere l'output necessario.
+8. **Adattare sempre i comandi alla piattaforma e alla shell attive.** In Windows PowerShell usare `Clear-Host` (o `cls`) per pulire il terminale e `Set-Location` (o `cd`) per cambiare directory. In Linux e macOS usare `clear` e `cd`. Non mescolare comandi o percorsi appartenenti a piattaforme diverse.
+9. **Curare la terminazione dei blocchi di comando copiabili.** Il blocco deve terminare con un vero carattere di nuova riga dopo l'ultimo comando, così che l'incolla nel terminale possa avviarne anche l'esecuzione. In particolare, per i blocchi destinati a Windows PowerShell lasciare due righe vuote dopo l'ultimo comando, prima della chiusura del blocco, quando il formato lo consente. Non lasciare l'ultimo comando in attesa che l'utente prema manualmente Invio. Se il client elimina gli a capo finali durante la copia, avvertire l'utente e indicare chiaramente come eseguire il comando conclusivo.
 
 ## 4. Modifiche, autorizzazioni e operazioni esterne
 
