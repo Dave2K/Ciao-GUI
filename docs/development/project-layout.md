@@ -2,14 +2,14 @@
 
 ## Regola generale
 
-La cartella del progetto è `My_Workspace/Ciao-GUI`. Il repository Git coincide con la root `Ciao-GUI`: non esiste un repository annidato in `sources/`.
+Ogni piattaforma ha un clone locale indipendente della repository. Il repository Git coincide con la root `Ciao-GUI`: non esiste un repository annidato in `sources/`. Il percorso assoluto della root dipende dall'host; gli script usano percorsi relativi.
 
 - `sources/` contiene codice applicativo, crate e asset originali.
 - `build/` contiene esclusivamente output, cache, log e artefatti locali; l'intera cartella è esclusa da Git.
 - `build/<piattaforma>/` separa Linux, macOS, Windows, Android e iOS.
 - Linux, macOS e Windows hanno directory indipendenti `native/` e `web/`; Android e iOS hanno strutture dedicate.
 - Ogni componente separa `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo le proprie esigenze.
-- `Ciao-GUI.code-workspace` è nella root del repository ed è versionato.
+- I tre workspace versionati nella root sono `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` e `Ciao-GUI.macOS.code-workspace`.
 - `docs/`, `scripts/`, `.vscode/` e i manifest di workspace restano nella root. L'organizzazione interna di `scripts/` è descritta in [`scripts/README.md`](../../scripts/README.md).
 
 ## Albero di riferimento
@@ -19,7 +19,7 @@ My_Workspace/
 └── Ciao-GUI/
     ├── .git/
     ├── .gitignore
-    ├── Ciao-GUI.code-workspace
+    ├── Ciao-GUI.Kubuntu.code-workspace\n    ├── Ciao-GUI.Windows.code-workspace\n    ├── Ciao-GUI.macOS.code-workspace
     ├── Cargo.toml
     ├── Cargo.lock
     ├── README.md
@@ -50,7 +50,7 @@ Le directory `apps`, `crates` e `assets` sono collocate sotto `sources/`. I mani
 
 ## Workspace VS Code
 
-Aprire `Ciao-GUI.code-workspace` dalla root del repository. Il file è condiviso su GitHub e usa la cartella del repository come workspace folder; task, script e percorsi relativi hanno così un'unica radice stabile.
+Aprire dalla root del clone locale il workspace specifico del sistema operativo: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` oppure `Ciao-GUI.macOS.code-workspace`. Ogni file usa la root del clone come workspace folder; task, script e percorsi relativi hanno così un'unica radice stabile.
 
 Le configurazioni condivise di task, debug ed estensioni restano in `.vscode/`. Non inserire percorsi assoluti riferiti a un utente, a una lettera di unità o a una VM.
 
