@@ -61,9 +61,9 @@ Dopo un clone iniziale, eseguire `scripts/setup/setup-build.sh` su Linux/macOS o
 
 Non occorre ripetere la preparazione dopo un normale pull.
 
-## Condivisione della working tree
+## Isolamento tra host
 
-Il repository può risiedere su un volume condiviso tra host. Non eseguire contemporaneamente build sullo stesso volume da più sistemi operativi: le directory Cargo sono separate, ma Xcode, Gradle, Trunk, file temporanei e strumenti possono comunque accedere a risorse condivise. Attendere la conclusione di ogni build prima di passare a un altro host.
+Ogni piattaforma usa un clone locale indipendente e una propria directory `build/`. Non condividere directory di output, cache o artefatti tramite SMB o altri mount. Le build possono essere eseguite su host distinti senza accedere alla stessa working tree; resta necessario non avviare processi concorrenti sullo stesso clone e non cancellare cache mentre gli strumenti sono in esecuzione.
 
 ## Regole
 
