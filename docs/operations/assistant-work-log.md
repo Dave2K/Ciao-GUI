@@ -171,3 +171,5 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Aggiunto lo step `android-auth-bridge` a `scripts/test/test-suite.py`, incluso nel target Android. Output e cache Gradle restano sotto `build/android`.
 - Limite attuale: i test coprono l'adapter, non ancora il coordinamento completo dell'Activity (PendingIntent, annullamento, failure Task, timeout/interruzione). Non dichiarare PASS finché lo step Gradle non è eseguito.
 - Commit principali: `6fd4691`, `69c272a`, `243aaa8`, `e83abc2`, `65062f5`, `6f64c25`, `bfed779`, `d3aaaf8`.
+
+- Aggiunta anche la workflow GitHub Actions `.github/workflows/android-auth-unit-tests.yml`: su push/PR del branch `da-sistemare` prepara JDK 17, Android SDK 37 e Gradle 9.3.1, quindi esegue `:app:testDebugUnitTest`. Workflow verificata come attiva su GitHub; al controllo del 21/12 non risultava ancora associata una run al commit di creazione, quindi nessun PASS CI è dichiarato.
