@@ -2790,6 +2790,26 @@ Per tutti e quattro i file:
 
 **Stato:** modifica pubblicata su `da-sistemare`; tutte le verifiche sopra elencate sono **DA VERIFICARE**. Non risultano ancora build o prove funzionali eseguite dopo la modifica.
 
+## Google Drive Android — audit statico del bridge AuthorizationClient
+
+**Data:** 21 dicembre 2026  
+**Branch:** `da-sistemare`  
+**File esaminati:** `CiaoActivity.java`, `android.rs`, `cloud/mod.rs`, configurazione Gradle Android e runner test.
+
+### Risultati
+
+- Il bridge Java chiama direttamente `Identity.getAuthorizationClient(this)` per `authorize`, `clearToken` e `getAuthorizationResultFromIntent`; non esiste un'interfaccia/provider sostituibile nei test.
+- Rust invoca i due metodi Java tramite JNI. I tre test Rust esistenti verificano la logica di retry con closure simulate, ma non attraversano JNI né il bridge Java/Google Play Services.
+- La memorizzazione dell'account passa da `AuthorizationResult.toGoogleSignInAccount()`, API deprecata. La documentazione Google segnala che il metodo restituisce null quando il risultato contiene un PendingIntent; il codice attuale lo invoca soltanto nel ramo senza risoluzione e dopo il risultato dell'Intent. La causa dei warning ricorrenti non è quindi dimostrata dal solo sorgente.
+- La documentazione ufficiale di AuthorizationClient espone `authorize`, `clearToken` e `getAuthorizationResultFromIntent`; non documenta un getter diretto dell'account in `AuthorizationResult`. Non introdurre estrazioni account non supportate né persistenza di token.
+- La prova AVD `error sending request` è stata chiarita dall'utente: Internet era stato disattivato appositamente. È un esito offline atteso e non richiede diagnosi della catena di trasporto.
+
+### Prossimo intervento tecnico
+
+Introdurre un piccolo gateway Java iniettabile davanti a `AuthorizationClient` e testare il coordinamento del bridge con un fake controllato: autorizzazione già concessa, richiesta di risoluzione/PendingIntent, completamento o annullamento, errore del Task, rimozione token riuscita/fallita e timeout/interruzione. I test devono usare token sintetici e non invocare account Google reali. Integrare lo step nel runner locale Kubuntu e mantenere i tre test Rust esistenti. Prima di cambiare la strategia di selezione account, verificare la semantica documentata di Play Services e non trattare il warning come errore funzionale.
+
+**Stato:** audit statico completato; test del bridge Java non ancora implementati né eseguiti. Nessun test runtime aggiuntivo dichiarato.
+
 ## Google Drive Android — prova di connessione Internet assente
 
 **Data:** 21 dicembre 2026  
@@ -2814,7 +2834,7 @@ Kubuntu gestisce Native desktop Linux, Web client/backend e Android. Le verifich
 
 | Ordine | Attività aperta | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
-| 1 | Google Drive Android — autenticazione e richieste API | **S2** | **P2** | Test host 401 già PASS; resta da verificare su AVD Release il rinnovo token e il retry singolo dopo un vero HTTP 401, oltre ai warning sull'account non esposto da Google Play Services. Il test di assenza connessione è stato eseguito intenzionalmente: la ricerca backup fallisce con errore di invio richiesta quando Internet è disattivato; comportamento atteso, non difetto di autenticazione. Predisporre un test deterministico del bridge AuthorizationClient senza alterare credenziali reali. |
+| 1 | Google Drive Android — autenticazione e richieste API | **S2** | **P2** | Test host 401 già PASS e prova offline AVD Release TESTATO (errore atteso, non bug). Resta da rendere testabile il bridge Java/AuthorizationClient con un gateway simulabile e verificare in test authorize, clearToken, risultato PendingIntent e gestione account; mantenere separata la verifica del retry singolo 401. Nessun account o token reale va alterato. |
 | 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Test script, write/flush simulati e logger runtime Kubuntu superati il 21/12; resta la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem. Non ripetere test già PASS. |
 | 3 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
 
