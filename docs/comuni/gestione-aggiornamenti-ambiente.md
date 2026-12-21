@@ -1,46 +1,31 @@
 # Gestione degli aggiornamenti dell'ambiente
 
-Questa pagina è la fonte comune per il comportamento della task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la stessa regola a tutti i componenti che installano, configurano o aggiornano.
+Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain.
 
-## Regola obbligatoria
+## Regola
 
-Per ogni componente gestito:
-1. rilevare la versione installata (o constatare che manca);
-2. interrogare la fonte ufficiale o il package manager per conoscere la versione disponibile;
-3. confrontare le versioni e distinguere gli aggiornamenti reali dai componenti già aggiornati;
-4. installare i componenti mancanti e aggiornare esclusivamente quelli per cui è disponibile una versione più recente;
-5. non reinstallare, aggiornare o modificare componenti già aggiornati;
-6. verificare la versione risultante e segnalare chiaramente componenti non verificabili o aggiornamenti falliti.
+La procedura deve **tentare di aggiornare tutti i moduli e gli strumenti gestiti e necessari per l'host corrente**, usando il package manager o il canale ufficiale di ciascun componente. Non è obbligatorio interrogare e confrontare preventivamente, uno per uno, le versioni installate e disponibili: si può invocare direttamente il comando di aggiornamento e lasciare che il gestore non faccia nulla quando il componente è già aggiornato.
 
-Non basta invocare un comando `upgrade` e lasciare al package manager la decisione: la procedura deve prima rilevare e mostrare gli aggiornamenti disponibili. Gli indici dei package manager possono essere sincronizzati per effettuare il confronto, ma ciò non autorizza aggiornamenti indiscriminati.
+- Installare i componenti mancanti quando sono prerequisiti previsti.
+- Tentare l'aggiornamento dei componenti già gestiti, anche quando il gestore segnalerà che non c'è nulla da fare.
+- Proseguire con gli altri componenti quando un aggiornamento non è disponibile o fallisce, registrando l'esito e senza nascondere gli errori.
+- Eseguire i controlli diagnostici iniziali e finali già integrati negli script.
+- Non estendere la procedura a componenti estranei al progetto né a un aggiornamento generale del sistema operativo.
 
-## Vincoli di versione
+## Vincoli del progetto
 
-- **Versione mobile/fissa:** confrontare con la versione richiesta dalla documentazione o dalla configurazione del progetto. Installare la versione richiesta se manca o è diversa; non sostituirla con una versione più recente non compatibile.
-- **Versione stabile corrente:** confrontare installata e ultima stabile disponibile e aggiornare soltanto se la seconda è più recente.
-- **Componenti opzionali:** aggiornare soltanto se già gestiti/previsti dal target; installare se mancanti solo quando sono prerequisiti dichiarati.
-- **Strumenti esterni con aggiornamento autonomo:** prima verificare la disponibilità effettiva dell'aggiornamento tramite il rispettivo canale. Se il canale non consente una verifica affidabile, non lanciare un aggiornamento alla cieca: segnalare il limite.
+I tentativi di aggiornamento devono rispettare i vincoli dichiarati dai manifest e dalle guide:
+- **Versioni fissate:** mantenere la versione richiesta, senza sostituirla con una versione più recente non compatibile. In particolare Trunk `0.22.2`, Gradle `9.3.1`, Android Gradle Plugin `9.1.1`, NDK `30.0.16248370`, Build-Tools `37.0.0`, SDK Platform Android `37` e JDK `17`.
+- **Canali mobili:** per Rust usare il canale stable; per Python rispettare il requisito minimo dichiarato dal target; per Playwright installare/aggiornare il pacchetto e il browser Chromium coerente tramite gli strumenti Playwright.
+- **Dipendenze applicative:** non aggiornare in blocco le dipendenze del prodotto o i lockfile. Cargo, Gradle e gli altri gestori devono rispettare i lockfile e i vincoli già presenti.
 
-## Inventario dei componenti gestiti
+## Ambito
 
-| Host/target | Componenti da verificare |
-|---|---|
-| Tutti gli host desktop | Git; Rust stable tramite rustup; rustup; componenti Rust richiesti (rustfmt e clippy); target Rust richiesti; Cargo workspace e lockfile; Trunk 0.22.2; estensioni VS Code elencate nella configurazione del progetto |
-| Kubuntu/Linux | Pacchetti APT esplicitamente richiesti dallo script; Python 3 e pip per E2E; Playwright nel virtualenv del progetto; Chromium Playwright; Android SDK Command-line Tools/CLI, Platform-Tools, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370; OpenJDK 17 |
-| macOS | Homebrew; Bash Homebrew (>= 4); XcodeGen; ios-deploy; Python 3 e OpenSSL se richiesti dagli strumenti iOS; target Rust iOS per dispositivo e simulatore; Xcode e aggiornamenti macOS solo tramite verifica Apple, senza aggiornamento automatico indiscriminato |
-| Windows | Python >= 3.11; pip; Playwright; Chromium Playwright; Git for Windows; Visual Studio Build Tools/Visual Studio, MSVC e Windows SDK; estensioni VS Code |
-| Android | Gradle 9.3.1 con checksum SHA-256; Android Gradle Plugin 9.1.1 e dipendenze dichiarate dai file Gradle; JDK 17; NDK 30.0.16248370 e target Rust ABI selezionati |
-| Web | Trunk 0.22.2; target Rust `wasm32-unknown-unknown`; dipendenze Cargo governate da `Cargo.lock` |
+Gli strumenti e i componenti specifici di ciascun host sono definiti nelle guide:
+- [Kubuntu/Linux](../targets/kubuntu/toolchain.md) e [Android](../targets/android/toolchain.md)
+- [Windows](../targets/windows/toolchain.md)
+- [macOS](../targets/macos/toolchain.md) e [iOS](../targets/ios/toolchain.md)
+- [Web](../targets/web/toolchain.md)
 
-## Ambito e responsabilità
+I pacchetti di sistema Linux restano limitati all'elenco esplicito dello script. Su macOS, Xcode e gli aggiornamenti di macOS restano gestiti dagli strumenti Apple; su Windows, gli aggiornamenti generali restano gestiti da Windows Update. Visual Studio viene gestito tramite Visual Studio Installer. Questi limiti non impediscono di tentare gli aggiornamenti degli altri strumenti previsti.
 
-- I pacchetti APT sono limitati all'elenco esplicito dello script; non eseguire un aggiornamento generale della distribuzione.
-- Homebrew può aggiornare soltanto le formule gestite dalla procedura.
-- Rust stable può avanzare sul canale stable; Trunk, Gradle, AGP, NDK, JDK e Android SDK Platform rispettano invece i vincoli di versione sopra indicati.
-- Playwright e Chromium devono restare coerenti: aggiornare il browser soltanto quando manca o quando la versione Playwright installata richiede un'altra revisione.
-- Xcode/Windows SDK/Visual Studio e le estensioni VS Code devono essere controllati attraverso i rispettivi cataloghi prima di invocare l'aggiornamento.
-- Le dipendenze applicative Rust/Gradle/Python dichiarate nei manifest e lockfile non vanno aggiornate in blocco da questa task: si aggiornano gli strumenti dell'ambiente, non le dipendenze del prodotto.
-
-## Verifica
-
-I controlli diagnostici iniziali e finali restano integrati negli script `update-environment`. Il riepilogo deve indicare, per ogni componente, versione installata, versione disponibile, azione eseguita oppure motivo per cui non è stato aggiornato. Gli aggiornamenti del sistema operativo restano esclusi.
