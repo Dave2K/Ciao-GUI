@@ -359,4 +359,4 @@ Implementato su `da-sistemare` il retry dell'intera operazione Drive di import/e
 
 Aggiunti test HTTP simulati per 401 nella ricerca prima della creazione, 401 durante l'aggiornamento di un backup esistente e 401 durante il download; test aggiuntivi verificano il mancato retry su 403 e il limite a due tentativi. I server sono locali su loopback e i token sono sintetici.
 
-**Stato:** implementazione e test pubblicati; verifica Kubuntu ancora da eseguire. Comando: `python3 scripts/test-suite.py --step web-tests`. Nessun PASS runtime attribuito finché non viene riportato l'esito locale. Restano esclusi chiamate live a Google Drive e flusso GIS/OAuth nel browser.
+**Stato:** verificato su Kubuntu il 2026-12-21 dopo il pull fino a `5248284`: `python3 scripts/test-suite.py --step web-tests` ha restituito 29/29 test PASS, 0 failed, 0 ignored; step PASS, exit 0. Restano esclusi chiamate live a Google Drive e flusso GIS/OAuth nel browser.
