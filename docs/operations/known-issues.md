@@ -29,7 +29,7 @@ Gravità: S1 critica, S2 alta, S3 media, S4 bassa. Priorità: P1 immediata, P2 a
 | K10 | Layout responsive Native incompleto | DA VERIFICARE | Windows, macOS, Android, iOS, Linux | S3/P3 | Completare la matrice di dimensioni/orientamenti e registrare i target realmente provati. |
 | K11 | Importazione To Do senza conferma non verificata su tutti i target | DA VERIFICARE | Windows, macOS, Android, iOS, Web | S3/P3 | Verificare selezione file, sostituzione archivio e import Google Drive; Linux è già stato confermato. |
 | K12 | Simulatore iOS: comportamento problematico | DA VERIFICARE | macOS/iOS Simulator | S3/P3 | Raccogliere sintomo riproducibile e log Xcode; non confondere con la build su iPhone reale. |
-| K13 | Warning Android SDK XML versione 4 | SOSPESO | Android | S4/P4 | Non riprendere né chiedere report senza nuova richiesta dell'utente. Non blocca gli altri target. |
+| K13 | Warning Android SDK XML versione 4 | DA SISTEMARE | Android | S4/P4 | Diagnosi differibile; non deve rallentare i test automatici Windows, macOS e iOS né richiedere nuove build già superate. |
 
 ## Regole
 
