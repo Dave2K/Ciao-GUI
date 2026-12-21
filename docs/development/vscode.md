@@ -13,9 +13,7 @@ Aprire in VS Code il **file workspace versionato** corrispondente al sistema ope
 
 I tre file si trovano nella root del repository e dichiarano `.` come cartella di lavoro: in questo modo VS Code apre la root di Ciao-GUI applicando anche le esclusioni e le impostazioni specifiche della piattaforma.
 
-Ogni host apre il proprio clone locale indipendente. Le root sono elencate in [Workspace di sviluppo](../operations/development-workspaces.md).
-
-I workspace e gli script usano percorsi relativi alla root del clone. Per i percorsi locali consultare [Workspace di sviluppo](../operations/development-workspaces.md).
+Ogni host apre il proprio clone locale indipendente; workspace e script usano percorsi relativi alla root. Le root sono elencate in [Workspace di sviluppo](../operations/development-workspaces.md).
 
 I tre cloni sono sincronizzati tramite il remote GitHub sul branch `da-sistemare`; un pull su un host non aggiorna automaticamente gli altri.
 
