@@ -764,7 +764,7 @@ La voce potrà essere chiusa soltanto dopo aver completato tutte e quattro le at
 
 | Campo | Valore |
 |---|---|
-| Stato | **SOSPESO — ripresa soltanto quando l'utente avrà tempo** |
+| Stato | **DA SISTEMARE — diagnosi ripresa su richiesta il 21 dicembre 2026** |
 | Priorità | Bassa — non bloccante per la build |
 | Ambito | Build Android Debug e Release su Kubuntu/Linux |
 | Segnalazione | 19 dicembre 2026 |
@@ -778,11 +778,12 @@ Durante le build Android Debug e Release entrambe concluse con successo e APK in
 
 ### Decisione e stato
 
-L'utente ha deciso di sospendere questa diagnosi perché non prioritaria e da riprendere soltanto quando avrà tempo da dedicarle. La voce resta aperta, ma è esclusa dalla sequenza operativa corrente. Non chiedere ulteriori output né riprendere spontaneamente l'indagine. Le verifiche già eseguite restano valide: `llvm-strip` dell'NDK 30 ha strip-ato correttamente una copia temporanea della libreria; il task Gradle diagnostico è risultato `NO-SOURCE`, quindi non ha chiarito la causa.
+L'utente ha richiesto esplicitamente di riprendere la diagnosi il 21 dicembre 2026. Le verifiche già eseguite restano valide: `llvm-strip` dell'NDK 30 ha strip-ato correttamente una copia temporanea della libreria; il task Gradle diagnostico è risultato `NO-SOURCE`, quindi non ha chiarito la causa. Non ripetere build e installazioni già riuscite: proseguire con verifiche mirate e raccogliere soltanto le evidenze strettamente necessarie.
 
 ### Interventi da eseguire alla ripresa
 
-- rilevare le versioni effettive di Android Studio, Android SDK Command-line Tools, Build Tools, NDK e Gradle;
+- confrontare le versioni di progetto già fissate (AGP 9.1.1, Gradle 9.3.1, compileSdk/targetSdk 37, Build-Tools 37.0.0, NDK r30 e JDK 17) con le versioni effettivamente installate, in particolare Android SDK Command-line Tools e Android Studio;
+- identificare quale componente emette il warning SDK XML versione 4: il repository non registra ancora la versione effettiva dei Command-line Tools né il componente che stampa il messaggio;
 - individuare quale componente SDK produce o legge il file XML versione 4 e verificare la compatibilità delle versioni installate;
 - diagnosticare perché lo strip di `libciao_gui_native.so` non riesce, acquisendo il dettaglio con l'output Gradle diagnostico;
 - verificare se la libreria richiede una configurazione specifica di strip o se l'inclusione non strip-ata è intenzionale e accettabile;
