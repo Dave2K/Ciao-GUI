@@ -13,6 +13,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 ## Istruzioni operative dell'assistente
 
 - [Ruolo e procedure operative](assistente/ruolo-e-procedure.md) — da consultare prima della documentazione generale, comune e del target.
+- [Registro operativo dell'assistente](assistente/registro-operativo.md) — baseline storiche recuperate dalla cronologia Git; non costituiscono automaticamente lo stato corrente.
 
 ## Riferimenti principali
 
@@ -46,4 +47,4 @@ Per attività trasversali consultare separatamente i target coinvolti e registra
 
 Quando cambia una procedura, aggiornare la sua fonte canonica e soltanto gli indici o i riferimenti coinvolti. Prima di rimuovere un documento, verificare che contenuto utile e link siano stati migrati.
 
-**Ultimo aggiornamento:** 2026-12-21 17:29.
+**Ultimo aggiornamento:** 2026-12-21 17:58.
