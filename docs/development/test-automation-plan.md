@@ -360,3 +360,10 @@ Implementato su `da-sistemare` il retry dell'intera operazione Drive di import/e
 Aggiunti test HTTP simulati per 401 nella ricerca prima della creazione, 401 durante l'aggiornamento di un backup esistente e 401 durante il download; test aggiuntivi verificano il mancato retry su 403 e il limite a due tentativi. I server sono locali su loopback e i token sono sintetici.
 
 **Stato:** verificato su Kubuntu il 2026-12-21 dopo il pull fino a `5248284`: `python3 scripts/test-suite.py --step web-tests` ha restituito 29/29 test PASS, 0 failed, 0 ignored; step PASS, exit 0. Restano esclusi chiamate live a Google Drive e flusso GIS/OAuth nel browser.
+
+
+### Backend Google Drive Web — errori durante il rinnovo del token nel retry
+
+Aggiunti due test unitari per precisare i confini del retry: se il recupero iniziale dell'access token fallisce, l'operazione Drive non parte; se una richiesta Drive restituisce 401 ma il successivo rinnovo OAuth fallisce (es. HTTP 503), l'operazione non viene ripetuta e viene propagato l'errore di rinnovo. I test usano callback e token sintetici, senza rete Google né portachiavi reale.
+
+**Stato:** test implementati su `da-sistemare`; esecuzione Kubuntu ancora da raccogliere. Non conteggiare i due casi come verificati finché non viene eseguito `python3 scripts/test-suite.py --step web-tests`.
