@@ -42,7 +42,7 @@ La copertura IndexedDB verifica il ciclo CRUD essenziale e il ripristino dopo re
 
 ### Test Native logging Linux (Kubuntu)
 
-Lo step dedicato esegue `scripts/test-native-logging.sh`, che combina test Rust, controllo statico del collegamento MessageBox/logger, test isolati write/flush e una prova runtime del logger su file temporanei. Non sostituisce la verifica grafica del MessageBox. È separato dalla suite ordinaria:
+Lo step dedicato esegue `scripts/test-native-logging.sh`, che combina test Rust, controllo statico del collegamento MessageBox/logger e del percorso Android `android_main` → logger comune → Logcat, test unitari di severità/sanitizzazione e write/flush, oltre a una prova runtime del logger su file temporanei. Non sostituisce la verifica grafica del MessageBox né il controllo runtime Logcat su dispositivo. È separato dalla suite ordinaria:
 
 ~~~bash
 python3 scripts/test-suite.py --step native-logging
@@ -492,3 +492,6 @@ Aggiornamento Kubuntu 2026-12-21: la seconda esecuzione dei 36 test backend Web 
 ### Esito Kubuntu 2026-12-21 — backend Web, validazione intestazioni HTTP
 
 Dopo il pull fino al commit `13b287b`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: **36/36 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche `duplicate_origin_header_is_rejected` e `malformed_header_line_is_rejected`; la fixture `MalformedHeaderWithoutColon` esercita correttamente il caso di riga priva di `:`. Questo esito risolve lo stato «in attesa di riesecuzione» registrato nelle note precedenti. I test backend Drive/OAuth continuano a usare server HTTP simulati su loopback e dati sintetici: non dimostrano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
+
+
+Esito implementazione Android — 21 dicembre 2026: individuata la regressione per cui l'entry point `android_main` non inizializzava il logger comune e il logger comune non inoltrava i record a Logcat. Correzione pubblicata su `da-sistemare`: inizializzazione logger/panic hook in `android_main`, sink Logcat per ERROR/WARN/INFO/DEBUG e test di regressione nello script helper; aggiunto un test unitario per mapping severità e sanitizzazione NUL. **Non dichiarare il test superato:** l'esecuzione Kubuntu aggiornata e la verifica runtime su Android devono ancora essere fornite dall'utente.
