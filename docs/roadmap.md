@@ -8,7 +8,7 @@ Le priorità qui riportate sono un ordinamento indicativo ricavato dalle attivit
 
 Ciao-GUI è una applicazione multipiattaforma con interfaccia Native Slint e interfaccia Web Leptos/WASM. Le funzionalità di dominio Ciao, Indovinello e To Do sono condivise nei crate Rust. La persistenza locale è distinta per installazione Native e origine Web; Google Drive fornisce un trasferimento manuale del backup, non una sincronizzazione automatica.
 
-La prima tranche del layout responsive Native, l'icona desktop comune e il miglioramento del dimensionamento dei MessageBox sono integrati in main. Le verifiche grafiche del MessageBox risultano completate sui cinque target Native. Le integrazioni Google Drive e le verifiche responsive hanno ancora differenze di copertura tra piattaforme: consultare le rispettive guide e il registro problemi. La regressione della scrollbar To Do su iPhone con due o più gruppi è stata corretta nella PR #15, integrata in `main` e provata manualmente dall'utente.
+La prima tranche del layout responsive Native, l'icona desktop comune e il miglioramento del dimensionamento dei MessageBox sono integrati nel progetto. Le verifiche grafiche del MessageBox risultano completate sui cinque target Native. Le integrazioni Google Drive e le verifiche responsive hanno ancora differenze di copertura tra piattaforme: consultare le rispettive guide e il registro problemi. La regressione della scrollbar To Do su iPhone con due o più gruppi è stata corretta nella PR #15, integrata nel progetto e provata manualmente dall'utente.
 
 ## Tabella di marcia operativa per host
 
@@ -22,7 +22,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 
 ### Windows — host corrente quando si lavora nella VM Windows
 
-**Repository locale:** `W:\repos\Ciao-GUI`  
+**Repository locale:** `C:\Users\Davide\Desktop\repos\Ciao-GUI`  
 **Target assegnati:** Native desktop Windows e Web (client + backend locale). Windows non è host di build Android o iOS.
 
 | Ordine | Task / controllo | Stato registrato | Indicazione |
