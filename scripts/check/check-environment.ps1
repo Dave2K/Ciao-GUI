@@ -55,6 +55,23 @@ if ($isAdmin) {
     Write-Warn 'Per DISM ScanHealth e SFC verifyonly aprire PowerShell come amministratore. Il resto del controllo prosegue.'
 }
 
+Write-Section 'Python per gli script di test'
+if (Test-Command 'python') {
+    $pythonOutput = (& python --version 2>&1 | Out-String).Trim()
+    if ($pythonOutput -match '^Python (\\d+)\\.(\\d+)\\.(\\d+)') {
+        $pythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+        if ($pythonVersion -ge [version]'3.11.0') {
+            Write-Ok "$pythonOutput (richiesto Python 3.11 o superiore)"
+        } else {
+            Write-Warn "$pythonOutput: richiesto Python 3.11 o superiore; usare 30 UPDATE - Aggiorna ambiente."
+        }
+    } else {
+        Write-Warn "Versione Python non riconosciuta: $pythonOutput"
+    }
+} else {
+    Write-Warn 'Python non trovato nel PATH: usare 30 UPDATE - Aggiorna ambiente.'
+}
+
 Write-Section 'Rust e workspace Cargo'
 foreach ($command in @('git', 'rustup', 'rustc', 'cargo')) {
     if (Test-Command $command) { Write-Ok "$command disponibile" } else { Write-Warn "$command non trovato nel PATH." }
