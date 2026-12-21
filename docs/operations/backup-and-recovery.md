@@ -123,7 +123,7 @@ Non ripristinare alla cieca un intero settings.json proveniente da una vecchia i
 
 ## 8. Cosa non occorre salvare per il ripristino del progetto
 
-La directory build/Ciao-GUI-build contiene cache e output generati. Normalmente non serve copiarla in un backup destinato a ripristinare lo sviluppo: viene ricreata da setup-build e le build rigenerano i rispettivi artefatti.
+La directory build/ contiene cache e output generati. Normalmente non serve copiarla in un backup destinato a ripristinare lo sviluppo: viene ricreata da setup-build e le build rigenerano i rispettivi artefatti.
 
 Non è un backup di:
 - sorgenti non committati;
