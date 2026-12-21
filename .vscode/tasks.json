@@ -659,13 +659,51 @@
       "hide": true
     },
     {
+      "label": "Ciao-GUI: pulisci metadati macOS",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup/cleanup-macos-metadata.sh"
+      ],
+      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo .git.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "pwsh.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup/cleanup-macos-metadata.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "Ciao-GUI: prepara directory build",
+      "dependsOn": [
+        "Ciao-GUI: pulisci metadati macOS",
+        "Ciao-GUI: crea directory build"
+      ],
+      "dependsOrder": "sequence",
+      "detail": "All'apertura del workspace pulisce i metadati Finder e poi prepara le directory build. Le due operazioni restano modulari e indipendenti.",
+      "problemMatcher": [],
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    },
+    {
+      "label": "Ciao-GUI: crea directory build",
       "type": "process",
       "command": "bash",
       "args": [
         "scripts/setup/setup-build.sh"
       ],
-      "detail": "All'apertura del workspace crea la struttura build isolata per piattaforma, componente e profilo; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -682,10 +720,7 @@
           "cwd": "${workspaceFolder}"
         }
       },
-      "problemMatcher": [],
-      "runOptions": {
-        "runOn": "folderOpen"
-      }
+      "problemMatcher": []
     },
     {
       "label": "24 CONTROL - Test Cloud Native",
