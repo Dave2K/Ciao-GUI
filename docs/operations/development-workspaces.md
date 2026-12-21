@@ -1,23 +1,24 @@
 # Workspace di sviluppo
 
-## Kubuntu / Linux
+Ogni sistema usa il proprio clone Git locale indipendente. Le root correnti sono:
 
-**Percorso locale del repository Ciao-GUI:**
+| Host | Root locale |
+|---|---|
+| Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
+| macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
-```text
-/home/davide/My_Workspace/repos/Ciao-GUI/
-```
+Tutti i cloni usano il remote `https://github.com/Dave2K/Ciao-GUI.git` e il branch operativo `da-sistemare`. Non passare a `main` come parte della normale sincronizzazione.
 
-Usare questo percorso nei comandi e nelle istruzioni operative destinate all'ambiente Kubuntu. Non sostituirlo con percorsi segnaposto.
-
-Per aggiornare il checkout locale dopo il merge della PR #17 e passare a `main`:
+Per aggiornare il clone Kubuntu:
 
 ```bash
 clear
-cd /home/davide/My_Workspace/repos/Ciao-GUI/
-git fetch origin
-git switch main
-git pull --ff-only origin main
+cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
+git status --short --branch
+git pull --ff-only origin da-sistemare
 ```
 
-Il percorso identifica il checkout locale Kubuntu; non implica che il comando Git sia già stato eseguito né che il checkout sia aggiornato.
+Per Windows e macOS eseguire le operazioni Git dalla rispettiva root locale. Prima di ogni pull verificare e salvaguardare eventuali modifiche locali.
+
+Le regole complete sono in [Ambienti di sviluppo](../development/environments.md); questa pagina mantiene soltanto i percorsi e il comando essenziale.
