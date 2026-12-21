@@ -5,6 +5,9 @@ import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.system.ErrnoException;
+import android.system.Os;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
@@ -30,6 +33,21 @@ public final class CiaoActivity extends NativeActivity {
     private static final String GOOGLE_ACCOUNT_TYPE = "com.google";
     private static final String AUTH_PREFERENCES = "ciao_gui_google_authorization";
     private static final String KEY_GOOGLE_ACCOUNT_NAME = "google_account_name";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        // La build UI-testing attiva il server MCP soltanto quando il launcher
+        // di test passa esplicitamente l'extra; il server resta su loopback.
+        if (getIntent() != null
+                && getIntent().getBooleanExtra("ciao_gui_ui_testing", false)) {
+            try {
+                Os.setenv("SLINT_MCP_PORT", "8091", true);
+            } catch (ErrnoException error) {
+                android.util.Log.e("Ciao-GUI", "Impossibile attivare il server MCP UI-testing.", error);
+            }
+        }
+        super.onCreate(savedInstanceState);
+    }
 
     private final Object authorizationLock = new Object();
     private CountDownLatch authorizationLatch;
