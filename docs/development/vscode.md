@@ -149,7 +149,7 @@ Le task non sostituiscono gli script del repository: richiamano gli stessi scrip
 
 Il repository contiene `.vscode/settings.json` con impostazioni condivise non legate a un percorso macchina-specifico. Le preferenze personali dell'utente e le configurazioni personali del debugger vanno mantenute localmente, senza introdurre percorsi macchina-specifici nel repository.
 
-Non è definita una pipeline GitHub Actions: task e debug sono strumenti locali. La presenza di una task o di una launch configuration documenta la configurazione, ma non dimostra che sia stata eseguita con successo su tutti i sistemi.
+Task e configurazioni di debug sono strumenti locali. La loro presenza documenta la configurazione, ma non dimostra che siano state eseguite con successo su tutti i sistemi.
 
 ## 8. Manutenzione
 
