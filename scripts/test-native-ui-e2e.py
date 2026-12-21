@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.dave2k.ciaogui"
 PORT = 8091
 URL = f"http://127.0.0.1:{PORT}/mcp"
+ACTIVE_TEST_GROUP = ""
 
 
 class BlockedError(RuntimeError):
@@ -195,7 +196,7 @@ def choose_avd(adb: str) -> str:
     requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
     if requested:
         if requested not in online:
-            raise RuntimeError(f"AVD selezionato non disponibile: {requested}")
+            raise BlockedError(f"AVD selezionato non disponibile: {requested}")
         candidates = [requested]
     else:
         candidates = online
@@ -338,8 +339,10 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
 
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
     stamp = datetime.now().strftime("%H%M%S")
+    global ACTIVE_TEST_GROUP
     group = f"E2E gruppo {stamp}"
     task = f"E2E attività {stamp}"
+    ACTIVE_TEST_GROUP = group
 
     nav = client.by_label(root, "To Do")
     client.click(nav)
@@ -423,6 +426,15 @@ def main() -> int:
                     properties = client.tool("get_window_properties", {"windowHandle": windows[0]})
                     root = properties.get("rootElementHandle")
                     if root:
+                        if ACTIVE_TEST_GROUP:
+                            delete_label = f"Elimina gruppo: {ACTIVE_TEST_GROUP}"
+                            delete_control = client.wait_element(
+                                root, lambda e: e.get("accessibleLabel") == delete_label,
+                                delete_label, timeout=1.0,
+                            )
+                            if delete_control:
+                                client.click(delete_control)
+                                client.press_return(windows[0])
                         report = ROOT / "build" / "linux" / "test-reports"
                         report.mkdir(parents=True, exist_ok=True)
                         client.screenshot(windows[0], report / f"{args.target}-ui-e2e-failure.png")
