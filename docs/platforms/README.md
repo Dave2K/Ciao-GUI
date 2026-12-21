@@ -23,7 +23,6 @@ Android viene compilato sull'host Linux indicato; iOS viene compilato su macOS c
 2. Dopo un clone o la ricreazione della directory build eseguire setup-build.sh oppure setup-build.ps1 in base all'host.
 3. Usare gli script ufficiali: impostano il profilo, il target e la directory di output corretti.
 4. Le cache e i risultati sono collocati nella directory sorella build/Ciao-GUI-build, separata per target. Linux, Windows e macOS hanno directory Native indipendenti; Android e iOS sono target autonomi; soltanto Web è sotto il sistema host.
-5. Le build e le task locali non equivalgono a una CI: il repository non contiene workflow GitHub Actions.
 
 Riferimenti dettagliati: [Build e avvio](../development/build-and-run.md), [Toolchain e dipendenze](../development/toolchains.md), [Script](../development/scripts.md), [Artefatti di build](../development/build-artifacts.md), [Ambienti di sviluppo](../development/environments.md).
 
