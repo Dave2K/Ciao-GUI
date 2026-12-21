@@ -232,9 +232,10 @@ export component GuessPage inherits VerticalLayout {
         }
     }
 
-    Text {
+    game_message_text := Text {
         width: 100%;
         text: root.game_message;
+        accessible-label: root.game_message;
         horizontal-alignment: root.compact_header ? center : left;
         wrap: word-wrap;
         color: AppTheme.text;
