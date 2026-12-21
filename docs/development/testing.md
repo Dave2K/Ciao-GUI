@@ -200,7 +200,7 @@ CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p 
 Windows PowerShell:
 
 ~~~powershell
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
+$env:CARGO_TARGET_DIR = 'C:\Users\Davide\Desktop\repos\Ciao-GUI\build\windows\native\cargo'
 cargo test --locked -p ciao-core -p ciao-i18n -p ciao-gui-native
 ~~~
 
@@ -225,7 +225,7 @@ CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-nat
 Windows:
 
 ~~~powershell
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
+$env:CARGO_TARGET_DIR = 'C:\Users\Davide\Desktop\repos\Ciao-GUI\build\windows\native\cargo'
 cargo check --locked -p ciao-gui-native
 ~~~
 
@@ -248,7 +248,7 @@ CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-un
 Windows PowerShell:
 
 ~~~powershell
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\web\cargo'
+$env:CARGO_TARGET_DIR = 'C:\Users\Davide\Desktop\repos\Ciao-GUI\build\windows\web\cargo'
 cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
