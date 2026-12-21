@@ -211,13 +211,13 @@ function Invoke-EnvironmentCheck {
         Write-Host 'AZIONE RICHIESTA: la procedura di aggiornamento deve installare/aggiornare Python 3.11 o superiore.' -ForegroundColor Yellow
     }
     
-    if ($script:FailCount -gt 0) { return 1 }
-    return 0
+    if ($script:FailCount -gt 0) { return }
 }
 
 Write-Host ''
 Write-Host '==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ====' -ForegroundColor Cyan
-$preCheckExit = Invoke-EnvironmentCheck
+Invoke-EnvironmentCheck
+$preCheckExit = [int]($script:FailCount -gt 0)
 Write-Host "Verifica iniziale terminata (codice: $preCheckExit)." -ForegroundColor Yellow
 
 Write-Host 'Ciao-GUI | aggiornamento componenti Windows' -ForegroundColor Cyan
@@ -334,7 +334,8 @@ if ((Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) 
 Write-Host ''
 Write-Host ''
 Write-Host '==== Verifica finale ambiente ====' -ForegroundColor Cyan
-$postCheckExit = Invoke-EnvironmentCheck
+Invoke-EnvironmentCheck
+$postCheckExit = [int]($script:FailCount -gt 0)
 if ($postCheckExit -ne 0) { throw "La verifica finale ha rilevato errori (codice $postCheckExit)." }
 Write-Host 'Verifica e aggiornamento ambiente completati.' -ForegroundColor Green
 Write-Host 'Gli aggiornamenti generali di Windows restano gestiti da Windows Update.'
