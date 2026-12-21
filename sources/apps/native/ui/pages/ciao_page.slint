@@ -105,8 +105,9 @@ export component CiaoPage inherits VerticalLayout {
         }
     }
 
-    Text {
+    greeting_text := Text {
         text: root.greeting;
+        accessible-label: root.greeting;
         horizontal-alignment: center;
         wrap: word-wrap;
         color: AppTheme.focus;
