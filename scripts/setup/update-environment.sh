@@ -32,6 +32,7 @@ else
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
 - formule Homebrew Bash (>= 4), XcodeGen e ios-deploy; Python 3 viene verificato ma non installato tramite Homebrew;
+- virtualenv Python dedicato con Playwright e browser Chromium per gli E2E Web;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
 - Trunk 0.22.2;
 - estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
@@ -105,17 +106,21 @@ else
   cargo +stable install --locked --version 0.22.2 --force trunk
 fi
 
+echo
+echo "==> Ambiente Playwright per Web E2E"
+SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 if [ "$HOST" = Linux ]; then
-  echo
-  echo "==> Ambiente Playwright per smoke test Web"
-  SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-  REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
   E2E_VENV="$REPO_DIR/build/linux/web-e2e-venv"
-  python3 -m venv "$E2E_VENV"
-  "$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
-  sudo "$E2E_VENV/bin/python" -m playwright install-deps chromium
-  "$E2E_VENV/bin/python" -m playwright install chromium
+else
+  E2E_VENV="$REPO_DIR/build/macos/web-e2e-venv"
 fi
+python3 -m venv "$E2E_VENV"
+"$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
+if [ "$HOST" = Linux ]; then
+  sudo "$E2E_VENV/bin/python" -m playwright install-deps chromium
+fi
+"$E2E_VENV/bin/python" -m playwright install chromium
 
 EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
