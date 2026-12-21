@@ -16,7 +16,10 @@ check_playwright() {
   section "Playwright e Chromium per Web E2E"
   case "$(uname -s)" in
     Linux) E2E_VENV="$ROOT/build/linux/web-e2e-venv" ;;
-    Darwin) E2E_VENV="$ROOT/build/macos/web-e2e-venv" ;;
+    Darwin)
+      echo "Playwright non è ancora prerequisito macOS: web-e2e non è integrato nella suite macOS."
+      return
+      ;;
     *) warn "Host non supportato per il controllo Playwright"; return ;;
   esac
   E2E_PYTHON="$E2E_VENV/bin/python"
