@@ -32,7 +32,7 @@ La verifica resta aperta. Non classificare la UI Android come verificata finché
 
 ## Verifica funzionale UI Native
 
-Il probe diagnostico non è più il percorso per pilotare i controlli. È stato aggiunto un driver E2E basato sul server MCP integrato in Slint. Per la verifica funzionale su AVD, compilare e avviare la build Debug di test, quindi eseguire lo step dedicato:
+Il probe diagnostico non è più il percorso per pilotare i controlli. È stato aggiunto un driver E2E basato sul server MCP integrato in Slint. Per la verifica funzionale su AVD, compilare e avviare la build Debug di test. Il launcher esegue automaticamente lo step E2E al termine dell'installazione:
 
 ```bash
 CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
