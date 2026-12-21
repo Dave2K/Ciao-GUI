@@ -3,7 +3,7 @@
 **Snapshot documentale:** 21 dicembre 2026  
 **Branch operativo di riferimento:** `da-sistemare`  
 **Ultimo aggiornamento documentale:** 21 dicembre 2026  
-**Ambito della coda corrente:** Kubuntu/Linux e Android tramite AVD  
+**Priorità corrente:** test automatici su Windows, macOS e iOS; le anomalie Android non bloccanti restano in backlog  
 **Scopo:** offrire una fotografia operativa unica del progetto, distinguendo codice presente, prove effettivamente confermate, problemi aperti e obiettivi futuri. Questo documento non sostituisce le guide tecniche: le collega e ne segnala le lacune.
 
 ## 1. Regole per leggere lo stato
@@ -110,7 +110,11 @@ La classificazione separa **gravità** e **priorità**:
 
 Si ordina prima per gravità (S1→S4), poi per priorità (P1→P4). Le attività in **Tutte** non vengono mescolate con quelle assegnate a Kubuntu.
 
-### Coda corrente — Kubuntu/Linux e Android AVD
+### Priorità corrente — test automatici Windows, macOS e iOS
+
+Dopo il completamento della fase Android, la priorità passa alla copertura automatica dei target Windows, macOS e iOS. Non riportare automaticamente su questi host gli esiti ottenuti su Kubuntu. Le attività Android non bloccanti, incluso il warning SDK XML, restano nel backlog e non devono rallentare questa sequenza.
+
+### Backlog Kubuntu/Linux e Android AVD — non bloccante per la priorità corrente
 
 | Ordine | Attività | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
@@ -125,7 +129,7 @@ Si ordina prima per gravità (S1→S4), poi per priorità (P1→P4). Le attivit�
 - **Tastiera e focus — S3/P3:** revisione trasversale da pianificare.
 - **Rotazione log, audit dipendenze, multilingua e toolchain su VM pulite — S4/P3–P4:** debito tecnico/evoluzione, fuori dalla coda Kubuntu.
 
-Le attività specifiche di Windows, macOS e iOS restano nel registro canonico e non sono incluse nella sequenza di lavoro Kubuntu. Non ripetere test già superati: in particolare UI E2E AVD, logging Logcat, test host HTTP 401 e test unitari Web server (36/36) sono già registrati come completati.
+Le attività specifiche di Windows, macOS e iOS costituiscono la priorità corrente e sono tracciate nel registro canonico. Non ripetere test già superati: in particolare UI E2E AVD, logging Logcat, test host HTTP 401 e test unitari Web server (36/36) sono già registrati come completati.
 
 known-issues.md è l'unica fonte operativa per gli stati e le evidenze; questa pagina ne offre solo una sintesi aggiornata.
 
