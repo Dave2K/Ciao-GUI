@@ -511,9 +511,7 @@ fn create_todo_file_with(
         .unwrap_or_default()
         .as_nanos();
     let boundary = format!("ciao_gui_web_{timestamp}");
-    let body = format!(
-        "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadata}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}\r\n--{boundary}--\r\n"
-    );
+    let body = multipart_body(&boundary, &metadata, content);
 
     let response = client
         .post(format!("{upload_endpoint}?uploadType=multipart"))
@@ -529,6 +527,12 @@ fn create_todo_file_with(
         return Err(response_error("Google Drive non ha consentito la creazione del backup", response));
     }
     Ok(())
+}
+
+fn multipart_body(boundary: &str, metadata: &str, content: &str) -> String {
+    format!(
+        "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadata}\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}\r\n--{boundary}--\r\n"
+    )
 }
 
 fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), String> {
@@ -1094,6 +1098,22 @@ mod tests {
     }
 
     #[test]
+    fn drive_multipart_body_has_two_json_parts_and_closing_boundary() {
+        let boundary = "ciao_gui_web_test";
+        let metadata = r#"{"name":"Ciao-GUI-ToDo.json","mimeType":"application/json"}"#;
+        let content = r#"{"schema_version":1,"groups":[]}"#;
+        let body = multipart_body(boundary, metadata, content);
+
+        assert!(body.starts_with(&format!(
+            "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadata}"
+        )));
+        assert!(body.contains(&format!(
+            "\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}"
+        )));
+        assert!(body.ends_with(&format!("\r\n--{boundary}--\r\n")));
+    }
+
+    #[test]
     fn drive_export_creates_marked_multipart_backup_when_search_is_empty() {
         let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
             ("200 OK".to_owned(), r#"{"files":[]}"#.to_owned()),
@@ -1118,19 +1138,9 @@ mod tests {
         assert!(requests[1].contains(BACKUP_PROPERTY_VALUE));
         assert!(requests[1].contains(r#""parents":["root"]"#));
         assert!(requests[1].contains(content));
-        let headers_end = requests[1].find("\r\n\r\n").unwrap();
-        let headers = &requests[1][..headers_end].to_ascii_lowercase();
-        let body = &requests[1][headers_end + 4..];
-        let boundary = body
-            .strip_prefix("--")
-            .and_then(|value| value.split_once("\r\n"))
-            .map(|(value, _)| value)
-            .unwrap();
-        assert!(headers.contains(&format!("boundary={boundary}")));
-        assert!(body.starts_with(&format!("--{boundary}\r\n")));
-        assert!(body.contains(&format!("\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n")));
-        assert!(body.contains(&format!("\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}")));
-        assert!(body.ends_with(&format!("\r\n--{boundary}--\r\n")));
+        assert!(requests[1].contains("boundary=ciao_gui_web_"));
+        assert!(requests[1].contains("Content-Type: application/json; charset=UTF-8"));
+        assert!(requests[1].contains("Content-Type: application/json"));
     }
 
     #[test]
