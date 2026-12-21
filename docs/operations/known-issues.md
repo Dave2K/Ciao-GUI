@@ -64,13 +64,25 @@ Gli entry point desktop, Web, Android e iOS, le task VS Code, il debugger, Rust 
 
 Le voci storiche più sotto che citano `build/target`, `Ciao-GUI-build` o la vecchia struttura piatta descrivono gli incidenti e le configurazioni precedenti alla riorganizzazione; non sono percorsi operativi attuali.
 
-## Convenzioni
+## Convenzioni e stati di avanzamento
 
-- **Priorità bassa / non urgente**: problema da tenere tracciato, senza pianificare ora un intervento.
-- **Da verificare**: il comportamento è stato segnalato, ma non è stata completata una verifica riproducibile.
-- **In revisione**: esiste una modifica nel codice, ma non è ancora dimostrato che risolva il problema in tutti i contesti.
+Gli stati sono distinti e si applicano sia alla sezione **Tutte** sia alle singole sezioni dei target. Non sono sinonimi e non vanno usati in modo intercambiabile.
 
-Non considerare una modifica pubblicata come una correzione verificata: servono build e prove pratiche.
+- **DA SISTEMARE**: problema presente o intervento ancora da implementare/correggere.
+- **TESTATO**: modifica o soluzione sottoposta ai test pertinenti, che sono passati. Manca ancora la conferma visiva/manuale dell'utente quando questa è necessaria. Può restare in questo stato mentre il target viene parcheggiato e la verifica manuale viene rimandata.
+- **TESTATO E VERIFICATO**: test pertinenti superati e successiva conferma visiva/manuale dell'utente che la soluzione funziona sul target interessato.
+- **VERIFICATO**: controllo iniziale eseguito senza rilevare il problema; non è stato necessario correggere il comportamento né creare un test correttivo.
+
+### Regole di transizione
+
+1. Un problema rilevato entra in **DA SISTEMARE**.
+2. Dopo la correzione, si eseguono o si aggiornano i test che riproducono il problema. Quando passano, la voce diventa **TESTATO**.
+3. Quando l'utente riprende il target e conferma visivamente/manualmente la soluzione, la voce passa a **TESTATO E VERIFICATO**.
+4. Se al primo controllo il comportamento è già corretto e non serve alcuna correzione o test correttivo, la voce può essere direttamente **VERIFICATO**.
+5. Se una modifica riguarda più target, lo stato va registrato separatamente per ogni target. Un PASS su un target non certifica gli altri.
+6. Non promuovere una voce in base alla sola presenza del codice, alla pubblicazione di un commit o a un test non eseguito. Registrare comando, ambiente, data, risultato e report quando disponibili.
+
+Una voce **TESTATO** può quindi rimanere parcheggiata fino alla successiva sessione sul relativo target, senza perdere i test già preparati e superati.
 
 ## Applicazione Web su macOS
 
@@ -2743,13 +2755,9 @@ Per tutti e quattro i file:
 **Branch:** `da-sistemare`  
 **Stato:** classificazione iniziale da rivedere insieme; non modifica lo stato delle singole segnalazioni e non dichiara risolto alcun problema.
 
-La classificazione distingue chiaramente **implementazione** e **verifica**:
+La classificazione segue gli stati ufficiali descritti nelle **Convenzioni e stati di avanzamento**. In particolare, una voce trasversale ancora da implementare resta in **Tutte** come DA SISTEMARE; dopo l'implementazione viene tracciata separatamente nei target interessati. Per ogni target il ciclo può proseguire da DA SISTEMARE a TESTATO e poi a TESTATO E VERIFICATO. Se il primo controllo non rileva alcun difetto e non serve un intervento, usare direttamente VERIFICATO.
 
-1. **DA IMPLEMENTARE:** inserire la voce in **Tutte** quando l'intervento deve ancora essere realizzato trasversalmente. Non duplicarla nelle singole sezioni dei target durante questa fase.
-2. **DA VERIFICARE dopo l'implementazione:** quando l'intervento è stato implementato, rimuovere la voce da **Tutte** e inserirla in ogni singolo target interessato (Linux, Windows, macOS, Android, iOS e/o Web), con stato **DA VERIFICARE**. In questo modo è esplicito il giro di collaudo da completare su ciascuna piattaforma.
-3. **Interventi limitati ad alcuni target:** applicare lo stesso criterio soltanto ai target effettivamente coinvolti; non estendere la voce a piattaforme estranee.
-
-Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEMENTARE e nelle sezioni dei target come DA VERIFICARE: il passaggio da una fase all'altra va rappresentato spostando la voce. Le voci aggregate non sostituiscono mai le verifiche per singolo target dopo l'implementazione.
+Non confondere il completamento dei test automatici con la conferma visiva/manuale dell'utente. Non mantenere la stessa attività in **Tutte** e nei target con stati contraddittori: indicare sempre il perimetro e lo stato effettivo di ciascun target.
 
 ### Tutte
 
@@ -2769,14 +2777,16 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 
 ### Linux / Kubuntu
 
-#### DA IMPLEMENTARE
-_Nessun intervento Linux specifico è attualmente classificato in questa fase._
+#### DA SISTEMARE
+_Nessun problema Linux specifico è attualmente aperto._
 
-#### DA VERIFICARE
-_Nessuna verifica Linux specifica attualmente in sospeso._
+#### TESTATO
+- **UI E2E Web Playwright:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito `python3 scripts/test/test-suite.py --step web-e2e`; tutti i 15 controlli sono PASS: apertura UI e titolo applicazione, navigazione Ciao/Indovinello/To Do, invio Ciao, creazione gruppo e attività, completamento e persistenza IndexedDB dopo reload, import JSON valido/non valido, export JSON, eliminazioni persistenti e assenza di errori JavaScript runtime. Esito suite: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`; test browser `exit=0` in 3.653 s. Report: `build/linux/test-reports/web-e2e-latest.json` e `build/linux/test-reports/test-suite-web-e2e.json`. Non ripetere il test già superato. La prova Playwright automatizza l'interazione e verifica il DOM; non è registrata una distinta conferma visiva/manuale dell'utente, quindi resta TESTATO.
+
+#### TESTATO E VERIFICATO
+_Nessuna voce Linux è attualmente registrata in questa categoria con una conferma visiva/manuale esplicita successiva ai test._
 
 #### VERIFICATO
-- **UI E2E Web Playwright:** **VERIFICATO su Kubuntu il 21 dicembre 2026**. Eseguito `python3 scripts/test/test-suite.py --step web-e2e`; tutti i 15 controlli sono PASS: apertura UI e titolo applicazione, navigazione Ciao/Indovinello/To Do, invio Ciao, creazione gruppo e attività, completamento e persistenza IndexedDB dopo reload, import JSON valido/non valido, export JSON, eliminazioni persistenti e assenza di errori JavaScript runtime. Esito suite: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`; test browser `exit=0` in 3.653 s. Report: `build/linux/test-reports/web-e2e-latest.json` e `build/linux/test-reports/test-suite-web-e2e.json`. Non ripetere il test già superato.
 - **`23 CONTROL - Controllo ambiente`: VERIFICATA** su Kubuntu il 21 dicembre 2026. Esito: 30 controlli OK, 0 avvisi, 0 errori. Verificati integrità dpkg/APT/systemd/journal, pacchetti richiesti e assenza di aggiornamenti APT per tali pacchetti; Android SDK, NDK r30, JDK 17, platform/build-tools 37, ADB, Emulator, AVD `Medium_Phone_API_37.0` e target Rust Android; Git, Rust 1.100.1, toolchain stable aggiornata, rustfmt, clippy, target WASM, workspace Cargo/Cargo.lock, Trunk 0.22.2 ed estensioni VS Code richieste. Controllo non distruttivo: nessuna installazione, modifica, riparazione o rimozione. Gradle 9.3.1 viene scaricato e verificato da `androidOS-run.sh` al primo avvio, quindi non è stato richiesto come prerequisito già presente.
 - **Build e run multipiattaforma Linux — Native:** **VERIFICATA su Kubuntu il 21 dicembre 2026** con le task `01 RUN - Desktop Debug` e `02 RUN - Desktop Release`, tramite `scripts/build/linux-native-cargo.sh`. Entrambi i profili hanno compilato ed eseguito `ciao-gui` dalle destinazioni dedicate `build/linux/native/cargo/debug/ciao-gui` e `build/linux/native/cargo/release/ciao-gui`; nei log runtime risultano creazione della finestra Slint, avvio e terminazione regolare del ciclo eventi e terminazione regolare dell'applicazione. In entrambi i casi `Esito Cargo: OK`. Le verifiche Web sono già completate: Web Debug con Trunk, asset in `build/linux/web/artifacts/dist`, server su `127.0.0.1:8080` e conferma dell'utente di apertura/navigazione/To Do; Web Release e destinazioni Cargo Native/Web già verificate. Non ripetere queste prove.
 - **UI E2E Native Desktop Slint:** **VERIFICATA su Kubuntu il 21 dicembre 2026**. Eseguito il flusso interattivo completo tramite interfaccia: navigazione Ciao/Indovinello/To Do e invio moduli; vittoria dell'Indovinello in 7 tentativi con verifica del messaggio e del conteggio; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione di attività e gruppo con verifica della persistenza. Esito riportato: `ESITO: UI E2E desktop superato`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. Non ripetere il test già superato.
