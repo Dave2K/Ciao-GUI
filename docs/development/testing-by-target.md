@@ -56,7 +56,7 @@ Build e avvio Debug/Release sono verifiche distinte dalla suite: usare lo script
 | Check WebAssembly | `python3 scripts/test/test-suite.py --step wasm` | Compilazione del frontend per wasm32 |
 | UI E2E Playwright | `python3 scripts/test/test-suite.py --step web-e2e` | Browser, navigazione, To Do, IndexedDB e import/export JSON |
 
-Lo step Playwright è attualmente supportato solo su Kubuntu/Linux e richiede l'ambiente predisposto dallo script di aggiornamento. Il backend Google Drive va verificato separatamente: il test E2E browser non usa credenziali reali e non certifica OAuth/Drive.
+Lo step Playwright è attualmente supportato solo su Kubuntu/Linux e richiede l'ambiente predisposto dallo script di aggiornamento; il comando aggregato `--target web` lo include soltanto su Linux. Su Windows e macOS il target Web esegue i test backend e il check WASM. Il backend Google Drive va verificato separatamente: il test E2E browser non usa credenziali reali e non certifica OAuth/Drive.
 
 **Stato noto:** UI E2E Web Playwright verificato su Kubuntu il 21 dicembre 2026 (15 controlli PASS). Non ripetere senza modifiche pertinenti.
 
