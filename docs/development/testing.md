@@ -530,3 +530,17 @@ Esito implementazione Android — 21 dicembre 2026: individuata la regressione p
 ### Esito Kubuntu 2026-12-21 — regressione logging Native Android
 
 Dopo il pull fino al commit `78be7f6`, l'utente ha eseguito `python3 scripts/test-suite.py --step native-logging`: **41 test Rust PASS** (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), controlli statici MessageBox/logger e percorso `android_main` → logger comune → Logcat PASS, test unitari write/flush e dispatch Android PASS, prove runtime logger Linux PASS. Riepilogo: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Successivamente è stata compilata e installata con successo la build Android **Debug** sull'emulatore `Medium_Phone_API_37.0` (ABI x86_64); il processo è rimasto attivo. Logcat mostra i messaggi INFO di avvio Ciao-GUI e inizializzazione finestra, confermando il sink Logcat a runtime. L'avviso che il file di log non è disponibile è previsto su Android: i log sono instradati al sistema nativo. **Verifica assistita su emulatore superata; dispositivo USB reale e interazione grafica/funzionale dell'interfaccia ancora da verificare.**
+
+
+
+### Probe UI Android via ADB (Kubuntu, diagnostico iniziale)
+
+Lo step `android-ui-probe` avvia Ciao-GUI e acquisisce lo stato della finestra, uno screenshot PNG e la gerarchia di accessibilità UIAutomator. Gli artefatti vengono salvati sotto `build/linux/test-reports/android-ui/` e permettono di verificare se i controlli Slint sono esposti come nodi azionabili ad Android. Non cancella i dati dell'app, non esegue tocchi e non è ancora un test funzionale end-to-end: serve a scegliere un'automazione UI affidabile, evitando coordinate arbitrarie. Se UIAutomator non vede controlli cliccabili, la prossima fase dovrà valutare un canale di automazione accessibile oppure una strategia visiva verificabile.
+
+Esecuzione:
+
+```bash
+python3 scripts/test-suite.py --step android-ui-probe
+```
+
+Il report della suite resta in `build/linux/test-reports/test-suite-android-ui-probe.json`; screenshot, gerarchia XML e stato finestra sono conservati nella sottodirectory `android-ui`. Se sono connessi più target ADB, impostare `CIAO_GUI_ANDROID_SERIAL`.
