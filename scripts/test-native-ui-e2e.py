@@ -337,6 +337,18 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
     )
 
 
+def navigate_to_todo(client: SlintMcp, root: dict[str, Any]) -> None:
+    buttons = [
+        element for element in client.tree(root)
+        if element.get("accessibleRole") == "Button"
+        and element.get("accessibleLabel") == "To Do"
+        and element.get("handle")
+    ]
+    if not buttons:
+        client.click(client.by_label(root, "Apri navigazione"))
+    client.click(client.by_label(root, "To Do"))
+
+
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
     stamp = datetime.now().strftime("%H%M%S")
     global ACTIVE_TEST_GROUP
@@ -344,8 +356,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     task = f"E2E attività {stamp}"
     ACTIVE_TEST_GROUP = group
 
-    nav = client.by_label(root, "To Do")
-    client.click(nav)
+    navigate_to_todo(client, root)
 
     client.enter_text(root, "Nuovo gruppo", group)
     client.click(client.by_label(root, "Aggiungi gruppo"))
@@ -369,7 +380,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     if restart_marker:
         restart_marker()
     window, root = wait_server(client)
-    client.click(client.by_label(root, "To Do"))
+    navigate_to_todo(client, root)
     client.click(client.by_label(root, group_label))
     client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
 
@@ -384,7 +395,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     if restart_marker:
         restart_marker()
         window, root = wait_server(client)
-        client.click(client.by_label(root, "To Do"))
+        navigate_to_todo(client, root)
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
