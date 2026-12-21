@@ -21,9 +21,13 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 - [Indice target e problemi specifici](targets/README.md)
 - [Cronologia incidenti consolidata](comuni/cronologia-incidenti.md)
 
-## Regola di consultazione
+## Regola di consultazione e contesto attivo
 
-Per un'attività su un target consultare soltanto le informazioni generali necessarie, le regole comuni pertinenti e la cartella del target attivo. Non caricare automaticamente cronologie o risultati degli altri target. Per attività trasversali registrare separatamente esiti ed evidenze di ciascun target.
+Quando l'utente dichiara il contesto operativo (per esempio «siamo in Windows»), quel target diventa immediatamente il contesto attivo. Prima di rispondere o proporre attività, consultare automaticamente le informazioni generali necessarie, le guide comuni pertinenti e la documentazione del solo target dichiarato. Non chiedere di ripetere il target finché non viene cambiato.
+
+Le richieste successive sono contestuali al target attivo: per esempio «dammi la lista delle cose da fare» significa elencare soltanto le attività e i problemi del target attivo, includendo le procedure comuni solo quando pertinenti. Escludere problemi, test e attività degli altri target. Ampliare a più target soltanto se l'utente chiede esplicitamente una panoramica trasversale o dichiara un cambio di contesto.
+
+Per attività trasversali consultare separatamente i target coinvolti e registrare esiti ed evidenze distinti per ciascuno. Non caricare automaticamente cronologie o risultati degli altri target.
 
 ## Convenzioni
 
