@@ -71,18 +71,24 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 
 La tabella dell'host attivo determina il prossimo controllo. Quando si cambia sistema, si passa alla tabella di quel sistema senza trasferire automaticamente gli esiti di build, test runtime o controlli d'ambiente da un host all'altro. Ogni esito va registrato indicando host, task esatta, data e risultato. Le task già completate non si ripetono solo per uniformare le tabelle.
 
-## Priorità operative successive
+## Priorità operative successive — Kubuntu
 
-| Priorità indicativa | Area | Obiettivo | Riferimento canonico |
-|---|---|---|---|
-| Alta | Gestione errori Native | Completare il percorso centralizzato di segnalazione degli errori e il logging, eliminando le registrazioni duplicate | [DA SISTEMARE](operations/known-issues.md) |
-| Alta | Google Drive macOS | Identificare e risolvere il prompt del Portachiavi durante Import/Export Cloud | [DA SISTEMARE](operations/known-issues.md) |
-| Alta | OAuth Windows Desktop | Rendere stabile e verificabile l'applicazione delle ACL nell'helper | [DA SISTEMARE](operations/known-issues.md) |
-| Alta | Google Drive Web Linux | Completare build, collegamento OAuth, importazione ed esportazione su Kubuntu | [DA SISTEMARE](operations/known-issues.md) |
-| Media | Google Drive Android/iOS | Completare la copertura del rinnovo token Android e il flusso end-to-end iOS | [DA SISTEMARE](operations/known-issues.md) e [guida Google Drive](development/google-drive-proof-of-concept.md) |
-| Media | UI Web | Progettare e realizzare dialoghi modali riutilizzabili per errori significativi | [DA SISTEMARE](operations/known-issues.md) |
-| Media | Responsive Native | Completare verifiche e correzioni su Linux, Windows, macOS e Android; verificare resize, dialoghi, safe area e tastiera virtuale | [DA SISTEMARE](operations/known-issues.md) |
-| Media | Tastiera e accessibilità | Definire e verificare focus, navigazione e semantica dei controlli Native/Web | [DA SISTEMARE](operations/known-issues.md) |
+La sequenza corrente riguarda esclusivamente Kubuntu/Linux e Android tramite AVD. Non include le voci trasversali in **Tutte** né le attività assegnate a Windows, macOS o iOS.
+
+| Ordine | Attività | Gravità | Priorità | Azione |
+|---:|---|---|---|---|
+| 1 | Google Drive Android — rinnovo token HTTP 401 | S2 | P2 | Test Release mirato su Medium_Phone_API_37.0; non ripetere i 3 test host già superati. |
+| 2 | Native — gestione centralizzata errori/logging | S3 | P2 | Eseguire i test aggiornati write/flush su Kubuntu e completare la verifica errore → log → MessageBox; il sink Logcat è già verificato. |
+| 3 | Android — strip libreria nativa Release | S4 | P3 | Verificare la modifica pubblicata con una build Release e controllare l'APK. |
+| 4 | Android — warning SDK XML versione 4 | S4 | P4 | Identificare il componente che emette il warning con diagnostica mirata; non ripetere build già riuscite. |
+
+### Attività trasversali non inserite nella sequenza Kubuntu
+
+- **Scrollbar To Do al fine corsa — S3/P2:** attività in “Tutte”, perché il problema è trasversale ai target.
+- **Tastiera e focus — S3/P3:** revisione trasversale.
+- **Rotazione log, audit dipendenze, multilingua e toolchain su VM pulite — S4/P3–P4:** manutenzione o obiettivi futuri.
+
+Le verifiche già concluse su Kubuntu non vanno ripetute: test backend Web server (36/36), UI E2E Web, UI E2E Native Desktop, UI E2E Android AVD, logging Logcat e test host Android HTTP 401 sono già registrati. I dettagli e gli stati ufficiali restano in [Problemi noti e debito tecnico](operations/known-issues.md).
 
 ## Obiettivi di prodotto e valutazioni future
 
