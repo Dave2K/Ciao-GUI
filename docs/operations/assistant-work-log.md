@@ -141,3 +141,13 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Dettaglio riportato: `error sending request for url (.../drive/v3/files?q=...)`. L'errore indica un fallimento nell'invio della richiesta, ma l'output non contiene uno status HTTP né prova che il server abbia risposto 401.
 - Valutazione: non classificare questo evento come token rifiutato/401. Distinguere il problema di trasporto o disponibilità della richiesta dal warning di account non esposto e dal test specifico di refresh token. L'esportazione precedente resta riuscita; la ricerca backup successiva è fallita.
 - Nessuna modifica a credenziali o autorizzazioni reali. Prossimo passo: acquisire la causa completa dell'errore di trasporto (catena source/error) e verificare la gestione dell'account esposto dal bridge AuthorizationClient; mantenere il test deterministico 401 separato.
+
+
+### 2026-12-21 — Prova Google Drive Android senza connessione Internet
+
+- Target: Android AVD `Medium_Phone_API_37.0`, build Release.
+- Chiarimento dell'utente: la connessione Internet era stata disattivata intenzionalmente per provocare l'errore.
+- Evidenza: dopo una precedente esportazione Drive riuscita, la ricerca del backup ha restituito `error sending request` perché la richiesta non poteva essere inviata senza rete.
+- Esito: **TESTATO** — comportamento di errore in assenza di connessione confermato e atteso; non è un HTTP 401 né un errore di autenticazione. Non aprire un difetto per questo evento.
+- Restano da verificare separatamente il rinnovo token/retry dopo HTTP 401 e i warning di Google Play Services sull'account selezionato non esposto.
+- Aggiornato `docs/operations/known-issues.md` per conservare l'evidenza e non classificare l'errore di rete come problema aperto.
