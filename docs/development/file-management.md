@@ -1,58 +1,36 @@
-# Gestione dei file e dell'area di lavoro
+# Gestione dei file e delle aree di lavoro
 
-Per il ruolo dei tre sistemi, i percorsi effettivi e l'ordine di lavoro condiviso, vedere anche [Ambienti di sviluppo](environments.md).
+Per il ruolo dei tre sistemi, i percorsi effettivi noti e le regole Git, vedere anche [Ambienti di sviluppo](environments.md).
 
 ## Principio fondamentale
 
-Il repository contiene soltanto file sorgente e file di progetto versionati. Tutti gli output di compilazione, le cache degli strumenti e i risultati temporanei di packaging devono rimanere nella directory locale `build`.
+Il progetto dispone di tre cloni Git locali indipendenti: uno su Kubuntu/Linux, uno nella VM Windows e uno nella VM macOS. Tutti puntano alla stessa repository remota GitHub, ma ciascun clone ha la propria directory `.git`, working tree e directory locale `build/`.
 
-Non clonare il repository una seconda volta dentro le VM Windows o macOS. Le tre installazioni accedono allo stesso albero dei sorgenti tramite la condivisione configurata sull'host.
+Il repository contiene soltanto file sorgente e file di progetto versionati. Tutti gli output di compilazione, le cache degli strumenti e i risultati temporanei di packaging restano nella directory locale `build`, esclusa da Git.
 
 ## Percorsi operativi
 
-Questi sono i percorsi dell'area di lavoro usati negli ambienti correnti e da ripristinare dopo la reinstallazione:
-
-| Ambiente | Repository | Directory build locale |
+| Ambiente | Repository locale | Directory build |
 |---|---|---|
-| Kubuntu | /home/davide/My_Workspace/Ciao-GUI | /home/davide/My_Workspace/Ciao-GUI/build |
-| Windows VM | W:\Ciao-GUI | W:\Ciao-GUI\build\build |
-| macOS VM | /Volumes/My_Workspace/Ciao-GUI | /Volumes/My_Workspace/Ciao-GUI/build |
+| Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` | `/home/davide/My_Workspace/repos/Ciao-GUI/build` |
+| Windows VM | Clone locale nella VM Windows | `build/` nella root del clone |
+| macOS VM | Clone locale nella VM macOS | `build/` nella root del clone |
 
-I percorsi devono risolvere alla stessa area condivisa. Se una lettera di unità o un volume non è montato, non avviare build e non creare un repository alternativo sul disco interno della VM.
+I percorsi Windows e macOS sono relativi alla root dei rispettivi cloni; non si devono assumere le precedenti lettere di unità o i mount SMB. Gli script e le task usano percorsi relativi al workspace.
 
 ## Regole per i file
 
-- Sorgenti, manifest Cargo, asset originali, configurazioni e documentazione restano in Ciao-GUI.
-- Cache Cargo, distribuzione Trunk, progetto/DerivedData Xcode, bundle macOS, output Gradle/JNI Android, staging e log restano in build. Ogni target ha una radice autonoma; Web resta sotto l'host compilatore.
-- Il repository non deve contenere cartelle target, dist o DerivedData generate fuori da build/.
+- Sorgenti, manifest Cargo, asset originali, configurazioni e documentazione restano nella root del clone.
+- Cache Cargo, distribuzione Trunk, progetto/DerivedData Xcode, bundle macOS, output Gradle/JNI Android, staging e log restano nella directory locale `build/`.
+- Il repository non deve contenere cartelle `target`, `dist` o `DerivedData` generate fuori da `build/`.
 - Non trasferire manualmente binari o cache da una piattaforma all'altra.
 - Non riutilizzare una cache Cargo tra Linux, Windows e macOS.
-- Non sincronizzare o versionare build con Git.
-- Non spostare la cartella build mentre Cargo, Trunk, Xcode o l'emulatore Android stanno compilando.
+- Non sincronizzare o versionare `build/` con Git.
+- Non spostare la cartella `build/` mentre Cargo, Trunk, Xcode o l'emulatore Android stanno compilando.
 
-## Condivisioni delle VM
+## Terminatori di riga
 
-La directory condivisa viene montata con percorsi diversi nei sistemi guest. Kubuntu è la sorgente dell'area di lavoro; Windows vi accede tramite il volume W: e macOS tramite /Volumes/My_Workspace. Il montaggio effettivo deve essere controllato prima di aprire il repository.
-
-Non confondere W: con vecchie mappature di prova come Z:. Una lettera di unità può essere riutilizzata da altri share e non è una prova che punti al repository corretto. In Windows verificare che W:\Ciao-GUI contenga Cargo.toml, Cargo.lock e la stessa revisione mostrata su Kubuntu. Su macOS verificare che /Volumes/My_Workspace/Ciao-GUI sia il volume condiviso atteso.
-
-### Git e permessi sul mount SMB macOS
-
-Sul mount SMB macOS può esporre i file con il bit eseguibile attivo anche quando l'indice Git li registra come 100644. Il risultato può essere un working tree con decine o centinaia di file segnalati come modificati, pur senza differenze di contenuto. Verificare prima con git diff --summary e confrontare gli hash dei contenuti; non scartare né ripristinare i file sulla sola base del numero di modifiche.
-
-Per questo repository condiviso è prevista la configurazione:
-
-~~~bash
-git config --local core.filemode false
-~~~
-
-La configurazione --local risiede in .git/config, che è condiviso tramite SMB: vale quindi anche quando Git viene usato da Kubuntu o Windows sulla stessa working tree. Git ignorerà le variazioni del bit eseguibile rilevate dal filesystem; per registrare intenzionalmente una modifica del modo eseguibile usare git update-index --chmod=+x -- percorso o git update-index --chmod=-x -- percorso. Il controllo ambiente macOS verifica la configurazione, ma non la imposta automaticamente.
-
-### Normalizzazione dei terminatori di riga tra Windows, Kubuntu e macOS
-
-Il repository usa `.gitattributes` per normalizzare i file di testo a LF sia nell'indice Git sia nei working tree. I file binari vengono lasciati invariati. `.editorconfig` e `.vscode/settings.json` impostano LF anche per il salvataggio dei file dagli editor.
-
-Questa regola evita che il passaggio tra Windows e Linux trasformi interi file da LF a CRLF e li presenti come modifiche locali. Non sostituisce la configurazione dei permessi sul mount SMB macOS descritta sopra: sono due problemi distinti.
+Il repository usa `.gitattributes` per normalizzare i file di testo a LF nell'indice Git e nei working tree. `.editorconfig` e `.vscode/settings.json` impostano LF anche per il salvataggio dagli editor.
 
 Per diagnosticare il formato effettivo usare:
 
@@ -61,23 +39,18 @@ git ls-files --eol
 git check-attr text eol -- sources/apps/native/src/lib.rs sources/apps/native/ui/main.slint scripts/run/run-linuxOS.sh
 ~~~
 
-Con gli attributi applicati, i file di testo devono riportare `attr/text eol=lf`; il working tree normalizzato deve risultare `w/lf`. Non creare commit delle sole modifiche di fine riga. Se `git diff --ignore-space-at-eol --stat` non mostra differenze e `git diff --summary` non mostra cambi di modalità, le modifiche locali possono essere ripristinate dal contenuto già registrato nell'indice prima di aggiornare il branch.
+Con gli attributi applicati, i file di testo devono riportare `attr/text eol=lf`; il working tree normalizzato deve risultare `w/lf`. Non creare commit delle sole modifiche di fine riga.
 
 ## Operazioni Git
 
-Il normale flusso è:
+Le tre copie locali si sincronizzano esclusivamente tramite il remote GitHub e il branch operativo `da-sistemare`:
 
-1. aggiornare main sul repository condiviso;
-2. controllare che il working tree sia pulito prima di pull o merge;
-3. eseguire git pull sul repository condiviso;
-4. riaprire o ricaricare il workspace nelle altre VM se necessario.
+1. controllare `git status --short --branch`;
+2. prima di aggiornare, salvaguardare eventuali modifiche locali;
+3. recuperare gli aggiornamenti remoti con pull fast-forward;
+4. dopo le modifiche, eseguire i test pertinenti, creare un commit e inviarlo al remote;
+5. sugli altri host, recuperare i commit tramite Git.
 
-Il pull modifica i file versionati in Ciao-GUI, non la directory locale `build`. Per questo motivo non si deve rieseguire la preparazione dopo ogni pull.
+Non aggiornare `main` come ramo operativo e non usare la condivisione di filesystem per trasferire le modifiche. Un pull su un clone non aggiorna automaticamente gli altri cloni.
 
-Dopo una nuova installazione del PC, una nuova area di lavoro o la ricreazione della directory build, eseguire lo script setup-build appropriato. Lo script verifica la root, controlla i collegamenti simbolici nei percorsi attesi e crea solo le directory mancanti.
-
-## Vecchie directory
-
-Le vecchie strutture, per esempio build/cargo, build/web, build/logs, linux/android e macos/ios, non vengono più usate dai nuovi script. Possono essere ancora presenti da compilazioni precedenti; non cancellarle senza aver verificato che non contengano dati da conservare.
-
-Il setup corrente non le cancella e non ne migra il contenuto. Non eliminarle in blocco: prima verificare che non contengano l'unica copia di un file che si intende conservare e che non siano usate da processi ancora attivi. La nuova struttura è descritta in build-artifacts.md.
+La preparazione della directory `build/` va eseguita dopo il clone iniziale o quando la directory viene ricreata. Non occorre ripeterla dopo un normale pull.
