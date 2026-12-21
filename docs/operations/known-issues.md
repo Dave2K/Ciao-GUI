@@ -516,7 +516,7 @@ La voce non modifica il comportamento Native già in revisione: riguarda il clie
 
 | Campo | Valore |
 |---|---|
-| Stato | In revisione — implementato; compilazione Release e verifica funzionale pendenti |
+| Stato | **TESTATO** — test automatici superati; verifica runtime del rinnovo 401 su AVD ancora pendente |
 | Priorità | Da verificare |
 | Ambito | Importazione/esportazione Google Drive su Android |
 | Segnalazione | 18 dicembre 2026 |
@@ -527,12 +527,9 @@ Quando una richiesta a Google Drive restituisce HTTP 401 Unauthorized, l'app eli
 
 La selezione dell'account è già stata verificata separatamente in Debug e Release. Questa voce riguarda esclusivamente il recupero automatico dopo un HTTP 401.
 
-### Verifiche da eseguire
+### Verifiche residue
 
-- completare una build Android Release;
-- verificare importazione ed esportazione Google Drive;
-- verificare, se si presenta un HTTP 401, che il rinnovo del token e il singolo nuovo tentativo avvengano correttamente;
-- verificare che un secondo errore venga restituito e registrato correttamente, senza cicli di tentativi.
+La build Android Release e l'installazione APK sono già state completate: non ripeterle per chiudere questa voce. I tre test automatici host sono PASS (invalidazione del token rifiutato, refresh e retry singolo; nessun loop se il nuovo token è rifiutato; nessuna invalidazione per errori diversi da HTTP 401). Resta il collaudo funzionale su AVD: eseguire importazione/esportazione Google Drive in Release in una condizione in cui il token venga rifiutato con HTTP 401, verificando rinnovo, singolo retry e restituzione dell'errore al secondo 401. Non forzare né alterare credenziali reali per simulare artificialmente la scadenza; usare una condizione di token scaduto/rifiutato già disponibile e autorizzata.
 
 ## Icona applicazione Native desktop — verificata
 
