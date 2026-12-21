@@ -565,7 +565,6 @@ python3 scripts/test-suite.py --step native-ui-e2e
 
 ```bash
 CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
-python3 scripts/test-suite.py --step android-ui-e2e
 ```
 
 Se sono presenti più AVD, impostare `CIAO_GUI_ANDROID_SERIAL`. Il launcher di test passa un extra esplicito all'Activity Android e attiva il listener solo in questa modalità; ADB inoltra la porta 8091 su loopback. Il test non seleziona automaticamente dispositivi fisici. Le verifiche su dispositivi fisici restano possibili in una fase successiva.
