@@ -5,6 +5,9 @@ $script:PassCount = 0
 $script:WarnCount = 0
 $script:FailCount = 0
 $script:PythonNeedsUpdate = $false
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH -and $env:LOCALAPPDATA) {
+    $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:LOCALAPPDATA 'ms-playwright'
+}
 
 function Write-Ok([string]$Message) { Write-Host "[OK]      $Message" -ForegroundColor Green; $script:PassCount++ }
 function Write-Warn([string]$Message) { Write-Host "[AVVISO]  $Message" -ForegroundColor Yellow; $script:WarnCount++ }
@@ -60,6 +63,26 @@ if (Test-Command 'python') {
 } else {
     $script:PythonNeedsUpdate = $true
     Write-Warn 'Python non trovato nel PATH.'
+}
+
+Write-Section 'Playwright e Chromium per Web E2E'
+if (Test-Command 'python') {
+    $playwrightVersion = (& python -c "import playwright; print(playwright.__version__)" 2>$null | Select-Object -Last 1)
+    $playwrightExit = $LASTEXITCODE
+    if ($playwrightExit -eq 0 -and $playwrightVersion) {
+        Write-Ok "Playwright Python $playwrightVersion"
+        $chromiumPath = (& python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()" 2>$null | Select-Object -Last 1)
+        $chromiumProbeExit = $LASTEXITCODE
+        if ($chromiumProbeExit -eq 0 -and $chromiumPath -and (Test-Path -LiteralPath $chromiumPath -PathType Leaf)) {
+            Write-Ok "Chromium Playwright presente: $chromiumPath"
+        } else {
+            Write-Fail 'Chromium Playwright mancante: eseguire scripts/setup/update-environment.ps1.'
+        }
+    } else {
+        Write-Fail 'Pacchetto Python Playwright mancante: eseguire scripts/setup/update-environment.ps1.'
+    }
+} else {
+    Write-Fail 'Impossibile verificare Playwright: Python non disponibile.'
 }
 
 Write-Section 'Rust e workspace Cargo'
