@@ -852,7 +852,7 @@ Questa registrazione riguarda esclusivamente gli esiti delle quattro attività e
 
 
 
-## Verifica pratica Windows — preparazione di build all'apertura workspace
+## Verifica pratica Windows — preparazione di build all'apertura workspace (evidenza storica)
 
 | Campo | Valore |
 |---|---|
@@ -869,7 +869,7 @@ L'esito pratico da registrare è quindi che `build/` viene preparata all'apertur
 
 ### Configurazione rilevante
 
-In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`, configurata con `runOn: folderOpen`; su Windows richiama `scripts/setup/setup-build.ps1`. Il launcher `scripts/vscodeOS-run.ps1` invece controlla che `build/target` e `build/target/rust-analyzer` esistano già e interrompe l'avvio se mancano: non le crea.
+In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`, configurata con `runOn: folderOpen`; su Windows richiama `scripts/setup/setup-build.ps1`. Il launcher `scripts/vscodeOS-run.ps1` citato in questa registrazione apparteneva alla configurazione storica e non fa parte degli entry point correnti. Il riferimento a `build/target` non è operativo.
 
 La verifica statica identifica quindi la task di apertura come il meccanismo configurato per la preparazione; l'osservazione pratica conferma che la directory è stata preparata nonostante la risposta negativa al prompt. Non classificare la prova come fallita.
 
@@ -877,9 +877,9 @@ La verifica statica identifica quindi la task di apertura come il meccanismo con
 
 Questa sezione registra una decisione precedente, valida quando Kubuntu e Windows accedevano alla stessa working tree. È stata superata dalla decisione successiva: ogni piattaforma mantiene un clone Git locale indipendente. La preparazione di `build/` avviene quindi nel clone locale di ciascun host, tramite la task `Ciao-GUI: prepara directory build` (`runOn: folderOpen`) o lo script `scripts/setup/setup-build.*` quando necessario. La verifica eseguita su Kubuntu non dimostra che la directory del clone Windows o macOS sia stata predisposta: ciascuna directory locale è indipendente. Questa nota è documentazione storica, non una richiesta di ripetere prove già completate.
 
-## Percorso repository Windows — correzione
+## Percorso repository Windows — aggiornamento
 
-Il percorso `W:\\repos\\Ciao-GUI` era quello registrato per il checkout Windows nella configurazione precedente. Con i cloni locali indipendenti, non va più assunto come percorso universale o condiviso: i comandi PowerShell devono essere eseguiti dalla root del clone locale Windows effettivamente in uso. Il percorso assoluto attuale non è fissato in questa guida.
+Il vecchio percorso `W:\\repos\\Ciao-GUI` è superato. Il clone locale Windows corrente è `C:\\Users\\Davide\\Desktop\\repos\\Ciao-GUI`; i comandi PowerShell vanno eseguiti da questa root. I tre cloni restano indipendenti.
 
 ## Windows — Git rilevava modifiche ai bit eseguibili degli script (storico)
 
@@ -2753,7 +2753,7 @@ Al momento della registrazione, i branch remoti `main` e `da-sistemare` puntano 
 
 ### Verifica runtime delle destinazioni dei log — Windows e macOS
 
-**Verifica:** 20 dicembre 2026, controllo eseguito da Kubuntu sul repository condiviso. Sono stati letti i file già presenti in `build/`; non è stato necessario avviare Windows o macOS né eseguire nuove build.
+**Evidenza storica:** 20 dicembre 2026, controllo eseguito quando i file di output erano accessibili dalla precedente configurazione condivisa. Non dimostra lo stato dei cloni locali Windows e macOS attuali.
 
 | Target | Profilo | File verificato | Percorso dichiarato dal logger | Esito |
 |---|---|---|---|---|
