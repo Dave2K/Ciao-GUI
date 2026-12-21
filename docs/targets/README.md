@@ -11,6 +11,15 @@ Ogni target ha un contesto operativo separato. Aprire soltanto la cartella della
 | iOS | `IOS` | macOS con Xcode | [ios/](ios/README.md) |
 | Web | `WEB` | Kubuntu, Windows o macOS | [web/](web/README.md) |
 
+## Testing per target
+
+- [Kubuntu](kubuntu/testing.md)
+- [Windows](windows/testing.md)
+- [macOS](macos/testing.md)
+- [Android](android/testing.md)
+- [iOS](ios/testing.md)
+- [Web](web/testing.md)
+
 ## Problemi aperti
 
 - [Problemi trasversali](../comuni/problemi-trasversali.md)

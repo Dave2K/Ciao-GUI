@@ -4,15 +4,15 @@ Contiene regole e procedure applicabili a tutti i target. Le istruzioni specific
 
 ## Fonti canoniche
 
-- [Workspace e sincronizzazione Git](workspace-e-sincronizzazione.md) — un'unica fonte per le root locali e il flusso Git.
+- [Workspace e sincronizzazione Git](workspace-e-sincronizzazione.md) — unica fonte per le root locali e il flusso Git.
 - [Documentazione e cronologia](documentazione-e-cronologia.md) — timestamp, ID, eventi e consolidamento.
+- [Testing comune](testing.md) — criteri, stati ed evidenze.
 - [Problemi trasversali](problemi-trasversali.md) — problemi che coinvolgono più target o non sono attribuibili a uno solo.
 
 ## Argomenti da riclassificare
 
 | Documento attuale | Destinazione prevista |
 |---|---|
-| `development/testing.md` | `testing.md` |
 | `development/test-automation-plan.md` | `automazione-test.md` |
 | `development/build-artifacts.md` | `artefatti-build.md` |
 | `development/file-management.md` | `gestione-file.md` |
