@@ -12,6 +12,7 @@ component TodoKeyboardTarget inherits FocusScope {
     in property <bool> navigate_with_arrows: false;
     // Consente di distinguere il clic del puntatore dall'attivazione da tastiera.
     in property <bool> separate_pointer_action: false;
+    in property <string> action_label: "";
     callback activated();
     callback pointer_clicked();
     callback navigate(int);
@@ -21,6 +22,7 @@ component TodoKeyboardTarget inherits FocusScope {
     enabled: root.action_enabled;
     focus-on-tab-navigation: true;
     accessible-role: button;
+    accessible-label: root.action_label;
 
     changed focus_when_selected => {
         if root.focus_when_selected {
@@ -82,6 +84,8 @@ component TodoHeaderActionButton inherits Rectangle {
     callback activated();
 
     preferred-width: root.icon_only ? 42px : (root.compact_width ? 88px : 104px);
+    accessible-role: button;
+    accessible-label: root.label;
     horizontal-stretch: root.expand_to_fill ? 1 : 0;
     min-width: 0px;
     height: 42px;
@@ -524,6 +528,7 @@ export component TodoPage inherits VerticalLayout {
                             accessible-role: none;
                         }
                         TodoKeyboardTarget {
+                            action_label: "Aggiungi gruppo";
                             activated => { root.add_group(root.group_input); }
                         }
                     }
@@ -604,6 +609,7 @@ export component TodoPage inherits VerticalLayout {
                             }
                         }
                         if row.is_group: TodoKeyboardTarget {
+                            action_label: "Seleziona gruppo: " + row.label;
                             navigate_with_arrows: true;
                             navigate(direction) => { root.navigate_group_selection(direction); }
                             focus_when_selected: root.selected_group_id == row.group_id;
@@ -624,6 +630,7 @@ export component TodoPage inherits VerticalLayout {
                             accessible-role: none;
                         }
                         if row.is_group: TodoKeyboardTarget {
+                            action_label: "Elimina gruppo: " + row.label;
                             navigate_with_arrows: true;
                             navigate(direction) => { root.navigate_group_selection(direction); }
                             x: parent.width - 38px;
@@ -703,6 +710,7 @@ export component TodoPage inherits VerticalLayout {
                         }
                         TodoKeyboardTarget {
                             action_enabled: !root.selected_group_id.is-empty;
+                            action_label: "Aggiungi attività";
                             activated => { root.add_task(root.selected_group_id, root.task_input); }
                         }
                     }
@@ -787,6 +795,7 @@ export component TodoPage inherits VerticalLayout {
                                 font-weight: 700;
                             }
                             TodoKeyboardTarget {
+                                action_label: (row.completed ? "Riapri attività: " : "Completa attività: ") + row.label;
                                 activated => {
                                     root.selected_group_id = row.group_id;
                                     root.selected_task_id = row.task_id;
@@ -813,6 +822,7 @@ export component TodoPage inherits VerticalLayout {
                             background: AppTheme.text-subtle;
                         }
                         if !row.is_group && row.group_id == root.selected_group_id: TodoKeyboardTarget {
+                            action_label: "Seleziona attività: " + row.label;
                             separate_pointer_action: true;
                             navigate_with_arrows: true;
                             navigate(direction) => { root.navigate_task_selection(direction); }
@@ -842,6 +852,7 @@ export component TodoPage inherits VerticalLayout {
                             accessible-role: none;
                         }
                         if !row.is_group && row.group_id == root.selected_group_id: TodoKeyboardTarget {
+                            action_label: "Elimina attività: " + row.label;
                             x: parent.width - 38px;
                             width: 38px;
                             height: 100%;
@@ -917,6 +928,7 @@ export component TodoPage inherits VerticalLayout {
                     accessible-role: none;
                 }
                 TodoKeyboardTarget {
+                    action_label: "Aggiungi gruppo";
                     activated => { root.add_group(root.group_input); }
                 }
             }
@@ -964,6 +976,7 @@ export component TodoPage inherits VerticalLayout {
                 }
                 TodoKeyboardTarget {
                     action_enabled: !root.selected_group_id.is-empty;
+                    action_label: "Aggiungi attività";
                     activated => { root.add_task(root.selected_group_id, root.task_input); }
                 }
             }
@@ -1075,6 +1088,7 @@ export component TodoPage inherits VerticalLayout {
 
                 if row.is_group: TodoKeyboardTarget {
                     action_enabled: true;
+                    action_label: "Seleziona gruppo: " + row.label;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_group_selection(direction); }
                     focus_when_selected: root.selected_group_id == row.group_id;
@@ -1119,6 +1133,7 @@ export component TodoPage inherits VerticalLayout {
 
                 if row.is_group: TodoKeyboardTarget {
                     action_enabled: true;
+                    action_label: "Elimina gruppo: " + row.label;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_group_selection(direction); }
                     x: parent.width - 38px;
@@ -1152,6 +1167,7 @@ export component TodoPage inherits VerticalLayout {
                     }
                     TodoKeyboardTarget {
                         action_enabled: root.expanded_group_id == row.group_id;
+                        action_label: (row.completed ? "Riapri attività: " : "Completa attività: ") + row.label;
                         navigate_with_arrows: true;
                         navigate(direction) => { root.navigate_task_selection(direction); }
                         activated => {
@@ -1183,6 +1199,7 @@ export component TodoPage inherits VerticalLayout {
 
                 if !row.is_group: TodoKeyboardTarget {
                     action_enabled: root.expanded_group_id == row.group_id;
+                    action_label: "Seleziona attività: " + row.label;
                     separate_pointer_action: true;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_task_selection(direction); }
@@ -1215,6 +1232,7 @@ export component TodoPage inherits VerticalLayout {
 
                 if !row.is_group: TodoKeyboardTarget {
                     action_enabled: root.expanded_group_id == row.group_id;
+                    action_label: "Elimina attività: " + row.label;
                     navigate_with_arrows: true;
                     navigate(direction) => { root.navigate_task_selection(direction); }
                     x: parent.width - 38px;
