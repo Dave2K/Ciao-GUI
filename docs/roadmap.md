@@ -46,7 +46,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | 1 | Struttura condivisa `build/` e directory di output | Verificata su Kubuntu | Non ripetere la semplice verifica di creazione/inizializzazione già completata. |
 | 2 | Audit statico workspace, task, launcher e percorsi | Completato su GitHub | Non ripetere l'audit già registrato. |
 | 3 | `22 CONTROL - Verifica test e check Rust` | Baseline eseguita; host da non presumere se non indicato nel rapporto originale | Non ripetere la task aggregata nella fase corrente. |
-| 4 | `23 CONTROL - Controllo ambiente` | Esito specifico Kubuntu non registrato in questa roadmap | Eseguirla soltanto quando il lavoro torna su Kubuntu e se non risulta già completata; non sostituirla con task BUILD/RUN/UPDATE. |
+| 4 | `23 CONTROL - Controllo ambiente` | **Completata su Kubuntu: 30 OK, 0 avvisi, 0 errori (21 dicembre 2026)** | Controllo non distruttivo concluso; prerequisiti e integrità verificati. |
 
 **Fuori perimetro Kubuntu:** build iOS. Android è assegnato a questo host.
 
