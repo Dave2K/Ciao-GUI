@@ -977,6 +977,7 @@ mod tests {
                 reader.read_line(&mut line).unwrap();
                 request.push_str(&line);
                 let mut content_length = 0_usize;
+                let mut chunked_transfer = false;
                 loop {
                     line.clear();
                     reader.read_line(&mut line).unwrap();
@@ -986,12 +987,48 @@ mod tests {
                     if let Some((name, value)) = line.split_once(':') {
                         if name.eq_ignore_ascii_case("content-length") {
                             content_length = value.trim().parse().unwrap();
+                        } else if name.eq_ignore_ascii_case("transfer-encoding") {
+                            chunked_transfer = value
+                                .split(',')
+                                .any(|encoding| encoding.trim().eq_ignore_ascii_case("chunked"));
                         }
                     }
                     request.push_str(&line);
                 }
-                let mut request_body = vec![0_u8; content_length];
-                reader.read_exact(&mut request_body).unwrap();
+
+                let mut request_body = Vec::new();
+                if chunked_transfer {
+                    loop {
+                        line.clear();
+                        reader.read_line(&mut line).unwrap();
+                        let chunk_size = line
+                            .trim()
+                            .split(';')
+                            .next()
+                            .unwrap_or_default();
+                        let chunk_size = usize::from_str_radix(chunk_size, 16).unwrap();
+                        if chunk_size == 0 {
+                            loop {
+                                line.clear();
+                                reader.read_line(&mut line).unwrap();
+                                if line == "\r\n" || line == "\n" || line.is_empty() {
+                                    break;
+                                }
+                            }
+                            break;
+                        }
+
+                        let mut chunk = vec![0_u8; chunk_size];
+                        reader.read_exact(&mut chunk).unwrap();
+                        request_body.extend_from_slice(&chunk);
+                        let mut chunk_ending = [0_u8; 2];
+                        reader.read_exact(&mut chunk_ending).unwrap();
+                        assert_eq!(&chunk_ending, b"\r\n");
+                    }
+                } else {
+                    request_body.resize(content_length, 0);
+                    reader.read_exact(&mut request_body).unwrap();
+                }
                 request.push_str(&String::from_utf8(request_body).unwrap());
 
                 let response = format!(
