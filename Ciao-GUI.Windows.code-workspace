@@ -30,6 +30,9 @@
       "**/configure-google-drive-ios-macos.sh": true
     },
     "task.quickOpen.history": 0,
-    "rust-analyzer.cargo.targetDir": "build/windows/native/cargo/rust-analyzer"
+    "rust-analyzer.cargo.targetDir": "build/windows/native/cargo/rust-analyzer",
+    "git.showActionButton": {
+      "sync": false
+    }
   }
 }
