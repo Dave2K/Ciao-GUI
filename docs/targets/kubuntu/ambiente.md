@@ -14,7 +14,7 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 
 ## Verifica e aggiornamento ambiente
 
-La task unica `30 UPDATE - Verifica e aggiorna ambiente` esegue i controlli diagnostici iniziali, installa i componenti mancanti, aggiorna quelli obsoleti, lascia invariati quelli già conformi e ripete i controlli al termine. Gli script di controllo sono helper interni e non task autonome. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali del sistema operativo restano separati.
+La task unica `30 UPDATE - Verifica e aggiorna ambiente` integra direttamente negli script di aggiornamento i controlli diagnostici iniziali e finali. I controlli iniziali segnalano lo stato prima delle correzioni; al termine la verifica finale determina l'esito della procedura. Non esistono script o task autonomi `check-environment`. La procedura installa i componenti mancanti, aggiorna quelli obsoleti e lascia invariati quelli già conformi. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali del sistema operativo restano separati.
 
 ## Regole
 
@@ -22,7 +22,3 @@ La task unica `30 UPDATE - Verifica e aggiorna ambiente` esegue i controlli diag
 - Tenere `build/` locale al clone.
 - Android si compila su Kubuntu; preferire AVD per i test UI.
 - Non considerare un test Linux come verifica Windows o macOS.
-
-**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
-
-**Cronologia — 2026-12-21:** implementata la task unica multipiattaforma di verifica e aggiornamento ambiente.
