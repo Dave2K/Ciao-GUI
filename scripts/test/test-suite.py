@@ -93,13 +93,69 @@ def main() -> int:
     parser.add_argument(
         "--step",
         choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
-        default="all",
-        help="Esegue un solo gruppo di controlli (default: all).",
+        default=None,
+        help="Esegue un singolo controllo; non compatibile con --target.",
+    )
+    parser.add_argument(
+        "--target",
+        choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop"),
+        help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     args = parser.parse_args()
+    if args.target and args.step:
+        parser.error("--target e --step non possono essere usati insieme")
 
     os.chdir(ROOT)
     host = host_name()
+    target_steps = {
+        "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e", "shell"),
+        "web": ("web-tests", "wasm", "web-e2e"),
+        "android": ("android-smoke", "android-ui-probe", "android-ui-e2e"),
+        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
+        "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
+    }
+    if args.target:
+        report_dir = ROOT / "build" / host / "test-reports"
+        report_dir.mkdir(parents=True, exist_ok=True)
+        aggregate_results = []
+        for step in target_steps[args.target]:
+            print(f"\\n===== TARGET {args.target}: {step} =====")
+            completed = subprocess.run(
+                [sys.executable, str(Path(__file__).resolve()), "--step", step],
+                cwd=ROOT,
+                check=False,
+            )
+            step_report = report_dir / f"test-suite-{step}.json"
+            if step_report.is_file():
+                try:
+                    step_data = json.loads(step_report.read_text(encoding="utf-8"))
+                    aggregate_results.extend(step_data.get("results", []))
+                except (OSError, json.JSONDecodeError):
+                    aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non leggibile"})
+            else:
+                aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non generato"})
+            if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in aggregate_results):
+                aggregate_results.append({"name": step, "status": "FAIL", "reason": f"exit code {completed.returncode}"})
+
+        counts = {status: sum(1 for item in aggregate_results if item.get("status") == status) for status in ("PASS", "FAIL", "BLOCKED", "SKIP")}
+        aggregate = {
+            "project": "Ciao-GUI",
+            "host": host,
+            "target": args.target,
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "steps": list(target_steps[args.target]),
+            "results": aggregate_results,
+            "summary": counts,
+        }
+        aggregate_path = report_dir / f"test-suite-target-{args.target}.json"
+        aggregate_path.write_text(json.dumps(aggregate, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+        print("\\n===== RIEPILOGO TARGET =====")
+        print(" ".join(f"{key}={value}" for key, value in counts.items()))
+        print(f"Report: {aggregate_path.relative_to(ROOT).as_posix()}")
+        return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
+
+    if args.step is None:
+        args.step = "all"
     build_root = ROOT / "build" / host
     native_target = build_root / "native" / "cargo"
     web_target = build_root / "web" / "cargo"
