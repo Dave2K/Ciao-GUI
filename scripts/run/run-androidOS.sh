@@ -347,7 +347,17 @@ run_logged "Build Rust Android $PROFILE_NAME" "$ANDROID_LOG_DIR/rust-${PROFILE_D
 RUST_LIBRARY="$CARGO_TARGET_DIR/$RUST_TARGET/$PROFILE_DIR/libciao_gui_native.so"
 [[ -s "$RUST_LIBRARY" ]] || fail "Libreria Rust Android non trovata: $RUST_LIBRARY"
 mkdir -p "$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI"
-cp -- "$RUST_LIBRARY" "$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI/libciao_gui_native.so"
+JNI_LIBRARY="$CIAO_GUI_ANDROID_JNI_LIBS_DIR/$ANDROID_ABI/libciao_gui_native.so"
+cp -- "$RUST_LIBRARY" "$JNI_LIBRARY"
+
+# AGP può lasciare il task stripReleaseDebugSymbols senza input (NO-SOURCE)
+# per le JNI generate fuori dal normale output NDK. Strippiamo quindi soltanto
+# la copia di staging Release: l'artefatto Cargo originale resta intatto.
+if [[ "$PROFILE_NAME" == "Release" ]]; then
+    LLVM_STRIP="$NDK_TOOLCHAIN_BIN/llvm-strip"
+    [[ -x "$LLVM_STRIP" ]] || fail "llvm-strip NDK non trovato: $LLVM_STRIP"
+    run_logged "Strip libreria JNI Android Release" "$ANDROID_LOG_DIR/strip-release.log" "$LLVM_STRIP" --strip-unneeded "$JNI_LIBRARY"
+fi
 
 echo
 echo "==> Creazione APK con Gradle $GRADLE_VERSION ($GRADLE_VARIANT)"
