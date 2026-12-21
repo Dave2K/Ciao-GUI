@@ -123,10 +123,13 @@ def main() -> int:
         }.get(args.target)
         if required_host and host != required_host:
             parser.error(f"il target {args.target} richiede host {required_host}; host rilevato: {host}")
+        selected_steps = target_steps[args.target]
+        if args.target == "web" and host != "linux":
+            selected_steps = ("web-tests", "wasm")
         report_dir = ROOT / "build" / host / "test-reports"
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
-        for step in target_steps[args.target]:
+        for step in selected_steps:
             print(f"\n===== TARGET {args.target}: {step} =====")
             step_report = report_dir / f"test-suite-{step}.json"
             if step_report.exists():
@@ -155,7 +158,7 @@ def main() -> int:
             "host": host,
             "target": args.target,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-            "steps": list(target_steps[args.target]),
+            "steps": list(selected_steps),
             "results": aggregate_results,
             "summary": counts,
         }
