@@ -46,3 +46,10 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Stato: **SOSPESO**, distinto da DA SISTEMARE/DA DIAGNOSTICARE; non inserirla nella sequenza operativa corrente e non riprenderla spontaneamente.
 - Evidenze: `llvm-strip` NDK 30 funziona su copia temporanea; task Gradle `:app:stripReleaseDebugSymbols` diagnostico = `NO-SOURCE`, quindi causa non identificata.
 - Prossimo problema Android: warning SDK XML versione 4, senza ripetere build/installazioni già completate.
+
+
+### 2026-12-21 — Diagnosi warning SDK XML sospesa
+- Decisione dell'utente: interrompere la diagnosi del warning SDK XML versione 4; non intende dedicare altro tempo alla raccolta e al trasferimento di report locali.
+- Stato: **SOSPESO**. Non chiedere ulteriori file/report e non riprendere spontaneamente; riprendere soltanto su richiesta esplicita dell'utente.
+- Le build Debug/Release e le installazioni APK erano già riuscite; non ripeterle per questo warning.
+- Stato ufficiale aggiornato in `docs/operations/known-issues.md`.
