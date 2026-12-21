@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Continue'
 $script:PassCount = 0
 $script:WarnCount = 0
 $script:FailCount = 0
+$script:PythonNeedsUpdate = $false
 
 function Write-Ok([string]$Message) { Write-Host "[OK]      $Message" -ForegroundColor Green; $script:PassCount++ }
 function Write-Warn([string]$Message) { Write-Host "[AVVISO]  $Message" -ForegroundColor Yellow; $script:WarnCount++ }
@@ -63,13 +64,16 @@ if (Test-Command 'python') {
         if ($pythonVersion -ge [version]'3.11.0') {
             Write-Ok "$pythonOutput (richiesto Python 3.11 o superiore)"
         } else {
-            Write-Warn "${pythonOutput}: richiesto Python 3.11 o superiore; usare 30 UPDATE - Aggiorna ambiente."
+            $script:PythonNeedsUpdate = $true
+            Write-Warn "${pythonOutput}: richiesto Python 3.11 o superiore."
         }
     } else {
+        $script:PythonNeedsUpdate = $true
         Write-Warn "Versione Python non riconosciuta: $pythonOutput"
     }
 } else {
-    Write-Warn 'Python non trovato nel PATH: usare 30 UPDATE - Aggiorna ambiente.'
+    $script:PythonNeedsUpdate = $true
+    Write-Warn 'Python non trovato nel PATH.'
 }
 
 Write-Section 'Rust e workspace Cargo'
@@ -140,6 +144,11 @@ Write-Host ''
 Write-Host '==== Riepilogo ===='
 Write-Host "OK: $script:PassCount | Avvisi: $script:WarnCount | Errori: $script:FailCount"
 Write-Host 'Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti.'
+if ($script:PythonNeedsUpdate) {
+    Write-Host ''
+    Write-Host 'AZIONE RICHIESTA: eseguire la task VS Code "30 UPDATE - Aggiorna ambiente" per installare/aggiornare Python.' -ForegroundColor Yellow
+    Write-Host 'Al termine, aprire un nuovo terminale PowerShell e rieseguire "23 CONTROL - Controllo ambiente".' -ForegroundColor Yellow
+}
 Read-Host 'Premi INVIO per chiudere'
 if ($script:FailCount -gt 0) { exit 1 }
 exit 0
