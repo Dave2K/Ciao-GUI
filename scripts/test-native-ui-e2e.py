@@ -54,6 +54,17 @@ class SlintMcp:
             raise RuntimeError(result["error"].get("message", "errore JSON-RPC"))
         return result.get("result", {})
 
+    def notify(self, method: str, params: dict[str, Any] | None = None) -> None:
+        payload = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+        request = urllib.request.Request(
+            self.url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            response.read()
+
     def tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         result = self.rpc("tools/call", {"name": name, "arguments": arguments or {}})
         if result.get("isError"):
@@ -77,6 +88,7 @@ class SlintMcp:
                 "clientInfo": {"name": "ciao-gui-ui-e2e", "version": "1.0"},
             },
         )
+        self.notify("notifications/initialized")
         windows = self.tool("list_windows").get("windowHandles", [])
         if len(windows) != 1:
             raise RuntimeError(f"attesa una finestra Slint, trovate {len(windows)}")
