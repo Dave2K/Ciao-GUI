@@ -82,7 +82,16 @@
 
 **Vincolo operativo:** non spostare Android sulla VM Windows o la build iOS su Kubuntu.
 
-## D-011 — Tracciabilità temporale delle attività\n\n**Decisione attuale:** ogni elemento operativo registra data/ora di creazione e ultima modifica; le attività aperte mantengono una cronologia timestampata, archiviata e consolidata alla chiusura.\n\n**Regola:** applicare il fuso `Europe/Rome`; non inventare timestamp storici. Dettagli e flusso sono definiti in [Tracciabilità delle attività](../operations/documentation-lifecycle.md).\n\n## Manutenzione del registro
+## D-011 — Tracciabilità temporale delle attività
+
+- Creato: non registrato (timestamp della richiesta originaria non disponibile).
+- Ultimo aggiornamento: 2026-12-21 16:57.
+
+**Decisione attuale:** ogni elemento operativo registra data/ora di creazione e ultima modifica; le attività aperte mantengono una cronologia timestampata, archiviata e consolidata alla chiusura.
+
+**Regola:** applicare il fuso `Europe/Rome`; non inventare timestamp storici. Dettagli e flusso sono definiti in [Tracciabilità delle attività](../operations/documentation-lifecycle.md).
+
+## Manutenzione del registro
 
 - Aggiungere una decisione quando un vincolo architetturale o operativo viene scelto e mantenuto nel progetto.
 - Registrare motivazione e alternative soltanto quando sono state realmente discusse o documentate.
