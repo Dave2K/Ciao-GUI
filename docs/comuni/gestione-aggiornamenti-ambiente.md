@@ -8,7 +8,7 @@ La procedura deve **tentare di aggiornare tutti i moduli e gli strumenti gestiti
 
 - Installare i componenti mancanti quando sono prerequisiti previsti.
 - Tentare l'aggiornamento dei componenti già gestiti, anche quando il gestore segnalerà che non c'è nulla da fare.
-- Proseguire con gli altri componenti quando un aggiornamento non è disponibile o fallisce, registrando l'esito e senza nascondere gli errori.
+- Registrare chiaramente gli aggiornamenti non applicabili e gli errori. Un errore critico può interrompere le operazioni che dipendono dal componente non aggiornato; non presentare la procedura come completata se la verifica finale rileva errori.
 - Eseguire i controlli diagnostici iniziali e finali già integrati negli script.
 - Non estendere la procedura a componenti estranei al progetto né a un aggiornamento generale del sistema operativo.
 
