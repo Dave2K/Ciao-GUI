@@ -117,7 +117,6 @@ La prova Google Drive attuale è limitata a un singolo archivio JSON gestito nel
 - Registrare incidenti e correzioni con evidenze e PR.
 - Mantenere la separazione tra sorgenti e directory build esterna per host.
 - Non dichiarare una piattaforma supportata o verificata sulla sola base della compilazione.
-- Valutare in futuro una CI multipiattaforma: al momento non esiste una pipeline GitHub Actions nel repository.
 
 ## Come aggiornare la roadmap
 
