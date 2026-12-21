@@ -515,7 +515,7 @@
       "args": [
         "scripts/check/check-environment.sh"
       ],
-      "detail": "Verifica integrità dell'OS e prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.",
+      "detail": "Verifica i prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -523,8 +523,10 @@
         "command": "pwsh.exe",
         "args": [
           "-NoProfile",
-          "-Command",
-          "$script = Join-Path $PWD 'scripts/check/check-environment.ps1'; try { $wt = Get-Command 'wt.exe' -ErrorAction Stop; $wtArgs = @('-w', '-1', 'pwsh.exe', '-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('\"' + $script + '\"')); Start-Process -FilePath $wt.Source -Verb RunAs -ArgumentList $wtArgs } catch { Write-Error ('Impossibile avviare Windows Terminal come amministratore: ' + $_.Exception.Message); exit 1 }"
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/check/check-environment.ps1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
