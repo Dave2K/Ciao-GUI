@@ -49,6 +49,12 @@ foreach ($command in @('rustup', 'cargo')) {
     if (-not (Test-Command $command)) { throw "$command non trovato. Installare prima Rust tramite https://rustup.rs/." }
 }
 
+Write-Host ''
+Write-Host '==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ====' -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot '..\check\check-environment.ps1')
+$preCheckExit = $LASTEXITCODE
+Write-Host "Verifica iniziale terminata (codice: $preCheckExit)." -ForegroundColor Yellow
+
 Write-Host 'Ciao-GUI | aggiornamento componenti Windows' -ForegroundColor Cyan
 Write-Host @'
 Operazioni previste:
@@ -81,25 +87,31 @@ if ($trunkVersion -eq '0.22.2') {
 } else {
     $detectedTrunkVersion = if ($trunkVersion) { $trunkVersion } else { 'assente o non riconosciuta' }
     Write-Host "==> Installazione/aggiornamento Trunk 0.22.2 (versione rilevata: $detectedTrunkVersion)" -ForegroundColor Cyan
-    Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
+    Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', 'trunk')
 }
 
 # Python 3.11 è il runtime richiesto per gli script di test del repository.
-if (Test-Command 'winget') {
-    Write-Host ''
-    Write-Host '==> Installazione/aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
-    & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements
-    if ($LASTEXITCODE -ne 0) { throw "Installazione Python 3.11 fallita (codice $LASTEXITCODE)." }
-    & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements
-    if ($LASTEXITCODE -ne 0) { Write-Warning "winget non ha applicato un aggiornamento Python (codice $LASTEXITCODE); verificare la versione installata." }
-    Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell prima di eseguire gli script Python.' -ForegroundColor Yellow
-} else {
-    Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.'
+$pythonVersion = $null
+if (Test-Command 'python') {
+    $pythonOutput = (& python --version 2>&1 | Out-String).Trim()
+    if ($pythonOutput -match '^Python (\d+)\.(\d+)\.(\d+)') { $pythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3]) }
 }
+if (-not $pythonVersion -or $pythonVersion -lt [version]'3.11.0') {
+    if (Test-Command 'winget') {
+        Write-Host ''
+        Write-Host '==> Installazione/aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
+        if (-not $pythonVersion) { & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements }
+        else { & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements }
+        if ($LASTEXITCODE -ne 0) { throw "Installazione/aggiornamento Python 3.11 fallito (codice $LASTEXITCODE)." }
+        Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell per aggiornare il PATH.' -ForegroundColor Yellow
+    } else { Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.' }
+} else { Write-Host "Python $pythonVersion già conforme: nessun intervento." -ForegroundColor Green }
 
 if (Test-Command 'code') {
+    $installedExtensions = @(& code --list-extensions 2>$null)
     foreach ($extension in @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
-        Invoke-Checked 'code' @('--install-extension', $extension, '--force')
+        if ($installedExtensions -contains $extension) { Write-Host "Estensione già presente: $extension (aggiornamenti automatici gestiti da VS Code)." -ForegroundColor Green }
+        else { Invoke-Checked 'code' @('--install-extension', $extension) }
     }
 } else {
     Write-Warning 'Comando code non disponibile: aggiornamento estensioni VS Code saltato.'
@@ -140,8 +152,12 @@ if ((Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) 
 }
 
 Write-Host ''
-Write-Host 'Aggiornamento componenti Ciao-GUI completato.' -ForegroundColor Green
-Write-Host 'Eseguire ora: powershell.exe -NoProfile -File scripts/check/check-environment.ps1'
+Write-Host ''
+Write-Host '==== Verifica finale ambiente ====' -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot '..\check\check-environment.ps1')
+$postCheckExit = $LASTEXITCODE
+if ($postCheckExit -ne 0) { throw "La verifica finale ha rilevato errori (codice $postCheckExit)." }
+Write-Host 'Verifica e aggiornamento ambiente completati.' -ForegroundColor Green
 Write-Host 'Gli aggiornamenti generali di Windows restano gestiti da Windows Update.'
 
 Read-Host 'Premi INVIO per chiudere'
