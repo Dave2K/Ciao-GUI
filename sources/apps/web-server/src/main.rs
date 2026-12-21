@@ -1566,7 +1566,7 @@ mod tests {
     #[test]
     fn malformed_header_line_is_rejected() {
         let response = send_test_request(
-            "GET /api/config HTTP/1.1\r\nHost: localhost\r\nOrigin http://127.0.0.1:8080\r\n\r\n",
+            "GET /api/config HTTP/1.1\r\nHost: localhost\r\nMalformedHeaderWithoutColon\r\n\r\n",
         );
 
         assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
