@@ -5,7 +5,7 @@ set -Eeuo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$ROOT"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-OUT="$ROOT/build/android/diagnostics/sdk-xml-warning-$STAMP.txt"
+OUT="$ROOT/tmp/android-sdk-xml-warning-$STAMP.txt"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"
 mkdir -p "$(dirname "$OUT")"
 exec > >(tee "$OUT") 2>&1
