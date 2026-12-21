@@ -132,9 +132,7 @@ Write-Host "OK: $script:PassCount | Avvisi: $script:WarnCount | Errori: $script:
 Write-Host 'Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti.'
 if ($script:PythonNeedsUpdate) {
     Write-Host ''
-    Write-Host 'AZIONE RICHIESTA: eseguire la task VS Code "30 UPDATE - Aggiorna ambiente" per installare/aggiornare Python.' -ForegroundColor Yellow
-    Write-Host 'Al termine, aprire un nuovo terminale PowerShell e rieseguire "23 CONTROL - Controllo ambiente".' -ForegroundColor Yellow
+    Write-Host 'AZIONE RICHIESTA: la procedura di aggiornamento deve installare/aggiornare Python 3.11 o superiore.' -ForegroundColor Yellow
 }
-Read-Host 'Premi INVIO per chiudere'
 if ($script:FailCount -gt 0) { exit 1 }
 exit 0
