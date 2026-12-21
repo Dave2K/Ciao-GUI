@@ -1,9 +1,9 @@
 # Stato del progetto, copertura e roadmap
 
-**Snapshot documentale:** 19 dicembre 2026  
-**Branch di riferimento:** `main`  
-**Ultimo aggiornamento documentale:** 19 dicembre 2026  
-**Commit di integrazione esaminato:** `6ad81f72` — merge PR #16  
+**Snapshot documentale:** 21 dicembre 2026  
+**Branch operativo di riferimento:** `da-sistemare`  
+**Ultimo aggiornamento documentale:** 21 dicembre 2026  
+**Ambito della coda corrente:** Kubuntu/Linux e Android tramite AVD  
 **Scopo:** offrire una fotografia operativa unica del progetto, distinguendo codice presente, prove effettivamente confermate, problemi aperti e obiettivi futuri. Questo documento non sostituisce le guide tecniche: le collega e ne segnala le lacune.
 
 ## 1. Regole per leggere lo stato
@@ -97,35 +97,37 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 
 Questa matrice non è una certificazione di compatibilità universale. Per ogni nuova prova registrare data, sistema/versione, dispositivo o browser, profilo, comando e risultato.
 
-## 6. Registro sintetico delle attività da sistemare
+## 6. Attività aperte e ordine di intervento
 
-Le voci operative complete sono in [Problemi noti e debito tecnico](operations/known-issues.md). L'elenco seguente è una vista prioritaria, non un duplicato dei dettagli.
+Il registro canonico e completo è [Problemi noti e debito tecnico](operations/known-issues.md). Questa sezione ne riporta soltanto la coda operativa corrente, senza duplicare sintomi e criteri di chiusura.
 
-### Priorità 1 — correttezza, diagnosi e protezione dei dati
+La classificazione separa **gravità** e **priorità**:
+- **S1 critica:** app inutilizzabile, perdita/corruzione dati o rischio sicurezza;
+- **S2 alta:** funzione principale compromessa;
+- **S3 media:** difetto funzionale circoscritto o regressione UI;
+- **S4 bassa:** warning non bloccante o debito tecnico;
+- **P1 immediata**, **P2 alta**, **P3 normale**, **P4 bassa**.
 
-1. **Centralizzare gli errori Native.** Definire un percorso unico con contesto e dettaglio originale; registrare il messaggio nel log prima di mostrare un MessageBox significativo; evitare doppie registrazioni; non perdere l'errore originale.
-2. **Completare logging Android.** Collegare coerentemente il logger al Logcat e verificare cosa resta disponibile dopo errori e terminazioni.
-3. **Verificare il percorso Google Drive Web su Kubuntu.** Build del backend, avvio, OAuth, refresh token, export, aggiornamento dello stesso file, import e gestione di backup remoto assente/non valido.
-4. **Diagnosticare il prompt macOS Keychain.** Acquisire testo completo e identificare il processo/elemento richiesto; non disabilitare protezioni e non salvare token in chiaro.
-5. **Verificare il rinnovo token Android dopo HTTP 401.** Il codice effettua un solo rinnovo e retry; manca una prova mirata documentata.
-6. **Provare Google Drive iOS end-to-end.** Verificare configurazione, consenso, upload/download e gestione errori sul dispositivo reale.
+Si ordina prima per gravità (S1→S4), poi per priorità (P1→P4). Le attività in **Tutte** non vengono mescolate con quelle assegnate a Kubuntu.
 
-### Priorità 2 — UI e regressioni
+### Coda corrente — Kubuntu/Linux e Android AVD
 
-7. **Helper OAuth Desktop Linux/Windows.** Chiudere il problema ACL Windows e riconciliare le evidenze discordanti del helper Linux. Le verifiche sono separate dai test funzionali Google Drive e sono dettagliate in [DA SISTEMARE](operations/known-issues.md).
-8. **Dialoghi di errore Web.** Componente modale riutilizzabile con messaggio, dettaglio, wrapping, accessibilità e protezione dei segreti.
-9. **Layout responsive Native.** Completare la copertura di geometrie, hit-area, dialoghi, resize, safe area e tastiera virtuale sui target non ancora verificati.
-10. **Tastiera e focus.** Riesaminare Tab/Shift+Tab, Invio/Spazio, Esc, focus iniziale e ripristino nei controlli e dialoghi Native/Web; non introdurre scorciatoie indiscriminate.
-11. **Web macOS.** Riprodurre l'anomalia segnalata e chiarire se riguarda il client, il browser, l'ambiente o il backend locale.
+| Ordine | Attività | Gravità | Priorità | Prossimo passo |
+|---:|---|---|---|---|
+| 1 | Google Drive Android — rinnovo token HTTP 401 | S2 | P2 | Test Release mirato su Medium_Phone_API_37.0; i test host sono già superati. |
+| 2 | Native — gestione centralizzata errori/logging | S3 | P2 | Eseguire i test aggiornati write/flush su Kubuntu e completare la verifica errore → log → MessageBox; non ripetere Logcat già verificato. |
+| 3 | Android — strip libreria nativa Release | S4 | P3 | Verificare la nuova modifica con una build Release e controllare l'APK prodotto. |
+| 4 | Android — warning SDK XML v4 | S4 | P4 | Diagnostica mirata del componente che emette il warning; non ripetere build già riuscite. |
 
+### Attività trasversali — non assegnate esclusivamente a Kubuntu
 
-### Priorità 3 — evoluzione e distribuzione
+- **Scrollbar To Do al fine corsa — S3/P2:** resta in “Tutte” perché riguarda più target.
+- **Tastiera e focus — S3/P3:** revisione trasversale da pianificare.
+- **Rotazione log, audit dipendenze, multilingua e toolchain su VM pulite — S4/P3–P4:** debito tecnico/evoluzione, fuori dalla coda Kubuntu.
 
-13. **GitHub Pages / hosting statico.** Valutare pubblicazione del solo frontend, base path, routing e pipeline; Google Drive richiede un backend remoto HTTPS separato.
-14. **PWA.** Valutare manifest, icone, service worker, caching, offline e aggiornamenti.
-15. **Impostazioni applicative.** Progettare la sezione Opzioni/Impostazioni, inclusa configurazione del logging e conservazione/rotazione dei file, prima di introdurre preferenze non definite.
-16. **Localizzazione.** Definire il processo per aggiungere lingue oltre a italiano senza duplicare stringhe nelle UI.
-17. **Cloud Browser.** È una fase successiva: non confonderla con il backup JSON Google Drive già implementato.
+Le attività specifiche di Windows, macOS e iOS restano nel registro canonico e non sono incluse nella sequenza di lavoro Kubuntu. Non ripetere test già superati: in particolare UI E2E AVD, logging Logcat, test host HTTP 401 e test unitari Web server (36/36) sono già registrati come completati.
+
+known-issues.md è l'unica fonte operativa per gli stati e le evidenze; questa pagina ne offre solo una sintesi aggiornata.
 
 ## 7. Obiettivi futuri e criteri di completamento
 
