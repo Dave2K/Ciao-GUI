@@ -15,7 +15,7 @@ Ogni piattaforma ha un clone locale indipendente della repository. Il repository
 ## Albero di riferimento
 
 ```text
-My_Workspace/
+clone-locale/
 └── Ciao-GUI/
     ├── .git/
     ├── .gitignore
