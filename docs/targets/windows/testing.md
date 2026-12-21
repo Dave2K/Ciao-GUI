@@ -8,6 +8,8 @@ Usare gli step `manifest`, `format`, `native-tests` e `native-check` quando pert
 
 Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`. Per una verifica circoscritta usare `--step <nome>`; il comando aggregato può ripetere test già superati.
 
+La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium per predisporre l'ambiente browser. Questo non abilita ancora `web-e2e` su Windows: lo script e la suite attualmente lo limitano a Linux. L'adattamento del processo di avvio/arresto del server e l'integrazione nello scenario `windows-desktop` restano necessari. L'E2E Native Slint usa a sua volta un harness attualmente limitato a Linux/Android e non diventa eseguibile su Windows per effetto dell'installazione di Playwright.
+
 ## Baseline registrate
 
 - **21/12/2026:** task `22 CONTROL - Verifica test e check Rust`: 84/84 test superati su Windows (24 `ciao-core`, 24 `ciao-gui-native`, 36 `ciao-gui-web-server`); doc-test 0, nessun errore. `cargo check --locked -p ciao-gui-native` completato senza errori o avvisi riportati. Le fasi hanno riutilizzato gli artefatti già compilati.
