@@ -106,21 +106,20 @@ else
   cargo +stable install --locked --version 0.22.2 --force trunk
 fi
 
-echo
-echo "==> Ambiente Playwright per Web E2E"
-SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 if [ "$HOST" = Linux ]; then
+  echo
+  echo "==> Ambiente Playwright per Web E2E Linux"
+  SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
+  REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
   E2E_VENV="$REPO_DIR/build/linux/web-e2e-venv"
-else
-  E2E_VENV="$REPO_DIR/build/macos/web-e2e-venv"
-fi
-python3 -m venv "$E2E_VENV"
-"$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
-if [ "$HOST" = Linux ]; then
+  python3 -m venv "$E2E_VENV"
+  "$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
   sudo "$E2E_VENV/bin/python" -m playwright install-deps chromium
+  "$E2E_VENV/bin/python" -m playwright install chromium
+else
+  echo
+  echo "Playwright non viene predisposto su macOS: l'E2E Web non è ancora integrato nella suite macOS."
 fi
-"$E2E_VENV/bin/python" -m playwright install chromium
 
 EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
