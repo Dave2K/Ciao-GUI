@@ -424,3 +424,9 @@ Il difetto individuato era duplice: `android_main` non passava da `main.rs` e qu
 ### Esito Kubuntu 2026-12-21 — logging Android su emulatore
 
 L'utente ha eseguito lo step `native-logging` dopo il pull del commit `78be7f6`: PASS, zero FAIL/BLOCKED/SKIP; 41 test Rust e controlli statici/unitari/runtime del logger superati. La build Android Debug per x86_64 è stata compilata, installata e avviata sull'AVD `Medium_Phone_API_37.0`. Logcat ha mostrato `INFO Avvio Ciao-GUI Native Android` e `INFO Inizializzazione della finestra principale`, confermando il percorso runtime verso Logcat. Il warning sul file locale è atteso per Android. **Stato: logger verificato su emulatore; test su dispositivo USB reale e verifica manuale della UI ancora pendenti.** Non confondere questo esito con un test E2E della UI.
+
+
+
+### Android UI — ricognizione automatizzabile
+
+Il primo passo è un probe ADB non distruttivo, integrato nella suite con lo step `android-ui-probe`. Avvia l'app installata, verifica che sia in primo piano e acquisisce screenshot e gerarchia UIAutomator. Il risultato stabilirà se i controlli Slint sono accessibili a UIAutomator e quindi se è possibile costruire interazioni E2E basate su identificatori stabili. Non simula tocchi e non va contato come test funzionale UI. Se il backend Android espone soltanto una superficie grafica senza nodi azionabili, valutare un adattatore di test o una strategia visiva prima di introdurre coordinate fragili.
