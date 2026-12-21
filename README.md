@@ -69,7 +69,7 @@ Gli script ufficiali sono:
 - Android su Kubuntu/Linux: scripts/run/run-androidOS.sh
 - iOS su macOS: scripts/run/run-iOS.sh
 
-La compilazione iOS richiama sources/apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali di ogni script.
+La compilazione iOS richiama sources/apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali; l'[indice degli script](scripts/README.md) ne riassume la struttura.
 
 Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire bash scripts/check/check-environment.sh su Kubuntu/macOS o powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check/check-environment.ps1 su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
 

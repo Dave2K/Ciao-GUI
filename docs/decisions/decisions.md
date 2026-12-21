@@ -70,7 +70,7 @@
 
 **Decisione attuale:** tutti gli artefatti di build vivono esclusivamente in `build/Ciao-GUI-build`, directory locale interna al repository ed esclusa da Git. Linux, Windows, macOS, Android e iOS hanno radici autonome; Web è l'unico target collocato sotto l'host compilatore. Android non è annidato in Linux e iOS non è annidato in macOS.
 
-**Evidenza:** scripts/setup-build.*, script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
+**Evidenza:** scripts/setup/setup-build.*, script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
 
 **Motivazione documentata:** cache Cargo, build script e output Trunk non sono intercambiabili tra host; la condivisione ha prodotto interferenze e problemi di scrittura.
 

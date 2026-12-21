@@ -10,7 +10,7 @@ La cartella del progetto è `My_Workspace/Ciao-GUI`. Il repository Git coincide 
 - Linux, macOS e Windows hanno directory indipendenti `native/` e `web/`; Android e iOS hanno strutture dedicate.
 - Ogni componente separa `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo le proprie esigenze.
 - `Ciao-GUI.code-workspace` è nella root del repository ed è versionato.
-- `docs/`, `scripts/`, `.vscode/` e i manifest di workspace restano nella root.
+- `docs/`, `scripts/`, `.vscode/` e i manifest di workspace restano nella root. L'organizzazione interna di `scripts/` è descritta in [`scripts/README.md`](../../scripts/README.md).
 
 ## Albero di riferimento
 
