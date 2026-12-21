@@ -66,15 +66,7 @@ La guida del progetto non crea le VM né sostituisce le procedure di ripristino 
 
 ### 1.3 Preparare i cloni locali
 
-Ogni piattaforma deve avere una propria copia locale indipendente della repository:
-
-| Sistema | Repository |
-|---|---|
-| Kubuntu host | `.` |
-| Windows VM | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
-| macOS VM | `.` |
-
-I tre cloni sono indipendenti. Per le root locali consultare [Workspace di sviluppo](../operations/development-workspaces.md).
+Ogni piattaforma deve avere una propria copia locale indipendente della repository. Per le root locali consultare [Workspace di sviluppo](../operations/development-workspaces.md).
 
 Il remote comune è `https://github.com/Dave2K/Ciao-GUI.git`; il branch operativo è `da-sistemare`. Non configurare un remote diverso per i singoli host.
 
