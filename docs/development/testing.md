@@ -451,3 +451,10 @@ Le operazioni di import/export Drive eseguono ora un solo nuovo tentativo quando
 I test simulati coprono 401 durante la ricerca del backup in export, durante l'aggiornamento di un backup esistente e durante il download in import; verificano l'uso del nuovo token, il numero finito di richieste, il mancato retry su 403 e l'arresto dopo un secondo 401. I test usano server HTTP loopback e token sintetici: non verificano account Google reali né chiamate live.
 
 Verifica Kubuntu 2026-12-21: l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests` dopo il pull fino a `5248284`. **29/29 test Rust PASS**, 0 failed, 0 ignored; `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati il retry su 401 nella ricerca di export, nell'aggiornamento di backup esistente e nel download di import, il mancato retry su 403 e l'arresto dopo il secondo 401. I test usano server HTTP loopback e token sintetici; non coprono chiamate live a Google Drive né account reali.
+
+
+### Backend Google Drive Web — errori durante il rinnovo del token nel retry
+
+Aggiunti due test unitari per precisare i confini del retry: se il recupero iniziale dell'access token fallisce, l'operazione Drive non parte; se una richiesta Drive restituisce 401 ma il successivo rinnovo OAuth fallisce (es. HTTP 503), l'operazione non viene ripetuta e viene propagato l'errore di rinnovo. I test usano callback e token sintetici, senza rete Google né portachiavi reale.
+
+**Stato:** test implementati su `da-sistemare`; esecuzione Kubuntu ancora da raccogliere. Non conteggiare i due casi come verificati finché non viene eseguito `python3 scripts/test-suite.py --step web-tests`.
