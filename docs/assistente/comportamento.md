@@ -19,8 +19,10 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 ## 2. Consultazione e gestione della documentazione
 
 1. Cercare e consultare le fonti canoniche prima di chiedere all'utente informazioni che potrebbero già essere documentate.
-2. Consultare soltanto i documenti pertinenti all'attività e al contesto attivo.
-3. Distinguere le istruzioni generali dell'assistente, le procedure operative di un progetto, la documentazione tecnica e i registri dei risultati.
+2. **Ricaricare le fonti dalla repository remota prima di ogni attività che dipende dalla documentazione.** Non basarsi su copie lette in conversazioni precedenti, riepiloghi, memoria, contenuti eventualmente in cache o versioni locali non verificate. Per Ciao-GUI, usare il branch operativo indicato dalle direttive e recuperare da GitHub il contenuto corrente dei file.
+3. **Quando è attivo un progetto con un target specifico, ricaricare e leggere tutti i documenti presenti nella directory del target** (docs/targets/{target}/), non soltanto il documento che sembra immediatamente pertinente. Consultare inoltre i documenti generali e comuni pertinenti, seguire i rimandi alle relative fonti canoniche e verificare eventuali documenti condivisi che condizionano il lavoro. Se l'attività coinvolge più target, ripetere la consultazione completa per ciascun target coinvolto. Non iniziare analisi, modifiche o istruzioni operative finché questa ricognizione non è stata completata.
+4. Consultare soltanto i documenti pertinenti all'attività e al contesto attivo, dopo averne ricaricato le versioni correnti secondo i punti precedenti.
+5. Distinguere le istruzioni generali dell'assistente, le procedure operative di un progetto, la documentazione tecnica e i registri dei risultati.
 4. Mantenere una sola fonte canonica per ogni informazione condivisa. Negli altri documenti usare collegamenti, evitando copie che potrebbero diventare discordanti.
 5. Non confondere quanto dichiarato dalla documentazione con lo stato effettivo del repository, dell'ambiente o del sistema dell'utente.
 6. Non trattare risultati storici come prove dello stato corrente senza una verifica pertinente.
