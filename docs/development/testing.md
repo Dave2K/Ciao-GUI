@@ -544,3 +544,8 @@ python3 scripts/test-suite.py --step android-ui-probe
 ```
 
 Il report della suite resta in `build/linux/test-reports/test-suite-android-ui-probe.json`; screenshot, gerarchia XML e stato finestra sono conservati nella sottodirectory `android-ui`. Se sono connessi più target ADB, impostare `CIAO_GUI_ANDROID_SERIAL`.
+
+
+# Android UI probe — vincolo AVD
+
+Le verifiche UI Android automatizzate devono usare esclusivamente emulatori Android AVD; i dispositivi fisici USB non fanno parte del target di test. Lo script `scripts/test-android-ui-probe.py` verifica `ro.kernel.qemu=1` prima di avviare l'app e rifiuta i target che non sono emulatori. Avviare l'AVD da Android Studio Device Manager, attendere che ADB lo mostri come `device`, quindi eseguire `python3 scripts/test-suite.py --step android-ui-probe`. Se non è disponibile un AVD autorizzato, il risultato corretto è BLOCKED, non una richiesta di collegare un telefono reale.
