@@ -146,13 +146,17 @@ pub(super) fn clear_google_drive_access_token(access_token: &str) -> Result<(), 
             let value = JString::cast_local(env, value.l()?)?;
             value.try_to_string(env)
         })
-        .map_err(|error| format!("Chiamata al bridge per eliminare il token Google fallita: {error}"))?;
+        .map_err(|error| {
+            format!("Chiamata al bridge per eliminare il token Google fallita: {error}")
+        })?;
 
     if let Some(message) = response.strip_prefix("ERROR:") {
         return Err(message.trim().to_owned());
     }
     if response != "OK" {
-        return Err("Il bridge Android non ha confermato la rimozione del token Google.".to_owned());
+        return Err(
+            "Il bridge Android non ha confermato la rimozione del token Google.".to_owned(),
+        );
     }
     Ok(())
 }

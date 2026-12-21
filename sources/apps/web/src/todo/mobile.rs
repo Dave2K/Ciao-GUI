@@ -2,7 +2,7 @@
 
 use leptos::prelude::*;
 
-use super::{add_group, add_task, todo_list_rows, TodoMobileRow, TodoState};
+use super::{TodoMobileRow, TodoState, add_group, add_task, todo_list_rows};
 
 #[component]
 pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
@@ -12,14 +12,23 @@ pub(super) fn MobileTodoWorkspace(state: TodoState) -> impl IntoView {
     let add_task_click_state = state.clone();
 
     let TodoState {
-        todo_archive, set_todo_archive, todo_archive_writable,
-        todo_group_input, set_todo_group_input, todo_group_input_mobile_ref,
-        todo_task_input, set_todo_task_input,
+        todo_archive,
+        set_todo_archive,
+        todo_archive_writable,
+        todo_group_input,
+        set_todo_group_input,
+        todo_group_input_mobile_ref,
+        todo_task_input,
+        set_todo_task_input,
         todo_task_input_mobile_ref,
-        todo_selected_group_id, set_todo_selected_group_id,
-        todo_expanded_group_id, set_todo_expanded_group_id,
-        todo_selected_task_id, set_todo_selected_task_id,
-        set_todo_delete_request, todo_duplicate_highlight,
+        todo_selected_group_id,
+        set_todo_selected_group_id,
+        todo_expanded_group_id,
+        set_todo_expanded_group_id,
+        todo_selected_task_id,
+        set_todo_selected_task_id,
+        set_todo_delete_request,
+        todo_duplicate_highlight,
         set_todo_status,
         ..
     } = state;

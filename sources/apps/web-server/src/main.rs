@@ -6,9 +6,9 @@
 use ciao_core::TodoArchive;
 use keyring::{Entry, Error as KeyringError};
 use reqwest::blocking::{Client, Response};
-use serde::Deserialize;
-use serde_json::{json, Value};
 use robius_directories::ProjectDirs;
+use serde::Deserialize;
+use serde_json::{Value, json};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -165,7 +165,9 @@ fn read_refresh_token() -> Result<Option<String>, String> {
     match entry.get_password() {
         Ok(token) => Ok(Some(token)),
         Err(KeyringError::NoEntry) => Ok(None),
-        Err(error) => Err(format!("Lettura del refresh token dal portachiavi fallita: {error}")),
+        Err(error) => Err(format!(
+            "Lettura del refresh token dal portachiavi fallita: {error}"
+        )),
     }
 }
 
@@ -178,7 +180,9 @@ fn save_refresh_token(token: &str) -> Result<(), String> {
 fn clear_refresh_token() -> Result<(), String> {
     match token_entry()?.delete_credential() {
         Ok(()) | Err(KeyringError::NoEntry) => Ok(()),
-        Err(error) => Err(format!("Eliminazione del refresh token dal portachiavi fallita: {error}")),
+        Err(error) => Err(format!(
+            "Eliminazione del refresh token dal portachiavi fallita: {error}"
+        )),
     }
 }
 
@@ -252,7 +256,10 @@ fn exchange_authorization_code_with(
         .map_err(|error| format!("Risposta OAuth Google non valida: {error}"))?;
 
     if let Some(scope) = tokens.scope.as_deref() {
-        if !scope.split_whitespace().any(|value| value == DRIVE_FILE_SCOPE) {
+        if !scope
+            .split_whitespace()
+            .any(|value| value == DRIVE_FILE_SCOPE)
+        {
             return Err(
                 "Google non ha concesso il permesso richiesto per i file Drive di Ciao-GUI."
                     .to_owned(),
@@ -275,8 +282,9 @@ fn exchange_authorization_code_with(
 fn access_token() -> Result<String, String> {
     let client_id = read_client_id()?;
     let client_secret = read_client_secret()?;
-    let refresh_token = read_refresh_token()?
-        .ok_or_else(|| "Google Drive non è collegato. Collega prima il tuo account Google.".to_owned())?;
+    let refresh_token = read_refresh_token()?.ok_or_else(|| {
+        "Google Drive non è collegato. Collega prima il tuo account Google.".to_owned()
+    })?;
     let client = http_client()?;
 
     access_token_with(
@@ -374,13 +382,23 @@ fn import_todo_json(content: &str) -> Result<Value, String> {
     let archive = TodoArchive::from_json(content)
         .map_err(|error| format!("Il backup Google Drive non è valido: {error:?}"))?;
     let groups = archive.groups.len();
-    let tasks = archive.groups.iter().map(|group| group.tasks.len()).sum::<usize>();
+    let tasks = archive
+        .groups
+        .iter()
+        .map(|group| group.tasks.len())
+        .sum::<usize>();
     Ok(json!({ "content": content, "groups": groups, "tasks": tasks }))
 }
 
 fn upload_todo_json(access_token: &str, content: &str) -> Result<(), String> {
     let client = http_client()?;
-    upload_todo_json_with(&client, FILES_ENDPOINT, UPLOAD_ENDPOINT, access_token, content)
+    upload_todo_json_with(
+        &client,
+        FILES_ENDPOINT,
+        UPLOAD_ENDPOINT,
+        access_token,
+        content,
+    )
 }
 
 fn upload_todo_json_with(
@@ -423,17 +441,19 @@ fn download_todo_json_with(
     files_endpoint: &str,
     access_token: &str,
 ) -> Result<String, String> {
-    let file_id = find_file_id_with(client, files_endpoint, access_token)?
-        .ok_or_else(|| {
-            "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned()
-        })?;
+    let file_id = find_file_id_with(client, files_endpoint, access_token)?.ok_or_else(|| {
+        "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned()
+    })?;
     let response = client
         .get(format!("{files_endpoint}/{file_id}?alt=media"))
         .bearer_auth(access_token)
         .send()
         .map_err(|error| format!("Download da Google Drive fallito: {error}"))?;
     if !response.status().is_success() {
-        return Err(response_error("Google Drive non ha consentito il download", response));
+        return Err(response_error(
+            "Google Drive non ha consentito il download",
+            response,
+        ));
     }
     response
         .text()
@@ -469,7 +489,10 @@ fn find_file_id_with(
             .send()
             .map_err(|error| format!("Ricerca del backup su Google Drive fallita: {error}"))?;
         if !response.status().is_success() {
-            return Err(response_error("Google Drive non ha consentito la ricerca", response));
+            return Err(response_error(
+                "Google Drive non ha consentito la ricerca",
+                response,
+            ));
         }
         let page: FileList = response
             .json()
@@ -479,7 +502,9 @@ fn find_file_id_with(
         match page.next_page_token {
             Some(token) if seen_page_tokens.insert(token.clone()) => page_token = Some(token),
             Some(_) => {
-                return Err("Google Drive ha restituito un token di paginazione ripetuto.".to_owned())
+                return Err(
+                    "Google Drive ha restituito un token di paginazione ripetuto.".to_owned(),
+                );
             }
             None => break,
         }
@@ -536,7 +561,10 @@ fn create_todo_file_with(
         .send()
         .map_err(|error| format!("Creazione del backup Google Drive fallita: {error}"))?;
     if !response.status().is_success() {
-        return Err(response_error("Google Drive non ha consentito la creazione del backup", response));
+        return Err(response_error(
+            "Google Drive non ha consentito la creazione del backup",
+            response,
+        ));
     }
     Ok(())
 }
@@ -565,7 +593,10 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
     }
 
     let mut request_parts = request_line.split_whitespace();
-    let method = request_parts.next().unwrap_or_default().to_ascii_uppercase();
+    let method = request_parts
+        .next()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
     let path = request_parts
         .next()
         .unwrap_or("/")
@@ -586,9 +617,9 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
         if let Some((name, value)) = line.split_once(':') {
             let name = name.trim().to_ascii_lowercase();
             if name.is_empty()
-                || !name.bytes().all(|byte| {
-                    byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte)
-                })
+                || !name
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte))
             {
                 send_json(
                     &mut stream,
@@ -645,7 +676,12 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
         None => 0,
     };
     if content_length > MAX_REQUEST_BODY {
-        send_json(&mut stream, 413, &json!({ "error": "Richiesta troppo grande." }), None)?;
+        send_json(
+            &mut stream,
+            413,
+            &json!({ "error": "Richiesta troppo grande." }),
+            None,
+        )?;
         return Ok(());
     }
     let mut body = vec![0_u8; content_length];
@@ -785,7 +821,6 @@ fn send_json(
         .and_then(|()| stream.write_all(&body))
         .map_err(|error| format!("Invio risposta HTTP fallito: {error}"))
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -958,10 +993,7 @@ mod tests {
 
     #[test]
     fn oauth_refresh_returns_access_token_without_clearing_refresh_token() {
-        let (endpoint, server) = mock_oauth_server(
-            "200 OK",
-            r#"{"access_token":"fresh-access"}"#,
-        );
+        let (endpoint, server) = mock_oauth_server("200 OK", r#"{"access_token":"fresh-access"}"#);
         let mut cleared = false;
         let token = access_token_with(
             &Client::new(),
@@ -984,10 +1016,8 @@ mod tests {
 
     #[test]
     fn oauth_invalid_grant_clears_refresh_token_and_requests_reauthorization() {
-        let (endpoint, server) = mock_oauth_server(
-            "400 Bad Request",
-            r#"{"error":"invalid_grant"}"#,
-        );
+        let (endpoint, server) =
+            mock_oauth_server("400 Bad Request", r#"{"error":"invalid_grant"}"#);
         let mut clear_count = 0;
         let error = access_token_with(
             &Client::new(),
@@ -1069,11 +1099,7 @@ mod tests {
                     loop {
                         line.clear();
                         reader.read_line(&mut line).unwrap();
-                        let chunk_size = line
-                            .trim()
-                            .split(';')
-                            .next()
-                            .unwrap_or_default();
+                        let chunk_size = line.trim().split(';').next().unwrap_or_default();
                         let chunk_size = usize::from_str_radix(chunk_size, 16).unwrap();
                         if chunk_size == 0 {
                             loop {
@@ -1109,7 +1135,11 @@ mod tests {
             requests
         });
         let base = format!("http://{address}");
-        (format!("{base}/files"), format!("{base}/upload/files"), server)
+        (
+            format!("{base}/files"),
+            format!("{base}/upload/files"),
+            server,
+        )
     }
 
     #[test]
@@ -1127,15 +1157,22 @@ mod tests {
         with_drive_auth_retry(
             || {
                 token_index += 1;
-                Ok(if token_index == 1 { "expired-token" } else { "fresh-token" }.to_owned())
+                Ok(if token_index == 1 {
+                    "expired-token"
+                } else {
+                    "fresh-token"
+                }
+                .to_owned())
             },
-            |token| upload_todo_json_with(
-                &client,
-                &files_endpoint,
-                &upload_endpoint,
-                token,
-                r#"{"schema_version":1,"groups":[]}"#,
-            ),
+            |token| {
+                upload_todo_json_with(
+                    &client,
+                    &files_endpoint,
+                    &upload_endpoint,
+                    token,
+                    r#"{"schema_version":1,"groups":[]}"#,
+                )
+            },
         )
         .unwrap();
 
@@ -1150,25 +1187,44 @@ mod tests {
     #[test]
     fn drive_auth_retry_repeats_existing_backup_update_after_http_401() {
         let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
-            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-existing"}]}"#.to_owned()),
-            ("401 Unauthorized".to_owned(), r#"{"error":{"message":"expired access token"}}"#.to_owned()),
-            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-existing"}]}"#.to_owned()),
-            ("200 OK".to_owned(), r#"{"id":"backup-existing"}"#.to_owned()),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-existing"}]}"#.to_owned(),
+            ),
+            (
+                "401 Unauthorized".to_owned(),
+                r#"{"error":{"message":"expired access token"}}"#.to_owned(),
+            ),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-existing"}]}"#.to_owned(),
+            ),
+            (
+                "200 OK".to_owned(),
+                r#"{"id":"backup-existing"}"#.to_owned(),
+            ),
         ]);
         let client = Client::new();
         let mut token_index = 0;
         with_drive_auth_retry(
             || {
                 token_index += 1;
-                Ok(if token_index == 1 { "expired-token" } else { "fresh-token" }.to_owned())
+                Ok(if token_index == 1 {
+                    "expired-token"
+                } else {
+                    "fresh-token"
+                }
+                .to_owned())
             },
-            |token| upload_todo_json_with(
-                &client,
-                &files_endpoint,
-                &upload_endpoint,
-                token,
-                r#"{"schema_version":1,"groups":[]}"#,
-            ),
+            |token| {
+                upload_todo_json_with(
+                    &client,
+                    &files_endpoint,
+                    &upload_endpoint,
+                    token,
+                    r#"{"schema_version":1,"groups":[]}"#,
+                )
+            },
         )
         .unwrap();
 
@@ -1185,9 +1241,18 @@ mod tests {
     fn drive_auth_retry_repeats_download_after_http_401() {
         let backup = r#"{"schema_version":1,"groups":[]}"#;
         let (files_endpoint, _, server) = mock_drive_server(vec![
-            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-1"}]}"#.to_owned()),
-            ("401 Unauthorized".to_owned(), r#"{"error":{"message":"expired access token"}}"#.to_owned()),
-            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-1"}]}"#.to_owned()),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-1"}]}"#.to_owned(),
+            ),
+            (
+                "401 Unauthorized".to_owned(),
+                r#"{"error":{"message":"expired access token"}}"#.to_owned(),
+            ),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-1"}]}"#.to_owned(),
+            ),
             ("200 OK".to_owned(), backup.to_owned()),
         ]);
         let client = Client::new();
@@ -1195,7 +1260,12 @@ mod tests {
         let content = with_drive_auth_retry(
             || {
                 token_index += 1;
-                Ok(if token_index == 1 { "expired-token" } else { "fresh-token" }.to_owned())
+                Ok(if token_index == 1 {
+                    "expired-token"
+                } else {
+                    "fresh-token"
+                }
+                .to_owned())
             },
             |token| download_todo_json_with(&client, &files_endpoint, token),
         )
@@ -1316,8 +1386,7 @@ mod tests {
                 r#"{"files":[{"id":"backup-page-2"}]}"#.to_owned(),
             ),
         ]);
-        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test")
-            .unwrap_err();
+        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test").unwrap_err();
         assert!(error.contains("più backup"));
         let requests = server.join().unwrap();
         assert_eq!(requests.len(), 2);
@@ -1385,8 +1454,14 @@ mod tests {
     #[test]
     fn drive_export_updates_existing_backup_instead_of_creating_another() {
         let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
-            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-existing"}]}"#.to_owned()),
-            ("200 OK".to_owned(), r#"{"id":"backup-existing"}"#.to_owned()),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-existing"}]}"#.to_owned(),
+            ),
+            (
+                "200 OK".to_owned(),
+                r#"{"id":"backup-existing"}"#.to_owned(),
+            ),
         ]);
         let content = r#"{"groups":[{"name":"updated"}]}"#;
         upload_todo_json_with(
@@ -1399,7 +1474,11 @@ mod tests {
         .unwrap();
         let requests = server.join().unwrap();
         assert!(requests[1].starts_with("PATCH /upload/files/backup-existing?uploadType=media"));
-        assert!(requests[1].to_ascii_lowercase().contains("content-type: application/json"));
+        assert!(
+            requests[1]
+                .to_ascii_lowercase()
+                .contains("content-type: application/json")
+        );
         assert!(requests[1].contains(content));
         assert!(!requests[1].contains("multipart/related"));
     }
@@ -1408,7 +1487,10 @@ mod tests {
     fn drive_download_fetches_the_single_marked_backup_as_media() {
         let backup = r#"{"groups":[{"name":"cloud"}]}"#;
         let (files_endpoint, _, server) = mock_drive_server(vec![
-            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-42"}]}"#.to_owned()),
+            (
+                "200 OK".to_owned(),
+                r#"{"files":[{"id":"backup-42"}]}"#.to_owned(),
+            ),
             ("200 OK".to_owned(), backup.to_owned()),
         ]);
         let content =
@@ -1421,12 +1503,10 @@ mod tests {
 
     #[test]
     fn drive_download_reports_missing_backup_without_a_second_request() {
-        let (files_endpoint, _, server) = mock_drive_server(vec![(
-            "200 OK".to_owned(),
-            r#"{"files":[]}"#.to_owned(),
-        )]);
-        let error = download_todo_json_with(&Client::new(), &files_endpoint, "access-test")
-            .unwrap_err();
+        let (files_endpoint, _, server) =
+            mock_drive_server(vec![("200 OK".to_owned(), r#"{"files":[]}"#.to_owned())]);
+        let error =
+            download_todo_json_with(&Client::new(), &files_endpoint, "access-test").unwrap_err();
         assert!(error.contains("Nessun archivio Ciao-GUI"));
         assert_eq!(server.join().unwrap().len(), 1);
     }
@@ -1456,8 +1536,7 @@ mod tests {
             "403 Forbidden".to_owned(),
             r#"{"error":{"message":"permission denied"}}"#.to_owned(),
         )]);
-        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test")
-            .unwrap_err();
+        let error = find_file_id_with(&Client::new(), &files_endpoint, "access-test").unwrap_err();
         assert!(error.contains("HTTP 403"));
         assert!(error.contains("permission denied"));
         assert_eq!(server.join().unwrap().len(), 1);
@@ -1475,10 +1554,10 @@ mod tests {
         );
         let error = select_file_id(vec![
             DriveFile {
-                id: "backup-1".to_owned()
+                id: "backup-1".to_owned(),
             },
             DriveFile {
-                id: "backup-2".to_owned()
+                id: "backup-2".to_owned(),
             },
         ])
         .unwrap_err();

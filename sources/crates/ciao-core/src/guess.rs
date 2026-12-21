@@ -13,7 +13,10 @@ pub enum GuessOutcome {
 impl GuessOutcome {
     /// Indica se l'interfaccia deve svuotare il campo dopo il tentativo.
     pub const fn should_clear_input(self) -> bool {
-        matches!(self, Self::TooLow { .. } | Self::TooHigh { .. } | Self::Correct { .. })
+        matches!(
+            self,
+            Self::TooLow { .. } | Self::TooHigh { .. } | Self::Correct { .. }
+        )
     }
 }
 
@@ -28,7 +31,10 @@ impl GuessGame {
     /// Crea una partita usando un numero segreto compreso tra 1 e 100.
     pub fn new(secret_number: u32) -> Self {
         debug_assert!((1..=100).contains(&secret_number));
-        Self { secret_number, attempts: 0 }
+        Self {
+            secret_number,
+            attempts: 0,
+        }
     }
 
     /// Valuta un tentativo e sceglie un nuovo segreto solo quando la partita è vinta.
@@ -59,7 +65,9 @@ impl GuessGame {
             debug_assert!((1..=100).contains(&next_secret));
             self.secret_number = next_secret;
             self.attempts = 0;
-            GuessOutcome::Correct { attempts: completed_attempts }
+            GuessOutcome::Correct {
+                attempts: completed_attempts,
+            }
         }
     }
 
@@ -110,7 +118,10 @@ mod tests {
     fn distingue_input_non_numerico_da_numero_fuori_intervallo() {
         let mut game = GuessGame::new(50);
 
-        assert_eq!(game.submit_guess("4294967296", || 25), GuessOutcome::InvalidInput);
+        assert_eq!(
+            game.submit_guess("4294967296", || 25),
+            GuessOutcome::InvalidInput
+        );
         assert_eq!(game.submit_guess(" 101 ", || 25), GuessOutcome::OutOfRange);
         assert_eq!(game.attempts(), 0);
     }

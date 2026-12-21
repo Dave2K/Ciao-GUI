@@ -37,7 +37,11 @@ pub(super) fn todo_group_row_index(archive: &TodoArchive, group_id: &str) -> Opt
 }
 
 /// Indice della riga dell'attività nel modello piatto mostrato dalle ListView.
-pub(super) fn todo_task_row_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+pub(super) fn todo_task_row_index(
+    archive: &TodoArchive,
+    group_id: &str,
+    task_id: &str,
+) -> Option<i32> {
     let mut index = 0_usize;
     for group in sorted_todo_groups(archive) {
         index += 1;
@@ -60,7 +64,11 @@ pub(super) fn todo_group_list_index(archive: &TodoArchive, group_id: &str) -> Op
 }
 
 /// Indice dell'attività nel modello desktop del solo gruppo selezionato.
-pub(super) fn todo_task_list_index(archive: &TodoArchive, group_id: &str, task_id: &str) -> Option<i32> {
+pub(super) fn todo_task_list_index(
+    archive: &TodoArchive,
+    group_id: &str,
+    task_id: &str,
+) -> Option<i32> {
     let group = sorted_todo_groups(archive)
         .into_iter()
         .find(|group| group.id == group_id)?;
@@ -71,9 +79,17 @@ pub(super) fn todo_task_list_index(archive: &TodoArchive, group_id: &str, task_i
 }
 
 /// Seleziona e prepara la visualizzazione del gruppo già presente.
-pub(super) fn select_duplicate_group(window: &MainWindow, archive: &TodoArchive, name: &str) -> bool {
+pub(super) fn select_duplicate_group(
+    window: &MainWindow,
+    archive: &TodoArchive,
+    name: &str,
+) -> bool {
     let key = todo_duplicate_key(name);
-    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
+    let Some(group) = archive
+        .groups
+        .iter()
+        .find(|group| todo_duplicate_key(&group.name) == key)
+    else {
         return false;
     };
     let Some(row_index) = todo_group_row_index(archive, &group.id) else {
@@ -104,7 +120,11 @@ pub(super) fn select_duplicate_task(
     let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
         return false;
     };
-    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
+    let Some(task) = group
+        .tasks
+        .iter()
+        .find(|task| todo_duplicate_key(&task.text) == key)
+    else {
         return false;
     };
     let Some(flat_row_index) = todo_task_row_index(archive, group_id, &task.id) else {

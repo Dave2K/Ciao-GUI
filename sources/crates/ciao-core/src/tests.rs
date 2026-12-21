@@ -3,8 +3,8 @@
 //! Questi test verificano il comportamento pubblico condiviso da Native e Web.
 
 use crate::{
-    prepare_greeting, GreetingOutcome, GuessGame, GuessOutcome, TodoArchive, TodoError, TodoGroup, TodoTask,
-    TODO_SCHEMA_VERSION,
+    GreetingOutcome, GuessGame, GuessOutcome, TODO_SCHEMA_VERSION, TodoArchive, TodoError,
+    TodoGroup, TodoTask, prepare_greeting,
 };
 
 #[test]
@@ -93,7 +93,9 @@ fn rifiuta_attivita_duplicate_solo_nello_stesso_gruppo() {
     let home = archive.add_group("Casa").unwrap();
     archive.add_task(&shopping, " Comprare il latte ").unwrap();
 
-    let error = archive.add_task(&shopping, "comprare il latte").unwrap_err();
+    let error = archive
+        .add_task(&shopping, "comprare il latte")
+        .unwrap_err();
     assert_eq!(error, TodoError::DuplicateTaskText);
     assert_eq!(archive.groups[0].tasks.len(), 1);
 
@@ -126,10 +128,7 @@ fn rifiuta_versioni_non_supportate() {
 fn todo_restituisce_errori_di_dominio_specifici() {
     let mut archive = TodoArchive::new();
 
-    assert_eq!(
-        archive.add_group(" "),
-        Err(TodoError::EmptyGroupName)
-    );
+    assert_eq!(archive.add_group(" "), Err(TodoError::EmptyGroupName));
 
     let group_id = archive.add_group("Spesa").unwrap();
     assert_eq!(

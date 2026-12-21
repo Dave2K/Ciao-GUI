@@ -3,7 +3,7 @@
 use leptos::{html, prelude::*};
 
 use ciao_core::GuessGame;
-use ciao_i18n::{guess_outcome_message, Locale};
+use ciao_i18n::{Locale, guess_outcome_message};
 
 pub(super) fn random_number() -> u32 {
     (js_sys::Math::random() * 100.0).floor() as u32 + 1
@@ -23,10 +23,7 @@ fn append_guess_digit(
 }
 
 /// Rimuove l'ultima cifra inserita nel tastierino.
-fn delete_last_guess_digit(
-    guess_input: ReadSignal<String>,
-    set_guess_input: WriteSignal<String>,
-) {
+fn delete_last_guess_digit(guess_input: ReadSignal<String>, set_guess_input: WriteSignal<String>) {
     let mut value = guess_input.get();
     value.pop();
     set_guess_input.set(value);

@@ -13,7 +13,7 @@ use leptos::{html, prelude::*};
 use wasm_bindgen_futures::spawn_local;
 
 use ciao_core::TodoArchive;
-use ciao_i18n::{todo_error_message as catalog_todo_error_message, Locale};
+use ciao_i18n::{Locale, todo_error_message as catalog_todo_error_message};
 
 use commands::{add_group, add_task, toggle_todo_task};
 use desktop::DesktopTodoWorkspace;
@@ -29,8 +29,8 @@ pub(super) fn todo_error_message(error: &ciao_core::TodoError) -> String {
 }
 
 use view::{
-    todo_list_rows, todo_select_duplicate_group, todo_select_duplicate_task,
-    trigger_todo_duplicate_highlight, TodoMobileRow,
+    TodoMobileRow, todo_list_rows, todo_select_duplicate_group, todo_select_duplicate_task,
+    trigger_todo_duplicate_highlight,
 };
 
 #[derive(Clone)]
@@ -58,14 +58,14 @@ pub(super) struct TodoState {
     set_todo_expanded_group_id: WriteSignal<String>,
     todo_selected_task_id: ReadSignal<String>,
     set_todo_selected_task_id: WriteSignal<String>,
-    todo_delete_request: ReadSignal<(String,String)>,
-    set_todo_delete_request: WriteSignal<(String,String)>,
+    todo_delete_request: ReadSignal<(String, String)>,
+    set_todo_delete_request: WriteSignal<(String, String)>,
     todo_duplicate_alert_open: ReadSignal<bool>,
     set_todo_duplicate_alert_open: WriteSignal<bool>,
-    todo_duplicate_target: ReadSignal<(String,String)>,
-    set_todo_duplicate_target: WriteSignal<(String,String)>,
-    todo_duplicate_highlight: ReadSignal<(String,String)>,
-    set_todo_duplicate_highlight: WriteSignal<(String,String)>,
+    todo_duplicate_target: ReadSignal<(String, String)>,
+    set_todo_duplicate_target: WriteSignal<(String, String)>,
+    todo_duplicate_highlight: ReadSignal<(String, String)>,
+    set_todo_duplicate_highlight: WriteSignal<(String, String)>,
     todo_status: ReadSignal<String>,
     set_todo_status: WriteSignal<String>,
     todo_import_input: NodeRef<html::Input>,
@@ -91,8 +91,10 @@ impl TodoState {
         // Coppia (gruppo, attività): attività vuota significa eliminazione del gruppo.
         let (todo_delete_request, set_todo_delete_request) = signal((String::new(), String::new()));
         let (todo_duplicate_alert_open, set_todo_duplicate_alert_open) = signal(false);
-        let (todo_duplicate_target, set_todo_duplicate_target) = signal((String::new(), String::new()));
-        let (todo_duplicate_highlight, set_todo_duplicate_highlight) = signal((String::new(), String::new()));
+        let (todo_duplicate_target, set_todo_duplicate_target) =
+            signal((String::new(), String::new()));
+        let (todo_duplicate_highlight, set_todo_duplicate_highlight) =
+            signal((String::new(), String::new()));
         let (todo_status, set_todo_status) = signal("Apertura archivio locale…".to_owned());
         let todo_import_input = NodeRef::<html::Input>::new();
 
@@ -107,9 +109,7 @@ impl TodoState {
                 }
                 Err(error) => {
                     set_todo_archive_ready.set(true);
-                    set_todo_status.set(format!(
-                        "Archivio locale non disponibile: {error}"
-                    ));
+                    set_todo_status.set(format!("Archivio locale non disponibile: {error}"));
                 }
             }
         });

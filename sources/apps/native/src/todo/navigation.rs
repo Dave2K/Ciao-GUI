@@ -5,14 +5,13 @@ use std::sync::{Arc, Mutex};
 use ciao_core::TodoArchive;
 use slint::ComponentHandle;
 
-use crate::MainWindow;
 use super::view::{
     sorted_todo_groups, sorted_todo_tasks, todo_group_list_index, todo_group_row_index,
     todo_task_list_index, todo_task_row_index,
 };
+use crate::MainWindow;
 
 pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>>) {
-
     // La navigazione da tastiera seleziona la voce precedente o successiva
     // nel gruppo attivo e riutilizza il token di scorrimento della ListView.
     let navigate_state = Arc::clone(todo_archive);
@@ -38,8 +37,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
             }
 
             let tasks = sorted_todo_tasks(group);
-            let current_index = tasks.iter()
-                .position(|task| task.id == selected_task_id);
+            let current_index = tasks.iter().position(|task| task.id == selected_task_id);
             let next_index = match (current_index, direction > 0) {
                 (Some(index), true) => (index + 1).min(tasks.len() - 1),
                 (Some(index), false) => index.saturating_sub(1),
@@ -58,9 +56,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
             window.set_todo_task_list_row_index(list_index);
             window.set_todo_duplicate_row_index(row_index);
             window.set_todo_duplicate_is_group(false);
-            window.set_todo_duplicate_scroll_token(
-                window.get_todo_duplicate_scroll_token() + 1
-            );
+            window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
         }
     });
 
@@ -83,7 +79,8 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
                 return None;
             }
 
-            let current_index = groups.iter()
+            let current_index = groups
+                .iter()
                 .position(|group| group.id == selected_group_id);
             let next_index = match (current_index, direction > 0) {
                 (Some(index), true) => (index + 1).min(groups.len() - 1),
@@ -105,10 +102,7 @@ pub(super) fn connect(window: &MainWindow, todo_archive: &Arc<Mutex<TodoArchive>
             window.set_todo_duplicate_row_index(row_index);
             window.set_todo_group_list_row_index(list_index);
             window.set_todo_duplicate_is_group(true);
-            window.set_todo_duplicate_scroll_token(
-                window.get_todo_duplicate_scroll_token() + 1
-            );
+            window.set_todo_duplicate_scroll_token(window.get_todo_duplicate_scroll_token() + 1);
         }
     });
-
 }

@@ -1,23 +1,25 @@
 //! Callback To Do per selezione e modifiche dell'archivio.
 
-use std::sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 
 use ciao_core::{TodoArchive, TodoError};
 use slint::ComponentHandle;
 
-use crate::MainWindow;
 use super::schedule_group_focus_if_empty;
-use super::storage::{update_todo_archive, TodoActionError};
+use super::storage::{TodoActionError, update_todo_archive};
 use super::view::{
     refresh_todo_task_rows, refresh_todo_window, select_duplicate_group, select_duplicate_task,
 };
+use crate::MainWindow;
 
 pub(super) fn connect(
     window: &MainWindow,
     todo_archive: &Arc<Mutex<TodoArchive>>,
     storage_ready: &Arc<AtomicBool>,
 ) {
-
     let selection_state = Arc::clone(todo_archive);
     let selection_window = window.as_weak();
     window.on_todo_group_selection_changed(move |group_id| {
@@ -43,13 +45,14 @@ pub(super) fn connect(
                     window.set_todo_expanded_group_id(id.into());
                     window.set_todo_selected_task_id("".into());
                     window.set_todo_group_input("".into());
-                    window.set_todo_focus_task_token(
-                        window.get_todo_focus_task_token() + 1
-                    );
+                    window.set_todo_focus_task_token(window.get_todo_focus_task_token() + 1);
                     window.set_todo_status("Gruppo creato e salvato.".into());
                 }
                 Err(error) => {
-                    let is_duplicate = matches!(&error, TodoActionError::Domain(TodoError::DuplicateGroupName));
+                    let is_duplicate = matches!(
+                        &error,
+                        TodoActionError::Domain(TodoError::DuplicateGroupName)
+                    );
                     report_todo_action_error(&window, &error, &add_group_storage_ready);
                     if is_duplicate {
                         dismiss_todo_mobile_keyboard(&window);
@@ -58,7 +61,7 @@ pub(super) fn connect(
                         }
                         window.set_todo_duplicate_alert_open(true);
                     }
-                },
+                }
             }
         }
     });
@@ -79,16 +82,24 @@ pub(super) fn connect(
                     window.set_todo_status("Attività aggiunta e salvata.".into());
                 }
                 Err(error) => {
-                    let is_duplicate = matches!(&error, TodoActionError::Domain(TodoError::DuplicateTaskText));
+                    let is_duplicate = matches!(
+                        &error,
+                        TodoActionError::Domain(TodoError::DuplicateTaskText)
+                    );
                     report_todo_action_error(&window, &error, &add_task_storage_ready);
                     if is_duplicate {
                         dismiss_todo_mobile_keyboard(&window);
                         if let Ok(archive) = add_task_state.lock() {
-                            select_duplicate_task(&window, &archive, group_id.as_str(), text.as_str());
+                            select_duplicate_task(
+                                &window,
+                                &archive,
+                                group_id.as_str(),
+                                text.as_str(),
+                            );
                         }
                         window.set_todo_duplicate_alert_open(true);
                     }
-                },
+                }
             }
         }
     });
@@ -107,7 +118,12 @@ pub(super) fn connect(
                     window.set_todo_selected_group_id(group_id);
                     window.set_todo_selected_task_id(task_id);
                     window.set_todo_status(
-                        if completed { "Attività completata." } else { "Attività riaperta." }.into()
+                        if completed {
+                            "Attività completata."
+                        } else {
+                            "Attività riaperta."
+                        }
+                        .into(),
                     );
                 }
                 Err(error) => report_todo_action_error(&window, &error, &toggle_storage_ready),
@@ -151,7 +167,6 @@ pub(super) fn connect(
             }
         }
     });
-
 }
 
 fn report_todo_action_error(

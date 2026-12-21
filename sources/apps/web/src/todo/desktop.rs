@@ -2,9 +2,7 @@
 
 use leptos::prelude::*;
 
-use super::{
-    add_group, add_task, toggle_todo_task, TodoState,
-};
+use super::{TodoState, add_group, add_task, toggle_todo_task};
 
 #[component]
 pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
@@ -15,14 +13,22 @@ pub(super) fn DesktopTodoWorkspace(state: TodoState) -> impl IntoView {
     let add_task_click_state = StoredValue::new(state.clone());
 
     let TodoState {
-        todo_archive, set_todo_archive, todo_archive_writable,
-        todo_group_input, set_todo_group_input, todo_group_input_ref,
-        todo_task_input, set_todo_task_input,
+        todo_archive,
+        set_todo_archive,
+        todo_archive_writable,
+        todo_group_input,
+        set_todo_group_input,
+        todo_group_input_ref,
+        todo_task_input,
+        set_todo_task_input,
         todo_task_input_ref,
-        todo_selected_group_id, set_todo_selected_group_id,
+        todo_selected_group_id,
+        set_todo_selected_group_id,
         set_todo_expanded_group_id,
-        todo_selected_task_id, set_todo_selected_task_id,
-        set_todo_delete_request, todo_duplicate_highlight,
+        todo_selected_task_id,
+        set_todo_selected_task_id,
+        set_todo_delete_request,
+        todo_duplicate_highlight,
         set_todo_status,
         ..
     } = state;
