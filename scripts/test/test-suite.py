@@ -128,14 +128,14 @@ def main() -> int:
         aggregate_results = []
         for step in target_steps[args.target]:
             print(f"\n===== TARGET {args.target}: {step} =====")
+            step_report = report_dir / f"test-suite-{step}.json"
+            if step_report.exists():
+                step_report.unlink()
             completed = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve()), "--step", step],
                 cwd=ROOT,
                 check=False,
             )
-            step_report = report_dir / f"test-suite-{step}.json"
-            if step_report.exists():
-                step_report.unlink()
             if step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
