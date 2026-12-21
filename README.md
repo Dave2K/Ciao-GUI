@@ -73,7 +73,7 @@ La compilazione iOS richiama sources/apps/native/ios/build_for_ios_with_cargo.ba
 
 Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire bash scripts/check/check-environment.sh su Kubuntu/macOS o powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check/check-environment.ps1 su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
 
-Le verifiche locali sono eseguibili con `python scripts/test/test-suite.py`. Il workflow `.github/workflows/test-suite.yml` avvia la baseline automatizzata su Linux, Windows e macOS e conserva il report JSON come artefatto; il workflow specifico `linux-native-cargo-test.yml` mantiene i controlli dell'helper Cargo Linux. L'effettiva disponibilità dei runner GitHub deve essere confermata dagli esiti delle esecuzioni.
+Le verifiche sono eseguite localmente con `python scripts/test/test-suite.py`; i risultati vanno consultati nei report prodotti dalla suite e registrati indicando host, target e data.
 
 ## Come riprendere il lavoro
 
