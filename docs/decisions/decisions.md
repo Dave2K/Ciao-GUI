@@ -66,13 +66,13 @@
 
 **Vincolo:** non aggiungerlo all'elenco dei membri senza rivedere la struttura di package e il motivo della patch.
 
-## D-009 — Artefatti build esterni e separati per host
+## D-009 — Directory build locale, unica e separata per host/target
 
-**Decisione attuale:** tutti gli artefatti di build vivono esclusivamente in `build/Ciao-GUI-build`, directory locale interna al repository ed esclusa da Git. Linux, Windows, macOS, Android e iOS hanno radici autonome; Web è l'unico target collocato sotto l'host compilatore. Android non è annidato in Linux e iOS non è annidato in macOS.
+**Decisione attuale:** ogni clone locale mantiene una sola directory `build/` nella propria root, esclusa da Git. Gli artefatti sono organizzati sotto `build/<host>/...`: `linux/`, `windows/`, `macos/`, `android/` e `ios/`; Web è sotto l'host compilatore (`<host>/web/`). Android non è annidato in Linux e iOS non è annidato in macOS. Non esiste una directory `build/Ciao-GUI-build`.
 
-**Evidenza:** scripts/setup/setup-build.*, script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
+**Evidenza:** `.gitignore`, `scripts/setup/setup-build.sh`, `scripts/setup/setup-build.ps1`, task e script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
 
-**Motivazione documentata:** cache Cargo, build script e output Trunk non sono intercambiabili tra host; la condivisione ha prodotto interferenze e problemi di scrittura.
+**Motivazione:** ogni host mantiene cache, log e artefatti nel proprio clone locale; le directory di output non sono condivise tra piattaforme e non vengono versionate.
 
 ## D-010 — Build mobile assegnate agli host compatibili
 
