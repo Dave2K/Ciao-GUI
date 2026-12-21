@@ -34,7 +34,7 @@ Il runner non introduce ancora un target iOS automatico: le verifiche iOS restan
 - I test dei crate condivisi sono trasversali: non equivalgono alla verifica runtime di ciascuna UI.
 - Un PASS vale soltanto per host, target, ambiente e data effettivamente provati.
 - Non ripetere prove già registrate come verificate, salvo modifiche successive pertinenti.
-- Android UI E2E usa un AVD; nella fase corrente la priorità è `Medium_Phone_API_37.0`. Non usare un dispositivo fisico per sostituire questa verifica.
+- Android UI E2E dà priorità a un AVD; nella fase corrente il riferimento è `Medium_Phone_API_37.0`. I dispositivi fisici non sono vietati e potranno essere aggiunti quando opportuno, ma non sostituiscono il test prioritario su AVD.
 - I report sono separati per host in `build/<host>/test-reports/`; gli artefatti Cargo restano nelle directory specifiche del componente.
 
 ## Target e verifiche
