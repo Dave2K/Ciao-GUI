@@ -585,6 +585,19 @@ fn handle_connection(mut stream: TcpStream, allowed_origin: &str) -> Result<(), 
         }
         if let Some((name, value)) = line.split_once(':') {
             let name = name.trim().to_ascii_lowercase();
+            if name.is_empty()
+                || !name.bytes().all(|byte| {
+                    byte.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&byte)
+                })
+            {
+                send_json(
+                    &mut stream,
+                    400,
+                    &json!({ "error": "Nome intestazione HTTP non valido." }),
+                    None,
+                )?;
+                return Ok(());
+            }
             if headers.contains_key(&name) {
                 send_json(
                     &mut stream,
