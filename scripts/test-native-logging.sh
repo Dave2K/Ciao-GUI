@@ -29,6 +29,8 @@ root = Path(sys.argv[1])
 lib = (root / "sources/apps/native/src/lib.rs").read_text()
 slint = (root / "sources/apps/native/ui/main.slint").read_text()
 dialog = (root / "sources/apps/native/ui/components/app_dialog.slint").read_text()
+android = (root / "sources/apps/native/src/android.rs").read_text()
+logging = (root / "sources/apps/native/src/logging.rs").read_text()
 cloud = (root / "sources/apps/native/src/todo/cloud_transfer.rs").read_text()
 cloud_error_start = cloud.index("fn show_cloud_error(")
 cloud_error_end = cloud.index("\n}\n", cloud_error_start) + 3
@@ -49,6 +51,18 @@ checks = {
     "AppDialog emette presented quando opened diventa true": (
         "changed opened =>" in dialog
         and "root.presented(root.heading, root.message, root.detail, root.is_error);" in dialog
+    ),
+    "android_main inizializza il logger comune prima di Slint": (
+        "fn android_main(" in android
+        and android.index("crate::logging::init();", android.index("fn android_main("))
+            < android.index("slint::android::init(", android.index("fn android_main("))
+        and "crate::logging::install_panic_hook();" in android
+    ),
+    "il logger comune inoltra a Logcat i livelli ERROR/WARN/INFO/DEBUG": (
+        'write_android_record(level, &line);' in logging
+        and '__android_log_write(priority, tag.as_ptr(), message.as_ptr());' in logging
+        and all(f'"{level}" => {priority}' in logging for level, priority in
+                (("ERROR", 6), ("WARN", 5), ("INFO", 4), ("DEBUG", 3)))
     ),
     "gli errori Google Drive non vengono registrati due volte prima del MessageBox": (
         "window.set_todo_cloud_error_open(true);" in cloud_error
