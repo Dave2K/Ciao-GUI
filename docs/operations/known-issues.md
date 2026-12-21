@@ -739,7 +739,7 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA SISTEMARE** |
+| Stato | **SOSPESO — ripresa su richiesta/ quando disponibile tempo** |
 | Priorità | Alta — completare la tracciabilità delle build |
 | Ambito | Web Windows e build Native desktop Linux/Windows/macOS; verifica dei log su entrambi |
 | Segnalazione | 19 dicembre 2026 |
@@ -776,7 +776,11 @@ Durante le build Android Debug e Release entrambe concluse con successo e APK in
 1. **Incompatibilità nella lettura SDK XML:** gli strumenti di build dichiarano di supportare SDK XML fino alla versione 3, ma hanno incontrato un file di versione 4. Il messaggio suggerisce un disallineamento tra le versioni di Android Studio, command-line tools e/o componenti SDK installati.
 2. **Libreria nativa non strip-ata:** durante il packaging Gradle non è riuscito a eseguire lo strip di `libciao_gui_native.so` e ha incluso la libreria così com'era nell'APK. La build è proseguita regolarmente.
 
-### Interventi da eseguire
+### Decisione e stato
+
+L'utente ha deciso di sospendere questa diagnosi perché non prioritaria e da riprendere soltanto quando avrà tempo da dedicarle. La voce resta aperta, ma è esclusa dalla sequenza operativa corrente. Non chiedere ulteriori output né riprendere spontaneamente l'indagine. Le verifiche già eseguite restano valide: `llvm-strip` dell'NDK 30 ha strip-ato correttamente una copia temporanea della libreria; il task Gradle diagnostico è risultato `NO-SOURCE`, quindi non ha chiarito la causa.
+
+### Interventi da eseguire alla ripresa
 
 - rilevare le versioni effettive di Android Studio, Android SDK Command-line Tools, Build Tools, NDK e Gradle;
 - individuare quale componente SDK produce o legge il file XML versione 4 e verificare la compatibilità delle versioni installate;
@@ -2805,7 +2809,7 @@ _Nessun problema Linux specifico è attualmente aperto._
 - **Google Drive — rinnovo token dopo HTTP 401:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito `python3 scripts/test/test-suite.py --step android-cloud-auth`: 3 test Rust PASS, 0 FAIL; suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Coperti invalidazione del token rifiutato, richiesta di un nuovo token, un solo retry, rifiuto del token rinnovato senza loop e mancata invalidazione per errori diversi da HTTP 401. Test deterministici, senza chiamate reali a Google Play Services. Resta da verificare il flusso Release reale su AVD con un token scaduto/rifiutato.
 - **To Do — importazione senza conferma:** **VERIFICATO** su Android Native, secondo conferma dell'utente; non è stato necessario un test correttivo. Importazione senza dialogo intermedio considerata OK. Non introdurre conferme prima dell'esportazione.
 - **Warning SDK XML:** **DA DIAGNOSTICARE**. Le build Debug e Release e le installazioni APK sono già riuscite; non ripeterle soltanto per questo warning. Acquisire il messaggio completo e confrontare versioni SDK Command-line Tools, Build Tools e componente che genera/legge XML versione 4 prima di aggiornare componenti.
-- **Libreria nativa non strip-ata:** **DA DIAGNOSTICARE**. L'avviso non ha bloccato packaging o installazione. Acquisire l'errore Gradle completo relativo a `libciao_gui_native.so` e verificare NDK/LLVM strip tool e ABI; decidere poi se correggere o documentare l'inclusione non strip-ata. Non disabilitare controlli Gradle alla cieca.
+- **Libreria nativa non strip-ata:** **SOSPESO — riprendere soltanto quando l'utente avrà tempo**. L'avviso non ha bloccato packaging o installazione. `llvm-strip` dell'NDK 30 funziona su una copia temporanea; il task Gradle diagnostico è risultato `NO-SOURCE`, quindi la causa resta irrisolta. Non riprendere spontaneamente né disabilitare controlli Gradle alla cieca.
 - **Native — logging runtime Android:** **TESTATO su AVD il 21 dicembre 2026**. Dopo la build/installazione Debug su `Medium_Phone_API_37.0`, Logcat ha mostrato i messaggi INFO di avvio Ciao-GUI e inizializzazione finestra con tag `Ciao-GUI`, confermando il sink Android a runtime. I test host e i controlli statici del percorso `android_main` → logger comune → Logcat sono anch'essi PASS. Non ripetere la verifica del logger né le build/installazioni Debug/Release già completate. La prova su dispositivo USB reale e la verifica grafica/funzionale dell'interfaccia sono attività distinte.
 
 ### macOS
