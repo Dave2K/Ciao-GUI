@@ -1160,6 +1160,47 @@ mod tests {
     }
 
     #[test]
+    fn drive_auth_retry_does_not_run_operation_when_initial_token_refresh_fails() {
+        let mut operation_count = 0;
+        let error = with_drive_auth_retry(
+            || Err::<String, _>("Rinnovo OAuth fallito (HTTP 503).".to_owned()),
+            |_| {
+                operation_count += 1;
+                Ok::<(), String>(())
+            },
+        )
+        .unwrap_err();
+
+        assert!(error.contains("HTTP 503"));
+        assert_eq!(operation_count, 0);
+    }
+
+    #[test]
+    fn drive_auth_retry_does_not_repeat_operation_when_token_refresh_fails_after_401() {
+        let mut token_count = 0;
+        let mut operation_count = 0;
+        let error = with_drive_auth_retry(
+            || {
+                token_count += 1;
+                if token_count == 1 {
+                    Ok("expired-token".to_owned())
+                } else {
+                    Err("Rinnovo OAuth fallito (HTTP 503).".to_owned())
+                }
+            },
+            |_| {
+                operation_count += 1;
+                Err::<(), _>("Google Drive non ha consentito la ricerca (HTTP 401).".to_owned())
+            },
+        )
+        .unwrap_err();
+
+        assert!(error.contains("rinnovo OAuth fallito"));
+        assert_eq!(token_count, 2);
+        assert_eq!(operation_count, 1);
+    }
+
+    #[test]
     fn drive_auth_retry_does_not_repeat_non_401_errors() {
         let mut token_count = 0;
         let error = with_drive_auth_retry(
