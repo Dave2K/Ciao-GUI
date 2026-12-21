@@ -531,9 +531,9 @@ def main() -> int:
                         if ACTIVE_TEST_GROUP:
                             navigate_to_todo(client, root)
                             delete_label = f"Elimina gruppo: {ACTIVE_TEST_GROUP}"
-                            delete_control = client.wait_element(
+                            delete_control = client.wait_element_scrolling(
                                 root, lambda e: e.get("accessibleLabel") == delete_label,
-                                delete_label, timeout=1.0,
+                                delete_label, ("group_list", "mobile_rows_list"), timeout=3.0,
                             )
                             if delete_control:
                                 client.click(delete_control)
