@@ -10,6 +10,7 @@ Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`.
 
 ## Baseline registrate
 
+- **21/12/2026:** task `22 CONTROL - Verifica test e check Rust`: 84/84 test superati su Windows (24 `ciao-core`, 24 `ciao-gui-native`, 36 `ciao-gui-web-server`); doc-test 0, nessun errore. `cargo check --locked -p ciao-gui-native` completato senza errori o avvisi riportati. Le fasi hanno riutilizzato gli artefatti già compilati.
 - **21/12/2026:** task `20 CONTROL - Test ciao-core`: 24/24 test superati su Windows (`cargo test --locked -p ciao-core`); doc-test 0, nessun errore. Compilazione completata in 37,09 secondi.
 - **21/12/2026:** task `24 CONTROL - Test Cloud Native`: 24/24 test superati su Windows (`cargo test --locked -p ciao-gui-native`); doc-test 0, nessun errore. Compilazione completata in 4m 05s.
 - **21/12/2026:** task `25 CONTROL - Test Cloud Web`: 36/36 test superati su Windows (`cargo test --locked -p ciao-gui-web-server`); doc-test non riportati nell'output. Compilazione completata in 1m 16s; test eseguiti in 0,04s.
