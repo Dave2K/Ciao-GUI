@@ -13,8 +13,9 @@
 ## K04 — Gestione dell'esito winget durante l'aggiornamento Git
 
 - **Creato:** 2026-12-21.
-- **Ultimo aggiornamento:** 2026-12-21 20:06.
+- **Ultimo aggiornamento:** 2026-12-21 21:00.
 - **Stato:** DA VERIFICARE.
 - **Target:** Windows / ambiente.
-- **Problema:** durante la task 30, winget ha indicato che non erano disponibili aggiornamenti per Git ma ha restituito il codice `-1978335189`, interpretato dallo script come avviso. La verifica diagnostica finale ha comunque riportato 21 OK, 0 avvisi e 0 errori.
-- **Prossimo passo:** verificare il significato del codice restituito da winget e correggere la gestione del caso in cui non vi siano aggiornamenti disponibili.
+- **Problema:** durante la task 30, winget ha indicato che non erano disponibili aggiornamenti per Git ma ha restituito -1978335189, il codice ufficiale APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE. Lo script ora tratta questo esito separatamente da un errore e lo segnala come assenza di aggiornamento applicabile, senza presentarlo come aggiornamento fallito.
+- **Correzione applicata:** aggiunta una gestione esplicita del codice -1978335189 per gli aggiornamenti Git e Python.
+- **Prossimo passo:** rieseguire la task 30 su Windows e verificare che Git senza aggiornamenti applicabili non produca più un avviso; mantenere DA VERIFICARE fino alla conferma runtime.
