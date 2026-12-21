@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Predispone le directory locali di build senza compilare, avviare o cancellare file.
 set -Eeuo pipefail
+
+printf '\n=========================================\n'
+printf ' CIAO-GUI WORKSPACE STARTUP | STEP 2/2\n'
+printf ' VS CODE folderOpen -> setup-build script\n'
+printf '=========================================\n'
 fail() { printf 'ERRORE: %s\n' "$*" >&2; exit 1; }
 case "$(uname -s)" in Linux|Darwin) ;; *) fail "Sistema non supportato: usare setup-build.ps1 su Windows.";; esac
 command -v git >/dev/null 2>&1 || fail "Git non è installato o non è nel PATH."
