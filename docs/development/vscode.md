@@ -17,9 +17,9 @@ Ogni host apre il proprio clone locale indipendente. Le root correnti sono:
 
 | Host | Root del clone |
 |---|---|
-| Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Kubuntu | `.` |
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
-| macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
+| macOS | `.` |
 
 I workspace e gli script usano percorsi relativi alla root del clone. Il percorso macOS sotto `/Volumes/My_Workspace` ospita il clone macOS e non è la working tree condivisa usata nella vecchia configurazione SMB.
 
