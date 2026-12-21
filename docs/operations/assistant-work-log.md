@@ -113,3 +113,14 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Logger runtime: INFO/ERROR una sola volta su file e stderr nell'ordine corretto; fallback stderr quando il file non è apribile.
 - Limiti dichiarati dallo script: nessun test UI end-to-end; resta la verifica visiva del MessageBox e la conferma pratica dei guasti write/flush sul filesystem. Non ripetere i test già superati in assenza di modifiche o regressioni.
 - Aggiornato lo stato Native logging in `known-issues.md`, `project-status.md` e `roadmap.md`: test automatizzati/runtime Kubuntu TESTATO, due verifiche manuali residue.
+
+
+### 2026-12-21 — Verifica strip Android Release su Kubuntu
+- Target: Android AVD `Medium_Phone_API_37.0`, ABI `x86_64`; branch operativo `da-sistemare`.
+- Comando eseguito dall'utente: `bash scripts/run/run-androidOS.sh`, profilo Release, destinazione emulatore.
+- Esito build: compilazione Rust Release completata; Gradle `assembleRelease` = BUILD SUCCESSFUL; APK `build/android/artifacts/apk/app-release.apk` installato con esito Success; processo app avviato.
+- Il launcher ha eseguito `llvm-strip --strip-unneeded` sulla copia di staging `build/android/artifacts/jniLibs/x86_64/libciao_gui_native.so`.
+- Verifica APK comunicata dall'utente: `lib/x86_64/libciao_gui_native.so` estratta dall'APK, 28.023.408 byte; stessa dimensione e SHA-256 `30309fef4f5ba77e449ac306d9732362925eaddb5ece4619072ed80b668067dd` della libreria di staging.
+- Identificazione ELF: x86-64 Android, NDK r30, `stripped`; nessuna sezione `.symtab` o `.debug_*` rilevata.
+- Gradle continua a segnalare che il proprio task `stripReleaseDebugSymbols` non riesce a strip-pare la libreria e la impacchetta così com'è; la verifica dimostra che la copia era già stata strip-pata dal launcher prima del packaging. La libreria nell'APK coincide byte per byte con la copia di staging.
+- Stato: strip Release **TESTATO E VERIFICATO** per ABI x86_64 su AVD. Non estendere l'evidenza ad altre ABI e non ripetere la build senza modifiche/regressioni.
