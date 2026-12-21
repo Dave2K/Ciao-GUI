@@ -8,7 +8,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot di main aggiornato il 19 dicembre 2026; stato e attività residue riconciliati dopo il merge PR #16 |
+| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot storico aggiornato il 19 dicembre 2026; stato e attività residue riconciliati dopo il merge PR #16 |
 
 ### Architettura
 
@@ -22,12 +22,12 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Ripristino completo dell'ambiente](development/recovery-from-zero.md) | Runbook per host, VM, condivisione, toolchain, build, verifiche e dati | Procedura ricavata da script e configurazioni; non collaudata da zero su tutte le macchine |
+| [Ripristino completo dell'ambiente](development/recovery-from-zero.md) | Runbook per host, VM, cloni Git locali, toolchain, build, verifiche e dati | Procedura ricavata da script e configurazioni; non collaudata da zero su tutte le macchine |
 | [Toolchain e dipendenze](development/toolchains.md) | Rust, Slint, Leptos, Trunk, SDK/NDK/JDK, Xcode e requisiti per host | Verifica documentale; test reali ancora da eseguire |
-| [Gestione dei file](development/file-management.md) | Repository, directory build locale e condivisione dei sorgenti | Documentato |
+| [Gestione dei file](development/file-management.md) | Tre cloni locali, directory build e sincronizzazione Git | Documentato |
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
 | [Script del repository](development/scripts.md) | Script Native, Web, Android, iOS, controllo ambiente e helper OAuth Desktop/Web | Helper Web Windows eseguito; helper Desktop Windows con verifica ACL aperta; helper Desktop Linux da riconciliare; flussi funzionali distinti per piattaforma |
-| [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository condiviso, percorsi e regole operative | Configurazione documentata; ripristino automatico dei mount non collaudato |
+| [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository locali indipendenti e sincronizzazione Git | Configurazione documentata; ripristino automatico dei mount non collaudato |
 | [Struttura canonica del progetto](development/project-layout.md) | Gerarchia di sources, build e workspace VS Code | Nuova struttura di riferimento |
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
 | [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive; OAuth Native, Android e Web | Web Windows verificato; Web Kubuntu da ricollaudare; backend Web non avviato dallo script macOS; prompt Portachiavi macOS aperto; OAuth iOS end-to-end da verificare |
@@ -49,7 +49,7 @@ I documenti distinguono la verifica statica del codice dalle prove operative sui
 
 | Documento | Ambito | Stato |
 |---|---|---|
-| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Snapshot del ramo main; aggiornato dopo il merge PR #16 |
+| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Snapshot storico del ramo main; aggiornato dopo il merge PR #16 |
 | [Panoramica applicativa](application/README.md) | Funzionalità Ciao, Indovinello e To Do, dati, persistenza, localizzazione e UI | Ricostruita da codice e documenti correnti |
 | [Guida alle piattaforme](platforms/README.md) | Host e target Linux, Windows, macOS, Android, iOS e Web | Mappa operativa; procedure dettagliate nelle guide di sviluppo |
 
