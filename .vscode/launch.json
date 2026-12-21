@@ -31,7 +31,7 @@
     },
     {
       "name": "Ciao-GUI: Debug Web (Chrome + DWARF)",
-      "type": "pwa-chrome",
+      "type": "chrome",
       "request": "launch",
       "url": "http://127.0.0.1:8080",
       "webRoot": "${workspaceFolder}/sources/apps/web",
