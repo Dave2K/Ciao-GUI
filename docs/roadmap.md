@@ -49,6 +49,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 | 4 | `23 CONTROL - Controllo ambiente` | **Completata su Kubuntu: 30 OK, 0 avvisi, 0 errori (21 dicembre 2026)** | Controllo non distruttivo concluso; prerequisiti e integrità verificati. |
 | 5 | `01 RUN - Desktop Debug` e `02 RUN - Desktop Release` | **Completate su Kubuntu il 21 dicembre 2026** | Entrambi i profili compilati ed eseguiti tramite `scripts/build/linux-native-cargo.sh`; finestre Slint create, ciclo eventi terminato regolarmente, Cargo OK. Eseguibili in `build/linux/native/cargo/debug/ciao-gui` e `build/linux/native/cargo/release/ciao-gui`. |
 | 6 | UI E2E Native Desktop e Android AVD | **Completati il 21 dicembre 2026** | Desktop Slint e Android su `Medium_Phone_API_37.0`: navigazione, moduli, Indovinello vinto in 7 tentativi, CRUD To Do, completamento/riapertura e persistenza dopo riavvio. Entrambi `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. Esiti dettagliati in `operations/known-issues.md`; non ripetere. |
+| 7 | UI E2E Web Playwright | **Completato su Kubuntu il 21 dicembre 2026** | 15 controlli browser PASS; apertura/navigazione, Ciao, CRUD To Do, IndexedDB dopo reload, import/export JSON, eliminazioni persistenti e zero errori JavaScript. `PASS=1 FAIL=0 BLOCKED=0 SKIP=0` (3.653 s). Report in `build/linux/test-reports/`; non ripetere. |
 
 **Fuori perimetro Kubuntu:** build iOS. Android è assegnato a questo host.
 
