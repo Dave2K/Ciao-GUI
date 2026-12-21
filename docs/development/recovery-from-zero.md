@@ -363,12 +363,12 @@ CARGO_TARGET_DIR="build/linux/web/cargo" cargo check --locked --target wasm32-un
 ### Windows
 
 ~~~powershell
-Set-Location W:\repos\Ciao-GUI
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\native\cargo'
+Set-Location <percorso-locale-del-clone>\Ciao-GUI
+$env:CARGO_TARGET_DIR = 'build\windows\native\cargo'
 cargo metadata --locked --no-deps --format-version 1
 cargo test --locked -p ciao-core -p ciao-i18n
 cargo check --locked -p ciao-gui-native
-$env:CARGO_TARGET_DIR = 'W:\repos\Ciao-GUI\build\windows\web\cargo'
+$env:CARGO_TARGET_DIR = 'build\windows\web\cargo'
 cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web
 ~~~
 
