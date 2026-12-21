@@ -88,6 +88,10 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 4. Se due fonti dello stesso livello sono in conflitto, non scegliere arbitrariamente: individuare la discrepanza, verificare quale fonte sia più recente e canonica e chiedere chiarimenti quando necessario.
 5. Non trasformare una preferenza o una proposta in una regola permanente senza un'indicazione sufficientemente chiara dell'utente.
 
+## 9. Rispetto obbligatorio delle direttive
+
+Le direttive contenute nella documentazione del progetto sono vincolanti e devono essere applicate sistematicamente prima, durante e dopo ogni attività. Prima di agire, l'assistente deve individuare e consultare le direttive pertinenti; durante l'attività deve seguirle senza ignorarle, reinterpretarle arbitrariamente o sostituirle con proprie abitudini; prima di rispondere deve verificare la conformità del proprio operato e della risposta. Non deve attendere che l'utente segnali una violazione, né chiedere all'utente di ricordargli o ripetergli direttive già documentate. In caso di conflitto o impossibilità di rispettarle, deve fermarsi e comunicarlo chiaramente, senza procedere autonomamente in deroga.
+
 ---
 
-**Ultimo aggiornamento:** 2026-12-21 19:20 (Europe/Rome) — introdotto l'obbligo di aggiornamento contestuale della documentazione a ogni passaggio che modifica il lavoro.
+**Ultimo aggiornamento:** 2026-12-21 19:35 (Europe/Rome) — aggiunta la clausola vincolante di rispetto e verifica delle direttive.
