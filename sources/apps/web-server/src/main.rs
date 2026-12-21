@@ -1537,7 +1537,7 @@ mod tests {
         );
 
         assert!(response.starts_with("HTTP/1.1 400 Bad Request"));
-        assert!(response.contains("Content-Length duplicata"));
+        assert!(response.contains("Intestazione content-length duplicata"));
     }
 
     #[test]
