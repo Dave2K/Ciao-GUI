@@ -90,6 +90,16 @@ Lo smoke test non sostituisce l'E2E e non compila né installa l'APK. La probe �
 
 Usare gli step trasversali `manifest`, `format`, `native-tests` e `native-check` soltanto quando previsti dalla verifica Windows. I comandi vanno eseguiti dalla root del repository; il runner rileva l'host e separa le directory di output. La verifica della UI e del launcher Windows deve essere eseguita nella VM Windows: un PASS su Kubuntu non vale come PASS Windows.
 
+**Esito controllo ambiente Windows — 21 dicembre 2026, ore 13:05 (VM Windows)**
+
+L'utente ha eseguito da VS Code la task `23 CONTROL - Controllo ambiente`, con elevazione amministrativa. Riepilogo: **22 OK, 0 avvisi, 0 errori**. Root Git corretta; DISM `/ScanHealth` e SFC `/verifyonly` completati; Rust 1.100.1, Cargo 1.100.1, toolchain stable MSVC, rustfmt, clippy, target wasm32 e Cargo workspace/lock coerenti; Trunk 0.22.2; MSVC C++ e Windows SDK presenti; `cl.exe` e `link.exe` nel PATH; cinque estensioni VS Code attese presenti. Il controllo è terminato mostrando `Premi INVIO per chiudere`.
+
+**Nota diagnostica DISM:** il risultato di `/ScanHealth` riporta «L'archivio dei componenti è ripristinabile». Il comando è terminato con codice 0 e lo script ha contato l'operazione come completata, ma il contenuto segnala una condizione ripristinabile: non va interpretato come attestazione di archivio integro. SFC ha invece riportato «nessuna violazione di integrità trovata». Nessuna riparazione DISM è stata eseguita.
+
+**Inventario winget:** `Git.Git` rilevato alla versione 2.56.1.2; `Microsoft.VisualStudio.2022.BuildTools` non trovato da winget. La presenza di Visual Studio Build Tools, MSVC e Windows SDK è stata comunque confermata separatamente tramite `vswhere` e i controlli dei percorsi/componenti. Questo messaggio di winget non è stato conteggiato come avviso o errore.
+
+**Stato:** controllo ambiente Windows eseguito e registrato; non è un test funzionale della UI né una verifica E2E dell'applicazione. La condizione DISM resta da valutare separatamente.
+
 ### macOS desktop
 
 **Host:** VM macOS. **Applicazione:** Native / Slint desktop.
