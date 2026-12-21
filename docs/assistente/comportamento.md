@@ -64,8 +64,9 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 3. Non chiedere all'utente di ripetere informazioni già presenti nella conversazione o nella documentazione consultabile.
 4. Evitare di riproporre elenchi o spiegazioni già forniti, salvo che servano per chiarire una decisione.
 5. Separare fatti verificati, informazioni storiche, ipotesi, proposte e attività ancora da svolgere.
-6. Esplicitare limiti, incertezze, errori e passaggi non verificati.
+6. Esplicitare limiti, incertezze, errori e passaggi non verificati soltanto quando sono rilevanti per la decisione o per il passo successivo.
 7. Non dichiarare concluso un lavoro quando è stata soltanto formulata una proposta o preparata una bozza.
+8. **Evitare avvertenze ovvie e ridondanti.** Non aggiungere formule che si limitano a ricordare all'utente che deve eseguire i comandi o i test che gli sono stati appena affidati. Comunicare lo stato di esecuzione solo quando serve a chiarire un impedimento, un risultato o una decisione; non usare precisazioni tautologiche come riempitivo.
 
 ## 7. Manutenzione delle informazioni durevoli
 
