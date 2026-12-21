@@ -17,7 +17,7 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 
 La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. Gli script `check-environment.ps1` e `check-environment.sh` sono helper diagnostici invocati dagli script di aggiornamento; non esiste più una task 23 separata.
 
-La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. I prerequisiti mancanti che la procedura può installare o ripristinare sono avvisi nella verifica iniziale e diventano errori soltanto se risultano ancora mancanti nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
+La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. I prerequisiti mancanti che la procedura può installare o ripristinare sono normalmente avvisi nella verifica iniziale; Chromium Playwright, installato esplicitamente nella fase di aggiornamento, non genera un avviso preliminare. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
 
 ## Regole di sicurezza
 
