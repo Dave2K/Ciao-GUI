@@ -24,7 +24,7 @@ Il test va eseguito con l'account Windows normale, senza elevazione: usa una dir
 
 La verifica equivalente su Linux e macOS deve usare controlli specifici dei permessi POSIX e non riutilizzare le asserzioni NTFS/SID di Windows.
 
-La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium per predisporre l'ambiente browser. I controlli di questi prerequisiti sono integrati nello script PowerShell di aggiornamento e vengono eseguiti all'inizio e al termine. Questo non abilita ancora `web-e2e` su Windows: lo script e la suite attualmente lo limitano a Linux. L'adattamento del processo di avvio/arresto del server e l'integrazione nello scenario `windows-desktop` restano necessari. Per lo stato dell'E2E Native Slint e il comando di verifica singola, vedere il paragrafo precedente.
+La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium. Il runner `python scripts/test/test-suite.py --step web-e2e` e lo script `test-web-e2e.py` sono stati adattati per Windows: usano `build/windows`, individuano l'interprete Playwright del target e terminano l'albero dei processi Trunk tramite `taskkill`. **Il PASS runtime Web Playwright su Windows non è ancora stato raccolto.** Il passo singolo è abilitato, ma `web-e2e` non è ancora incluso nel target aggregato `windows-desktop` né nella relativa task VS Code. Per lo stato dell'E2E Native Slint e il comando di verifica singola, vedere il paragrafo precedente.
 
 ## Baseline registrate
 
