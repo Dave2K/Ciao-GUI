@@ -124,3 +124,12 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Identificazione ELF: x86-64 Android, NDK r30, `stripped`; nessuna sezione `.symtab` o `.debug_*` rilevata.
 - Gradle continua a segnalare che il proprio task `stripReleaseDebugSymbols` non riesce a strip-pare la libreria e la impacchetta così com'è; la verifica dimostra che la copia era già stata strip-pata dal launcher prima del packaging. La libreria nell'APK coincide byte per byte con la copia di staging.
 - Stato: strip Release **TESTATO E VERIFICATO** per ABI x86_64 su AVD. Non estendere l'evidenza ad altre ABI e non ripetere la build senza modifiche/regressioni.
+
+
+### 2026-12-21 — Prova Google Drive Android Release su AVD (flusso normale)
+- Target: AVD `Medium_Phone_API_37.0`, processo `com.dave2k.ciaogui`, profilo Release già installato; nessuna build o reinstallazione ripetuta.
+- Procedura: avvio app e acquisizione Logcat filtrato sul tag `Ciao-GUI` durante i tentativi dell'utente di esportazione/importazione Google Drive.
+- Evidenza positiva: Logcat registra `MessageBox [Esportazione completata]` e conferma che `Ciao-GUI-ToDo.json` è stato caricato correttamente su Google Drive.
+- Evidenza non ottenuta: nessun HTTP 401, invalidazione del token, pulizia cache Play Services, richiesta di nuovo token o retry compare nell'output. Il caso di rinnovo dopo 401 resta quindi **DA VERIFICARE**; non dichiarare superato il relativo test AVD.
+- Osservazione accessoria: Google Play Services non ha esposto l'account selezionato e la selezione è stata segnalata come riproponibile in due occasioni; nonostante ciò l'esportazione è riuscita. Non classificare da questo solo messaggio un malfunzionamento del caricamento.
+- Nessuna credenziale, autorizzazione o token reale è stato alterato. Prossimo passo: predisporre un test deterministico del bridge Android/AuthorizationClient, con provider/mock controllato, per simulare 401 e secondo 401 senza intervenire sull'account reale.
