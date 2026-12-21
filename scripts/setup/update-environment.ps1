@@ -72,6 +72,87 @@ function Get-RustTargets {
     return @($items | ForEach-Object { "$_".Trim() })
 }
 
+function Get-PlaywrightBrowserState {
+    $planOutput = @(& python -m playwright install --dry-run chromium 2>&1 | ForEach-Object { "$_" })
+    $planExit = $LASTEXITCODE
+    if ($planExit -ne 0) { throw "Playwright install --dry-run non riuscito (codice $planExit)." }
+    $expected = @(
+        foreach ($line in $planOutput) {
+            if ($line -match '^\s*Install location:\s*(.+?)\s*$') {
+                [IO.Path]::GetFullPath($Matches[1].Trim())
+            }
+        }
+    ) | Select-Object -Unique
+    if (-not $expected -or $expected.Count -eq 0) {
+        throw 'Playwright --dry-run non ha restituito le directory delle revisioni richieste.'
+    }
+    $listOutput = @(& python -m playwright install --list 2>&1 | ForEach-Object { "$_" })
+    $listExit = $LASTEXITCODE
+    if ($listExit -ne 0) { throw "Playwright install --list non riuscito (codice $listExit)." }
+    $installed = @{}
+    foreach ($line in $listOutput) {
+        $candidate = "$line".Trim()
+        if ($candidate -match '^[A-Za-z]:\\') {
+            try { $installed[[IO.Path]::GetFullPath($candidate)] = $true } catch {}
+        }
+    }
+    $missing = @(
+        foreach ($location in $expected) {
+            if (-not $installed.ContainsKey($location) -or
+                -not (Test-Path -LiteralPath $location -PathType Container)) {
+                $location
+            }
+        }
+    )
+    return [pscustomobject]@{ Expected = @($expected); Missing = @($missing) }
+}
+
+function Invoke-WingetUpgrade([string]$PackageId, [string]$Label) {
+    Write-Host ''
+    Write-Host "==> Verifica/aggiornamento $Label tramite winget" -ForegroundColor Cyan
+    & winget upgrade --id $PackageId --exact --accept-source-agreements --accept-package-agreements
+    $exitCode = $LASTEXITCODE
+    if ($exitCode -eq 0) {
+        Write-Host "$Label: aggiornamento applicato oppure componente già conforme." -ForegroundColor Green
+    } elseif ($exitCode -eq -1978335189) {
+        Write-Host "$Label: nessun aggiornamento applicabile (winget UPDATE_NOT_APPLICABLE); nessun download avviato." -ForegroundColor Green
+    } else {
+        Write-Warning "Verifica/aggiornamento $Label non riuscito (codice $exitCode)."
+    }
+}
+
+function Get-VSCodeMarketplaceVersions([string[]]$Extensions) {
+    $criteria = @($Extensions | ForEach-Object { @{ filterType = 7; value = $_ } })
+    $body = @{
+        filters = @(@{
+            criteria = $criteria
+            pageNumber = 1
+            pageSize = 100
+            sortBy = 0
+            sortOrder = 0
+        })
+        assetTypes = @()
+        flags = 1
+    } | ConvertTo-Json -Depth 8
+    $response = Invoke-RestMethod -Uri 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery' -Method Post -Headers @{ Accept = 'application/json;api-version=7.2-preview.1' } -ContentType 'application/json' -Body $body -TimeoutSec 30
+    $versions = @{}
+    foreach ($extension in $response.results[0].extensions) {
+        $id = "$($extension.publisher.publisherName).$($extension.extensionName)"
+        if ($extension.versions -and $extension.versions.Count -gt 0) {
+            $versions[$id.ToLowerInvariant()] = [string]$extension.versions[0].version
+        }
+    }
+    return $versions
+}
+
+function ConvertTo-ComparableExtensionVersion([string]$Value) {
+    if ($Value -match '^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$') {
+        $revision = if ($Matches[4]) { [int]$Matches[4] } else { 0 }
+        return [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3], $revision)
+    }
+    return $null
+}
+
 function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     $ErrorActionPreference = 'Continue'
     $script:PassCount = 0
@@ -240,8 +321,20 @@ Write-Host '==> Aggiornamento rustup' -ForegroundColor Cyan
 & rustup self update
 if ($LASTEXITCODE -ne 0) { Write-Warning 'rustup e gestito da un package manager esterno o non puo auto-aggiornarsi; verificare con il gestore che lo ha installato.' }
 Invoke-Checked 'rustup' @('update', 'stable')
-Invoke-Checked 'rustup' @('component', 'add', '--toolchain', 'stable', 'rustfmt', 'clippy')
-Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unknown-unknown')
+$stableComponents = @(& rustup component list --toolchain stable --installed 2>$null)
+foreach ($component in @('rustfmt', 'clippy')) {
+    if ($stableComponents -match "^$component-") {
+        Write-Host "Componente Rust $component già installato: download saltato." -ForegroundColor Green
+    } else {
+        Invoke-Checked 'rustup' @('component', 'add', '--toolchain', 'stable', $component)
+    }
+}
+$stableTargets = @(& rustup target list --toolchain stable --installed 2>$null | ForEach-Object { "$_".Trim() })
+if ($stableTargets -contains 'wasm32-unknown-unknown') {
+    Write-Host 'Target wasm32-unknown-unknown già installato: download saltato.' -ForegroundColor Green
+} else {
+    Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unknown-unknown')
+}
 $trunkVersion = $null
 if (Test-Command 'trunk') {
     $trunkVersionOutput = (& trunk --version 2>$null | Select-Object -First 1)
