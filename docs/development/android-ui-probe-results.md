@@ -13,9 +13,9 @@ Esito riportato:
 
 Interpretazione: nessun target ADB autorizzato era disponibile al probe. L'esito non è un FAIL e non dimostra né l'avvio dell'app né la visibilità/interattività della UI. Nessuno screenshot o dump UI è stato acquisito secondo il risultato riportato.
 
-## Vincolo di esecuzione
+## Target della fase corrente
 
-Le verifiche Android UI di Ciao-GUI devono essere eseguite esclusivamente su emulatori Android AVD. I dispositivi fisici USB sono esclusi: non collegarli e non chiedere autorizzazioni di debug su telefoni reali.
+In questa fase la priorità è agli emulatori Android AVD, perché consentono prove ripetibili e automazione. Il probe `android-ui-probe` seleziona attualmente soltanto un AVD; questo non vieta verifiche future su dispositivi fisici, che potranno essere aggiunte quando opportuno.
 
 Il probe è stato aggiornato per verificare la proprietà Android `ro.kernel.qemu=1` e accettare soltanto emulatori. Se non trova un AVD autorizzato, termina con `BLOCKED`; se sono presenti più emulatori, richiede la selezione tramite `CIAO_GUI_ANDROID_SERIAL`.
 
