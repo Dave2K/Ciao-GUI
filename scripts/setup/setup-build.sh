@@ -103,3 +103,5 @@ ios/temp
 DIRS
 printf '\nStruttura build pronta.\nRepository: %s\nPiattaforme: linux, macos, windows, android, ios\n' "$REPO_DIR"
 printf 'Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spostato.\n'
+printf '[CIAO-GUI STARTUP] STEP 2/2 COMPLETATO\n'
+printf ' CIAO-GUI WORKSPACE STARTUP COMPLETATO\n'
