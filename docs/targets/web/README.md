@@ -1,19 +1,21 @@
 # Target Web
 
 **ID nuovi:** `WEB-###`  
-**Host di sviluppo:** Kubuntu, Windows o macOS. **Destinazione:** Leptos/WebAssembly nel browser; il backend locale Google Drive ha una propria disponibilità per host.
+**Host di sviluppo:** Kubuntu, Windows o macOS. **Destinazione:** Leptos/WebAssembly nel browser; il backend locale Google Drive ha disponibilità specifica per host.
 
-## Documenti del target
+## Guide del target
 
-Creare solo i file pertinenti, con nomi omologhi agli altri target: `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`.
+- [Toolchain](toolchain.md)
+- [Build](build.md)
+- [Testing](testing.md)
+- [Problemi](problemi.md)
+- Cronologia: creare `cronologia.md` quando ci sono eventi operativi da tracciare.
+- Ambiente: da separare quando la configurazione Web sarà verificata e pronta per una guida autonoma.
 
-## Fonti esistenti durante la migrazione
+## Fonti legacy ancora da separare
 
-- [Toolchain](../../development/toolchains.md)
-- [Build e avvio](../../development/build-and-run.md)
-- [Test per target](../../development/testing-by-target.md)
-- [Automazione test](../../development/test-automation-plan.md)
 - [Integrazione Google Drive](../../development/google-drive-proof-of-concept.md)
+- [Automazione test](../../development/test-automation-plan.md)
 - [Script](../../development/scripts.md)
 
-Registrare separatamente browser, host, backend e scenario. Un test Web eseguito su un host non dimostra che il backend locale funzioni sugli altri.
+Registrare separatamente browser, host, backend e scenario.

@@ -1,19 +1,21 @@
 # Target iOS
 
 **ID nuovi:** `IOS-###`  
-**Host:** macOS con Xcode. **Destinazione:** Native iOS Simulator e iPhone reale.
+**Host:** macOS con Xcode. **Destinazioni:** iOS Simulator e iPhone reale.
 
-## Documenti del target
+## Guide del target
 
-Creare solo i file pertinenti, con nomi omologhi agli altri target: `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`.
+- [Toolchain](toolchain.md)
+- [Build](build.md)
+- [Testing](testing.md)
+- [Problemi](problemi.md)
+- Cronologia: creare `cronologia.md` quando ci sono eventi operativi da tracciare.
+- Ambiente: da separare quando la configurazione iOS sarà verificata e pronta per una guida autonoma.
 
-## Fonti esistenti durante la migrazione
+## Fonti legacy ancora da separare
 
-- [Toolchain](../../development/toolchains.md)
-- [Build e avvio](../../development/build-and-run.md)
-- [Test per target](../../development/testing-by-target.md)
-- [Backup e firma](../../operations/backup-and-recovery.md)
+- [Backup, firma e profili](../../operations/backup-and-recovery.md)
 - [Integrazione Google Drive](../../development/google-drive-proof-of-concept.md)
 - [Script](../../development/scripts.md)
 
-Distinguere sempre build, test su simulatore e test su iPhone reale. Specificare modello/dispositivo e versione iOS soltanto quando verificati.
+Distinguere build, test su simulatore e test su iPhone reale.

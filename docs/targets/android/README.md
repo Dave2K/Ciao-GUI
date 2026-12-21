@@ -3,16 +3,18 @@
 **ID nuovi:** `AND-###`  
 **Host:** Kubuntu/Linux. **Destinazione:** Native Android, con AVD come ambiente di test prioritario.
 
-## Documenti del target
+## Guide del target
 
-Creare solo i file pertinenti, con nomi omologhi agli altri target: `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`.
+- [Toolchain](toolchain.md)
+- [Build](build.md)
+- [Testing](testing.md)
+- [Problemi](problemi.md)
+- Cronologia: creare `cronologia.md` quando ci sono eventi operativi da tracciare.
+- Ambiente: da separare quando la configurazione Android sarà verificata e pronta per una guida autonoma.
 
-## Fonti esistenti durante la migrazione
+## Fonti legacy ancora da separare
 
-- [Toolchain](../../development/toolchains.md)
-- [Build e avvio](../../development/build-and-run.md)
-- [Test per target](../../development/testing-by-target.md)
-- [Risultati Android UI probe](../../development/android-ui-probe-results.md)
+- [Risultati Android UI probe su Kubuntu](../../development/android-ui-probe-results.md)
 - [Script](../../development/scripts.md)
 
-L'host Android di sviluppo è Kubuntu; il target Android non è un host autonomo. Dare priorità agli AVD e non confondere i risultati dell'emulatore con quelli di dispositivi fisici.
+L'host Android di sviluppo è Kubuntu; Android non è un host autonomo. Dare priorità agli AVD.

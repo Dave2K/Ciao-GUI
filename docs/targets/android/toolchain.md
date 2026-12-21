@@ -1,0 +1,70 @@
+# Toolchain — Android
+
+**Host richiesto dal workflow:** Kubuntu/Linux.
+
+## SDK e NDK
+
+Installare Android SDK Command-line Tools o Android Studio e i componenti:
+- Android SDK Platform 37;
+- Android SDK Build-Tools 37.0.0;
+- Android SDK Platform-Tools (`adb`);
+- Android Emulator, se si userà un AVD;
+- Android SDK Command-line Tools;
+- Android NDK Side by side revisione stabile `30.0.16248370`.
+
+Installare JDK 17:
+
+```bash
+sudo apt install openjdk-17-jdk
+```
+
+Lo script controlla che `java` e `javac` siano entrambi major 17. È possibile indicare un JDK alternativo tramite `ANDROID_JAVA_HOME`.
+
+## Target Rust
+
+| ABI Android | Target Rust |
+|---|---|
+| `arm64-v8a` | `aarch64-linux-android` |
+| `armeabi-v7a` | `armv7-linux-androideabi` |
+| `x86_64` | `x86_64-linux-android` |
+| `x86` | `i686-linux-android` |
+
+Per dispositivo ARM64 e AVD x86_64:
+
+```bash
+rustup target add aarch64-linux-android x86_64-linux-android
+```
+
+I target 32 bit sono opzionali e si aggiungono soltanto se necessari.
+
+## Variabili ambiente
+
+Adattare il percorso JDK se diverso:
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/30.0.16248370"
+export ANDROID_JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+```
+
+NDK r30 è la scelta stabile predefinita. Per selezionare un'altra versione già installata impostare esplicitamente `ANDROID_NDK_ROOT` o `NDK_HOME`.
+
+## SDK e packaging
+
+Il manifest dichiara `target_sdk_version = 37`. La procedura usa Gradle 9.3.1 e Android Gradle Plugin 9.1.1; lo script scarica Gradle e verifica il checksum SHA-256. Google Play Services Auth 22.0.0 fornisce `AuthorizationClient`.
+
+Non occorre installare manualmente cargo-apk2. La firma Release locale usa `build/android/cache/signing/debug.keystore` se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`; non è una chiave per distribuire l'app.
+
+## Riferimenti
+
+- [Slint Android](https://docs.slint.dev/latest/docs/slint/guide/platforms/mobile/android/)
+- [Android 17 SDK setup](https://developer.android.com/about/versions/17/setup-sdk)
+- [Android Gradle Plugin 9.1.1](https://developer.android.com/build/releases/agp-9-1-0-release-notes)
+- [AuthorizationClient](https://developers.google.com/android/reference/com/google/android/gms/auth/api/identity/AuthorizationClient)
+
+## Cronologia
+
+- **Cronologia introdotta:** 2026-12-21 17:14 — prerequisiti Android estratti dalla guida multipiattaforma.
+- **Ultimo aggiornamento:** 2026-12-21 17:14.

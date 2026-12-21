@@ -3,17 +3,19 @@
 **ID nuovi:** `WIN-###`  
 **Host:** VM Windows. **Destinazioni:** Native Windows desktop e Web.
 
-## Documenti del target
+## Guide del target
 
-Creare solo i file pertinenti, con nomi omologhi agli altri target: `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`, `vscode.md`.
+- [Toolchain](toolchain.md)
+- [Build](build.md)
+- [Testing](testing.md)
+- [Problemi](problemi.md)
+- Cronologia: creare `cronologia.md` quando ci sono eventi operativi da tracciare.
+- Ambiente: da separare quando la configurazione host sarà verificata e pronta per una guida autonoma.
 
-## Fonti esistenti durante la migrazione
+## Fonti legacy ancora da separare
 
 - [Ambienti](../../development/environments.md)
-- [Toolchain](../../development/toolchains.md)
-- [Build e avvio](../../development/build-and-run.md)
-- [Test per target](../../development/testing-by-target.md)
 - [Visual Studio Code](../../development/vscode.md)
 - [Script](../../development/scripts.md)
 
-Le fonti sopra contengono anche altri target: usare soltanto le sezioni Windows. Non trasferire a Windows risultati ottenuti su Kubuntu o macOS.
+Le fonti legacy possono contenere più piattaforme: usare soltanto le sezioni Windows.

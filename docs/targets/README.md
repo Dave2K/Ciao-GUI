@@ -11,14 +11,13 @@ Ogni target ha un contesto operativo separato. Aprire soltanto la cartella della
 | iOS | `IOS` | macOS con Xcode | [ios/](ios/README.md) |
 | Web | `WEB` | Kubuntu, Windows o macOS | [web/](web/README.md) |
 
-## Testing per target
+## Guide omologhe
 
-- [Kubuntu](kubuntu/testing.md)
-- [Windows](windows/testing.md)
-- [macOS](macos/testing.md)
-- [Android](android/testing.md)
-- [iOS](ios/testing.md)
-- [Web](web/testing.md)
+| Argomento | Kubuntu | Windows | macOS | Android | iOS | Web |
+|---|---|---|---|---|---|---|
+| Build | [build](kubuntu/build.md) | [build](windows/build.md) | [build](macos/build.md) | [build](android/build.md) | [build](ios/build.md) | [build](web/build.md) |
+| Toolchain | [toolchain](kubuntu/toolchain.md) | [toolchain](windows/toolchain.md) | [toolchain](macos/toolchain.md) | [toolchain](android/toolchain.md) | [toolchain](ios/toolchain.md) | [toolchain](web/toolchain.md) |
+| Testing | [testing](kubuntu/testing.md) | [testing](windows/testing.md) | [testing](macos/testing.md) | [testing](android/testing.md) | [testing](ios/testing.md) | [testing](web/testing.md) |
 
 ## Problemi aperti
 
