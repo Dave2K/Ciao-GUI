@@ -230,7 +230,7 @@ class SlintMcp:
     def screenshot(self, window: dict[str, Any], path: Path) -> None:
         result = self.rpc("tools/call", {
             "name": "take_screenshot",
-            "arguments": {"windowHandle": window, "imageMimeType": "image/png"},
+            "arguments": {"windowHandle": window},
         })
         for block in result.get("content", []):
             if block.get("type") == "image" and block.get("data"):
