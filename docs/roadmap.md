@@ -38,7 +38,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 
 ### Kubuntu / Linux
 
-**Repository locale:** `~/My_Workspace/repos/Ciao-GUI` (clone Kubuntu indipendente).  
+**Repository locale Kubuntu:** `/home/davide/My_Workspace/repos/Ciao-GUI` (clone indipendente).  
 **Target assegnati:** Native desktop Linux, Web (client + backend locale) e Android.
 
 | Ordine | Task / controllo | Stato registrato | Indicazione |
