@@ -15,6 +15,10 @@ La root del clone locale è mantenuta esclusivamente in [Workspace e sincronizza
 
 Nel workspace Windows è disabilitato il pulsante **Sincronizza modifiche** (`git.showActionButton.sync: false`), che esegue sia pull sia push. Per ricevere gli aggiornamenti remoti usare il comando **Git: Pull** dalla tavolozza dei comandi o **Pull** dal menu `...` di Controllo codice sorgente. Il pulsante di sincronizzazione nella barra di stato è distinto e non viene modificato da questa impostazione.
 
+## Task di aggiornamento ambiente
+
+La task **30 UPDATE - Aggiorna ambiente** richiede privilegi amministrativi. Su Windows lo script apre una nuova finestra di **Windows Terminal** elevata tramite UAC ed esegue al suo interno PowerShell 7 (`pwsh.exe`). Se Windows Terminal non è disponibile, usa come ripiego una nuova sessione PowerShell elevata. La task **23 CONTROL - Controllo ambiente** resta una verifica non distruttiva e non richiede elevazione.
+
 ## Regole
 
 - Usare il workspace `Ciao-GUI.Windows.code-workspace`.
@@ -23,3 +27,5 @@ Nel workspace Windows è disabilitato il pulsante **Sincronizza modifiche** (`gi
 - Non trasferire gli esiti dei test Kubuntu alla VM Windows.
 
 **Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
+
+**Cronologia — 2026-12-21:** documentata l'apertura di Windows Terminal elevato per la task 30, con ripiego PowerShell se `wt.exe` non è disponibile.
