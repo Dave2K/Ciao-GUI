@@ -29,7 +29,7 @@ La classificazione è per finalità e non sostituisce la distinzione tecnica tra
 
 Per ogni bug si applica il ciclo **segnalazione → riproduzione minima → test fallito per la ragione attesa → correzione del codice applicativo → stesso test superato → documentazione**. Non si considera riprodotto un caso che fallisce per fixture, compilazione o asserzioni errate. Non si modifica il test per nascondere il difetto. Se la riproduzione automatica non è possibile (per esempio un comportamento dipendente da hardware o UI), si documentano i passaggi e si usa una verifica assistita sul target, mantenendo esplicito ciò che resta non verificato.
 
-La priorità è risolvere difetti reali di Kubuntu/Linux e Android e proteggere i flussi utente. Non si avvia una campagna di ampliamento della copertura per sé stessa: ogni nuovo test deve avere una motivazione tracciabile e un criterio di successo osservabile.
+Dopo il completamento della fase Android, la priorità corrente è estendere e verificare i test automatici su Windows, macOS e iOS, senza trasferire automaticamente gli esiti di Kubuntu/Android agli altri target. Le anomalie Android non bloccanti, incluso il warning SDK XML, restano in backlog e non devono rallentare questa sequenza. Ogni nuovo test deve comunque avere una motivazione tracciabile e un criterio di successo osservabile. Non si avvia una campagna di ampliamento della copertura per sé stessa: ogni nuovo test deve avere una motivazione tracciabile e un criterio di successo osservabile.
 
 ## 2. Inventario iniziale rilevato
 
