@@ -87,7 +87,7 @@ if ($trunkVersion -eq '0.22.2') {
 } else {
     $detectedTrunkVersion = if ($trunkVersion) { $trunkVersion } else { 'assente o non riconosciuta' }
     Write-Host "==> Installazione/aggiornamento Trunk 0.22.2 (versione rilevata: $detectedTrunkVersion)" -ForegroundColor Cyan
-    Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', 'trunk')
+    Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
 }
 
 # Python 3.11 è il runtime richiesto per gli script di test del repository.
