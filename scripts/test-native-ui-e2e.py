@@ -433,15 +433,20 @@ def navigate_to_todo(client: SlintMcp, root: dict[str, Any]) -> None:
     navigate_to_page(client, root, "To Do")
 
 
-def wait_named_text(client: SlintMcp, root: dict[str, Any], element_id: str, contains: str) -> None:
+def wait_named_text(
+    client: SlintMcp, root: dict[str, Any], element_id: str, contains: str | None,
+) -> None:
     client.wait_element(
         root,
         lambda e: any(
             element_id in item.get("id", "")
             for item in e.get("typeNamesAndIds", [])
             if isinstance(item, dict)
-        ) and contains in e.get("accessibleLabel", ""),
-        f"{element_id} contiene «{contains}»",
+        ) and (
+            bool(e.get("accessibleLabel")) if contains is None
+            else contains in e.get("accessibleLabel", "")
+        ),
+        f"{element_id} contiene «{contains or 'testo non vuoto'}»",
     )
 
 
@@ -460,7 +465,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     navigate_to_page(client, root, "Indovinello")
     client.enter_text(root, "La tua ipotesi", "50")
     client.click(client.by_label(root, "Prova"))
-    wait_named_text(client, root, "game_message_text", "")
+    wait_named_text(client, root, "game_message_text", None)
 
     navigate_to_todo(client, root)
 
