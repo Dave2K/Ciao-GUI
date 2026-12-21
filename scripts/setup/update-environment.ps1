@@ -61,6 +61,21 @@ Invoke-Checked 'rustup' @('component', 'add', '--toolchain', 'stable', 'rustfmt'
 Invoke-Checked 'rustup' @('target', 'add', '--toolchain', 'stable', 'wasm32-unknown-unknown')
 Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
 
+# Python 3.11 è il runtime richiesto per gli script di test del repository.
+if (Test-Command 'winget') {
+    Write-Host ''
+    Write-Host '==> Installazione/aggiornamento Python 3.11 tramite winget' -ForegroundColor Cyan
+    & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements
+    $pythonUpgradeExit = $LASTEXITCODE
+    if ($pythonUpgradeExit -ne 0) {
+        & winget install --id Python.Python.3.11 --exact --scope user --accept-source-agreements --accept-package-agreements
+        if ($LASTEXITCODE -ne 0) { throw "Installazione Python 3.11 fallita (codice $LASTEXITCODE)." }
+    }
+    Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell prima di eseguire gli script Python.' -ForegroundColor Yellow
+} else {
+    Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.'
+}
+
 if (Test-Command 'code') {
     foreach ($extension in @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
         Invoke-Checked 'code' @('--install-extension', $extension, '--force')
