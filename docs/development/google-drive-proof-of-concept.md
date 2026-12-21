@@ -52,12 +52,12 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 
 | Script | Sistema | Stato | Comportamento |
 |---|---|---|---|
-| `scripts/configure-google-drive-linux.sh` | Linux | **Test sintassi e smoke test isolato; da collaudare su Kubuntu** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
-| `scripts/configure-google-drive-macos.sh` | macOS | **Testato su macOS** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Helper eseguito; verifica ACL non conclusa** | Durante il setup è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; l'app Native Windows è stata collaudata separatamente. La voce ACL resta aperta in [Problemi noti](../operations/known-issues.md). |
-| `scripts/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
-| `scripts/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; compilazione e prova funzionale pendenti** | Chiede Client ID e Client Secret Web (input del secret nascosto) e salva entrambi localmente per il backend; non inserisce credenziali nel frontend. |
-| `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | **Eseguito con successo su Windows (18 dicembre 2026)** | Chiede Client ID e Client Secret Web (input del secret nascosto), crea i file OAuth Web distinti da quelli Desktop e applica ACL ristrette. Il backend viene avviato separatamente da `scripts/webOS-run.ps1`. |
+| `scripts/configure/google-drive/configure-google-drive-linux.sh` | Linux | **Test sintassi e smoke test isolato; da collaudare su Kubuntu** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
+| `scripts/configure/google-drive/configure-google-drive-macos.sh` | macOS | **Testato su macOS** | Chiede Client ID e Client Secret; input del secret nascosto; permessi cartella 700 e file 600. |
+| `scripts/configure/google-drive/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | **Helper eseguito; verifica ACL non conclusa** | Durante il setup è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; l'app Native Windows è stata collaudata separatamente. La voce ACL resta aperta in [Problemi noti](../operations/known-issues.md). |
+| `scripts/configure/google-drive/configure-google-drive-ios-macos.sh` | macOS | **Eseguito con successo su macOS** | Chiede soltanto il Client ID iOS e scrive `google-drive-ios-client-id`; non richiede né salva un Client Secret. |
+| `scripts/configure/google-drive/configure-google-drive-web-linux.sh` | Linux (Kubuntu) | **Aggiunto; compilazione e prova funzionale pendenti** | Chiede Client ID e Client Secret Web (input del secret nascosto) e salva entrambi localmente per il backend; non inserisce credenziali nel frontend. |
+| `scripts/configure/google-drive/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | **Eseguito con successo su Windows (18 dicembre 2026)** | Chiede Client ID e Client Secret Web (input del secret nascosto), crea i file OAuth Web distinti da quelli Desktop e applica ACL ristrette. Il backend viene avviato separatamente da `scripts/run/webOS-run.ps1`. |
 
 ### Client OAuth Web per il backend locale su Kubuntu e Windows
 
@@ -76,7 +76,7 @@ Da Kubuntu, dalla root del repository, eseguire:
 
 ```bash
 clear
-bash scripts/configure-google-drive-web-linux.sh
+bash scripts/configure/google-drive/configure-google-drive-web-linux.sh
 ```
 
 Lo script chiede il Client ID Web (premere Invio per mantenere quello già salvato) e il Client Secret Web, richiesto senza mostrarlo nel terminale. Entrambi vengono salvati nella directory privata restituita da `ProjectDirs`, normalmente `~/.config/ciao-gui/`:
@@ -85,9 +85,9 @@ Lo script chiede il Client ID Web (premere Invio per mantenere quello già salva
 
 La directory ha permessi 700 e i due file 600. Il Client Secret deve essere copiato dalla sezione credenziali del client Web in Google Cloud; non inviarlo in chat e non inserirlo nel repository.
 
-Avviando `bash scripts/webOS-run.sh` su Kubuntu, lo script compila e avvia il backend Rust su `127.0.0.1:8081` e poi Trunk su `127.0.0.1:8080`.
+Avviando `bash scripts/run/run-webOS.sh` su Kubuntu, lo script compila e avvia il backend Rust su `127.0.0.1:8081` e poi Trunk su `127.0.0.1:8080`.
 
-**Limite macOS:** `scripts/webOS-run.sh` su macOS avvia il frontend Trunk ma non compila né avvia `ciao-gui-web-server`. Le operazioni Google Drive Web, che richiedono il backend locale su `127.0.0.1:8081`, non sono quindi disponibili con il solo script macOS. Il backend viene avviato dagli script Web su Kubuntu/Linux e Windows. Questo limite è riportato anche in [Problemi noti](../operations/known-issues.md).
+**Limite macOS:** `scripts/run/run-webOS.sh` su macOS avvia il frontend Trunk ma non compila né avvia `ciao-gui-web-server`. Le operazioni Google Drive Web, che richiedono il backend locale su `127.0.0.1:8081`, non sono quindi disponibili con il solo script macOS. Il backend viene avviato dagli script Web su Kubuntu/Linux e Windows. Questo limite è riportato anche in [Problemi noti](../operations/known-issues.md).
 
 Su Windows, dalla root del repository, usare PowerShell:
 
@@ -129,7 +129,7 @@ Lo script chiede il Client ID e il Client Secret del client OAuth di tipo **Appl
 
 I due file Web hanno nomi distinti da `google-drive-client-id` e `google-drive-client-secret`, usati dall'integrazione Native Desktop. Lo script restringe le ACL della cartella e dei file all'utente corrente, a SYSTEM e agli amministratori locali. Non contatta Google, non mostra il Client Secret, non modifica il portachiavi e non aggiunge credenziali al repository.
 
-L'helper prepara soltanto i file locali e non contatta Google. Per avviare il servizio, `scripts/webOS-run.ps1` compila il backend Rust per Windows, ne verifica la disponibilità e avvia il frontend Trunk. Il backend legge i due file da questa stessa directory e conserva il refresh token nel Windows Credential Manager; non invia Client Secret o refresh token al browser. Se il backend non si avvia, controllare i due log in `build/Ciao-GUI-build/windows/web/logs/`.
+L'helper prepara soltanto i file locali e non contatta Google. Per avviare il servizio, `scripts/run/webOS-run.ps1` compila il backend Rust per Windows, ne verifica la disponibilità e avvia il frontend Trunk. Il backend legge i due file da questa stessa directory e conserva il refresh token nel Windows Credential Manager; non invia Client Secret o refresh token al browser. Se il backend non si avvia, controllare i due log in `build/Ciao-GUI-build/windows/web/logs/`.
 
 Per i tre helper Desktop:
 - Inserire un nuovo valore sostituisce quello esistente; premere Invio senza digitare nulla mantiene il valore già salvato.
@@ -144,14 +144,14 @@ Linux (Kubuntu):
 
 ```bash
 clear
-bash scripts/configure-google-drive-linux.sh
+bash scripts/configure/google-drive/configure-google-drive-linux.sh
 ```
 
 macOS:
 
 ```bash
 clear
-bash scripts/configure-google-drive-macos.sh
+bash scripts/configure/google-drive/configure-google-drive-macos.sh
 ```
 
 Windows PowerShell:
@@ -181,7 +181,7 @@ Sul Mac usato per compilare l'app, dalla root del repository eseguire:
 
 ```bash
 clear
-bash scripts/configure-google-drive-ios-macos.sh
+bash scripts/configure/google-drive/configure-google-drive-ios-macos.sh
 ```
 
 Lo script chiede il solo Client ID iOS e crea o aggiorna:
@@ -194,7 +194,7 @@ Se il file contiene già un Client ID, premere Invio al prompt per mantenerlo. L
 
 Questa è soltanto una configurazione locale di **build**: il Mac non viene collegato all'account Google e non conserva il refresh token iOS. Durante la fase Cargo richiamata da Xcode, `sources/apps/native/ios/build_for_ios_with_cargo.bash` legge il file ed esporta `CIAO_GUI_GOOGLE_IOS_CLIENT_ID`; il build script Rust lo incorpora nell'eseguibile iOS. Il Client ID Desktop e il relativo Client Secret continuano a essere usati invariati dalle build desktop.
 
-Dopo la configurazione, avviare la procedura iOS con `bash scripts/iOS-run.sh`. L'app installata sull'iPhone avvia l'autenticazione tramite `ASWebAuthenticationSession`; il refresh token viene conservato nel Keychain dell'iPhone, non sul Mac.
+Dopo la configurazione, avviare la procedura iOS con `bash scripts/run/run-iOS.sh`. L'app installata sull'iPhone avvia l'autenticazione tramite `ASWebAuthenticationSession`; il refresh token viene conservato nel Keychain dell'iPhone, non sul Mac.
 
 ## 3. Primo utilizzo
 
@@ -251,7 +251,7 @@ La lista seguente raccoglie le verifiche funzionali e di robustezza ancora da co
 7. File remoto non valido: l'importazione deve essere rifiutata e l'archivio locale deve restare intatto.
 8. Su macOS: l'avvio dell'app Native in **Debug** è stato confermato. Durante Import/Export Cloud, sia in **Debug** sia in **Release**, macOS mostra una richiesta della password dell'utente; la password è stata inserita a ogni richiesta e l'operazione è proseguita. Restano da verificare e registrare separatamente il flusso completo browser/callback OAuth e la persistenza/lettura del refresh token nel Portachiavi; il prompt in entrambi i profili è descritto nella sezione 7 e in [Problemi noti](../operations/known-issues.md).
 9. **Windows Desktop: OK (18 dicembre 2026).** Collaudo dell'app Native Windows confermato con esito positivo.
-10. **Windows Web: OK (18 dicembre 2026).** Collaudo dell'esecuzione Web su Windows confermato con esito positivo. Anche l'helper delle credenziali OAuth Web è stato eseguito con successo e il backend viene avviato da `scripts/webOS-run.ps1`. Le verifiche di resilienza e degli scenari limite restano quelle elencate nei punti 1–7.
+10. **Windows Web: OK (18 dicembre 2026).** Collaudo dell'esecuzione Web su Windows confermato con esito positivo. Anche l'helper delle credenziali OAuth Web è stato eseguito con successo e il backend viene avviato da `scripts/run/webOS-run.ps1`. Le verifiche di resilienza e degli scenari limite restano quelle elencate nei punti 1–7.
 11. Su iOS: verificare il primo consenso tramite `ASWebAuthenticationSession`, il ritorno del callback con verifica di `state`, lo scambio PKCE, la persistenza del refresh token nel Keychain e i successivi trasferimenti senza nuovo consenso.
 12. Su Web/Kubuntu: verificare l'avvio automatico del backend locale, il caricamento del Client ID, il consenso tramite popup GIS, lo scambio del codice nel backend e la persistenza del refresh token nel portachiavi Linux.
 13. Su Web/Kubuntu e Windows: verificare prima esportazione, aggiornamento dello stesso backup, importazione con conferma e validazione prima della sostituzione di IndexedDB; verificare anche credenziali mancanti, revoca, indisponibilità del backend e arresto del processo backend all'uscita da Trunk.

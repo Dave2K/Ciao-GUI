@@ -5,7 +5,7 @@ set -Eeuo pipefail
 [[ "$(uname -s)" == "Linux" ]] || { echo "Questo script Android va eseguito su Kubuntu/Linux." >&2; exit 1; }
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 # Android è un target autonomo e usa una directory indipendente da Linux.
 BUILD_ROOT="$REPO_DIR/build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
@@ -16,7 +16,7 @@ fail() {
     exit 1
 }
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
-[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup/setup-build.sh"
 
 require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non trovato."
@@ -406,7 +406,7 @@ if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
     echo
     echo "==> Avvio test funzionali UI E2E Native Android"
     export CIAO_GUI_ANDROID_SERIAL="$DEVICE_ID"
-    if ! python3 "$REPO_DIR/scripts/test-suite.py" --step android-ui-e2e; then
+    if ! python3 "$REPO_DIR/scripts/test/test-suite.py" --step android-ui-e2e; then
         E2E_FAILURE_LOG="$ANDROID_LOG_DIR/ui-e2e-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
         adb -s "$DEVICE_ID" logcat -d -t 800 | \
             grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \

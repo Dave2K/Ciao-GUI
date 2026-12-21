@@ -4,12 +4,12 @@ $ErrorActionPreference = 'Stop'
 
 if ($env:OS -ne 'Windows_NT') { throw 'Questo script va eseguito su Windows.' }
 
-$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
 $BuildRoot = Join-Path $RepoDir 'build'
 $CargoTargetDir = Join-Path $BuildRoot 'windows/native/cargo'
 if (-not (Test-Path -LiteralPath $CargoTargetDir -PathType Container)) {
-    throw 'Directory build assente. Esegui prima: powershell.exe -NoProfile -File scripts/setup-build.ps1'
+    throw 'Directory build assente. Esegui prima: powershell.exe -NoProfile -File scripts/setup/setup-build.ps1'
 }
 if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) { throw 'Cargo.lock non trovato.' }
 

@@ -15,7 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 HOST = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}.get(
     platform.system(), platform.system().lower()
 )

@@ -61,19 +61,19 @@ Dopo un clone iniziale, aprire `Ciao-GUI.code-workspace` e avviare una volta lo 
 
 Gli script ufficiali sono:
 
-- Linux desktop: scripts/linuxOS-run.sh
-- macOS desktop: scripts/macOS-run.sh
-- Windows desktop: scripts/windowsOS-run.ps1
-- Web su Linux/macOS: scripts/webOS-run.sh
-- Web su Windows: scripts/webOS-run.ps1
-- Android su Kubuntu/Linux: scripts/androidOS-run.sh
-- iOS su macOS: scripts/iOS-run.sh
+- Linux desktop: scripts/run/run-linuxOS.sh
+- macOS desktop: scripts/run/run-macOS.sh
+- Windows desktop: scripts/run/windowsOS-run.ps1
+- Web su Linux/macOS: scripts/run/run-webOS.sh
+- Web su Windows: scripts/run/webOS-run.ps1
+- Android su Kubuntu/Linux: scripts/run/run-androidOS.sh
+- iOS su macOS: scripts/run/run-iOS.sh
 
 La compilazione iOS richiama sources/apps/native/ios/build_for_ios_with_cargo.bash tramite la fase Xcode definita in project.yml. La guida [Script e responsabilità](docs/development/scripts.md) descrive i chiamanti e gli effetti collaterali di ogni script.
 
-Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire bash scripts/check-environment.sh su Kubuntu/macOS o powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-environment.ps1 su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
+Per verificare lo stato dell'ambiente usare la task VS Code **Ciao-GUI: controllo ambiente** oppure eseguire bash scripts/check/check-environment.sh su Kubuntu/macOS o powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check/check-environment.ps1 su Windows. Per aggiornare i componenti richiesti dal progetto usare **Ciao-GUI: aggiorna ambiente**: lo script chiede una conferma esplicita e non effettua l'aggiornamento generale del sistema operativo. Le procedure e i limiti sono descritti in [Script e responsabilità](docs/development/scripts.md) e [Toolchain e dipendenze](docs/development/toolchains.md).
 
-Le verifiche locali sono eseguibili con `python scripts/test-suite.py`. Il workflow `.github/workflows/test-suite.yml` avvia la baseline automatizzata su Linux, Windows e macOS e conserva il report JSON come artefatto; il workflow specifico `linux-native-cargo-test.yml` mantiene i controlli dell'helper Cargo Linux. L'effettiva disponibilità dei runner GitHub deve essere confermata dagli esiti delle esecuzioni.
+Le verifiche locali sono eseguibili con `python scripts/test/test-suite.py`. Il workflow `.github/workflows/test-suite.yml` avvia la baseline automatizzata su Linux, Windows e macOS e conserva il report JSON come artefatto; il workflow specifico `linux-native-cargo-test.yml` mantiene i controlli dell'helper Cargo Linux. L'effettiva disponibilità dei runner GitHub deve essere confermata dagli esiti delle esecuzioni.
 
 ## Come riprendere il lavoro
 

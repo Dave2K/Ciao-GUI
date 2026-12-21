@@ -2,7 +2,7 @@
 # Collaudo mirato del logging Native Linux e del collegamento MessageBox -> logger.
 set -Eeuo pipefail
 
-ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }

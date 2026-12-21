@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def host_name() -> str:
@@ -223,18 +223,18 @@ def main() -> int:
                 )
                 if probe.returncode != 0:
                     results.append(
-                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Playwright non installato: eseguire scripts/update-environment.sh"}
+                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Playwright non installato: eseguire scripts/setup/update-environment.sh"}
                     )
-                    print("[BLOCKED] Playwright non predisposto: eseguire scripts/update-environment.sh.")
+                    print("[BLOCKED] Playwright non predisposto: eseguire scripts/setup/update-environment.sh.")
                 elif not Path(probe.stdout.strip().splitlines()[-1]).is_file():
                     results.append(
-                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Chromium Playwright non installato: eseguire scripts/update-environment.sh"}
+                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Chromium Playwright non installato: eseguire scripts/setup/update-environment.sh"}
                     )
-                    print("[BLOCKED] Chromium Playwright non predisposto: eseguire scripts/update-environment.sh.")
+                    print("[BLOCKED] Chromium Playwright non predisposto: eseguire scripts/setup/update-environment.sh.")
                 else:
                     run_command(
                         "Test browser Web Playwright",
-                        [python_executable, str(ROOT / "scripts" / "test-web-e2e.py")],
+                        [python_executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")],
                         base_env,
                         results,
                     )
@@ -253,7 +253,7 @@ def main() -> int:
         else:
             run_command(
                 "Test logging Native Linux",
-                ["bash", str(ROOT / "scripts" / "test-native-logging.sh")],
+                ["bash", str(ROOT / "scripts" / "test" / "test-native-logging.sh")],
                 base_env,
                 results,
             )
@@ -317,7 +317,7 @@ def main() -> int:
                 android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
                 run_command(
                     f"Smoke test Android ({selected_device})",
-                    [sys.executable, str(ROOT / "scripts" / "test-android-smoke.py")],
+                    [sys.executable, str(ROOT / "scripts" / "test" / "test-android-smoke.py")],
                     android_env,
                     results,
                 )
@@ -330,7 +330,7 @@ def main() -> int:
         else:
             run_command(
                 "UI E2E Native Desktop Slint",
-                [sys.executable, str(ROOT / "scripts" / "test-native-ui-e2e.py"), "--target", "desktop"],
+                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "desktop"],
                 base_env,
                 results,
                 blocked_codes=(2,),
@@ -343,7 +343,7 @@ def main() -> int:
         else:
             run_command(
                 "UI E2E Android AVD Slint",
-                [sys.executable, str(ROOT / "scripts" / "test-native-ui-e2e.py"), "--target", "android"],
+                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "android"],
                 base_env,
                 results,
                 blocked_codes=(2,),
@@ -394,7 +394,7 @@ def main() -> int:
                 android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
                 run_command(
                     f"Probe UI Android ({selected_device})",
-                    [sys.executable, str(ROOT / "scripts" / "test-android-ui-probe.py")],
+                    [sys.executable, str(ROOT / "scripts" / "test" / "test-android-ui-probe.py")],
                     android_env,
                     results,
                 )
@@ -402,7 +402,7 @@ def main() -> int:
     if args.step in ("all", "shell"):
         bash = shutil.which("bash")
         shell_files = sorted(
-            path for path in (ROOT / "scripts").glob("*.sh")
+            path for path in (ROOT / "scripts").rglob("*.sh")
             if not path.name.startswith("._")
         )
         shell_files += sorted(

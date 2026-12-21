@@ -8,11 +8,11 @@ require_command() { command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non tr
 case "$(uname -s)" in
     Linux) HOST_OS="linux" ;;
     Darwin) HOST_OS="macos" ;;
-    *) fail "Sistema non supportato. Su Windows usa scripts/webOS-run.ps1." ;;
+    *) fail "Sistema non supportato. Su Windows usa scripts/run/webOS-run.ps1." ;;
 esac
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 WEB_DIR="$REPO_DIR/sources/apps/web"
 BUILD_ROOT="$REPO_DIR/build"
@@ -20,7 +20,7 @@ CARGO_TARGET_DIR="$BUILD_ROOT/$HOST_OS/web/cargo"
 TRUNK_BUILD_DIST="$BUILD_ROOT/$HOST_OS/web/artifacts/dist"
 WEB_LOG_ROOT="$BUILD_ROOT/$HOST_OS/web/logs"
 
-[[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup-build.sh"
+[[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 export CARGO_TARGET_DIR TRUNK_BUILD_DIST
 

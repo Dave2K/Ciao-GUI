@@ -16,13 +16,13 @@ Prima di una build:
 Kubuntu/macOS:
 
 ~~~bash
-bash scripts/setup-build.sh
+bash scripts/setup/setup-build.sh
 ~~~
 
 Windows PowerShell:
 
 ~~~powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup/setup-build.ps1
 ~~~
 
 La preparazione è idempotente e non cancella cache o output esistenti. Non va ripetuta dopo ogni pull.
@@ -53,21 +53,21 @@ Il package Cargo resta ciao-gui-native; il target eseguibile desktop si chiama c
 Dalla root del repository:
 
 ~~~bash
-bash scripts/linuxOS-run.sh
+bash scripts/run/run-linuxOS.sh
 ~~~
 
 Lo script chiede il profilo:
 - Release (predefinito): compilazione ottimizzata;
 - Debug: compilazione con simboli e senza ottimizzazioni Release.
 
-La task VS Code Ciao-GUI: run desktop Release oppure Ciao-GUI: run desktop Debug usa `scripts/linux-native-cargo.sh`: stdout e stderr di Cargo vengono registrati in `build/linux/native/logs/{debug,release}/cargo-build.log` e restano visibili nel terminale. Lo stesso helper è usato dalla build `linuxOS-run.sh` e dalla build Debug preparatoria di CodeLLDB. Il log è cumulativo.
+La task VS Code Ciao-GUI: run desktop Release oppure Ciao-GUI: run desktop Debug usa `scripts/build/linux-native-cargo.sh`: stdout e stderr di Cargo vengono registrati in `build/linux/native/logs/{debug,release}/cargo-build.log` e restano visibili nel terminale. Lo stesso helper è usato dalla build `run-linuxOS.sh` e dalla build Debug preparatoria di CodeLLDB. Il log è cumulativo.
 
 ### Windows
 
 Aprire PowerShell nella root:
 
 ~~~powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windowsOS-run.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1
 ~~~
 
 Lo script chiede Release o Debug; Invio seleziona Release. Il terminale deve essere configurato per MSVC e deve poter individuare il linker e le librerie del Windows SDK.
@@ -79,7 +79,7 @@ Le task VS Code Ciao-GUI: run desktop Release e Ciao-GUI: run desktop Debug sele
 Dalla root del repository:
 
 ~~~bash
-bash scripts/macOS-run.sh
+bash scripts/run/run-macOS.sh
 ~~~
 
 Lo script chiede Release o Debug; Invio seleziona Release. L'output è separato in build/<host>/native/cargo.
@@ -110,13 +110,13 @@ Il server resta attivo fino all'interruzione della task o del processo con Ctrl+
 Debug:
 
 ~~~bash
-bash scripts/webOS-run.sh --debug
+bash scripts/run/run-webOS.sh --debug
 ~~~
 
 Release:
 
 ~~~bash
-bash scripts/webOS-run.sh --release
+bash scripts/run/run-webOS.sh --release
 ~~~
 
 Senza parametro lo script propone una scelta interattiva, con Release come predefinito. Il Debug usa Trunk.debug.toml e conserva i simboli DWARF; Release usa Trunk.toml.
@@ -126,13 +126,13 @@ Senza parametro lo script propone una scelta interattiva, con Release come prede
 Debug:
 
 ~~~powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/webOS-run.ps1 -Profile Debug
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1 -Profile Debug
 ~~~
 
 Release:
 
 ~~~powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/webOS-run.ps1 -Profile Release
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1 -Profile Release
 ~~~
 
 Lo script PowerShell usa Release se non viene specificato -Profile.
@@ -150,10 +150,10 @@ Non avviare contemporaneamente due server che tentano di usare la stessa porta 8
 
 ## 5. Android su Kubuntu/Linux
 
-La procedura Android ufficiale è scripts/androidOS-run.sh. Da Kubuntu:
+La procedura Android ufficiale è scripts/run/run-androidOS.sh. Da Kubuntu:
 
 ~~~bash
-bash scripts/androidOS-run.sh
+bash scripts/run/run-androidOS.sh
 ~~~
 
 La procedura:
@@ -195,10 +195,10 @@ La task VS Code Ciao-GUI: Android (Kubuntu) richiama lo stesso script. Il proget
 
 ## 6. iOS su macOS
 
-La procedura ufficiale è scripts/iOS-run.sh:
+La procedura ufficiale è scripts/run/run-iOS.sh:
 
 ~~~bash
-bash scripts/iOS-run.sh
+bash scripts/run/run-iOS.sh
 ~~~
 
 Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode generato non è la fonte di configurazione: lo script rigenera Ciao-GUI.xcodeproj dal file sources/apps/native/ios/project.yml e prepara lo scheme Debug condiviso.

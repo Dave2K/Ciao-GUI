@@ -136,7 +136,7 @@ Dopo aver reso disponibile Android CLI, verificare ANDROID_HOME e procedere con 
 - NDK r30 30.0.16248370;
 - JDK 17;
 - i target Rust Android per le ABI effettivamente utilizzate (l'updater predispone ARM64 e x86_64; ARMv7 e x86 sono opzionali);
-- Gradle 9.3.1 viene scaricato e verificato da `scripts/androidOS-run.sh` nella directory `build`.
+- Gradle 9.3.1 viene scaricato e verificato da `scripts/run/run-androidOS.sh` nella directory `build`.
 
 Il manifest dichiara target API 37. La pagina ufficiale di setup SDK mostra Android Cinnamon Bun nella sezione Preview; il package path esposto da Android CLI è `platforms/android-37.0`, installato con `android sdk install --beta platforms/android-37.0`. L'updater usa questo package path e il canale Beta; se disponibile soltanto sdkmanager legacy usa `--channel=1` e il nome compatibile `platforms;android-37.0`. Non sostituire API 37 con API 36 senza modificare deliberatamente il manifest e verificare l'applicazione. NDK r30 è la linea LTS indicata nella guida toolchain.
 
@@ -263,7 +263,7 @@ Dopo il clone iniziale, eseguire da Kubuntu:
 ~~~bash
 clear
 cd ~/My_Workspace/Ciao-GUI
-bash scripts/setup-build.sh
+bash scripts/setup/setup-build.sh
 ~~~
 
 Lo script crea le directory per:
@@ -279,7 +279,7 @@ La directory è condivisa: se Windows e macOS vedono lo stesso build, non serve 
 
 ~~~powershell
 Set-Location W:\repos\Ciao-GUI
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup/setup-build.ps1
 ~~~
 
 Gli script sono idempotenti e non cancellano, spostano o sovrascrivono file esistenti. Si interrompono se trovano file o collegamenti simbolici/reparse point in posizioni dove si aspettano directory.
@@ -289,7 +289,7 @@ Su macOS, per inizializzare la stessa struttura dalla VM, usare:
 ~~~bash
 clear
 cd /Volumes/My_Workspace/repos/Ciao-GUI
-bash scripts/setup-build.sh
+bash scripts/setup/setup-build.sh
 ~~~
 
 Non eseguire setup dopo ogni pull. Non ripristinare una vecchia cache Cargo da un altro sistema operativo. Non cancellare l'intera build per correggere un errore di compilazione.
@@ -300,22 +300,22 @@ Gli script di aggiornamento sono un aiuto dopo avere installato i prerequisiti d
 
 | Host | Operazione di aggiornamento | Prerequisito che lo script non crea |
 |---|---|---|
-| Kubuntu | bash scripts/update-environment.sh | rustup/Cargo e Android CLI (`android`) oppure sdkmanager legacy |
-| macOS | bash scripts/update-environment.sh | rustup/Cargo, Homebrew e Xcode completo |
-| Windows | PowerShell -File scripts/update-environment.ps1 | rustup/Cargo e Visual Studio Build Tools/workload C++ già installati |
+| Kubuntu | bash scripts/setup/update-environment.sh | rustup/Cargo e Android CLI (`android`) oppure sdkmanager legacy |
+| macOS | bash scripts/setup/update-environment.sh | rustup/Cargo, Homebrew e Xcode completo |
+| Windows | PowerShell -File scripts/setup/update-environment.ps1 | rustup/Cargo e Visual Studio Build Tools/workload C++ già installati |
 
 Dalla root del repository:
 
 Kubuntu/macOS:
 
 ~~~bash
-bash scripts/update-environment.sh
+bash scripts/setup/update-environment.sh
 ~~~
 
 Windows:
 
 ~~~powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/update-environment.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup/update-environment.ps1
 ~~~
 
 Gli script di aggiornamento procedono senza conferma interattiva. Prima di eseguirli, leggere il riepilogo delle operazioni previste e verificare che i prerequisiti di bootstrap siano già installati.
@@ -359,13 +359,13 @@ Solo dopo aver ripristinato strumenti e percorsi, eseguire il controllo ambiente
 Kubuntu/macOS:
 
 ~~~bash
-bash scripts/check-environment.sh
+bash scripts/check/check-environment.sh
 ~~~
 
 Windows:
 
 ~~~powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-environment.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check/check-environment.ps1
 ~~~
 
 Il controllo non installa, aggiorna, rimuove o ripara componenti. Gli avvisi indicano spesso componenti specifici di una piattaforma: ad esempio, un target Android mancante non impedisce una build desktop Linux, ma impedisce la build Android per quell'ABI.
@@ -423,10 +423,10 @@ Questi comandi controllano manifest, test e compilazione dei package sull'host. 
 ## 9. Verificare le piattaforme applicative
 
 Dopo i controlli Cargo:
-- **Native desktop:** usare lo script linuxOS-run.sh, windowsOS-run.ps1 o macOS-run.sh, oppure le task VS Code Debug/Release;
-- **Web:** avviare webOS-run.sh o webOS-run.ps1 e controllare l'applicazione in un browser all'indirizzo http://127.0.0.1:8080;
-- **Android:** su Kubuntu usare androidOS-run.sh; scegliere AVD o dispositivo. Lo script compila, installa, avvia e verifica che il processo resti attivo;
-- **iOS:** su macOS usare iOS-run.sh; scegliere simulatore o iPhone. Debug apre Xcode per LLDB; Release installa ma non avvia automaticamente l'app.
+- **Native desktop:** usare lo script run-linuxOS.sh, windowsOS-run.ps1 o run-macOS.sh, oppure le task VS Code Debug/Release;
+- **Web:** avviare run-webOS.sh o webOS-run.ps1 e controllare l'applicazione in un browser all'indirizzo http://127.0.0.1:8080;
+- **Android:** su Kubuntu usare run-androidOS.sh; scegliere AVD o dispositivo. Lo script compila, installa, avvia e verifica che il processo resti attivo;
+- **iOS:** su macOS usare run-iOS.sh; scegliere simulatore o iPhone. Debug apre Xcode per LLDB; Release installa ma non avvia automaticamente l'app.
 
 Non dichiarare ripristinata una piattaforma soltanto perché cargo check è riuscito. Verificare l'avvio e i flussi funzionali pertinenti seguendo la matrice nella guida Test e verifiche locali.
 

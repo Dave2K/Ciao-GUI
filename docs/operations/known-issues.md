@@ -43,7 +43,7 @@ La revisione statica dei tre file workspace, delle configurazioni VS Code (setti
 - i launcher VS Code aprono il workspace versionato corretto per il sistema operativo e impostano l'ambiente previsto;
 - tutti i percorsi `scripts/*.sh` e `scripts/*.ps1` richiamati dalle task in `.vscode/tasks.json` corrispondono a file presenti nel repository;
 - tutti i riferimenti `dependsOn` delle task e i `preLaunchTask` di `.vscode/launch.json` puntano a etichette esistenti; i percorsi dei binari del debugger desktop corrispondono a `build/target/debug` (con estensione `.exe` su Windows);
-- il controllo di `scripts/webOS-run.sh` e `scripts/webOS-run.ps1` conferma la differenza di supporto del backend Cloud Web su macOS, già descritta nelle voci dedicate del registro (sezioni Applicazione Web su macOS e Google Drive Web);
+- il controllo di `scripts/run/run-webOS.sh` e `scripts/run/webOS-run.ps1` conferma la differenza di supporto del backend Cloud Web su macOS, già descritta nelle voci dedicate del registro (sezioni Applicazione Web su macOS e Google Drive Web);
 - sono state corrette nella guida VS Code due incongruenze descrittive: il percorso Windows riportava un separatore duplicato e i percorsi del binario Debug non corrispondevano alla destinazione Cargo effettiva (build/target/debug).
 
 Non sono emerse, in questa porzione dell'audit statico, incongruenze bloccanti nelle configurazioni esaminate. La revisione statica non sostituisce le prove di esecuzione dei launcher e delle task sui rispettivi sistemi.
@@ -88,7 +88,7 @@ Durante la verifica della baseline, l'unica anomalia residua segnalata riguarda 
 
 La segnalazione disponibile non contiene ancora dettagli sufficienti per descrivere in modo affidabile il sintomo, le condizioni di riproduzione, il browser coinvolto o la causa. Non viene quindi formulata alcuna diagnosi e non si considera il problema risolto.
 
-È inoltre emerso dal controllo degli script che `scripts/webOS-run.sh` e `scripts/webOS-run.ps1` avviano il backend Google Drive locale, mentre lo script macOS avvia soltanto Trunk. Il frontend Web usa `http://127.0.0.1:8081`: su macOS il solo avvio documentato non rende quindi disponibile il backend Cloud. Questo è un limite operativo certo, distinto dall'anomalia Web originariamente segnalata, la cui causa resta sconosciuta.
+È inoltre emerso dal controllo degli script che `scripts/run/run-webOS.sh` e `scripts/run/webOS-run.ps1` avviano il backend Google Drive locale, mentre lo script macOS avvia soltanto Trunk. Il frontend Web usa `http://127.0.0.1:8081`: su macOS il solo avvio documentato non rende quindi disponibile il backend Cloud. Questo è un limite operativo certo, distinto dall'anomalia Web originariamente segnalata, la cui causa resta sconosciuta.
 
 ### Decisione
 
@@ -222,7 +222,7 @@ La verifica grafica del MessageBox, inclusa selezione e copia del testo, è comp
 |---|---|
 | Stato | **Verificato su Kubuntu il 20 dicembre 2026** |
 | Priorità | Completata per l'helper locale |
-| Ambito | `scripts/configure-google-drive-linux.sh` e relativo test isolato |
+| Ambito | `scripts/configure/google-drive/configure-google-drive-linux.sh` e relativo test isolato |
 | Evidenza | Test ripetibile: **30 PASS, 0 FAIL** |
 
 ### Verifiche eseguite su Kubuntu
@@ -253,7 +253,7 @@ Questa voce chiude la verifica dell'helper Linux; non modifica lo stato delle at
 |---|---|
 | Stato | **Aperto — errore ACL osservato; verifica e correzione da completare** |
 | Priorità | Da valutare |
-| Ambito | scripts/configure-google-drive-windows.ps1, configurazione locale credenziali OAuth Desktop |
+| Ambito | scripts/configure/google-drive/configure-google-drive-windows.ps1, configurazione locale credenziali OAuth Desktop |
 | Segnalazione | 18 dicembre 2026 |
 
 ### Contesto
@@ -292,7 +292,7 @@ Sono assenti test d'integrazione dedicati al flusso completo. I test automatizza
 
 - `sources/apps/native/src/todo/cloud_transfer.rs`: la registrazione esplicita in `show_cloud_error` è stata rimossa nel commit `2a6163b`, lasciando al callback generale del MessageBox la registrazione. Lo script controlla staticamente che la duplicazione non venga reintrodotta.
 - `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. La nuova implementazione controlla `write_all` e `flush`: se uno dei due fallisce, segnala il problema su `stderr` e disabilita il sink persistente guasto, evitando di ripetere errori a ogni messaggio. Tre test unitari dedicati coprono write fallita, flush fallito e sink funzionante; l'esecuzione su Kubuntu è ancora da raccogliere.
-- **Android — difetto riprodotto e correzione pubblicata il 21 dicembre 2026:** `android_main` è l'entry point effettivo e non esegue `main.rs`, quindi non inizializzava `logging::init()` né il panic hook comune. Inoltre `logging.rs` scriveva soltanto su stderr; la funzione separata in `android.rs` inoltrava a Logcat soltanto alcuni messaggi e sempre come ERROR. Gli eventi INFO/WARN/ERROR generati dal logger comune non avevano quindi un instradamento esplicito a Logcat. Correzione: inizializzazione del logger e del panic hook all'inizio di `android_main`; inoltro del logger comune a `__android_log_write` con priorità coerenti ERROR=6, WARN=5, INFO=4, DEBUG=3; gli errori Android specifici passano ora dal logger comune. Aggiunti test di dispatch/severità/sanitizzazione NUL e controlli di regressione nello script `scripts/test-native-logging.sh`. **Stato: codice e test pubblicati, esecuzione Kubuntu e conferma runtime Logcat ancora da raccogliere.**
+- **Android — difetto riprodotto e correzione pubblicata il 21 dicembre 2026:** `android_main` è l'entry point effettivo e non esegue `main.rs`, quindi non inizializzava `logging::init()` né il panic hook comune. Inoltre `logging.rs` scriveva soltanto su stderr; la funzione separata in `android.rs` inoltrava a Logcat soltanto alcuni messaggi e sempre come ERROR. Gli eventi INFO/WARN/ERROR generati dal logger comune non avevano quindi un instradamento esplicito a Logcat. Correzione: inizializzazione del logger e del panic hook all'inizio di `android_main`; inoltro del logger comune a `__android_log_write` con priorità coerenti ERROR=6, WARN=5, INFO=4, DEBUG=3; gli errori Android specifici passano ora dal logger comune. Aggiunti test di dispatch/severità/sanitizzazione NUL e controlli di regressione nello script `scripts/test/test-native-logging.sh`. **Stato: codice e test pubblicati, esecuzione Kubuntu e conferma runtime Logcat ancora da raccogliere.**
 
 Queste sono osservazioni statiche del codice, non risultati di test runtime.
 
@@ -312,13 +312,13 @@ L'utente ha eseguito un controllo sul checkout Kubuntu (`/home/davide/My_Workspa
 Nei log storici Linux compare il warning `Impostazione dell'XDG application ID fallita: No default Slint platform was selected, and no Slint platform was initialized`. Un successivo avvio Debug fornito dall'utente il 20 dicembre 2026 registra invece `INFO Wayland/XDG application ID impostato: ciao-gui`; anche il log Release fornito nella stessa sessione registra `INFO Wayland/XDG application ID impostato: ciao-gui`. Il warning è quindi storico e non riprodotto negli ultimi avvii mostrati.
 ### Collaudo Linux predisposto
 
-Lo script `scripts/test-native-logging.sh` esegue con un solo comando:
+Lo script `scripts/test/test-native-logging.sh` esegue con un solo comando:
 - tutti i test Rust dei package `ciao-core`, `ciao-i18n` e `ciao-gui-native`;
 - controlli statici del collegamento `AppDialog.presented` → callback Rust → logger;
 - test unitari del logger che simulano write fallita, flush fallito e sink funzionante;
 - una prova runtime isolata del logger reale, verificando scrittura su file e stderr, ordine, assenza di duplicazioni e fallback quando il file non può essere aperto.
 
-**Comando Kubuntu:** `bash scripts/test-native-logging.sh`
+**Comando Kubuntu:** `bash scripts/test/test-native-logging.sh`
 
 **Esecuzione Kubuntu del 20 dicembre 2026: PASS.** L'utente ha eseguito lo script sul branch `da-sistemare` dopo il pull del commit `d2a292c`:
 - test Rust: 35 superati, 0 falliti (21 `ciao-core`, 10 `ciao-gui-native`, 4 `ciao-i18n`);
@@ -458,14 +458,14 @@ La voce è una richiesta di analisi e progettazione: non implica che la PWA sia 
 
 Il client Web espone i comandi per collegare Google Drive, importare il backup e esportare l'archivio To Do. Il flusso usa Google Identity Services Code Model in popup e un backend Rust locale su loopback. Il backend conserva il Client Secret in un file di configurazione protetto e il refresh token nel portachiavi Linux; il browser non riceve segreti o token.
 
-Gli script di avvio avviano Trunk su `127.0.0.1:8080`. Su Kubuntu/Linux `webOS-run.sh` compila e avvia anche il backend su `127.0.0.1:8081`; su Windows `webOS-run.ps1` esegue la stessa operazione. Lo script macOS non avvia il backend, mentre il client Web usa comunque l'endpoint loopback: il flusso Cloud non è quindi pronto su macOS con il solo script ufficiale.
+Gli script di avvio avviano Trunk su `127.0.0.1:8080`. Su Kubuntu/Linux `run-webOS.sh` compila e avvia anche il backend su `127.0.0.1:8081`; su Windows `webOS-run.ps1` esegue la stessa operazione. Lo script macOS non avvia il backend, mentre il client Web usa comunque l'endpoint loopback: il flusso Cloud non è quindi pronto su macOS con il solo script ufficiale.
 
 ### Verifiche da eseguire
 
 - **Windows:** configurazione OAuth Web, avvio del backend e client Web sono stati provati con esito positivo il 18 dicembre 2026; mantenere questa evidenza circoscritta al setup e ai casi effettivamente provati.
 - **Kubuntu/Linux:** ripetere sullo stato corrente build del package `ciao-gui-web-server`, avvio, popup OAuth, scambio del codice, salvataggio/refresh token, export, aggiornamento dello stesso backup e import.
 - verificare che un backup non valido o un errore di rete non alterino l'archivio IndexedDB;
-- verificare arresto e gestione del processo backend tramite `scripts/webOS-run.sh` e `scripts/webOS-run.ps1`;
+- verificare arresto e gestione del processo backend tramite `scripts/run/run-webOS.sh` e `scripts/run/webOS-run.ps1`;
 - decidere se aggiungere il supporto macOS al backend oppure dichiarare esplicitamente non supportato il Cloud Web su quel target.
 
 Non dichiarare il supporto Web Cloud multipiattaforma sulla sola base del successo Windows.
@@ -539,8 +539,8 @@ La selezione dell'account è già stata verificata separatamente in Debug e Rele
 La grafica unica è il PNG canonico `sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png`. Tutti i target usano la stessa illustrazione; i sistemi mobili mantengono i cataloghi e i ritagli nativi già configurati.
 
 - **Linux/X11 e Windows:** la finestra Slint usa la proprietà `Window.icon`.
-- **Linux/Wayland/KDE:** Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/linuxOS-run.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE associa l'icona corretta alla finestra.
-- **macOS:** `scripts/macOS-run.sh` genera il bundle `Ciao-GUI.app` sul disco locale, crea `Ciao-GUI.icns` dal PNG canonico, dichiara `CFBundleIconFile` e `PkgInfo`, valida il bundle e lo registra con LaunchServices prima dell'avvio. L'icona corretta è stata verificata in Finder e Dock.
+- **Linux/Wayland/KDE:** Rust imposta l'XDG app ID `ciao-gui` prima di creare la finestra; `scripts/run/run-linuxOS.sh` crea o aggiorna `$XDG_DATA_HOME/applications/ciao-gui.desktop` con `Icon` collegata al PNG canonico. Il nome della desktop entry coincide con l'app ID, così KDE associa l'icona corretta alla finestra.
+- **macOS:** `scripts/run/run-macOS.sh` genera il bundle `Ciao-GUI.app` sul disco locale, crea `Ciao-GUI.icns` dal PNG canonico, dichiara `CFBundleIconFile` e `PkgInfo`, valida il bundle e lo registra con LaunchServices prima dell'avvio. L'icona corretta è stata verificata in Finder e Dock.
 
 ### Verifiche completate
 
@@ -702,13 +702,13 @@ La diagnosi è supportata dall'ordine effettivo delle chiamate nel sorgente e da
 | Campo | Valore ||---|---|
 | Stato | **Completata — Debug e Release verificate il 19 dicembre 2026** |
 | Priorità | Risolta |
-| Ambito | `scripts/webOS-run.sh`, Web Debug e Release su Kubuntu/Linux |
+| Ambito | `scripts/run/run-webOS.sh`, Web Debug e Release su Kubuntu/Linux |
 | Segnalazione | 19 dicembre 2026 |
 | Verifica finale | 19 dicembre 2026 |
 
 ### Intervento presente
 
-Lo script `scripts/webOS-run.sh` crea la directory esterna dei log e conserva l'output combinato stdout/stderr di Trunk, mantenendolo visibile nel terminale, in due file distinti:
+Lo script `scripts/run/run-webOS.sh` crea la directory esterna dei log e conserva l'output combinato stdout/stderr di Trunk, mantenendolo visibile nel terminale, in due file distinti:
 
 - `build/Ciao-GUI-build/linux/web/logs/trunk-debug.log`
 - `build/Ciao-GUI-build/linux/web/logs/trunk-release.log`
@@ -740,7 +740,7 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 
 ### Attività ancora DA SISTEMARE
 
-1. **DA SISTEMARE — Web Windows:** modificare `scripts/webOS-run.ps1` affinché conservi stdout e stderr di Trunk in log distinti per Debug e Release, nella directory esterna `windows/web/logs`, mantenendo contemporaneamente l'output visibile nel terminale e preservando il codice di uscita del processo.
+1. **DA SISTEMARE — Web Windows:** modificare `scripts/run/webOS-run.ps1` affinché conservi stdout e stderr di Trunk in log distinti per Debug e Release, nella directory esterna `windows/web/logs`, mantenendo contemporaneamente l'output visibile nel terminale e preservando il codice di uscita del processo.
 2. **DA SISTEMARE — Native desktop Linux, Windows e macOS:** implementare la conservazione dell'output delle compilazioni Cargo in log distinti Debug e Release, nelle rispettive directory esterne `{host}/native/logs`. L'output deve restare visibile nel terminale e stdout/stderr devono essere registrati nei file.
 3. **DA SISTEMARE — verifica multipiattaforma dei log:** dopo l'implementazione, esaminare i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS. Controllare il contenuto effettivo, gli errori, il percorso di destinazione e la corrispondenza tra esito del comando e log; non è sufficiente verificare che i file esistano.
 4. **DA SISTEMARE — rotazione e limite dei log:** introdurre un parametro configurabile per limitare il numero di file di log conservati e farli ruotare al raggiungimento del limite, evitando che ogni esecuzione aggiunga file senza fine. Definire un criterio coerente per ciascun gruppo di log (piattaforma/componente e profilo), applicare la rotazione ai soli log gestiti dal progetto e non eliminare mai il file ancora in uso. Il limite deve essere documentato e verificato; il valore predefinito resta da decidere in fase di implementazione.
@@ -824,7 +824,7 @@ L'esito pratico da registrare è quindi che `build/` viene preparata all'apertur
 
 ### Configurazione rilevante
 
-In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`, configurata con `runOn: folderOpen`; su Windows richiama `scripts/setup-build.ps1`. Il launcher `scripts/vscodeOS-run.ps1` invece controlla che `build/target` e `build/target/rust-analyzer` esistano già e interrompe l'avvio se mancano: non le crea.
+In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`, configurata con `runOn: folderOpen`; su Windows richiama `scripts/setup/setup-build.ps1`. Il launcher `scripts/vscodeOS-run.ps1` invece controlla che `build/target` e `build/target/rust-analyzer` esistano già e interrompe l'avvio se mancano: non le crea.
 
 La verifica statica identifica quindi la task di apertura come il meccanismo configurato per la preparazione; l'osservazione pratica conferma che la directory è stata preparata nonostante la risposta negativa al prompt. Non classificare la prova come fallita.
 
@@ -851,10 +851,10 @@ Il percorso locale corretto del repository Ciao-GUI su Windows è `W:\\repos\\Ci
 
 Nel working tree Windows Git segnala cinque soli cambiamenti di modalità, da `100755` a `100644`, senza differenze nel contenuto:
 
-- `scripts/configure-google-drive-ios-macos.sh`
-- `scripts/configure-google-drive-linux.sh`
-- `scripts/configure-google-drive-macos.sh`
-- `scripts/iOS-run.sh`
+- `scripts/configure/google-drive/configure-google-drive-ios-macos.sh`
+- `scripts/configure/google-drive/configure-google-drive-linux.sh`
+- `scripts/configure/google-drive/configure-google-drive-macos.sh`
+- `scripts/run/run-iOS.sh`
 - `sources/apps/native/ios/build_for_ios_with_cargo.bash`
 
 L'indice Git conferma per tutti i cinque file la modalità versionata `100755`. `git diff --cached` è vuoto. La configurazione locale del clone restituisce `core.filemode=true`, perciò Git considera le differenze dei permessi eseguibili come modifiche del working tree.
@@ -935,7 +935,7 @@ Gli output indicano gli artefatti sotto `build/target\\debug`. La prova attesta 
 
 ### Evidenza comunicata
 
-L'utente ha eseguito da VS Code lo script `scripts/check-environment.ps1`. Il controllo ha confermato la root Git corretta e ha terminato con **19 OK, 2 avvisi e 0 errori**. La task è non distruttiva e dichiara di non installare, aggiornare, riparare o rimuovere componenti.
+L'utente ha eseguito da VS Code lo script `scripts/check/check-environment.ps1`. Il controllo ha confermato la root Git corretta e ha terminato con **19 OK, 2 avvisi e 0 errori**. La task è non distruttiva e dichiara di non installare, aggiornare, riparare o rimuovere componenti.
 
 Sono risultati OK: disponibilità di Git, rustup, rustc e Cargo; toolchain `stable-x86_64-pc-windows-msvc`; rustfmt e Clippy; target WebAssembly; coerenza di workspace Cargo e `Cargo.lock`; Trunk 0.22.2; presenza di MSVC C++ e Windows SDK; estensioni VS Code `openai.chatgpt`, `rust-lang.rust-analyzer`, `slint.slint`, `vadimcn.vscode-lldb` e `ms-vscode.wasm-dwarf-debugging`.
 
@@ -1005,7 +1005,7 @@ La voce è quindi **completata**. La sequenza ha incluso un comando di ripristin
 | Stato | **Diagnosi confermata — correzione locale da applicare/verificare** |
 | Sistema | Windows / repository su unità `W:` |
 | Data | 20 dicembre 2026 |
-| File interessati | `scripts/configure-google-drive-ios-macos.sh`, `scripts/configure-google-drive-linux.sh`, `scripts/configure-google-drive-macos.sh` |
+| File interessati | `scripts/configure/google-drive/configure-google-drive-ios-macos.sh`, `scripts/configure/google-drive/configure-google-drive-linux.sh`, `scripts/configure/google-drive/configure-google-drive-macos.sh` |
 
 ### Sintomo e diagnosi
 
@@ -1157,7 +1157,7 @@ Questa voce registra la nuova conferma senza duplicare o alterare il risultato d
 
 ### Evidenza comunicata
 
-L'utente ha eseguito da VS Code lo script `scripts/update-environment.ps1`. Le operazioni osservate hanno prodotto i seguenti risultati:
+L'utente ha eseguito da VS Code lo script `scripts/setup/update-environment.ps1`. Le operazioni osservate hanno prodotto i seguenti risultati:
 
 | Componente | Esito |
 |---|---|
@@ -1185,7 +1185,7 @@ Nel testo mostrato dal terminale compare inoltre una sequenza di caratteri anoma
 
 La task è terminata con il messaggio **«Aggiornamento componenti Ciao-GUI completato»**, ma l'esito va qualificato: Rust, target WASM, Trunk ed estensioni VS Code risultano aggiornati o già allo stato richiesto; Git non aveva aggiornamenti disponibili; l'aggiornamento di Visual Studio Build Tools/Windows SDK resta da verificare in una sessione amministrativa. Non sono stati eseguiti Windows Update, SFC, DISM, pulizie o rimozioni, come dichiarato dallo script.
 
-Lo script indica come passaggio successivo l'esecuzione di `scripts/check-environment.ps1`. La task UPDATE non costituisce una build o un avvio dell'applicazione e non attesta test runtime.
+Lo script indica come passaggio successivo l'esecuzione di `scripts/check/check-environment.ps1`. La task UPDATE non costituisce una build o un avvio dell'applicazione e non attesta test runtime.
 
 
 ### Nota operativa — eseguire la task UPDATE con privilegi amministrativi
@@ -1195,7 +1195,7 @@ Dopo la prima esecuzione della task 30, l'utente ha completato manualmente i due
 - `winget upgrade --id Git.Git --exact --source winget --accept-source-agreements --accept-package-agreements`: verifica/aggiornamento Git; non è stato trovato un aggiornamento disponibile.
 - Avvio di Visual Studio Installer tramite `Start-Process` con `-Verb RunAs -Wait`, quindi aggiornamento dei componenti MSVC e Windows SDK dall'interfaccia dell'Installer.
 
-**Decisione operativa:** per evitare che gli aggiornamenti di componenti che richiedono elevazione restino incompleti, è preferibile eseguire `scripts/update-environment.ps1` da una sessione PowerShell avviata come amministratore. Lo script deve comunque gestire esplicitamente eventuali componenti che richiedono un'interazione separata con Visual Studio Installer; l'elevazione dello script, da sola, non dimostra che MSVC e Windows SDK siano stati aggiornati. Non considerare attestato l'aggiornamento di tali componenti senza il relativo esito dell'Installer.
+**Decisione operativa:** per evitare che gli aggiornamenti di componenti che richiedono elevazione restino incompleti, è preferibile eseguire `scripts/setup/update-environment.ps1` da una sessione PowerShell avviata come amministratore. Lo script deve comunque gestire esplicitamente eventuali componenti che richiedono un'interazione separata con Visual Studio Installer; l'elevazione dello script, da sola, non dimostra che MSVC e Windows SDK siano stati aggiornati. Non considerare attestato l'aggiornamento di tali componenti senza il relativo esito dell'Installer.
 
 ## Windows — ricognizione dei dati locali residui Ciao-GUI
 
@@ -1265,11 +1265,11 @@ Non sono stati rimossi task, configurazioni CodeLLDB, task di test o build manua
 
 ### Sintomo osservato
 
-L'utente ha avviato `03 RUN - Web Debug` e lo script `scripts/webOS-run.sh` ha interrotto l'esecuzione perché mancavano `build/linux/web/cargo` e `build/linux/web/artifacts/dist`. Il runner verifica queste directory prima di avviare backend o Trunk. Lo script `scripts/setup-build.sh` è progettato per crearle senza compilare, avviare applicazioni o cancellare contenuti.
+L'utente ha avviato `03 RUN - Web Debug` e lo script `scripts/run/run-webOS.sh` ha interrotto l'esecuzione perché mancavano `build/linux/web/cargo` e `build/linux/web/artifacts/dist`. Il runner verifica queste directory prima di avviare backend o Trunk. Lo script `scripts/setup/setup-build.sh` è progettato per crearle senza compilare, avviare applicazioni o cancellare contenuti.
 
 ### Verifica della configurazione
 
-In `.vscode/tasks.json` la task `Ciao-GUI: prepara directory build` era già definita con `runOptions.runOn: folderOpen`, comando `bash scripts/setup-build.sh` su Linux/macOS e PowerShell su Windows. Quindi la task era configurata per l'apertura del workspace; non era necessario trasformarla in un'operazione manuale.
+In `.vscode/tasks.json` la task `Ciao-GUI: prepara directory build` era già definita con `runOptions.runOn: folderOpen`, comando `bash scripts/setup/setup-build.sh` su Linux/macOS e PowerShell su Windows. Quindi la task era configurata per l'apertura del workspace; non era necessario trasformarla in un'operazione manuale.
 
 La causa individuata è la policy di VS Code per i task automatici: dalla versione 1.109 il valore predefinito di `task.allowAutomaticTasks` è `off`. In assenza di un'autorizzazione esplicita, una task con `runOn: folderOpen` può quindi non partire anche se la definizione in `tasks.json` è corretta. VS Code non esegue task automatici quando il workspace non è attendibile.
 
@@ -1290,7 +1290,7 @@ Dopo il pull del commit `7743a66f8a02acdac9feeadae0009aa5d677fd85`, l'utente ha 
 La verifica su GitHub conferma che:
 - `.vscode/settings.json` contiene `"task.allowAutomaticTasks": "on"`;
 - `.vscode/tasks.json` mantiene `runOptions.runOn: "folderOpen"` per `Ciao-GUI: prepara directory build`;
-- il comando Linux della task resta `bash scripts/setup-build.sh`.
+- il comando Linux della task resta `bash scripts/setup/setup-build.sh`.
 
 Questi controlli confermano la configurazione versionata, ma non identificano la causa per cui VS Code non esegue la task. Non è stato verificato se il workspace risulti attendibile, né sono disponibili log o messaggi diagnostici di VS Code sufficienti a distinguere tra problema di Workspace Trust, caricamento delle impostazioni, contesto di apertura o altro.
 
@@ -1371,9 +1371,9 @@ l'utente ha rieseguito `git status --short`, che non ha restituito alcuna riga. 
 
 La verifica precedente aveva mostrato esclusivamente variazioni del bit eseguibile (`100755 → 100644`) per:
 
-- `scripts/configure-google-drive-ios-macos.sh`;
-- `scripts/configure-google-drive-linux.sh`;
-- `scripts/configure-google-drive-macos.sh`.
+- `scripts/configure/google-drive/configure-google-drive-ios-macos.sh`;
+- `scripts/configure/google-drive/configure-google-drive-linux.sh`;
+- `scripts/configure/google-drive/configure-google-drive-macos.sh`.
 
 Il diff non conteneva modifiche ai file. La configurazione `core.filemode=false` è stata impostata senza modificare o aggiungere i tre script; GitHub conserva le modalità eseguibili originali.
 
@@ -1426,7 +1426,7 @@ Questa registrazione non dichiara superata la prova Web Debug sulla base del sol
 | Sistema | Windows / Windows PowerShell 5.1 |
 | Data | 20 dicembre 2026 |
 | Task | `03 RUN - Web Debug` |
-| Script | `scripts/webOS-run.ps1` |
+| Script | `scripts/run/webOS-run.ps1` |
 
 ### Evidenza osservata
 
@@ -1434,7 +1434,7 @@ L'esecuzione precedente di `03 RUN - Web Debug` aveva compilato correttamente il
 
 ### Correzione pubblicata
 
-In `scripts/webOS-run.ps1` la pipeline di Trunk ora imposta temporaneamente `$ErrorActionPreference = 'Continue'` e ripristina il valore precedente in un blocco `finally`. La modifica è limitata all'esecuzione di Trunk e consente a Windows PowerShell 5.1 di inoltrare a `Tee-Object` i messaggi provenienti da stderr dei processi nativi senza trasformare ogni `NativeCommandError` in un'interruzione terminante.
+In `scripts/run/webOS-run.ps1` la pipeline di Trunk ora imposta temporaneamente `$ErrorActionPreference = 'Continue'` e ripristina il valore precedente in un blocco `finally`. La modifica è limitata all'esecuzione di Trunk e consente a Windows PowerShell 5.1 di inoltrare a `Tee-Object` i messaggi provenienti da stderr dei processi nativi senza trasformare ogni `NativeCommandError` in un'interruzione terminante.
 
 Gli argomenti Debug/Release vengono preparati separatamente e il valore di `$LASTEXITCODE` viene acquisito subito dopo la pipeline, mantenendo la propagazione del codice di uscita effettivo di Trunk. Il log continua a essere scritto in `trunk.log`; il blocco `finally` continua ad arrestare il backend avviato dallo script quando Trunk termina.
 
@@ -1492,7 +1492,7 @@ Inoltre `Ciao-GUI.Windows.code-workspace` usava i pattern generici `**/android/*
 
 - Tutte le otto invocazioni Windows di `powershell.exe` nelle task VS Code sono state sostituite con `pwsh.exe`, incluse le task Web Debug/Release, setup build e controlli/aggiornamenti.
 - Le esclusioni del workspace sono state ristrette a `android/**` e `ios/**`, sia in `files.exclude` sia in `search.exclude`. Le directory omonime sotto `build/` non sono più escluse.
-- Il messaggio di istruzioni in `scripts/webOS-run.ps1` ora indica `pwsh.exe` per l'esecuzione di setup.
+- Il messaggio di istruzioni in `scripts/run/webOS-run.ps1` ora indica `pwsh.exe` per l'esecuzione di setup.
 
 ### Verifica residua
 
@@ -1513,7 +1513,7 @@ Dopo aver aggiornato il repository su Windows e riaperto il workspace:
 | Data | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
 
-Sono stati confrontati direttamente su GitHub `scripts/setup-build.sh` e `scripts/setup-build.ps1`.
+Sono stati confrontati direttamente su GitHub `scripts/setup/setup-build.sh` e `scripts/setup/setup-build.ps1`.
 
 ### Confronto delle directory
 
@@ -1538,7 +1538,7 @@ Le verifiche della root Git sono implementate con comandi diversi ma equivalenti
 
 ### Decisione
 
-**Non riscrivere `scripts/setup-build.ps1`: non è emersa alcuna divergenza nell'elenco delle directory né una differenza funzionale che giustifichi una riscrittura.** Il confronto statico conferma l'allineamento della struttura. Non prova che le directory siano state effettivamente create sul computer Windows: questo richiede l'esecuzione runtime della task con `pwsh.exe`.
+**Non riscrivere `scripts/setup/setup-build.ps1`: non è emersa alcuna divergenza nell'elenco delle directory né una differenza funzionale che giustifichi una riscrittura.** Il confronto statico conferma l'allineamento della struttura. Non prova che le directory siano state effettivamente create sul computer Windows: questo richiede l'esecuzione runtime della task con `pwsh.exe`.
 
 
 ## Proposta — modulo Guida TV italiana per Ciao-GUI
@@ -1654,7 +1654,7 @@ Questa evidenza conferma la visibilità delle cinque directory nell'Explorer di 
 | Stato | **Build iniziali e avvio server confermati da console — criterio Windows accettato dall'utente** |
 | Sistema | Windows / VS Code / PowerShell 7 (pwsh.exe) |
 | Data | 20 dicembre 2026 |
-| Script | scripts/webOS-run.ps1 |
+| Script | scripts/run/webOS-run.ps1 |
 
 ### Web Debug
 
@@ -1662,7 +1662,7 @@ L'output fornito dall'utente conferma che la compilazione iniziale Trunk/Cargo �
 
 ### Web Release
 
-L'utente ha eseguito scripts/webOS-run.ps1 -Profile Release. L'output conferma:
+L'utente ha eseguito scripts/run/webOS-run.ps1 -Profile Release. L'output conferma:
 - avvio dello script tramite pwsh.exe;
 - compilazione Cargo del frontend Web completata con Finished release profile [optimized];
 - Trunk ha applicato la nuova distribuzione e segnalato success;
@@ -1683,7 +1683,7 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 | Sistema | macOS |
 | Data aggiornamento | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
-| Controllo | `scripts/check-environment.sh` |
+| Controllo | `scripts/check/check-environment.sh` |
 
 ### Evidenze raccolte
 
@@ -1699,7 +1699,7 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 
 1. **Rustup — RISOLTO:** aggiornamento a 1.29.4 completato e verifica `rustup check` senza aggiornamenti disponibili.
 2. **Cargo metadata — anomalia non riprodotta:** il controllo ambiente iniziale lo aveva segnalato come fallito, ma le esecuzioni manuali del comando esatto restituiscono codice 0. La causa della discrepanza iniziale non è stata identificata.
-3. **Controllo ambiente complessivo — GIÀ ESEGUITO:** non riproporre `scripts/check-environment.sh` come prossimo comando. Il controllo iniziale ha prodotto 23 OK, 1 avviso e 1 errore (exit code 1); l'avviso Rustup è stato successivamente risolto con l'aggiornamento a 1.29.4 e le esecuzioni manuali di Cargo metadata hanno restituito codice 0. Registrare un altro riepilogo soltanto se viene fornito un nuovo output.
+3. **Controllo ambiente complessivo — GIÀ ESEGUITO:** non riproporre `scripts/check/check-environment.sh` come prossimo comando. Il controllo iniziale ha prodotto 23 OK, 1 avviso e 1 errore (exit code 1); l'avviso Rustup è stato successivamente risolto con l'aggiornamento a 1.29.4 e le esecuzioni manuali di Cargo metadata hanno restituito codice 0. Registrare un altro riepilogo soltanto se viene fornito un nuovo output.
 4. **Cargo metadata — DA CHIARIRE solo se ricompare:** se un nuovo controllo integrato segnala ancora un errore, acquisire comando effettivo, stderr e codice di uscita senza sopprimere l'output, confrontandoli con l'esecuzione manuale.
 
 **Nota:** non è richiesto aggiornare la toolchain Rust: la versione 1.100.1 risulta aggiornata. La voce Rustup è chiusa; la voce Cargo metadata e il controllo ambiente complessivo restano aperti fino alla ripetizione del controllo integrato.
@@ -1716,7 +1716,7 @@ Le evidenze console confermano per entrambi i profili la build iniziale completa
 ### Verifiche eseguite con esito positivo
 
 - **Task 21 — Cargo check Native:** `cargo check --locked -p ciao-gui-native` completato correttamente in profilo dev; durata riportata **5m28s**.
-- **Task di preparazione build:** `bash scripts/setup-build.sh` completato correttamente. Lo script ha predisposto le directory previste per Linux, macOS, Windows, Android e iOS. La prova non ha eseguito build o avvii e non ha cancellato o spostato contenuti.
+- **Task di preparazione build:** `bash scripts/setup/setup-build.sh` completato correttamente. Lo script ha predisposto le directory previste per Linux, macOS, Windows, Android e iOS. La prova non ha eseguito build o avvii e non ha cancellato o spostato contenuti.
 - **Controlli preliminari ambiente:** filesystem APFS verificato; Xcode completo selezionato in `/Applications/Xcode.app/Contents/Developer`; XcodeGen, Python, OpenSSL, ios-deploy, target iOS fisico e target simulatore x86_64-apple-ios rilevati; Git, Rust/Cargo, rustfmt, clippy, target WASM, Trunk ed estensioni VS Code controllati.
 - **Rustup:** anomalia iniziale risolta con aggiornamento a 1.29.4, come registrato nella sezione precedente.
 
@@ -1795,7 +1795,7 @@ La verifica viene aggiunta al giro macOS già in corso. Il collaudo complessivo 
 | Stato | **Aggiornamento completato; controllo ambiente successivo da eseguire** |
 | Sistema | macOS |
 | Data | 20 dicembre 2026 |
-| Comando | `bash scripts/update-environment.sh` |
+| Comando | `bash scripts/setup/update-environment.sh` |
 | Branch | `feature/project-workspace-structure` |
 
 ### Evidenze fornite
@@ -1816,7 +1816,7 @@ Durante l'installazione di Trunk Cargo ha segnalato che alcune versioni presenti
 
 ### Valutazione e attività residua
 
-**Task `bash scripts/update-environment.sh`: completata secondo l'output fornito.** Non risultano aggiornamenti effettivi necessari per Homebrew, Rust, componenti Rust, estensioni VS Code o target iOS; Trunk è stato ricompilato e sostituito.
+**Task `bash scripts/setup/update-environment.sh`: completata secondo l'output fornito.** Non risultano aggiornamenti effettivi necessari per Homebrew, Rust, componenti Rust, estensioni VS Code o target iOS; Trunk è stato ricompilato e sostituito.
 
 Il controllo integrato dell'ambiente macOS era già stato eseguito e il suo esito è registrato nella sezione precedente. Lo script di aggiornamento lo indicava come passaggio successivo, ma questo non significa che sia ancora da lanciare: non riproporlo come attività mancante senza una nuova evidenza che richieda una ripetizione. Gli avvisi *yanked* di Cargo sono registrati come avvisi non bloccanti, senza modifiche autonome alle dipendenze del progetto.
 
@@ -1828,7 +1828,7 @@ Il controllo integrato dell'ambiente macOS era già stato eseguito e il suo esit
 | Stato | **OK — controllo ambiente superato** |
 | Sistema | macOS |
 | Data | 20 dicembre 2026, 08:30:41 PST |
-| Comando | `bash scripts/check-environment.sh` |
+| Comando | `bash scripts/check/check-environment.sh` |
 | Branch | `feature/project-workspace-structure` |
 
 ### Evidenze fornite
@@ -1908,19 +1908,19 @@ Restano da collaudare: **Web Debug, Web Release, iOS Debug e iOS Release**. Le p
 | Stato | **Fallito — run non completato; causa tecnica individuata** |
 | Sistema | macOS |
 | Data | 20 dicembre 2026 |
-| Comando | `bash scripts/webOS-run.sh --release` |
-| Script / riga | `scripts/webOS-run.sh:116` |
+| Comando | `bash scripts/run/run-webOS.sh --release` |
+| Script / riga | `scripts/run/run-webOS.sh:116` |
 | Branch | `feature/project-workspace-structure` |
 
 ### Output fornito
 
 La task VS Code ha eseguito:
 
-`bash scripts/webOS-run.sh --release`
+`bash scripts/run/run-webOS.sh --release`
 
 L'output ha segnalato che il backend Google Drive locale automatico è disponibile, al momento, soltanto su Kubuntu/Linux. L'esecuzione si è quindi interrotta con:
 
-`scripts/webOS-run.sh: line 116: Avvio Web ${PROFILE_NAME^} su http://127.0.0.1:8080: bad substitution`
+`scripts/run/run-webOS.sh: line 116: Avvio Web ${PROFILE_NAME^} su http://127.0.0.1:8080: bad substitution`
 
 ### Diagnosi
 
@@ -1946,20 +1946,20 @@ La causa è un'incompatibilità dello script con la versione di Bash disponibile
 | Stato | **Fallito — processo non avviato; build non raggiunta** |
 | Sistema | macOS |
 | Data | 20 dicembre 2026 |
-| Comando | `bash scripts/iOS-run.sh` |
+| Comando | `bash scripts/run/run-iOS.sh` |
 | Profilo richiesto | Debug |
-| Script / riga | `scripts/iOS-run.sh:54` |
+| Script / riga | `scripts/run/run-iOS.sh:54` |
 | Branch | `feature/project-workspace-structure` |
 
 ### Output fornito
 
 La task VS Code ha impostato il profilo Debug e ha tentato di eseguire:
 
-`bash scripts/iOS-run.sh`
+`bash scripts/run/run-iOS.sh`
 
 L'avvio dello script è stato interrotto dal seguente errore:
 
-`scripts/iOS-run.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`
+`scripts/run/run-iOS.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`
 
 VS Code ha quindi riportato che non è stato possibile avviare il processo del terminale, con codice di uscita 1.
 
@@ -1967,14 +1967,14 @@ VS Code ha quindi riportato che non è stato possibile avviare il processo del t
 
 L'espansione Bash `${variabile,,}`, usata per convertire in minuscolo il valore di una variabile, non è supportata dal Bash 3.2 fornito di default da macOS; è una funzionalità introdotta in Bash 4.
 
-L'errore è coerente con quello già rilevato nel run Web Release macOS: entrambi gli script usano espansioni di maiuscole/minuscole non compatibili con Bash 3.2. Si tratta di due punti distinti (`webOS-run.sh:116` e `iOS-run.sh:54`) che evidenziano una possibile incompatibilità comune degli script shell con il Bash predefinito di macOS.
+L'errore è coerente con quello già rilevato nel run Web Release macOS: entrambi gli script usano espansioni di maiuscole/minuscole non compatibili con Bash 3.2. Si tratta di due punti distinti (`run-webOS.sh:116` e `run-iOS.sh:54`) che evidenziano una possibile incompatibilità comune degli script shell con il Bash predefinito di macOS.
 
 ### Valutazione e attività residue
 
 - **iOS Debug macOS: NON SUPERATO.** Lo script è terminato prima di raggiungere le operazioni di build o avvio.
 - L'output non dimostra l'esito della compilazione Rust, della generazione del progetto Xcode, della firma o dell'installazione sul dispositivo; nessuna di queste fasi può essere considerata verificata.
 - **DA SISTEMARE:** rendere compatibile con Bash 3.2 la conversione di `CONFIGURATION` in minuscolo, oppure richiedere e verificare esplicitamente una versione Bash 4 o successiva.
-- Coordinare la correzione con l'incompatibilità analoga registrata per `webOS-run.sh`, senza considerare risolti i due casi finché entrambi i run non saranno ripetuti.
+- Coordinare la correzione con l'incompatibilità analoga registrata per `run-webOS.sh`, senza considerare risolti i due casi finché entrambi i run non saranno ripetuti.
 - iOS Release macOS resta da provare.
 
 
@@ -2039,7 +2039,7 @@ Il sistema è quindi macOS 26 Tahoe su Intel. La pagina ufficiale MacPorts pubbl
 
 ### Nuova ripetizione del run — conferma del problema
 
-L'utente ha ripetuto la task VS Code `bash scripts/iOS-run.sh` con profilo Debug. L'output è identico alla segnalazione precedente: `scripts/iOS-run.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`, con codice di uscita 1. La ripetizione conferma che il problema è ancora presente; non aggiunge evidenze sulla build iOS, che non viene raggiunta. La voce resta aperta e non è stata modificata alcuna parte del codice.
+L'utente ha ripetuto la task VS Code `bash scripts/run/run-iOS.sh` con profilo Debug. L'output è identico alla segnalazione precedente: `scripts/run/run-iOS.sh: line 54: $BUILD_ROOT/ios/logs/${CONFIGURATION,,}: bad substitution`, con codice di uscita 1. La ripetizione conferma che il problema è ancora presente; non aggiunge evidenze sulla build iOS, che non viene raggiunta. La voce resta aperta e non è stata modificata alcuna parte del codice.
 
 
 ## macOS — gestione esplicita di Bash moderno per le task Web e iOS
@@ -2054,11 +2054,11 @@ L'utente ha ripetuto la task VS Code `bash scripts/iOS-run.sh` con profilo Debug
 
 ### Modifiche pubblicate
 
-Le incompatibilità Bash rilevate in `webOS-run.sh` e `iOS-run.sh` sono state affrontate a livello di ambiente e di avvio delle task, senza sostituire il Bash Apple in `/bin/bash` e senza modificare gli script applicativi:
+Le incompatibilità Bash rilevate in `run-webOS.sh` e `run-iOS.sh` sono state affrontate a livello di ambiente e di avvio delle task, senza sostituire il Bash Apple in `/bin/bash` e senza modificare gli script applicativi:
 
-- `scripts/update-environment.sh` installa/aggiorna anche la formula Homebrew `bash` e verifica che il binario installato sia Bash 4 o successivo.
-- `scripts/check-environment.sh` verifica il Bash fornito da Homebrew e segnala come errore la sua assenza o una versione inferiore alla 4.
-- Il nuovo `scripts/with-modern-bash.sh`, compatibile con il Bash 3.2 di sistema, individua il Bash Homebrew, ne verifica la versione e poi esegue lo script richiesto con quel binario.
+- `scripts/setup/update-environment.sh` installa/aggiorna anche la formula Homebrew `bash` e verifica che il binario installato sia Bash 4 o successivo.
+- `scripts/check/check-environment.sh` verifica il Bash fornito da Homebrew e segnala come errore la sua assenza o una versione inferiore alla 4.
+- Il nuovo `scripts/lib/with-modern-bash.sh`, compatibile con il Bash 3.2 di sistema, individua il Bash Homebrew, ne verifica la versione e poi esegue lo script richiesto con quel binario.
 - Le task VS Code macOS Web Debug, Web Release, iOS Debug e iOS Release passano ora attraverso il wrapper. Le task di controllo e aggiornamento restano eseguibili con il Bash di sistema perché mantengono sintassi compatibile.
 
 Su macOS Intel Homebrew usa normalmente il prefisso `/usr/local`; il wrapper non codifica tale percorso e ricava il prefisso effettivo con `brew --prefix bash`.
@@ -2085,7 +2085,7 @@ Homebrew classifica macOS Intel come Tier 3 e ha cessato la produzione di nuove 
 | Data annotazione | 20 dicembre 2026 |
 | Branch | `feature/project-workspace-structure` |
 
-Le modifiche recenti introducono un percorso Bash moderno specifico per macOS: le task Web e iOS macOS passano dal wrapper `scripts/with-modern-bash.sh` e dal Bash installato tramite Homebrew. Il percorso Linux/Kubuntu deve continuare a utilizzare il Bash di sistema e le proprie procedure Linux, senza dipendere da Homebrew o dal wrapper macOS.
+Le modifiche recenti introducono un percorso Bash moderno specifico per macOS: le task Web e iOS macOS passano dal wrapper `scripts/lib/with-modern-bash.sh` e dal Bash installato tramite Homebrew. Il percorso Linux/Kubuntu deve continuare a utilizzare il Bash di sistema e le proprie procedure Linux, senza dipendere da Homebrew o dal wrapper macOS.
 
 **Attività residua:** ripetere su Kubuntu i test pertinenti dopo queste modifiche e verificare che la separazione tra Linux e macOS sia effettiva. Registrare gli output delle task eseguite, eventuali avvisi/errori e l'esito di ciascun target. In particolare, verificare il controllo e l'aggiornamento dell'ambiente e il giro di test/build/run previsto per Kubuntu.
 
@@ -2099,12 +2099,12 @@ Fino a quando le prove non saranno ripetute e documentate, la compatibilità ope
 | Sistema | macOS Intel |
 | Data | 20 dicembre 2026 |
 | Task | Web Debug |
-| Comando | `bash scripts/with-modern-bash.sh scripts/webOS-run.sh --debug` |
+| Comando | `bash scripts/lib/with-modern-bash.sh scripts/run/run-webOS.sh --debug` |
 | Branch | `feature/project-workspace-structure` |
 
 ### Output fornito
 
-La task ha invocato il wrapper `scripts/with-modern-bash.sh`, che ha restituito:
+La task ha invocato il wrapper `scripts/lib/with-modern-bash.sh`, che ha restituito:
 
 `Bash Homebrew non installato. Eseguire la task 30 UPDATE - Aggiorna ambiente.`
 
@@ -2112,13 +2112,13 @@ VS Code ha riportato codice di uscita **1** e non è riuscito ad avviare il proc
 
 ### Valutazione
 
-Il wrapper è stato raggiunto e ha rilevato l'assenza del prerequisito Bash installato tramite Homebrew. Lo script applicativo `scripts/webOS-run.sh` non è stato eseguito: questo tentativo non fornisce alcuna evidenza sull'esito della build Web, sull'avvio del server o sul frontend. **Web Debug macOS resta da verificare**, non è un errore della build.
+Il wrapper è stato raggiunto e ha rilevato l'assenza del prerequisito Bash installato tramite Homebrew. Lo script applicativo `scripts/run/run-webOS.sh` non è stato eseguito: questo tentativo non fornisce alcuna evidenza sull'esito della build Web, sull'avvio del server o sul frontend. **Web Debug macOS resta da verificare**, non è un errore della build.
 
 ### Attività residua
 
 1. Eseguire la task **30 UPDATE - Aggiorna ambiente** per installare/aggiornare Bash tramite Homebrew.
 2. Eseguire la task **23 CONTROL - Controllo ambiente** e verificare che Bash Homebrew sia rilevato e abbia versione >= 4.
-3. Ripetere **Web Debug macOS** e registrare il nuovo output. Solo dopo l'avvio effettivo di `webOS-run.sh` sarà possibile valutare la build e il run.
+3. Ripetere **Web Debug macOS** e registrare il nuovo output. Solo dopo l'avvio effettivo di `run-webOS.sh` sarà possibile valutare la build e il run.
 
 Non considerare risolto il problema finché il prerequisito non risulta installato e la task Web Debug non viene ripetuta con esito documentato.
 
@@ -2131,7 +2131,7 @@ Non considerare risolto il problema finché il prerequisito non risulta installa
 | Sistema | macOS Intel x86_64 |
 | Data | 20 dicembre 2026 |
 | Task | `30 UPDATE - Aggiorna ambiente` |
-| Comando | `bash scripts/update-environment.sh` |
+| Comando | `bash scripts/setup/update-environment.sh` |
 | Branch | `feature/project-workspace-structure` |
 
 ### Evidenze fornite
@@ -2158,7 +2158,7 @@ La task ha terminato con il messaggio **«Aggiornamento dei componenti gestiti d
 
 ### Attività successiva
 
-Lo script indica di eseguire `bash scripts/check-environment.sh`. Il controllo ambiente è quindi il prossimo accertamento da registrare; non considerare ancora verificato il suo esito sulla base della sola task UPDATE.
+Lo script indica di eseguire `bash scripts/check/check-environment.sh`. Il controllo ambiente è quindi il prossimo accertamento da registrare; non considerare ancora verificato il suo esito sulla base della sola task UPDATE.
 
 ## macOS — task 23 CONTROL completata: controllo ambiente
 
@@ -2169,7 +2169,7 @@ Lo script indica di eseguire `bash scripts/check-environment.sh`. Il controllo a
 | Data | 20 dicembre 2026 |
 | Ora riportata | 09:28:21 PST |
 | Task | `23 CONTROL - Controllo ambiente` |
-| Comando | `bash scripts/check-environment.sh` |
+| Comando | `bash scripts/check/check-environment.sh` |
 | Repository | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 | Branch | `feature/project-workspace-structure` |
 
@@ -2207,7 +2207,7 @@ Ripetere i run macOS Web Debug, Web Release, iOS Debug e iOS Release tramite il 
 | Stato | **Parziale — compilazione riuscita e server avviato; errore durante l'applicazione della distribuzione** |
 | Sistema / architettura | macOS Intel x86_64 |
 | Data | 20 dicembre 2026 |
-| Task / comando | `bash scripts/with-modern-bash.sh scripts/webOS-run.sh --debug` |
+| Task / comando | `bash scripts/lib/with-modern-bash.sh scripts/run/run-webOS.sh --debug` |
 | Branch | `feature/project-workspace-structure` |
 | Log Trunk | `build/macos/web/logs/debug/trunk.log` |
 | URL dichiarato dal server | `http://127.0.0.1:8080/` |
@@ -2465,27 +2465,27 @@ Allineare esclusivamente il file locale `sources/apps/native/ios/build_for_ios_w
 **Verifica:** 20 dicembre 2026. Dopo il pull fast-forward del branch da `fbe3074` a `f866ba3`, l'utente ha avviato manualmente:
 
 ```bash
-bash scripts/iOS-run.sh
+bash scripts/run/run-iOS.sh
 ```
 
 Dopo aver selezionato Debug, lo script si è arrestato alla riga 54 con:
 
 ```text
-scripts/iOS-run.sh: line 54: ${CONFIGURATION,,}: bad substitution
+scripts/run/run-iOS.sh: line 54: ${CONFIGURATION,,}: bad substitution
 ```
 
 ### Diagnosi
 
-La sintassi Bash `${variabile,,}` richiede Bash 4 o successivo e non è supportata dal Bash 3.2 fornito da macOS. Il repository contiene già `scripts/with-modern-bash.sh`, wrapper compatibile con il Bash di sistema che individua Bash Homebrew, ne verifica la versione maggiore (>= 4) e avvia lo script richiesto con quella versione.
+La sintassi Bash `${variabile,,}` richiede Bash 4 o successivo e non è supportata dal Bash 3.2 fornito da macOS. Il repository contiene già `scripts/lib/with-modern-bash.sh`, wrapper compatibile con il Bash di sistema che individua Bash Homebrew, ne verifica la versione maggiore (>= 4) e avvia lo script richiesto con quella versione.
 
-La task VS Code `06 RUN - iOS Debug (macOS)` richiama già il wrapper `scripts/with-modern-bash.sh`. L'esecuzione manuale diretta con `bash scripts/iOS-run.sh` ha invece aggirato il wrapper. Il controllo ambiente macOS registrato in precedenza aveva rilevato Bash Homebrew 5.3.20; non c'è quindi evidenza che occorra installare o aggiornare Bash.
+La task VS Code `06 RUN - iOS Debug (macOS)` richiama già il wrapper `scripts/lib/with-modern-bash.sh`. L'esecuzione manuale diretta con `bash scripts/run/run-iOS.sh` ha invece aggirato il wrapper. Il controllo ambiente macOS registrato in precedenza aveva rilevato Bash Homebrew 5.3.20; non c'è quindi evidenza che occorra installare o aggiornare Bash.
 
 ### Decisione e prossimo passo
 
 Non modificare il launcher iOS né introdurre una seconda implementazione della conversione in minuscolo. Ripetere l'avvio manuale passando dal wrapper:
 
 ```bash
-CIAO_IOS_PROFILE=Debug bash scripts/with-modern-bash.sh scripts/iOS-run.sh
+CIAO_IOS_PROFILE=Debug bash scripts/lib/with-modern-bash.sh scripts/run/run-iOS.sh
 ```
 
 Questa invocazione imposta direttamente il profilo Debug e lascia allo script la scelta del dispositivo. L'esito della build iOS resta **non verificato** fino al completamento della successiva esecuzione Xcode. L'errore corrente è attribuito all'invocazione con Bash 3.2, non a una compilazione Rust fallita.
@@ -2507,7 +2507,7 @@ Questa invocazione imposta direttamente il profilo Debug e lascia allo script la
 **Verifica:** 20 dicembre 2026. Dopo aver disabilitato la voce di avvio macOS visualizzata come “Microsoft Corporation” in Elementi login, l'utente ha avviato VS Code e aperto il workspace Ciao-GUI. VS Code ha eseguito automaticamente:
 
 ```text
-Esecuzione dell'attività nella cartella Ciao-GUI: bash scripts/setup-build.sh
+Esecuzione dell'attività nella cartella Ciao-GUI: bash scripts/setup/setup-build.sh
 
 Struttura build pronta.
 Repository: /Volumes/My_Workspace/repos/Ciao-GUI
@@ -2515,7 +2515,7 @@ Piattaforme: linux, macos, windows, android, ios
 Solo directory predisposte: nessuna build, nessun run, nessun file rimosso o spostato.
 ```
 
-**Esito:** esecuzione di `scripts/setup-build.sh` all'apertura del workspace VS Code macOS confermata dall'output fornito dall'utente. L'inizializzazione dichiara di predisporre soltanto le directory, senza build/run e senza rimozioni o spostamenti.
+**Esito:** esecuzione di `scripts/setup/setup-build.sh` all'apertura del workspace VS Code macOS confermata dall'output fornito dall'utente. L'inizializzazione dichiara di predisporre soltanto le directory, senza build/run e senza rimozioni o spostamenti.
 
 **Distinzione importante:** la voce “Microsoft Corporation” disabilitata negli Elementi login macOS è separata dall'attività VS Code mostrata nell'output. Non è stata dimostrata alcuna relazione tra quella voce e `setup-build`; l'esecuzione osservata è avvenuta all'apertura del workspace in VS Code, come previsto.
 
@@ -2797,7 +2797,7 @@ _Nessun intervento Linux specifico è attualmente classificato in questa fase._
 - **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
 - **Warning SDK XML:** verificare la compatibilità tra versione degli strumenti SDK e metadati XML.
 - **Libreria nativa non strip-ata:** valutare l'avviso relativo alla libreria inclusa nell'APK e stabilire se richiede intervento.
-- **Native — logging runtime Android:** **correzione pubblicata su `da-sistemare`, DA VERIFICARE**. Il test di regressione controlla inizializzazione da `android_main`, inoltro a Logcat dei quattro livelli e mapping delle priorità; il test unitario controlla severità e sanitizzazione NUL. Da eseguire `python3 scripts/test-suite.py --step native-logging`, poi avviare Android e verificare i record con `adb logcat -s Ciao-GUI`. I log di build Android Rust/Gradle Debug e Release sono già verificati: non ripetere queste prove.
+- **Native — logging runtime Android:** **correzione pubblicata su `da-sistemare`, DA VERIFICARE**. Il test di regressione controlla inizializzazione da `android_main`, inoltro a Logcat dei quattro livelli e mapping delle priorità; il test unitario controlla severità e sanitizzazione NUL. Da eseguire `python3 scripts/test/test-suite.py --step native-logging`, poi avviare Android e verificare i record con `adb logcat -s Ciao-GUI`. I log di build Android Rust/Gradle Debug e Release sono già verificati: non ripetere queste prove.
 
 ### macOS
 

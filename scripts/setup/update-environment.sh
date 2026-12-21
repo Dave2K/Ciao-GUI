@@ -16,7 +16,7 @@ Verranno aggiornati/installati soltanto:
 - pacchetti APT richiesti per Desktop e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
-- Trunk 0.22.2; Gradle 9.3.1 viene predisposto da androidOS-run.sh in build/android/tools/gradle;
+- Trunk 0.22.2; Gradle 9.3.1 viene predisposto da run-androidOS.sh in build/android/tools/gradle;
 - estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
 - Android CLI (oppure sdkmanager legacy), platform-tools, emulator, Android API 37.0 dal canale Beta,
   Build-Tools 37.0.0 e NDK r30 LTS.
@@ -102,7 +102,7 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Ambiente Playwright per smoke test Web"
   SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-  REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+  REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
   E2E_VENV="$REPO_DIR/build/linux/web-e2e-venv"
   python3 -m venv "$E2E_VENV"
   "$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
@@ -184,5 +184,5 @@ echo "Aggiornamento dei componenti gestiti da Ciao-GUI completato."
 if [ "$EXTENSION_FAILURES" -ne 0 ]; then
   echo "AVVISO: uno o più aggiornamenti delle estensioni VS Code sono rimasti in sospeso; gli altri componenti sono stati comunque elaborati." >&2
 fi
-echo "Eseguire ora: bash scripts/check-environment.sh"
+echo "Eseguire ora: bash scripts/check/check-environment.sh"
 echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."

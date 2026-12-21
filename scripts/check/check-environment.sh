@@ -2,7 +2,7 @@
 # Controllo non distruttivo di integrità OS e prerequisiti Ciao-GUI.
 set -u
 set -o pipefail
-ROOT="$(cd -- "$(dirname -- "$0")/.." && pwd -P)"
+ROOT="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
 PASS=0
 WARN=0
 FAIL=0

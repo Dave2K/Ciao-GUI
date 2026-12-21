@@ -14,7 +14,7 @@ import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "sources" / "apps" / "web"
 URL = "http://127.0.0.1:18080"
 

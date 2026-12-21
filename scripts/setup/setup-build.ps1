@@ -10,7 +10,7 @@ function Ensure-Directory([string]$Path) {
   }
   New-Item -ItemType Directory -Path $Path | Out-Null
 }
-$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) { throw 'Git non trovato nel PATH.' }
 $prefix = & git -C $RepoDir rev-parse --show-prefix 2>$null

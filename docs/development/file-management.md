@@ -58,7 +58,7 @@ Per diagnosticare il formato effettivo usare:
 
 ~~~bash
 git ls-files --eol
-git check-attr text eol -- sources/apps/native/src/lib.rs sources/apps/native/ui/main.slint scripts/linuxOS-run.sh
+git check-attr text eol -- sources/apps/native/src/lib.rs sources/apps/native/ui/main.slint scripts/run/run-linuxOS.sh
 ~~~
 
 Con gli attributi applicati, i file di testo devono riportare `attr/text eol=lf`; il working tree normalizzato deve risultare `w/lf`. Non creare commit delle sole modifiche di fine riga. Se `git diff --ignore-space-at-eol --stat` non mostra differenze e `git diff --summary` non mostra cambi di modalità, le modifiche locali possono essere ripristinate dal contenuto già registrato nell'indice prima di aggiornare il branch.

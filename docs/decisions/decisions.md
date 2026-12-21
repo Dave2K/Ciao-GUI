@@ -46,7 +46,7 @@
 
 **Decisione attuale:** il client Web usa un processo Rust host per il flusso OAuth Google Drive; il browser non deve ricevere Client Secret o refresh token.
 
-**Evidenza:** sources/apps/web-server/src/main.rs, scripts/webOS-run.sh, scripts/webOS-run.ps1.
+**Evidenza:** sources/apps/web-server/src/main.rs, scripts/run/run-webOS.sh, scripts/run/webOS-run.ps1.
 
 **Vincoli osservabili:** backend su loopback 127.0.0.1:8081; frontend Trunk su 127.0.0.1:8080; origine verificata; refresh token memorizzato nel portachiavi del sistema. Il Client Secret resta nei file locali o nelle variabili d'ambiente del backend.
 

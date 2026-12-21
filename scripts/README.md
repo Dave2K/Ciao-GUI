@@ -1,0 +1,34 @@
+# Scripts del repository
+
+Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione.
+
+| Directory | Contenuto |
+|---|---|
+| `build/` | Helper di compilazione condivisi, come `linux-native-cargo.sh`. |
+| `check/` | Controlli non distruttivi dell'ambiente Linux/macOS e Windows. |
+| `configure/google-drive/` | Helper locali per credenziali OAuth Desktop, Web e iOS. |
+| `diagnostics/` | Raccolta di report e informazioni per incidenti di test. |
+| `lib/` | Helper riutilizzabili da task e launcher, ad esempio Bash moderno su macOS. |
+| `run/` | Launcher per Desktop Linux/macOS/Windows, Web, Android e iOS. |
+| `setup/` | Preparazione delle directory `build/` e aggiornamento delle toolchain. |
+| `test/` | Orchestratore e test automatici locali. |
+
+## Launcher principali
+
+- Linux Desktop: `bash scripts/run/run-linuxOS.sh`
+- macOS Desktop: `bash scripts/run/run-macOS.sh`
+- Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1`
+- Web Linux/macOS: `bash scripts/run/run-webOS.sh`
+- Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1`
+- Android: `bash scripts/run/run-androidOS.sh`
+- iOS: `bash scripts/run/run-iOS.sh`
+
+I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
+
+## Suite di test
+
+L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. I test sono locali: non usare GitHub Actions o servizi cloud per eseguirli.
+
+## Regole per i percorsi
+
+Gli script sono annidati almeno un livello sotto `scripts/`. Gli script che individuano autonomamente la root del repository devono risalire due livelli dalla propria directory (`scripts/<categoria>/..`). I chiamanti devono riferirsi ai percorsi versionati completi, non a vecchi nomi o percorsi piatti sotto `scripts/`.

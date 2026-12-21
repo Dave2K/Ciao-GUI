@@ -19,7 +19,7 @@ function Get-RustTargets {
     return @($items | ForEach-Object { "$_".Trim() })
 }
 
-$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { Write-Fail "Root repository inattesa: $RepoDir" }
 if (Test-Command 'git') {
     # Verifica la root senza confrontare percorsi assoluti: una condivisione SMB

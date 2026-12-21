@@ -5,7 +5,7 @@ fail() { printf 'ERRORE: %s\n' "$*" >&2; exit 1; }
 case "$(uname -s)" in Linux|Darwin) ;; *) fail "Sistema non supportato: usare setup-build.ps1 su Windows.";; esac
 command -v git >/dev/null 2>&1 || fail "Git non è installato o non è nel PATH."
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-REPO_DIR="$(git -C "$SCRIPT_DIR/.." rev-parse --show-toplevel 2>/dev/null)" || fail "La cartella non appartiene a un repository Git."
+REPO_DIR="$(git -C "$SCRIPT_DIR/../.." rev-parse --show-toplevel 2>/dev/null)" || fail "La cartella non appartiene a un repository Git."
 REPO_DIR="$(cd -- "$REPO_DIR" && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 [[ -f "$REPO_DIR/Cargo.toml" && -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.toml o Cargo.lock non trovato."

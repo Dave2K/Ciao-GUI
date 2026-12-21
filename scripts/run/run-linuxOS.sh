@@ -5,12 +5,12 @@ set -Eeuo pipefail
 fail() { echo "ERRORE: $*" >&2; exit 1; }
 [[ "$(uname -s)" == "Linux" ]] || fail "Questo script va eseguito su Linux."
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 BUILD_ROOT="$REPO_DIR/build"
 CARGO_TARGET_DIR="$BUILD_ROOT/linux/native/cargo"
 CIAO_GUI_LOG_DIR=""
-[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup-build.sh"
+[[ -d "$CARGO_TARGET_DIR" ]] || fail "Directory build assente. Esegui prima: bash scripts/setup/setup-build.sh"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 
 ICON_SOURCE="$REPO_DIR/sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
@@ -31,7 +31,7 @@ export CARGO_TARGET_DIR CIAO_GUI_LOG_DIR
 
 cd "$REPO_DIR"
 echo "Compilazione Ciao-GUI Linux ($PROFILE_NAME)"
-bash "$SCRIPT_DIR/linux-native-cargo.sh" build --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
+bash "$SCRIPT_DIR/../build/linux-native-cargo.sh" build --locked "${PROFILE_ARGS[@]}" --package ciao-gui-native --bin ciao-gui
 APP_EXECUTABLE="$CARGO_TARGET_DIR/$PROFILE_DIR/ciao-gui"
 [[ -x "$APP_EXECUTABLE" ]] || fail "Eseguibile compilato non trovato: $APP_EXECUTABLE"
 

@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = "com.dave2k.ciaogui"
 PORT = 8091
 URL = f"http://127.0.0.1:{PORT}/mcp"
@@ -407,7 +407,7 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
             time.sleep(0.5)
     raise BlockedError(
         f"server MCP Slint non disponibile su {URL}: {last_error}. "
-        "Android: avviare prima CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh."
+        "Android: avviare prima CIAO_GUI_UI_TESTING=1 bash scripts/run/run-androidOS.sh."
     )
 
 

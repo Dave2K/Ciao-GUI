@@ -5,7 +5,7 @@ set -Eeuo pipefail
 fail() { echo "ERRORE: $*" >&2; exit 1; }
 [[ "$(uname -s)" == "Darwin" ]] || fail "Questo script va eseguito su macOS."
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd -P)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 
 BUILD_ROOT="$REPO_DIR/build"

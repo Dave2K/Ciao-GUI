@@ -9,7 +9,7 @@ function Invoke-Checked([string]$Name, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "Comando '$Name' terminato con codice $LASTEXITCODE." }
 }
 
-$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') { throw "Root repository inattesa: $RepoDir" }
 foreach ($command in @('rustup', 'cargo')) {
     if (-not (Test-Command $command)) { throw "$command non trovato. Installare prima Rust tramite https://rustup.rs/." }
@@ -87,5 +87,5 @@ if ((Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) 
 
 Write-Host ''
 Write-Host 'Aggiornamento componenti Ciao-GUI completato.' -ForegroundColor Green
-Write-Host 'Eseguire ora: powershell.exe -NoProfile -File scripts/check-environment.ps1'
+Write-Host 'Eseguire ora: powershell.exe -NoProfile -File scripts/check/check-environment.ps1'
 Write-Host 'Gli aggiornamenti generali di Windows restano gestiti da Windows Update.'

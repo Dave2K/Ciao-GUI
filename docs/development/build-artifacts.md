@@ -57,7 +57,7 @@ I log runtime Android sono raccolti da Logcat e quelli iOS dalla console Xcode/d
 
 ## Inizializzazione
 
-Dopo un clone iniziale, eseguire `scripts/setup-build.sh` su Linux/macOS oppure `scripts/setup-build.ps1` su Windows. Gli script predispongono le directory per tutte le piattaforme, sono idempotenti e non cancellano o spostano file esistenti. La task VS Code **Ciao-GUI: prepara directory build** richiama lo script all'apertura del workspace quando le attività automatiche sono autorizzate.
+Dopo un clone iniziale, eseguire `scripts/setup/setup-build.sh` su Linux/macOS oppure `scripts/setup/setup-build.ps1` su Windows. Gli script predispongono le directory per tutte le piattaforme, sono idempotenti e non cancellano o spostano file esistenti. La task VS Code **Ciao-GUI: prepara directory build** richiama lo script all'apertura del workspace quando le attività automatiche sono autorizzate.
 
 Non occorre ripetere la preparazione dopo un normale pull.
 

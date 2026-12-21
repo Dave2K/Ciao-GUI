@@ -17,8 +17,8 @@ Non inserire nei log condivisi password, Client Secret, access token, refresh to
 ## Directory di build mancanti
 
 Dopo un clone o la ricreazione della directory esterna:
-- Linux/macOS: bash scripts/setup-build.sh;
-- Windows: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup-build.ps1.
+- Linux/macOS: bash scripts/setup/setup-build.sh;
+- Windows: powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/setup/setup-build.ps1.
 
 Non cancellare l'intera directory build/Ciao-GUI-build per correggere un errore generico. Gli script ufficiali non richiedono una pulizia totale e cache/DerivedData possono essere utilizzate da altri processi o VM.
 
@@ -39,7 +39,7 @@ Se il file non viene creato, conservare l'avviso del logger e lo stderr: attualm
 ## Log e diagnostica per piattaforma
 
 - **Windows Web:** i log del backend si trovano in build/Ciao-GUI-build/windows/web/logs/google-drive-server.stdout.log e google-drive-server.stderr.log. Il frontend Trunk rimane nel terminale dello script.
-- **Linux Web:** conservare il terminale da cui è stato eseguito scripts/webOS-run.sh; il backend segnala gli errori su stderr.
+- **Linux Web:** conservare il terminale da cui è stato eseguito scripts/run/run-webOS.sh; il backend segnala gli errori su stderr.
 - **macOS:** per Native usare il log file e il terminale; per iOS usare la console Xcode e LLDB.
 - **Android:** usare ADB/logcat; il tag nativo dell'app è Ciao-GUI. Lo script Android raccoglie una selezione dei log pertinenti quando l'app non rimane attiva.
 - **Web browser:** acquisire Console e Network degli strumenti sviluppatore, insieme al terminale Trunk e, quando coinvolto, ai log del backend.

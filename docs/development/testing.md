@@ -38,7 +38,7 @@ I test del progetto sono classificati per **finalità**. Le categorie sono compl
 È disponibile il primo orchestratore Python, senza dipendenze Python aggiuntive:
 
 ```bash
-python scripts/test-suite.py
+python scripts/test/test-suite.py
 ```
 
 Il comando individua autonomamente la root del repository e l'host, quindi esegue:
@@ -58,12 +58,12 @@ Questa è la **baseline automatizzata locale**. Il browser Playwright copre navi
 
 È disponibile uno step separato che avvia Trunk su una porta locale temporanea e usa Chromium headless tramite Playwright. Verifica apertura dell'applicazione, titolo, flusso di saluto e navigazione tra Indovinello e To Do. In un contesto Chromium isolato crea un gruppo e un'attività sintetici, completa l'attività, controlla IndexedDB, ricarica la pagina e verifica il ripristino. Prova inoltre a importare un JSON malformato verificando che l'archivio resti invariato, importa un archivio valido sintetico, esporta il contenuto corrente e controlla il file scaricato; infine elimina attività e gruppo e verifica la persistenza delle eliminazioni. Il backend Google Drive non viene avviato e non vengono usate credenziali reali.
 
-Prerequisiti installati/aggiornati automaticamente da `scripts/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema. Quando viene rilevata la nuova Android CLI (`android`), lo script esegue prima `android update` e poi gestisce i pacchetti SDK: non è necessario aggiornare manualmente la CLI.
+Prerequisiti installati/aggiornati automaticamente da `scripts/setup/update-environment.sh` in un ambiente isolato `build/linux/web-e2e-venv`, senza installare pacchetti Python nel sistema. Lo script installa anche Chromium e le sue dipendenze di sistema. Quando viene rilevata la nuova Android CLI (`android`), lo script esegue prima `android update` e poi gestisce i pacchetti SDK: non è necessario aggiornare manualmente la CLI.
 
 Esecuzione:
 
 ~~~bash
-python3 scripts/test-suite.py --step web-e2e
+python3 scripts/test/test-suite.py --step web-e2e
 ~~~
 
 La suite riconosce automaticamente l'ambiente virtuale anche quando viene avviata con `python3`. Lo step resta esplicito e non viene eseguito dalla suite ordinaria `--step all`. Se l'ambiente non è stato predisposto, il report indica `BLOCKED` e rimanda allo script di aggiornamento. Risultati e log Trunk sono salvati in `build/linux/test-reports/web-e2e-latest.json` e `web-e2e-trunk.log`.
@@ -72,10 +72,10 @@ La copertura IndexedDB verifica il ciclo CRUD essenziale e il ripristino dopo re
 
 ### Test Native logging Linux (Kubuntu)
 
-Lo step dedicato esegue `scripts/test-native-logging.sh`, che combina test Rust, controllo statico del collegamento MessageBox/logger e del percorso Android `android_main` → logger comune → Logcat, test unitari di severità/sanitizzazione e write/flush, oltre a una prova runtime del logger su file temporanei. Non sostituisce la verifica grafica del MessageBox né il controllo runtime Logcat su dispositivo. È separato dalla suite ordinaria:
+Lo step dedicato esegue `scripts/test/test-native-logging.sh`, che combina test Rust, controllo statico del collegamento MessageBox/logger e del percorso Android `android_main` → logger comune → Logcat, test unitari di severità/sanitizzazione e write/flush, oltre a una prova runtime del logger su file temporanei. Non sostituisce la verifica grafica del MessageBox né il controllo runtime Logcat su dispositivo. È separato dalla suite ordinaria:
 
 ~~~bash
-python3 scripts/test-suite.py --step native-logging
+python3 scripts/test/test-suite.py --step native-logging
 ~~~
 
 ### Test storage To Do Native Linux (Kubuntu)
@@ -85,7 +85,7 @@ Lo step dedicato esegue i test unitari del modulo storage Native con percorsi te
 Esecuzione:
 
 ~~~bash
-python3 scripts/test-suite.py --step native-storage
+python3 scripts/test/test-suite.py --step native-storage
 ~~~
 
 Lo step richiede Kubuntu/Linux e Cargo. L'implementazione è pubblicata su `da-sistemare`; l'esito runtime deve essere registrato soltanto dopo l'esecuzione locale dell'utente. Il caso di errore di scrittura del callback è simulato; il test filesystem usa un percorso temporaneo non valido.
@@ -95,13 +95,13 @@ Lo step richiede Kubuntu/Linux e Cargo. L'implementazione è pubblicata su `da-s
 Lo step `android-smoke` verifica un'app Ciao-GUI già installata su un solo emulatore o dispositivo autorizzato: controlla il package, arresta l'eventuale processo, invia l'intent launcher e verifica che il processo resti attivo. Non compila, non installa APK, non cancella dati applicativi e non svuota Logcat. Se sono collegati più dispositivi, selezionare quello desiderato tramite `CIAO_GUI_ANDROID_SERIAL`.
 
 ~~~bash
-python3 scripts/test-suite.py --step android-smoke
+python3 scripts/test/test-suite.py --step android-smoke
 ~~~
 
 Il test richiede Kubuntu/Linux, `adb`, un dispositivo autorizzato e l'app installata (`com.dave2k.ciaogui`). Se manca un prerequisito ambientale, il runner registra `BLOCKED`; se l'app non è installata o non resta attiva dopo l'avvio, registra `FAIL`. Per più dispositivi:
 
 ~~~bash
-CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test-suite.py --step android-smoke
+CIAO_GUI_ANDROID_SERIAL=emulator-5554 python3 scripts/test/test-suite.py --step android-smoke
 ~~~
 
 Questo è uno smoke test di ciclo di vita, non un test funzionale della UI. I flussi UI To Do sono ora coperti da uno step E2E Slint separato; selettori file e Google Drive restano fuori da questa tranche.
@@ -170,7 +170,7 @@ In `sources/apps/web-server/src/main.rs` sono presenti test unitari per selezion
 
 ### Helper e logging
 
-È presente `scripts/test-native-logging.sh`, helper per la verifica del logging Native. I workflow GitHub Actions sono stati rimossi: le verifiche della suite sono esclusivamente locali.
+È presente `scripts/test/test-native-logging.sh`, helper per la verifica del logging Native. I workflow GitHub Actions sono stati rimossi: le verifiche della suite sono esclusivamente locali.
 
 Non risultano test browser end-to-end, test automatici completi dell'interfaccia Native o test d'installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono ancora manuali.
 
@@ -309,7 +309,7 @@ La persistenza Native è un file JSON nella directory dati dell'applicazione; la
 | Windows desktop | Test crate condivisi + check Native con MSVC | Avvio Native e prove UI nella VM |
 | macOS desktop | Test crate condivisi + check Native | Avvio Native e prove UI nella VM |
 | Web su ciascun host | cargo check wasm32 + build Trunk | Browser all'URL locale; test layout, input e IndexedDB |
-| Android | Step `android-ui-e2e` su AVD con MCP; lo script `androidOS-run.sh` compila, installa e avvia | Priorità AVD nella fase corrente; dispositivi fisici possibili in seguito; verificare anche logcat |
+| Android | Step `android-ui-e2e` su AVD con MCP; lo script `run-androidOS.sh` compila, installa e avvia | Priorità AVD nella fase corrente; dispositivi fisici possibili in seguito; verificare anche logcat |
 | iOS | Lo script Xcode compila il target selezionato | Debug via Xcode/LLDB; Release installa ma non avvia automaticamente |
 
 La matrice è una traccia di copertura, non una certificazione che tutti i casi siano stati già eseguiti. Per dichiarare una piattaforma verificata registrare dispositivo, versione OS, profilo, data e risultato.
@@ -336,7 +336,7 @@ Non dichiarare una build o un test riuscito senza averne osservato l'esito sul s
 Quando durante l'uso manuale di Ciao-GUI compare un problema, raccogliere una segnalazione strutturata con:
 
 ```bash
-python3 scripts/capture-test-incident.py
+python3 scripts/diagnostics/capture-test-incident.py
 ```
 
 Il rapporto viene salvato in `build/<host>/test-reports/` e può essere condiviso per la diagnosi e la creazione di un test di regressione. Lo script non invia dati in rete e non raccoglie log grezzi o credenziali. Procedura e limiti sono descritti nel [Piano di automazione e copertura](test-automation-plan.md#8-ciclo-di-segnalazione-durante-il-test-manuale).
@@ -345,16 +345,16 @@ Il rapporto viene salvato in `build/<host>/test-reports/` e può essere condivis
 
 | Data | Host | Step | Esito | Dettagli |
 |---|---|---|---|---|
-| 2026-12-20 | Kubuntu | `manifest` | PASS (exit 0) | Validazione manifest Cargo tramite `scripts/test-suite.py --step manifest`. |
+| 2026-12-20 | Kubuntu | `manifest` | PASS (exit 0) | Validazione manifest Cargo tramite `scripts/test/test-suite.py --step manifest`. |
 | 2026-12-20 | Kubuntu | `format` | PASS (exit 0) | `cargo fmt --all -- --check`; durata 0,124 s. |
 | 2026-12-20 | Kubuntu | `native-tests` | PASS (exit 0) | 41 test superati: 24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n; nessun fallimento. Durata suite 10,602 s. |
 | 2026-12-20 | Kubuntu | `native-check` | PASS (exit 0) | `cargo check --locked -p ciao-gui-native`; compilazione Native Linux completata in 5,616 s. |
 | 2026-12-20 | Kubuntu | `wasm` | PASS (exit 0) | `cargo check --locked --target wasm32-unknown-unknown -p ciao-gui-web`; compilazione completata in 6,715 s. |
 
-| 2026-12-20 | Kubuntu | `all` | 22 PASS, 3 FAIL | Suite completa: manifest, format, 41 test condivisi/Native, check Native, 7 test backend Web e check WASM superati. I 3 FAIL erano falsi positivi: file AppleDouble `._*.sh` inclusi nel glob dei controlli Bash (exit 126). Filtro corretto in `scripts/test-suite.py`; rieseguire la suite per confermare il risultato dopo la correzione. |
+| 2026-12-20 | Kubuntu | `all` | 22 PASS, 3 FAIL | Suite completa: manifest, format, 41 test condivisi/Native, check Native, 7 test backend Web e check WASM superati. I 3 FAIL erano falsi positivi: file AppleDouble `._*.sh` inclusi nel glob dei controlli Bash (exit 126). Filtro corretto in `scripts/test/test-suite.py`; rieseguire la suite per confermare il risultato dopo la correzione. |
 | 2026-12-20 | Kubuntu | `all` | 22 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP | Riesecuzione completa dopo la correzione del filtro AppleDouble. Manifest, formattazione, 41 test Native/condivisi, check Native Linux, 7 test backend Web, check WebAssembly e tutti i controlli sintattici Bash superati. Exit 0. |
-| 2026-12-20 | Kubuntu | `web-e2e` | 1 FAIL | Riesecuzione dopo la modifica del viewport interrotta da `NameError: name 'page' is not defined`. La causa è una sequenza `\\n` letterale nel commento Python che inglobava l'assegnazione di `page`; corretta in `scripts/test-web-e2e.py`. Nessun nuovo flusso browser è stato verificato in questa esecuzione. |
-| 2026-12-20 | Kubuntu | `web-e2e` | 3 PASS, 1 FAIL | Dopo `git pull` e `scripts/update-environment.sh`, Trunk 0.22.2, Playwright 1.66.1 e Chromium risultano predisposti; `android update` termina con `Already up-to-date`. Apertura UI, titolo e flusso Ciao superati. Il pulsante `button.menu-toggle` esiste ma è nascosto perché il test usa viewport 1280 px: da 860 px il CSS attiva la sidebar desktop permanente e nasconde l'hamburger. Il test è stato corretto impostando viewport 800×800 per esercitare il menu overlay. |
+| 2026-12-20 | Kubuntu | `web-e2e` | 1 FAIL | Riesecuzione dopo la modifica del viewport interrotta da `NameError: name 'page' is not defined`. La causa è una sequenza `\\n` letterale nel commento Python che inglobava l'assegnazione di `page`; corretta in `scripts/test/test-web-e2e.py`. Nessun nuovo flusso browser è stato verificato in questa esecuzione. |
+| 2026-12-20 | Kubuntu | `web-e2e` | 3 PASS, 1 FAIL | Dopo `git pull` e `scripts/setup/update-environment.sh`, Trunk 0.22.2, Playwright 1.66.1 e Chromium risultano predisposti; `android update` termina con `Already up-to-date`. Apertura UI, titolo e flusso Ciao superati. Il pulsante `button.menu-toggle` esiste ma è nascosto perché il test usa viewport 1280 px: da 860 px il CSS attiva la sidebar desktop permanente e nasconde l'hamburger. Il test è stato corretto impostando viewport 800×800 per esercitare il menu overlay. |
 | 2026-12-20 | Kubuntu | `web-e2e` | 6 PASS, 0 FAIL, 0 BLOCKED, 0 SKIP | Dopo la correzione del viewport e del `NameError`, superati apertura UI, titolo, flusso Ciao, navigazione Indovinello, navigazione To Do e controllo errori JavaScript runtime. Durata 2,011 s; exit 0. Report `build/linux/test-reports/web-e2e-latest.json`; log Trunk `build/linux/test-reports/web-e2e-trunk.log`. |
 | 2026-12-20 | Kubuntu | `web-e2e` | Implementazione estesa, runtime da verificare | Aggiunti test To Do per creazione gruppo/attività, completamento, lettura diretta di IndexedDB, ripristino dopo reload ed eliminazione con verifica della persistenza. Il contesto Chromium è isolato e usa dati sintetici; il risultato runtime della nuova copertura è ancora da raccogliere. |
 
@@ -386,10 +386,10 @@ Esito Kubuntu 2026-12-20 — ripetizione completa Playwright E2E dopo l'allineam
 Esito Kubuntu 2026-12-21 — prima esecuzione dei nuovi step Native/Android dopo il pull di `2295c7b`: lo step `native-logging` si è interrotto prima di avviare lo script helper con `TypeError: run_command() missing 1 required positional argument: 'results'`. Diagnosi: entrambe le nuove chiamate a `run_command` (Native logging e smoke Android nel ramo con dispositivo selezionato) omettevano l'elenco risultati richiesto dall'orchestratore. Correzione pubblicata su `da-sistemare` nel commit `6e0f8fd`, aggiungendo `results` a entrambe le chiamate. Lo step Android eseguito nella stessa sessione è risultato `BLOCKED` perché ADB non rilevava dispositivi autorizzati; non è un esito di test dell'app. Da ripetere `native-logging` dopo il pull; ripetere `android-smoke` quando un dispositivo/emulatore risulta autorizzato in `adb devices`.
 
 
-Esito Kubuntu 2026-12-21 — ripetizione di `python3 scripts/test-suite.py --step native-logging` dopo la correzione del runner: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. L'helper ha superato i 41 test Rust dei tre package (24 + 13 + 4), i controlli statici del collegamento MessageBox/logger, i 3 test unitari write/flush e le prove runtime di scrittura INFO/ERROR su file e stderr e fallback su stderr quando il file non è apribile. Restano manuali la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem reali; i test write/flush simulano i guasti. Il test non copre il rendering grafico end-to-end.
+Esito Kubuntu 2026-12-21 — ripetizione di `python3 scripts/test/test-suite.py --step native-logging` dopo la correzione del runner: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. L'helper ha superato i 41 test Rust dei tre package (24 + 13 + 4), i controlli statici del collegamento MessageBox/logger, i 3 test unitari write/flush e le prove runtime di scrittura INFO/ERROR su file e stderr e fallback su stderr quando il file non è apribile. Restano manuali la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem reali; i test write/flush simulano i guasti. Il test non copre il rendering grafico end-to-end.
 
 
-Esito Kubuntu 2026-12-21 — `python3 scripts/test-suite.py --step native-storage`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Tutti i 6 test `todo::storage::tests` sono PASS, inclusi round-trip, sostituzione archivio, rollback in memoria dopo errore di scrittura simulato e conservazione del file originale in caso di errore filesystem reale su percorso temporaneo. Nessun dato dell'applicazione è stato modificato. La copertura automatizzata storage To Do Native Linux è verificata su Kubuntu.
+Esito Kubuntu 2026-12-21 — `python3 scripts/test/test-suite.py --step native-storage`: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Tutti i 6 test `todo::storage::tests` sono PASS, inclusi round-trip, sostituzione archivio, rollback in memoria dopo errore di scrittura simulato e conservazione del file originale in caso di errore filesystem reale su percorso temporaneo. Nessun dato dell'applicazione è stato modificato. La copertura automatizzata storage To Do Native Linux è verificata su Kubuntu.
 
 
 ### Estensione regressioni storage Native Linux — implementata, in attesa di esecuzione
@@ -399,12 +399,12 @@ Aggiunti tre casi al modulo `todo::storage::tests`:
 - errore di lettura filesystem (percorso directory invece di file): viene restituito un errore;
 - impossibilità deterministica di creare/scrivere il file temporaneo: il salvataggio fallisce e l'archivio precedente resta leggibile e invariato.
 
-Il terzo caso simula un impedimento di scrittura tramite collisione directory/file, anziché modificare i permessi POSIX: in questo modo è deterministico anche quando il test viene eseguito come root. Non equivale a una prova del bit `chmod`/ACL sul filesystem reale. I test usano esclusivamente directory temporanee. Eseguire `python3 scripts/test-suite.py --step native-storage`; non attribuire PASS finché non arriva il risultato locale.
+Il terzo caso simula un impedimento di scrittura tramite collisione directory/file, anziché modificare i permessi POSIX: in questo modo è deterministico anche quando il test viene eseguito come root. Non equivale a una prova del bit `chmod`/ACL sul filesystem reale. I test usano esclusivamente directory temporanee. Eseguire `python3 scripts/test/test-suite.py --step native-storage`; non attribuire PASS finché non arriva il risultato locale.
 
 
 ### Esito Kubuntu 2026-12-21 — regressioni storage Native Linux
 
-Eseguito dall'utente `python3 scripts/test-suite.py --step native-storage` dopo il pull del commit `c4b2401`: PASS=1, FAIL=0, BLOCKED=0, SKIP=0, exit 0. Tutti i 9 test `todo::storage::tests` sono PASS (9 passed, 0 failed), inclusi i tre casi aggiunti: JSON malformato senza alterazione dei byte originali, errore di lettura filesystem segnalato e fallimento deterministico della scrittura temporanea con conservazione dell'archivio precedente. Verifica eseguita su Kubuntu; report locale: `build/linux/test-reports/test-suite-native-storage.json`.
+Eseguito dall'utente `python3 scripts/test/test-suite.py --step native-storage` dopo il pull del commit `c4b2401`: PASS=1, FAIL=0, BLOCKED=0, SKIP=0, exit 0. Tutti i 9 test `todo::storage::tests` sono PASS (9 passed, 0 failed), inclusi i tre casi aggiunti: JSON malformato senza alterazione dei byte originali, errore di lettura filesystem segnalato e fallimento deterministico della scrittura temporanea con conservazione dell'archivio precedente. Verifica eseguita su Kubuntu; report locale: `build/linux/test-reports/test-suite-native-storage.json`.
 
 
 ### Backend Google Drive Web — test OAuth con HTTP simulato
@@ -420,7 +420,7 @@ Aggiunti test con server HTTP temporaneo per:
 - risposta `invalid_grant`: cancellazione del token tramite callback e richiesta di nuova autorizzazione;
 - errore HTTP temporaneo: nessuna cancellazione del refresh token.
 
-Esecuzione su Kubuntu: `python3 scripts/test-suite.py --step web-tests` (internamente `cargo test --locked -p ciao-gui-web-server`). I test usano solo un server HTTP locale effimero, token sintetici e callback in memoria; non usano credenziali, keyring o account Google reali. Verifica Kubuntu completata il 21/12/2026: `python3 scripts/test-suite.py --step web-tests` — `[PASS] Test Rust backend Web`, `14 passed; 0 failed`, suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0` (exit 0). Il test include i sette casi OAuth sopra descritti e gli altri test backend già presenti. Questa tranche non copre ancora le chiamate Drive Files API (ricerca, creazione, aggiornamento e download) né il popup Google Identity Services nel browser.
+Esecuzione su Kubuntu: `python3 scripts/test/test-suite.py --step web-tests` (internamente `cargo test --locked -p ciao-gui-web-server`). I test usano solo un server HTTP locale effimero, token sintetici e callback in memoria; non usano credenziali, keyring o account Google reali. Verifica Kubuntu completata il 21/12/2026: `python3 scripts/test/test-suite.py --step web-tests` — `[PASS] Test Rust backend Web`, `14 passed; 0 failed`, suite `PASS=1 FAIL=0 BLOCKED=0 SKIP=0` (exit 0). Il test include i sette casi OAuth sopra descritti e gli altri test backend già presenti. Questa tranche non copre ancora le chiamate Drive Files API (ricerca, creazione, aggiornamento e download) né il popup Google Identity Services nel browser.
 
 
 ### Backend Google Drive Web — Drive Files API con HTTP simulato
@@ -436,7 +436,7 @@ Aggiunti sette test di integrazione HTTP:
 - più backup contrassegnati: errore senza modificare alcun file;
 - errore HTTP 403 nella ricerca: propagazione del dettaglio e nessuna richiesta successiva.
 
-I test sono inclusi nello step esistente `python3 scripts/test-suite.py --step web-tests` (package `ciao-gui-web-server`). La nuova esecuzione Kubuntu del 21/12/2026 dopo la revisione ha eseguito 23 test: 21 PASS e 2 FAIL. I due fallimenti erano nei fixture/assertion introdotti dalla revisione (archivio JSON valido privo di `schema_version`; confronto multipart che presumeva intestazioni Content-Type minuscole). Corretti entrambi nel commit `05d7289`; nuova esecuzione ancora da raccogliere. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione JSON è ora coperta da un test del parser condiviso; il flusso browser GIS resta una verifica separata.
+I test sono inclusi nello step esistente `python3 scripts/test/test-suite.py --step web-tests` (package `ciao-gui-web-server`). La nuova esecuzione Kubuntu del 21/12/2026 dopo la revisione ha eseguito 23 test: 21 PASS e 2 FAIL. I due fallimenti erano nei fixture/assertion introdotti dalla revisione (archivio JSON valido privo di `schema_version`; confronto multipart che presumeva intestazioni Content-Type minuscole). Corretti entrambi nel commit `05d7289`; nuova esecuzione ancora da raccogliere. I test verificano il protocollo HTTP e il comportamento del client contro risposte simulate, non la compatibilità live con Google Drive né l'interfaccia popup GIS. La validazione JSON è ora coperta da un test del parser condiviso; il flusso browser GIS resta una verifica separata.
 
 
 ### Revisione qualità test backend Google Drive — correzioni
@@ -471,7 +471,7 @@ Aggiornamento Kubuntu 2026-12-21: quarta esecuzione dei 23 test backend Web anco
 
 ### Esito Kubuntu 2026-12-21 — backend Google Drive Web, tranche corretta
 
-Dopo il pull fino al commit `ddfec9c`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: tutti i **24 test Rust** del package `ciao-gui-web-server` sono PASS (`24 passed; 0 failed; 0 ignored`); lo step termina con `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono quindi verificati su Kubuntu anche il test diretto di `multipart_body` (due parti JSON e boundary finale), il test HTTP di esportazione multipart, la ricerca paginata con rilevamento duplicati e la validazione JSON dell'import. Questo esito sostituisce gli stati precedenti «in attesa di nuova esecuzione» relativi alla tranche da 24 test. Restano fuori da questa verifica le chiamate live a Google Drive, il flusso GIS/OAuth nel browser e il retry completo dopo HTTP 401; i test usano server HTTP simulati su loopback e dati sintetici.
+Dopo il pull fino al commit `ddfec9c`, l'utente ha eseguito `python3 scripts/test/test-suite.py --step web-tests`: tutti i **24 test Rust** del package `ciao-gui-web-server` sono PASS (`24 passed; 0 failed; 0 ignored`); lo step termina con `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono quindi verificati su Kubuntu anche il test diretto di `multipart_body` (due parti JSON e boundary finale), il test HTTP di esportazione multipart, la ricerca paginata con rilevamento duplicati e la validazione JSON dell'import. Questo esito sostituisce gli stati precedenti «in attesa di nuova esecuzione» relativi alla tranche da 24 test. Restano fuori da questa verifica le chiamate live a Google Drive, il flusso GIS/OAuth nel browser e il retry completo dopo HTTP 401; i test usano server HTTP simulati su loopback e dati sintetici.
 
 
 ### Backend Google Drive Web — retry singolo dopo HTTP 401
@@ -480,14 +480,14 @@ Le operazioni di import/export Drive eseguono ora un solo nuovo tentativo quando
 
 I test simulati coprono 401 durante la ricerca del backup in export, durante l'aggiornamento di un backup esistente e durante il download in import; verificano l'uso del nuovo token, il numero finito di richieste, il mancato retry su 403 e l'arresto dopo un secondo 401. I test usano server HTTP loopback e token sintetici: non verificano account Google reali né chiamate live.
 
-Verifica Kubuntu 2026-12-21: l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests` dopo il pull fino a `5248284`. **29/29 test Rust PASS**, 0 failed, 0 ignored; `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati il retry su 401 nella ricerca di export, nell'aggiornamento di backup esistente e nel download di import, il mancato retry su 403 e l'arresto dopo il secondo 401. I test usano server HTTP loopback e token sintetici; non coprono chiamate live a Google Drive né account reali.
+Verifica Kubuntu 2026-12-21: l'utente ha eseguito `python3 scripts/test/test-suite.py --step web-tests` dopo il pull fino a `5248284`. **29/29 test Rust PASS**, 0 failed, 0 ignored; `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati il retry su 401 nella ricerca di export, nell'aggiornamento di backup esistente e nel download di import, il mancato retry su 403 e l'arresto dopo il secondo 401. I test usano server HTTP loopback e token sintetici; non coprono chiamate live a Google Drive né account reali.
 
 
 ### Backend Google Drive Web — errori durante il rinnovo del token nel retry
 
 Aggiunti due test unitari per precisare i confini del retry: se il recupero iniziale dell'access token fallisce, l'operazione Drive non parte; se una richiesta Drive restituisce 401 ma il successivo rinnovo OAuth fallisce (es. HTTP 503), l'operazione non viene ripetuta e viene propagato l'errore di rinnovo. I test usano callback e token sintetici, senza rete Google né portachiavi reale.
 
-**Stato:** test implementati su `da-sistemare`; esecuzione Kubuntu ancora da raccogliere. Non conteggiare i due casi come verificati finché non viene eseguito `python3 scripts/test-suite.py --step web-tests`.
+**Stato:** test implementati su `da-sistemare`; esecuzione Kubuntu ancora da raccogliere. Non conteggiare i due casi come verificati finché non viene eseguito `python3 scripts/test/test-suite.py --step web-tests`.
 
 
 Aggiornamento Kubuntu 2026-12-21: prima esecuzione dei 31 test dopo l'aggiunta dei due casi di errore refresh OAuth: 30 PASS e 1 FAIL. L'unico FAIL era un'asserzione del test `drive_auth_retry_does_not_repeat_operation_when_token_refresh_fails_after_401`: il messaggio restituito inizia con `Rinnovo` maiuscolo, mentre l'asserzione cercava `rinnovo` minuscolo (confronto case-sensitive). Il test ha comunque confermato un solo tentativo dell'operazione e il fallimento del refresh; la correzione limita l'intervento alla capitalizzazione attesa. Nuova esecuzione Kubuntu necessaria; non attribuire ancora PASS ai 31 test.
@@ -495,7 +495,7 @@ Aggiornamento Kubuntu 2026-12-21: prima esecuzione dei 31 test dopo l'aggiunta d
 
 ### Esito Kubuntu 2026-12-21 — backend Google Drive Web, retry e rinnovo OAuth
 
-Dopo il pull fino al commit `688d85c`, l'utente ha rieseguito `python3 scripts/test-suite.py --step web-tests`: **31/31 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche i due casi aggiunti sui fallimenti del rinnovo OAuth: il fallimento del token iniziale impedisce l'avvio dell'operazione Drive; il fallimento del refresh dopo HTTP 401 impedisce il secondo tentativo e propaga l'errore OAuth. La precedente esecuzione 30/31 era dovuta soltanto a un'asserzione case-sensitive con iniziale minuscola; corretta l'asserzione, la nuova esecuzione è interamente superata. I test usano server HTTP loopback, callback e token sintetici: non verificano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
+Dopo il pull fino al commit `688d85c`, l'utente ha rieseguito `python3 scripts/test/test-suite.py --step web-tests`: **31/31 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche i due casi aggiunti sui fallimenti del rinnovo OAuth: il fallimento del token iniziale impedisce l'avvio dell'operazione Drive; il fallimento del refresh dopo HTTP 401 impedisce il secondo tentativo e propaga l'errore OAuth. La precedente esecuzione 30/31 era dovuta soltanto a un'asserzione case-sensitive con iniziale minuscola; corretta l'asserzione, la nuova esecuzione è interamente superata. I test usano server HTTP loopback, callback e token sintetici: non verificano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
 
 ### Backend Web Linux — validazione intestazioni HTTP
 
@@ -503,7 +503,7 @@ Documenta test parser HTTP: Content-Length malformato o duplicato e Transfer-Enc
 
 ### Backend Web Linux — esito verifica Kubuntu
 
-Il test `python3 scripts/test-suite.py --step web-tests` è stato eseguito su Kubuntu dopo il pull del commit `3867e56`: **34 test Rust superati, 0 falliti, 0 ignorati** (`cargo test --locked -p ciao-gui-web-server`); step `[PASS] Test Rust backend Web`, riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Confermati anche i tre nuovi test: `malformed_content_length_is_rejected`, `duplicate_content_length_is_rejected` e `transfer_encoding_is_rejected_explicitly`. Test locali su Kubuntu, senza chiamate Google live.
+Il test `python3 scripts/test/test-suite.py --step web-tests` è stato eseguito su Kubuntu dopo il pull del commit `3867e56`: **34 test Rust superati, 0 falliti, 0 ignorati** (`cargo test --locked -p ciao-gui-web-server`); step `[PASS] Test Rust backend Web`, riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Confermati anche i tre nuovi test: `malformed_content_length_is_rejected`, `duplicate_content_length_is_rejected` e `transfer_encoding_is_rejected_explicitly`. Test locali su Kubuntu, senza chiamate Google live.
 
 ### Backend Web Linux — intestazioni HTTP ambigue
 
@@ -521,7 +521,7 @@ Aggiornamento Kubuntu 2026-12-21: la seconda esecuzione dei 36 test backend Web 
 
 ### Esito Kubuntu 2026-12-21 — backend Web, validazione intestazioni HTTP
 
-Dopo il pull fino al commit `13b287b`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: **36/36 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche `duplicate_origin_header_is_rejected` e `malformed_header_line_is_rejected`; la fixture `MalformedHeaderWithoutColon` esercita correttamente il caso di riga priva di `:`. Questo esito risolve lo stato «in attesa di riesecuzione» registrato nelle note precedenti. I test backend Drive/OAuth continuano a usare server HTTP simulati su loopback e dati sintetici: non dimostrano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
+Dopo il pull fino al commit `13b287b`, l'utente ha eseguito `python3 scripts/test/test-suite.py --step web-tests`: **36/36 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche `duplicate_origin_header_is_rejected` e `malformed_header_line_is_rejected`; la fixture `MalformedHeaderWithoutColon` esercita correttamente il caso di riga priva di `:`. Questo esito risolve lo stato «in attesa di riesecuzione» registrato nelle note precedenti. I test backend Drive/OAuth continuano a usare server HTTP simulati su loopback e dati sintetici: non dimostrano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
 
 
 Esito implementazione Android — 21 dicembre 2026: individuata la regressione per cui l'entry point `android_main` non inizializzava il logger comune e il logger comune non inoltrava i record a Logcat. Correzione pubblicata su `da-sistemare`: inizializzazione logger/panic hook in `android_main`, sink Logcat per ERROR/WARN/INFO/DEBUG e test di regressione nello script helper; aggiunto un test unitario per mapping severità e sanitizzazione NUL. **Non dichiarare il test superato:** l'esecuzione Kubuntu aggiornata e la verifica runtime su Android devono ancora essere fornite dall'utente.
@@ -529,7 +529,7 @@ Esito implementazione Android — 21 dicembre 2026: individuata la regressione p
 
 ### Esito Kubuntu 2026-12-21 — regressione logging Native Android
 
-Dopo il pull fino al commit `78be7f6`, l'utente ha eseguito `python3 scripts/test-suite.py --step native-logging`: **41 test Rust PASS** (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), controlli statici MessageBox/logger e percorso `android_main` → logger comune → Logcat PASS, test unitari write/flush e dispatch Android PASS, prove runtime logger Linux PASS. Riepilogo: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Successivamente è stata compilata e installata con successo la build Android **Debug** sull'emulatore `Medium_Phone_API_37.0` (ABI x86_64); il processo è rimasto attivo. Logcat mostra i messaggi INFO di avvio Ciao-GUI e inizializzazione finestra, confermando il sink Logcat a runtime. L'avviso che il file di log non è disponibile è previsto su Android: i log sono instradati al sistema nativo. **Verifica assistita su emulatore superata; dispositivo USB reale e interazione grafica/funzionale dell'interfaccia ancora da verificare.**
+Dopo il pull fino al commit `78be7f6`, l'utente ha eseguito `python3 scripts/test/test-suite.py --step native-logging`: **41 test Rust PASS** (24 ciao-core, 13 ciao-gui-native, 4 ciao-i18n), controlli statici MessageBox/logger e percorso `android_main` → logger comune → Logcat PASS, test unitari write/flush e dispatch Android PASS, prove runtime logger Linux PASS. Riepilogo: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Successivamente è stata compilata e installata con successo la build Android **Debug** sull'emulatore `Medium_Phone_API_37.0` (ABI x86_64); il processo è rimasto attivo. Logcat mostra i messaggi INFO di avvio Ciao-GUI e inizializzazione finestra, confermando il sink Logcat a runtime. L'avviso che il file di log non è disponibile è previsto su Android: i log sono instradati al sistema nativo. **Verifica assistita su emulatore superata; dispositivo USB reale e interazione grafica/funzionale dell'interfaccia ancora da verificare.**
 
 
 
@@ -540,7 +540,7 @@ Lo step `android-ui-probe` avvia Ciao-GUI e acquisisce lo stato della finestra, 
 Esecuzione:
 
 ```bash
-python3 scripts/test-suite.py --step android-ui-probe
+python3 scripts/test/test-suite.py --step android-ui-probe
 ```
 
 Il report della suite resta in `build/linux/test-reports/test-suite-android-ui-probe.json`; screenshot, gerarchia XML e stato finestra sono conservati nella sottodirectory `android-ui`. Se sono connessi più target ADB, impostare `CIAO_GUI_ANDROID_SERIAL`.
@@ -548,7 +548,7 @@ Il report della suite resta in `build/linux/test-reports/test-suite-android-ui-p
 
 # Android UI probe — priorità AVD nella fase corrente
 
-In questa fase la priorità delle verifiche Android UI è sugli emulatori AVD; i dispositivi fisici non sono vietati e potranno essere aggiunti in seguito. Il probe `scripts/test-android-ui-probe.py` usa attualmente un AVD e resta soltanto diagnostico: avvia l'app, acquisisce screenshot e gerarchia UIAutomator, ma non esegue interazioni funzionali. Se non è disponibile un AVD autorizzato, il risultato corretto è BLOCKED.
+In questa fase la priorità delle verifiche Android UI è sugli emulatori AVD; i dispositivi fisici non sono vietati e potranno essere aggiunti in seguito. Il probe `scripts/test/test-android-ui-probe.py` usa attualmente un AVD e resta soltanto diagnostico: avvia l'app, acquisisce screenshot e gerarchia UIAutomator, ma non esegue interazioni funzionali. Se non è disponibile un AVD autorizzato, il risultato corretto è BLOCKED.
 
 
 ### UI E2E Native Desktop e Android AVD con Slint MCP
@@ -558,13 +558,13 @@ La UI Native è realizzata con Slint 1.19.1. Per evitare coordinate arbitrarie e
 **Desktop Kubuntu:** lo step compila una build Debug con `SLINT_EMIT_DEBUG_INFO=1`, avvia l'app in una directory XDG temporanea e pilota la finestra reale tramite MCP:
 
 ```bash
-python3 scripts/test-suite.py --step native-ui-e2e
+python3 scripts/test/test-suite.py --step native-ui-e2e
 ```
 
 **Android:** per ora si dà priorità agli AVD. Compilare e avviare la build Debug con il server MCP attivo (selezionare Emulatore Android e un AVD):
 
 ```bash
-CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
+CIAO_GUI_UI_TESTING=1 bash scripts/run/run-androidOS.sh
 ```
 
 Il launcher compila, installa e avvia l'app sull'AVD selezionato, quindi esegue automaticamente lo step `android-ui-e2e`. Passa un extra esplicito all'Activity Android e attiva il listener solo in questa modalità; ADB inoltra la porta 8091 su loopback. Se si esegue lo step separatamente e sono presenti più AVD, impostare `CIAO_GUI_ANDROID_SERIAL`. Il test non seleziona automaticamente dispositivi fisici. Le verifiche su dispositivi fisici restano possibili in una fase successiva.

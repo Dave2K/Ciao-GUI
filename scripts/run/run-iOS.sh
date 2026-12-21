@@ -15,7 +15,7 @@ require_command() {
 [[ "$(uname -s)" == "Darwin" ]] || fail "Questo script va eseguito su macOS con Xcode installato."
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd)"
-REPO_DIR="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 [[ "$(basename -- "$REPO_DIR")" == "Ciao-GUI" ]] || fail "Root repository inattesa: $REPO_DIR"
 IOS_DIR="$REPO_DIR/sources/apps/native/ios"
 # Il target iOS è indipendente dal target macOS e usa esclusivamente build.

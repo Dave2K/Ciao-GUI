@@ -4,6 +4,26 @@ Per il ripristino completo dopo una formattazione vedere [Ripristino completo de
 
 Questa guida descrive il comportamento implementato. Gli script non vanno considerati tutti equivalenti: alcuni avviano un'applicazione, altri compilano e installano su un dispositivo, altri si limitano a preparare directory.
 
+## Organizzazione della cartella scripts
+
+La cartella è suddivisa per responsabilità; i comandi riportati nelle guide partono dalla root del repository.
+
+```text
+scripts/
+├── build/                 # helper di compilazione condivisi
+├── check/                 # controlli non distruttivi dell'ambiente
+├── configure/google-drive/ # configurazione locale OAuth
+├── diagnostics/           # raccolta di rapporti e diagnostica
+├── lib/                   # helper riutilizzabili dagli script/task
+├── run/                   # launcher Desktop, Web, Android e iOS
+├── setup/                 # preparazione build e aggiornamento toolchain
+└── test/                  # orchestratore e test automatici locali
+```
+
+I launcher shell terminano con `-run.sh` soltanto nel vecchio schema: il nome corrente usa il prefisso `run-` (ad esempio `scripts/run/run-linuxOS.sh`). Anche i file PowerShell di avvio sono raccolti in `scripts/run/`.
+
+Gli script annidati calcolano la root del repository risalendo dalla propria sottocartella; non devono assumere che `scripts/` sia la loro directory immediata. Gli script e le task devono sempre usare i percorsi completi aggiornati.
+
 ## Principi di sicurezza
 
 - Gli script ufficiali usano percorsi fissi sotto la directory sorella build.
@@ -20,12 +40,12 @@ Gli helper sono strumenti manuali: non vengono richiamati dagli script di build 
 
 | File | Sistema | Input | Effetto e stato |
 |---|---|---|---|
-| `scripts/configure-google-drive-linux.sh` | Linux | Client ID e Client Secret Desktop, input interattivo | Scrive in `$XDG_CONFIG_HOME/ciao-gui/` o `~/.config/ciao-gui/`; secret nascosto; directory 700 e file 600. **Stato di prova discordante tra le guide: esecuzione helper e permessi da riconciliare con una verifica ripetibile su Kubuntu; flusso OAuth end-to-end separato.** |
-| `scripts/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; secret nascosto; directory 700 e file 600. **Testato su macOS.** |
-| `scripts/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\\Dave2K\\Ciao-GUI\\config\\`; secret nascosto. **ACL non considerate verificate:** è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; seguire la voce dedicata in `docs/operations/known-issues.md`. |
-| `scripts/configure-google-drive-web-linux.sh` | Linux/Kubuntu | Client ID e Client Secret OAuth Web | Salva credenziali Web distinte nella directory di configurazione; input del secret nascosto. **Helper presente; completare la verifica end-to-end del flusso.** |
-| `scripts/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret OAuth Web | Salva credenziali Web distinte e applica ACL ristrette. **Configurazione eseguita con successo il 18 dicembre 2026; il flusso Web Google Drive su Windows è stato provato con esito positivo.** |
-| `scripts/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Eseguito con successo su macOS.** |
+| `scripts/configure/google-drive/configure-google-drive-linux.sh` | Linux | Client ID e Client Secret Desktop, input interattivo | Scrive in `$XDG_CONFIG_HOME/ciao-gui/` o `~/.config/ciao-gui/`; secret nascosto; directory 700 e file 600. **Stato di prova discordante tra le guide: esecuzione helper e permessi da riconciliare con una verifica ripetibile su Kubuntu; flusso OAuth end-to-end separato.** |
+| `scripts/configure/google-drive/configure-google-drive-macos.sh` | macOS | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`; secret nascosto; directory 700 e file 600. **Testato su macOS.** |
+| `scripts/configure/google-drive/configure-google-drive-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret Desktop, input interattivo | Crea/aggiorna i due file in `%APPDATA%\\Dave2K\\Ciao-GUI\\config\\`; secret nascosto. **ACL non considerate verificate:** è stato osservato un errore `Set-Acl` relativo a `SeSecurityPrivilege`; seguire la voce dedicata in `docs/operations/known-issues.md`. |
+| `scripts/configure/google-drive/configure-google-drive-web-linux.sh` | Linux/Kubuntu | Client ID e Client Secret OAuth Web | Salva credenziali Web distinte nella directory di configurazione; input del secret nascosto. **Helper presente; completare la verifica end-to-end del flusso.** |
+| `scripts/configure/google-drive/configure-google-drive-web-windows.ps1` | Windows PowerShell 5.1+ | Client ID e Client Secret OAuth Web | Salva credenziali Web distinte e applica ACL ristrette. **Configurazione eseguita con successo il 18 dicembre 2026; il flusso Web Google Drive su Windows è stato provato con esito positivo.** |
+| `scripts/configure/google-drive/configure-google-drive-ios-macos.sh` | macOS | Solo Client ID del client OAuth iOS | Crea/aggiorna `google-drive-ios-client-id` nella cartella Application Support; nessun Client Secret. **Eseguito con successo su macOS.** |
 
 Comportamento comune degli helper Desktop:
 - Un valore nuovo sostituisce quello esistente; lasciare vuoto il prompt mantiene il valore attuale.
@@ -39,13 +59,13 @@ Comandi dalla root del repository:
 Linux/Kubuntu:
 ```bash
 clear
-bash scripts/configure-google-drive-linux.sh
+bash scripts/configure/google-drive/configure-google-drive-linux.sh
 ```
 
 macOS:
 ```bash
 clear
-bash scripts/configure-google-drive-macos.sh
+bash scripts/configure/google-drive/configure-google-drive-macos.sh
 ```
 
 Windows PowerShell:
@@ -59,7 +79,7 @@ Il test di credenziali errate è separato dal refresh token. Se nel portachiavi 
 ### Configurazione OAuth per Web e Android
 
 - **Web:** sono presenti helper distinti per Linux e Windows (`configure-google-drive-web-linux.sh` e `configure-google-drive-web-windows.ps1`). Salvano Client ID e Client Secret Web nella directory di configurazione locale, separati dalle credenziali OAuth Desktop. Il backend `ciao-gui-web-server` legge tali file, conserva il refresh token nel portachiavi del sistema e non espone i segreti al frontend WASM. La configurazione Windows è stata eseguita con successo il 18 dicembre 2026; quella Linux è documentata ma richiede il collaudo funzionale completo.
-- **Avvio backend Web:** `webOS-run.sh` avvia il backend su Kubuntu/Linux; `webOS-run.ps1` lo compila e lo avvia su Windows. Su macOS lo script avvia Trunk ma non il backend: il client che usa `127.0.0.1:8081` non dispone quindi del servizio cloud senza un avvio/configurazione separati.
+- **Avvio backend Web:** `run-webOS.sh` avvia il backend su Kubuntu/Linux; `webOS-run.ps1` lo compila e lo avvia su Windows. Su macOS lo script avvia Trunk ma non il backend: il client che usa `127.0.0.1:8081` non dispone quindi del servizio cloud senza un avvio/configurazione separati.
 - **Android:** non è previsto un helper che salvi Client ID o Client Secret. Google Play Services `AuthorizationClient` usa package name e SHA-1 dell'app registrati in Google Cloud, gestisce il consenso e restituisce access token temporanei. Non viene conservato un refresh token locale.
 - Non copiare le credenziali Desktop su Web o Android: ogni flusso ha il proprio client OAuth e il proprio modello di autorizzazione.
 
@@ -67,8 +87,8 @@ Il test di credenziali errate è separato dal refresh token. Se nel portachiavi 
 
 | File | Sistema | Input | Effetto |
 |---|---|---|---|
-| scripts/setup-build.sh | Linux/macOS | nessun parametro | valida la root Git e crea build |
-| scripts/setup-build.ps1 | Windows PowerShell 5.1+ | nessun parametro | valida la root e crea build |
+| scripts/setup/setup-build.sh | Linux/macOS | nessun parametro | valida la root Git e crea build |
+| scripts/setup/setup-build.ps1 | Windows PowerShell 5.1+ | nessun parametro | valida la root e crea build |
 
 Entrambi creano la struttura per tutti i sistemi. Non cancellano, spostano o sovrascrivono file. Rifiutano una directory di build che sia un collegamento simbolico e si fermano se un percorso previsto è un file. Sono idempotenti.
 
@@ -82,10 +102,10 @@ I vecchi launcher `scripts/vscodeOS-run.sh` e `scripts/vscodeOS-run.ps1` sono st
 
 | File | Chiamante | Destinazione Cargo | Operazione |
 |---|---|---|---|
-| scripts/linuxOS-run.sh | terminale/task | linux/native/cargo | chiede Release/Debug, esegue Cargo tramite `linux-native-cargo.sh` e avvia l'app |
-| scripts/linux-native-cargo.sh | script/task Linux | profilo Native Linux | registra stdout/stderr Cargo in `logs/<profilo>/cargo-build.log` con `tee`, preservando il codice di uscita |
-| scripts/macOS-run.sh | terminale/task | macos/native/cargo | chiede Release/Debug, esegue cargo run |
-| scripts/windowsOS-run.ps1 | PowerShell | windows/native/cargo | chiede Release/Debug, esegue cargo run |
+| scripts/run/run-linuxOS.sh | terminale/task | linux/native/cargo | chiede Release/Debug, esegue Cargo tramite `linux-native-cargo.sh` e avvia l'app |
+| scripts/build/linux-native-cargo.sh | script/task Linux | profilo Native Linux | registra stdout/stderr Cargo in `logs/<profilo>/cargo-build.log` con `tee`, preservando il codice di uscita |
+| scripts/run/run-macOS.sh | terminale/task | macos/native/cargo | chiede Release/Debug, esegue cargo run |
+| scripts/run/windowsOS-run.ps1 | PowerShell | windows/native/cargo | chiede Release/Debug, esegue cargo run |
 
 Non accettano percorsi CARGO_TARGET_DIR arbitrari: selezionano la directory prevista per l'host. L'Invio seleziona Release. Eseguono Cargo con --locked e non avviano un debugger.
 
@@ -93,8 +113,8 @@ Non accettano percorsi CARGO_TARGET_DIR arbitrari: selezionano la directory prev
 
 | File | Chiamante | Destinazione Cargo | Output Trunk |
 |---|---|---|---|
-| scripts/webOS-run.sh | terminale/task Linux/macOS | {host}/web/cargo | {host}/web/artifacts/dist |
-| scripts/webOS-run.ps1 | PowerShell/task Windows | windows/web/cargo | windows/web/artifacts/dist |
+| scripts/run/run-webOS.sh | terminale/task Linux/macOS | {host}/web/cargo | {host}/web/artifacts/dist |
+| scripts/run/webOS-run.ps1 | PowerShell/task Windows | windows/web/cargo | windows/web/artifacts/dist |
 
 Lo script Bash riconosce Linux e macOS; su Windows si usa la versione PowerShell. Bash accetta --debug o --release; senza parametro chiede il profilo. PowerShell accetta -Profile Debug oppure -Profile Release. Le task VS Code passano già il parametro.
 
@@ -104,7 +124,7 @@ Su macOS lo script avvia il frontend Trunk ma non compila né avvia `ciao-gui-we
 
 ## Script Android
 
-`scripts/androidOS-run.sh` è previsto per Kubuntu/Linux. Chiede profilo e destinazione, seleziona emulatore o dispositivo, determina l'ABI, compila la libreria Rust, crea l'APK con Gradle, installa e avvia l'app.
+`scripts/run/run-androidOS.sh` è previsto per Kubuntu/Linux. Chiede profilo e destinazione, seleziona emulatore o dispositivo, determina l'ABI, compila la libreria Rust, crea l'APK con Gradle, installa e avvia l'app.
 
 Input e variabili:
 - profilo: Release o Debug, scelta interattiva;
@@ -128,7 +148,7 @@ Gli output Cargo, Gradle, JNI, download, strumenti e cache restano sotto `build/
 
 ## Script iOS
 
-scripts/iOS-run.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=Debug oppure Release; senza variabile chiede il profilo. Chiede inoltre simulatore o iPhone fisico e poi il dispositivo specifico. Per una Release su iPhone fisico crea anche un archivio `.xcarchive` in `build/ios/artifacts/archive/` ed esporta un pacchetto `.ipa` in una sottocartella timestamp di `build/ios/artifacts/ipa/`. Le build per simulatore e le build Debug non esportano un IPA.
+scripts/run/run-iOS.sh è previsto per macOS. Accetta la variabile CIAO_IOS_PROFILE=Debug oppure Release; senza variabile chiede il profilo. Chiede inoltre simulatore o iPhone fisico e poi il dispositivo specifico. Per una Release su iPhone fisico crea anche un archivio `.xcarchive` in `build/ios/artifacts/archive/` ed esporta un pacchetto `.ipa` in una sottocartella timestamp di `build/ios/artifacts/ipa/`. Le build per simulatore e le build Debug non esportano un IPA.
 
 Prerequisiti: Xcode completo, xcodebuild, xcrun, XcodeGen, Python 3, OpenSSL, Rust e target iOS richiesto. Per installare su iOS 15/16 in Release serve ios-deploy; per iOS 17+ lo script usa devicectl.
 
@@ -157,7 +177,7 @@ Non installa target Rust e non crea una cache alternativa.
 
 ## Helper dello scheme
 
-sources/apps/native/ios/ensure_debug_scheme.py viene eseguito da iOS-run.sh dopo la generazione del progetto. Legge il target dal project.pbxproj generato e scrive Ciao-GUI.xcscheme sotto xcshareddata/xcschemes. Il file appartiene al progetto generato ignorato da Git.
+sources/apps/native/ios/ensure_debug_scheme.py viene eseguito da run-iOS.sh dopo la generazione del progetto. Legge il target dal project.pbxproj generato e scrive Ciao-GUI.xcscheme sotto xcshareddata/xcschemes. Il file appartiene al progetto generato ignorato da Git.
 
 ## File eliminati
 
@@ -171,8 +191,8 @@ Gli script di controllo non compilano e non modificano il sistema:
 
 | File | Sistema | Operazione |
 |---|---|---|
-| `scripts/check-environment.sh` | Kubuntu/Linux e macOS | Verifica prerequisiti, versioni, target Rust, workspace e integrità del sistema dove previsto |
-| `scripts/check-environment.ps1` | Windows PowerShell 5.1+ | Verifica Windows, toolchain MSVC, Rust, Cargo, Trunk e VS Code |
+| `scripts/check/check-environment.sh` | Kubuntu/Linux e macOS | Verifica prerequisiti, versioni, target Rust, workspace e integrità del sistema dove previsto |
+| `scripts/check/check-environment.ps1` | Windows PowerShell 5.1+ | Verifica Windows, toolchain MSVC, Rust, Cargo, Trunk e VS Code |
 
 La task VS Code **Ciao-GUI: controllo ambiente** richiama lo script appropriato per l'host.
 Quando la CLI `code` è disponibile, entrambi gli script di controllo verificano anche la presenza dell'estensione ufficiale Codex (`openai.chatgpt`), insieme alle altre estensioni raccomandate.
@@ -217,8 +237,8 @@ Gli script di aggiornamento installano o aggiornano soltanto le toolchain e i co
 
 | File | Sistema | Componenti gestiti |
 |---|---|---|
-| `scripts/update-environment.sh` | Kubuntu/Linux e macOS | APT/Homebrew specifici per Ciao-GUI, Rust stable, target, Trunk e componenti piattaforma |
-| `scripts/update-environment.ps1` | Windows PowerShell 5.1+ | Rust stable, target WebAssembly, Trunk, estensioni VS Code, Git e Visual Studio Build Tools |
+| `scripts/setup/update-environment.sh` | Kubuntu/Linux e macOS | APT/Homebrew specifici per Ciao-GUI, Rust stable, target, Trunk e componenti piattaforma |
+| `scripts/setup/update-environment.ps1` | Windows PowerShell 5.1+ | Rust stable, target WebAssembly, Trunk, estensioni VS Code, Git e Visual Studio Build Tools |
 
 La task VS Code **Ciao-GUI: aggiorna ambiente** richiama lo script per l'host corrente. Gli script procedono direttamente, senza richiesta interattiva di conferma. La task VS Code richiama lo script dell'host con lo stesso comportamento.
 

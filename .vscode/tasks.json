@@ -49,7 +49,7 @@
         },
         "command": "bash",
         "args": [
-          "scripts/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.sh",
           "run",
           "--locked",
           "--package",
@@ -111,7 +111,7 @@
         },
         "command": "bash",
         "args": [
-          "scripts/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.sh",
           "run",
           "--locked",
           "--release",
@@ -130,7 +130,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/webOS-run.sh",
+        "scripts/run/run-webOS.sh",
         "--debug"
       ],
       "detail": "Avvia Trunk Debug con simboli DWARF nella directory Web isolata per il sistema operativo corrente.",
@@ -144,7 +144,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "scripts/webOS-run.ps1",
+          "scripts/run/webOS-run.ps1",
           "-Profile",
           "Debug"
         ],
@@ -158,8 +158,8 @@
         },
         "command": "bash",
         "args": [
-          "scripts/with-modern-bash.sh",
-          "scripts/webOS-run.sh",
+          "scripts/lib/with-modern-bash.sh",
+          "scripts/run/run-webOS.sh",
           "--debug"
         ]
       },
@@ -188,7 +188,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/webOS-run.sh",
+        "scripts/run/run-webOS.sh",
         "--release"
       ],
       "detail": "Avvia Trunk Release nella directory Web isolata per il sistema operativo corrente.",
@@ -202,7 +202,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "scripts/webOS-run.ps1",
+          "scripts/run/webOS-run.ps1",
           "-Profile",
           "Release"
         ],
@@ -216,8 +216,8 @@
         },
         "command": "bash",
         "args": [
-          "scripts/with-modern-bash.sh",
-          "scripts/webOS-run.sh",
+          "scripts/lib/with-modern-bash.sh",
+          "scripts/run/run-webOS.sh",
           "--release"
         ]
       },
@@ -246,7 +246,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/androidOS-run.sh"
+        "scripts/run/run-androidOS.sh"
       ],
       "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android da Kubuntu/Linux. Può avviare un emulatore e creare un keystore locale di sviluppo per Release.",
       "options": {
@@ -286,7 +286,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/iOS-run.sh"
+        "scripts/run/run-iOS.sh"
       ],
       "detail": "Compila iOS in Debug e apre Xcode per avviare l'app con LLDB. Chiede soltanto il dispositivo o simulatore.",
       "options": {
@@ -333,8 +333,8 @@
       "osx": {
         "command": "bash",
         "args": [
-          "scripts/with-modern-bash.sh",
-          "scripts/iOS-run.sh"
+          "scripts/lib/with-modern-bash.sh",
+          "scripts/run/run-iOS.sh"
         ]
       }
     },
@@ -343,7 +343,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/iOS-run.sh"
+        "scripts/run/run-iOS.sh"
       ],
       "detail": "Compila iOS Release e installa l'app sul simulatore o sull'iPhone scelto; lo script non avvia l'app sul dispositivo fisico.",
       "options": {
@@ -390,8 +390,8 @@
       "osx": {
         "command": "bash",
         "args": [
-          "scripts/with-modern-bash.sh",
-          "scripts/iOS-run.sh"
+          "scripts/lib/with-modern-bash.sh",
+          "scripts/run/run-iOS.sh"
         ]
       }
     },
@@ -513,7 +513,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/check-environment.sh"
+        "scripts/check/check-environment.sh"
       ],
       "detail": "Verifica integrità dell'OS e prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.",
       "options": {
@@ -526,7 +526,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "scripts/check-environment.ps1"
+          "scripts/check/check-environment.ps1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -539,7 +539,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/update-environment.sh"
+        "scripts/setup/update-environment.sh"
       ],
       "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI, senza conferma interattiva.",
       "options": {
@@ -552,7 +552,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "scripts/update-environment.ps1"
+          "scripts/setup/update-environment.ps1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -608,7 +608,7 @@
         },
         "command": "bash",
         "args": [
-          "scripts/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.sh",
           "build",
           "--locked",
           "--package",
@@ -627,7 +627,7 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/setup-build.sh"
+        "scripts/setup/setup-build.sh"
       ],
       "detail": "All'apertura del workspace crea la struttura build isolata per piattaforma, componente e profilo; non compila, non avvia l'app e non modifica o confronta i contenuti del progetto.",
       "options": {
@@ -640,7 +640,7 @@
           "-ExecutionPolicy",
           "Bypass",
           "-File",
-          "scripts/setup-build.ps1"
+          "scripts/setup/setup-build.ps1"
         ],
         "options": {
           "cwd": "${workspaceFolder}"

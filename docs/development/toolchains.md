@@ -313,10 +313,10 @@ Il repository ora include due operazioni separate per ogni famiglia di sistemi:
 
 | File | Host | Scopo |
 |---|---|---|
-| `scripts/check-environment.sh` | Kubuntu/Linux e macOS | Verifica prerequisiti, versioni, target, integrità dei pacchetti e filesystem dove previsto |
-| `scripts/check-environment.ps1` | Windows | Verifica Windows, MSVC, SDK, toolchain e workspace |
-| `scripts/update-environment.sh` | Kubuntu/Linux e macOS | Aggiorna i componenti Ciao-GUI gestiti da APT/Homebrew, Rust, Trunk e SDK |
-| `scripts/update-environment.ps1` | Windows | Aggiorna Rust, Trunk, Git, estensioni VS Code e Visual Studio Build Tools |
+| `scripts/check/check-environment.sh` | Kubuntu/Linux e macOS | Verifica prerequisiti, versioni, target, integrità dei pacchetti e filesystem dove previsto |
+| `scripts/check/check-environment.ps1` | Windows | Verifica Windows, MSVC, SDK, toolchain e workspace |
+| `scripts/setup/update-environment.sh` | Kubuntu/Linux e macOS | Aggiorna i componenti Ciao-GUI gestiti da APT/Homebrew, Rust, Trunk e SDK |
+| `scripts/setup/update-environment.ps1` | Windows | Aggiorna Rust, Trunk, Git, estensioni VS Code e Visual Studio Build Tools |
 
 Le corrispondenti task VS Code sono **Ciao-GUI: controllo ambiente** e **Ciao-GUI: aggiorna ambiente**. La descrizione completa di controlli, effetti e limiti è in [Script del repository](scripts.md).
 

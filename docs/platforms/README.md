@@ -6,14 +6,14 @@
 
 | Host di sviluppo | Target / attività | Script ufficiali |
 |---|---|---|
-| Kubuntu/Linux | Native desktop | scripts/linuxOS-run.sh |
-| Kubuntu/Linux | Web client e backend Google Drive locale | scripts/webOS-run.sh |
-| Kubuntu/Linux | Native Android: build, installazione e avvio | scripts/androidOS-run.sh |
-| Windows VM | Native desktop | scripts/windowsOS-run.ps1 |
-| Windows VM | Web client e backend Google Drive locale | scripts/webOS-run.ps1 |
-| macOS VM | Native desktop | scripts/macOS-run.sh |
-| macOS VM | Web client | scripts/webOS-run.sh |
-| macOS VM | Native iOS: build, installazione e apertura Xcode per Debug | scripts/iOS-run.sh |
+| Kubuntu/Linux | Native desktop | scripts/run/run-linuxOS.sh |
+| Kubuntu/Linux | Web client e backend Google Drive locale | scripts/run/run-webOS.sh |
+| Kubuntu/Linux | Native Android: build, installazione e avvio | scripts/run/run-androidOS.sh |
+| Windows VM | Native desktop | scripts/run/windowsOS-run.ps1 |
+| Windows VM | Web client e backend Google Drive locale | scripts/run/webOS-run.ps1 |
+| macOS VM | Native desktop | scripts/run/run-macOS.sh |
+| macOS VM | Web client | scripts/run/run-webOS.sh |
+| macOS VM | Native iOS: build, installazione e apertura Xcode per Debug | scripts/run/run-iOS.sh |
 
 Android viene compilato sull'host Linux indicato; iOS viene compilato su macOS con Xcode. Non spostare le rispettive responsabilità sulla VM Windows.
 
@@ -31,11 +31,11 @@ Riferimenti dettagliati: [Build e avvio](../development/build-and-run.md), [Tool
 
 Kubuntu è l'host previsto per il Native desktop Linux e per la build Android. È anche uno degli host previsti per il client Web con backend Google Drive locale.
 
-- Native desktop: bash scripts/linuxOS-run.sh; selezionare Debug o Release.
-- Web: bash scripts/webOS-run.sh; Trunk serve il frontend su 127.0.0.1:8080; il backend Google Drive usa 127.0.0.1:8081.
-- Android: bash scripts/androidOS-run.sh; scegliere profilo e destinazione, quindi emulatore o dispositivo USB.
-- Configurazione OAuth Desktop: bash scripts/configure-google-drive-linux.sh.
-- Configurazione OAuth Web: bash scripts/configure-google-drive-web-linux.sh.
+- Native desktop: bash scripts/run/run-linuxOS.sh; selezionare Debug o Release.
+- Web: bash scripts/run/run-webOS.sh; Trunk serve il frontend su 127.0.0.1:8080; il backend Google Drive usa 127.0.0.1:8081.
+- Android: bash scripts/run/run-androidOS.sh; scegliere profilo e destinazione, quindi emulatore o dispositivo USB.
+- Configurazione OAuth Desktop: bash scripts/configure/google-drive/configure-google-drive-linux.sh.
+- Configurazione OAuth Web: bash scripts/configure/google-drive/configure-google-drive-web-linux.sh.
 
 Le dipendenze desktop includono compiler/build essentials, librerie X11/Wayland e integrazione XDG Desktop Portal per il file picker. Per Android occorrono SDK, NDK, JDK 17 e i target Rust per le ABI scelte. Le versioni e le variabili d'ambiente sono in [Toolchain e dipendenze](../development/toolchains.md).
 
@@ -45,10 +45,10 @@ Le dipendenze desktop includono compiler/build essentials, librerie X11/Wayland 
 
 Windows è previsto per Native desktop e Web. Gli script Windows sono PowerShell 5.1+ e usano toolchain Rust MSVC.
 
-- Native desktop: scripts/windowsOS-run.ps1.
-- Web: scripts/webOS-run.ps1; Debug con il parametro Profile Debug.
-- Configurazione OAuth Desktop: scripts/configure-google-drive-windows.ps1.
-- Configurazione OAuth Web: scripts/configure-google-drive-web-windows.ps1.
+- Native desktop: scripts/run/windowsOS-run.ps1.
+- Web: scripts/run/webOS-run.ps1; Debug con il parametro Profile Debug.
+- Configurazione OAuth Desktop: scripts/configure/google-drive/configure-google-drive-windows.ps1.
+- Configurazione OAuth Web: scripts/configure/google-drive/configure-google-drive-web-windows.ps1.
 
 La Web avvia Trunk sulla porta 8080 e il backend sulla 8081; lo script Windows controlla l'endpoint health del backend e registra i log dedicati in build/Ciao-GUI-build/windows/web/. Il collaudo Web Windows è stato confermato il 18 dicembre 2026.
 
@@ -60,11 +60,11 @@ La VM Windows usa la stessa working tree condivisa del progetto: non crearne una
 
 macOS è previsto per Native desktop, client Web e build iOS.
 
-- Native desktop: bash scripts/macOS-run.sh.
-- Web: bash scripts/webOS-run.sh; il client CSR può essere servito da Trunk. Il backend Google Drive Web non è da considerare collaudato/supportato su macOS in questa configurazione.
-- iOS: bash scripts/iOS-run.sh; lo script chiede profilo e destinazione.
-- Configurazione OAuth Desktop: bash scripts/configure-google-drive-macos.sh.
-- Configurazione OAuth iOS: bash scripts/configure-google-drive-ios-macos.sh.
+- Native desktop: bash scripts/run/run-macOS.sh.
+- Web: bash scripts/run/run-webOS.sh; il client CSR può essere servito da Trunk. Il backend Google Drive Web non è da considerare collaudato/supportato su macOS in questa configurazione.
+- iOS: bash scripts/run/run-iOS.sh; lo script chiede profilo e destinazione.
+- Configurazione OAuth Desktop: bash scripts/configure/google-drive/configure-google-drive-macos.sh.
+- Configurazione OAuth iOS: bash scripts/configure/google-drive/configure-google-drive-ios-macos.sh.
 
 Per iOS è necessario Xcode completo, XcodeGen e target Rust coerente con simulatore o dispositivo fisico. Il file sources/apps/native/ios/build_for_ios_with_cargo.bash viene richiamato dalla fase Xcode: non eseguirlo manualmente. Debug continua in Xcode/LLDB; Release installa il target selezionato.
 
@@ -76,7 +76,7 @@ Il repository condiviso è montato sulla VM macOS; la directory degli artefatti 
 
 Android è un target dell'app Native Slint, non un package UI separato. La build si esegue su Kubuntu/Linux e compila una libreria Rust che viene inclusa nell'APK tramite Gradle.
 
-- Script: bash scripts/androidOS-run.sh.
+- Script: bash scripts/run/run-androidOS.sh.
 - Prerequisiti: Android SDK, Platform Tools/ADB, NDK e JDK 17.
 - Rust: installare il target corrispondente all'ABI del dispositivo/emulatore.
 - OAuth: usa Google Play Services AuthorizationClient, package com.dave2k.ciaogui e fingerprint del certificato configurata in Google Cloud; non usare i file Client ID/Secret Desktop o Web.
@@ -90,7 +90,7 @@ Il rinnovo del token dopo HTTP 401 è tracciato in [Problemi noti](../operations
 
 iOS è un target Native compilato esclusivamente su macOS tramite Xcode.
 
-- Script: bash scripts/iOS-run.sh.
+- Script: bash scripts/run/run-iOS.sh.
 - Destinazione: simulatore oppure iPhone collegato.
 - Debug: lo script apre Xcode; breakpoint e LLDB sono gestiti da Xcode.
 - Release: build e installazione sul target selezionato; non presume l'avvio automatico su dispositivo.

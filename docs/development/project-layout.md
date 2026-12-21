@@ -26,6 +26,14 @@ My_Workspace/
     ├── .vscode/
     ├── docs/
     ├── scripts/
+    │   ├── build/                 # helper di compilazione
+    │   ├── check/                 # controlli ambiente
+    │   ├── configure/google-drive/ # configurazione OAuth
+    │   ├── diagnostics/           # raccolta incidenti
+    │   ├── lib/                   # helper condivisi
+    │   ├── run/                   # launcher per piattaforma
+    │   ├── setup/                 # setup e aggiornamenti
+    │   └── test/                  # suite e test locali
     ├── sources/
     │   ├── apps/
     │   ├── crates/
