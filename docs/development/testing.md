@@ -54,7 +54,7 @@ Il comando individua autonomamente la root del repository e l'host, quindi esegu
 
 Gli output Cargo sono separati in `build/<host>/native/cargo` e `build/<host>/web/cargo`. Il riepilogo JSON è scritto in `build/<host>/test-reports/test-suite-latest.json`. Un test fallito o un prerequisito obbligatorio mancante restituisce un codice di uscita diverso da zero; le verifiche non disponibili sono distinte dai test superati.
 
-Questa è la **baseline automatizzata locale**. Il browser Playwright copre navigazione, CRUD To Do, persistenza IndexedDB dopo reload e import/export JSON locali. Sono stati aggiunti anche step UI E2E Native Desktop e Android AVD basati sul server MCP integrato in Slint 1.19.1; la loro implementazione è pubblicata ma resta da compilare ed eseguire su Kubuntu. Non sono ancora verificati i flussi UI Native/Android né i test OAuth live. Le lacune residue sono elencate nel [Piano di automazione e copertura](test-automation-plan.md).
+Questa è la **baseline automatizzata locale**. Il browser Playwright copre navigazione, CRUD To Do, persistenza IndexedDB dopo reload e import/export JSON locali. Sono disponibili step UI E2E Native Desktop e Android AVD basati sul server MCP integrato in Slint 1.19.1. I flussi UI E2E Desktop e Android AVD sono stati eseguiti e superati su Kubuntu il 21 dicembre 2026; non vanno ripetuti senza modifiche pertinenti. I test OAuth live restano separati e non sono certificati da questi E2E. Le lacune residue sono elencate nel [Piano di automazione e copertura](test-automation-plan.md).
 
 ### Smoke test browser Web (facoltativo, Kubuntu)
 
@@ -174,7 +174,7 @@ In `sources/apps/web-server/src/main.rs` sono presenti test unitari per selezion
 
 È presente `scripts/test/test-native-logging.sh`, helper per la verifica del logging Native. I workflow GitHub Actions sono stati rimossi: le verifiche della suite sono esclusivamente locali.
 
-Non risultano test browser end-to-end, test automatici completi dell'interfaccia Native o test d'installazione su dispositivi. Le verifiche visive e di interazione indicate più avanti sono ancora manuali.
+È presente il test browser end-to-end Playwright, verificato su Kubuntu il 21 dicembre 2026. Sono presenti anche test UI E2E Native Desktop e Android AVD, entrambi superati nella stessa data su Kubuntu. Questi esiti non certificano Windows, macOS o iOS; le verifiche di installazione e runtime per tali target restano distinte.
 
 ## 3. Directory di output dei test
 
