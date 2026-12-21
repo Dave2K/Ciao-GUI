@@ -8,9 +8,18 @@ $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = New-Object Security.Principal.WindowsPrincipal($identity)
 $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
-    $hostExe = (Get-Process -Id $PID).Path
-    $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated'
     try {
+        # Apri Windows Terminal elevato, come ambiente interattivo per la task.
+        $wt = Get-Command 'wt.exe' -ErrorAction SilentlyContinue
+        if ($wt) {
+            $arguments = '-w new new-tab --title "Ciao-GUI - Aggiorna ambiente" pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated'
+            Start-Process -FilePath $wt.Source -Verb RunAs -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
+            exit 0
+        }
+
+        # Ripiego: se Windows Terminal non è disponibile, usa PowerShell elevato.
+        $hostExe = (Get-Process -Id $PID).Path
+        $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated'
         $process = Start-Process -FilePath $hostExe -Verb RunAs -Wait -PassThru -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
         exit $process.ExitCode
     } catch {
