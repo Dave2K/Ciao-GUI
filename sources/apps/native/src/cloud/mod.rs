@@ -178,18 +178,36 @@ fn with_drive_access_token<T>(
     operation: impl Fn(&Client, &str) -> Result<T, String>,
 ) -> Result<T, String> {
     let current_access_token = access_token(client)?;
-    match operation(client, &current_access_token) {
-        Ok(value) => Ok(value),
-        Err(error) if error.contains("401 Unauthorized") => {
+    with_single_unauthorized_retry(
+        current_access_token,
+        |token| operation(client, token),
+        |token| {
             crate::logging::warn(format_args!(
                 "Google Drive ha rifiutato il token Android (HTTP 401); rinnovo una sola volta."
             ));
-            crate::android::clear_google_drive_access_token(&current_access_token)
+            crate::android::clear_google_drive_access_token(token)
                 .map_err(|clear_error| format!(
                     "Google Drive ha rifiutato il token (HTTP 401) e la rimozione dalla cache è fallita: {clear_error}"
-                ))?;
-            let refreshed_token = access_token(client)?;
-            operation(client, &refreshed_token).map_err(|retry_error| format!(
+                ))
+        },
+        || access_token(client),
+    )
+}
+
+// Logica pura condivisa con i test host: dopo un 401 invalida il token,
+// ne richiede uno nuovo e ripete l'operazione una sola volta.
+fn with_single_unauthorized_retry<T>(
+    current_token: String,
+    operation: impl Fn(&str) -> Result<T, String>,
+    invalidate: impl Fn(&str) -> Result<(), String>,
+    refresh: impl Fn() -> Result<String, String>,
+) -> Result<T, String> {
+    match operation(&current_token) {
+        Ok(value) => Ok(value),
+        Err(error) if error.contains("401 Unauthorized") => {
+            invalidate(&current_token)?;
+            let refreshed_token = refresh()?;
+            operation(&refreshed_token).map_err(|retry_error| format!(
                 "Google Drive ha rifiutato anche il token rinnovato: {retry_error}"
             ))
         }
@@ -979,6 +997,81 @@ mod tests {
         net::{TcpListener, TcpStream},
         thread,
     };
+
+    #[test]
+    fn android_401_invalidates_token_refreshes_and_retries_once() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let calls = AtomicUsize::new(0);
+        let invalidated = std::sync::Mutex::new(Vec::new());
+        let result = with_single_unauthorized_retry(
+            "expired-token".to_owned(),
+            |token| {
+                let call = calls.fetch_add(1, Ordering::SeqCst);
+                if call == 0 {
+                    assert_eq!(token, "expired-token");
+                    Err("HTTP 401 Unauthorized".to_owned())
+                } else {
+                    assert_eq!(token, "fresh-token");
+                    Ok("success")
+                }
+            },
+            |token| {
+                invalidated.lock().unwrap().push(token.to_owned());
+                Ok(())
+            },
+            || Ok("fresh-token".to_owned()),
+        );
+
+        assert_eq!(result.unwrap(), "success");
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+        assert_eq!(*invalidated.lock().unwrap(), vec!["expired-token"]);
+    }
+
+    #[test]
+    fn android_401_retry_does_not_loop_when_refreshed_token_is_rejected() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let calls = AtomicUsize::new(0);
+        let error = with_single_unauthorized_retry(
+            "expired-token".to_owned(),
+            |_| {
+                calls.fetch_add(1, Ordering::SeqCst);
+                Err("HTTP 401 Unauthorized".to_owned())
+            },
+            |_| Ok(()),
+            || Ok("still-invalid-token".to_owned()),
+        )
+        .unwrap_err();
+
+        assert!(error.contains("rifiutato anche il token rinnovato"));
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn android_retry_does_not_invalidate_token_for_non_401_errors() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        let invalidations = AtomicUsize::new(0);
+        let refreshes = AtomicUsize::new(0);
+        let error = with_single_unauthorized_retry(
+            "valid-token".to_owned(),
+            |_| Err("HTTP 500 Internal Server Error".to_owned()),
+            |_| {
+                invalidations.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+            || {
+                refreshes.fetch_add(1, Ordering::SeqCst);
+                Ok("new-token".to_owned())
+            },
+        )
+        .unwrap_err();
+
+        assert!(error.contains("HTTP 500"));
+        assert_eq!(invalidations.load(Ordering::SeqCst), 0);
+        assert_eq!(refreshes.load(Ordering::SeqCst), 0);
+    }
 
     #[test]
     fn drive_file_selection_preserves_zero_one_and_duplicate_cases() {
