@@ -2764,6 +2764,8 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 
 ### Tutte
 
+- **Audit dipendenze Cargo e modularità del workspace:** **DA IMPLEMENTARE**. Analizzare il `Cargo.lock` e gli alberi delle dipendenze effettive per ciascun target, distinguendo dipendenze dirette e transitive, build/dev/feature-specific e target-specific; individuare versioni duplicate e dipendenze introdotte dai framework. Valutare se la suddivisione attuale dei crate e delle applicazioni mantiene responsabilità e dipendenze ben isolate. Documentare i risultati e proporre eventuali semplificazioni soltanto quando motivate da evidenze; non eliminare o sostituire librerie in base al solo numero di righe o pacchetti del lockfile.
+
 - **Rotazione ciclica dei file di log:** **DA IMPLEMENTARE** per tutti i target. Definire un limite `N` di file conservati per ciascuna directory di log (separando almeno piattaforma e profilo Debug/Release); quando la creazione di un nuovo log supera il limite, eliminare automaticamente il file più datato fino a rientrare nel limite. Non cancellare mai il file attualmente aperto dal logger. Stabilire e documentare il valore predefinito di `N` e, se previsto, renderlo configurabile.
 
 - **Scrollbar To Do — fine corsa:** **DA IMPLEMENTARE** per tutti i target: Linux Native, Windows Native, macOS Native, Android Native, iOS Native e Web (desktop e mobile). Verificare il comportamento della scrollbar dell'elenco Gruppi e Attività, in particolare in prossimità del fine corsa e con più gruppi. La correzione parziale della PR #15 non vale come verifica sugli altri target; la possibile causa comune resta da dimostrare.
