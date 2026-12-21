@@ -24,6 +24,10 @@ PORT = 8091
 URL = f"http://127.0.0.1:{PORT}/mcp"
 
 
+class BlockedError(RuntimeError):
+    """Prerequisito esterno non disponibile: il test non è stato eseguito."""
+
+
 class SlintMcp:
     def __init__(self, url: str = URL) -> None:
         self.url = url
@@ -182,7 +186,7 @@ def choose_avd(adb: str) -> str:
         check=False,
     )
     if result.returncode:
-        raise RuntimeError(f"adb devices fallito: {result.stdout.strip()}")
+        raise BlockedError(f"adb devices fallito: {result.stdout.strip()}")
     online = [
         line.split()[0]
         for line in result.stdout.splitlines()[1:]
@@ -201,7 +205,7 @@ def choose_avd(adb: str) -> str:
         if result.returncode == 0 and result.stdout.strip() == "1":
             avds.append(serial)
     if len(avds) != 1:
-        raise RuntimeError(
+        raise BlockedError(
             "nessun AVD autorizzato" if not avds
             else "più AVD autorizzati: impostare CIAO_GUI_ANDROID_SERIAL"
         )
@@ -212,7 +216,7 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
     serial = choose_avd(adb)
     installed = adb_run(adb, serial, "shell", "pm", "path", PACKAGE)
     if installed.returncode or "package:" not in installed.stdout:
-        raise RuntimeError(f"{PACKAGE} non è installata sull'AVD {serial}")
+        raise BlockedError(f"{PACKAGE} non è installata sull'AVD {serial}")
     subprocess.run([adb, "forward", "--remove", f"tcp:{PORT}"], cwd=ROOT,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     forward = subprocess.run(
@@ -220,7 +224,7 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
         cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
     )
     if forward.returncode:
-        raise RuntimeError(f"adb forward fallito: {forward.stdout.strip()}")
+        raise BlockedError(f"adb forward fallito: {forward.stdout.strip()}")
 
     def restart() -> None:
         stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
@@ -326,7 +330,7 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
         except (OSError, RuntimeError, ValueError) as error:
             last_error = str(error)
             time.sleep(0.5)
-    raise RuntimeError(
+    raise BlockedError(
         f"server MCP Slint non disponibile su {URL}: {last_error}. "
         "Android: avviare prima CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh."
     )
@@ -400,13 +404,16 @@ def main() -> int:
         else:
             adb = os.environ.get("ADB", "adb")
             if shutil.which(adb) is None:
-                raise RuntimeError(f"ADB non disponibile: {adb}")
+                raise BlockedError(f"ADB non disponibile: {adb}")
             client, restart, cleanup = run_android(adb)
         client.restart = restart  # type: ignore[attr-defined]
         window, root = wait_server(client)
         functional_flow(client, window, root)
         print(f"ESITO: UI E2E {args.target} superato.")
         return 0
+    except BlockedError as error:
+        print(f"BLOCKED: UI E2E {args.target}: {error}")
+        return 2
     except (OSError, RuntimeError, subprocess.TimeoutExpired, urllib.error.URLError) as error:
         print(f"FAIL: UI E2E {args.target}: {error}")
         if client:
