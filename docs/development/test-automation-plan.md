@@ -338,3 +338,6 @@ Nota di accuratezza: il precedente PASS 21/21 si riferisce al codice precedente 
 
 
 Aggiornamento revisione Drive 2026-12-21: la prima esecuzione Kubuntu dei 23 test aggiornati ha dato 21 PASS e 2 FAIL, entrambi dovuti ai test introdotti: fixture JSON senza `schema_version` e asserzioni multipart con capitalizzazione errata delle intestazioni. Corretti nel commit `05d72899b1525c4c8464c5ebac5a97a57b187c52`. La nuova esecuzione su Kubuntu è ancora necessaria; non considerare verificati i 23 test.
+
+
+Aggiornamento Kubuntu 2026-12-21: seconda esecuzione dei 23 test backend Web conclusa con 22 PASS e 1 FAIL. È passato anche il test della paginazione multi-page e della validazione JSON; l'unico errore è rimasto nell'asserzione del boundary multipart, resa fragile dall'estrazione dalle intestazioni HTTP normalizzate. Correzione pubblicata nel commit `cb736b428fe3f9a69291825f6e6681056f508842`: il test estrae ora il boundary dal corpo MIME e ne verifica la corrispondenza con l'intestazione, oltre alle due parti JSON e al delimitatore finale. In attesa di nuova esecuzione Kubuntu; non classificare la tranche 23/23 come verificata.
