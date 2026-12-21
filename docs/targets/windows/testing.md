@@ -24,7 +24,7 @@ Il test va eseguito con l'account Windows normale, senza elevazione: usa una dir
 
 La verifica equivalente su Linux e macOS deve usare controlli specifici dei permessi POSIX e non riutilizzare le asserzioni NTFS/SID di Windows.
 
-La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium per predisporre l'ambiente browser. I controlli di questi prerequisiti sono integrati nello script PowerShell di aggiornamento e vengono eseguiti all'inizio e al termine. Questo non abilita ancora `web-e2e` su Windows: lo script e la suite attualmente lo limitano a Linux. L'adattamento del processo di avvio/arresto del server e l'integrazione nello scenario `windows-desktop` restano necessari. L'E2E Native Slint è stato adattato per l'esecuzione singola su Windows; resta da raccogliere il primo esito runtime e, successivamente, integrarlo nella suite aggregata e nella task VS Code.
+La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium per predisporre l'ambiente browser. I controlli di questi prerequisiti sono integrati nello script PowerShell di aggiornamento e vengono eseguiti all'inizio e al termine. Questo non abilita ancora `web-e2e` su Windows: lo script e la suite attualmente lo limitano a Linux. L'adattamento del processo di avvio/arresto del server e l'integrazione nello scenario `windows-desktop` restano necessari. Per lo stato dell'E2E Native Slint e il comando di verifica singola, vedere il paragrafo precedente.
 
 ## Baseline registrate
 
