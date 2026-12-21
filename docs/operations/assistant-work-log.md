@@ -1,0 +1,41 @@
+# Registro operativo dell'assistente
+
+Scopo: conservare nel repository risultati, verifiche e decisioni che l'assistente dovrà riutilizzare nelle sessioni successive, evitando di ripetere passaggi già conclusi.
+
+## Regole
+
+- Aggiornare questo file subito dopo ogni verifica o passaggio significativo.
+- Registrare data, target, comando/procedura, esito osservato e attività residua.
+- Distinguere sempre tra PASS osservato, TESTATO e conferma visiva dell'utente.
+- Prima di ripetere un'attività, consultare questo registro e la documentazione ufficiale del problema.
+- Non ripetere test E2E già superati, salvo regressione o richiesta esplicita.
+- Non registrare come PASS un risultato non supportato da output concreto.
+- Questo registro è un diario sintetico: lo stato ufficiale delle attività resta in `docs/operations/known-issues.md`.
+
+## Baseline verificata — 21/12/2026
+
+### Kubuntu/Linux
+- Suite ambiente CONTROL: 30 OK, 0 avvisi, 0 errori.
+- Desktop Native Debug/Release: build e avvio verificati.
+- UI E2E Desktop: già superato; non ripetere senza motivo.
+- UI E2E Web Playwright: già superato; non ripetere senza motivo.
+- Nessuna attività Linux-specifica aperta risultava nella lista comunicata all'utente. Le attività della sezione "Tutte" non vanno riportate come attività Kubuntu.
+
+### Android AVD
+- AVD prioritario: `Medium_Phone_API_37.0`.
+- UI E2E Android: TESTATO E VERIFICATO dall'utente; flussi To Do, gruppi, attività, persistenza ed eliminazioni già controllati. Non ripetere.
+- To Do importazione senza conferma: VERIFICATO; commit `172f511a26d45b944ab6fc893f3ec7c61bbc8b68`. Non ripetere.
+- Build/install APK Debug e Release: già completate; non ripetere solo per warning.
+- Google Drive HTTP 401: test unitari host PASS (3 test); suite PASS=1, FAIL=0, BLOCKED=0, SKIP=0. Report: `build/linux/test-reports/test-suite-android-cloud-auth.json`. La prova reale del rinnovo token e retry singolo su AVD Release resta da verificare; non alterare credenziali reali per simulare la scadenza.
+- Logging Android: cablaggio sorgente e prova Logcat AVD precedentemente registrata come TESTATO; commit documentale `c2ecd9e8be65bfdf3746551cd7003a06ecc64963`. Non ripetere la verifica logger.
+- AVD attualmente avviato in sessione precedente come `emulator-5554`; non riavviarlo senza necessità.
+
+### Altri target
+- Non ampliare il lavoro a Windows/macOS/iOS o alle attività multipiattaforma senza richiesta esplicita.
+- L'automatismo di preparazione workspace VS Code appartiene alla sezione "Tutte", non alla lista Kubuntu-specifica.
+
+## Registro sessioni
+
+### 2026-12-21 — Creazione del registro
+- Azione: creato questo file per rendere persistenti i risultati operativi tra le sessioni.
+- Esito: file aggiunto al branch `da-sistemare`.
