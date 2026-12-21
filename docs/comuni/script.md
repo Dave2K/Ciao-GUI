@@ -11,13 +11,13 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 | `scripts/test/` | Suite e verifiche automatizzate |
 | `scripts/configure/` | Configurazioni locali, incluse credenziali OAuth |
 | `scripts/setup/` | Preparazione directory `build/` e aggiornamento toolchain |
-| `scripts/check/` | Diagnostica non distruttiva dell'ambiente, richiamata prima e dopo l'aggiornamento |
+| `scripts/setup/update-environment.ps1` e `scripts/setup/update-environment.sh` | Aggiornamento toolchain con diagnostica iniziale e finale integrata negli stessi script |
 
 ## Procedura ambiente
 
 La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. Gli script `check-environment.ps1` e `check-environment.sh` sono helper diagnostici invocati dagli script di aggiornamento; non esiste più una task 23 separata.
 
-La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
+La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. I prerequisiti mancanti che la procedura può installare o ripristinare sono avvisi nella verifica iniziale e diventano errori soltanto se risultano ancora mancanti nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
 
 ## Regole di sicurezza
 
