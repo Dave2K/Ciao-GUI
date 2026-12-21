@@ -71,9 +71,13 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 
 La tabella dell'host attivo determina il prossimo controllo. Quando si cambia sistema, si passa alla tabella di quel sistema senza trasferire automaticamente gli esiti di build, test runtime o controlli d'ambiente da un host all'altro. Ogni esito va registrato indicando host, task esatta, data e risultato. Le task già completate non si ripetono solo per uniformare le tabelle.
 
-## Priorità operative successive — Kubuntu
+## Priorità operative successive — Windows, macOS e iOS
 
-La sequenza corrente riguarda esclusivamente Kubuntu/Linux e Android tramite AVD. Non include le voci trasversali in **Tutte** né le attività assegnate a Windows, macOS o iOS.
+Dopo il completamento della fase Android, la priorità passa ai test automatici su Windows, macOS e iOS. Gli esiti Kubuntu non certificano questi target. Le anomalie Android non bloccanti, incluso il warning SDK XML, restano nel backlog e non devono rallentare questa sequenza.
+
+### Backlog Kubuntu/Linux e Android AVD — non bloccante
+
+La tabella seguente conserva le attività e le evidenze della fase Kubuntu/Android; non costituisce la sequenza prioritaria corrente.
 
 | Ordine | Attività | Gravità | Priorità | Azione |
 |---:|---|---|---|---|
