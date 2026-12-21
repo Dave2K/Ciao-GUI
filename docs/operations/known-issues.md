@@ -2780,12 +2780,9 @@ Non confondere il completamento dei test automatici con la conferma visiva/manua
 #### DA SISTEMARE
 _Nessun problema Linux specifico è attualmente aperto._
 
-#### DA SISTEMARE
-_Nessun problema Linux specifico è attualmente aperto._
-
 #### TESTATO
 - **UI E2E Web Playwright:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito `python3 scripts/test/test-suite.py --step web-e2e`; tutti i 15 controlli sono PASS: apertura UI e titolo applicazione, navigazione Ciao/Indovinello/To Do, invio Ciao, creazione gruppo e attività, completamento e persistenza IndexedDB dopo reload, import JSON valido/non valido, export JSON, eliminazioni persistenti e assenza di errori JavaScript runtime. Esito suite: `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`; test browser `exit=0` in 3.653 s. Report: `build/linux/test-reports/web-e2e-latest.json` e `build/linux/test-reports/test-suite-web-e2e.json`. Non ripetere il test già superato. La prova Playwright automatizza l'interazione e verifica il DOM; non è registrata una distinta conferma visiva/manuale dell'utente, quindi resta TESTATO.
-- **UI E2E Native Desktop Slint:** **VERIFICATA su Kubuntu il 21 dicembre 2026**. Eseguito il flusso interattivo completo tramite interfaccia: navigazione Ciao/Indovinello/To Do e invio moduli; vittoria dell'Indovinello in 7 tentativi con verifica del messaggio e del conteggio; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione di attività e gruppo con verifica della persistenza. Esito riportato: `ESITO: UI E2E desktop superato`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. Non ripetere il test già superato.
+- **UI E2E Native Desktop Slint:** **TESTATO su Kubuntu il 21 dicembre 2026**. Eseguito il flusso interattivo completo tramite interfaccia: navigazione Ciao/Indovinello/To Do e invio moduli; vittoria dell'Indovinello in 7 tentativi con verifica del messaggio e del conteggio; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione di attività e gruppo con verifica della persistenza. Esito riportato: `ESITO: UI E2E desktop superato`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. Non ripetere il test già superato.
 - **Helper OAuth Desktop:** verificato su Kubuntu il 20 dicembre 2026; test isolato `PASS=30 FAIL=0`. Coperti input, mantenimento/sostituzione credenziali, file, permessi, input non validi e pulizia. OAuth live e trasferimenti Google Drive esclusi.
 - **Native desktop — log di compilazione Cargo:** Debug e Release verificati su Kubuntu il 20 dicembre 2026. Output visibile nel terminale e registrato nei rispettivi `cargo-build.log`; verificata anche la propagazione degli esiti di errore.
 
