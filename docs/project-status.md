@@ -116,7 +116,7 @@ Si ordina prima per gravità (S1→S4), poi per priorità (P1→P4). Le attivit�
 |---:|---|---|---|---|
 | 1 | Google Drive Android — rinnovo token HTTP 401 | S2 | P2 | Test Release mirato su Medium_Phone_API_37.0; i test host sono già superati. |
 | 2 | Native — gestione centralizzata errori/logging | S3 | P2 | Test script e logger runtime Kubuntu PASS il 21/12; resta verifica visiva MessageBox e conferma pratica write/flush. Non ripetere test già superati. |
-| 3 | Android — strip libreria nativa Release | S4 | P3 | Verificare la nuova modifica con una build Release e controllare l'APK prodotto. |
+| 3 | Android — strip libreria nativa Release | S4 | P3 | **TESTATO E VERIFICATO** su AVD Medium_Phone_API_37.0 (x86_64), 21/12: APK contiene la libreria stripped, 28.023.408 byte, SHA-256 identico allo staging; nessuna ulteriore build necessaria. |
 | 4 | Android — warning SDK XML v4 | S4 | P4 | Diagnostica mirata del componente che emette il warning; non ripetere build già riuscite. |
 
 ### Attività trasversali — non assegnate esclusivamente a Kubuntu
