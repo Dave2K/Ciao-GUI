@@ -461,3 +461,8 @@ Aggiunti due test unitari per precisare i confini del retry: se il recupero iniz
 
 
 Aggiornamento Kubuntu 2026-12-21: prima esecuzione dei 31 test dopo l'aggiunta dei due casi di errore refresh OAuth: 30 PASS e 1 FAIL. L'unico FAIL era un'asserzione del test `drive_auth_retry_does_not_repeat_operation_when_token_refresh_fails_after_401`: il messaggio restituito inizia con `Rinnovo` maiuscolo, mentre l'asserzione cercava `rinnovo` minuscolo (confronto case-sensitive). Il test ha comunque confermato un solo tentativo dell'operazione e il fallimento del refresh; la correzione limita l'intervento alla capitalizzazione attesa. Nuova esecuzione Kubuntu necessaria; non attribuire ancora PASS ai 31 test.
+
+
+### Esito Kubuntu 2026-12-21 — backend Google Drive Web, retry e rinnovo OAuth
+
+Dopo il pull fino al commit `688d85c`, l'utente ha rieseguito `python3 scripts/test-suite.py --step web-tests`: **31/31 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche i due casi aggiunti sui fallimenti del rinnovo OAuth: il fallimento del token iniziale impedisce l'avvio dell'operazione Drive; il fallimento del refresh dopo HTTP 401 impedisce il secondo tentativo e propaga l'errore OAuth. La precedente esecuzione 30/31 era dovuta soltanto a un'asserzione case-sensitive con iniziale minuscola; corretta l'asserzione, la nuova esecuzione è interamente superata. I test usano server HTTP loopback, callback e token sintetici: non verificano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
