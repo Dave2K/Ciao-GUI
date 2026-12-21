@@ -10,7 +10,7 @@
 | Check WebAssembly | `python3 scripts/test/test-suite.py --step wasm` | Compilazione frontend per wasm32 |
 | UI E2E Playwright | `python3 scripts/test/test-suite.py --step web-e2e` | Browser, navigazione, To Do, IndexedDB, import/export JSON |
 
-Playwright UI E2E è documentato e verificato su Kubuntu/Linux; il comando aggregato `--target web` lo include soltanto su Linux. È aperta l'attività di portare ed eseguire gli stessi scenari Web anche su Windows e macOS, adattando prerequisiti, browser e avvio del server. Su Windows e macOS la suite attuale esegue soltanto test backend e check WASM. Su iOS va valutato separatamente il comportamento in Safari, senza considerarlo coperto dal test Playwright desktop.
+Playwright UI E2E è verificato su Kubuntu/Linux. Il runner del passo singolo è stato adattato anche a Windows (`python scripts/test/test-suite.py --step web-e2e`), con directory `build/windows` e arresto dell'albero Trunk specifico per Windows; il PASS runtime Windows deve ancora essere raccolto. Il comando aggregato `--target web` include il browser E2E soltanto su Linux; l'integrazione nel gruppo `windows-desktop` e nella task VS Code resta da completare dopo il collaudo. Il supporto macOS resta da adattare. Su iOS va valutato separatamente il comportamento in Safari, senza considerarlo coperto dal test Playwright desktop.
 
 Il test browser non usa credenziali reali e non certifica OAuth/Google Drive. Il backend locale va verificato separatamente su ciascun host.
 
