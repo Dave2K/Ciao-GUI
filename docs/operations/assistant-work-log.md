@@ -61,3 +61,15 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Revisione statica: progetto Android usa AGP 9.1.1, Gradle 9.3.1, compileSdk/targetSdk 37, Build-Tools 37.0.0, NDK r30 (30.0.16248370) e JDK 17; la configurazione JNI Gradle importa `build/android/artifacts/jniLibs` e abilita `useLegacyPackaging = true`.
 - Esito: le versioni dichiarate dal progetto risultano coerenti tra manifest, script e documentazione; ciò non identifica ancora la versione realmente installata dei Command-line Tools né la sorgente del warning XML v4. Il task `stripReleaseDebugSymbols` precedentemente osservato come `NO-SOURCE` non è spiegato dalla sola configurazione statica; non introdurre workaround di strip senza evidenza.
 - Nessuna build/installazione ripetuta e nessun PASS dichiarato. Prossimo passo: acquisire una diagnostica locale mirata delle versioni SDK effettive e del task di packaging Release, senza chiedere file completi né modificare credenziali.
+
+
+### 2026-12-21 — Inventario ambiente Android Kubuntu aggiornato dall'utente
+- SDK root: `/home/davide/Android/Sdk`.
+- Android SDK Command-line Tools: `cmdline-tools/latest`, `Pkg.Revision=24.0` (`Pkg.Path=cmdline-tools;24.0`). Questo è il numero di revisione dei Command-line Tools e non va confuso con la versione del wrapper Android CLI.
+- Build-Tools installati: `36.0.0` e `37.0.0`; compare inoltre una riga commentata `36.0.0 rc5`, non da considerare installazione attiva.
+- NDK installati: `27.2.12479018` e `30.0.16248370`. Il launcher Ciao-GUI seleziona r30 come default, salvo override esplicito di `ANDROID_NDK_ROOT`/`NDK_HOME`.
+- Java: OpenJDK `17.0.21.1` (build Ubuntu 2026-11-17), coerente con il requisito JDK 17 del launcher.
+- Gradle: `9.3.1`, coerente con il wrapper scaricato e verificato dal launcher.
+- Il progetto documenta AGP `9.1.1`, compileSdk/targetSdk `37`, Build-Tools `37.0.0`, NDK r30 e Google Play Services Auth `22.0.0`.
+- La revisione `cmdline-tools 24.0` e la presenza di Build-Tools 36/37 e NDK r27/r30 sono inventario osservato; da sole non dimostrano quale componente generi il warning SDK XML v4. Non è stato fornito in questo output il numero di versione Android Studio né l'identificazione del processo che emette il warning.
+- Nessuna build, installazione o test E2E ripetuto. Prossimo passo: identificare il componente che stampa il warning e, separatamente, acquisire la diagnostica Gradle mirata per il packaging/strip senza rieseguire l'intera procedura Android.
