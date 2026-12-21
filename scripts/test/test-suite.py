@@ -131,6 +131,7 @@ def main() -> int:
             step_report = report_dir / f"test-suite-{step}.json"
             if step_report.exists():
                 step_report.unlink()
+            step_result_start = len(aggregate_results)
             completed = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve()), "--step", step],
                 cwd=ROOT,
@@ -144,7 +145,8 @@ def main() -> int:
                     aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non leggibile"})
             else:
                 aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non generato"})
-            if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in aggregate_results):
+            step_results = aggregate_results[step_result_start:]
+            if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in step_results):
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": f"exit code {completed.returncode}"})
 
         counts = {status: sum(1 for item in aggregate_results if item.get("status") == status) for status in ("PASS", "FAIL", "BLOCKED", "SKIP")}
