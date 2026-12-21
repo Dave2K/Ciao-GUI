@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Rimuove esclusivamente i metadati AppleDouble/Finder dal repository.
 set -Eeuo pipefail
+# Cronometra l'intero script, anche in caso di errore.
+SECONDS=0
+report_startup_duration() {
+  local status=$?
+  printf '[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: %d s (exit %d)\n' "$SECONDS" "$status"
+}
+trap report_startup_duration EXIT
 
 printf '\n=========================================\n'
 printf ' CIAO-GUI WORKSPACE STARTUP | STEP 1/2\n'
