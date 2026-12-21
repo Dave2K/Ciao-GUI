@@ -92,3 +92,11 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Riorganizzato docs/operations/known-issues.md: separate gravità S1–S4 e priorità P1–P4; distinta la coda Kubuntu dalle attività trasversali “Tutte” e dagli altri host; assegnate classificazioni alle quattro attività correnti Kubuntu/Android.
 - Allineati docs/project-status.md e docs/roadmap.md alla coda operativa Kubuntu. Le verifiche già superate (Web server 36/36, UI E2E, logging Logcat e test host HTTP 401) sono indicate come non ripetibili in assenza di modifiche/regressioni.
 - Nessun test/build è stato eseguito dall'assistente; la modifica documentale non dichiara verifiche runtime aggiuntive.
+
+
+### 2026-12-21 — Allineamento dettagli Android e stato progetto
+
+- Aggiornata la scheda Android in known-issues.md con l'inventario Android CLI/Studio/SDK comunicato dall'utente, distinguendo il warning sdkmanager deprecato dal warning SDK XML v4.
+- Registrato che la ricerca package.xml non ha trovato schemaVersion e che il componente che emette il warning XML resta non identificato.
+- Registrata la correzione strip Release già pubblicata nel commit 7b174346711ea268761ca004f07c0553dd95f62b: strip della sola copia di staging, senza modificare l'artefatto Cargo originale. Nessuna verifica APK dichiarata perché la libreria Release non era presente negli artefatti esistenti.
+- Aggiornato project-status.md per allineare stato Google Drive Web Kubuntu, test Android HTTP 401, logging e packaging Android.
