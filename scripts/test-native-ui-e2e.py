@@ -234,7 +234,13 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
             raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
 
     client = SlintMcp()
-    return client, restart, lambda: None
+    def cleanup() -> None:
+        subprocess.run(
+            [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
+            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
+
+    return client, restart, cleanup
 
 
 def run_desktop() -> tuple[SlintMcp, Any, Any]:
