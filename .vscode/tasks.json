@@ -692,11 +692,10 @@
     {
       "label": "Ciao-GUI: prepara directory build",
       "dependsOn": [
-        "Ciao-GUI: pulisci metadati macOS",
         "Ciao-GUI: crea directory build"
       ],
       "dependsOrder": "sequence",
-      "detail": "All'apertura del workspace (folderOpen) avvia in sequenza i due script. I terminali condivisi mostrano l'ingresso e il completamento di ciascuno script; nessuna build, run o installazione.",
+      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build. La pulizia dei metadati macOS resta disponibile come task manuale separata.",
       "problemMatcher": [],
       "runOptions": {
         "runOn": "folderOpen"
