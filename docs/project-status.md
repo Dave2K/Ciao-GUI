@@ -69,7 +69,7 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 | Localizzazione | Implementata parzialmente | Catalogo condiviso italiano `it-IT`; altre lingue non implementate |
 | To Do Native/Web | Implementato | Persistenze distinte; le prove UI restano specifiche per piattaforma |
 | Layout responsive Web | Implementato | È il riferimento di comportamento per il lavoro Native |
-| Layout responsive Native | Parzialmente verificato | Prima tranche integrata in `main`; iOS/iPhone provato; copertura completa degli altri target e degli scenari geometrici ancora da completare |
+| Layout responsive Native | Parzialmente verificato | Prima tranche integrata con PR #11; iOS/iPhone provato; copertura completa degli altri target e degli scenari geometrici ancora da completare |
 | Icona Native desktop | Verificata | Linux/Kubuntu, Windows e macOS; Android/iOS mantengono le risorse native esistenti |
 | MessageBox Native: dimensionamento, testo lungo, selezione e copia | Verificato | Conferma grafica su Linux, Windows, macOS, iOS e Android |
 | Error reporting Native: percorso unico errore → log → MessageBox | TESTATO, verifica UI residua | Su Kubuntu test Rust, controlli statici, write/flush simulati e logger runtime PASS il 21/12; resta la conferma visiva del MessageBox e la prova pratica dei guasti filesystem |
