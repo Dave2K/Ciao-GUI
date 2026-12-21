@@ -63,7 +63,7 @@ if (Test-Command 'python') {
         if ($pythonVersion -ge [version]'3.11.0') {
             Write-Ok "$pythonOutput (richiesto Python 3.11 o superiore)"
         } else {
-            Write-Warn "$pythonOutput: richiesto Python 3.11 o superiore; usare 30 UPDATE - Aggiorna ambiente."
+            Write-Warn "${pythonOutput}: richiesto Python 3.11 o superiore; usare 30 UPDATE - Aggiorna ambiente."
         }
     } else {
         Write-Warn "Versione Python non riconosciuta: $pythonOutput"
