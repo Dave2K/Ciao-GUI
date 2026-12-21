@@ -1348,6 +1348,15 @@ Dopo la prova di riapertura di VS Code, l'utente ha successivamente comunicato *
 
 La verifica positiva di Web Debug è distinta dal problema di inizializzazione automatica: non dimostra che `Ciao-GUI: prepara directory build` sia partita tramite `folderOpen`.
 
+### Stato autorizzazioni automatiche multipiattaforma — 21 dicembre 2026
+
+- **Kubuntu/Linux:** autorizzazione VS Code già concessa e avvio della sequenza automatica già osservato in precedenza.
+- **Windows:** l'utente ha abilitato i task automatici tramite **Attività: Gestisci attività automatiche** → **Consenti attività automatiche nella cartella** e ha ricaricato/riaperto il workspace. Ha osservato nel terminale integrato l'avvio di Cargo, seguito dai messaggi `CIAO-GUI WORKSPACE STARTUP | STEP 1/2` e `STEP 2/2`. Registrare quindi l'autorizzazione Windows come concessa e la sequenza di startup come osservata; non richiedere nuovamente il consenso né ripetere la prova senza una regressione.
+- **macOS:** consenso locale ancora da concedere/verificare separatamente nell'installazione VS Code macOS.
+
+Il consenso è locale a ciascun ambiente VS Code e non viene trasferito dalla sola condivisione di `.vscode/settings.json`. La sequenza startup osservata non certifica build, test Rust, test UI o compatibilità runtime Windows/macOS.
+
+
 ### Attività DA SISTEMARE
 
 1. Raccogliere lo stato di Workspace Trust del workspace effettivamente aperto in VS Code e verificare che il file `Ciao-GUI.Kubuntu.code-workspace` sia quello caricato.
