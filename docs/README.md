@@ -10,6 +10,10 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 | [comuni/](comuni/README.md) | Regole, procedure e strumenti condivisi |
 | [targets/](targets/README.md) | Documentazione isolata per Kubuntu, Windows, macOS, Android, iOS e Web |
 
+## Istruzioni operative dell'assistente
+
+- [Ruolo e procedure operative](assistente/ruolo-e-procedure.md) — da consultare prima della documentazione generale, comune e del target.
+
 ## Riferimenti principali
 
 - [Stato del progetto](generali/stato-progetto.md)
