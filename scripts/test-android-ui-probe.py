@@ -95,11 +95,7 @@ def main() -> int:
         hierarchy = output / "hierarchy.xml"
         window_report = output / "window-state.txt"
 
-        shot = adb_run(adb, serial, "exec-out", "screencap", "-p", timeout=30)
-        if shot.returncode != 0 or not shot.stdout:
-            print(f"FAIL: screenshot ADB non acquisito: {shot.stdout[-1000:]}")
-            return 1
-        # exec-out screencap è binario: recuperiamo i byte senza passare da testo.
+        # exec-out screencap è binario: non decodificare il flusso come testo.
         binary = subprocess.run(
             [adb, "-s", serial, "exec-out", "screencap", "-p"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
