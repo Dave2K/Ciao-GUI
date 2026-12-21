@@ -7,7 +7,9 @@ Indice delle guide del progetto. Le root dei cloni locali sono definite soltanto
 | Documento | Contenuto |
 |---|---|
 | [Stato del progetto](project-status.md) | Architettura sintetica e copertura verificata |
-| [Problemi aperti](operations/known-issues.md) | Riepilogo delle attività operative residue |\n| [Cronologia attività](operations/activity-history.md) | Eventi e timestamp delle attività ancora aperte |\n| [Tracciabilità](operations/documentation-lifecycle.md) | Regole generali per date, cronologie e consolidamento |
+| [Problemi aperti](operations/known-issues.md) | Riepilogo delle attività operative residue |
+| [Cronologia attività](operations/activity-history.md) | Eventi e timestamp delle attività ancora aperte |
+| [Tracciabilità](operations/documentation-lifecycle.md) | Regole generali per date, cronologie e consolidamento |
 | [Roadmap](roadmap.md) | Obiettivi futuri, non problemi correnti |
 | [Workspace di sviluppo](operations/development-workspaces.md) | Percorsi locali ufficiali e sincronizzazione Git |
 
