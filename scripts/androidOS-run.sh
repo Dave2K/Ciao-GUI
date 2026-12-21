@@ -386,6 +386,9 @@ for _ in {1..10}; do
 done
 
 if (( APP_RUNNING == 0 )); then
+    if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
+        adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
+    fi
     echo >&2
     echo "Log Android pertinenti all'avvio:" >&2
     ANDROID_FAILURE_LOG="$BUILD_ROOT/android/logs/${PROFILE_NAME,,}/android-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
