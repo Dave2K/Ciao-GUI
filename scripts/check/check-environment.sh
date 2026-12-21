@@ -12,6 +12,33 @@ fail() { echo "[ERRORE] $*"; FAIL=$((FAIL+1)); }
 has() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n==== %s ====\n' "$*"; }
 
+check_playwright() {
+  section "Playwright e Chromium per Web E2E"
+  case "$(uname -s)" in
+    Linux) E2E_VENV="$ROOT/build/linux/web-e2e-venv" ;;
+    Darwin) E2E_VENV="$ROOT/build/macos/web-e2e-venv" ;;
+    *) warn "Host non supportato per il controllo Playwright"; return ;;
+  esac
+  E2E_PYTHON="$E2E_VENV/bin/python"
+  if [ ! -x "$E2E_PYTHON" ]; then
+    fail "Virtualenv E2E non trovato: $E2E_PYTHON (eseguire la task 30 UPDATE)"
+    return
+  fi
+  PW_VERSION="$("$E2E_PYTHON" -c 'from importlib.metadata import version; print(version("playwright"))' 2>/dev/null || true)"
+  if [ -n "$PW_VERSION" ]; then
+    ok "Playwright Python $PW_VERSION ($E2E_VENV)"
+  else
+    fail "Pacchetto Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
+    return
+  fi
+  CHROMIUM_PATH="$("$E2E_PYTHON" -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()' 2>/dev/null || true)"
+  if [ -n "$CHROMIUM_PATH" ] && [ -x "$CHROMIUM_PATH" ]; then
+    ok "Chromium Playwright presente: $CHROMIUM_PATH"
+  else
+    fail "Chromium Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
+  fi
+}
+
 check_rust() {
   section "Git, Rust e workspace"
   has git && ok "$(git --version)" || warn "Git non trovato nel PATH"
@@ -211,6 +238,7 @@ check_macos() {
 
 printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
 case "$(uname -s)" in Linux) check_linux;; Darwin) check_macos;; *) fail "Sistema non supportato: usare check-environment.ps1 su Windows";; esac
+check_playwright
 check_rust
 printf '\n==== Riepilogo ====\nOK: %d | Avvisi: %d | Errori: %d\n' "$PASS" "$WARN" "$FAIL"
 echo "Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti."
