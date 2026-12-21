@@ -1,5 +1,7 @@
 # Test e verifiche locali
 
+> **Indice per target:** per trovare i test da eseguire su Linux desktop, Web, Android AVD, Windows, macOS e iOS, consultare la nuova guida [Test organizzati per target](testing-by-target.md). Questa guida mantiene i criteri generali e i dettagli dei livelli di test; la guida per target indica quali controlli appartengono a ciascuna destinazione e quali esiti non vanno ripetuti.
+
 **Ambito:** test automatizzati presenti nel repository, controlli Cargo e verifiche manuali per piattaforma.  
 **Stato:** descrizione ricavata dai moduli di test, dai manifest e dalle configurazioni versionate; non è un rapporto di esecuzione dei test.
 
