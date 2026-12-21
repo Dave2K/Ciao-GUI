@@ -110,7 +110,7 @@ def main() -> int:
     target_steps = {
         "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e", "shell"),
         "web": ("web-tests", "wasm", "web-e2e"),
-        "android": ("android-smoke", "android-ui-probe", "android-ui-e2e"),
+        "android": ("android-cloud-auth", "android-smoke", "android-ui-probe", "android-ui-e2e"),
         "windows-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
@@ -342,6 +342,20 @@ def main() -> int:
                 native_env,
                 results,
             )
+
+    if args.step == "android-cloud-auth":
+        # Esegue su host Linux i test deterministici della logica Android 401:
+        # invalidazione, rinnovo, retry singolo e mancato retry per altri errori.
+        run_command(
+            "Test Google Drive Android: rinnovo token dopo HTTP 401",
+            [
+                "cargo", "test", "--locked",
+                "-p", "ciao-gui-native",
+                "cloud::tests::android",
+            ],
+            native_env,
+            results,
+        )
 
     if args.step == "android-smoke":
         if host != "linux":
