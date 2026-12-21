@@ -248,11 +248,11 @@ run_environment_check() {
   PASS=0
   WARN=0
   FAIL=0
-  printf 'Ciao-GUI | controllo ambiente | %s\\nRepository: %s\\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
+  printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
   case "$(uname -s)" in Linux) check_linux;; Darwin) check_macos;; *) fail "Sistema non supportato: usare update-environment.sh su Linux o macOS";; esac
   check_playwright
   check_rust
-  printf '\\n==== Riepilogo controllo ambiente ====\\nOK: %d | Avvisi: %d | Errori: %d\\n' "$PASS" "$WARN" "$FAIL"
+  printf '\n==== Riepilogo controllo ambiente ====\nOK: %d | Avvisi: %d | Errori: %d\n' "$PASS" "$WARN" "$FAIL"
   [ "$FAIL" -eq 0 ]
 }
 
