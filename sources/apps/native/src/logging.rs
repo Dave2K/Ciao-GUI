@@ -95,7 +95,7 @@ fn dispatch_android_log(
     mut sink: impl FnMut(i32, &str),
 ) {
     // CString non accetta NUL interni: sostituirli evita di perdere l'intero record.
-    let sanitized = message.replace('\\0', "�");
+    let sanitized = message.replace('\0', "�");
     sink(android_log_priority(level), &sanitized);
 }
 
@@ -177,7 +177,7 @@ mod tests {
     fn android_log_dispatch_preserves_severity_and_sanitizes_nul() {
         let mut records = Vec::new();
         for (level, expected_priority) in [("ERROR", 6), ("WARN", 5), ("INFO", 4), ("DEBUG", 3)] {
-            dispatch_android_log(level, "record\\0detail", |priority, message| {
+            dispatch_android_log(level, "record\0detail", |priority, message| {
                 records.push((priority, message.to_owned()));
             });
             assert_eq!(records.last().unwrap().0, expected_priority);
