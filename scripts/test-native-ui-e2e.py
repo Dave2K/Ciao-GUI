@@ -344,7 +344,7 @@ def navigate_to_todo(client: SlintMcp, root: dict[str, Any]) -> None:
 
 
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
-    stamp = datetime.now().strftime("%H%M%S")
+    stamp = datetime.now().strftime("%H%M%S%f")
     global ACTIVE_TEST_GROUP
     group = f"E2E gruppo {stamp}"
     task = f"E2E attività {stamp}"
@@ -432,6 +432,7 @@ def main() -> int:
                     root = properties.get("rootElementHandle")
                     if root:
                         if ACTIVE_TEST_GROUP:
+                            navigate_to_todo(client, root)
                             delete_label = f"Elimina gruppo: {ACTIVE_TEST_GROUP}"
                             delete_control = client.wait_element(
                                 root, lambda e: e.get("accessibleLabel") == delete_label,
