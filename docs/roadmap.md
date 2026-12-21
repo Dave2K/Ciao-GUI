@@ -22,7 +22,7 @@ La prima tranche del layout responsive Native, l'icona desktop comune e il migli
 
 ### Windows — host corrente quando si lavora nella VM Windows
 
-**Repository condiviso:** `W:\repos\Ciao-GUI`  
+**Repository locale:** `W:\repos\Ciao-GUI`  
 **Target assegnati:** Native desktop Windows e Web (client + backend locale). Windows non è host di build Android o iOS.
 
 | Ordine | Task / controllo | Stato registrato | Indicazione |
