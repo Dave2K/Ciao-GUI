@@ -407,7 +407,7 @@ if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
     echo "==> Avvio test funzionali UI E2E Native Android"
     export CIAO_GUI_ANDROID_SERIAL="$DEVICE_ID"
     if ! python3 "$REPO_DIR/scripts/test-suite.py" --step android-ui-e2e; then
-        E2E_FAILURE_LOG="$ANDROID_LOG_DIR/ui-e2e-failure-$(date +%Y%m%d-%H%M%S)-$.log"
+        E2E_FAILURE_LOG="$ANDROID_LOG_DIR/ui-e2e-failure-$(date +%Y%m%d-%H%M%S)-$$.log"
         adb -s "$DEVICE_ID" logcat -d -t 800 | \
             grep -E "Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc" | \
             tail -n 160 > "$E2E_FAILURE_LOG" || true
