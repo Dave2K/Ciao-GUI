@@ -401,11 +401,11 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
 
 def navigation_item(client: SlintMcp, root: dict[str, Any], label: str) -> dict[str, Any] | None:
     for element in client.tree(root):
-        names = element.get("typeNamesAndIds", [])
+        role = element.get("accessibleRole")
         if (
             element.get("accessibleLabel") == label
             and element.get("handle")
-            and any(item.get("typeName") == "SidebarItem" for item in names if isinstance(item, dict))
+            and role in (1, "Button")
         ):
             return element
     return None
@@ -418,11 +418,7 @@ def navigate_to_page(client: SlintMcp, root: dict[str, Any], label: str) -> None
         item = client.wait_element(
             root,
             lambda e: e.get("accessibleLabel") == label
-            and any(
-                item.get("typeName") == "SidebarItem"
-                for item in e.get("typeNamesAndIds", [])
-                if isinstance(item, dict)
-            )
+            and e.get("accessibleRole") in (1, "Button")
             and e.get("handle"),
             f"voce navigazione «{label}»",
         )
