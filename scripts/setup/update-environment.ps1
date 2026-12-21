@@ -1,5 +1,30 @@
 #requires -Version 5.1
+param([switch]$Elevated)
+
 $ErrorActionPreference = 'Stop'
+
+# Il task si auto-eleva: l'aggiornamento MSVC/Windows SDK richiede privilegi amministrativi.
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$principal = New-Object Security.Principal.WindowsPrincipal($identity)
+$isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    $hostExe = (Get-Process -Id $PID).Path
+    $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated'
+    try {
+        $process = Start-Process -FilePath $hostExe -Verb RunAs -Wait -PassThru -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
+        exit $process.ExitCode
+    } catch {
+        Write-Error "Impossibile avviare l'aggiornamento come amministratore: $_"
+        Read-Host 'Premi INVIO per chiudere'
+        exit 1
+    }
+}
+
+trap {
+    Write-Error $_
+    Read-Host 'Premi INVIO per chiudere'
+    exit 1
+}
 
 function Test-Command([string]$Name) { return [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
 function Invoke-Checked([string]$Name, [string[]]$Arguments) {
@@ -63,20 +88,13 @@ $installer = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\setup
 if ((Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) {
     $instances = @(& $vswhere -all -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
     if ($instances.Count -gt 0) {
-        $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-        $principal = New-Object Security.Principal.WindowsPrincipal($identity)
-        $isAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-        if (-not $isAdmin) {
-            Write-Warning 'Visual Studio Installer richiede una sessione amministratore. Rilanciare da PowerShell come amministratore per aggiornare MSVC e Windows SDK.'
-        } else {
-            foreach ($instance in $instances) {
+        foreach ($instance in $instances) {
                 Write-Host ''
                 Write-Host "==> Aggiornamento Visual Studio: $instance" -ForegroundColor Cyan
                 $arguments = @('update', '--installPath', ('"' + $instance + '"'), '--passive', '--norestart')
                 $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
                 if ($process.ExitCode -notin @(0, 3010)) { throw "Visual Studio Installer codice $($process.ExitCode) per $instance." }
                 if ($process.ExitCode -eq 3010) { Write-Warning "Visual Studio aggiornato: Windows richiede un riavvio per completare l'aggiornamento." }
-            }
         }
     } else {
         Write-Warning 'Nessuna istanza Visual Studio con MSVC rilevata: installare il workload Desktop development with C++ tramite Visual Studio Installer.'
@@ -89,3 +107,5 @@ Write-Host ''
 Write-Host 'Aggiornamento componenti Ciao-GUI completato.' -ForegroundColor Green
 Write-Host 'Eseguire ora: powershell.exe -NoProfile -File scripts/check/check-environment.ps1'
 Write-Host 'Gli aggiornamenti generali di Windows restano gestiti da Windows Update.'
+
+Read-Host 'Premi INVIO per chiudere'

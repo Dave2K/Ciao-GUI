@@ -92,7 +92,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
@@ -110,7 +110,7 @@ def main() -> int:
     target_steps = {
         "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e", "shell"),
         "web": ("web-tests", "wasm", "web-e2e"),
-        "android": ("android-cloud-auth", "android-smoke", "android-ui-probe", "android-ui-e2e"),
+        "android": ("android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "android-ui-e2e"),
         "windows-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
@@ -356,6 +356,31 @@ def main() -> int:
             native_env,
             results,
         )
+
+    if args.step == "android-auth-bridge":
+        # Test JVM del gateway Google: usa AuthorizationClient mockato, mai account o rete reali.
+        gradle = ROOT / "build" / "android" / "cache" / "tools" / "gradle" / "gradle-9.3.1" / "bin" / "gradle"
+        if host != "linux":
+            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
+            print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
+        elif not gradle.is_file():
+            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "Gradle 9.3.1 non predisposto: eseguire prima la preparazione Android"})
+            print("[BLOCKED] Gradle 9.3.1 non predisposto: eseguire prima la preparazione Android.")
+        else:
+            android_test_env = base_env.copy()
+            android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
+            android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
+            run_command(
+                "Test JVM Google Authorization gateway (mock Play Services)",
+                [
+                    str(gradle), "--no-daemon", "--console=plain",
+                    "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
+                    "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
+                    ":app:testDebugUnitTest",
+                ],
+                android_test_env,
+                results,
+            )
 
     if args.step == "android-smoke":
         if host != "linux":

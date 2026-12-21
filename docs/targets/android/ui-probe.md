@@ -1,0 +1,34 @@
+# Android UI probe
+
+**Host:** Kubuntu/Linux. **Target:** Android AVD.
+
+## Esito documentato — 21 dicembre 2026
+
+Eseguito:
+
+```bash
+python3 scripts/test/test-suite.py --step android-ui-probe
+```
+
+Risultato riportato:
+- `BLOCKED`: nessun dispositivo ADB autorizzato.
+- `PASS=0 FAIL=0 BLOCKED=1 SKIP=0`.
+- Codice di uscita del runner: 0.
+- Report: `build/linux/test-reports/test-suite-android-ui-probe.json`.
+
+Interpretazione: non è stato eseguito alcun test UI e non sono stati acquisiti screenshot o gerarchia. Il codice di uscita 0 indica che il runner ha gestito l'esito BLOCKED, non che il probe sia passato.
+
+## Esecuzione successiva
+
+1. Avviare un AVD da Android Studio Device Manager.
+2. Attendere il completamento dell'avvio.
+3. Verificare che `adb devices -l` mostri l'emulatore come `device`.
+4. Se sono presenti più emulatori, selezionare quello desiderato tramite `CIAO_GUI_ANDROID_SERIAL`.
+5. Ripetere lo step UI probe e controllare screenshot e gerarchia acquisiti.
+
+Il probe accetta soltanto emulatori (proprietà `ro.kernel.qemu=1`). La verifica funzionale E2E è separata: il driver MCP integrato in Slint è stato implementato, ma la documentazione di automazione lo indica ancora in attesa di verifica runtime.
+
+## Cronologia
+
+- **Cronologia introdotta:** 2026-12-21 17:29 — report storico riclassificato nella cartella Android e interpretazione BLOCKED preservata.
+- **Ultimo aggiornamento:** 2026-12-21 17:29.

@@ -123,5 +123,6 @@ Write-Host ''
 Write-Host '==== Riepilogo ===='
 Write-Host "OK: $script:PassCount | Avvisi: $script:WarnCount | Errori: $script:FailCount"
 Write-Host 'Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti.'
+Read-Host 'Premi INVIO per chiudere'
 if ($script:FailCount -gt 0) { exit 1 }
 exit 0

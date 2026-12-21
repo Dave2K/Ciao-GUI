@@ -10,6 +10,7 @@ import android.system.ErrnoException;
 import android.system.Os;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
+import com.google.android.gms.auth.api.identity.AuthorizationClient;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
@@ -26,7 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * NativeActivity Slint con bridge per Google AuthorizationClient.
  * Il metodo pubblico è invocato da un worker Rust e attende senza bloccare Slint.
  */
-public final class CiaoActivity extends NativeActivity {
+public class CiaoActivity extends NativeActivity {
     private static final int REQUEST_GOOGLE_DRIVE_AUTH = 0xCA10;
     private static final String DRIVE_FILE_SCOPE =
             "https://www.googleapis.com/auth/drive.file";
@@ -47,6 +48,21 @@ public final class CiaoActivity extends NativeActivity {
             }
         }
         super.onCreate(savedInstanceState);
+    }
+
+    private GoogleAuthorizationGateway authorizationGateway;
+
+    /** Punto di sostituzione per test: nessun test deve contattare Play Services. */
+    protected GoogleAuthorizationGateway createGoogleAuthorizationGateway() {
+        AuthorizationClient client = Identity.getAuthorizationClient(this);
+        return new PlayServicesGoogleAuthorizationGateway(client);
+    }
+
+    private GoogleAuthorizationGateway authorizationGateway() {
+        if (authorizationGateway == null) {
+            authorizationGateway = createGoogleAuthorizationGateway();
+        }
+        return authorizationGateway;
     }
 
     private final Object authorizationLock = new Object();
@@ -96,7 +112,7 @@ public final class CiaoActivity extends NativeActivity {
                     .setToken(accessToken)
                     .build();
             Tasks.await(
-                    Identity.getAuthorizationClient(this).clearToken(request),
+                    authorizationGateway().clearToken(request),
                     60,
                     TimeUnit.SECONDS);
             android.util.Log.i("Ciao-GUI",
@@ -124,8 +140,7 @@ public final class CiaoActivity extends NativeActivity {
 
         AuthorizationRequest request = requestBuilder.build();
 
-        Identity.getAuthorizationClient(this)
-                .authorize(request)
+        authorizationGateway().authorize(request)
                 .addOnSuccessListener(this::handleAuthorizationResult)
                 .addOnFailureListener(error ->
                         completeAuthorization("ERROR: Richiesta di autorizzazione Google fallita: "
@@ -176,7 +191,7 @@ public final class CiaoActivity extends NativeActivity {
 
         try {
             AuthorizationResult result =
-                    Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data);
+                    authorizationGateway().getAuthorizationResultFromIntent(data);
             rememberAuthorizedAccount(result);
             String accessToken = result.getAccessToken();
             if (accessToken == null || accessToken.isEmpty()) {

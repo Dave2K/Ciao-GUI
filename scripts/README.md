@@ -27,7 +27,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ## Suite di test
 
-L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. I test sono locali: non usare GitHub Actions o servizi cloud per eseguirli.
+L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
 
 ## Regole per i percorsi
 

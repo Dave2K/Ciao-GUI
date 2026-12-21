@@ -1,0 +1,43 @@
+# Build e avvio — iOS
+
+**Host:** macOS con Xcode. **Target:** iOS Simulator o iPhone reale.
+
+## Avvio
+
+```bash
+bash scripts/run/run-iOS.sh
+```
+
+Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode viene generato da `sources/apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera `Ciao-GUI.xcodeproj` e prepara lo scheme Debug.
+
+## Profili
+
+Senza `CIAO_IOS_PROFILE`, lo script propone Release (predefinito) o Debug. Le task VS Code sono:
+- `Ciao-GUI: iOS Debug (script + Xcode)`;
+- `Ciao-GUI: iOS Release (script)`.
+
+## Simulatore
+
+Lo script elenca i simulatori, consente la selezione e avvia quello scelto se non è già Booted.
+- Debug: apre il progetto in Xcode; selezionare lo scheme `Ciao-GUI (Debug)` e premere Run per LLDB.
+- Release: installa il bundle nel simulatore e apre Simulator, senza avviare automaticamente l'app.
+
+## iPhone reale
+
+Il dispositivo deve essere collegato alla VM macOS, sbloccato e autorizzato. La firma richiede un Team di sviluppo selezionato in Xcode e un provisioning profile compatibile.
+- Debug: Xcode compila e apre il progetto; avvio e breakpoint avvengono tramite Run/LLDB.
+- Release: lo script installa l'app ma non la avvia.
+- Per iOS 15/16 la procedura Release richiede `ios-deploy`; per iOS 17+ usa `devicectl`.
+
+## Build helper e output
+
+`sources/apps/native/ios/build_for_ios_with_cargo.bash` è richiamato dalla fase postCompile di Xcode: non eseguirlo manualmente. Xcode gli passa configurazione, piattaforma, architetture e percorsi output.
+
+Progetto generato: `build/ios/xcode/project/Ciao-GUI.xcodeproj`; DerivedData: `build/ios/xcode/DerivedData`; staging e Cargo restano sotto `build/ios/`. Solo una Release su iPhone fisico produce archive e IPA; simulatore e Debug non producono IPA.
+
+## Cronologia
+
+- **Cronologia introdotta:** 2026-12-21 17:14 — procedura iOS separata dalla guida multipiattaforma.
+- **Ultimo aggiornamento:** 2026-12-21 17:14.
+
+Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).

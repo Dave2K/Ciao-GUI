@@ -1,0 +1,29 @@
+# Testing — Kubuntu / Linux desktop
+
+**Host:** Kubuntu/Linux. **Target:** Native desktop.
+
+## Comandi
+
+| Step | Comando | Scopo |
+|---|---|---|
+| Test Rust e Native | `python3 scripts/test/test-suite.py --step native-tests` | `ciao-core`, `ciao-i18n`, `ciao-gui-native` |
+| Check Native | `python3 scripts/test/test-suite.py --step native-check` | Compilabilità Native sull'host |
+| Logging Native Linux | `python3 scripts/test/test-suite.py --step native-logging` | Helper e logging Linux |
+| Storage To Do Native Linux | `python3 scripts/test/test-suite.py --step native-storage` | Modulo storage Native |
+| UI E2E Desktop | `python3 scripts/test/test-suite.py --step native-ui-e2e` | Flusso UI reale tramite Slint |
+
+Build e avvio Debug/Release sono verifiche distinte dalla suite.
+
+## Baseline registrate
+
+- **21/12/2026:** CONTROL ambiente: 30 OK, 0 avvisi, 0 errori.
+- **21/12/2026:** `native-storage` superato; 9 test PASS, inclusi JSON corrotto, errore lettura e fallimento scrittura temporanea con archivio originale conservato.
+- **21/12/2026:** `native-logging` superato; 41 test Rust, controlli statici/unitari e runtime logger su file/stderr.
+- **21/12/2026:** UI E2E Desktop e Web Playwright sono riportati come superati nel registro operativo sintetico; collegare il report specifico prima di usare questa baseline come certificazione.
+
+Non ripetere prove già verificate senza una modifica pertinente. Le prove su Kubuntu non certificano Windows o macOS.
+
+## Cronologia
+
+- **Cronologia introdotta:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-21 17:29 — baseline registrate con distinzione fra test e verifica UI.

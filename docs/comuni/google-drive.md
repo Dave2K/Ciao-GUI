@@ -1,0 +1,33 @@
+# Google Drive
+
+## Ambito
+
+Google Drive è un trasferimento manuale del backup To Do JSON, non una sincronizzazione automatica, un merge o un browser del Drive. Il file gestito è `Ciao-GUI-ToDo.json` nella root del Drive; l'app lo identifica tramite `appProperties` oltre al nome.
+
+## Componenti
+
+- Native desktop: autenticazione OAuth e trasferimento esplicito tramite API Google Drive.
+- iOS: client OAuth di tipo iOS e flusso di autorizzazione mobile.
+- Web: frontend Leptos e backend locale per custodire le credenziali e gestire OAuth/Drive.
+- Lo scope desktop/Web deve restare il più limitato possibile: `drive.file`.
+
+## Sicurezza
+
+- Non inserire Client ID/Secret, token, keystore o credenziali nel repository.
+- Non inserire Client Secret nel frontend Web.
+- Le credenziali locali vanno salvate nelle directory utente previste dal codice, con permessi/ACL appropriati.
+- Le app desktop sono client pubblici: PKCE è importante; non trattare un secret incorporato nel client come segreto affidabile.
+- Non usare account o token reali nei test automatici: simulare le risposte HTTP/OAuth.
+- Non registrare token o contenuti sensibili nei log.
+
+## Configurazione e stato
+
+Le credenziali OAuth sono specifiche per host e target; consultare la guida del target prima di configurarle. Gli stati aperti sono registrati in [Problemi trasversali](problemi-trasversali.md) e nelle guide problemi di Android, Windows, macOS e iOS.
+
+## Riferimenti
+
+- [Google OAuth 2.0 desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)
+- [Google Drive API scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+- [Search files and appProperties](https://developers.google.com/workspace/drive/api/guides/search-files)
+
+**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).

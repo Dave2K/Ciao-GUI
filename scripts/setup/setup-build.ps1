@@ -1,12 +1,18 @@
 #requires -Version 5.1
 # Predispone le directory locali di build senza compilare, avviare o cancellare file.
 $ErrorActionPreference = 'Stop'
+$StartupTimer = [Diagnostics.Stopwatch]::StartNew()
 Write-Host ''
 Write-Host '========================================='
 Write-Host ' CIAO-GUI WORKSPACE STARTUP | STEP 2/2'
 Write-Host ' VS CODE folderOpen -> setup-build script'
 Write-Host '========================================='
-trap { Write-Host '[CIAO-GUI STARTUP] STEP 2/2 FALLITO' -ForegroundColor Red; throw }
+trap {
+  $StartupTimer.Stop()
+  Write-Host ("[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {0:N0} ms (fallito)" -f $StartupTimer.Elapsed.TotalMilliseconds)
+  Write-Host '[CIAO-GUI STARTUP] STEP 2/2 FALLITO' -ForegroundColor Red
+  throw
+}
 function Ensure-Directory([string]$Path) {
   if (Test-Path -LiteralPath $Path) {
     $item = Get-Item -LiteralPath $Path -Force
@@ -36,5 +42,7 @@ Write-Host "Repository: $RepoDir"
 Write-Host 'Piattaforme: linux, macos, windows, android, ios'
 Write-Host 'Native e Web sono separati per host; Android e iOS hanno output Cargo, log, cache e artefatti indipendenti.'
 Write-Host 'Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.'
+$StartupTimer.Stop()
+Write-Host ("[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {0:N0} ms" -f $StartupTimer.Elapsed.TotalMilliseconds)
 Write-Host '[CIAO-GUI STARTUP] STEP 2/2 COMPLETATO' -ForegroundColor Green
 Write-Host ' CIAO-GUI WORKSPACE STARTUP COMPLETATO' -ForegroundColor Green

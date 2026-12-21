@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Predispone le directory locali di build senza compilare, avviare o cancellare file.
 set -Eeuo pipefail
+# Cronometra l'intero script, anche in caso di errore.
+SECONDS=0
+report_startup_duration() {
+  local status=$?
+  printf '[CIAO-GUI STARTUP] Durata [Preparazione directory build]: %d s (exit %d)\n' "$SECONDS" "$status"
+}
+trap report_startup_duration EXIT
 
 printf '\n=========================================\n'
 printf ' CIAO-GUI WORKSPACE STARTUP | STEP 2/2\n'

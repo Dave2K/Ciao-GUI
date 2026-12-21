@@ -1,82 +1,50 @@
 # Documentazione Ciao-GUI
 
-Questa directory raccoglie la documentazione tecnica e operativa del progetto. L'obiettivo è rendere il repository comprensibile e manutenibile anche senza accesso alle conversazioni precedenti.
+La documentazione è organizzata per ambito, così da consultare soltanto il contesto necessario al lavoro corrente.
 
-Il [README principale](../README.md) presenta l'applicazione e i suoi componenti. Questo file è l'indice della documentazione specialistica.
+## Struttura canonica
 
-## Documenti disponibili
+| Area | Contenuto |
+|---|---|
+| [generali/](generali/README.md) | Prodotto, architettura e decisioni valide per l'intero progetto |
+| [comuni/](comuni/README.md) | Regole, procedure e strumenti condivisi |
+| [targets/](targets/README.md) | Documentazione isolata per Kubuntu, Windows, macOS, Android, iOS e Web |
 
-| Documento | Ambito | Stato |
-|---|---|---|
-| [Stato del progetto e roadmap](project-status.md) | Fotografia del progetto, funzionalità, copertura per piattaforma, attività da sistemare e obiettivi futuri | Snapshot di main aggiornato il 19 dicembre 2026; stato e attività residue riconciliati dopo il merge PR #16 |
+## Istruzioni operative dell'assistente
 
-### Architettura
+- [Ruolo e procedure operative](assistente/ruolo-e-procedure.md) — da consultare prima della documentazione generale, comune e del target.
+- [Registro operativo dell'assistente](assistente/registro-operativo.md) — baseline storiche recuperate dalla cronologia Git; non costituiscono automaticamente lo stato corrente.
 
-| Documento | Ambito | Stato |
-|---|---|---|
-| [Panoramica architetturale](architecture/overview.md) | Livelli, applicazioni, flussi, persistenza e confini | Verificata sul codice |
-| [Workspace Cargo e dipendenze](architecture/workspace.md) | Membri Cargo, package, dipendenze interne e patch locale Android | Verificata sui manifest |
-| [Moduli e responsabilità](architecture/modules.md) | Mappa dei moduli Rust e dei componenti UI | Verificata sulla struttura e sui sorgenti |
+## Riferimenti principali
 
-### Sviluppo e manutenzione
+- [Stato del progetto](generali/stato-progetto.md)
+- [Roadmap](generali/roadmap.md)
+- [Workspace e sincronizzazione Git](comuni/workspace-e-sincronizzazione.md)
+- [Documentazione e cronologia](comuni/documentazione-e-cronologia.md)
+- [Testing comune](comuni/testing.md)
+- [Problemi trasversali](comuni/problemi-trasversali.md)
+- [Indice target e problemi specifici](targets/README.md)
+- [Cronologia incidenti consolidata](comuni/cronologia-incidenti.md)
 
-| Documento | Ambito | Stato |
-|---|---|---|
-| [Ripristino completo dell'ambiente](development/recovery-from-zero.md) | Runbook per host, VM, condivisione, toolchain, build, verifiche e dati | Procedura ricavata da script e configurazioni; non collaudata da zero su tutte le macchine |
-| [Toolchain e dipendenze](development/toolchains.md) | Rust, Slint, Leptos, Trunk, SDK/NDK/JDK, Xcode e requisiti per host | Verifica documentale; test reali ancora da eseguire |
-| [Gestione dei file](development/file-management.md) | Repository, directory build locale e condivisione dei sorgenti | Documentato |
-| [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
-| [Script del repository](development/scripts.md) | Script Native, Web, Android, iOS, controllo ambiente e helper OAuth Desktop/Web | Helper Web Windows eseguito; helper Desktop Windows con verifica ACL aperta; helper Desktop Linux da riconciliare; flussi funzionali distinti per piattaforma |
-| [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository condiviso, percorsi e regole operative | Configurazione documentata; ripristino automatico dei mount non collaudato |
-| [Struttura canonica del progetto](development/project-layout.md) | Gerarchia di sources, build e workspace VS Code | Nuova struttura di riferimento |
-| [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
-| [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive; OAuth Native, Android e Web | Web Windows verificato; Web Kubuntu da ricollaudare; backend Web non avviato dallo script macOS; prompt Portachiavi macOS aperto; OAuth iOS end-to-end da verificare |
-| [Traduzioni dei widget Slint](development/slint-translations.md) | Localizzazione italiana dei menu contestuali dei widget standard, con traduzioni incorporate | Implementazione introdotta; test visivo Windows da completare |
-| [Build e avvio](development/build-and-run.md) | Procedure Native desktop, Web, Android e iOS; profili, destinazioni e output | Procedure descritte dal codice degli script; prove multipiattaforma non certificate |
-| [Test e verifiche locali](development/testing.md) | Test presenti, controlli Cargo, verifiche manuali e matrice piattaforme | Test e task inventariati; nessuna esecuzione dichiarata in questa revisione |
-| [Layout responsive multi-target](development/responsive-layout.md) | Breakpoint, composizione e stato responsive Native/Web | Prima tranche integrata tramite PR #11; matrice multipiattaforma ancora da completare |
+## Regola di consultazione e contesto attivo
 
-I documenti distinguono la verifica statica del codice dalle prove operative sui sistemi. La presenza di una guida non significa che la procedura sia stata provata su tutte le piattaforme.
+Quando l'utente dichiara il contesto operativo (per esempio «siamo in Windows»), quel target diventa immediatamente il contesto attivo. Prima di rispondere o proporre attività, consultare automaticamente le informazioni generali necessarie, le guide comuni pertinenti e la documentazione del solo target dichiarato. Non chiedere di ripetere il target finché non viene cambiato.
 
-### Backup, problemi noti e continuità
+Le richieste successive sono contestuali al target attivo: per esempio «dammi la lista delle cose da fare» significa elencare soltanto le attività e i problemi del target attivo, includendo le procedure comuni solo quando pertinenti. Escludere problemi, test e attività degli altri target. Ampliare a più target soltanto se l'utente chiede esplicitamente una panoramica trasversale o dichiara un cambio di contesto.
 
-| Documento | Ambito | Stato |
-|---|---|---|
-| [Backup e recupero dei dati locali](operations/backup-and-recovery.md) | Dati To Do, sorgenti non committati, VM, chiavi e impostazioni da salvare prima della formattazione | Inventario documentato; ripristino completo non collaudato |
-| [Problemi noti e debito tecnico](operations/known-issues.md) | Problemi aperti, sintomi osservati, priorità e verifiche future | Registro operativo corrente; attività aperte, verifiche concluse ed evidenze |
+Per attività trasversali consultare separatamente i target coinvolti e registrare esiti ed evidenze distinti per ciascuno. Non caricare automaticamente cronologie o risultati degli altri target.
 
-## Documenti di sintesi e copertura per area
+## Convenzioni
 
-| Documento | Ambito | Stato |
-|---|---|---|
-| [Stato del progetto](project-status.md) | Fotografia generale, copertura, problemi prioritari e vincoli operativi | Snapshot del ramo main; aggiornato dopo il merge PR #16 |
-| [Panoramica applicativa](application/README.md) | Funzionalità Ciao, Indovinello e To Do, dati, persistenza, localizzazione e UI | Ricostruita da codice e documenti correnti |
-| [Guida alle piattaforme](platforms/README.md) | Host e target Linux, Windows, macOS, Android, iOS e Web | Mappa operativa; procedure dettagliate nelle guide di sviluppo |
+- Nomi dei file omologhi identici nei diversi target, quando l'argomento è pertinente.
+- Nessun file vuoto creato per uniformità.
+- Una sola fonte canonica per ogni informazione; gli altri documenti rimandano a essa.
+- Documenti brevi, mirati e senza duplicazioni.
+- ID nuovi: `GEN`, `COM`, `KUB`, `WIN`, `MAC`, `AND`, `IOS`, `WEB`. Gli ID già assegnati restano invariati.
+- Timestamp in formato `AAAA-MM-GG HH:MM`, fuso `Europe/Rome`.
 
-### Decisioni, manutenzione e obiettivi
+## Manutenzione
 
-| Documento | Ambito | Stato |
-|---|---|---|
-| [Problemi noti e debito tecnico](operations/known-issues.md) | Registro canonico delle attività aperte, sintomi ed evidenze | Fonte unica per DA SISTEMARE |
-| [Roadmap e obiettivi futuri](roadmap.md) | Obiettivi di prodotto e manutenzione non ancora implementati | Sintesi; non sostituisce le attività operative |
-| [Registro delle decisioni](decisions/decisions.md) | Decisioni architetturali e operative correnti con evidenze | Ricostruito da codice e guide; non attribuisce motivazioni non documentate |
-| [Cronologia del progetto e delle correzioni](operations/incident-history.md) | Tappe e correzioni con PR effettivamente integrate | Basata sulla cronologia GitHub disponibile |
-| [Troubleshooting](operations/troubleshooting.md) | Raccolta iniziale della diagnostica, log e rinvii alle procedure | Procedura di triage; non sostituisce il registro problemi |
+Quando cambia una procedura, aggiornare la sua fonte canonica e soltanto gli indici o i riferimenti coinvolti. Prima di rimuovere un documento, verificare che contenuto utile e link siano stati migrati.
 
-## Limiti della ricostruzione
-
-Questa documentazione mira a rendere il repository comprensibile senza dipendere dalle chat. Non è però una trascrizione integrale delle conversazioni: le decisioni non rintracciabili nel codice, nei commit, nelle PR o nel contesto disponibile non possono essere certificate come recuperate. Le procedure descritte come non verificate restano tali finché non viene registrata una prova pratica.
-
-## Principi di manutenzione
-
-- **Descrivere lo stato reale:** verificare codice, manifest, script, task e configurazioni prima di scrivere una procedura.
-- **Separare fatti e ipotesi:** usare esplicitamente le etichette *verificato*, *osservato*, *ipotesi*, *pianificato* e *non verificato*.
-- **Registrare il contesto operativo:** indicare sistema, percorso, comando, profilo, target e prerequisiti quando influenzano il risultato.
-- **Non nascondere le limitazioni:** una build riuscita su una piattaforma non prova il funzionamento sulle altre.
-- **Documentare le cause con evidenze:** non trasformare una correlazione o un sospetto in una causa certa.
-- **Aggiornare insieme al codice:** modifiche a moduli, API, dipendenze, task, script, directory, dati o flussi applicativi richiedono l'aggiornamento delle guide interessate.
-- **Evitare duplicazioni:** il README principale offre la panoramica; ogni guida specialistica ha un ambito preciso e rimanda agli argomenti correlati.
-
-## Manutenzione dell'indice
-
-Aggiornare questo indice quando vengono aggiunti, spostati o rimossi documenti. Mantenere `project-status.md` come sintesi generale, `known-issues.md` come unica fonte operativa delle attività aperte e `roadmap.md` come riepilogo degli obiettivi futuri. Le guide specialistiche devono documentare la procedura e il suo reale stato di verifica senza duplicare i registri.
+**Ultimo aggiornamento:** 2026-12-21 17:58.

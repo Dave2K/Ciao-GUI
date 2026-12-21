@@ -2,42 +2,6 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "00 RUN - Desktop Linux (scegli profilo)",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/run/linux-nativeOS-run.sh"
-      ],
-      "detail": "Su Kubuntu/Linux chiede Debug o Release e compila/avvia Ciao-GUI nel profilo scelto, usando le directory Native Linux dedicate.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'Questa task è riservata a Kubuntu/Linux.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "osx": {
-        "command": "bash",
-        "args": [
-          "-lc",
-          "echo 'Questa task è riservata a Kubuntu/Linux.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [
-        "$rustc"
-      ]
-    },
-    {
       "label": "01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
@@ -559,10 +523,8 @@
         "command": "pwsh.exe",
         "args": [
           "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/check/check-environment.ps1"
+          "-Command",
+          "$script = Join-Path $PWD 'scripts/check/check-environment.ps1'; $arguments = '-NoProfile -ExecutionPolicy Bypass -File \"' + $script + '\"'; try { $process = Start-Process -FilePath 'pwsh.exe' -Verb RunAs -Wait -PassThru -ArgumentList $arguments; exit $process.ExitCode } catch { Write-Error $_; exit 1 }"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -694,11 +656,10 @@
     {
       "label": "Ciao-GUI: prepara directory build",
       "dependsOn": [
-        "Ciao-GUI: pulisci metadati macOS",
         "Ciao-GUI: crea directory build"
       ],
       "dependsOrder": "sequence",
-      "detail": "All'apertura del workspace (folderOpen) avvia in sequenza i due script. I terminali condivisi mostrano l'ingresso e il completamento di ciascuno script; nessuna build, run o installazione.",
+      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build. La pulizia dei metadati macOS resta disponibile come task manuale separata.",
       "problemMatcher": [],
       "runOptions": {
         "runOn": "folderOpen"

@@ -1,0 +1,28 @@
+# Testing — Android
+
+**Host:** Kubuntu/Linux. **Target:** Native Android. **Ambiente UI prioritario:** Android Virtual Device (AVD).
+
+## Comandi
+
+| Step | Comando | Scopo |
+|---|---|---|
+| Google Drive 401 | `python3 scripts/test/test-suite.py --step android-cloud-auth` | Test deterministici invalidazione, rinnovo e retry token; nessuna chiamata Google reale |
+| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Flusso UI Native Slint su AVD |
+| Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Avvio e sopravvivenza del processo installato |
+| Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Diagnostica identificatori e controlli esposti |
+| Logging | `python3 scripts/test/test-suite.py --step native-logging` | Logger Native e sink Logcat |
+
+Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione funzionale.
+
+## Esiti documentati
+
+- **21/12/2026 — logging:** step `native-logging` superato su Kubuntu; build Android Debug x86_64 installata e avviata su AVD `Medium_Phone_API_37.0`. Logcat ha mostrato inizializzazione dell'app e della finestra principale. Non è un test UI E2E.
+- **21/12/2026 — UI probe:** esito `BLOCKED`, nessun dispositivo ADB autorizzato; vedere [UI probe](ui-probe.md).
+- **UI E2E:** il registro operativo sintetico riporta un esito superato su AVD, mentre il piano dettagliato di automazione indica la prima esecuzione runtime ancora da raccogliere. Finché questa discordanza non è risolta con report e commit, non dichiarare la UI E2E verificata.
+
+Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automaticamente il test prioritario su AVD.
+
+## Cronologia
+
+- **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
+- **Ultimo aggiornamento:** 2026-12-21 17:29 — separati esiti logger, UI probe e UI E2E; segnalata la discordanza documentale.

@@ -1,0 +1,27 @@
+# Documentazione comune
+
+Contiene regole e procedure applicabili a tutti i target. Le istruzioni specifiche di un sistema operativo o di una destinazione mobile/Web appartengono invece alla cartella del target.
+
+## Fonti canoniche
+
+- [Workspace e sincronizzazione Git](workspace-e-sincronizzazione.md) — root locali e flusso Git.
+- [Documentazione e cronologia](documentazione-e-cronologia.md) — timestamp, ID, eventi e consolidamento.
+- [Testing](testing.md) — criteri, stati ed evidenze.
+- [Automazione test](automazione-test.md) — architettura e ciclo bug-first.
+- [Problemi trasversali](problemi-trasversali.md) — problemi che coinvolgono più target.
+- [Artefatti build](artefatti-build.md) — isolamento di output e cache.
+- [Gestione file](gestione-file.md) — regole sui file e struttura.
+- [Script](script.md) — indice e sicurezza degli script.
+- [Visual Studio Code](vscode.md) — workspace, task e configurazioni condivise.
+- [Backup](backup.md) e [ripristino](ripristino.md) — dati locali e ricostruzione ambiente.
+- [Diagnostica](diagnostica.md) — raccolta evidenze.
+- [Layout responsive](layout-responsive.md) — principi condivisi Web/Native.
+- [Traduzioni Slint](traduzioni-slint.md) — cataloghi dei widget Native.
+- [Google Drive](google-drive.md) — architettura e regole di sicurezza.
+- [Cronologia incidenti](cronologia-incidenti.md) — archivio consolidato.
+
+## Regola
+
+Consultare soltanto le guide comuni pertinenti al lavoro corrente. I dettagli di installazione, build, test e problemi di un sistema sono esclusivamente nella cartella del target.
+
+**Cronologia introdotta:** 2026-12-21 17:29 — indice comune completato e aggiornato.
