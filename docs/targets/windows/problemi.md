@@ -3,12 +3,13 @@
 ## K03 — Helper OAuth Desktop Windows: errore ACL
 
 - **Creato:** non ricostruibile.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-21.
 - **Stato:** DA SISTEMARE.
 - **Target:** Windows / Native.
 - **Gravità/Priorità:** S3/P2.
 - **Problema:** verifica ACL dell'helper OAuth Desktop non conclusa.
-- **Prossimo passo:** ripetere il collaudo ACL con privilegi adeguati e verificare i permessi effettivi.
+- **Verifica automatica disponibile:** `scripts/test/test-google-drive-oauth-windows.ps1`, documentata in [Testing — Windows desktop](testing.md). Il test usa una configurazione temporanea e credenziali fittizie; non sostituisce il controllo della configurazione reale.
+- **Prossimo passo:** eseguire il test ACL su Windows con l'account normale, esaminare l'output e verificare i permessi effettivi. Mantenere DA SISTEMARE fino alla prova runtime.
 
 ## K04 — Gestione dell'esito winget durante l'aggiornamento Git
 
