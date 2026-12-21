@@ -1,13 +1,14 @@
 #requires -Version 5.1
-param([switch]$Elevated)
+param([switch]$Elevated, [string]$PlaywrightBrowsersPath)
 
 $ErrorActionPreference = 'Stop'
 
 # Playwright deve usare la directory browser dell'utente che avvia la task,
 # anche quando il resto della procedura viene eseguito con privilegi elevati.
-if (-not $env:PLAYWRIGHT_BROWSERS_PATH -and $env:LOCALAPPDATA) {
-    $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:LOCALAPPDATA 'ms-playwright'
+if (-not $PlaywrightBrowsersPath -and $env:LOCALAPPDATA) {
+    $PlaywrightBrowsersPath = Join-Path $env:LOCALAPPDATA 'ms-playwright'
 }
+if ($PlaywrightBrowsersPath) { $env:PLAYWRIGHT_BROWSERS_PATH = $PlaywrightBrowsersPath }
 
 # Il task si auto-eleva: l'aggiornamento MSVC/Windows SDK richiede privilegi amministrativi.
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -18,14 +19,14 @@ if (-not $isAdmin) {
         # Apri Windows Terminal elevato, come ambiente interattivo per la task.
         $wt = Get-Command 'wt.exe' -ErrorAction SilentlyContinue
         if ($wt) {
-            $arguments = '-w new new-tab --title "Ciao-GUI - Aggiorna ambiente" pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated'
+            $arguments = '-w new new-tab --title "Ciao-GUI - Aggiorna ambiente" pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated -PlaywrightBrowsersPath "' + $PlaywrightBrowsersPath + '"'
             Start-Process -FilePath $wt.Source -Verb RunAs -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
             exit 0
         }
 
         # Ripiego: se Windows Terminal non è disponibile, usa PowerShell elevato.
         $hostExe = (Get-Process -Id $PID).Path
-        $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated'
+        $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated -PlaywrightBrowsersPath "' + $PlaywrightBrowsersPath + '"'
         $process = Start-Process -FilePath $hostExe -Verb RunAs -Wait -PassThru -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
         exit $process.ExitCode
     } catch {
