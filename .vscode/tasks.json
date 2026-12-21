@@ -691,11 +691,8 @@
         "Ciao-GUI: crea directory build"
       ],
       "dependsOrder": "sequence",
-      "detail": "All'apertura del workspace pulisce i metadati Finder e poi prepara le directory build. Le due operazioni restano modulari e indipendenti.",
-      "problemMatcher": [],
-      "runOptions": {
-        "runOn": "folderOpen"
-      }
+      "detail": "TEMPORANEAMENTE DISABILITATA per verificare la creazione delle directory da parte di Cargo. Le due task dipendenti e gli script restano invariati; ripristinare runOptions.runOn=folderOpen al termine della prova.",
+      "problemMatcher": []
     },
     {
       "label": "Ciao-GUI: crea directory build",
