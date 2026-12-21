@@ -26,7 +26,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Toolchain e dipendenze](development/toolchains.md) | Rust, Slint, Leptos, Trunk, SDK/NDK/JDK, Xcode e requisiti per host | Verifica documentale; test reali ancora da eseguire |
 | [Gestione dei file](development/file-management.md) | Tre cloni locali, directory build e sincronizzazione Git | Documentato |
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
-| [Script del repository](development/scripts.md) | Script Native, Web, Android, iOS, controllo ambiente e helper OAuth Desktop/Web | Helper Web Windows eseguito; helper Desktop Windows con verifica ACL aperta; helper Desktop Linux da riconciliare; flussi funzionali distinti per piattaforma |
+| [Script del repository](development/scripts.md) | Script Native, Web, Android, iOS, controllo ambiente e helper OAuth Desktop/Web | Helper Desktop Linux verificato su Kubuntu (30 PASS); helper Desktop Windows con verifica ACL aperta; helper Web Windows eseguito; flussi funzionali distinti per piattaforma |
 | [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository locali indipendenti e sincronizzazione Git | Configurazione documentata; sincronizzazione Git da verificare separatamente su ciascun host |
 | [Struttura canonica del progetto](development/project-layout.md) | Gerarchia di sources, build e workspace VS Code | Nuova struttura di riferimento |
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
