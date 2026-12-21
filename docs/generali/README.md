@@ -1,25 +1,23 @@
 # Documentazione generale
 
-Contiene soltanto informazioni valide per l'intero progetto, indipendenti dall'host o dal target su cui si sta lavorando.
+Contiene informazioni valide per l'intero progetto, indipendenti dall'host o dal target su cui si sta lavorando.
 
-## Argomenti
+## Fonti canoniche
 
-- **Prodotto e dominio:** funzionalità, modelli e invarianti applicativi.
-- **Architettura:** livelli, package, moduli e dipendenze condivise.
-- **Decisioni:** scelte architetturali e operative trasversali.
-- **Stato e roadmap:** sintesi del progetto e obiettivi futuri.
+- [Applicazione](applicazione.md) — funzionalità, dominio, persistenza e invarianti.
+- [Architettura](architettura.md) — livelli, confini e flussi.
+- [Moduli](moduli.md) — responsabilità dei crate e componenti UI.
+- [Workspace Cargo](workspace-cargo.md) — package e dipendenze.
+- [Decisioni](decisioni.md) — scelte architetturali e operative generali.
+- [Stato del progetto](stato-progetto.md) — fotografia sintetica delle funzionalità e delle evidenze.
+- [Roadmap](roadmap.md) — obiettivi futuri.
+- [Piano di modularizzazione Cloud](piano-modularizzazione-cloud.md) — proposta tecnica per i provider Google Drive.
 
-## Fonti esistenti da riclassificare
+## Regola
 
-| Documento attuale | Destinazione prevista |
-|---|---|
-| `application/README.md` | `applicazione.md` |
-| `architecture/overview.md` | `architettura.md` |
-| `architecture/modules.md` | `moduli.md` |
-| `architecture/workspace.md` | `workspace-cargo.md` |
-| `architecture/cloud-modularization-plan.md` | `piano-modularizzazione-cloud.md` |
-| `decisions/decisions.md` | `decisioni.md` |
-| `project-status.md` | `stato-progetto.md` |
-| `roadmap.md` | `roadmap.md` |
+Questi documenti descrivono il progetto complessivo. Non inserirvi procedure specifiche di Kubuntu, Windows, macOS, Android, iOS o Web: collocarle nel relativo target. I dettagli comuni a tutte le piattaforme appartengono a [comuni](../comuni/README.md).
 
-Durante la migrazione i documenti originali restano disponibili e sono la fonte dei dettagli non ancora trasferiti. Evitare di duplicare qui contenuti già presenti: ogni nuova pagina deve diventare la fonte canonica dell'argomento.
+## Cronologia
+
+- **Cronologia introdotta:** 2026-12-21 17:14 — fonti architetturali e di prodotto riclassificate nella cartella generale.
+- **Ultimo aggiornamento:** 2026-12-21 17:14.

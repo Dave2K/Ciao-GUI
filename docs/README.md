@@ -10,17 +10,20 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 | [comuni/](comuni/README.md) | Regole, procedure e strumenti condivisi |
 | [targets/](targets/README.md) | Documentazione isolata per Kubuntu, Windows, macOS, Android, iOS e Web |
 
+## Riferimenti principali
+
+- [Stato del progetto](generali/stato-progetto.md)
+- [Roadmap](generali/roadmap.md)
+- [Workspace e sincronizzazione Git](comuni/workspace-e-sincronizzazione.md)
+- [Documentazione e cronologia](comuni/documentazione-e-cronologia.md)
+- [Testing comune](comuni/testing.md)
+- [Problemi trasversali](comuni/problemi-trasversali.md)
+- [Problemi specifici dei target](targets/README.md#problemi-aperti)
+- [Cronologia incidenti consolidata](operations/incident-history.md)
+
 ## Regola di consultazione
 
-Per un'attività su un target consultare, nell'ordine: `generali/`, le sole parti pertinenti di `comuni/` e la cartella del target attivo. Non caricare automaticamente cronologie o risultati degli altri target. Per attività trasversali registrare separatamente esiti ed evidenze di ciascun target.
-
-## Riferimenti operativi correnti
-
-- [Problemi trasversali](comuni/problemi-trasversali.md)
-- [Standard documentazione e cronologia](comuni/documentazione-e-cronologia.md)
-- [Workspace e percorsi locali](operations/development-workspaces.md)
-- [Cronologia incidenti consolidata](operations/incident-history.md)
-- [Roadmap](roadmap.md)
+Per un'attività su un target consultare soltanto le informazioni generali necessarie, le regole comuni pertinenti e la cartella del target attivo. Non caricare automaticamente cronologie o risultati degli altri target. Per attività trasversali registrare separatamente esiti ed evidenze di ciascun target.
 
 ## Convenzioni
 
@@ -33,4 +36,4 @@ Per un'attività su un target consultare, nell'ordine: `generali/`, le sole part
 
 ## Migrazione
 
-La nuova struttura è stata introdotta il 21/12/2026. Gli indici di [generali](generali/README.md), [comuni](comuni/README.md) e dei singoli [target](targets/README.md) mappano le fonti precedenti e le destinazioni previste. I documenti legacy restano disponibili durante la migrazione: contenuti e collegamenti saranno trasferiti e verificati prima di rimuovere o archiviare le vecchie copie.
+La nuova struttura è stata introdotta il 21/12/2026. Architettura, prodotto, decisioni, stato/roadmap, build, toolchain, test e problemi sono già stati riclassificati. Le altre guide operative multipiattaforma (ambiente, script, VS Code, backup/ripristino, diagnostica e integrazioni specialistiche) sono ancora in migrazione. Le vecchie posizioni restano come pagine di compatibilità o fonti transitorie: non eliminarle finché contenuto e collegamenti non sono stati verificati.
