@@ -70,11 +70,11 @@ Ogni piattaforma deve avere una propria copia locale indipendente della reposito
 
 | Sistema | Repository |
 |---|---|
-| Kubuntu host | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Kubuntu host | `.` |
 | Windows VM | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
-| macOS VM | `/Volumes/My_Workspace/repos/Ciao-GUI` |
+| macOS VM | `.` |
 
-I tre percorsi indicati sono cloni locali indipendenti. Il percorso macOS `/Volumes/My_Workspace/repos/Ciao-GUI` è la root del clone macOS, non la vecchia root condivisa `/Volumes/My_Workspace/Ciao-GUI`. Non montare la working tree Kubuntu via SMB: tutti gli script ufficiali partono dalla root del clone locale del rispettivo host.
+I tre cloni sono indipendenti. Per le root locali consultare [Workspace di sviluppo](../operations/development-workspaces.md).
 
 Il remote comune è `https://github.com/Dave2K/Ciao-GUI.git`; il branch operativo è `da-sistemare`. Non configurare un remote diverso per i singoli host.
 
@@ -353,7 +353,7 @@ Eseguire i controlli dalla root corretta e mantenere le directory Cargo specific
 ### Kubuntu
 
 ~~~bash
-cd /home/davide/My_Workspace/repos/Ciao-GUI
+cd .
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo metadata --locked --no-deps --format-version 1
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo test --locked -p ciao-core -p ciao-i18n
 CARGO_TARGET_DIR="build/linux/native/cargo" cargo check --locked -p ciao-gui-native
