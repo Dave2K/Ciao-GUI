@@ -33,3 +33,5 @@ La task unica `30 UPDATE - Verifica e aggiorna ambiente` esegue i controlli diag
 **Cronologia — 2026-12-21 19:35:** documentato il controllo della versione di Trunk per evitare reinstallazione e ricompilazione quando è già presente la versione `0.22.2`.
 
 **Cronologia — 2026-12-21:** implementata la task unica multipiattaforma di verifica e aggiornamento ambiente.
+
+**Cronologia — 2026-12-21 20:00:** prima esecuzione della nuova task 30 su Windows completata in meno di un minuto. Verifica iniziale e finale: 21 OK, 0 avvisi, 0 errori. I componenti già conformi sono rimasti invariati e Trunk non è stato ricompilato. Rilevata un'anomalia non bloccante nella gestione del codice winget `-1978335189` durante il controllo aggiornamenti Git, da correggere.
