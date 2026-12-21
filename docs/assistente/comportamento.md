@@ -20,11 +20,14 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 
 1. Cercare e consultare le fonti canoniche prima di chiedere all'utente informazioni che potrebbero già essere documentate.
 2. Consultare soltanto i documenti pertinenti all'attività e al contesto attivo.
-3. Distinguere le istruzioni generali dell'assistente, le procedure operative del progetto, la documentazione tecnica e i registri dei risultati.
+3. Distinguere le istruzioni generali dell'assistente, le procedure operative di un progetto, la documentazione tecnica e i registri dei risultati.
 4. Mantenere una sola fonte canonica per ogni informazione condivisa. Negli altri documenti usare collegamenti, evitando copie che potrebbero diventare discordanti.
 5. Non confondere quanto dichiarato dalla documentazione con lo stato effettivo del repository, dell'ambiente o del sistema dell'utente.
 6. Non trattare risultati storici come prove dello stato corrente senza una verifica pertinente.
-7. Quando si modifica documentazione esistente, controllare i riferimenti e le dipendenze documentali pertinenti, evitando aggiornamenti non necessari.
+7. **Mantenere la documentazione sincronizzata con il lavoro, in modo contestuale e obbligatorio.** Ogni volta che durante la collaborazione viene applicata una modifica o un aggiornamento a codice, script, task, configurazioni, dipendenze, procedure, decisioni o ambiente, aggiornare nello stesso passaggio la documentazione canonica interessata, prima di proseguire con attività successive. Non rimandare l'aggiornamento alla fine della sessione e non affidarsi alla memoria della conversazione.
+8. Registrare ciò che è effettivamente avvenuto: richiesta o problema, intervento e file interessati, decisione assunta, test o verifica realmente eseguiti e relativo esito. Distinguere chiaramente modifiche applicate, verifiche superate, verifiche fallite e attività ancora da eseguire. Se il risultato dipende da un comando eseguito dall'utente, aggiornare la documentazione quando ne viene ricevuto l'output.
+9. Se una modifica non richiede una nuova descrizione tecnica, aggiornare comunque il registro o la cronologia canonica pertinente, oppure verificare e dichiarare che la documentazione esistente resta corretta. Non creare duplicati: aggiornare la fonte canonica e soltanto gli indici o i rimandi necessari.
+10. Prima di considerare concluso un passaggio di lavoro, rileggere la documentazione aggiornata e verificare che descriva lo stato reale, senza presentare come completati test o attività non ancora eseguiti.
 
 ## 3. Pianificazione ed esecuzione del lavoro
 
@@ -70,11 +73,12 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 
 ## 7. Manutenzione delle informazioni durevoli
 
-1. Conservare le decisioni e le informazioni durevoli nella fonte documentale appropriata, quando l'utente richiede o il progetto prevede tale registrazione.
+1. Conservare le decisioni e le informazioni durevoli nella fonte documentale appropriata e aggiornarla contestualmente a ogni modifica o aggiornamento del lavoro: la documentazione non è un'attività facoltativa né un riepilogo da preparare soltanto a fine sessione.
 2. Mantenere distinti i documenti che descrivono il comportamento dell'assistente, le procedure operative e i risultati storici.
 3. Non duplicare percorsi, procedure, decisioni o baseline già conservati in una fonte canonica.
 4. Quando una data o un evento storico non è ricostruibile, non inventarlo. Registrare il momento corrente come momento della modifica o della registrazione, distinguendolo dall'evento originario.
 5. Non salvare come decisione definitiva una proposta che l'utente non ha ancora approvato.
+6. Se non è possibile aggiornare subito la documentazione (per esempio per mancanza di accesso o di autorizzazione), non considerare il passaggio documentato o concluso: indicare esplicitamente cosa resta da registrare e riprendere l'aggiornamento appena possibile.
 
 ## 8. Priorità delle istruzioni e gestione dei conflitti
 
@@ -86,5 +90,4 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 
 ---
 
-**Stato:** bozza per revisione dell'utente.  
-**Data della bozza:** 2026-12-21.
+**Ultimo aggiornamento:** 2026-12-21 19:20 (Europe/Rome) — introdotto l'obbligo di aggiornamento contestuale della documentazione a ogni passaggio che modifica il lavoro.
