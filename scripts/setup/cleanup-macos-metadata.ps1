@@ -1,12 +1,18 @@
 #requires -Version 5.1
 # Rimuove esclusivamente i metadati AppleDouble/Finder dal repository.
 $ErrorActionPreference = 'Stop'
+$StartupTimer = [Diagnostics.Stopwatch]::StartNew()
 Write-Host ''
 Write-Host '========================================='
 Write-Host ' CIAO-GUI WORKSPACE STARTUP | STEP 1/2'
 Write-Host ' VS CODE folderOpen -> cleanup script'
 Write-Host '========================================='
-trap { Write-Host '[CIAO-GUI STARTUP] STEP 1/2 FALLITO' -ForegroundColor Red; throw }
+trap {
+  $StartupTimer.Stop()
+  Write-Host ("[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: {0:N0} ms (fallito)" -f $StartupTimer.Elapsed.TotalMilliseconds)
+  Write-Host '[CIAO-GUI STARTUP] STEP 1/2 FALLITO' -ForegroundColor Red
+  throw
+}
 
 $RepoDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ((Split-Path -Leaf $RepoDir) -ne 'Ciao-GUI') {
@@ -33,4 +39,6 @@ Get-ChildItem -LiteralPath $RepoDir -Force -Recurse -File |
   }
 
 Write-Host "Pulizia metadati macOS completata: $removed file rimossi."
+$StartupTimer.Stop()
+Write-Host ("[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: {0:N0} ms" -f $StartupTimer.Elapsed.TotalMilliseconds)
 Write-Host "[CIAO-GUI STARTUP] STEP 1/2 COMPLETATO" -ForegroundColor Green
