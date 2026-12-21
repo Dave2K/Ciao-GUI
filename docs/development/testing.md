@@ -309,7 +309,7 @@ La persistenza Native è un file JSON nella directory dati dell'applicazione; la
 | Windows desktop | Test crate condivisi + check Native con MSVC | Avvio Native e prove UI nella VM |
 | macOS desktop | Test crate condivisi + check Native | Avvio Native e prove UI nella VM |
 | Web su ciascun host | cargo check wasm32 + build Trunk | Browser all'URL locale; test layout, input e IndexedDB |
-| Android | Nessuna task di test separata; lo script compila, installa e avvia | Emulatore e, quando disponibile, dispositivo fisico; controllare logcat |
+| Android | Step `android-ui-e2e` su AVD con MCP; lo script `androidOS-run.sh` compila, installa e avvia | Priorità AVD nella fase corrente; dispositivi fisici possibili in seguito; verificare anche logcat |
 | iOS | Lo script Xcode compila il target selezionato | Debug via Xcode/LLDB; Release installa ma non avvia automaticamente |
 
 La matrice è una traccia di copertura, non una certificazione che tutti i casi siano stati già eseguiti. Per dichiarare una piattaforma verificata registrare dispositivo, versione OS, profilo, data e risultato.
