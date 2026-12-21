@@ -79,8 +79,13 @@ def main() -> int:
             window = adb_run(adb, serial, "shell", "dumpsys", "window", "windows")
             activity = adb_run(adb, serial, "shell", "dumpsys", "activity", "activities")
             combined = window.stdout + "\n" + activity.stdout
-            if PACKAGE in combined and re.search(r"mCurrentFocus|mFocusedApp|topResumedActivity|ResumedActivity", combined):
-                foreground = combined
+            focused_lines = [
+                line for line in combined.splitlines()
+                if re.search(r"mCurrentFocus|mFocusedApp|topResumedActivity|ResumedActivity", line)
+                and PACKAGE in line
+            ]
+            if focused_lines:
+                foreground = "\\n".join(focused_lines)
                 break
             time.sleep(1)
         if not foreground:
