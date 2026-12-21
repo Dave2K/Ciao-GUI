@@ -59,7 +59,7 @@ if ($isAdmin) {
 Write-Section 'Python per gli script di test'
 if (Test-Command 'python') {
     $pythonOutput = (& python --version 2>&1 | Out-String).Trim()
-    if ($pythonOutput -match '^Python (\\d+)\\.(\\d+)\\.(\\d+)') {
+    if ($pythonOutput -match '^Python (\d+)\.(\d+)\.(\d+)') {
         $pythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
         if ($pythonVersion -ge [version]'3.11.0') {
             Write-Ok "$pythonOutput (richiesto Python 3.11 o superiore)"
