@@ -122,29 +122,34 @@ function Invoke-WingetUpgrade([string]$PackageId, [string]$Label) {
 }
 
 function Get-VSCodeMarketplaceVersions([string[]]$Extensions) {
-    $criteria = @($Extensions | ForEach-Object { @{ filterType = 7; value = $_ } })
+    $filters = @(
+        foreach ($id in $Extensions) {
+            @{
+                criteria = @(@{ filterType = 7; value = $id })
+                pageNumber = 1
+                pageSize = 1
+                sortBy = 0
+                sortOrder = 0
+            }
+        }
+    )
     $body = @{
-        filters = @(@{
-            criteria = $criteria
-            pageNumber = 1
-            pageSize = 100
-            sortBy = 0
-            sortOrder = 0
-        })
+        filters = $filters
         assetTypes = @()
         flags = 1
     } | ConvertTo-Json -Depth 8
     $response = Invoke-RestMethod -Uri 'https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery' -Method Post -Headers @{ Accept = 'application/json;api-version=7.2-preview.1' } -ContentType 'application/json' -Body $body -TimeoutSec 30
     $versions = @{}
-    foreach ($extension in $response.results[0].extensions) {
-        $id = "$($extension.publisher.publisherName).$($extension.extensionName)"
-        if ($extension.versions -and $extension.versions.Count -gt 0) {
-            $versions[$id.ToLowerInvariant()] = [string]$extension.versions[0].version
+    foreach ($result in $response.results) {
+        foreach ($extension in $result.extensions) {
+            $id = "$($extension.publisher.publisherName).$($extension.extensionName)"
+            if ($extension.versions -and $extension.versions.Count -gt 0) {
+                $versions[$id.ToLowerInvariant()] = [string]$extension.versions[0].version
+            }
         }
     }
     return $versions
 }
-
 function ConvertTo-ComparableExtensionVersion([string]$Value) {
     if ($Value -match '^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$') {
         $revision = if ($Matches[4]) { [int]$Matches[4] } else { 0 }
