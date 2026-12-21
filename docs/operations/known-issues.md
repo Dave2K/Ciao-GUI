@@ -2777,10 +2777,9 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 _Nessun intervento Linux specifico è attualmente classificato in questa fase._
 
 #### DA VERIFICARE
+#### VERIFICATO
 - **VS Code — preparazione automatica di `build/`: VERIFICATO** su Kubuntu il 20 dicembre 2026. L'utente ha rinominato la directory `build/` e, all'avvio di VS Code, la task automatica `Ciao-GUI: prepara directory build` ha ricreato la cartella. La configurazione `runOn: folderOpen` funziona; il mancato avvio precedente era compatibile con l'autorizzazione alle task automatiche non concessa inizialmente.
 
-
-#### VERIFICATO
 - **`23 CONTROL - Controllo ambiente`: VERIFICATA** su Kubuntu il 21 dicembre 2026. Esito: 30 controlli OK, 0 avvisi, 0 errori. Verificati integrità dpkg/APT/systemd/journal, pacchetti richiesti e assenza di aggiornamenti APT per tali pacchetti; Android SDK, NDK r30, JDK 17, platform/build-tools 37, ADB, Emulator, AVD `Medium_Phone_API_37.0` e target Rust Android; Git, Rust 1.100.1, toolchain stable aggiornata, rustfmt, clippy, target WASM, workspace Cargo/Cargo.lock, Trunk 0.22.2 ed estensioni VS Code richieste. Controllo non distruttivo: nessuna installazione, modifica, riparazione o rimozione. Gradle 9.3.1 viene scaricato e verificato da `androidOS-run.sh` al primo avvio, quindi non è stato richiesto come prerequisito già presente.
 - **Build e run multipiattaforma Linux — Native:** **VERIFICATA su Kubuntu il 21 dicembre 2026** con le task `01 RUN - Desktop Debug` e `02 RUN - Desktop Release`, tramite `scripts/build/linux-native-cargo.sh`. Entrambi i profili hanno compilato ed eseguito `ciao-gui` dalle destinazioni dedicate `build/linux/native/cargo/debug/ciao-gui` e `build/linux/native/cargo/release/ciao-gui`; nei log runtime risultano creazione della finestra Slint, avvio e terminazione regolare del ciclo eventi e terminazione regolare dell'applicazione. In entrambi i casi `Esito Cargo: OK`. Le verifiche Web sono già completate: Web Debug con Trunk, asset in `build/linux/web/artifacts/dist`, server su `127.0.0.1:8080` e conferma dell'utente di apertura/navigazione/To Do; Web Release e destinazioni Cargo Native/Web già verificate. Non ripetere queste prove.
 - **To Do — importazione senza conferma:** Linux Native Debug e Release verificati il 20 dicembre 2026. L'importazione procede senza conferma applicativa.
