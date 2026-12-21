@@ -29,3 +29,4 @@ done < <(
 )
 
 printf 'Pulizia metadati macOS completata: %d file rimossi.\n' "$removed"
+printf '[CIAO-GUI STARTUP] STEP 1/2 COMPLETATO\n'
