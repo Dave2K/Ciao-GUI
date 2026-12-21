@@ -73,3 +73,11 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Il progetto documenta AGP `9.1.1`, compileSdk/targetSdk `37`, Build-Tools `37.0.0`, NDK r30 e Google Play Services Auth `22.0.0`.
 - La revisione `cmdline-tools 24.0` e la presenza di Build-Tools 36/37 e NDK r27/r30 sono inventario osservato; da sole non dimostrano quale componente generi il warning SDK XML v4. Non è stato fornito in questo output il numero di versione Android Studio né l'identificazione del processo che emette il warning.
 - Nessuna build, installazione o test E2E ripetuto. Prossimo passo: identificare il componente che stampa il warning e, separatamente, acquisire la diagnostica Gradle mirata per il packaging/strip senza rieseguire l'intera procedura Android.
+
+
+### 2026-12-21 — Test backend Web server su Kubuntu
+- Target: Kubuntu/Linux, crate `ciao-gui-web-server`.
+- Dopo `git pull --ff-only origin da-sistemare`, eseguito `cargo test --locked -p ciao-gui-web-server`.
+- Esito osservato: **36 passed, 0 failed, 0 ignored**; exit code 0.
+- I tre casi precedentemente falliti (`duplicate_content_length_is_rejected`, `duplicate_origin_header_is_rejected`, `malformed_header_line_is_rejected`) ora passano insieme agli altri 33 test.
+- Nessuna ulteriore modifica al codice richiesta da questa verifica. Non ripetere questa suite in assenza di modifiche o regressioni.
