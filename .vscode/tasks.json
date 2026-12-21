@@ -2,6 +2,42 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "00 RUN - Desktop Linux (scegli profilo)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/run/linux-nativeOS-run.sh"
+      ],
+      "detail": "Su Kubuntu/Linux chiede Debug o Release e compila/avvia Ciao-GUI nel profilo scelto, usando le directory Native Linux dedicate.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "pwsh.exe",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Write-Error 'Questa task è riservata a Kubuntu/Linux.'; exit 1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "command": "bash",
+        "args": [
+          "-lc",
+          "echo 'Questa task è riservata a Kubuntu/Linux.'; exit 1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [
+        "$rustc"
+      ]
+    },
+    {
       "label": "01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
