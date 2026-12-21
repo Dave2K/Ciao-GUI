@@ -85,7 +85,7 @@
 ## D-011 — Tracciabilità temporale delle attività
 
 - Creato: non registrato (timestamp della richiesta originaria non disponibile).
-- Ultimo aggiornamento: 2026-12-21 16:57.
+- Ultimo aggiornamento: 2026-12-21 16:58.
 
 **Decisione attuale:** ogni elemento operativo registra data/ora di creazione e ultima modifica; le attività aperte mantengono una cronologia timestampata, archiviata e consolidata alla chiusura.
 
