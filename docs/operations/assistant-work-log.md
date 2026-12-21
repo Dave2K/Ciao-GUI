@@ -34,6 +34,14 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Non ampliare il lavoro a Windows/macOS/iOS o alle attività multipiattaforma senza richiesta esplicita.
 - L'automatismo di preparazione workspace VS Code appartiene alla sezione "Tutte", non alla lista Kubuntu-specifica.
 
+### 2026-12-21 — Attività automatiche VS Code abilitate su Windows
+- Target: Windows, workspace `Ciao-GUI.Windows.code-workspace`.
+- Procedura riferita dall'utente: **Attività: Gestisci attività automatiche** → **Consenti attività automatiche nella cartella**, quindi ricarica/riapertura del workspace.
+- Esito riferito: autorizzazione concessa; nel terminale integrato è stato osservato prima l'avvio di Cargo e poi la sequenza `CIAO-GUI WORKSPACE STARTUP | STEP 1/2` e `STEP 2/2`.
+- Non è stata dichiarata una build o una suite di test come parte di questa verifica.
+- Stato per host: Kubuntu/Linux già autorizzato e provato; Windows autorizzato e startup osservato; macOS da autorizzare/verificare separatamente.
+- Guida aggiornata: `docs/development/vscode.md`; stato operativo in `docs/operations/known-issues.md`.
+
 ## Registro sessioni
 
 ### 2026-12-21 — Creazione del registro
