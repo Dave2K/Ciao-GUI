@@ -67,7 +67,7 @@ if (Test-Command 'python') {
 
 Write-Section 'Playwright e Chromium per Web E2E'
 if (Test-Command 'python') {
-    $playwrightVersion = (& python -c "import playwright; print(playwright.__version__)" 2>$null | Select-Object -Last 1)
+    $playwrightVersion = (& python -c "from importlib.metadata import version; print(version('playwright'))" 2>$null | Select-Object -Last 1)
     $playwrightExit = $LASTEXITCODE
     if ($playwrightExit -eq 0 -and $playwrightVersion) {
         Write-Ok "Playwright Python $playwrightVersion"
