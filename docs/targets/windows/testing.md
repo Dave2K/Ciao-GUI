@@ -10,6 +10,7 @@ Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`.
 
 ## Baseline registrate
 
+- **21/12/2026:** task `20 CONTROL - Test ciao-core`: 24/24 test superati su Windows (`cargo test --locked -p ciao-core`); doc-test 0, nessun errore. Compilazione completata in 37,09 secondi.
 - **21/12/2026:** 38 test Rust superati e check Native riuscito (baseline riportata nel registro operativo).
 - **21/12/2026:** task `30 UPDATE - Verifica e aggiorna ambiente`: verifica iniziale e finale con 21 OK, 0 avvisi e 0 errori; durata inferiore a un minuto.
 - Il controllo ambiente non è un test funzionale UI né una verifica E2E.

@@ -28,6 +28,7 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 8. Documentare lo stato utile e attuale: decisioni valide, procedure, problemi aperti, risultati di test ancora significativi e prove necessarie per le decisioni. Distinguere modifiche applicate, verifiche realmente eseguite e attività residue.
 9. **Non trasformare la documentazione in un diario delle operazioni.** Non registrare, o rimuovere quando non servono più, dettagli di modifiche tecniche completate, file aggiornati, passaggi intermedi, commit e verifiche meramente procedurali. Conservare un evento concluso soltanto se serve a comprendere una decisione, una regressione, un problema ricorrente o una baseline utile. Quando un'attività è completata, consolidare il risultato essenziale nella sezione pertinente ed eliminare la cronaca operativa superata.
 10. Prima di concludere, rileggere i documenti modificati e verificare che descrivano correttamente lo stato attuale, senza duplicazioni o attività già concluse presentate come ancora aperte.
+11. **Ricaricare ogni file modificato.** Dopo ogni modifica a un file del repository, ricaricare immediatamente da GitHub il file appena aggiornato e verificarne il contenuto effettivo (e lo SHA del blob quando disponibile) prima di proseguire con altre modifiche o dichiarare concluso il passaggio. La regola vale per tutti i file, incluso `docs/assistente/comportamento.md`: ogni suo aggiornamento deve essere seguito dal suo ricaricamento e dalla verifica.
 
 ## 3. Pianificazione ed esecuzione del lavoro
 
@@ -95,4 +96,4 @@ Le direttive contenute nella documentazione del progetto sono vincolanti e devon
 
 ---
 
-**Ultimo aggiornamento:** 2026-12-21 20:06 (Europe/Rome) — chiarito che la documentazione conserva lo stato e le evidenze utili, non il diario delle operazioni completate.
+**Ultimo aggiornamento:** 2026-12-21 20:13 (Europe/Rome) — introdotto l'obbligo di ricaricare e verificare ogni file subito dopo ogni modifica.
