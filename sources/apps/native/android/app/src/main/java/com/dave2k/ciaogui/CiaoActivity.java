@@ -11,8 +11,8 @@ import android.system.Os;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationClient;
-import com.google.android.gms.auth.api.identity.GoogleAuthorizationGateway;
-import com.google.android.gms.auth.api.identity.PlayServicesGoogleAuthorizationGateway;
+import com.dave2k.ciaogui.GoogleAuthorizationGateway;
+import com.dave2k.ciaogui.PlayServicesGoogleAuthorizationGateway;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
