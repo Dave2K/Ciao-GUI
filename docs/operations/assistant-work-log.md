@@ -22,7 +22,7 @@ Scopo: conservare soltanto baseline recenti utili a evitare test inutili. I prob
 ## Regole
 
 - Registrare solo nuove baseline o risultati che cambiano la decisione operativa.
-- Indicare target, data, comando/task e risultato osservato.
+- Indicare target, data/ora, comando/task e risultato osservato.\n- Per le attività ancora aperte, mantenere la cronologia in [Cronologia attività](activity-history.md); applicare lo [standard di tracciabilità](documentation-lifecycle.md).
 - Non registrare output estesi, cronologie di tentativi o dettagli già presenti nei report.
 - Non ripetere test superati senza una modifica pertinente o una regressione.
 - Non dichiarare PASS senza evidenza.
