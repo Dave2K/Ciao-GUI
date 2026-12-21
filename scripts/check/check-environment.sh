@@ -162,7 +162,7 @@ check_macos() {
         *) [ "$BREW_BASH_MAJOR" -ge 4 ] && ok "Bash Homebrew $BREW_BASH_VERSION (richiesto >= 4)" || fail "Bash Homebrew $BREW_BASH_VERSION obsoleto; richiesto >= 4" ;;
       esac
     else
-      fail "Bash Homebrew non installato; eseguire 30 UPDATE - Aggiorna ambiente"
+      fail "Bash Homebrew non installato; eseguire la task 30 UPDATE - Verifica e aggiorna ambiente"
     fi
   else
     fail "Homebrew mancante: necessario per installare e aggiornare Bash moderno su macOS"
