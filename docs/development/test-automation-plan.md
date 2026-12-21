@@ -351,3 +351,12 @@ Aggiornamento Kubuntu 2026-12-21: quarta esecuzione dei 23 test backend Web anco
 ### Esito Kubuntu 2026-12-21 — backend Google Drive Web, tranche corretta
 
 Dopo il pull fino al commit `ddfec9c`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: tutti i **24 test Rust** del package `ciao-gui-web-server` sono PASS (`24 passed; 0 failed; 0 ignored`); lo step termina con `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono quindi verificati su Kubuntu anche il test diretto di `multipart_body` (due parti JSON e boundary finale), il test HTTP di esportazione multipart, la ricerca paginata con rilevamento duplicati e la validazione JSON dell'import. Questo esito sostituisce gli stati precedenti «in attesa di nuova esecuzione» relativi alla tranche da 24 test. Restano fuori da questa verifica le chiamate live a Google Drive, il flusso GIS/OAuth nel browser e il retry completo dopo HTTP 401; i test usano server HTTP simulati su loopback e dati sintetici.
+
+
+### Backend Google Drive Web — retry singolo dopo HTTP 401
+
+Implementato su `da-sistemare` il retry dell'intera operazione Drive di import/export: dopo un solo `HTTP 401`, il backend rinnova l'access token usando il refresh token esistente e ripete la ricerca e l'operazione. Il secondo 401 viene restituito senza ulteriori tentativi; gli altri status, ad esempio 403, non attivano retry. Gli errori del rinnovo OAuth interrompono l'operazione.
+
+Aggiunti test HTTP simulati per 401 nella ricerca prima della creazione, 401 durante l'aggiornamento di un backup esistente e 401 durante il download; test aggiuntivi verificano il mancato retry su 403 e il limite a due tentativi. I server sono locali su loopback e i token sono sintetici.
+
+**Stato:** implementazione e test pubblicati; verifica Kubuntu ancora da eseguire. Comando: `python3 scripts/test-suite.py --step web-tests`. Nessun PASS runtime attribuito finché non viene riportato l'esito locale. Restano esclusi chiamate live a Google Drive e flusso GIS/OAuth nel browser.
