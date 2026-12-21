@@ -95,6 +95,7 @@ if ((Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) 
                 $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
                 if ($process.ExitCode -notin @(0, 3010)) { throw "Visual Studio Installer codice $($process.ExitCode) per $instance." }
                 if ($process.ExitCode -eq 3010) { Write-Warning "Visual Studio aggiornato: Windows richiede un riavvio per completare l'aggiornamento." }
+        }
     } else {
         Write-Warning 'Nessuna istanza Visual Studio con MSVC rilevata: installare il workload Desktop development with C++ tramite Visual Studio Installer.'
     }
