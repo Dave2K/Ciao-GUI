@@ -2806,9 +2806,9 @@ Per tutti e quattro i file:
 
 ### Prossimo intervento tecnico
 
-Introdurre un piccolo gateway Java iniettabile davanti a `AuthorizationClient` e testare il coordinamento del bridge con un fake controllato: autorizzazione già concessa, richiesta di risoluzione/PendingIntent, completamento o annullamento, errore del Task, rimozione token riuscita/fallita e timeout/interruzione. I test devono usare token sintetici e non invocare account Google reali. Integrare lo step nel runner locale Kubuntu e mantenere i tre test Rust esistenti. Prima di cambiare la strategia di selezione account, verificare la semantica documentata di Play Services e non trattare il warning come errore funzionale.
+Il primo strato è stato implementato: `GoogleAuthorizationGateway` separa `CiaoActivity` da `AuthorizationClient`; `PlayServicesGoogleAuthorizationGateway` è l'adapter di produzione e `CiaoActivity.createGoogleAuthorizationGateway()` è il punto di sostituzione per fake. Aggiunti test JVM con Mockito per inoltro di `authorize`, `clearToken` (incluso Task fallito) e `getAuthorizationResultFromIntent`; aggiunta la dipendenza JUnit/Mockito e lo step `android-auth-bridge` nel runner, incluso nel target Android.
 
-**Stato:** audit statico completato; test del bridge Java non ancora implementati né eseguiti. Nessun test runtime aggiuntivo dichiarato.
+**Stato:** implementazione pubblicata su `da-sistemare`, ma test JVM non ancora eseguiti. Questa prima tranche verifica il confine adapter/client, non ancora l'intero coordinamento dell'Activity. Restano da estrarre e testare con fake i casi autorizzazione concessa, PendingIntent, annullamento, failure Task, clearToken riuscito/fallito e timeout/interruzione. Nessun account o token reale coinvolto.
 
 ## Google Drive Android — prova di connessione Internet assente
 
