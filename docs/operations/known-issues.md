@@ -769,36 +769,53 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 
 La voce potrà essere chiusa soltanto dopo aver completato tutte e quattro le attività ancora DA SISTEMARE e verificato i log Debug e Release di Web Windows e Native desktop Linux/Windows/macOS, controllandone contenuto, errori, percorso effettivo e comportamento della rotazione (rispetto del limite configurato, conservazione del log attivo e assenza di crescita illimitata). **Android e Linux Web sono già verificati: le relative prove non devono essere ripetute.**
 
-## Android — warning SDK XML e libreria nativa non strip-ata
+## Android — warning SDK XML e strip della libreria nativa
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA SISTEMARE — diagnosi ripresa su richiesta il 21 dicembre 2026** |
-| Priorità | Bassa — non bloccante per la build |
+| Stato | **Aperto — warning XML da diagnosticare; strip Release implementato ma non ancora verificato** |
+| Gravità / priorità | **S4 / P4** per il warning XML; **S4 / P3** per la verifica strip |
 | Ambito | Build Android Debug e Release su Kubuntu/Linux |
-| Segnalazione | 19 dicembre 2026 |
+| Segnalazione | 19 dicembre 2026; aggiornamento 21 dicembre 2026 |
 
-### Avvisi osservati
+### 1. Warning SDK XML versione 4
 
-Durante le build Android Debug e Release entrambe concluse con successo e APK installato sull'emulatore, sono comparsi due avvisi che non hanno impedito compilazione, packaging o installazione:
+Durante le build Android Debug e Release, entrambe concluse con successo e con APK installati sull'emulatore, i log Gradle riportano:
 
-1. **Incompatibilità nella lettura SDK XML:** gli strumenti di build dichiarano di supportare SDK XML fino alla versione 3, ma hanno incontrato un file di versione 4. Il messaggio suggerisce un disallineamento tra le versioni di Android Studio, command-line tools e/o componenti SDK installati.
-2. **Libreria nativa non strip-ata:** durante il packaging Gradle non è riuscito a eseguire lo strip di `libciao_gui_native.so` e ha incluso la libreria così com'era nell'APK. La build è proseguita regolarmente.
+```text
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered.
+```
 
-### Decisione e stato
+**Inventario Kubuntu fornito il 21 dicembre 2026:**
+- Android CLI: 1.1.17205650.
+- Anche il comando sdkmanager restituisce 1.1.17205650 e avvisa che il wrapper sdkmanager è deprecato a favore di Android CLI.
+- Android Studio: build AI-262.10968.63.2623.17261753.
+- Command-line Tools: cmdline-tools/latest, revisione 24.0.
+- Build-Tools: 36.0.0 e 37.0.0.
+- NDK: 27.2.12479018 e 30.0.16248370; il launcher seleziona r30 come default.
+- JDK 17 e Gradle 9.3.1; il progetto usa AGP 9.1.1 e compileSdk/targetSdk 37.
 
-L'utente ha richiesto esplicitamente di riprendere la diagnosi il 21 dicembre 2026. Le verifiche già eseguite restano valide: `llvm-strip` dell'NDK 30 ha strip-ato correttamente una copia temporanea della libreria; il task Gradle diagnostico è risultato `NO-SOURCE`, quindi non ha chiarito la causa. Non ripetere build e installazioni già riuscite: proseguire con verifiche mirate e raccogliere soltanto le evidenze strettamente necessarie.
+La ricerca nei package.xml dello SDK non ha restituito righe schemaVersion. I log Debug e Release esistenti confermano il warning. Non è stato identificato il componente che lo emette: la deprecazione del comando sdkmanager è un avviso distinto e non prova che sia la causa del warning XML.
 
-### Interventi da eseguire alla ripresa
+**Prossimo passo:** identificare con diagnostica mirata quale processo/tool legge il file XML v4 e quale package lo contiene. Non ripetere build o installazioni già riuscite solo per raccogliere nuovamente lo stesso warning.
 
-- confrontare le versioni di progetto già fissate (AGP 9.1.1, Gradle 9.3.1, compileSdk/targetSdk 37, Build-Tools 37.0.0, NDK r30 e JDK 17) con le versioni effettivamente installate, in particolare Android SDK Command-line Tools e Android Studio;
-- identificare quale componente emette il warning SDK XML versione 4: il repository non registra ancora la versione effettiva dei Command-line Tools né il componente che stampa il messaggio;
-- individuare quale componente SDK produce o legge il file XML versione 4 e verificare la compatibilità delle versioni installate;
-- diagnosticare perché lo strip di `libciao_gui_native.so` non riesce, acquisendo il dettaglio con l'output Gradle diagnostico;
-- verificare se la libreria richiede una configurazione specifica di strip o se l'inclusione non strip-ata è intenzionale e accettabile;
-- dopo eventuali correzioni, ripetere Debug e Release e verificare che gli avvisi siano eliminati oppure documentati con una motivazione tecnica.
+### 2. Strip della libreria nativa Release
 
-Non classificare questi avvisi come errori bloccanti: le build Android Debug e Release del 19 dicembre 2026 sono terminate con successo e gli APK sono stati installati sull'emulatore. La voce resta aperta fino alla diagnosi e alla decisione documentata.
+Il packaging aveva segnalato che non riusciva a eseguire lo strip di libciao_gui_native.so e includeva la libreria non strip-ata nell'APK, senza bloccare la build.
+
+**Correzione pubblicata su da-sistemare:**
+- commit 7b174346711ea268761ca004f07c0553dd95f62b;
+- file scripts/run/run-androidOS.sh;
+- per il solo profilo Release, il launcher applica llvm-strip --strip-unneeded alla copia di staging in build/android/artifacts/jniLibs/<abi>/libciao_gui_native.so;
+- l'artefatto Cargo originale resta intatto.
+
+**Verifica ancora necessaria:** nell'inventario degli artefatti esistenti del 21 dicembre non era presente una libreria Release da esaminare. Non è quindi stato possibile verificare l'effetto della modifica e non si dichiara risolto il problema.
+
+**Prossimo passo:** alla prossima build Android Release prevista, controllare il log del launcher e la libreria effettivamente inclusa nell'APK. Non ripetere build Debug o installazioni già superate; non eseguire strip manuale sull'artefatto Cargo originale.
+
+### Stato e priorità
+
+Entrambi gli avvisi sono non bloccanti: le build Android Debug e Release precedenti sono terminate con successo. Il warning XML resta S4/P4; la verifica della correzione strip resta S4/P3 perché richiede una sola conferma sul packaging Release aggiornato.
 
 ## Verifica delle task Rust singole su Kubuntu
 
