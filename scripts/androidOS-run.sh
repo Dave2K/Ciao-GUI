@@ -329,6 +329,12 @@ cd "$REPO_DIR"
 echo
 echo "==> Compilazione Rust Android ($PROFILE_NAME)"
 CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/sources/apps/native/Cargo.toml" --package ciao-gui-native --lib --target "$RUST_TARGET")
+if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
+    export SLINT_EMIT_DEBUG_INFO=1
+    CARGO_BUILD_ARGS+=(--features ui-testing)
+    [[ "$(adb -s "$DEVICE_ID" shell getprop ro.kernel.qemu | tr -d '\\r')" == "1" ]] || \
+        fail "La UI E2E Android usa prioritariamente un emulatore AVD; seleziona un AVD per questa build di test."
+fi
 PROFILE_DIR="debug"
 GRADLE_VARIANT="Debug"
 if [[ "$PROFILE_NAME" == "Release" ]]; then
@@ -362,7 +368,13 @@ echo
 echo "==> Installazione APK su $DEVICE_ID"
 adb -s "$DEVICE_ID" install -r "$APK_PATH"
 adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
-adb -s "$DEVICE_ID" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 >/dev/null
+if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
+    adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/.CiaoActivity" --ez ciao_gui_ui_testing true >/dev/null
+    adb forward tcp:8091 tcp:8091 >/dev/null
+    echo "Server Slint MCP UI-testing inoltrato su http://127.0.0.1:8091/mcp"
+else
+    adb -s "$DEVICE_ID" shell monkey -p "$PACKAGE_ID" -c android.intent.category.LAUNCHER 1 >/dev/null
+fi
 
 APP_RUNNING=0
 for _ in {1..10}; do
