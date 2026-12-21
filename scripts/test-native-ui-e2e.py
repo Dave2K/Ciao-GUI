@@ -452,7 +452,7 @@ def wait_named_text(
             if isinstance(item, dict)
         ) and (
             bool(e.get("accessibleLabel")) if contains is None
-            else contains in e.get("accessibleLabel", "")
+            else contains.casefold() in e.get("accessibleLabel", "").casefold()
         ),
         f"{element_id} contiene «{contains or 'testo non vuoto'}»",
     )
