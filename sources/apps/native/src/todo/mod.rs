@@ -1,20 +1,26 @@
 //! Coordinamento dell'archivio To Do e registrazione delle callback Slint.
 
 mod actions;
-mod navigation;
 mod messages;
+mod navigation;
 mod storage;
 mod transfer;
 mod view;
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "windows",
+    target_os = "macos",
+    target_os = "ios",
+    target_os = "android"
+))]
 mod cloud_transfer;
 
 use slint::ComponentHandle;
 
-use crate::MainWindow;
 use self::storage::load_todo_archive;
 use self::view::refresh_todo_window;
+use crate::MainWindow;
 
 /// Richiede il focus dopo che l'aggiornamento dell'archivio e del layout è stato applicato.
 pub(super) fn schedule_group_focus_if_empty(
@@ -34,9 +40,7 @@ pub(super) fn schedule_group_focus_if_empty(
             if window.get_current_page().to_string() == "To Do"
                 && !window.get_todo_storage_error_open()
             {
-                window.set_todo_focus_group_token(
-                    window.get_todo_focus_group_token() + 1
-                );
+                window.set_todo_focus_group_token(window.get_todo_focus_group_token() + 1);
             }
         }
     });
@@ -46,9 +50,8 @@ pub(super) fn connect(window: &MainWindow) {
     // Un archivio non leggibile resta bloccato: non deve essere sostituito
     // accidentalmente da un archivio vuoto al primo salvataggio successivo.
     let loaded_archive = load_todo_archive();
-    let storage_ready = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(
-        loaded_archive.is_ok(),
-    ));
+    let storage_ready =
+        std::sync::Arc::new(std::sync::atomic::AtomicBool::new(loaded_archive.is_ok()));
     let (initial_archive, load_error) = match loaded_archive {
         Ok(archive) => (archive, None),
         Err(error) => (ciao_core::TodoArchive::new(), Some(error)),
@@ -89,6 +92,12 @@ pub(super) fn connect(window: &MainWindow) {
     actions::connect(window, &todo_archive, &storage_ready);
     navigation::connect(window, &todo_archive);
     transfer::connect(window, &todo_archive, &storage_ready);
-    #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android"))]
+    #[cfg(any(
+        target_os = "linux",
+        target_os = "windows",
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android"
+    ))]
     cloud_transfer::connect(window, &todo_archive, &storage_ready);
 }

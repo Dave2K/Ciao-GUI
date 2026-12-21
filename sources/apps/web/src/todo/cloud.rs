@@ -1,7 +1,7 @@
 //! Interoperabilita browser per OAuth Google e API del backend locale.
 
 use js_sys::{Promise, Reflect};
-use wasm_bindgen::{prelude::*, JsValue};
+use wasm_bindgen::{JsValue, prelude::*};
 use wasm_bindgen_futures::JsFuture;
 
 #[wasm_bindgen(inline_js = r#"
@@ -147,9 +147,7 @@ pub(super) fn begin_authorization(client_id: &str) -> Promise {
 }
 
 pub(super) async fn load_client_id() -> Result<Option<String>, String> {
-    let value = JsFuture::from(js_drive_config())
-        .await
-        .map_err(js_error)?;
+    let value = JsFuture::from(js_drive_config()).await.map_err(js_error)?;
     let client_id = Reflect::get(&value, &JsValue::from_str("client_id"))
         .map_err(js_error)?
         .as_string()
@@ -158,9 +156,7 @@ pub(super) async fn load_client_id() -> Result<Option<String>, String> {
 }
 
 pub(super) async fn status() -> Result<(bool, bool), String> {
-    let value = JsFuture::from(js_drive_status())
-        .await
-        .map_err(js_error)?;
+    let value = JsFuture::from(js_drive_status()).await.map_err(js_error)?;
     let configured = Reflect::get(&value, &JsValue::from_str("configured"))
         .map_err(js_error)?
         .as_bool()
@@ -173,10 +169,7 @@ pub(super) async fn status() -> Result<(bool, bool), String> {
 }
 
 pub(super) async fn authorize(promise: Promise) -> Result<(), String> {
-    JsFuture::from(promise)
-        .await
-        .map(|_| ())
-        .map_err(js_error)
+    JsFuture::from(promise).await.map(|_| ()).map_err(js_error)
 }
 
 pub(super) async fn export(content: &str) -> Result<(), String> {
@@ -187,9 +180,7 @@ pub(super) async fn export(content: &str) -> Result<(), String> {
 }
 
 pub(super) async fn import() -> Result<String, String> {
-    let value = JsFuture::from(js_drive_import())
-        .await
-        .map_err(js_error)?;
+    let value = JsFuture::from(js_drive_import()).await.map_err(js_error)?;
     Reflect::get(&value, &JsValue::from_str("content"))
         .map_err(js_error)?
         .as_string()

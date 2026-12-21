@@ -5,14 +5,14 @@
 //! navigazione, cartelle o sincronizzazione.
 
 #[cfg(not(target_os = "android"))]
-use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use keyring::{Entry, Error as KeyringError};
 #[cfg(not(target_os = "android"))]
-use rand::{rngs::OsRng, RngCore};
+use rand::{RngCore, rngs::OsRng};
 use reqwest::blocking::Client;
 use serde::Deserialize;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 #[cfg(not(target_os = "android"))]
 use sha2::{Digest, Sha256};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -22,8 +22,7 @@ use std::collections::HashMap;
 
 #[cfg(not(any(target_os = "ios", target_os = "android")))]
 use std::{
-    env,
-    fs,
+    env, fs,
     io::{BufRead, BufReader, Write},
     net::{TcpListener, TcpStream},
     path::PathBuf,
@@ -127,7 +126,9 @@ fn http_client() -> Result<Client, String> {
             .iter()
             .map(|certificate| reqwest::Certificate::from_der(certificate.as_ref()))
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|error| format!("Preparazione dei certificati TLS Android fallita: {error}"))?;
+            .map_err(|error| {
+                format!("Preparazione dei certificati TLS Android fallita: {error}")
+            })?;
         builder.tls_certs_only(certificates)
     };
 
@@ -208,9 +209,9 @@ fn with_single_unauthorized_retry<T>(
         Err(error) if error.contains("401 Unauthorized") => {
             invalidate(&current_token)?;
             let refreshed_token = refresh()?;
-            operation(&refreshed_token).map_err(|retry_error| format!(
-                "Google Drive ha rifiutato anche il token rinnovato: {retry_error}"
-            ))
+            operation(&refreshed_token).map_err(|retry_error| {
+                format!("Google Drive ha rifiutato anche il token rinnovato: {retry_error}")
+            })
         }
         Err(error) => Err(error),
     }
@@ -361,9 +362,9 @@ fn stored_refresh_token() -> Result<Option<String>, String> {
         TOKEN_STORE_SERVICE,
         TOKEN_STORE_ACCOUNT,
     ) {
-        Ok(value) => String::from_utf8(value)
-            .map(Some)
-            .map_err(|error| format!("Il refresh token nel Portachiavi iOS non è UTF-8 valido: {error}")),
+        Ok(value) => String::from_utf8(value).map(Some).map_err(|error| {
+            format!("Il refresh token nel Portachiavi iOS non è UTF-8 valido: {error}")
+        }),
         // errSecItemNotFound: non è ancora stato salvato alcun refresh token.
         Err(error) if error.code() == ERR_SEC_ITEM_NOT_FOUND => Ok(None),
         Err(error) => Err(format!("Lettura del Portachiavi iOS fallita: {error}")),
@@ -407,7 +408,6 @@ fn clear_refresh_token() {
         )),
     }
 }
-
 
 #[cfg(not(target_os = "android"))]
 fn refresh_access_token(
@@ -539,7 +539,6 @@ fn authorize(
     Ok(tokens.access_token)
 }
 
-
 #[cfg(target_os = "ios")]
 unsafe extern "C" {
     fn ciao_ios_authenticate(
@@ -551,10 +550,7 @@ unsafe extern "C" {
 }
 
 #[cfg(target_os = "ios")]
-fn authorize_ios(
-    client: &Client,
-    client_id: &str,
-) -> Result<String, String> {
+fn authorize_ios(client: &Client, client_id: &str) -> Result<String, String> {
     let callback_scheme = ios_callback_scheme(client_id)?;
     let redirect_uri = format!("{callback_scheme}:/oauth2redirect");
 
@@ -581,12 +577,9 @@ fn authorize_ios(
         .append_pair("access_type", "offline")
         .append_pair("prompt", "consent");
 
-    let callback = run_ios_authentication_session(
-        authorization_url.as_str(),
-        &callback_scheme,
-    )?;
-    let callback_url = Url::parse(&callback)
-        .map_err(|error| format!("Callback OAuth iOS non valido: {error}"))?;
+    let callback = run_ios_authentication_session(authorization_url.as_str(), &callback_scheme)?;
+    let callback_url =
+        Url::parse(&callback).map_err(|error| format!("Callback OAuth iOS non valido: {error}"))?;
     if callback_url.scheme() != callback_scheme.as_str() {
         return Err("Schema del callback OAuth iOS non corrispondente.".to_owned());
     }
@@ -666,15 +659,13 @@ fn ios_callback_scheme(client_id: &str) -> Result<String, String> {
 
 #[cfg(target_os = "ios")]
 fn run_ios_authentication_session(url: &str, callback_scheme: &str) -> Result<String, String> {
-    let url = CString::new(url)
-        .map_err(|error| format!("URL OAuth iOS non valido: {error}"))?;
+    let url = CString::new(url).map_err(|error| format!("URL OAuth iOS non valido: {error}"))?;
     let callback_scheme = CString::new(callback_scheme)
         .map_err(|error| format!("Schema callback OAuth iOS non valido: {error}"))?;
     let mut native_error: *mut c_char = std::ptr::null_mut();
 
-    let callback = unsafe {
-        ciao_ios_authenticate(url.as_ptr(), callback_scheme.as_ptr(), &mut native_error)
-    };
+    let callback =
+        unsafe { ciao_ios_authenticate(url.as_ptr(), callback_scheme.as_ptr(), &mut native_error) };
 
     if !native_error.is_null() {
         let message = unsafe { CStr::from_ptr(native_error) }
@@ -702,12 +693,9 @@ fn run_ios_authentication_session(url: &str, callback_scheme: &str) -> Result<St
 fn open_system_browser(url: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
-        Command::new("xdg-open")
-            .arg(url)
-            .spawn()
-            .map_err(|error| {
-                format!("Apertura del browser di sistema fallita (xdg-open): {error}")
-            })?;
+        Command::new("xdg-open").arg(url).spawn().map_err(|error| {
+            format!("Apertura del browser di sistema fallita (xdg-open): {error}")
+        })?;
     }
 
     #[cfg(target_os = "windows")]
@@ -726,12 +714,9 @@ fn open_system_browser(url: &str) -> Result<(), String> {
 
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
-            .arg(url)
-            .spawn()
-            .map_err(|error| {
-                format!("Apertura del browser di sistema fallita (macOS, open): {error}")
-            })?;
+        Command::new("open").arg(url).spawn().map_err(|error| {
+            format!("Apertura del browser di sistema fallita (macOS, open): {error}")
+        })?;
     }
 
     Ok(())
@@ -860,7 +845,9 @@ fn download_text_file(
     app_property_value: &str,
 ) -> Result<String, String> {
     let file_id = find_file_id(client, access_token, app_property_key, app_property_value)?
-        .ok_or_else(|| "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned())?;
+        .ok_or_else(|| {
+            "Nessun archivio Ciao-GUI è presente nella root di Google Drive.".to_owned()
+        })?;
 
     let response = client
         .get(format!("{FILES_ENDPOINT}/{file_id}?alt=media"))
@@ -985,10 +972,11 @@ fn create_file(
         .send()
         .map_err(|error| format!("Creazione del backup Google Drive fallita: {error}"))?
         .error_for_status()
-        .map_err(|error| format!("Google Drive non ha consentito la creazione del backup: {error}"))?;
+        .map_err(|error| {
+            format!("Google Drive non ha consentito la creazione del backup: {error}")
+        })?;
     Ok(())
 }
-
 
 #[cfg(all(test, not(any(target_os = "ios", target_os = "android"))))]
 mod tests {
@@ -1086,10 +1074,10 @@ mod tests {
         );
         let error = select_file_id(vec![
             DriveFile {
-                id: "backup-1".to_owned()
+                id: "backup-1".to_owned(),
             },
             DriveFile {
-                id: "backup-2".to_owned()
+                id: "backup-2".to_owned(),
             },
         ])
         .unwrap_err();
@@ -1099,7 +1087,10 @@ mod tests {
 
     #[test]
     fn drive_query_values_escape_backslashes_and_quotes() {
-        assert_eq!(escape_query_value(r#"folder\name'backup"#), r#"folder\\name\'backup"#);
+        assert_eq!(
+            escape_query_value(r#"folder\name'backup"#),
+            r#"folder\\name\'backup"#
+        );
     }
 
     #[test]
@@ -1130,7 +1121,9 @@ mod tests {
         let writer = thread::spawn(move || {
             let mut client = TcpStream::connect(address).unwrap();
             client
-                .write_all(b"GET /?code=abc%2B123&state=state-1 HTTP/1.1\r\nHost: localhost\r\n\r\n")
+                .write_all(
+                    b"GET /?code=abc%2B123&state=state-1 HTTP/1.1\r\nHost: localhost\r\n\r\n",
+                )
                 .unwrap();
         });
         let (mut stream, _) = listener.accept().unwrap();

@@ -6,11 +6,17 @@
 pub mod logging;
 
 mod greeting;
-mod layout_diagnostics;
 mod guess;
+mod layout_diagnostics;
 mod todo;
 
-#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos", target_os = "ios", target_os = "android"))]
+#[cfg(any(
+    target_os = "linux",
+    target_os = "windows",
+    target_os = "macos",
+    target_os = "ios",
+    target_os = "android"
+))]
 mod cloud;
 
 #[cfg(target_os = "android")]
@@ -60,7 +66,9 @@ fn run_inner(
     #[cfg(target_os = "linux")]
     {
         match slint::set_xdg_app_id("ciao-gui") {
-            Ok(()) => logging::info(format_args!("Wayland/XDG application ID impostato: ciao-gui")),
+            Ok(()) => logging::info(format_args!(
+                "Wayland/XDG application ID impostato: ciao-gui"
+            )),
             Err(error) => logging::warn(format_args!(
                 "Impostazione dell'XDG application ID fallita: {error}"
             )),
@@ -94,7 +102,10 @@ fn run_inner(
         let full_message = if detail.is_empty() {
             format!("MessageBox [{}]: {}", heading, message)
         } else {
-            format!("MessageBox [{}]: {} | Dettaglio: {}", heading, message, detail)
+            format!(
+                "MessageBox [{}]: {} | Dettaglio: {}",
+                heading, message, detail
+            )
         };
         if is_error {
             logging::error(format_args!("{full_message}"));

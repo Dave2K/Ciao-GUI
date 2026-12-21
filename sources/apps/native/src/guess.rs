@@ -1,7 +1,7 @@
 //! Collegamento tra l'interfaccia Slint e il gioco condiviso "Indovina un numero".
 
 use ciao_core::GuessGame;
-use ciao_i18n::{guess_outcome_message, Locale};
+use ciao_i18n::{Locale, guess_outcome_message};
 use rand::Rng;
 use slint::ComponentHandle;
 
@@ -23,10 +23,8 @@ pub(super) fn connect(window: &MainWindow) {
     });
 
     window.on_submit_guess(move |guess| {
-        let outcome = guess_game.submit_guess(
-            guess.as_str(),
-            || rand::thread_rng().gen_range(1..=100),
-        );
+        let outcome =
+            guess_game.submit_guess(guess.as_str(), || rand::thread_rng().gen_range(1..=100));
         let message = guess_outcome_message(Locale::default(), outcome);
         let clear_input = outcome.should_clear_input();
 

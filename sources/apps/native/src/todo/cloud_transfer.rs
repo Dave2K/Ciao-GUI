@@ -1,20 +1,16 @@
 //! Importazione ed esportazione esplicite dell'archivio To Do su Google Drive.
 
 use std::sync::{
-    atomic::{AtomicBool, Ordering},
     Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
 };
 use std::thread;
 
 use ciao_core::TodoArchive;
 use slint::ComponentHandle;
 
-use crate::{cloud, MainWindow};
-use super::{
-    messages::todo_error_message,
-    storage::save_todo_archive,
-    view::refresh_todo_window,
-};
+use super::{messages::todo_error_message, storage::save_todo_archive, view::refresh_todo_window};
+use crate::{MainWindow, cloud};
 
 enum PendingCloudOperation {
     Export(String),
@@ -61,17 +57,15 @@ pub(super) fn connect(
 
         match cloud::authorization_required() {
             Ok(true) => {
-                *export_pending.lock().expect("lock operazione cloud in attesa") =
+                *export_pending
+                    .lock()
+                    .expect("lock operazione cloud in attesa") =
                     Some(PendingCloudOperation::Export(json));
                 if let Some(window) = export_window.upgrade() {
                     window.set_todo_cloud_auth_notice_open(true);
                 }
             }
-            Ok(false) => start_export(
-                export_window.clone(),
-                Arc::clone(&export_busy),
-                json,
-            ),
+            Ok(false) => start_export(export_window.clone(), Arc::clone(&export_busy), json),
             Err(error) => {
                 if let Some(window) = export_window.upgrade() {
                     show_cloud_error(&window, error);
@@ -85,25 +79,24 @@ pub(super) fn connect(
     let import_busy = Arc::clone(&operation_busy);
     let import_pending = Arc::clone(&pending_operation);
     let import_window = window.as_weak();
-    window.on_import_todo_cloud(move || {
-        match cloud::authorization_required() {
-            Ok(true) => {
-                *import_pending.lock().expect("lock operazione cloud in attesa") =
-                    Some(PendingCloudOperation::Import);
-                if let Some(window) = import_window.upgrade() {
-                    window.set_todo_cloud_auth_notice_open(true);
-                }
+    window.on_import_todo_cloud(move || match cloud::authorization_required() {
+        Ok(true) => {
+            *import_pending
+                .lock()
+                .expect("lock operazione cloud in attesa") = Some(PendingCloudOperation::Import);
+            if let Some(window) = import_window.upgrade() {
+                window.set_todo_cloud_auth_notice_open(true);
             }
-            Ok(false) => start_import(
-                import_window.clone(),
-                Arc::clone(&import_busy),
-                Arc::clone(&import_state),
-                Arc::clone(&import_storage_ready),
-            ),
-            Err(error) => {
-                if let Some(window) = import_window.upgrade() {
-                    show_cloud_error(&window, error);
-                }
+        }
+        Ok(false) => start_import(
+            import_window.clone(),
+            Arc::clone(&import_busy),
+            Arc::clone(&import_state),
+            Arc::clone(&import_storage_ready),
+        ),
+        Err(error) => {
+            if let Some(window) = import_window.upgrade() {
+                show_cloud_error(&window, error);
             }
         }
     });
@@ -119,11 +112,9 @@ pub(super) fn connect(
             .expect("lock operazione cloud in attesa")
             .take();
         match pending {
-            Some(PendingCloudOperation::Export(json)) => start_export(
-                continue_window.clone(),
-                Arc::clone(&continue_busy),
-                json,
-            ),
+            Some(PendingCloudOperation::Export(json)) => {
+                start_export(continue_window.clone(), Arc::clone(&continue_busy), json)
+            }
             Some(PendingCloudOperation::Import) => start_import(
                 continue_window.clone(),
                 Arc::clone(&continue_busy),
@@ -143,11 +134,7 @@ pub(super) fn connect(
     });
 }
 
-fn start_export(
-    window: slint::Weak<MainWindow>,
-    busy: Arc<AtomicBool>,
-    json: String,
-) {
+fn start_export(window: slint::Weak<MainWindow>, busy: Arc<AtomicBool>, json: String) {
     if !begin_operation(&window, &busy) {
         return;
     }
@@ -171,11 +158,9 @@ fn start_export(
                 window.set_todo_cloud_actions_busy(false);
                 match result {
                     Ok(()) => {
-                        window.set_todo_status(
-                            "Archivio To Do esportato su Google Drive.".into()
-                        );
+                        window.set_todo_status("Archivio To Do esportato su Google Drive.".into());
                         window.set_todo_cloud_export_success_open(true);
-                    },
+                    }
                     Err(error) => show_cloud_error(&window, error),
                 }
             }) {

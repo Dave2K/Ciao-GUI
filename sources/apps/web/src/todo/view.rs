@@ -3,7 +3,7 @@
 use leptos::prelude::*;
 
 use super::commands::toggle_todo_task;
-use wasm_bindgen::{closure::Closure, JsCast};
+use wasm_bindgen::{JsCast, closure::Closure};
 
 use ciao_core::TodoArchive;
 
@@ -67,13 +67,14 @@ pub(super) fn todo_list_rows(archive: &TodoArchive, expanded_group_id: &str) -> 
 }
 
 fn todo_task_completed(archive: &TodoArchive, group_id: &str, task_id: &str) -> bool {
-    archive.groups.iter()
+    archive
+        .groups
+        .iter()
         .find(|group| group.id == group_id)
         .and_then(|group| group.tasks.iter().find(|task| task.id == task_id))
         .map(|task| task.completed)
         .unwrap_or(false)
 }
-
 
 /// Normalizza i nomi con le stesse regole dei controlli duplicati di ciao-core.
 fn todo_duplicate_key(value: &str) -> String {
@@ -90,7 +91,11 @@ pub(super) fn todo_select_duplicate_group(
     set_duplicate_target: WriteSignal<(String, String)>,
 ) -> bool {
     let key = todo_duplicate_key(name);
-    let Some(group) = archive.groups.iter().find(|group| todo_duplicate_key(&group.name) == key) else {
+    let Some(group) = archive
+        .groups
+        .iter()
+        .find(|group| todo_duplicate_key(&group.name) == key)
+    else {
         return false;
     };
     let group_id = group.id.clone();
@@ -115,7 +120,11 @@ pub(super) fn todo_select_duplicate_task(
     let Some(group) = archive.groups.iter().find(|group| group.id == group_id) else {
         return false;
     };
-    let Some(task) = group.tasks.iter().find(|task| todo_duplicate_key(&task.text) == key) else {
+    let Some(task) = group
+        .tasks
+        .iter()
+        .find(|task| todo_duplicate_key(&task.text) == key)
+    else {
         return false;
     };
     let task_id = task.id.clone();
@@ -158,7 +167,10 @@ pub(super) fn trigger_todo_duplicate_highlight(
             set_highlight.set(target.clone());
             scroll_to_todo_duplicate(&target.0, &target.1);
         });
-        if window.request_animation_frame(callback.as_ref().unchecked_ref()).is_ok() {
+        if window
+            .request_animation_frame(callback.as_ref().unchecked_ref())
+            .is_ok()
+        {
             callback.forget();
         } else {
             drop(callback);
@@ -241,30 +253,69 @@ pub(super) fn TodoMobileRow(
 
     let group_count = {
         let archive = archive;
-        move || archive.get().groups.iter()
-            .find(|item| item.id == group_id_for_count.get_value())
-            .map(|item| item.tasks.len())
-            .unwrap_or(0)
-            .to_string()
+        move || {
+            archive
+                .get()
+                .groups
+                .iter()
+                .find(|item| item.id == group_id_for_count.get_value())
+                .map(|item| item.tasks.len())
+                .unwrap_or(0)
+                .to_string()
+        }
     };
     let is_checked = {
         let archive = archive;
-        move || todo_task_completed(&archive.get(), &group_id_for_check.get_value(), &task_id_for_check.get_value())
+        move || {
+            todo_task_completed(
+                &archive.get(),
+                &group_id_for_check.get_value(),
+                &task_id_for_check.get_value(),
+            )
+        }
     };
     let is_pressed = {
         let archive = archive;
-        move || if todo_task_completed(&archive.get(), &group_id_for_pressed.get_value(), &task_id_for_pressed.get_value()) { "true" } else { "false" }
+        move || {
+            if todo_task_completed(
+                &archive.get(),
+                &group_id_for_pressed.get_value(),
+                &task_id_for_pressed.get_value(),
+            ) {
+                "true"
+            } else {
+                "false"
+            }
+        }
     };
     let check_label = {
         let archive = archive;
-        move || if todo_task_completed(&archive.get(), &group_id_for_check_label.get_value(), &task_id_for_check_label.get_value()) { "Riapri attività" } else { "Completa attività" }
+        move || {
+            if todo_task_completed(
+                &archive.get(),
+                &group_id_for_check_label.get_value(),
+                &task_id_for_check_label.get_value(),
+            ) {
+                "Riapri attività"
+            } else {
+                "Completa attività"
+            }
+        }
     };
     let is_completed = {
         let archive = archive;
-        move || todo_task_completed(&archive.get(), &group_id_for_completed_class.get_value(), &task_id_for_completed_class.get_value())
+        move || {
+            todo_task_completed(
+                &archive.get(),
+                &group_id_for_completed_class.get_value(),
+                &task_id_for_completed_class.get_value(),
+            )
+        }
     };
-    let is_selected = move || selected_group_id.get() == group_id_for_selected_class.get_value()
-        && selected_task_id.get() == task_id_for_selected_class.get_value();
+    let is_selected = move || {
+        selected_group_id.get() == group_id_for_selected_class.get_value()
+            && selected_task_id.get() == task_id_for_selected_class.get_value()
+    };
 
     view! {
         <div

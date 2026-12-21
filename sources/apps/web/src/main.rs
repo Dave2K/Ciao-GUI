@@ -2,14 +2,14 @@
 //!
 //! Il browser riusa la logica di saluto e del gioco da `ciao_core` e presenta
 //! le schermate Ciao e Indovinello, con menu laterale e tema scuro.
-use leptos::{html, prelude::*};
 use ciao_core::GuessGame;
+use leptos::{html, prelude::*};
 
 mod ciao;
 mod guess;
 mod todo;
 use ciao::CiaoPage;
-use guess::{random_number, GuessPage};
+use guess::{GuessPage, random_number};
 use todo::{TodoDialogs, TodoPage, TodoState};
 
 /// Componente radice della pagina Web.
@@ -43,9 +43,9 @@ fn App() -> impl IntoView {
     let (guess_focus_request, set_guess_focus_request) = signal(0_u32);
     let guess_input_ref = NodeRef::<html::Input>::new();
 
-        let todo_state = TodoState::new();
+    let todo_state = TodoState::new();
 
-// L'effetto viene eseguito all'apertura e ogni volta che si sceglie Ciao
+    // L'effetto viene eseguito all'apertura e ogni volta che si sceglie Ciao
     // dal menu, anche se la schermata era già selezionata.
     Effect::new(move |_| {
         let _focus_request = ciao_focus_request.get();
@@ -66,9 +66,9 @@ fn App() -> impl IntoView {
         }
     });
 
-        let todo_focus_state = todo_state.clone();
-        let todo_keyboard_state = todo_state.clone();
-        todo_state.install_focus_effect(current_page);
+    let todo_focus_state = todo_state.clone();
+    let todo_keyboard_state = todo_state.clone();
+    todo_state.install_focus_effect(current_page);
 
     view! {
         <main class="app-shell">
@@ -190,7 +190,6 @@ fn App() -> impl IntoView {
         </main>
     }
 }
-
 
 fn main() {
     // Monta l'applicazione Web nel body del documento HTML.

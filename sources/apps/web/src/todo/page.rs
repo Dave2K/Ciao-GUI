@@ -1,23 +1,27 @@
 //! Pagina e interazioni principali del To Do Web.
 
 use leptos::prelude::*;
-use wasm_bindgen_futures::{spawn_local, JsFuture};
+use wasm_bindgen_futures::{JsFuture, spawn_local};
 
 use ciao_core::TodoArchive;
 
 use super::{
-    cloud, save_todo_archive, todo_error_message, DesktopTodoWorkspace,
-    MobileTodoWorkspace, TodoState,
+    DesktopTodoWorkspace, MobileTodoWorkspace, TodoState, cloud, save_todo_archive,
+    todo_error_message,
 };
 
 #[component]
 pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> impl IntoView {
     let TodoState {
-        todo_archive, set_todo_archive,
-        todo_archive_writable, set_todo_archive_writable,
+        todo_archive,
+        set_todo_archive,
+        todo_archive_writable,
+        set_todo_archive_writable,
         set_todo_expanded_group_id,
-        set_todo_selected_group_id, set_todo_selected_task_id,
-        todo_status, set_todo_status,
+        set_todo_selected_group_id,
+        set_todo_selected_task_id,
+        todo_status,
+        set_todo_status,
         todo_import_input,
         ..
     } = state.clone();
@@ -59,9 +63,9 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                         "Google Drive non collegato. Premi Collega Drive.".to_owned()
                     });
                 }
-                Err(error) => set_status.set(format!(
-                    "Verifica Google Drive non riuscita: {error}"
-                )),
+                Err(error) => {
+                    set_status.set(format!("Verifica Google Drive non riuscita: {error}"))
+                }
             }
         });
     }
@@ -78,9 +82,8 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
             return;
         }
         let Some(client_id) = drive_client_id.get() else {
-            set_drive_status.set(
-                "Client ID OAuth Web non disponibile dal backend locale.".to_owned(),
-            );
+            set_drive_status
+                .set("Client ID OAuth Web non disponibile dal backend locale.".to_owned());
             return;
         };
 
@@ -101,7 +104,8 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
                         set_status.set(if configured && connected {
                             "Google Drive collegato correttamente.".to_owned()
                         } else {
-                            "Autorizzazione terminata, ma Google Drive non risulta collegato.".to_owned()
+                            "Autorizzazione terminata, ma Google Drive non risulta collegato."
+                                .to_owned()
                         });
                     }
                     Err(error) => {
@@ -129,17 +133,15 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         }
         if !todo_archive_writable.get() {
             set_drive_status.set(
-                "Archivio locale non pronto: attendi il caricamento prima di esportare."
-                    .to_owned(),
+                "Archivio locale non pronto: attendi il caricamento prima di esportare.".to_owned(),
             );
             return;
         }
 
         let archive = todo_archive.get();
         if archive.groups.is_empty() {
-            set_drive_status.set(
-                "Non ci sono gruppi da esportare. Crea almeno un gruppo To Do.".to_owned(),
-            );
+            set_drive_status
+                .set("Non ci sono gruppi da esportare. Crea almeno un gruppo To Do.".to_owned());
             return;
         }
         let json = match archive.to_json() {
@@ -157,9 +159,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         let set_connected = set_drive_connected;
         spawn_local(async move {
             match cloud::export(&json).await {
-                Ok(()) => set_status.set(
-                    "Archivio To Do esportato su Google Drive.".to_owned(),
-                ),
+                Ok(()) => set_status.set("Archivio To Do esportato su Google Drive.".to_owned()),
                 Err(error) => {
                     if let Ok((_, connected)) = cloud::status().await {
                         set_connected.set(connected);
@@ -190,8 +190,9 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         let set_connected = set_drive_connected;
         spawn_local(async move {
             let result = match cloud::import().await {
-                Ok(json) => TodoArchive::from_json(&json)
-                    .map_err(|error| todo_error_message(&error)),
+                Ok(json) => {
+                    TodoArchive::from_json(&json).map_err(|error| todo_error_message(&error))
+                }
                 Err(error) => {
                     if let Ok((_, connected)) = cloud::status().await {
                         set_connected.set(connected);
@@ -203,7 +204,9 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
             match result {
                 Ok(archive) => {
                     let group_count = archive.groups.len();
-                    let task_count = archive.groups.iter()
+                    let task_count = archive
+                        .groups
+                        .iter()
                         .map(|group| group.tasks.len())
                         .sum::<usize>();
 

@@ -42,7 +42,10 @@ pub(super) async fn load_todo_archive() -> Result<TodoArchive, String> {
             let archive: TodoArchive = serde_wasm_bindgen::from_value(value)
                 .map_err(|error| format!("archivio IndexedDB non valido: {error}"))?;
             archive.validate().map_err(|error| {
-                format!("archivio IndexedDB non valido: {}", todo_error_message(&error))
+                format!(
+                    "archivio IndexedDB non valido: {}",
+                    todo_error_message(&error)
+                )
             })?;
             Ok(archive)
         }
@@ -52,9 +55,9 @@ pub(super) async fn load_todo_archive() -> Result<TodoArchive, String> {
 
 /// Salva l'intero archivio dopo ogni modifica.
 pub(super) async fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
-    archive.validate().map_err(|error| {
-        format!("archivio To Do non valido: {}", todo_error_message(&error))
-    })?;
+    archive
+        .validate()
+        .map_err(|error| format!("archivio To Do non valido: {}", todo_error_message(&error)))?;
 
     let database = open_todo_database().await?;
     let transaction = database
@@ -86,7 +89,8 @@ pub(super) fn persist_todo_archive(
 ) {
     if !archive_writable.get() {
         set_status.set(
-            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo."
+                .to_owned(),
         );
         return;
     }
