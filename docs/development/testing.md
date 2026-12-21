@@ -25,6 +25,17 @@ I test del progetto sono classificati per **finalità**. Le categorie sono compl
 5. **Rieseguire lo stesso test:** deve passare dopo la correzione; eseguire inoltre i controlli pertinenti per verificare che la modifica non rompa il comportamento vicino.
 6. **Documentare il ciclo:** problema, riproduzione, causa, file corretti, test aggiunto, esito prima/dopo e verifiche ancora da fare. Non dichiarare verificato un test che non è stato eseguito sul target richiesto.
 
+### Stati di avanzamento e conferma manuale
+
+La presenza di test e la conferma dell'utente sono due evidenze distinte:
+
+- **TESTATO**: i test pertinenti sono stati eseguiti e superati; la conferma visiva/manuale dell'utente resta eventualmente da raccogliere.
+- **TESTATO E VERIFICATO**: oltre ai test superati, l'utente ha ripreso il target e ha confermato visivamente/manualmente il comportamento corretto.
+- **VERIFICATO**: il primo controllo non ha rilevato il problema e non è stato necessario correggere il codice né creare un test correttivo.
+- **DA SISTEMARE**: il difetto è presente o la correzione non è ancora completata.
+
+Un'attività TESTATO può essere parcheggiata quando si passa a un altro target: i test già superati restano documentati e la conferma manuale viene raccolta al ritorno su quel target. Registrare gli stati per piattaforma, senza estendere automaticamente un risultato da un target agli altri. Il registro canonico e la guida per target applicano la stessa classificazione.
+
 ### Regole per evitare test senza valore
 
 - Prima si cerca nel registro problemi, nelle segnalazioni e nel codice un comportamento difettoso concreto; poi si decide se serve un test.
