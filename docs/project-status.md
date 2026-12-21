@@ -72,7 +72,7 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 | Layout responsive Native | Parzialmente verificato | Prima tranche integrata in `main`; iOS/iPhone provato; copertura completa degli altri target e degli scenari geometrici ancora da completare |
 | Icona Native desktop | Verificata | Linux/Kubuntu, Windows e macOS; Android/iOS mantengono le risorse native esistenti |
 | MessageBox Native: dimensionamento, testo lungo, selezione e copia | Verificato | Conferma grafica su Linux, Windows, macOS, iOS e Android |
-| Error reporting Native: percorso unico errore → log → MessageBox | Da sistemare | Logger e callback esistono; Android Logcat è stato verificato su AVD, mentre restano i test aggiornati write/flush e la prova end-to-end su Kubuntu |
+| Error reporting Native: percorso unico errore → log → MessageBox | TESTATO, verifica UI residua | Su Kubuntu test Rust, controlli statici, write/flush simulati e logger runtime PASS il 21/12; resta la conferma visiva del MessageBox e la prova pratica dei guasti filesystem |
 | Google Drive Native desktop | Implementato; verifiche per scenario | Linux/Windows/macOS; su macOS resta la richiesta password del sistema durante Cloud import/export |
 | Google Drive Native Android | Implementato; verifica 401 pendente | Tre test host PASS; resta il test Release su AVD con token rifiutato, rinnovo e retry singolo |
 | Google Drive Native iOS | Implementato nel codice | Configurazione Client ID iOS e bridge presenti; build/collaudo Cloud su iPhone da confermare |
@@ -115,7 +115,7 @@ Si ordina prima per gravità (S1→S4), poi per priorità (P1→P4). Le attivit�
 | Ordine | Attività | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
 | 1 | Google Drive Android — rinnovo token HTTP 401 | S2 | P2 | Test Release mirato su Medium_Phone_API_37.0; i test host sono già superati. |
-| 2 | Native — gestione centralizzata errori/logging | S3 | P2 | Eseguire i test aggiornati write/flush su Kubuntu e completare la verifica errore → log → MessageBox; non ripetere Logcat già verificato. |
+| 2 | Native — gestione centralizzata errori/logging | S3 | P2 | Test script e logger runtime Kubuntu PASS il 21/12; resta verifica visiva MessageBox e conferma pratica write/flush. Non ripetere test già superati. |
 | 3 | Android — strip libreria nativa Release | S4 | P3 | Verificare la nuova modifica con una build Release e controllare l'APK prodotto. |
 | 4 | Android — warning SDK XML v4 | S4 | P4 | Diagnostica mirata del componente che emette il warning; non ripetere build già riuscite. |
 
