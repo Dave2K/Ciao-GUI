@@ -7,29 +7,9 @@ static ANDROID_VM_PTR: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 static ANDROID_ACTIVITY_PTR: AtomicPtr<c_void> = AtomicPtr::new(std::ptr::null_mut());
 
 #[cfg(target_os = "android")]
-#[link(name = "log")]
-unsafe extern "C" {
-    fn __android_log_write(
-        priority: i32,
-        tag: *const std::ffi::c_char,
-        text: *const std::ffi::c_char,
-    ) -> i32;
-}
-
-#[cfg(target_os = "android")]
 pub(super) fn log_android_error(message: &str) {
-    use std::ffi::CString;
-
-    let tag = CString::new("Ciao-GUI").expect("static log tag");
-    let message = CString::new(message.replace('\0', "�")).unwrap_or_else(|_| {
-        CString::new("Errore Android non rappresentabile").expect("static message")
-    });
-
-    // Il log nativo Android viene raccolto da logcat e resta disponibile anche
-    // quando il sistema redirige stderr.
-    unsafe {
-        __android_log_write(6, tag.as_ptr(), message.as_ptr());
-    }
+    // Usa il logger comune: su Android il sink di piattaforma inoltra a Logcat.
+    crate::logging::error(format_args!("{message}"));
 }
 
 #[cfg(target_os = "android")]
@@ -180,10 +160,12 @@ pub(super) fn clear_google_drive_access_token(access_token: &str) -> Result<(), 
 #[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 fn android_main(app: slint::android::AndroidApp) {
-    std::panic::set_hook(Box::new(|panic_info| {
-        let backtrace = std::backtrace::Backtrace::force_capture();
-        log_android_error(&format!("PANIC Rust: {panic_info}\n{backtrace}"));
-    }));
+    // android_main è l'entry point Android: main.rs non viene eseguito.
+    // Inizializza qui il logger comune prima di qualsiasi inizializzazione Slint
+    // e installa il panic hook condiviso, entrambi instradati anche verso Logcat.
+    crate::logging::init();
+    crate::logging::install_panic_hook();
+    crate::logging::info(format_args!("Avvio Ciao-GUI Native Android"));
 
     // android-activity 0.6 inizializza ndk-context con Application, mentre
     // robius-file-picker deve ricevere una Activity per mostrare il selettore.
