@@ -2,6 +2,22 @@
 
 **Scopo:** individuare ed eseguire soltanto i controlli pertinenti al target scelto. Questa guida è l'indice operativo per target; [Test e verifiche locali](testing.md) resta il riferimento per categorie, criteri di qualità e dettagli dei singoli test.
 
+## Runner per target
+
+La suite espone un comando aggregato per ciascun target. Il comando esegue **tutti** gli step elencati per quel target, in sequenza, e genera un report riepilogativo `test-suite-target-<target>.json` oltre ai report dei singoli step.
+
+| Target | Comando |
+|---|---|
+| Linux desktop | `python3 scripts/test/test-suite.py --target linux-desktop` |
+| Web | `python3 scripts/test/test-suite.py --target web` |
+| Android AVD | `python3 scripts/test/test-suite.py --target android` |
+| Windows desktop | `python scripts/test/test-suite.py --target windows-desktop` |
+| macOS desktop | `python3 scripts/test/test-suite.py --target macos-desktop` |
+
+`--target` e `--step` sono alternativi. Per una verifica circoscritta, continuare a usare `--step <nome>`: è il modo corretto per non rieseguire l'intero gruppo. Il comando aggregato è una campagna completa del target e può includere prove già superate; eseguirlo solo quando si vuole deliberatamente ripetere l'intero gruppo.
+
+Il runner non introduce ancora un target iOS automatico: le verifiche iOS restano gestite da Xcode e documentate nella sezione iOS.
+
 ## Regole
 
 - Scegliere prima il target applicativo, poi l'host sul quale è supportato.
