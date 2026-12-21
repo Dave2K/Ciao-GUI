@@ -6,6 +6,8 @@
 
 Usare gli step `manifest`, `format`, `native-tests` e `native-check` quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su Windows: i PASS ottenuti su Kubuntu sono baseline di riferimento, non PASS Windows. È aperta l'attività di allineamento della copertura UI Linux su Windows: portare/eseguire l'E2E Native Desktop Slint (`native-ui-e2e`) e l'E2E Web Playwright (`web-e2e`), adattando harness e prerequisiti al sistema Windows. Integrare entrambi gli scenari nella suite `windows-desktop` e nella relativa task VS Code, quando l'automazione sarà compatibile. Fino ad allora non considerarli coperti.
 
+L'allineamento della UI E2E Native Desktop Slint è in corso. L'adattamento Windows deve usare `build/windows/native/cargo` per la compilazione, `build/windows/test-reports` per log e screenshot e una directory dati temporanea dedicata, senza leggere o modificare l'archivio To Do del profilo reale. Il test mantiene gli stessi scenari funzionali della baseline Linux. L'integrazione nella suite `windows-desktop` e nella task VS Code avverrà dopo la verifica del runner Windows. Fino al PASS runtime su Windows, la copertura Native UI resta non verificata.
+
 Comando aggregato: `python scripts/test/test-suite.py --target windows-desktop`. Per una verifica circoscritta usare `--step <nome>`; il comando aggregato può ripetere test già superati.
 
 ### Collaudo ACL OAuth Google Drive
