@@ -71,10 +71,10 @@ Ogni piattaforma deve avere una propria copia locale indipendente della reposito
 | Sistema | Repository |
 |---|---|
 | Kubuntu host | `/home/davide/My_Workspace/repos/Ciao-GUI` |
-| Windows VM | Clone locale sul disco della VM Windows |
-| macOS VM | Clone locale sul disco della VM macOS |
+| Windows VM | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
+| macOS VM | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
-Non montare la repository Kubuntu via SMB e non riutilizzare i vecchi percorsi condivisi `W:\repos\Ciao-GUI` o `/Volumes/My_Workspace/Ciao-GUI` come root del progetto. I percorsi Windows e macOS dipendono dalla directory locale scelta nella rispettiva VM; tutti gli script ufficiali partono dalla root del clone.
+I tre percorsi indicati sono cloni locali indipendenti. Il percorso macOS `/Volumes/My_Workspace/repos/Ciao-GUI` è la root del clone macOS, non la vecchia root condivisa `/Volumes/My_Workspace/Ciao-GUI`. Non montare la working tree Kubuntu via SMB: tutti gli script ufficiali partono dalla root del clone locale del rispettivo host.
 
 Il remote comune è `https://github.com/Dave2K/Ciao-GUI.git`; il branch operativo è `da-sistemare`. Non configurare un remote diverso per i singoli host.
 
