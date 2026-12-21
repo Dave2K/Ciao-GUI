@@ -1096,6 +1096,70 @@ mod tests {
     }
 
     #[test]
+    fn drive_auth_retry_repeats_existing_backup_update_after_http_401() {
+        let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
+            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-existing"}]}"#.to_owned()),
+            ("401 Unauthorized".to_owned(), r#"{"error":{"message":"expired access token"}}"#.to_owned()),
+            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-existing"}]}"#.to_owned()),
+            ("200 OK".to_owned(), r#"{"id":"backup-existing"}"#.to_owned()),
+        ]);
+        let client = Client::new();
+        let mut token_index = 0;
+        with_drive_auth_retry(
+            || {
+                token_index += 1;
+                Ok(if token_index == 1 { "expired-token" } else { "fresh-token" }.to_owned())
+            },
+            |token| upload_todo_json_with(
+                &client,
+                &files_endpoint,
+                &upload_endpoint,
+                token,
+                r#"{"schema_version":1,"groups":[]}"#,
+            ),
+        )
+        .unwrap();
+
+        let requests = server.join().unwrap();
+        assert_eq!(token_index, 2);
+        assert_eq!(requests.len(), 4);
+        assert!(requests[0].contains("Bearer expired-token"));
+        assert!(requests[1].contains("Bearer expired-token"));
+        assert!(requests[2].contains("Bearer fresh-token"));
+        assert!(requests[3].contains("Bearer fresh-token"));
+    }
+
+    #[test]
+    fn drive_auth_retry_repeats_download_after_http_401() {
+        let backup = r#"{"schema_version":1,"groups":[]}"#;
+        let (files_endpoint, _, server) = mock_drive_server(vec![
+            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-1"}]}"#.to_owned()),
+            ("401 Unauthorized".to_owned(), r#"{"error":{"message":"expired access token"}}"#.to_owned()),
+            ("200 OK".to_owned(), r#"{"files":[{"id":"backup-1"}]}"#.to_owned()),
+            ("200 OK".to_owned(), backup.to_owned()),
+        ]);
+        let client = Client::new();
+        let mut token_index = 0;
+        let content = with_drive_auth_retry(
+            || {
+                token_index += 1;
+                Ok(if token_index == 1 { "expired-token" } else { "fresh-token" }.to_owned())
+            },
+            |token| download_todo_json_with(&client, &files_endpoint, token),
+        )
+        .unwrap();
+
+        assert_eq!(content, backup);
+        let requests = server.join().unwrap();
+        assert_eq!(token_index, 2);
+        assert_eq!(requests.len(), 4);
+        assert!(requests[0].contains("Bearer expired-token"));
+        assert!(requests[1].contains("Bearer expired-token"));
+        assert!(requests[2].contains("Bearer fresh-token"));
+        assert!(requests[3].contains("Bearer fresh-token"));
+    }
+
+    #[test]
     fn drive_auth_retry_does_not_repeat_non_401_errors() {
         let mut token_count = 0;
         let error = with_drive_auth_retry(
