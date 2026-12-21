@@ -14,6 +14,12 @@
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
+## Allineamento task multipiattaforma
+
+Le task VS Code condivise devono essere allineate a quelle disponibili su Windows: stessi controlli e stessi obiettivi dove applicabili, con comandi e prerequisiti specifici per host. In particolare, mantenere coerenti le task di controllo/test Native e Web, la suite aggregata e la task **30 UPDATE - Verifica e aggiorna ambiente**. Le differenze necessarie per Linux (APT, Android SDK/NDK e virtualenv Playwright) devono restare nelle implementazioni specifiche Linux, senza creare divergenze ingiustificate nelle etichette e nel flusso operativo.
+
+La task 30 predispone il virtualenv `build/linux/web-e2e-venv`, Playwright e Chromium. `scripts/check/check-environment.sh` verifica anche questi prerequisiti: la presenza di Playwright senza il browser effettivo non è sufficiente.
+
 ## Baseline registrate
 
 - **21/12/2026:** CONTROL ambiente: 30 OK, 0 avvisi, 0 errori.
@@ -26,4 +32,4 @@ Non ripetere prove già verificate senza una modifica pertinente. Le prove su Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14.
-- **Ultimo aggiornamento:** 2026-12-21 17:29 — baseline registrate con distinzione fra test e verifica UI.
+- **Ultimo aggiornamento:** 2026-12-21 — documentato l'allineamento delle task con Windows e la verifica Playwright/Chromium.
