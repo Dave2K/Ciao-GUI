@@ -509,39 +509,13 @@
       "group": "test"
     },
     {
-      "label": "23 CONTROL - Controllo ambiente",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/check/check-environment.sh"
-      ],
-      "detail": "Verifica i prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/check/check-environment.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "30 UPDATE - Aggiorna ambiente",
+      "label": "30 UPDATE - Verifica e aggiorna ambiente",
       "type": "process",
       "command": "bash",
       "args": [
         "scripts/setup/update-environment.sh"
       ],
-      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI, senza conferma interattiva.",
+      "detail": "Controlla i prerequisiti, installa i componenti mancanti, aggiorna quelli obsoleti e ripete i controlli al termine. Non esegue aggiornamenti generali del sistema operativo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
