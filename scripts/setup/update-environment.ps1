@@ -51,7 +51,7 @@ foreach ($command in @('rustup', 'cargo')) {
 
 Write-Host ''
 Write-Host '==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ====' -ForegroundColor Cyan
-& (Join-Path $PSScriptRoot '..\check\check-environment.ps1')
+& pwsh.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot '..\check\check-environment.ps1')
 $preCheckExit = $LASTEXITCODE
 Write-Host "Verifica iniziale terminata (codice: $preCheckExit)." -ForegroundColor Yellow
 
