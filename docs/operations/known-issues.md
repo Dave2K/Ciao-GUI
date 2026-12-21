@@ -714,6 +714,8 @@ La diagnosi è supportata dall'ordine effettivo delle chiamate nel sorgente e da
 
 ## Linux Web — conservazione dei log Trunk e artefatti interni
 
+> I percorsi `build/Ciao-GUI-build/...` riportati in questa registrazione sono quelli storici osservati il 19 dicembre 2026. La struttura operativa corrente è `build/linux/web/logs/` e `build/linux/web/artifacts/dist/` nel clone locale Kubuntu.
+
 | Campo | Valore ||---|---|
 | Stato | **Completata — Debug e Release verificate il 19 dicembre 2026** |
 | Priorità | Risolta |
@@ -974,7 +976,7 @@ Gli output indicano gli artefatti sotto `build/target\\debug`. La prova attesta 
 | Sistema | Windows / PowerShell |
 | Data | 20 dicembre 2026 |
 | Task | `23 CONTROL - Controllo ambiente` |
-| Repository | `W:\\repos\\Ciao-GUI` |
+| Repository del checkout storico | `W:\\repos\\Ciao-GUI` |
 
 ### Evidenza comunicata
 
