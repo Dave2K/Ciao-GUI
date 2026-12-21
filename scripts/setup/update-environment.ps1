@@ -113,9 +113,9 @@ function Invoke-WingetUpgrade([string]$PackageId, [string]$Label) {
     & winget upgrade --id $PackageId --exact --accept-source-agreements --accept-package-agreements
     $exitCode = $LASTEXITCODE
     if ($exitCode -eq 0) {
-        Write-Host "$Label: aggiornamento applicato oppure componente già conforme." -ForegroundColor Green
+        Write-Host "${Label}: aggiornamento applicato oppure componente già conforme." -ForegroundColor Green
     } elseif ($exitCode -eq -1978335189) {
-        Write-Host "$Label: nessun aggiornamento applicabile (winget UPDATE_NOT_APPLICABLE); nessun download avviato." -ForegroundColor Green
+        Write-Host "${Label}: nessun aggiornamento applicabile (winget UPDATE_NOT_APPLICABLE); nessun download avviato." -ForegroundColor Green
     } else {
         Write-Warning "Verifica/aggiornamento $Label non riuscito (codice $exitCode)."
     }
@@ -207,12 +207,16 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         $playwrightExit = $LASTEXITCODE
         if ($playwrightExit -eq 0 -and $playwrightVersion) {
             Write-Ok "Playwright Python $playwrightVersion"
-            $chromiumPath = (& python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()" 2>$null | Select-Object -Last 1)
-            $chromiumProbeExit = $LASTEXITCODE
-            if ($chromiumProbeExit -eq 0 -and $chromiumPath -and (Test-Path -LiteralPath $chromiumPath -PathType Leaf)) {
-                Write-Ok "Chromium Playwright presente: $chromiumPath"
-            } elseif (-not $BeforeCorrections) {
-                Write-Fail 'Chromium Playwright mancante dopo il tentativo di installazione.'
+            try {
+                $browserState = Get-PlaywrightBrowserState
+                if ($browserState.Missing.Count -eq 0) {
+                    Write-Ok "Browser Chromium e componenti ausiliari presenti alle revisioni richieste ($($browserState.Expected.Count) elementi)"
+                } else {
+                    Write-RepairableIssue "Revisioni Playwright mancanti/non coerenti: $($browserState.Missing -join '; ')" ([bool]$BeforeCorrections)
+                }
+            } catch {
+                Write-RepairableIssue "Impossibile verificare le revisioni browser Playwright: $_" ([bool]$BeforeCorrections)
+            }
             }
         } else {
             Write-RepairableIssue 'Pacchetto Python Playwright mancante: verrà installato/aggiornato dalla procedura.' ([bool]$BeforeCorrections)
@@ -369,10 +373,7 @@ if (-not $pythonVersion -or $pythonVersion -lt [version]'3.11.0') {
 } else {
     Write-Host "Python $pythonVersion soddisfa il requisito minimo." -ForegroundColor Green
     if (Test-Command 'winget') {
-        Write-Host ''
-        Write-Host '==> Tentativo aggiornamento Python 3.11 gestito da winget' -ForegroundColor Cyan
-        & winget upgrade --id Python.Python.3.11 --exact --accept-source-agreements --accept-package-agreements
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Nessun aggiornamento Python 3.11 applicato da winget (codice $LASTEXITCODE); il runtime già disponibile resta conforme." }
+        Invoke-WingetUpgrade -PackageId 'Python.Python.3.11' -Label 'Python 3.11'
     } else { Write-Warning 'winget non disponibile: aggiornamento automatico del pacchetto Python non eseguibile.' }
 }
 
@@ -384,19 +385,74 @@ $playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [i
 if ($playwrightPythonVersion -lt [version]'3.11.0') { throw "Playwright richiede Python 3.11 o superiore; rilevato $pythonVersionOutput." }
 if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto." }
 Write-Host ''
-Write-Host '==> Aggiornamento pip' -ForegroundColor Cyan
+Write-Host ''
+Write-Host '==> Verifica/aggiornamento pip tramite confronto versioni pip' -ForegroundColor Cyan
 Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'pip')
 Write-Host ''
-Write-Host '==> Installazione/aggiornamento Playwright per Python' -ForegroundColor Cyan
+Write-Host '==> Verifica/aggiornamento Playwright Python tramite confronto versioni pip' -ForegroundColor Cyan
 Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'playwright')
+
 Write-Host ''
-Write-Host "==> Installazione/aggiornamento Chromium Playwright in $env:PLAYWRIGHT_BROWSERS_PATH" -ForegroundColor Cyan
-Invoke-Checked 'python' @('-m', 'playwright', 'install', 'chromium')
+Write-Host '==> Verifica revisioni Chromium, Headless Shell e componenti ausiliari Playwright' -ForegroundColor Cyan
+$browserState = Get-PlaywrightBrowserState
+if ($browserState.Missing.Count -gt 0) {
+    Write-Host "Revisioni da installare/aggiornare: $($browserState.Missing -join '; ')" -ForegroundColor Yellow
+    Invoke-Checked 'python' @('-m', 'playwright', 'install', 'chromium', '--no-remove')
+    $browserState = Get-PlaywrightBrowserState
+    if ($browserState.Missing.Count -gt 0) {
+        throw "Installazione Playwright incompleta: revisioni ancora mancanti: $($browserState.Missing -join '; ')"
+    }
+    Write-Host 'Tutte le revisioni Playwright richieste sono presenti.' -ForegroundColor Green
+} else {
+    Write-Host "Tutte le $($browserState.Expected.Count) revisioni Playwright richieste sono già presenti: download saltato." -ForegroundColor Green
+}
 
 if (Test-Command 'code') {
-    foreach ($extension in @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')) {
+    $extensions = @('openai.chatgpt', 'rust-lang.rust-analyzer', 'slint.slint', 'vadimcn.vscode-lldb', 'ms-vscode.wasm-dwarf-debugging')
+    $installedExtensions = @{}
+    $installedOutput = @(& code --list-extensions --show-versions 2>$null)
+    foreach ($line in $installedOutput) {
+        if ("$line" -match '^(?<Id>[^@]+)@(?<Version>.+)$') {
+            $installedExtensions[$Matches.Id.ToLowerInvariant()] = $Matches.Version
+        }
+    }
+
+    $marketplaceVersions = @{}
+    try {
+        $marketplaceVersions = Get-VSCodeMarketplaceVersions -Extensions $extensions
+    } catch {
+        Write-Warning "Marketplace VS Code non consultabile: non verranno forzati aggiornamenti delle estensioni già installate. $_"
+    }
+
+    foreach ($extension in $extensions) {
+        $key = $extension.ToLowerInvariant()
+        $installedVersion = $installedExtensions[$key]
+        $latestVersion = $marketplaceVersions[$key]
         try {
-            Invoke-Checked 'code' @('--install-extension', $extension, '--force')
+            if (-not $installedVersion) {
+                if ($latestVersion) {
+                    Write-Host "==> Installazione $extension@$latestVersion (estensione mancante)" -ForegroundColor Cyan
+                    Invoke-Checked 'code' @('--install-extension', "$extension@$latestVersion")
+                } else {
+                    Write-Host "==> Installazione $extension (versione remota non verificata)" -ForegroundColor Cyan
+                    Invoke-Checked 'code' @('--install-extension', $extension)
+                }
+                continue
+            }
+            if (-not $latestVersion) {
+                Write-Host "$extension $installedVersion già installata; versione Marketplace non verificabile, aggiornamento saltato." -ForegroundColor Yellow
+                continue
+            }
+            $installedComparable = ConvertTo-ComparableExtensionVersion $installedVersion
+            $latestComparable = ConvertTo-ComparableExtensionVersion $latestVersion
+            if ($null -eq $installedComparable -or $null -eq $latestComparable) {
+                Write-Warning "Versione non confrontabile per $extension (installata: $installedVersion; Marketplace: $latestVersion); download saltato."
+            } elseif ($installedComparable -ge $latestComparable) {
+                Write-Host "$extension $installedVersion è già aggiornata (Marketplace: $latestVersion): download saltato." -ForegroundColor Green
+            } else {
+                Write-Host "==> Aggiornamento $extension da $installedVersion a $latestVersion" -ForegroundColor Cyan
+                Invoke-Checked 'code' @('--install-extension', "$extension@$latestVersion")
+            }
         } catch {
             Write-Warning "Aggiornamento/installazione dell'estensione $extension non riuscito: $_"
         }
@@ -407,10 +463,7 @@ if (Test-Command 'code') {
 
 if (Test-Command 'winget') {
     if (Test-Command 'git') {
-        Write-Host ''
-        Write-Host '==> Aggiornamento Git for Windows tramite winget' -ForegroundColor Cyan
-        & winget upgrade --id Git.Git --exact --accept-source-agreements --accept-package-agreements
-        if ($LASTEXITCODE -ne 0) { Write-Warning "winget non ha aggiornato Git (codice $LASTEXITCODE); verificare manualmente." }
+        Invoke-WingetUpgrade -PackageId 'Git.Git' -Label 'Git for Windows'
     } else {
         Invoke-Checked 'winget' @('install', '--id', 'Git.Git', '--exact', '--accept-source-agreements', '--accept-package-agreements')
     }
