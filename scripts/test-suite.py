@@ -91,7 +91,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-smoke", "android-ui-probe", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
         default="all",
         help="Esegue un solo gruppo di controlli (default: all).",
     )
@@ -321,6 +321,30 @@ def main() -> int:
                     results,
                 )
 
+
+    if args.step == "native-ui-e2e":
+        if host != "linux":
+            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
+            print("[BLOCKED] UI E2E Native Desktop: step supportato su Kubuntu/Linux.")
+        else:
+            run_command(
+                "UI E2E Native Desktop Slint",
+                [sys.executable, str(ROOT / "scripts" / "test-native-ui-e2e.py"), "--target", "desktop"],
+                base_env,
+                results,
+            )
+
+    if args.step == "android-ui-e2e":
+        if host != "linux":
+            results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
+            print("[BLOCKED] UI E2E Android: step supportato su Kubuntu/Linux.")
+        else:
+            run_command(
+                "UI E2E Android AVD Slint",
+                [sys.executable, str(ROOT / "scripts" / "test-native-ui-e2e.py"), "--target", "android"],
+                base_env,
+                results,
+            )
 
     if args.step == "android-ui-probe":
         if host != "linux":
