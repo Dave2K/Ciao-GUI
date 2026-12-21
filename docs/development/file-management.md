@@ -13,10 +13,10 @@ Il repository contiene soltanto file sorgente e file di progetto versionati. Tut
 | Ambiente | Repository locale | Directory build |
 |---|---|---|
 | Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` | `/home/davide/My_Workspace/repos/Ciao-GUI/build` |
-| Windows VM | Clone locale nella VM Windows | `build/` nella root del clone |
-| macOS VM | Clone locale nella VM macOS | `build/` nella root del clone |
+| Windows VM | `C:\Users\Davide\Desktop\repos\Ciao-GUI` | `C:\Users\Davide\Desktop\repos\Ciao-GUI\build` |
+| macOS VM | `/Volumes/My_Workspace/repos/Ciao-GUI` | `/Volumes/My_Workspace/repos/Ciao-GUI/build` |
 
-I percorsi Windows e macOS sono relativi alla root dei rispettivi cloni; non si devono assumere le precedenti lettere di unità o i mount SMB. Gli script e le task usano percorsi relativi al workspace.
+Questi sono i percorsi assoluti attuali dei tre cloni. Gli script e le task usano percorsi relativi al workspace, ma la documentazione operativa riporta qui le root effettive.
 
 ## Regole per i file
 
