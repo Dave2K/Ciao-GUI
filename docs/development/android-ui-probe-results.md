@@ -36,7 +36,6 @@ Il probe diagnostico non è più il percorso per pilotare i controlli. È stato 
 
 ```bash
 CIAO_GUI_UI_TESTING=1 bash scripts/androidOS-run.sh
-python3 scripts/test-suite.py --step android-ui-e2e
 ```
 
 La prima compilazione e l'esecuzione runtime restano da raccogliere su Kubuntu; l'esito BLOCKED del probe del 21 dicembre non è una verifica funzionale e non viene reinterpretato come PASS.
