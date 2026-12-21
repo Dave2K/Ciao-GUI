@@ -15,7 +15,7 @@ if ($LASTEXITCODE -ne 0) { throw "La cartella non appartiene a un repository Git
 $removed = 0
 Get-ChildItem -LiteralPath $RepoDir -Force -Recurse -File |
   Where-Object {
-    $_.FullName -notmatch '[\\/]\.git[\\/]' -and
+    (@($_.FullName.Substring($RepoDir.Length) -split '[\\/]') -notcontains '.git') -and
     ($_.Name -like '._*' -or $_.Name -eq '.DS_Store') -and
     (($_.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0)
   } |
