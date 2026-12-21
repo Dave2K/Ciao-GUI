@@ -332,7 +332,7 @@ CARGO_BUILD_ARGS=(build --locked --manifest-path "$REPO_DIR/sources/apps/native/
 if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
     export SLINT_EMIT_DEBUG_INFO=1
     CARGO_BUILD_ARGS+=(--features ui-testing)
-    [[ "$(adb -s "$DEVICE_ID" shell getprop ro.kernel.qemu | tr -d '\\r')" == "1" ]] || \
+    [[ "$(adb -s "$DEVICE_ID" shell getprop ro.kernel.qemu | tr -d '\r')" == "1" ]] || \
         fail "La UI E2E Android usa prioritariamente un emulatore AVD; seleziona un AVD per questa build di test."
 fi
 PROFILE_DIR="debug"
