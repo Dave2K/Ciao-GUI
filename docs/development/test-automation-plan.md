@@ -367,3 +367,6 @@ Aggiunti test HTTP simulati per 401 nella ricerca prima della creazione, 401 dur
 Aggiunti due test unitari per precisare i confini del retry: se il recupero iniziale dell'access token fallisce, l'operazione Drive non parte; se una richiesta Drive restituisce 401 ma il successivo rinnovo OAuth fallisce (es. HTTP 503), l'operazione non viene ripetuta e viene propagato l'errore di rinnovo. I test usano callback e token sintetici, senza rete Google né portachiavi reale.
 
 **Stato:** test implementati su `da-sistemare`; esecuzione Kubuntu ancora da raccogliere. Non conteggiare i due casi come verificati finché non viene eseguito `python3 scripts/test-suite.py --step web-tests`.
+
+
+Aggiornamento Kubuntu 2026-12-21: prima esecuzione dei 31 test dopo l'aggiunta dei due casi di errore refresh OAuth: 30 PASS e 1 FAIL. L'unico FAIL era un'asserzione del test `drive_auth_retry_does_not_repeat_operation_when_token_refresh_fails_after_401`: il messaggio restituito inizia con `Rinnovo` maiuscolo, mentre l'asserzione cercava `rinnovo` minuscolo (confronto case-sensitive). Il test ha comunque confermato un solo tentativo dell'operazione e il fallimento del refresh; la correzione limita l'intervento alla capitalizzazione attesa. Nuova esecuzione Kubuntu necessaria; non attribuire ancora PASS ai 31 test.
