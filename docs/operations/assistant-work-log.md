@@ -162,3 +162,12 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - L'API documentata espone authorize/clearToken/getAuthorizationResultFromIntent ma non un getter diretto dell'account in AuthorizationResult. Non assumere un metodo alternativo non documentato.
 - L'errore `error sending request` del test precedente è stato provocato intenzionalmente disattivando Internet: non va diagnosticato come bug di rete o autenticazione.
 - Prossimo intervento: introdurre un gateway Java iniettabile e test deterministici con fake per authorize, PendingIntent, annullamento, failure Task, clearToken e timeout/interruzione; token sintetici, nessun account reale. Integrare lo step nel runner Kubuntu. Stato: audit statico completato; test Java bridge non implementati/eseguiti.
+
+
+### 2026-12-21 — Prima tranche gateway Java Google Authorization
+- Branch: `da-sistemare`; nessun account Google o token reale utilizzato.
+- Introdotta l'interfaccia `GoogleAuthorizationGateway` e l'adapter `PlayServicesGoogleAuthorizationGateway`; `CiaoActivity` usa il gateway e consente la sostituzione tramite `createGoogleAuthorizationGateway()`.
+- Aggiunti test JVM JUnit/Mockito per delega authorize, clearToken (Task fallito incluso) e lettura del risultato Intent; aggiunte le dipendenze di test Gradle.
+- Aggiunto lo step `android-auth-bridge` a `scripts/test/test-suite.py`, incluso nel target Android. Output e cache Gradle restano sotto `build/android`.
+- Limite attuale: i test coprono l'adapter, non ancora il coordinamento completo dell'Activity (PendingIntent, annullamento, failure Task, timeout/interruzione). Non dichiarare PASS finché lo step Gradle non è eseguito.
+- Commit principali: `6fd4691`, `69c272a`, `243aaa8`, `e83abc2`, `65062f5`, `6f64c25`, `bfed779`, `d3aaaf8`.
