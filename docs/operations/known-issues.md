@@ -739,7 +739,7 @@ Questa verifica chiude esclusivamente la voce Linux Web. Non chiude le attività
 
 | Campo | Valore |
 |---|---|
-| Stato | **SOSPESO — ripresa su richiesta/ quando disponibile tempo** |
+| Stato | **DA SISTEMARE** |
 | Priorità | Alta — completare la tracciabilità delle build |
 | Ambito | Web Windows e build Native desktop Linux/Windows/macOS; verifica dei log su entrambi |
 | Segnalazione | 19 dicembre 2026 |
@@ -764,7 +764,7 @@ La voce potrà essere chiusa soltanto dopo aver completato tutte e quattro le at
 
 | Campo | Valore |
 |---|---|
-| Stato | **DA SISTEMARE** |
+| Stato | **SOSPESO — ripresa soltanto quando l'utente avrà tempo** |
 | Priorità | Bassa — non bloccante per la build |
 | Ambito | Build Android Debug e Release su Kubuntu/Linux |
 | Segnalazione | 19 dicembre 2026 |
