@@ -469,8 +469,6 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     global ACTIVE_TEST_GROUP
     group = f"E2E gruppo {stamp}"
     task = f"E2E attività {stamp}"
-    ACTIVE_TEST_GROUP = group
-
     navigate_to_page(client, root, "Ciao")
     client.enter_text(root, "Il tuo nome", "E2E")
     client.click(client.by_label(root, "Saluta"))
@@ -479,12 +477,21 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     navigate_to_page(client, root, "Indovinello")
     client.enter_text(root, "La tua ipotesi", "50")
     client.press_return(window)
-    wait_named_text(client, root, "game_message_text", None)
+    client.wait_element(
+        root,
+        lambda e: (
+            e.get("accessibleLabel", "").startswith("Il numero 50 è troppo basso.")
+            or e.get("accessibleLabel", "").startswith("Il numero 50 è troppo alto.")
+            or e.get("accessibleLabel", "").startswith("Hai indovinato in 1 tentativi!")
+        ),
+        "messaggio di esito del tentativo 50",
+    )
 
     navigate_to_todo(client, root)
 
     client.enter_text(root, "Nuovo gruppo", group)
     client.click(client.by_label(root, "Aggiungi gruppo"))
+    ACTIVE_TEST_GROUP = group
     group_label = f"Seleziona gruppo: {group}"
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == group_label,
