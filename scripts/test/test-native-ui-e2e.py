@@ -500,17 +500,44 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     wait_named_text(client, root, "greeting_text", "E2E")
 
     navigate_to_page(client, root, "Indovinello")
-    client.enter_text(root, "La tua ipotesi", "50")
-    client.press_return(window)
-    client.wait_element(
-        root,
-        lambda e: (
-            e.get("accessibleLabel", "").startswith("Il numero 50 è troppo basso.")
-            or e.get("accessibleLabel", "").startswith("Il numero 50 è troppo alto.")
-            or e.get("accessibleLabel", "").startswith("Hai indovinato in 1 tentativi!")
-        ),
-        "messaggio di esito del tentativo 50",
-    )
+    # Il segreto è casuale e non viene esposto all'automazione: lo individuiamo
+    # usando esclusivamente il feedback visibile, come farebbe un giocatore.
+    # La ricerca binaria garantisce la vittoria in non più di 7 tentativi.
+    lower, upper = 1, 100
+    guess = 50
+    attempts = 0
+    while True:
+        client.enter_text(root, "La tua ipotesi", str(guess))
+        client.press_return(window)
+        attempts += 1
+        outcome = client.wait_element(
+            root,
+            lambda e: (
+                e.get("accessibleLabel", "").startswith(f"Il numero {guess} è troppo basso.")
+                or e.get("accessibleLabel", "").startswith(f"Il numero {guess} è troppo alto.")
+                or e.get("accessibleLabel", "").startswith("Hai indovinato in ")
+            ),
+            f"messaggio di esito del tentativo {guess}",
+        )
+        message = outcome.get("accessibleLabel", "")
+        if message.startswith("Hai indovinato in "):
+            expected = f"Hai indovinato in {attempts} tentativi!"
+            if not message.startswith(expected):
+                raise RuntimeError(
+                    f"vittoria rilevata ma conteggio tentativi errato: atteso «{expected}», "
+                    f"ricevuto «{message}»"
+                )
+            break
+        if message.startswith(f"Il numero {guess} è troppo basso."):
+            lower = guess + 1
+        elif message.startswith(f"Il numero {guess} è troppo alto."):
+            upper = guess - 1
+        else:
+            raise RuntimeError(f"feedback Indovinello non riconosciuto: {message!r}")
+        if lower > upper:
+            raise RuntimeError("feedback Indovinello incoerente: intervallo dei numeri esaurito")
+        guess = (lower + upper) // 2
+
 
     navigate_to_todo(client, root)
 
@@ -586,6 +613,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
+    print(f"PASS: Indovinello vinto tramite UI in {attempts} tentativi; messaggio di vittoria e conteggio verificati.")
     print("PASS: navigazione Ciao/Indovinello/To Do e invio dei rispettivi moduli.")
     print("PASS: creazione gruppo e attività tramite controlli UI.")
     print("PASS: completamento e riapertura dell'attività.")
