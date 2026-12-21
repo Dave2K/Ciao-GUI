@@ -1195,7 +1195,7 @@ mod tests {
         )
         .unwrap_err();
 
-        assert!(error.contains("rinnovo OAuth fallito"));
+        assert!(error.contains("Rinnovo OAuth fallito"));
         assert_eq!(token_count, 2);
         assert_eq!(operation_count, 1);
     }
