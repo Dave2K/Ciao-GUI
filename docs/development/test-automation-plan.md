@@ -7,13 +7,29 @@ Questo piano amplia la guida [Test e verifiche locali](testing.md). Non dichiara
 
 ## 1. Principi
 
-1. **Un test deve poter essere rieseguito senza preparazione manuale**, senza usare dati personali e senza modificare gli archivi reali dell'utente.
-2. **Ogni bug riproducibile diventa una regressione automatica** prima o insieme alla correzione.
-3. **I problemi intermittenti non si chiudono perché non si riproducono una volta.** Si raccolgono condizioni, log e tracce; quando possibile si costruisce un test deterministico che controlli l'ordine degli eventi.
-4. **Build, test unitario, test d'integrazione e test UI sono risultati distinti.** Un successo non sostituisce gli altri.
-5. **Niente OAuth reale nella suite ordinaria.** Le chiamate Google si simulano con un server HTTP locale; un test live separato e opt-in può verificare periodicamente le credenziali reali.
-6. **Python orchestra, non riscrive il dominio.** Le regole Rust restano testate in Rust; Python coordina processi, browser, report e matrice.
-7. Ogni test produce un esito leggibile, un codice di uscita affidabile e, quando utile, log e screenshot sanificati.
+1. **Test unitari:** verificano regole e funzioni isolate; restano la base per il dominio, le validazioni e i casi limite.
+2. **Test di regressione guidati dai bug:** per ogni difetto riproducibile si crea prima un caso che fallisce per la causa attesa, poi si corregge il codice applicativo e si riesegue lo stesso caso fino al PASS.
+3. **Test d'integrazione/contratto:** verificano i confini reali tra moduli, storage, filesystem, HTTP, OAuth, logger e adattatori di piattaforma; le dipendenze esterne sono controllate o simulate.
+4. **Test funzionali end-to-end/smoke:** verificano flussi osservabili dell'applicazione nel browser, Native e dispositivi quando il livello inferiore non basta a dimostrare il comportamento.
+5. **Nessun test per fare numero:** non si aggiungono casi duplicati o copertura teorica senza un difetto, un requisito funzionale concreto o un rischio d'integrazione motivato.
+6. **Problemi intermittenti:** non si chiudono perché non si riproducono una volta. Si raccolgono condizioni, log e tracce; quando possibile si costruisce un test deterministico che controlli l'ordine degli eventi.
+7. **Il livello del test segue il difetto:** scegliere il test più piccolo che riproduce davvero il problema; una verifica statica non sostituisce una prova runtime UI/dispositivo.
+8. **Python orchestra, non riscrive il dominio.** Le regole Rust restano testate in Rust; Python coordina processi, browser e report.
+9. Ogni test produce un esito leggibile, un codice di uscita affidabile e, quando utile, log e screenshot sanificati.
+
+
+## 1.1 Categorie e ciclo bug-first
+
+La classificazione è per finalità e non sostituisce la distinzione tecnica tra unitario, integrazione e UI: un test di regressione può appartenere a uno qualsiasi di questi livelli.
+
+- **Unitario:** protegge una regola isolata; non pretende di dimostrare il comportamento dell'intera applicazione.
+- **Regressione:** nasce da un difetto osservato o dimostrato nel codice. Deve riprodurre il risultato errato prima della correzione e passare dopo la modifica del prodotto.
+- **Integrazione/contratto:** controlla la collaborazione tra moduli e adattatori, usando dipendenze simulate quando il servizio reale non è adatto alla suite ordinaria.
+- **Funzionale end-to-end/smoke:** controlla il flusso percepibile dall'utente sul target effettivo, non soltanto la presenza di chiamate nel sorgente.
+
+Per ogni bug si applica il ciclo **segnalazione → riproduzione minima → test fallito per la ragione attesa → correzione del codice applicativo → stesso test superato → documentazione**. Non si considera riprodotto un caso che fallisce per fixture, compilazione o asserzioni errate. Non si modifica il test per nascondere il difetto. Se la riproduzione automatica non è possibile (per esempio un comportamento dipendente da hardware o UI), si documentano i passaggi e si usa una verifica assistita sul target, mantenendo esplicito ciò che resta non verificato.
+
+La priorità è risolvere difetti reali di Kubuntu/Linux e Android e proteggere i flussi utente. Non si avvia una campagna di ampliamento della copertura per sé stessa: ogni nuovo test deve avere una motivazione tracciabile e un criterio di successo osservabile.
 
 ## 2. Inventario iniziale rilevato
 
@@ -129,12 +145,11 @@ I report restano sotto `build/linux/test-reports`; nessuna credenziale, archivio
 
 | Fase | Risultato richiesto | Criterio di completamento |
 |---|---|---|
-| 1. Baseline | Runner Python, inventario eseguibile e report | Un comando esegue i test esistenti e restituisce esito corretto |
-| 2. Copertura Rust | Test mancanti per dominio, storage, logging e backend | Casi positivi, negativi e regressioni principali automatizzati |
-| 3. Backend simulato | Test HTTP/OAuth/Drive senza rete reale | Tutti gli endpoint e gli errori sono verificabili localmente |
-| 4. Web E2E | Playwright e fixture isolate | Flussi principali e problemi intermittenti coperti |
-| 5. Native/mobile | Harness UI e test emulatori/simulatori fattibili | Distinzione chiara tra automatico, assistito e non automatizzabile |
-| 6. Consolidamento locale | Un solo comando locale, report e ripetizione dei casi intermittenti | La suite gira su Kubuntu senza servizi cloud e distingue PASS, FAIL, SKIP e BLOCKED |
+| 1. Baseline | Runner locale e inventario dei test esistenti | Un comando esegue i test già presenti e restituisce esiti corretti |
+| 2. Correzione bug | Riproduzioni mirate dei problemi reali e correzioni applicative | Ogni bug riproducibile ha un test rosso prima della correzione e verde dopo |
+| 3. Integrazioni a rischio | Test di contratto solo sui confini che hanno difetti o requisiti concreti | Il comportamento tra componenti è dimostrato senza duplicare test unitari |
+| 4. Flussi funzionali | Verifiche end-to-end dei percorsi utente prioritari | I flussi principali funzionano sui target supportati; limiti hardware/OS sono espliciti |
+| 5. Consolidamento locale | Un solo comando locale, report e ripetizione dei casi intermittenti | La suite gira su Kubuntu senza servizi cloud e distingue PASS, FAIL, SKIP e BLOCKED |
 
 ## 7. Regole per chiudere un problema
 
