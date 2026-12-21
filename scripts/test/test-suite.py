@@ -274,11 +274,11 @@ def main() -> int:
             )
 
     if args.step == "web-e2e":
-        if host != "linux":
+        if host not in ("linux", "windows"):
             results.append(
-                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step attualmente supportato solo su Kubuntu/Linux"}
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux e Windows"}
             )
-            print("[BLOCKED] Web browser E2E: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Web browser E2E: step supportato su Kubuntu/Linux e Windows.")
         elif shutil.which("trunk") is None:
             results.append(
                 {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Trunk non disponibile nel PATH"}
@@ -286,7 +286,8 @@ def main() -> int:
             print("[BLOCKED] Trunk non disponibile nel PATH.")
         else:
             try:
-                venv_python = ROOT / "build" / "linux" / "web-e2e-venv" / "bin" / "python"
+                venv_root = ROOT / "build" / host / "web-e2e-venv"
+                venv_python = venv_root / ("Scripts/python.exe" if host == "windows" else "bin/python")
                 python_executable = str(venv_python) if venv_python.is_file() else sys.executable
                 probe = subprocess.run(
                     [python_executable, "-c", "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()"],
@@ -294,14 +295,14 @@ def main() -> int:
                 )
                 if probe.returncode != 0:
                     results.append(
-                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Playwright non installato: eseguire scripts/setup/update-environment.sh"}
+                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Playwright non installato: eseguire la task 30 di aggiornamento ambiente"}
                     )
-                    print("[BLOCKED] Playwright non predisposto: eseguire scripts/setup/update-environment.sh.")
-                elif not Path(probe.stdout.strip().splitlines()[-1]).is_file():
+                    print("[BLOCKED] Playwright non predisposto: eseguire la task 30 di aggiornamento ambiente.")
+                elif not probe.stdout.strip() or not Path(probe.stdout.strip().splitlines()[-1]).is_file():
                     results.append(
-                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Chromium Playwright non installato: eseguire scripts/setup/update-environment.sh"}
+                        {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Chromium Playwright non installato: eseguire la task 30 di aggiornamento ambiente"}
                     )
-                    print("[BLOCKED] Chromium Playwright non predisposto: eseguire scripts/setup/update-environment.sh.")
+                    print("[BLOCKED] Chromium Playwright non predisposto: eseguire la task 30 di aggiornamento ambiente.")
                 else:
                     run_command(
                         "Test browser Web Playwright",
