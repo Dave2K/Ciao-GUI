@@ -4,9 +4,15 @@
 
 ## Comandi
 
-Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI e il launcher devono essere verificati su macOS; un check Native eseguito su Linux non certifica il runtime macOS.
+Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Kubuntu non certifica il runtime macOS. È aperta l'attività di allineamento della copertura UI Linux su macOS: portare/eseguire l'E2E Native Desktop Slint (`native-ui-e2e`) e l'E2E Web Playwright (`web-e2e`), adattando harness e prerequisiti a macOS. Integrare gli scenari nella suite `macos-desktop` e nella relativa task VS Code quando compatibili. Fino ad allora non considerarli coperti.
 
 Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. Per una verifica circoscritta usare `--step <nome>`.
+
+## Copertura da allineare
+
+- **Native Desktop:** riprodurre su macOS gli scenari E2E già presenti su Kubuntu, con report macOS dedicato.
+- **Web:** portare ed eseguire Playwright anche su host macOS, includendo navigazione, To Do, IndexedDB e import/export JSON.
+- La suite aggregata `macos-desktop` attualmente non include questi due step; la suite `web` su host non Linux esegue soltanto backend e check WASM. Aggiornare suite e task VS Code dopo aver reso gli step compatibili.
 
 ## Baseline registrate
 
