@@ -20,7 +20,7 @@ Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione
 - **21/12/2026 — UI probe:** esito `BLOCKED`, nessun dispositivo ADB autorizzato; vedere [UI probe](ui-probe.md).
 - **UI E2E:** il registro operativo sintetico riporta un esito superato su AVD, mentre il piano dettagliato di automazione indica la prima esecuzione runtime ancora da raccogliere. Finché questa discordanza non è risolta con report e commit, non dichiarare la UI E2E verificata.
 
-Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automaticamente il test prioritario su AVD.
+Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automaticamente il test prioritario su AVD. Gli scenari funzionali Native condivisi con Desktop (navigazione, Indovinello, To Do/CRUD e persistenza) sono il riferimento per allineare la copertura mobile; mantenere l'esecuzione Android distinta da Linux Desktop e pianificare analoghi adattamenti per iOS.
 
 ## Cronologia
 
