@@ -15,6 +15,10 @@ crate-type = ["cdylib", "rlib"]
 name = "ciao-gui"
 path = "src/main.rs"
 
+[features]
+# Server MCP Slint attivabile soltanto nelle build locali di test UI.
+ui-testing = ["slint/mcp"]
+
 [dependencies]
 # La logica di saluto viene riutilizzata dal crate condiviso.
 ciao-core = { path = "../../crates/ciao-core" }
