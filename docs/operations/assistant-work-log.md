@@ -53,3 +53,11 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Stato: **SOSPESO**. Non chiedere ulteriori file/report e non riprendere spontaneamente; riprendere soltanto su richiesta esplicita dell'utente.
 - Le build Debug/Release e le installazioni APK erano già riuscite; non ripeterle per questo warning.
 - Stato ufficiale aggiornato in `docs/operations/known-issues.md`.
+
+
+### 2026-12-21 — Ripresa diagnosi warning Android su richiesta
+- Decisione dell'utente: riprendere entrambe le voci Android precedentemente SOSPESE (warning SDK XML versione 4 e libreria nativa non strip-ata).
+- Branch operativo: `da-sistemare`.
+- Revisione statica: progetto Android usa AGP 9.1.1, Gradle 9.3.1, compileSdk/targetSdk 37, Build-Tools 37.0.0, NDK r30 (30.0.16248370) e JDK 17; la configurazione JNI Gradle importa `build/android/artifacts/jniLibs` e abilita `useLegacyPackaging = true`.
+- Esito: le versioni dichiarate dal progetto risultano coerenti tra manifest, script e documentazione; ciò non identifica ancora la versione realmente installata dei Command-line Tools né la sorgente del warning XML v4. Il task `stripReleaseDebugSymbols` precedentemente osservato come `NO-SOURCE` non è spiegato dalla sola configurazione statica; non introdurre workaround di strip senza evidenza.
+- Nessuna build/installazione ripetuta e nessun PASS dichiarato. Prossimo passo: acquisire una diagnostica locale mirata delle versioni SDK effettive e del task di packaging Release, senza chiedere file completi né modificare credenziali.
