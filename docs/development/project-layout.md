@@ -2,7 +2,7 @@
 
 ## Regola generale
 
-Ogni piattaforma ha un clone locale indipendente della repository. Il repository Git coincide con la root `Ciao-GUI`: non esiste un repository annidato in `sources/`. Il percorso assoluto della root dipende dall'host; gli script usano percorsi relativi.
+Ogni piattaforma ha un clone locale indipendente della repository. Il repository Git coincide con la root `Ciao-GUI`: non esiste un repository annidato in `sources/`. Le root locali correnti sono Kubuntu `/home/davide/My_Workspace/repos/Ciao-GUI`, Windows `C:\Users\Davide\Desktop\repos\Ciao-GUI` e macOS `/Volumes/My_Workspace/repos/Ciao-GUI`. Sono tre cloni indipendenti; gli script usano percorsi relativi.
 
 - `sources/` contiene codice applicativo, crate e asset originali.
 - `build/` contiene esclusivamente output, cache, log e artefatti locali; l'intera cartella è esclusa da Git.
