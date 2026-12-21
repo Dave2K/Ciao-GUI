@@ -111,7 +111,7 @@ def main() -> int:
         "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e", "shell"),
         "web": ("web-tests", "wasm", "web-e2e"),
         "android": ("android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "android-ui-e2e"),
-        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
+        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e", "shell"),
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
     if args.target:
