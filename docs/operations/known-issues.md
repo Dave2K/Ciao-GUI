@@ -292,7 +292,7 @@ Sono assenti test d'integrazione dedicati al flusso completo. I test automatizza
 
 - `sources/apps/native/src/todo/cloud_transfer.rs`: la registrazione esplicita in `show_cloud_error` è stata rimossa nel commit `2a6163b`, lasciando al callback generale del MessageBox la registrazione. Lo script controlla staticamente che la duplicazione non venga reintrodotta.
 - `sources/apps/native/src/logging.rs` scrive su `stderr` e, quando disponibile, su un file per avvio. La nuova implementazione controlla `write_all` e `flush`: se uno dei due fallisce, segnala il problema su `stderr` e disabilita il sink persistente guasto, evitando di ripetere errori a ogni messaggio. Tre test unitari dedicati coprono write fallita, flush fallito e sink funzionante; l'esecuzione su Kubuntu è ancora da raccogliere.
-- `sources/apps/native/src/android.rs` contiene una scrittura specifica in Logcat per alcuni eventi Android; la sua relazione con il logger comune deve essere resa uniforme e verificabile.
+- **Android — difetto riprodotto e correzione pubblicata il 21 dicembre 2026:** `android_main` è l'entry point effettivo e non esegue `main.rs`, quindi non inizializzava `logging::init()` né il panic hook comune. Inoltre `logging.rs` scriveva soltanto su stderr; la funzione separata in `android.rs` inoltrava a Logcat soltanto alcuni messaggi e sempre come ERROR. Gli eventi INFO/WARN/ERROR generati dal logger comune non avevano quindi un instradamento esplicito a Logcat. Correzione: inizializzazione del logger e del panic hook all'inizio di `android_main`; inoltro del logger comune a `__android_log_write` con priorità coerenti ERROR=6, WARN=5, INFO=4, DEBUG=3; gli errori Android specifici passano ora dal logger comune. Aggiunti test di dispatch/severità/sanitizzazione NUL e controlli di regressione nello script `scripts/test-native-logging.sh`. **Stato: codice e test pubblicati, esecuzione Kubuntu e conferma runtime Logcat ancora da raccogliere.**
 
 Queste sono osservazioni statiche del codice, non risultati di test runtime.
 
@@ -333,7 +333,7 @@ La prova del 20 dicembre ha confermato il logger runtime e il cablaggio nel sorg
 - definire un unico percorso di segnalazione degli errori, con contesto e dettaglio originale;
 - verificare sul runtime grafico Kubuntu che il callback di logging venga completato prima che il MessageBox sia effettivamente presentato;
 - eliminare le registrazioni duplicate dello stesso errore;
-- completare l'inizializzazione e l'integrazione del logger Android con Logcat;
+- eseguire il test di regressione aggiornato su Kubuntu e verificare su emulatore/dispositivo che INFO, WARN ed ERROR compaiano in Logcat con tag `Ciao-GUI`;
 - eseguire su Kubuntu lo script aggiornato, inclusi i test write/flush simulati, e completare la prova UI end-to-end;
 - verificare gli adattatori di logging sulle piattaforme Native supportate.
 
@@ -2797,7 +2797,7 @@ _Nessun intervento Linux specifico è attualmente classificato in questa fase._
 - **Google Drive — rinnovo token dopo HTTP 401:** completare la verifica Release e il test funzionale dopo la modifica.
 - **Warning SDK XML:** verificare la compatibilità tra versione degli strumenti SDK e metadati XML.
 - **Libreria nativa non strip-ata:** valutare l'avviso relativo alla libreria inclusa nell'APK e stabilire se richiede intervento.
-- **Native — logging runtime Android:** completare l'integrazione del logger comune con Logcat e verificare uniformità, contenuto, ordine e assenza di duplicazioni. I log di build Android Rust/Gradle Debug e Release sono già verificati: non ripetere queste prove.
+- **Native — logging runtime Android:** **correzione pubblicata su `da-sistemare`, DA VERIFICARE**. Il test di regressione controlla inizializzazione da `android_main`, inoltro a Logcat dei quattro livelli e mapping delle priorità; il test unitario controlla severità e sanitizzazione NUL. Da eseguire `python3 scripts/test-suite.py --step native-logging`, poi avviare Android e verificare i record con `adb logcat -s Ciao-GUI`. I log di build Android Rust/Gradle Debug e Release sono già verificati: non ripetere queste prove.
 
 ### macOS
 
