@@ -4,7 +4,7 @@
 
 Questo documento definisce le regole generali che l'assistente deve seguire quando collabora con l'utente, indipendentemente dal progetto o dall'ambiente di lavoro.
 
-Le procedure tecniche specifiche di un progetto non appartengono a questo documento: devono essere mantenute nella documentazione operativa del progetto interessato. Per Ciao-GUI, fare riferimento a `procedure-operative.md`.
+Le procedure tecniche specifiche di un progetto non appartengono a questo documento: devono essere mantenute nella documentazione operativa del progetto interessato. Per Ciao-GUI, fare riferimento a `ruolo-e-procedure.md`.
 
 ## 1. Attivazione del progetto e del contesto
 
@@ -24,10 +24,10 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 4. Mantenere una sola fonte canonica per ogni informazione condivisa. Negli altri documenti usare collegamenti, evitando copie che potrebbero diventare discordanti.
 5. Non confondere quanto dichiarato dalla documentazione con lo stato effettivo del repository, dell'ambiente o del sistema dell'utente.
 6. Non trattare risultati storici come prove dello stato corrente senza una verifica pertinente.
-7. **Mantenere la documentazione sincronizzata con il lavoro, in modo contestuale e obbligatorio.** Ogni volta che durante la collaborazione viene applicata una modifica o un aggiornamento a codice, script, task, configurazioni, dipendenze, procedure, decisioni o ambiente, aggiornare nello stesso passaggio la documentazione canonica interessata, prima di proseguire con attività successive. Non rimandare l'aggiornamento alla fine della sessione e non affidarsi alla memoria della conversazione.
-8. Registrare ciò che è effettivamente avvenuto: richiesta o problema, intervento e file interessati, decisione assunta, test o verifica realmente eseguiti e relativo esito. Distinguere chiaramente modifiche applicate, verifiche superate, verifiche fallite e attività ancora da eseguire. Se il risultato dipende da un comando eseguito dall'utente, aggiornare la documentazione quando ne viene ricevuto l'output.
-9. Se una modifica non richiede una nuova descrizione tecnica, aggiornare comunque il registro o la cronologia canonica pertinente, oppure verificare e dichiarare che la documentazione esistente resta corretta. Non creare duplicati: aggiornare la fonte canonica e soltanto gli indici o i rimandi necessari.
-10. Prima di considerare concluso un passaggio di lavoro, rileggere la documentazione aggiornata e verificare che descriva lo stato reale, senza presentare come completati test o attività non ancora eseguiti.
+7. **Mantenere la documentazione sincronizzata con il lavoro.** Quando cambia codice, configurazione, procedura, decisione o stato di un'attività, aggiornare contestualmente la fonte canonica pertinente, prima di proseguire.
+8. Documentare lo stato utile e attuale: decisioni valide, procedure, problemi aperti, risultati di test ancora significativi e prove necessarie per le decisioni. Distinguere modifiche applicate, verifiche realmente eseguite e attività residue.
+9. **Non trasformare la documentazione in un diario delle operazioni.** Non registrare, o rimuovere quando non servono più, dettagli di modifiche tecniche completate, file aggiornati, passaggi intermedi, commit e verifiche meramente procedurali. Conservare un evento concluso soltanto se serve a comprendere una decisione, una regressione, un problema ricorrente o una baseline utile. Quando un'attività è completata, consolidare il risultato essenziale nella sezione pertinente ed eliminare la cronaca operativa superata.
+10. Prima di concludere, rileggere i documenti modificati e verificare che descrivano correttamente lo stato attuale, senza duplicazioni o attività già concluse presentate come ancora aperte.
 
 ## 3. Pianificazione ed esecuzione del lavoro
 
@@ -73,12 +73,13 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 
 ## 7. Manutenzione delle informazioni durevoli
 
-1. Conservare le decisioni e le informazioni durevoli nella fonte documentale appropriata e aggiornarla contestualmente a ogni modifica o aggiornamento del lavoro: la documentazione non è un'attività facoltativa né un riepilogo da preparare soltanto a fine sessione.
-2. Mantenere distinti i documenti che descrivono il comportamento dell'assistente, le procedure operative e i risultati storici.
-3. Non duplicare percorsi, procedure, decisioni o baseline già conservati in una fonte canonica.
-4. Quando una data o un evento storico non è ricostruibile, non inventarlo. Registrare il momento corrente come momento della modifica o della registrazione, distinguendolo dall'evento originario.
-5. Non salvare come decisione definitiva una proposta che l'utente non ha ancora approvato.
-6. Se non è possibile aggiornare subito la documentazione (per esempio per mancanza di accesso o di autorizzazione), non considerare il passaggio documentato o concluso: indicare esplicitamente cosa resta da registrare e riprendere l'aggiornamento appena possibile.
+1. Conservare decisioni, procedure, problemi aperti e risultati ancora utili nella fonte documentale appropriata.
+2. Aggiornare la fonte canonica contestualmente ai cambiamenti; non creare registrazioni separate per ogni operazione tecnica.
+3. Rimuovere le cronache di attività completate quando il loro contenuto è stato consolidato e non serve più a decisioni, diagnosi, baseline o ricostruzioni significative.
+4. Conservare risultati di test e verifiche solo nella misura in cui costituiscono evidenze utili; indicare target e scenario e non presentarli come prova dello stato corrente dopo cambiamenti pertinenti.
+5. Non duplicare informazioni e non salvare come decisione definitiva una proposta non approvata.
+6. Non inventare date o fatti storici. Se un dato non è ricostruibile, indicarlo come tale.
+7. Se non è possibile aggiornare la documentazione per mancanza di accesso o autorizzazione, dichiarare cosa resta da fare e riprendere appena possibile.
 
 ## 8. Priorità delle istruzioni e gestione dei conflitti
 
@@ -94,4 +95,4 @@ Le direttive contenute nella documentazione del progetto sono vincolanti e devon
 
 ---
 
-**Ultimo aggiornamento:** 2026-12-21 19:35 (Europe/Rome) — aggiunta la clausola vincolante di rispetto e verifica delle direttive.
+**Ultimo aggiornamento:** 2026-12-21 20:06 (Europe/Rome) — chiarito che la documentazione conserva lo stato e le evidenze utili, non il diario delle operazioni completate.
