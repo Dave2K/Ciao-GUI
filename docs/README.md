@@ -27,7 +27,7 @@ Il [README principale](../README.md) presenta l'applicazione e i suoi componenti
 | [Gestione dei file](development/file-management.md) | Tre cloni locali, directory build e sincronizzazione Git | Documentato |
 | [Artefatti di build](development/build-artifacts.md) | Directory Cargo, Trunk, Android e Xcode separate per host | Documentato |
 | [Script del repository](development/scripts.md) | Script Native, Web, Android, iOS, controllo ambiente e helper OAuth Desktop/Web | Helper Web Windows eseguito; helper Desktop Windows con verifica ACL aperta; helper Desktop Linux da riconciliare; flussi funzionali distinti per piattaforma |
-| [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository locali indipendenti e sincronizzazione Git | Configurazione documentata; ripristino automatico dei mount non collaudato |
+| [Ambienti di sviluppo](development/environments.md) | Ruolo dei tre host, repository locali indipendenti e sincronizzazione Git | Configurazione documentata; sincronizzazione Git da verificare separatamente su ciascun host |
 | [Struttura canonica del progetto](development/project-layout.md) | Gerarchia di sources, build e workspace VS Code | Nuova struttura di riferimento |
 | [Visual Studio Code](development/vscode.md) | Estensioni, cache rust-analyzer, task, launch e debug | Configurazioni verificate nei file versionati; esecuzione reale non verificata |
 | [Prima integrazione Google Drive](development/google-drive-proof-of-concept.md) | Importazione/esportazione To Do tramite un singolo JSON nella root di Drive; OAuth Native, Android e Web | Web Windows verificato; Web Kubuntu da ricollaudare; backend Web non avviato dallo script macOS; prompt Portachiavi macOS aperto; OAuth iOS end-to-end da verificare |
