@@ -4,7 +4,7 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 ## Priorità di prodotto e manutenzione
 
-1. Completare i test automatici Windows, macOS e iOS.
+1. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Kubuntu; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
 2. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
 3. Completare l'allineamento responsive Native.
 4. Migliorare accessibilità, navigazione da tastiera e gestione degli errori Web.
