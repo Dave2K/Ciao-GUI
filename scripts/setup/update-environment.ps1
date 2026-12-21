@@ -60,7 +60,6 @@ function Write-Ok([string]$Message) { Write-Host "[OK]      $Message" -Foregroun
 function Write-Warn([string]$Message) { Write-Host "[AVVISO]  $Message" -ForegroundColor Yellow; $script:WarnCount++ }
 function Write-Fail([string]$Message) { Write-Host "[ERRORE]  $Message" -ForegroundColor Red; $script:FailCount++ }
 function Write-Section([string]$Message) { Write-Host ''; Write-Host "==== $Message ====" -ForegroundColor Cyan }
-function Test-Command([string]$Name) { return [bool](Get-Command $Name -ErrorAction SilentlyContinue) }
 function Test-VersionAtLeast([string]$Actual, [string]$Required) {
     try { return ([version]$Actual -ge [version]$Required) } catch { return $false }
 }
