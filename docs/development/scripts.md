@@ -71,7 +71,7 @@ bash scripts/configure/google-drive/configure-google-drive-macos.sh
 Windows PowerShell:
 ```powershell
 Clear-Host
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure-google-drive-windows.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\configure\google-drive\configure-google-drive-windows.ps1
 ```
 
 Il test di credenziali errate è separato dal refresh token. Se nel portachiavi esiste già un refresh token, l'app usa le nuove credenziali per tentare di rinnovarlo; l'errore OAuth può quindi verificarsi prima dell'apertura del browser. Per i dettagli e il ripristino delle credenziali valide vedere [Prima integrazione Google Drive](google-drive-proof-of-concept.md).
@@ -213,7 +213,7 @@ Il controllo Android è dettagliato: un messaggio di avviso non significa necess
 - `diskutil verifyVolume /` esegue la verifica del filesystem del volume di avvio senza ripararlo.
 - Verifica che sia selezionata l'installazione completa di Xcode e che siano presenti XcodeGen, Python 3 e OpenSSL.
 - Controlla i target Rust iOS per dispositivo e simulatore.
-- Se la root del repository è su SMB (smbfs), verifica che core.filemode=false sia impostato nella configurazione Git del repository. Se manca o è true, mostra un avviso con il comando da eseguire; non modifica .git/config.
+- Rileva se la root del repository si trova su SMB (smbfs) e segnala la configurazione come anomala: l'architettura prevista richiede un clone locale indipendente per host. Il controllo non modifica `.git/config`.
 - Mostra gli aggiornamenti Homebrew disponibili per XcodeGen e ios-deploy e l'elenco degli aggiornamenti software Apple tramite `softwareupdate --list`. Python 3 viene verificato come prerequisito separato, senza richiedere la formula Homebrew.
 
 La verifica del filesystem non equivale a una diagnosi hardware del disco o a una riparazione APFS. Gli aggiornamenti elencati non vengono installati. Il controllo SMB è una salvaguardia per individuare un clone collocato accidentalmente su un mount di rete; l'architettura prevista richiede repository locali indipendenti.
