@@ -217,7 +217,6 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
             } catch {
                 Write-RepairableIssue "Impossibile verificare le revisioni browser Playwright: $_" ([bool]$BeforeCorrections)
             }
-            }
         } else {
             Write-RepairableIssue 'Pacchetto Python Playwright mancante: verrà installato/aggiornato dalla procedura.' ([bool]$BeforeCorrections)
         }
