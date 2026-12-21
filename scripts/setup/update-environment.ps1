@@ -113,9 +113,9 @@ function Invoke-WingetUpgrade([string]$PackageId, [string]$Label) {
     & winget upgrade --id $PackageId --exact --accept-source-agreements --accept-package-agreements
     $exitCode = $LASTEXITCODE
     if ($exitCode -eq 0) {
-        Write-Host "${Label}: aggiornamento applicato oppure componente già conforme." -ForegroundColor Green
+        Write-Host "${Label}: comando completato senza errori." -ForegroundColor Green
     } elseif ($exitCode -eq -1978335189) {
-        Write-Host "${Label}: nessun aggiornamento applicabile (winget UPDATE_NOT_APPLICABLE); nessun download avviato." -ForegroundColor Green
+        Write-Host "${Label}: winget non ha trovato un aggiornamento applicabile (UPDATE_NOT_APPLICABLE)." -ForegroundColor Green
     } else {
         Write-Warning "Verifica/aggiornamento $Label non riuscito (codice $exitCode)."
     }
