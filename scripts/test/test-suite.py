@@ -115,6 +115,14 @@ def main() -> int:
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
     if args.target:
+        required_host = {
+            "linux-desktop": "linux",
+            "android": "linux",
+            "windows-desktop": "windows",
+            "macos-desktop": "macos",
+        }.get(args.target)
+        if required_host and host != required_host:
+            parser.error(f"il target {args.target} richiede host {required_host}; host rilevato: {host}")
         report_dir = ROOT / "build" / host / "test-reports"
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
