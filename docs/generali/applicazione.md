@@ -49,13 +49,13 @@ Native usa il selettore documenti della piattaforma per trasferire file JSON loc
 - il contenuto viene validato tramite il modello condiviso;
 - non è previsto merge, sincronizzazione in background o storico versionato dei dati nell'applicazione.
 
-I target, i meccanismi OAuth e lo stato delle prove sono descritti in [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md) e nella [guida alle piattaforme](../platforms/README.md). Non considerare completato un flusso end-to-end solo perché il relativo codice o helper è presente.
+I target, i meccanismi OAuth e lo stato delle prove sono descritti in [Prima integrazione Google Drive](../comuni/google-drive.md) e nella [guida alle piattaforme](../targets/README.md). Non considerare completato un flusso end-to-end solo perché il relativo codice o helper è presente.
 
 ## Localizzazione
 
 Il crate sources/crates/ciao-i18n converte gli esiti e gli errori strutturati in testi presentabili. La lingua implementata è italiano (it-IT). Il dominio non deve contenere stringhe UI né dipendere dal catalogo linguistico.
 
-Per aggiungere una lingua, estendere il catalogo centralizzato e verificare sia Native sia Web. Per i menu contestuali dei widget Slint standard consultare [Traduzioni dei widget Slint](../development/slint-translations.md).
+Per aggiungere una lingua, estendere il catalogo centralizzato e verificare sia Native sia Web. Per i menu contestuali dei widget Slint standard consultare [Traduzioni dei widget Slint](../comuni/traduzioni-slint.md).
 
 ## Interfacce
 
@@ -77,3 +77,6 @@ Non è attualmente documentata né dichiarata implementata una schermata general
 4. Native e Web devono validare lo stesso formato JSON.
 5. Google Drive è un trasferimento manuale e non deve essere descritto come sincronizzazione automatica.
 6. Una UI o un flusso non va dichiarato verificato su tutti i target sulla base del solo successo della build.
+
+
+**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti aggiornati alla struttura documentale per ambito e target.

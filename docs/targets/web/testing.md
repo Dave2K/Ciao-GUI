@@ -10,18 +10,16 @@
 | Check WebAssembly | `python3 scripts/test/test-suite.py --step wasm` | Compilazione frontend per wasm32 |
 | UI E2E Playwright | `python3 scripts/test/test-suite.py --step web-e2e` | Browser, navigazione, To Do, IndexedDB, import/export JSON |
 
-Playwright è attualmente supportato solo su Kubuntu/Linux e richiede l'ambiente predisposto dallo script di aggiornamento. Il comando aggregato `--target web` lo include soltanto su Linux. Su Windows e macOS il target Web esegue test backend e check WASM.
+Playwright UI E2E è documentato e verificato su Kubuntu/Linux; il comando aggregato `--target web` lo include soltanto su Linux. Su Windows e macOS vengono eseguiti test backend e check WASM.
 
-Il test E2E browser non usa credenziali reali e non certifica OAuth/Google Drive. Il backend locale va verificato separatamente su ciascun host.
+Il test browser non usa credenziali reali e non certifica OAuth/Google Drive. Il backend locale va verificato separatamente su ciascun host.
 
-## Stato noto
+## Baseline registrate
 
-- 2026-12-21: UI E2E Web Playwright verificato su Kubuntu, 15 controlli PASS.
+- **21/12/2026:** UI E2E Web Playwright superato su Kubuntu, 15 controlli PASS.
 - Questo esito non certifica il comportamento Web su Windows o macOS.
 
 ## Cronologia
 
-- **Cronologia introdotta:** 2026-12-21 17:14 — estratti comandi e stato Web dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
-
-I criteri di stato e il formato delle evidenze sono in [Testing comune](../../comuni/testing.md). Problemi specifici sono in [problemi.md](problemi.md).
+- **Cronologia introdotta:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-21 17:29 — baseline Web registrata per il solo host Kubuntu.

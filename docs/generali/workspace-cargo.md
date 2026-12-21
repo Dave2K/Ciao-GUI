@@ -125,7 +125,7 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | iOS | \`sources/apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
 | Android | `sources/apps/native/android/` e `scripts/run/run-androidOS.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 
-Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory locale `build/` alla root del repository, esclusa da Git. La loro organizzazione è descritta in [Gestione degli artefatti](../development/build-artifacts.md).
+Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory locale `build/` alla root del repository, esclusa da Git. La loro organizzazione è descritta in [Gestione degli artefatti](../comuni/artefatti-build.md).
 
 ## Regole per le modifiche
 
@@ -134,3 +134,6 @@ Gli output generati e le cache non fanno parte del grafo dei package: sono collo
 3. Le dipendenze specifiche di una piattaforma vanno mantenute nelle sezioni Cargo \`target\` appropriate.
 4. Dopo ogni modifica dei manifest, aggiornare \`Cargo.lock\` con Cargo e verificare la risoluzione con \`cargo metadata --locked\`.
 5. Aggiornare questo documento quando cambiano membri, package, dipendenze interne o patch locali.
+
+
+**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti aggiornati alla struttura documentale per ambito e target.

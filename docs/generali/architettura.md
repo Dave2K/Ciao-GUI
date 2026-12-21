@@ -99,7 +99,7 @@ Il browser riceve il Client ID pubblico, invia il codice OAuth temporaneo al bac
 
 Il backend valida gli archivi JSON con ciao-core prima dell'importazione/esportazione. Il file di backup gestito è Ciao-GUI-ToDo.json nella root di Drive ed è identificato anche tramite appProperties. Il flusso è un trasferimento manuale, non una sincronizzazione continua.
 
-La configurazione e gli stati di collaudo per ogni host sono descritti in [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md). La futura pubblicazione statica richiederà un backend HTTPS remoto distinto: il processo locale su loopback non è raggiungibile da un sito pubblico.
+La configurazione e gli stati di collaudo per ogni host sono descritti in [Prima integrazione Google Drive](../comuni/google-drive.md). La futura pubblicazione statica richiederà un backend HTTPS remoto distinto: il processo locale su loopback non è raggiungibile da un sito pubblico.
 
 ## Flusso di una funzionalità condivisa
 
@@ -148,6 +148,9 @@ Slint e Leptos sono due implementazioni UI indipendenti. La coerenza funzionale 
 
 - [Workspace Cargo e dipendenze](workspace-cargo.md)
 - [Moduli e responsabilità](moduli.md)
-- [Toolchain e dipendenze](../development/toolchains.md)
-- [Script del repository](../development/scripts.md)
-- [Struttura degli artefatti](../development/build-artifacts.md)
+- [Toolchain e dipendenze](../targets/README.md)
+- [Script del repository](../comuni/script.md)
+- [Struttura degli artefatti](../comuni/artefatti-build.md)
+
+
+**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti aggiornati alla struttura documentale per ambito e target.

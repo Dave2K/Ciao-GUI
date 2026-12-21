@@ -18,8 +18,8 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 - [Documentazione e cronologia](comuni/documentazione-e-cronologia.md)
 - [Testing comune](comuni/testing.md)
 - [Problemi trasversali](comuni/problemi-trasversali.md)
-- [Problemi specifici dei target](targets/README.md#problemi-aperti)
-- [Cronologia incidenti consolidata](operations/incident-history.md)
+- [Indice target e problemi specifici](targets/README.md)
+- [Cronologia incidenti consolidata](comuni/cronologia-incidenti.md)
 
 ## Regola di consultazione
 
@@ -34,6 +34,8 @@ Per un'attività su un target consultare soltanto le informazioni generali neces
 - ID nuovi: `GEN`, `COM`, `KUB`, `WIN`, `MAC`, `AND`, `IOS`, `WEB`. Gli ID già assegnati restano invariati.
 - Timestamp in formato `AAAA-MM-GG HH:MM`, fuso `Europe/Rome`.
 
-## Migrazione
+## Manutenzione
 
-La nuova struttura è stata introdotta il 21/12/2026. Architettura, prodotto, decisioni, stato/roadmap, build, toolchain, test e problemi sono già stati riclassificati. Le altre guide operative multipiattaforma (ambiente, script, VS Code, backup/ripristino, diagnostica e integrazioni specialistiche) sono ancora in migrazione. Le vecchie posizioni restano come pagine di compatibilità o fonti transitorie: non eliminarle finché contenuto e collegamenti non sono stati verificati.
+Quando cambia una procedura, aggiornare la sua fonte canonica e soltanto gli indici o i riferimenti coinvolti. Prima di rimuovere un documento, verificare che contenuto utile e link siano stati migrati.
+
+**Ultimo aggiornamento:** 2026-12-21 17:29.

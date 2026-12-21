@@ -43,8 +43,17 @@ Finché la voce è aperta, mantenere la cronologia completa degli eventi signifi
 
 Non eliminare o comprimere autonomamente la cronologia di una voce ancora aperta.
 
-## Isolamento dei target
+## Isolamento e nomi dei documenti
 
-Consultare `generali/`, `comuni/` e soltanto il target attivo. Un test eseguito su un target non certifica gli altri. Per un'attività trasversale, registrare separatamente gli esiti di ogni target coinvolto e collegarli con un riferimento comune.
+Consultare `generali/`, `comuni/` e soltanto `targets/{target}/` del target attivo. Non caricare automaticamente cronologie o risultati degli altri target. Un test eseguito su un target non certifica gli altri. Per un'attività trasversale, registrare separatamente gli esiti di ogni target coinvolto e collegarli con un riferimento comune.
+
+I file omologhi mantengono lo stesso nome nei diversi target (ad esempio `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`) quando l'argomento è pertinente. Non creare file vuoti per uniformità. Ogni informazione ha una sola fonte canonica; gli altri documenti contengono soltanto collegamenti.
+
+## Timestamp delle modifiche documentali
+
+Quando una voce esistente non ha una data/ora originaria ricostruibile, durante la modifica registrare la data e ora correnti come `Cronologia introdotta` o evento di aggiornamento. Non attribuire mai quel timestamp all'evento storico originario. Ogni modifica significativa aggiunge un evento sintetico con autore, azione, target e riferimento al commit quando disponibile.
 
 **Cronologia introdotta:** 2026-12-21 17:14 (Europe/Rome).
+
+
+**Ultimo aggiornamento:** 2026-12-21 17:29 — aggiunte le regole di isolamento dei target e dei nomi omologhi.

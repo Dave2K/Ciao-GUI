@@ -1,6 +1,6 @@
 # Roadmap
 
-La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche residue sono nel [registro dei problemi aperti](../operations/known-issues.md).
+La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche residue sono nel [registro dei problemi aperti](../targets/README.md).
 
 ## Priorità di prodotto e manutenzione
 
@@ -22,4 +22,7 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 
 ## Manutenzione
 
-Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../operations/known-issues.md). Evitare di duplicare stati, percorsi e risultati dei test.
+Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
+
+
+**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti ai problemi aggiornati all'indice per target.

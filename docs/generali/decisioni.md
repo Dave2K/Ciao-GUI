@@ -38,7 +38,7 @@
 
 **Decisione attuale:** il backup gestito è un singolo file Ciao-GUI-ToDo.json nella root del Drive; importazione ed esportazione sono azioni esplicite.
 
-**Evidenza:** integrazione Native, sources/apps/web-server/src/main.rs e [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
+**Evidenza:** integrazione Native, sources/apps/web-server/src/main.rs e [Prima integrazione Google Drive](../comuni/google-drive.md).
 
 **Limite:** non sono implementati merge, sincronizzazione continua o storico delle versioni applicativo. Il file viene riconosciuto anche tramite appProperties.
 
@@ -54,7 +54,7 @@
 
 **Decisione attuale:** Android usa Google Play Services AuthorizationClient; iOS usa il flusso nativo e un client OAuth iOS distinto.
 
-**Evidenza:** codice Android/iOS e [Prima integrazione Google Drive](../development/google-drive-proof-of-concept.md).
+**Evidenza:** codice Android/iOS e [Prima integrazione Google Drive](../comuni/google-drive.md).
 
 **Vincolo:** non copiare file OAuth Desktop o Web sui target mobili. Android non mantiene un refresh token locale nel flusso documentato; iOS usa il Portachiavi per la credenziale persistente.
 
@@ -70,7 +70,7 @@
 
 **Decisione attuale:** ogni clone locale mantiene una sola directory `build/` nella propria root, esclusa da Git. Gli artefatti sono organizzati sotto `build/<host>/...`: `linux/`, `windows/`, `macos/`, `android/` e `ios/`; Web è sotto l'host compilatore (`<host>/web/`). Android non è annidato in Linux e iOS non è annidato in macOS. Non esiste una directory `build/Ciao-GUI-build`.
 
-**Evidenza:** `.gitignore`, `scripts/setup/setup-build.sh`, `scripts/setup/setup-build.ps1`, task e script di esecuzione, [Artefatti di build](../development/build-artifacts.md).
+**Evidenza:** `.gitignore`, `scripts/setup/setup-build.sh`, `scripts/setup/setup-build.ps1`, task e script di esecuzione, [Artefatti di build](../comuni/artefatti-build.md).
 
 **Motivazione:** ogni host mantiene cache, log e artefatti nel proprio clone locale; le directory di output non sono condivise tra piattaforme e non vengono versionate.
 
@@ -96,4 +96,7 @@
 - Aggiungere una decisione quando un vincolo architetturale o operativo viene scelto e mantenuto nel progetto.
 - Registrare motivazione e alternative soltanto quando sono state realmente discusse o documentate.
 - Aggiornare la decisione se i manifest o il codice cambiano.
-- Non usare questo documento come registro delle attività aperte: la fonte canonica è [Problemi noti e debito tecnico](../operations/known-issues.md).
+- Non usare questo documento come registro delle attività aperte: la fonte canonica è [Problemi noti e debito tecnico](../comuni/problemi-trasversali.md).
+
+
+**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti aggiornati alla struttura documentale per ambito e target.
