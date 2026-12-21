@@ -2768,6 +2768,7 @@ Non mantenere contemporaneamente la stessa attività in **Tutte** come DA IMPLEM
 _Nessun intervento Linux specifico è attualmente classificato in questa fase._
 
 #### DA VERIFICARE
+- **UI E2E Web Playwright:** **DA TESTARE su Kubuntu**. È già presente `scripts/test/test-web-e2e.py`, richiamabile con `python3 scripts/test/test-suite.py --step web-e2e`. Il test avvia Trunk su `127.0.0.1:18080` e Chromium headless tramite Playwright; copre apertura e navigazione, flusso Ciao, To Do (creazione/completamento, persistenza IndexedDB dopo reload, import JSON valido e non valido, export JSON, eliminazione) e assenza di errori JavaScript. Verificare l'esito end-to-end effettivo e registrare PASS/FAIL/BLOCKED; non confondere questa prova con i test Web Debug/Release già completati.
 #### VERIFICATO
 - **VS Code — preparazione automatica di `build/`: VERIFICATO** su Kubuntu il 20 dicembre 2026. L'utente ha rinominato la directory `build/` e, all'avvio di VS Code, la task automatica `Ciao-GUI: prepara directory build` ha ricreato la cartella. La configurazione `runOn: folderOpen` funziona; il mancato avvio precedente era compatibile con l'autorizzazione alle task automatiche non concessa inizialmente.
 
