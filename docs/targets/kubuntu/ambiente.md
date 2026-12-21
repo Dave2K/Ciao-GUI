@@ -14,9 +14,7 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 
 ## Verifica e aggiornamento ambiente
 
-È stata approvata la riorganizzazione multipiattaforma delle task ambiente: una sola task VS Code dovrà verificare i prerequisiti, installare i componenti mancanti, aggiornare quelli obsoleti, lasciare invariati quelli già aggiornati e ripetere i controlli al termine. Le anomalie non correggibili in sicurezza dovranno essere segnalate senza interventi automatici.
-
-**Stato della transizione:** la task 23 e la task 30 sono ancora presenti nella configurazione e negli script correnti. La loro unificazione non è ancora stata implementata; fino a quel momento resta in uso la procedura separata attuale.
+La task unica `30 UPDATE - Verifica e aggiorna ambiente` esegue i controlli diagnostici iniziali, installa i componenti mancanti, aggiorna quelli obsoleti, lascia invariati quelli già conformi e ripete i controlli al termine. Gli script di controllo sono helper interni e non task autonome. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali del sistema operativo restano separati.
 
 ## Regole
 
@@ -27,4 +25,4 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 
 **Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
 
-**Cronologia — 2026-12-21:** registrata l'approvazione dell'unificazione delle task 23 e 30 in una sola procedura di verifica e aggiornamento, comune a Windows, Kubuntu e macOS; implementazione ancora da eseguire.
+**Cronologia — 2026-12-21:** implementata la task unica multipiattaforma di verifica e aggiornamento ambiente.
