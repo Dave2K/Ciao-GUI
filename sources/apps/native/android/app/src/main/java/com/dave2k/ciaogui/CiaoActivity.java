@@ -11,8 +11,6 @@ import android.system.Os;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationClient;
-import com.dave2k.ciaogui.GoogleAuthorizationGateway;
-import com.dave2k.ciaogui.PlayServicesGoogleAuthorizationGateway;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
@@ -29,7 +27,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * NativeActivity Slint con bridge per Google AuthorizationClient.
  * Il metodo pubblico è invocato da un worker Rust e attende senza bloccare Slint.
  */
-public final class CiaoActivity extends NativeActivity {
+public class CiaoActivity extends NativeActivity {
     private static final int REQUEST_GOOGLE_DRIVE_AUTH = 0xCA10;
     private static final String DRIVE_FILE_SCOPE =
             "https://www.googleapis.com/auth/drive.file";
