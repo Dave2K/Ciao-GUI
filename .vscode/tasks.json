@@ -524,7 +524,7 @@
         "args": [
           "-NoProfile",
           "-Command",
-          "$script = Join-Path $PWD 'scripts/check/check-environment.ps1'; $arguments = '-NoProfile -ExecutionPolicy Bypass -File \"' + $script + '\"'; try { $process = Start-Process -FilePath 'pwsh.exe' -Verb RunAs -Wait -PassThru -ArgumentList $arguments; exit $process.ExitCode } catch { Write-Error $_; exit 1 }"
+          "$script = Join-Path $PWD 'scripts/check/check-environment.ps1'; try { $wt = Get-Command 'wt.exe' -ErrorAction Stop; $wtArgs = @('-w', '-1', 'pwsh.exe', '-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('\"' + $script + '\"')); Start-Process -FilePath $wt.Source -Verb RunAs -ArgumentList $wtArgs } catch { Write-Error ('Impossibile avviare Windows Terminal come amministratore: ' + $_.Exception.Message); exit 1 }"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
