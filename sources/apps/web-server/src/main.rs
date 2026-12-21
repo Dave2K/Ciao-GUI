@@ -347,15 +347,27 @@ fn api_export(content: &str) -> Result<Value, String> {
     TodoArchive::from_json(content)
         .map_err(|error| format!("Archivio To Do non valido: {error:?}"))?;
 
-    let token = access_token()?;
-    upload_todo_json(&token, content)?;
+    with_drive_auth_retry(access_token, |token| upload_todo_json(token, content))?;
     Ok(json!({ "ok": true }))
 }
 
 fn api_import() -> Result<Value, String> {
-    let token = access_token()?;
-    let content = download_todo_json(&token)?;
+    let content = with_drive_auth_retry(access_token, download_todo_json)?;
     import_todo_json(&content)
+}
+
+fn with_drive_auth_retry<T>(
+    mut get_access_token: impl FnMut() -> Result<String, String>,
+    mut operation: impl FnMut(&str) -> Result<T, String>,
+) -> Result<T, String> {
+    let token = get_access_token()?;
+    match operation(&token) {
+        Err(error) if error.contains("(HTTP 401)") => {
+            let refreshed_token = get_access_token()?;
+            operation(&refreshed_token)
+        }
+        result => result,
+    }
 }
 
 fn import_todo_json(content: &str) -> Result<Value, String> {
@@ -1046,6 +1058,76 @@ mod tests {
         });
         let base = format!("http://{address}");
         (format!("{base}/files"), format!("{base}/upload/files"), server)
+    }
+
+    #[test]
+    fn drive_auth_retry_repeats_export_once_after_http_401_with_a_fresh_token() {
+        let (files_endpoint, upload_endpoint, server) = mock_drive_server(vec![
+            (
+                "401 Unauthorized".to_owned(),
+                r#"{"error":{"message":"expired access token"}}"#.to_owned(),
+            ),
+            ("200 OK".to_owned(), r#"{"files":[]}"#.to_owned()),
+            ("200 OK".to_owned(), r#"{"id":"backup-new"}"#.to_owned()),
+        ]);
+        let client = Client::new();
+        let mut token_index = 0;
+        with_drive_auth_retry(
+            || {
+                token_index += 1;
+                Ok(if token_index == 1 { "expired-token" } else { "fresh-token" }.to_owned())
+            },
+            |token| upload_todo_json_with(
+                &client,
+                &files_endpoint,
+                &upload_endpoint,
+                token,
+                r#"{"schema_version":1,"groups":[]}"#,
+            ),
+        )
+        .unwrap();
+
+        let requests = server.join().unwrap();
+        assert_eq!(token_index, 2);
+        assert_eq!(requests.len(), 3);
+        assert!(requests[0].contains("Bearer expired-token"));
+        assert!(requests[1].contains("Bearer fresh-token"));
+        assert!(requests[2].contains("Bearer fresh-token"));
+    }
+
+    #[test]
+    fn drive_auth_retry_does_not_repeat_non_401_errors() {
+        let mut token_count = 0;
+        let error = with_drive_auth_retry(
+            || {
+                token_count += 1;
+                Ok("token".to_owned())
+            },
+            |_| Err::<(), _>("Google Drive non ha consentito la ricerca (HTTP 403).".to_owned()),
+        )
+        .unwrap_err();
+        assert!(error.contains("HTTP 403"));
+        assert_eq!(token_count, 1);
+    }
+
+    #[test]
+    fn drive_auth_retry_stops_after_the_second_401() {
+        let mut token_count = 0;
+        let mut operation_count = 0;
+        let error = with_drive_auth_retry(
+            || {
+                token_count += 1;
+                Ok(format!("token-{token_count}"))
+            },
+            |_| {
+                operation_count += 1;
+                Err::<(), _>("Google Drive non ha consentito la ricerca (HTTP 401).".to_owned())
+            },
+        )
+        .unwrap_err();
+        assert!(error.contains("HTTP 401"));
+        assert_eq!(token_count, 2);
+        assert_eq!(operation_count, 2);
     }
 
     #[test]
