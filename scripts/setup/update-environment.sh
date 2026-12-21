@@ -278,7 +278,7 @@ PLAN
 else
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
-- formule Homebrew Bash (>= 4), XcodeGen e ios-deploy; Python 3 viene verificato ma non installato tramite Homebrew;
+- formule Homebrew Bash (>= 4), XcodeGen, ios-deploy, Python 3 e OpenSSL;
 - strumenti per test Web: Playwright e Chromium sono predisposti soltanto su Linux, dove lo step E2E è integrato;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
 - Trunk 0.22.2;
@@ -300,7 +300,7 @@ else
   echo
   echo "==> Aggiornamento Homebrew"
   brew update
-  for FORMULA in bash xcodegen ios-deploy; do
+  for FORMULA in bash xcodegen ios-deploy python openssl@3; do
     if brew list --formula --versions "$FORMULA" >/dev/null 2>&1; then
       if [ "$FORMULA" = bash ] && [ "$(uname -m)" = x86_64 ]; then
         # Homebrew Intel è Tier 3 e non pubblica nuove bottle: compilare Bash da sorgente.
@@ -371,17 +371,12 @@ fi
 EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
   echo
-  echo "==> Estensioni VS Code"
-  INSTALLED_EXTENSIONS="$(code --list-extensions 2>/dev/null || true)"
+  echo "==> Aggiornamento/installazione estensioni VS Code"
   for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
-    if grep -Fxiq "$EXT" <<< "$INSTALLED_EXTENSIONS"; then
-      echo "Già installata: $EXT"
-      continue
-    fi
     if code --install-extension "$EXT" --force; then
-      echo "Installata: $EXT"
+      echo "Aggiornata/verificata: $EXT"
     else
-      echo "AVVISO: installazione di $EXT non riuscita; si prosegue con gli altri componenti." >&2
+      echo "AVVISO: aggiornamento di $EXT non riuscito; si prosegue con gli altri componenti." >&2
       EXTENSION_FAILURES=1
     fi
   done
