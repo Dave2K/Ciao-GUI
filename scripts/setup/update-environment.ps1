@@ -3,6 +3,12 @@ param([switch]$Elevated)
 
 $ErrorActionPreference = 'Stop'
 
+# Playwright deve usare la directory browser dell'utente che avvia la task,
+# anche quando il resto della procedura viene eseguito con privilegi elevati.
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH -and $env:LOCALAPPDATA) {
+    $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $env:LOCALAPPDATA 'ms-playwright'
+}
+
 # Il task si auto-eleva: l'aggiornamento MSVC/Windows SDK richiede privilegi amministrativi.
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = New-Object Security.Principal.WindowsPrincipal($identity)
@@ -61,6 +67,7 @@ Operazioni previste:
   - aggiornare Rust stable e rustfmt/clippy;
   - garantire il target WebAssembly;
   - installare/aggiornare Trunk 0.22.2;
+  - installare/aggiornare Playwright per Python e il browser Chromium richiesto dagli E2E Web;
   - installare/aggiornare le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
   - aggiornare Git tramite winget, se disponibile;
   - aggiornare Visual Studio Build Tools con il Visual Studio Installer.
@@ -106,6 +113,20 @@ if (-not $pythonVersion -or $pythonVersion -lt [version]'3.11.0') {
         Write-Host 'Python 3.11 gestito da winget. Aprire un nuovo terminale PowerShell per aggiornare il PATH.' -ForegroundColor Yellow
     } else { Write-Warning 'winget non disponibile: installare Python 3.11 dal sito ufficiale https://www.python.org/downloads/windows/.' }
 } else { Write-Host "Python $pythonVersion già conforme: nessun intervento." -ForegroundColor Green }
+
+# Playwright e Chromium sono prerequisiti gestiti dalla task, non installazioni manuali.
+if (-not (Test-Command 'python')) { throw 'Python non disponibile dopo la fase di installazione: impossibile predisporre Playwright.' }
+$pythonVersionOutput = (& python --version 2>&1 | Out-String).Trim()
+if ($pythonVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta: $pythonVersionOutput" }
+$playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+if ($playwrightPythonVersion -lt [version]'3.11.0') { throw "Playwright richiede Python 3.11 o superiore; rilevato $pythonVersionOutput." }
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw 'PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto.' }
+Write-Host ''
+Write-Host '==> Installazione/aggiornamento Playwright per Python' -ForegroundColor Cyan
+Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'playwright')
+Write-Host ''
+Write-Host "==> Installazione/aggiornamento Chromium Playwright in $env:PLAYWRIGHT_BROWSERS_PATH" -ForegroundColor Cyan
+Invoke-Checked 'python' @('-m', 'playwright', 'install', 'chromium')
 
 if (Test-Command 'code') {
     $installedExtensions = @(& code --list-extensions 2>$null)
