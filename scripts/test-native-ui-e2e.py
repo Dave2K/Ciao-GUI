@@ -214,7 +214,7 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
     installed = adb_run(adb, serial, "shell", "pm", "path", PACKAGE)
     if installed.returncode or "package:" not in installed.stdout:
         raise BlockedError(f"{PACKAGE} non è installata sull'AVD {serial}")
-    subprocess.run([adb, "forward", "--remove", f"tcp:{PORT}"], cwd=ROOT,
+    subprocess.run([adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"], cwd=ROOT,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     forward = subprocess.run(
         [adb, "-s", serial, "forward", f"tcp:{PORT}", f"tcp:{PORT}"],
