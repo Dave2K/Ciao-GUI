@@ -7,23 +7,9 @@ Per ricostruire gli host seguire [Ripristino completo dell'ambiente](recovery-fr
 
 ## 1. Architettura delle repository
 
-Ogni piattaforma mantiene **una propria copia locale indipendente** della repository Git:
+Ogni piattaforma mantiene una propria copia locale indipendente della repository Git. Le root ufficiali sono elencate una sola volta in [Workspace di sviluppo](../operations/development-workspaces.md).
 
-- Kubuntu/Linux: `.`;
-- Windows: `C:\Users\Davide\Desktop\repos\Ciao-GUI`;
-- macOS: `.`.
-
-I tre cloni hanno lo stesso remote GitHub (`Dave2K/Ciao-GUI`) e lavorano sul branch operativo `da-sistemare`. Non sono mount della stessa directory e non condividono `.git`, working tree o directory `build/`.
-
-Percorsi canonici dei tre cloni locali:
-
-| Host | Root del clone locale |
-|---|---|
-| Kubuntu | `.` |
-| Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
-| macOS | `.` |
-
-Gli script e i workspace usano comunque percorsi relativi alla root del clone, così la configurazione resta portabile.
+I tre cloni usano il remote GitHub `Dave2K/Ciao-GUI` e il branch operativo `da-sistemare`. Non condividono `.git`, working tree o directory `build/`. Gli script e i workspace usano percorsi relativi alla root del clone.
 
 ## 2. Responsabilità dei sistemi
 
@@ -59,17 +45,11 @@ Prima di un pull verificare che la working tree locale non contenga modifiche da
 
 ### Kubuntu
 
-Root del progetto:
-
-~~~bash
-cd .
-~~~
-
 Kubuntu è l'ambiente previsto per le build Android e per lo sviluppo Native Linux. Le task VS Code impostano le directory di output Linux; Android usa la radice autonoma `build/android`.
 
 ### Windows VM
 
-Il clone locale Windows si trova in `C:\Users\Davide\Desktop\repos\Ciao-GUI`. Aprire il workspace da questa root. Non sostituire il clone con una directory di rete condivisa.
+Il clone locale Windows è descritto in [Workspace di sviluppo](../operations/development-workspaces.md). Aprire il workspace da questa root. Non sostituire il clone con una directory di rete condivisa.
 
 Per le build Native il terminale deve essere configurato per MSVC, in modo che `cl.exe` e `link.exe` siano disponibili. Le task VS Code usano `build/windows` e invocano PowerShell per gli script Windows.
 
