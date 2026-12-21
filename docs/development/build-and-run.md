@@ -9,7 +9,7 @@ Questa guida descrive come compilare e avviare le applicazioni. Per i test autom
 
 Prima di una build:
 1. aprire la root del repository Ciao-GUI sul sistema previsto;
-2. verificare che la condivisione sorgenti sia montata correttamente, se si lavora in VM;
+2. verificare che il clone locale sia la repository `Dave2K/Ciao-GUI` e che il branch sia `da-sistemare`;
 3. installare la toolchain richiesta per la piattaforma secondo [Toolchain e dipendenze](toolchains.md);
 4. creare la struttura esterna build dopo un clone iniziale o una sua ricreazione.
 
@@ -257,7 +257,7 @@ Per Android consultare logcat; lo script stampa una selezione dei messaggi perti
 - Non avviare il build helper iOS direttamente.
 - Non confondere build Debug con esecuzione sotto debugger.
 - Non cancellare cache Cargo o DerivedData mentre una build è in esecuzione.
-- Non spostare o scollegare il volume condiviso durante build, server o sessioni Xcode.
+- Non condividere la working tree o la directory `build/` tra host tramite SMB; ogni piattaforma compila nel proprio clone locale.
 - Non considerare un'installazione iOS Release equivalente all'avvio dell'app.
 - Non considerare una build riuscita come prova completa del comportamento funzionale: eseguire anche le verifiche previste in [Test e verifiche locali](testing.md).
 
