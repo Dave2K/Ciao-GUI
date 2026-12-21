@@ -180,4 +180,3 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Limite attuale: i test coprono l'adapter, non ancora il coordinamento completo dell'Activity (PendingIntent, annullamento, failure Task, timeout/interruzione). Non dichiarare PASS finché lo step Gradle non è eseguito.
 - Commit principali: `6fd4691`, `69c272a`, `243aaa8`, `e83abc2`, `65062f5`, `6f64c25`, `bfed779`, `d3aaaf8`.
 
-- **Nota storica superata:** la workflow GitHub Actions citata nei registri precedenti è stata rimossa dal branch operativo. Non considerarla parte del flusso di test corrente.
