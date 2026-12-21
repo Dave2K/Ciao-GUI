@@ -39,3 +39,10 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 ### 2026-12-21 — Creazione del registro
 - Azione: creato questo file per rendere persistenti i risultati operativi tra le sessioni.
 - Esito: file aggiunto al branch `da-sistemare`.
+
+
+### 2026-12-21 — Diagnosi strip Android sospesa
+- Decisione utente: sospendere la diagnosi della libreria nativa non strip-ata e riprenderla soltanto quando avrà tempo.
+- Stato: **SOSPESO**, distinto da DA SISTEMARE/DA DIAGNOSTICARE; non inserirla nella sequenza operativa corrente e non riprenderla spontaneamente.
+- Evidenze: `llvm-strip` NDK 30 funziona su copia temporanea; task Gradle `:app:stripReleaseDebugSymbols` diagnostico = `NO-SOURCE`, quindi causa non identificata.
+- Prossimo problema Android: warning SDK XML versione 4, senza ripetere build/installazioni già completate.
