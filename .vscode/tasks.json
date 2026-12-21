@@ -682,7 +682,14 @@
           "cwd": "${workspaceFolder}"
         }
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false,
+        "focus": false,
+        "showReuseMessage": false
+      }
     },
     {
       "label": "Ciao-GUI: prepara directory build",
@@ -691,7 +698,7 @@
         "Ciao-GUI: crea directory build"
       ],
       "dependsOrder": "sequence",
-      "detail": "All'apertura del workspace esegue in sequenza la pulizia dei metadati macOS e la preparazione delle directory build, senza avviare build, run o installazioni.",
+      "detail": "All'apertura del workspace (folderOpen) avvia in sequenza i due script. I terminali condivisi mostrano l'ingresso e il completamento di ciascuno script; nessuna build, run o installazione.",
       "problemMatcher": [],
       "runOptions": {
         "runOn": "folderOpen"
@@ -720,7 +727,14 @@
           "cwd": "${workspaceFolder}"
         }
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false,
+        "focus": false,
+        "showReuseMessage": false
+      }
     },
     {
       "label": "24 CONTROL - Test Cloud Native",
