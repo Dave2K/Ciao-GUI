@@ -559,10 +559,8 @@
         "command": "pwsh.exe",
         "args": [
           "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/check/check-environment.ps1"
+          "-Command",
+          "$stdout = Join-Path $env:TEMP ('ciao-gui-env-' + [guid]::NewGuid().ToString() + '.out'); $stderr = $stdout + '.err'; $script = Join-Path $PWD 'scripts/check/check-environment.ps1'; $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('& "' + $script + '"')); try { $process = Start-Process pwsh.exe -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile', '-EncodedCommand', $encoded) -RedirectStandardOutput $stdout -RedirectStandardError $stderr; if (Test-Path $stdout) { Get-Content $stdout; Remove-Item $stdout -Force }; if (Test-Path $stderr) { Get-Content $stderr; Remove-Item $stderr -Force }; exit $process.ExitCode } catch { Write-Error $_; exit 1 }"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
