@@ -2,7 +2,7 @@
   "files.eol": "\n",
   "rust-analyzer.statusBar.showStatusBar": "always",
   "cargo.automaticCheck": false,
-  "task.allowAutomaticTasks": "prompt",
+  "task.allowAutomaticTasks": "on",
   "files.exclude": {
     "**/._*": true,
     "**/.DS_Store": true
