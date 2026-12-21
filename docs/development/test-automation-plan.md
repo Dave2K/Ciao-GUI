@@ -218,7 +218,7 @@ Esito Kubuntu 2026-12-20 — ripetizione completa Playwright E2E dopo l'allineam
 
 Sul branch `da-sistemare` sono stati aggiunti due step espliciti all'orchestratore locale:
 
-- `native-logging`: richiama l'helper già presente `scripts/test-native-logging.sh`. Copre test Rust, cablaggio sorgente MessageBox/logger, casi write/flush simulati e prova runtime del logger su file temporanei. Non viene incluso automaticamente in `--step all`, perché è un controllo mirato e più invasivo del semplice lint.
+- `native-logging`: richiama `scripts/test-native-logging.sh`. Copre test Rust, cablaggio MessageBox/logger, regressione Android (`android_main` inizializza il logger e il logger comune inoltra a Logcat con severità coerente), test unitario del dispatch/sanitizzazione NUL, casi write/flush simulati e prova runtime del logger su file temporanei. Non verifica da solo il Logcat reale del dispositivo e non viene incluso automaticamente in `--step all`, perché è un controllo mirato.
 - `android-smoke`: usa `adb` su un solo dispositivo autorizzato, controlla l'installazione del package, esegue force-stop e avvio tramite launcher e verifica che il processo resti attivo. Non installa APK, non cancella i dati dell'app e non svuota Logcat. Un dispositivo assente, non autorizzato o ambiguo produce `BLOCKED`; un'app non installata o che termina subito produce `FAIL`.
 
 Comandi:
@@ -399,3 +399,8 @@ Aggiornamento Kubuntu 2026-12-21: la seconda esecuzione dei 36 test backend Web 
 ### Esito Kubuntu 2026-12-21 — backend Web, validazione intestazioni HTTP
 
 Dopo il pull fino al commit `13b287b`, l'utente ha eseguito `python3 scripts/test-suite.py --step web-tests`: **36/36 test Rust PASS**, 0 failed, 0 ignored. Lo step riporta `[PASS] Test Rust backend Web`, `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Sono verificati anche `duplicate_origin_header_is_rejected` e `malformed_header_line_is_rejected`; la fixture `MalformedHeaderWithoutColon` esercita correttamente il caso di riga priva di `:`. Questo esito risolve lo stato «in attesa di riesecuzione» registrato nelle note precedenti. I test backend Drive/OAuth continuano a usare server HTTP simulati su loopback e dati sintetici: non dimostrano chiamate live a Google Drive, account reali, portachiavi reale o il flusso GIS/OAuth nel browser.
+
+
+### Regressione logging Native Android — 21 dicembre 2026
+
+Il difetto individuato era duplice: `android_main` non passava da `main.rs` e quindi non inizializzava il logger/panic hook comuni; inoltre `logging.rs` scriveva su stderr senza un sink Logcat, mentre il bridge Android registrava soltanto alcuni eventi come ERROR. La correzione pubblicata su `da-sistemare` inizializza logger e panic hook all'avvio Android e instrada i livelli ERROR/WARN/INFO/DEBUG verso `__android_log_write`. Il test mirato è stato aggiunto a `scripts/test-native-logging.sh` e il test unitario verifica mapping delle priorità e sanitizzazione NUL. **Stato: codice e test pubblicati; test Kubuntu e prova Logcat su emulatore/dispositivo ancora da eseguire.**
