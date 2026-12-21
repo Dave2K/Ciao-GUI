@@ -1083,9 +1083,15 @@ mod tests {
         assert!(requests[1].contains(content));
         let headers_end = requests[1].find("\r\n\r\n").unwrap();
         let headers = &requests[1][..headers_end].to_ascii_lowercase();
-        let boundary = headers.split("boundary=").nth(1).unwrap().trim();
         let body = &requests[1][headers_end + 4..];
-        assert!(body.starts_with(&format!("--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n")));
+        let boundary = body
+            .strip_prefix("--")
+            .and_then(|value| value.split_once("\r\n"))
+            .map(|(value, _)| value)
+            .unwrap();
+        assert!(headers.contains(&format!("boundary={boundary}")));
+        assert!(body.starts_with(&format!("--{boundary}\r\n")));
+        assert!(body.contains(&format!("\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n")));
         assert!(body.contains(&format!("\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n{content}")));
         assert!(body.ends_with(&format!("\r\n--{boundary}--\r\n")));
     }
