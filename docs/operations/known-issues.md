@@ -8,7 +8,7 @@
 
 1. **Struttura dei workspace e dell'ambiente di sviluppo**
    - Mantenere workspace VS Code distinti e versionati per Kubuntu/Linux, Windows e macOS, con impostazioni ed esclusioni coerenti con ciascuna piattaforma.
-   - All'apertura del workspace, predisporre sotto `build/` le directory isolate per piattaforma: Linux/macOS/Windows con `native/` e `web/`; Android e iOS con strutture dedicate e directory `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo necessità.
+   - Predisporre sotto `build/` le directory isolate per piattaforma: Linux/macOS/Windows con `native/` e `web/`; Android e iOS con strutture dedicate e directory `cargo/`, `logs/`, `artifacts/`, `cache/` e `temp/` secondo necessità. L'esecuzione automatica all'apertura del workspace è un obiettivo ancora da verificare e resta disattivata nel frattempo; la task è disponibile manualmente.
    - Limitare l'inizializzazione alla creazione delle directory mancanti: non ispezionare, modificare, spostare o cancellare i loro contenuti e non avviare build, run o installazioni.
    - Mantenere `build/` visibile nell'Explorer, esclusa dalla ricerca e non versionata da Git.
 
