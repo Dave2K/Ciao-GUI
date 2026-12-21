@@ -21,7 +21,7 @@ Ogni host apre il proprio clone locale indipendente. Le root correnti sono:
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
 | macOS | `.` |
 
-I workspace e gli script usano percorsi relativi alla root del clone. Il percorso macOS sotto `/Volumes/My_Workspace` ospita il clone macOS e non è la working tree condivisa usata nella vecchia configurazione SMB.
+I workspace e gli script usano percorsi relativi alla root del clone. Per i percorsi locali consultare [Workspace di sviluppo](../operations/development-workspaces.md).
 
 I tre cloni sono sincronizzati tramite il remote GitHub sul branch `da-sistemare`; un pull su un host non aggiorna automaticamente gli altri.
 
