@@ -138,9 +138,9 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 ### 2026-12-21 — Ulteriore errore Google Drive su AVD Release
 - Nuovo output Logcat fornito dall'utente per `com.dave2k.ciaogui`.
 - Evidenze: dopo l'esportazione completata di `Ciao-GUI-ToDo.json`, Google Play Services ha nuovamente segnalato che l'account selezionato non era esposto; in seguito l'app ha mostrato `Errore Google Drive` durante la ricerca del backup su `drive/v3/files`.
-- Dettaglio riportato: `error sending request for url (.../drive/v3/files?q=...)`. L'errore indica un fallimento nell'invio della richiesta, ma l'output non contiene uno status HTTP né prova che il server abbia risposto 401.
-- Valutazione: non classificare questo evento come token rifiutato/401. Distinguere il problema di trasporto o disponibilità della richiesta dal warning di account non esposto e dal test specifico di refresh token. L'esportazione precedente resta riuscita; la ricerca backup successiva è fallita.
-- Nessuna modifica a credenziali o autorizzazioni reali. Prossimo passo: acquisire la causa completa dell'errore di trasporto (catena source/error) e verificare la gestione dell'account esposto dal bridge AuthorizationClient; mantenere il test deterministico 401 separato.
+- Dettaglio riportato: `error sending request for url (.../drive/v3/files?q=...)`. In seguito l'utente ha chiarito che Internet era stato disattivato intenzionalmente per provocare l'errore.
+- Valutazione corretta: comportamento offline atteso, non difetto di trasporto da diagnosticare e non HTTP 401. La prova è stata registrata separatamente come TESTATO nella sezione dedicata.
+- Nessuna modifica a credenziali o autorizzazioni reali. Restano separati il warning account non esposto e il test deterministico 401/refresh/retry.
 
 
 ### 2026-12-21 — Prova Google Drive Android senza connessione Internet
@@ -151,3 +151,14 @@ Scopo: conservare nel repository risultati, verifiche e decisioni che l'assisten
 - Esito: **TESTATO** — comportamento di errore in assenza di connessione confermato e atteso; non è un HTTP 401 né un errore di autenticazione. Non aprire un difetto per questo evento.
 - Restano da verificare separatamente il rinnovo token/retry dopo HTTP 401 e i warning di Google Play Services sull'account selezionato non esposto.
 - Aggiornato `docs/operations/known-issues.md` per conservare l'evidenza e non classificare l'errore di rete come problema aperto.
+
+
+### 2026-12-21 — Audit statico bridge Android AuthorizationClient
+
+- Branch: `da-sistemare`. Esaminati `CiaoActivity.java`, `android.rs`, `cloud/mod.rs`, configurazione Gradle e runner `scripts/test/test-suite.py`.
+- Il bridge Java usa direttamente `Identity.getAuthorizationClient(this)`; non è presente un gateway/provider iniettabile. Rust chiama i metodi Java tramite JNI.
+- I tre test `android_401_...` già PASS coprono la logica Rust di invalidazione, refresh e retry con closure simulate, ma non eseguono JNI né il bridge Java/AuthorizationClient.
+- La persistenza account usa `AuthorizationResult.toGoogleSignInAccount()`, API deprecata. La documentazione Google specifica che restituisce null se il risultato contiene un PendingIntent; nel sorgente viene chiamata nel ramo senza risoluzione e dopo il risultato dell'Intent. Il warning ricorrente non è spiegato con certezza dal solo codice.
+- L'API documentata espone authorize/clearToken/getAuthorizationResultFromIntent ma non un getter diretto dell'account in AuthorizationResult. Non assumere un metodo alternativo non documentato.
+- L'errore `error sending request` del test precedente è stato provocato intenzionalmente disattivando Internet: non va diagnosticato come bug di rete o autenticazione.
+- Prossimo intervento: introdurre un gateway Java iniettabile e test deterministici con fake per authorize, PendingIntent, annullamento, failure Task, clearToken e timeout/interruzione; token sintetici, nessun account reale. Integrare lo step nel runner Kubuntu. Stato: audit statico completato; test Java bridge non implementati/eseguiti.
