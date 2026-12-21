@@ -622,26 +622,20 @@ Non considerare la voce risolta finché ogni target non è stato compilato e ver
 
 | Campo | Valore |
 |---|---|
-| Stato | **Aperto — riorganizzazione implementata sulla branch `fix/log-directory-structure`; verifica multi-target ancora da eseguire** |
+| Stato | **Storico — vecchia convenzione `build/Ciao-GUI-build` superata; eventuali verifiche runtime dei log restano distinte per target** |
 | Priorità | Alta — rischio di contaminazione degli output e diagnosi errata |
 | Ambito | Build e logging Native su Kubuntu/Linux, Windows, macOS, Android e iOS |
 | Segnalazione | 19 dicembre 2026 |
 
 ### Problema osservato
 
-I file di log non venivano sempre scritti nella struttura esterna `build/Ciao-GUI-build`, separata per target e operazione. È stato individuato un log di un'esecuzione **Windows x86_64** nella directory interna al repository:
+Questa segnalazione documenta l'incidente storico che ha motivato la separazione degli output. La convenzione `build/Ciao-GUI-build` citata allora è stata superata: la struttura attuale è `build/<host>/...`, locale a ciascun clone e organizzata per host e componente. Il log Windows riportato sotto è un'evidenza storica del checkout e del percorso di quel momento, non il percorso operativo da usare oggi:
 
 ```text
 W:\repos\Ciao-GUI\target\logs\ciao-gui-1797528026233-1456.log
 ```
 
-Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La destinazione attesa per quell'esecuzione, secondo la struttura documentata, è:
-
-```text
-build/Ciao-GUI-build/windows/native/logs/
-```
-
-La presenza del file in `Ciao-GUI/target/logs` indica che quella build/esecuzione ha utilizzato il target directory Cargo predefinito del repository, anziché la directory esterna prevista. La branch `fix/log-directory-structure` aggiorna script, task e configurazioni di build per usare esclusivamente `build/Ciao-GUI-build`. La verifica pratica deve ancora dimostrare che nessun entry point ricada nel `target` interno al repository.
+Il contenuto del log conferma `sistema=windows | architettura=x86_64`. La directory oggi prevista per il componente Native Windows è `build/windows/native/` nel clone locale Windows; la directory Cargo è `build/windows/native/cargo` e i log sono sotto `build/windows/native/logs/`. La vecchia branch `fix/log-directory-structure` e la vecchia radice `build/Ciao-GUI-build` sono riferimenti storici, non istruzioni operative.
 
 ### Causa tecnica da verificare
 
@@ -877,15 +871,13 @@ In `.vscode/tasks.json` è presente la task `Ciao-GUI: prepara directory build`,
 
 La verifica statica identifica quindi la task di apertura come il meccanismo configurato per la preparazione; l'osservazione pratica conferma che la directory è stata preparata nonostante la risposta negativa al prompt. Non classificare la prova come fallita.
 
-### Verifica della struttura condivisa — decisione
+### Decisione storica sulla struttura condivisa — SUPERATA
 
-I sorgenti e la directory `build/` sono centralizzati in un'unica posizione condivisa tra Kubuntu e Windows. L'utente ha chiarito che VS Code è già stato avviato su Kubuntu e che, in tale contesto, la preparazione della build è stata eseguita correttamente. Poiché Windows accede alla stessa struttura condivisa, questo esito verifica anche la disponibilità della medesima struttura per Windows: non esiste una seconda build indipendente da inizializzare e non va richiesto di ripetere il controllo su Windows.
-
-**Decisione:** considerare verificata la preparazione della struttura `build/` condivisa tramite la prova eseguita su Kubuntu. Non richiedere ulteriori prove di semplice creazione o inizializzazione su Windows. La precedente indicazione di verificare separatamente su Windows il contenuto delle directory predisposte non si applica alla struttura centralizzata condivisa.
+Questa sezione registra una decisione precedente, valida quando Kubuntu e Windows accedevano alla stessa working tree. È stata superata dalla decisione successiva: ogni piattaforma mantiene un clone Git locale indipendente. La preparazione di `build/` avviene quindi nel clone locale di ciascun host, tramite la task `Ciao-GUI: prepara directory build` (`runOn: folderOpen`) o lo script `scripts/setup/setup-build.*` quando necessario. La verifica eseguita su Kubuntu non dimostra che la directory del clone Windows o macOS sia stata predisposta: ciascuna directory locale è indipendente. Questa nota è documentazione storica, non una richiesta di ripetere prove già completate.
 
 ## Percorso repository Windows — correzione
 
-Il percorso locale corretto del repository Ciao-GUI su Windows è `W:\\repos\\Ciao-GUI`. Questo percorso sostituisce ogni precedente riferimento a `W:\\Ciao-GUI`. I comandi PowerShell relativi al repository devono prima pulire la console con `cls` e poi posizionarsi nella directory corretta.
+Il percorso `W:\\repos\\Ciao-GUI` era quello registrato per il checkout Windows nella configurazione precedente. Con i cloni locali indipendenti, non va più assunto come percorso universale o condiviso: i comandi PowerShell devono essere eseguiti dalla root del clone locale Windows effettivamente in uso. Il percorso assoluto attuale non è fissato in questa guida.
 
 ## Windows — Git rileva falsamente modifiche ai bit eseguibili degli script
 
@@ -931,7 +923,7 @@ Non ripristinare i file dal working tree e non creare commit per questi cambiame
 
 L'utente ha eseguito da VS Code la task, che ha invocato `cargo test --locked -p ciao-core`. Cargo ha terminato correttamente e tutti i 21 test unitari sono passati; 0 falliti, 0 ignorati. Anche i doc-test sono terminati correttamente (0 test presenti).
 
-L'output mostra gli artefatti sotto `build/target\\debug`. Questo dato viene registrato come percorso effettivamente mostrato dal terminale, senza dedurne da solo un problema o una scrittura fuori dalla directory condivisa. La prova attesta il test del crate `ciao-core` su Windows, non il check Native, il test degli altri crate o una verifica runtime dell'applicazione.
+L'output mostra gli artefatti sotto `build/target\\debug`. Questo dato viene registrato come percorso effettivamente mostrato dal terminale in quella sessione storica; non costituisce un percorso operativo da riutilizzare nei cloni locali attuali. La prova attesta il test del crate `ciao-core` su Windows, non il check Native, il test degli altri crate o una verifica runtime dell'applicazione.
 
 ## Windows — task 21 CONTROL: check ciao-gui-native
 
