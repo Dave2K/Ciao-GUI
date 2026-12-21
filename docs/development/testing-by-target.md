@@ -75,6 +75,7 @@ Lo step Playwright è attualmente supportato solo su Kubuntu/Linux e richiede l'
 
 | Step | Comando | Scopo |
 |---|---|---|
+| Google Drive 401 | `python3 scripts/test/test-suite.py --step android-cloud-auth` | Test deterministici di invalidazione, rinnovo e retry singolo del token Android (senza chiamate Google reali) |
 | UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Flusso UI Native Slint su AVD |
 | Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Avvio e sopravvivenza del processo già installato |
 | Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Diagnostica degli identificatori e controlli esposti |
