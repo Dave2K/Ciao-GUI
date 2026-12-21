@@ -399,14 +399,50 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
     )
 
 
-def navigate_to_todo(client: SlintMcp, root: dict[str, Any]) -> None:
-    buttons = [
-        element for element in client.tree(root)
-        if element.get("accessibleLabel") == "To Do" and element.get("handle")
-    ]
-    if not buttons:
+def navigation_item(client: SlintMcp, root: dict[str, Any], label: str) -> dict[str, Any] | None:
+    for element in client.tree(root):
+        names = element.get("typeNamesAndIds", [])
+        if (
+            element.get("accessibleLabel") == label
+            and element.get("handle")
+            and any(item.get("typeName") == "SidebarItem" for item in names if isinstance(item, dict))
+        ):
+            return element
+    return None
+
+
+def navigate_to_page(client: SlintMcp, root: dict[str, Any], label: str) -> None:
+    item = navigation_item(client, root, label)
+    if item is None:
         client.click(client.by_label(root, "Apri navigazione"))
-    client.click(client.by_label(root, "To Do"))
+        item = client.wait_element(
+            root,
+            lambda e: e.get("accessibleLabel") == label
+            and any(
+                item.get("typeName") == "SidebarItem"
+                for item in e.get("typeNamesAndIds", [])
+                if isinstance(item, dict)
+            )
+            and e.get("handle"),
+            f"voce navigazione «{label}»",
+        )
+    client.click(item)
+
+
+def navigate_to_todo(client: SlintMcp, root: dict[str, Any]) -> None:
+    navigate_to_page(client, root, "To Do")
+
+
+def wait_named_text(client: SlintMcp, root: dict[str, Any], element_id: str, contains: str) -> None:
+    client.wait_element(
+        root,
+        lambda e: any(
+            element_id in item.get("id", "")
+            for item in e.get("typeNamesAndIds", [])
+            if isinstance(item, dict)
+        ) and contains in e.get("accessibleLabel", ""),
+        f"{element_id} contiene «{contains}»",
+    )
 
 
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
@@ -415,6 +451,16 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     group = f"E2E gruppo {stamp}"
     task = f"E2E attività {stamp}"
     ACTIVE_TEST_GROUP = group
+
+    navigate_to_page(client, root, "Ciao")
+    client.enter_text(root, "Il tuo nome", "E2E")
+    client.click(client.by_label(root, "Saluta"))
+    wait_named_text(client, root, "greeting_text", "E2E")
+
+    navigate_to_page(client, root, "Indovinello")
+    client.enter_text(root, "La tua ipotesi", "50")
+    client.click(client.by_label(root, "Prova"))
+    wait_named_text(client, root, "game_message_text", "")
 
     navigate_to_todo(client, root)
 
@@ -489,7 +535,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
-    print("PASS: navigazione verso To Do.")
+    print("PASS: navigazione Ciao/Indovinello/To Do e invio dei rispettivi moduli.")
     print("PASS: creazione gruppo e attività tramite controlli UI.")
     print("PASS: completamento e riapertura dell'attività.")
     print("PASS: persistenza di gruppo, attività e stato dopo riavvio.")
