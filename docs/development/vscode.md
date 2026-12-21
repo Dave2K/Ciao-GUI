@@ -13,12 +13,9 @@ Aprire in VS Code il **file workspace versionato** corrispondente al sistema ope
 
 I tre file si trovano nella root del repository e dichiarano `.` come cartella di lavoro: in questo modo VS Code apre la root di Ciao-GUI applicando anche le esclusioni e le impostazioni specifiche della piattaforma.
 
-Percorsi correnti della root:
-- Kubuntu: `/home/davide/My_Workspace/repos/Ciao-GUI`
-- Windows VM: `W:\repos\Ciao-GUI`
-- macOS VM: `/Volumes/My_Workspace/Ciao-GUI`
+Ogni host apre il proprio clone locale. Il percorso Kubuntu attualmente noto è `/home/davide/My_Workspace/repos/Ciao-GUI`; i percorsi Windows e macOS dipendono dalla directory locale scelta nelle rispettive VM. I workspace e gli script usano la root del clone e non richiedono percorsi assoluti condivisi.
 
-Il repository condiviso è una sola working tree. Prima di cambiare branch, aggiornare Git o modificare sorgenti da un altro sistema, coordinare l'operazione e verificare che non siano in corso build sulle altre VM.
+I tre cloni sono sincronizzati tramite il remote GitHub sul branch `da-sistemare`; un pull su un host non aggiorna automaticamente gli altri.
 
 ## 2. Estensioni raccomandate
 
