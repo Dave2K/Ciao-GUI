@@ -25,6 +25,10 @@ URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
 
 
+class BlockedError(RuntimeError):
+    """Prerequisito esterno non disponibile: il test non è stato eseguito."""
+
+
 def desktop_build_root() -> Path:
     if sys.platform == "win32":
         host = "windows"
@@ -33,10 +37,6 @@ def desktop_build_root() -> Path:
     else:
         raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
     return ROOT / "build" / host
-
-
-class BlockedError(RuntimeError):
-    """Prerequisito esterno non disponibile: il test non è stato eseguito."""
 
 
 class SlintMcp:
