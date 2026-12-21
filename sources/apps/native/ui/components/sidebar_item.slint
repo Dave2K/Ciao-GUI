@@ -11,6 +11,8 @@ export component SidebarItem inherits Rectangle {
     width: 100%;
     height: 42px;
     border-radius: 8px;
+    accessible-role: button;
+    accessible-label: root.label;
 
     // Il blu evidenzia la schermata corrente; le altre voci restano su una superficie chiara.
     background: root.selected ? AppTheme.primary : AppTheme.surface;
