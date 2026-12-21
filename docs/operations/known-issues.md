@@ -2803,10 +2803,9 @@ Kubuntu gestisce Native desktop Linux, Web client/backend e Android. Le verifich
 
 | Ordine | Attività aperta | Gravità | Priorità | Prossimo passo |
 |---:|---|---|---|---|
-| 1 | Google Drive Android — rinnovo token dopo HTTP 401 | **S2** | **P2** | Completare il test Release su AVD in una condizione autorizzata di token scaduto/rifiutato; verificare rinnovo, un solo retry e gestione del secondo 401. I test host sono già PASS e non vanno ripetuti. |
+| 1 | Google Drive Android — rinnovo token dopo HTTP 401 | **S2** | **P2** | Test host già PASS; su AVD Release è stata verificata l'esportazione normale, ma nella sessione Logcat non è comparso HTTP 401. Serve un test deterministico del bridge Android/AuthorizationClient senza alterare credenziali reali, per verificare invalidazione, refresh, retry singolo e secondo 401. |
 | 2 | Native — percorso centralizzato errori/logging su Kubuntu e Android | **S3** | **P2** | Test script, write/flush simulati e logger runtime Kubuntu superati il 21/12; resta la verifica visiva del MessageBox e la conferma pratica dei guasti filesystem. Non ripetere test già PASS. |
-| 3 | Android — strip della libreria nativa Release | **S4** | **P3** | La modifica al launcher Release è pubblicata; manca una build Release successiva e il controllo dell'APK/libreria effettivamente inclusa. Non ripetere la diagnostica su una libreria Release non presente negli artefatti esistenti. |
-| 4 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
+| 3 | Android — warning SDK XML versione 4 | **S4** | **P4** | Identificare il componente che emette il warning solo con diagnostica mirata. Android CLI e Android Studio sono stati inventariati; la ricerca nei package XML non ha restituito risultati e i log esistenti confermano il warning. Non ripetere build già riuscite. |
 
 **Non inserire in questa coda:**
 - la scrollbar To Do al fine corsa: è un problema trasversale in **Tutte**, non un'attività assegnata esclusivamente a Kubuntu;
