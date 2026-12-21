@@ -72,12 +72,12 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 | Layout responsive Native | Parzialmente verificato | Prima tranche integrata in `main`; iOS/iPhone provato; copertura completa degli altri target e degli scenari geometrici ancora da completare |
 | Icona Native desktop | Verificata | Linux/Kubuntu, Windows e macOS; Android/iOS mantengono le risorse native esistenti |
 | MessageBox Native: dimensionamento, testo lungo, selezione e copia | Verificato | Conferma grafica su Linux, Windows, macOS, iOS e Android |
-| Error reporting Native: percorso unico errore → log → MessageBox | Da sistemare | Il logger e il callback dei MessageBox esistono, ma il percorso centralizzato end-to-end non è ancora dimostrato |
+| Error reporting Native: percorso unico errore → log → MessageBox | Da sistemare | Logger e callback esistono; Android Logcat è stato verificato su AVD, mentre restano i test aggiornati write/flush e la prova end-to-end su Kubuntu |
 | Google Drive Native desktop | Implementato; verifiche per scenario | Linux/Windows/macOS; su macOS resta la richiesta password del sistema durante Cloud import/export |
-| Google Drive Native Android | Implementato | OAuth tramite Google Play Services; rinnovo dopo HTTP 401 presente nel codice, prova mirata del rinnovo ancora da eseguire |
+| Google Drive Native Android | Implementato; verifica 401 pendente | Tre test host PASS; resta il test Release su AVD con token rifiutato, rinnovo e retry singolo |
 | Google Drive Native iOS | Implementato nel codice | Configurazione Client ID iOS e bridge presenti; build/collaudo Cloud su iPhone da confermare |
 | Google Drive Web su Windows | Verificato | Configurazione OAuth Web e avvio Web/backend provati con esito positivo il 18 dicembre 2026 |
-| Google Drive Web su Kubuntu | Parzialmente verificato | Backend e client sono presenti; completare la prova end-to-end aggiornata sul setup corrente |
+| Google Drive Web su Kubuntu | Verificato per il flusso provato | Il 20 dicembre 2026 l'utente ha confermato OAuth reale, export su Drive e successiva importazione; test backend e helper superati. Non estendere l'esito a scenari non provati |
 | Google Drive Web su macOS | Da sistemare / non supportato dallo script attuale | Il client punta a loopback `127.0.0.1:8081`, ma lo script macOS non avvia il backend |
 | Dialoghi di errore Web | Da implementare | Gli errori significativi sono ancora comunicati principalmente tramite la riga di stato |
 | PWA e hosting pubblico | Futuro | GitHub Pages e backend HTTPS remoto richiedono progettazione separata |
@@ -89,7 +89,7 @@ Prima di formattare o ricreare un ambiente seguire [backup e recupero](operation
 | Linux/Kubuntu desktop | Native, script, storage, Google Drive | Icona e MessageBox confermati; script/ambiente documentati | Percorso errori/log centralizzato; verifiche funzionali cloud aggiornate |
 | Windows desktop | Native, script PowerShell, storage, Google Drive | Icona e MessageBox confermati; configurazione OAuth Desktop/Web e Web Google Drive confermate | Errore `Set-Acl`/privilegio osservato nell'helper; percorso errori/log centralizzato |
 | macOS desktop | Native, bundle icona, Xcode, OAuth, Web | Icona e MessageBox confermati | Prompt password Keychain durante Cloud import/export; Web backend non avviato dallo script macOS |
-| Android | Native, Gradle, bridge Google Play Services | Build/installazione Release e MessageBox confermati | Prova mirata del rinnovo token 401 e completamento logging Logcat |
+| Android | Native, Gradle, bridge Google Play Services | UI E2E AVD e logging Logcat verificati; tre test host 401 PASS | Test Release mirato del rinnovo token 401; verifica del packaging strip dopo la modifica del launcher; warning SDK XML non bloccante da diagnosticare |
 | iOS/iPhone | Native, Xcode, bridge OAuth e tastiera | Build Release, prove UI/MessageBox e correzione scrollbar To Do con due gruppi confermate | Collaudo end-to-end Google Drive iOS |
 | Web su Windows | Leptos/WASM, Trunk, backend locale | Avvio Web e Google Drive Windows confermati | Error dialog Web e test regressione approfonditi |
 | Web su Kubuntu | Leptos/WASM, Trunk, backend locale | Integrazione e backend implementati; prova precedente di collegamento account riportata nella PR #10 | Ripetere il flusso completo sul setup corrente e conservare evidenze |
