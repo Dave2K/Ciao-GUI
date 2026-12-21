@@ -1,0 +1,93 @@
+# Test organizzati per target
+
+**Scopo:** individuare ed eseguire soltanto i controlli pertinenti al target scelto. Questa guida è l'indice operativo per target; [Test e verifiche locali](testing.md) resta il riferimento per categorie, criteri di qualità e dettagli dei singoli test.
+
+## Regole
+
+- Scegliere prima il target applicativo, poi l'host sul quale è supportato.
+- Eseguire un solo step mirato con `--step`; non usare la suite predefinita `--step all` per una verifica specifica.
+- I test dei crate condivisi sono trasversali: non equivalgono alla verifica runtime di ciascuna UI.
+- Un PASS vale soltanto per host, target, ambiente e data effettivamente provati.
+- Non ripetere prove già registrate come verificate, salvo modifiche successive pertinenti.
+- Android UI E2E usa un AVD; nella fase corrente la priorità è `Medium_Phone_API_37.0`. Non usare un dispositivo fisico per sostituire questa verifica.
+- I report sono separati per host in `build/<host>/test-reports/`; gli artefatti Cargo restano nelle directory specifiche del componente.
+
+## Target e verifiche
+
+### Linux desktop — Kubuntu
+
+**Host:** Kubuntu/Linux. **Applicazione:** Native / Slint desktop.
+
+| Step | Comando | Scopo |
+|---|---|---|
+| Test Rust condivisi e Native | `python3 scripts/test/test-suite.py --step native-tests` | Test dei package `ciao-core`, `ciao-i18n` e `ciao-gui-native` |
+| Check Native | `python3 scripts/test/test-suite.py --step native-check` | Compilabilità Native sull'host |
+| Logging Native Linux | `python3 scripts/test/test-suite.py --step native-logging` | Test helper e logging specifici Linux |
+| Storage To Do Native Linux | `python3 scripts/test/test-suite.py --step native-storage` | Test del modulo storage Native |
+| UI E2E Desktop | `python3 scripts/test/test-suite.py --step native-ui-e2e` | Flusso UI reale tramite Slint |
+
+Build e avvio Debug/Release sono verifiche distinte dalla suite: usare lo script Native Linux e la relativa task VS Code, senza confonderle con un test E2E.
+
+**Stato noto:** UI E2E Desktop, build/run Debug e Release, controllo ambiente e helper OAuth Linux sono già stati verificati su Kubuntu il 21 dicembre 2026. Non ripeterli senza una modifica che giustifichi la regressione.
+
+### Web — Kubuntu, Windows e macOS
+
+**Applicazione:** frontend Leptos/WASM; backend locale Google Drive dove supportato.
+
+| Step | Comando | Scopo |
+|---|---|---|
+| Test backend Web | `python3 scripts/test/test-suite.py --step web-tests` | Test Rust di `ciao-gui-web-server` |
+| Check WebAssembly | `python3 scripts/test/test-suite.py --step wasm` | Compilazione del frontend per wasm32 |
+| UI E2E Playwright | `python3 scripts/test/test-suite.py --step web-e2e` | Browser, navigazione, To Do, IndexedDB e import/export JSON |
+
+Lo step Playwright è attualmente supportato solo su Kubuntu/Linux e richiede l'ambiente predisposto dallo script di aggiornamento. Il backend Google Drive va verificato separatamente: il test E2E browser non usa credenziali reali e non certifica OAuth/Drive.
+
+**Stato noto:** UI E2E Web Playwright verificato su Kubuntu il 21 dicembre 2026 (15 controlli PASS). Non ripetere senza modifiche pertinenti.
+
+### Android — Kubuntu/Linux con AVD
+
+**Host:** Kubuntu/Linux. **Ambiente UI:** emulatore Android AVD.
+
+| Step | Comando | Scopo |
+|---|---|---|
+| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Flusso UI Native Slint su AVD |
+| Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Avvio e sopravvivenza del processo già installato |
+| Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Diagnostica degli identificatori e controlli esposti |
+
+Lo smoke test non sostituisce l'E2E e non compila né installa l'APK. La probe è diagnostica, non una certificazione funzionale.
+
+**Stato noto:** UI E2E Android verificato il 21 dicembre 2026 su `Medium_Phone_API_37.0`; non ripetere senza modifiche pertinenti. I dispositivi fisici non sono il target prioritario della fase corrente.
+
+### Windows desktop
+
+**Host:** VM Windows. **Applicazione:** Native / Slint desktop.
+
+Usare gli step trasversali `manifest`, `format`, `native-tests` e `native-check` soltanto quando previsti dalla verifica Windows. I comandi vanno eseguiti dalla root del repository; il runner rileva l'host e separa le directory di output. La verifica della UI e del launcher Windows deve essere eseguita nella VM Windows: un PASS su Kubuntu non vale come PASS Windows.
+
+### macOS desktop
+
+**Host:** VM macOS. **Applicazione:** Native / Slint desktop.
+
+Usare gli step trasversali `manifest`, `format`, `native-tests` e `native-check` soltanto quando previsti dalla verifica macOS. La verifica UI/launcher deve avvenire su macOS; il check Native su Linux non certifica il runtime macOS.
+
+### iOS — macOS con Xcode
+
+**Host:** macOS. **Ambiente:** Xcode e simulatore/dispositivo iOS secondo la prova richiesta.
+
+La compilazione, l'installazione e il debug iOS seguono le procedure Xcode documentate in [Build e avvio](build-and-run.md). Gli step della suite Python attuale non costituiscono una verifica E2E iOS. Registrare separatamente build, installazione, avvio, interazione UI e versione iOS.
+
+### Test condivisi
+
+I test di `ciao-core` e `ciao-i18n` proteggono regole e messaggi condivisi. Sono eseguiti insieme ai test Native nello step `native-tests`; il loro PASS non dimostra che tutte le UI e tutte le piattaforme siano funzionanti.
+
+## Come registrare un esito
+
+Per ogni verifica annotare:
+
+- target applicativo e host;
+- comando o task esatta;
+- versione OS, profilo Debug/Release e AVD/browser quando pertinenti;
+- data e risultato PASS/FAIL/BLOCKED;
+- percorso del report e commit testato.
+
+Aggiornare il registro canonico [Problemi noti e debito tecnico](../operations/known-issues.md) per le attività aperte e le verifiche concluse. Aggiornare la [roadmap](../roadmap.md) solo come sintesi, senza duplicare i dettagli del registro.
