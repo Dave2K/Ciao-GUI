@@ -77,6 +77,8 @@ export component DarkTextField inherits Rectangle {
         height: parent.height;
         input-type: root.input-type;
         input-method-hints: { capitalization: CapitalizationMode.sentences };
+        accessible-label: root.placeholder_text;
+        accessible-placeholder-text: root.placeholder_text;
         read-only: root.read-only;
         text <=> root.text;
         color: AppTheme.text;
