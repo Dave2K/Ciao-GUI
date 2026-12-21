@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Probe non distruttivo della UI Android esclusivamente su emulatore AVD."""
+"""Probe non distruttivo della UI Android con priorità agli emulatori AVD nella fase corrente."""
 
 from __future__ import annotations
 
@@ -53,14 +53,14 @@ def main() -> int:
             print(f"BLOCKED: emulatore AVD selezionato non disponibile: {serial}")
             return 2
         candidates = [serial] if serial else online
-        # Accetta esclusivamente emulatori Android: mai dispositivi fisici USB.
+        # Questo probe usa gli AVD come target prioritario della fase corrente.
         emulators = []
         for candidate in candidates:
             qemu = adb_run(adb, candidate, "shell", "getprop", "ro.kernel.qemu", timeout=10)
             if qemu.returncode == 0 and qemu.stdout.strip() == "1":
                 emulators.append(candidate)
         if not emulators:
-            print("BLOCKED: nessun emulatore Android AVD autorizzato; i dispositivi fisici sono esclusi.")
+            print("BLOCKED: nessun emulatore Android AVD autorizzato per la verifica corrente.")
             return 2
         if len(emulators) != 1:
             print("BLOCKED: più emulatori AVD disponibili; impostare CIAO_GUI_ANDROID_SERIAL.")
