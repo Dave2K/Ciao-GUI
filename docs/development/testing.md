@@ -470,3 +470,7 @@ Dopo il pull fino al commit `688d85c`, l'utente ha rieseguito `python3 scripts/t
 ### Backend Web Linux — validazione intestazioni HTTP
 
 Documenta test parser HTTP: Content-Length malformato o duplicato e Transfer-Encoding rifiutato esplicitamente; i tre nuovi test sono implementati ma ancora da eseguire su Kubuntu.
+
+### Backend Web Linux — esito verifica Kubuntu
+
+Il test `python3 scripts/test-suite.py --step web-tests` è stato eseguito su Kubuntu dopo il pull del commit `3867e56`: **34 test Rust superati, 0 falliti, 0 ignorati** (`cargo test --locked -p ciao-gui-web-server`); step `[PASS] Test Rust backend Web`, riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`, exit 0. Confermati anche i tre nuovi test: `malformed_content_length_is_rejected`, `duplicate_content_length_is_rejected` e `transfer_encoding_is_rejected_explicitly`. Test locali su Kubuntu, senza chiamate Google live.
