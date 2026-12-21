@@ -47,7 +47,7 @@ La sola fonte canonica è [Indice problemi per target](../targets/README.md). No
 - [Workspace e percorsi locali](../comuni/workspace-e-sincronizzazione.md)
 - [Build e avvio](../targets/README.md)
 - [Test](../comuni/testing.md)
-- [Problemi aperti](../operations/known-issues.md)
+- [Problemi aperti](../targets/README.md)
 - [Roadmap](roadmap.md)
 
 
