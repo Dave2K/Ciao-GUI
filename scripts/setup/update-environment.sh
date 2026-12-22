@@ -438,7 +438,7 @@ import re
 import sys
 
 def version(value):
-    match = re.match(r"^(\\d+)\\.(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:[-+].*)?$", value)
+    match = re.match(r"^(\d+)\\.(\d+)\\.(\d+)(?:\\.(\d+))?(?:[-+].*)?$", value)
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 installed, latest = map(version, sys.argv[1:3])
@@ -449,7 +449,7 @@ PY
 }
 
 get_extension_version() {
-  printf '%s\\n' "$1" | awk -F '|' -v key="$2" 'tolower($1) == key { print $2; exit }'
+  printf '%s\n' "$1" | awk -F '|' -v key="$2" 'tolower($1) == key { print $2; exit }'
 }
 
 EXTENSION_FAILURES=0
@@ -473,7 +473,7 @@ if command -v code >/dev/null 2>&1; then
 
     for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
       KEY="$(printf '%s' "$EXT" | tr '[:upper:]' '[:lower:]')"
-      INSTALLED_VERSION="$(printf '%s\\n' "$INSTALLED_OUTPUT" | awk -F '@' -v key="$KEY" 'tolower($1) == key { print $2; exit }')"
+      INSTALLED_VERSION="$(printf '%s\n' "$INSTALLED_OUTPUT" | awk -F '@' -v key="$KEY" 'tolower($1) == key { print $2; exit }')"
       LATEST_VERSION=""
       if [ "$MARKETPLACE_AVAILABLE" -eq 1 ]; then
         LATEST_VERSION="$(get_extension_version "$MARKETPLACE_OUTPUT" "$KEY")"
