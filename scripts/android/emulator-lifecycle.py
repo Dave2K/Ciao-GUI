@@ -3,8 +3,8 @@
 
 Funzionamento:
 - verifica e, se necessario, avvia l'emulatore Android;
-- controlla se Ciao-GUI è già presente tra le attività recenti e, se sì, la chiude;
-- avvia Ciao-GUI, ne verifica l'apertura e la chiude da Recenti;
+- controlla se Ciao-GUI è già presente tra le attività recenti e, salvo --keep-app-open, la chiude;
+- avvia Ciao-GUI e ne verifica l'apertura; salvo --keep-app-open, la chiude da Recenti;
 - chiude l'emulatore al termine, salvo diversa indicazione.
 
 Parametri CLI:
