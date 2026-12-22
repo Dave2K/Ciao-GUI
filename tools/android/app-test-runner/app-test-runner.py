@@ -247,6 +247,11 @@ def main() -> int:
             serial = candidate_serial
             report["serial"] = serial
         if preflight.returncode != 0 or preflight_diag.get("result") != "SUCCESS":
+            report["phases"]["lifecycle"] = {
+                "status": "FAIL",
+                "diagnostic": preflight_diag,
+                "output": preflight.stdout[-12000:],
+            }
             raise RunnerError(f"Preparazione ADB/AVD non riuscita: {preflight_diag.get('error', preflight.stdout[-3000:])}")
         if not serial:
             raise RunnerError("Il lifecycle non ha restituito il seriale ADB selezionato.")
@@ -271,6 +276,11 @@ def main() -> int:
             )
             build_diag = extract_diagnostic(built.stdout, "ANDROID_BUILD_RESULT=")
             if built.returncode != 0 or build_diag.get("result") != "SUCCESS":
+                report["phases"]["build"] = {
+                    "status": "FAIL",
+                    "diagnostic": build_diag,
+                    "output": built.stdout[-12000:],
+                }
                 raise RunnerError(f"Build Android non riuscita: {build_diag.get('error', built.stdout[-3000:])}")
             apk_path = Path(str(build_diag.get("apk", ""))).expanduser()
             if not apk_path.is_absolute():
@@ -312,6 +322,11 @@ def main() -> int:
         )
         start_diag = extract_diagnostic(launched.stdout, "DIAGNOSTICA_FINALE=")
         if launched.returncode != 0 or start_diag.get("result") != "SUCCESS":
+            report["phases"]["launch"] = {
+                "status": "FAIL",
+                "diagnostic": start_diag,
+                "output": launched.stdout[-12000:],
+            }
             raise RunnerError(f"Avvio/verifica app non riuscito: {start_diag.get('error', launched.stdout[-3000:])}")
         report["phases"]["launch"] = (
             {"status": "SKIP", "reason": "mode=lifecycle_only"}
@@ -373,6 +388,7 @@ def main() -> int:
                 report["phases"]["cleanup"] = {
                     "status": "PASS" if cleanup_ok else "FAIL",
                     "diagnostic": cleanup_diag,
+                    "output": cleaned.stdout[-12000:] if not cleanup_ok else "",
                 }
                 if not cleanup_ok:
                     cleanup_error = str(cleanup_diag.get("error", cleaned.stdout[-3000:]))
