@@ -340,8 +340,22 @@ fi
 echo
 echo "==> Rust stable"
 rustup update stable
-rustup component add --toolchain stable rustfmt clippy
-rustup target add --toolchain stable wasm32-unknown-unknown
+
+STABLE_COMPONENTS="$(rustup component list --toolchain stable --installed)"
+for COMPONENT in rustfmt clippy; do
+  if printf '%s\n' "$STABLE_COMPONENTS" | grep -q "^${COMPONENT}-"; then
+    echo "$COMPONENT già installato: download saltato."
+  else
+    rustup component add --toolchain stable "$COMPONENT"
+  fi
+done
+
+STABLE_TARGETS="$(rustup target list --toolchain stable --installed)"
+if printf '%s\n' "$STABLE_TARGETS" | grep -Fxq wasm32-unknown-unknown; then
+  echo "Target wasm32-unknown-unknown già installato: download saltato."
+else
+  rustup target add --toolchain stable wasm32-unknown-unknown
+fi
 echo
 echo "==> Trunk 0.22.2"
 TRUNK_REQUIRED="trunk 0.22.2"
