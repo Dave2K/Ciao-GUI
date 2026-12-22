@@ -17,7 +17,7 @@ APP_NAME = os.environ.get("APP_NAME", "Ciao-GUI")
 APP_PACKAGE = os.environ.get("APP_PACKAGE", "com.dave2k.ciaogui")
 AVD_NAME = os.environ.get("AVD_NAME", "Medium_Phone_API_37.0")
 try:
-    TIMEOUT = float(os.environ.get("TIMEOUT", "5"))
+    TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
     WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
 except ValueError as error:
     print(f"ERRORE: TIMEOUT e WAIT_TIME devono essere numeri validi: {error}", file=sys.stderr)
