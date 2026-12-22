@@ -349,11 +349,8 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
 
     client = SlintMcp()
     def cleanup() -> None:
-        # L'E2E avvia e riavvia l'app: al termine la lascia sempre arrestata.
-        subprocess.run(
-            [adb, "-s", serial, "shell", "am", "force-stop", PACKAGE],
-            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
-        )
+        # La chiusura dell'app deve passare dalla voce UI «Esci».
+        # Qui si rimuove soltanto il port forwarding del server di test.
         subprocess.run(
             [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
@@ -510,6 +507,21 @@ def wait_named_text(
     )
 
 
+def quit_app_via_ui(client: SlintMcp, root: dict[str, Any]) -> None:
+    # Su layout stretti la navigazione è inizialmente raccolta.
+    item = navigation_item(client, root, "Esci")
+    if item is None:
+        client.click(client.by_label(root, "Apri navigazione"))
+        item = client.wait_element(
+            root,
+            lambda e: e.get("accessibleLabel") == "Esci"
+            and e.get("accessibleRole") in (1, "Button")
+            and e.get("handle"),
+            "voce navigazione «Esci»",
+        )
+    client.click(item)
+
+
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
     stamp = datetime.now().strftime("%H%M%S%f")
     global ACTIVE_TEST_GROUP
@@ -642,6 +654,16 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     print("PASS: persistenza di gruppo, attività e stato dopo riavvio.")
     print("PASS: eliminazione attività e persistenza dopo riavvio.")
     print("PASS: eliminazione gruppo e persistenza dell'eliminazione dopo riavvio.")
+    quit_app_via_ui(client, root)
+    deadline = time.monotonic() + 10.0
+    while time.monotonic() < deadline:
+        process = adb_run(os.environ.get("ADB", "adb"), os.environ["CIAO_GUI_ANDROID_SERIAL"],
+                          "shell", "pidof", PACKAGE)
+        if process.returncode != 0 or not process.stdout.strip():
+            print("PASS: uscita dall'app tramite la voce UI «Esci».")
+            return
+        time.sleep(0.25)
+    raise RuntimeError("la voce UI «Esci» non ha terminato il processo Android")
 
 
 def main() -> int:
