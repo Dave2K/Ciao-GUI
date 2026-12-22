@@ -1,7 +1,5 @@
 # Gestione ciclo di vita Android
 
-> **Interfaccia legacy in migrazione:** gli esempi CLI, le variabili d'ambiente e la configurazione JSON opzionale descritti più avanti documentano il comportamento attuale dello script, non lo standard da usare nei nuovi strumenti. La conversione a `params.json` obbligatorio e all'unico argomento `-path` è pianificata e tracciata in [stato-strumenti.md](../../docs/comuni/stato-strumenti.md). Fino alla migrazione, non aggiungere nuove opzioni CLI.
-
 Documentazione dello strumento generico multipiattaforma emulator-lifecycle.py.
 
 ## Scopo
@@ -10,146 +8,106 @@ Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fis
 
 Lo strumento è autonomo e riutilizzabile: Ciao-GUI è soltanto il valore predefinito di app e package.
 
-## Uso
+## Configurazione obbligatoria
 
-Esecuzione con i valori predefiniti dalla root della repository:
+Tutti i parametri operativi risiedono in tools/android/params.json. Il file deve contenere tutte le chiavi previste; non vengono applicati valori predefiniti a parametri mancanti. Il modello versionabile è tools/android/params.example.json.
+
+Avvio dalla root della repository:
 
     python3 tools/android/emulator-lifecycle.py
 
-Selezione esplicita di AVD, app e timeout:
+Per usare un JSON alternativo:
 
-    python3 tools/android/emulator-lifecycle.py --avd-name "Medium_Phone_API_37.0" --app-name "Nome app" --app-package "com.example.app" --adb-timeout 10 --boot-timeout 90 --app-timeout 25 --wait-time 3
+    python3 tools/android/emulator-lifecycle.py -path /percorso/params.json
 
-Selezione di un dispositivo specifico:
+L'unico argomento CLI ammesso è -path FILE. Qualsiasi altra opzione, compreso --help, viene rifiutata. Questa pagina documenta parametri e comportamento.
 
-    python3 tools/android/emulator-lifecycle.py --serial emulator-5554
+### Schema
 
-    python3 tools/android/emulator-lifecycle.py --serial R58M123456A
+| Chiave | Tipo | Obbligatoria | Vincolo |
+|---|---|---:|---|
+| app_name | stringa | sì | Non vuota; nome visuale usato nei messaggi e in Recenti |
+| app_package | stringa | sì | Non vuota; package Android da verificare e avviare |
+| avd_name | stringa | sì | Non vuota; AVD da riutilizzare o avviare |
+| serial | stringa o null | sì | null seleziona l'AVD per nome; una stringa seleziona un dispositivo ADB |
+| timeout | numero | sì | Maggiore di zero; timeout generale per le verifiche non coperte da timeout specifici |
+| adb_timeout | numero | sì | Maggiore di zero; timeout dei comandi ADB |
+| boot_timeout | numero | sì | Maggiore di zero; collegamento, boot e arresto AVD |
+| app_timeout | numero | sì | Maggiore di zero; avvio e verifica dell'app |
+| wait_time | numero | sì | Maggiore o uguale a zero; attese programmate |
+| app_mode | stringa | sì | restart, start, keep, stop oppure none |
+| keep_emulator_open | booleano | sì | Mantiene acceso l'AVD al termine |
+| dry_run | booleano | sì | Mostra il piano senza eseguire operazioni ADB o UI |
+| verbose | booleano | sì | Mostra comandi e dettagli diagnostici |
 
-Anteprima senza modifiche:
+Esempio completo:
 
-    python3 tools/android/emulator-lifecycle.py --dry-run --verbose
+    {
+      "app_name": "Ciao-GUI",
+      "app_package": "com.dave2k.ciaogui",
+      "avd_name": "Medium_Phone_API_37.0",
+      "serial": null,
+      "timeout": 10,
+      "adb_timeout": 10,
+      "boot_timeout": 60,
+      "app_timeout": 20,
+      "wait_time": 5,
+      "app_mode": "restart",
+      "keep_emulator_open": false,
+      "dry_run": false,
+      "verbose": false
+    }
 
-Uso di un file di configurazione:
+La validazione rifiuta file mancanti o malformati, chiavi duplicate o sconosciute, parametri mancanti, tipi errati e valori fuori limite. La configurazione viene validata integralmente prima di individuare SDK o avviare processi.
 
-    python3 tools/android/emulator-lifecycle.py --config tools/android/android-lifecycle.json
+## Variabili d'ambiente tecniche
 
-## Aiuto rapido
+Le variabili operative non vengono lette dall'ambiente. Restano ammesse soltanto le informazioni necessarie a individuare strumenti e SDK installati:
 
-Il comando `--help` (alias `-h`) stampa direttamente dal programma la descrizione sintetica, tutte le opzioni, le cinque modalità operative, la precedenza della configurazione, gli esempi e i codici di uscita. Per consultarlo:
+- ANDROID_HOME e ANDROID_SDK_ROOT: percorsi candidati per Android SDK;
+- ADB ed EMULATOR: percorsi alternativi degli eseguibili.
 
-    python3 tools/android/emulator-lifecycle.py --help
+Se non sono impostate, SDK, ADB ed Emulator vengono cercati nei percorsi convenzionali e nel PATH. Queste variabili non sostituiscono parametri di params.json.
 
-Questa schermata è la guida rapida; questa pagina resta il riferimento completo.
+## Modalità applicazione
 
-## Parametri CLI
-
-### Dispositivo e applicazione
-
-- --avd-name NOME: AVD da riutilizzare o avviare. Default: AVD_NAME oppure Medium_Phone_API_37.0.
-- --serial SERIAL: seleziona un dispositivo già collegato ad ADB, fisico o emulato. Se omesso, viene cercato l'AVD indicato da --avd-name.
-- --app-name NOME: nome visuale dell'app, usato nei messaggi e per individuare la scheda Recenti. Default: APP_NAME oppure Ciao-GUI.
-- --app-package PACKAGE: package Android da verificare, avviare e diagnosticare. Default: APP_PACKAGE oppure com.dave2k.ciaogui.
-
-### Timeout
-
-- --timeout SECONDI: timeout generale legacy. Quando specificato, imposta anche i timeout specifici non impostati.
-- --adb-timeout SECONDI: timeout dei comandi e delle verifiche ADB.
-- --boot-timeout SECONDI: timeout per collegamento del dispositivo, completamento del boot e arresto dell'AVD.
-- --app-timeout SECONDI: timeout per avvio e verifica dell'app.
-- --wait-time SECONDI: attesa programmata tra le operazioni. Può essere zero, ma non negativa.
-
-Tutti i timeout devono essere maggiori di zero. I valori predefiniti sono 10 secondi per ADB, 60 per il boot, 20 per l'app e 5 per le attese programmate.
-
-### Modalità applicazione
-
---app-mode accetta uno dei seguenti valori:
-
-- restart: se l'app risulta presente, la chiude prima di avviarla nuovamente; al termine la lascia aperta.
-- start: avvia l'app senza chiudere preventivamente un'eventuale istanza; al termine la lascia aperta.
+- restart: chiude l'eventuale istanza presente e avvia nuovamente l'app; al termine la lascia aperta.
+- start: avvia l'app senza chiudere preventivamente un'eventuale istanza.
 - keep: conserva l'istanza già presente o in esecuzione; se non esiste, la avvia.
 - stop: chiude l'app e verifica che non risulti più presente tra i Recenti né in esecuzione.
 - none: non interroga e non modifica lo stato dell'app.
 
-La modalità predefinita è restart. La diagnosi distingue quattro condizioni: scheda presente tra Recenti, Activity in primo piano, processo in esecuzione e PID rilevato. La presenza tra Recenti non viene considerata prova sufficiente che il processo sia attivo.
-
-Le vecchie opzioni --leave-app-open e --keep-app-open-if-running restano disponibili per compatibilità: corrispondono rispettivamente alle modalità restart e keep. È preferibile usare --app-mode nei nuovi comandi.
-
-### Altre opzioni
-
-- --keep-emulator-open: non spegne l'AVD al termine. Non ha effetto sui dispositivi fisici.
-- --close-emulator: forza lo spegnimento dell'AVD al termine e prevale sull'impostazione keep_emulator_open del file JSON.
-- --dry-run: mostra configurazione e operazioni previste senza avviare ADB, emulatore o app e senza inviare input.
-- --verbose: mostra i comandi e i dettagli diagnostici aggiuntivi.
-- --config FILE: carica un file di configurazione JSON.
-
-## File di configurazione
-
-Il file è un oggetto JSON con chiavi facoltative. Esempio:
-
-    {
-      "app_name": "Nome app",
-      "app_package": "com.example.app",
-      "avd_name": "Medium_Phone_API_37.0",
-      "serial": null,
-      "adb_timeout": 10,
-      "boot_timeout": 90,
-      "app_timeout": 25,
-      "wait_time": 3,
-      "app_mode": "restart",
-      "keep_emulator_open": true
-    }
-
-Chiavi ammesse: app_name, app_package, avd_name, serial, timeout, adb_timeout, boot_timeout, app_timeout, wait_time, app_mode e keep_emulator_open.
-
-Precedenza dei valori: predefiniti, file JSON, variabili d'ambiente, parametri CLI. Le opzioni CLI prevalgono quindi su file e ambiente.
-
-## Variabili d'ambiente
-
-| Variabile | Default | Descrizione |
-|---|---|---|
-| APP_NAME | Ciao-GUI | Nome visuale dell'app |
-| APP_PACKAGE | com.dave2k.ciaogui | Package Android |
-| AVD_NAME | Medium_Phone_API_37.0 | Nome AVD |
-| ANDROID_SERIAL | non impostato | Seriale del dispositivo ADB |
-| APP_MODE | restart | Modalità applicazione |
-| TIMEOUT | 10 | Timeout generale legacy |
-| ADB_TIMEOUT | 10 | Timeout comandi ADB |
-| BOOT_TIMEOUT | 60 | Timeout collegamento/boot |
-| APP_TIMEOUT | 20 | Timeout avvio/verifica app |
-| WAIT_TIME | 5 | Attese programmate |
-| ANDROID_HOME / ANDROID_SDK_ROOT | rilevamento automatico | Directory Android SDK |
-| ADB / EMULATOR | SDK o PATH | Percorsi alternativi degli eseguibili |
-
-## Test automatici dello strumento
-
-La suite autonoma `test_emulator_lifecycle.py` usa soltanto la libreria standard Python e simula ADB, l'avvio dell'emulatore e le risposte Android. Include 35 casi automatici per parsing CLI/help, configurazione e precedenze, rilevamento SDK/eseguibili, selezione AVD/dispositivo, modalità app, rilevamento Recenti e Activity, diagnostica, timeout, dry-run, avvio/arresto AVD ed errori. Esecuzione dalla root della repository:
-
-    python3 tools/android/test_emulator_lifecycle.py
-
-I test simulati non certificano il comportamento reale di ADB, Android, UIAutomator o delle gesture su un dispositivo: per quello serve anche una prova d'integrazione su AVD o dispositivo fisico.
+La diagnosi distingue scheda presente tra Recenti, Activity in primo piano, processo in esecuzione e PID. La presenza tra Recenti non viene considerata prova sufficiente che il processo sia attivo.
 
 ## Diagnostica ed esiti
 
-Ogni esecuzione stampa una riga DIAGNOSTICA_FINALE contenente JSON con risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con --verbose vengono mostrati anche i comandi ADB eseguiti.
+Ogni esecuzione stampa DIAGNOSTICA_FINALE con un riepilogo JSON contenente risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con verbose=true vengono mostrati anche i comandi ADB eseguiti.
 
 Codici di uscita:
 
-- 0: procedura completata oppure dry-run completato.
-- 1: errore operativo.
-- 2: argomenti non validi o errore di parsing CLI (gestito da argparse).
+- 0: procedura completata oppure dry-run completato;
+- 1: errore operativo;
+- 2: argomento CLI non valido o diverso da -path.
 
 Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, insieme all'ultima risposta disponibile. I dettagli diagnostici non devono contenere credenziali o token.
 
 ## Funzionamento
 
-1. Carica configurazione, ambiente e parametri CLI.
+1. Carica e valida l'intero params.json.
 2. Individua Android SDK, ADB ed Emulator.
 3. Avvia e verifica il server ADB.
 4. Seleziona il seriale indicato oppure riutilizza/avvia l'AVD richiesto.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
-8. Spegne l'AVD al termine, salvo --keep-emulator-open. I dispositivi fisici non vengono spenti.
+8. Spegne l'AVD al termine, salvo keep_emulator_open=true. I dispositivi fisici non vengono spenti.
 
-Lo script usa la libreria standard di Python. Il rilevamento automatico dell'SDK considera i percorsi convenzionali di Linux, Windows e macOS.
+## Test automatici dello strumento
+
+La suite test_emulator_lifecycle.py contiene 19 test di configurazione e primitive isolate. Verifica caricamento e validazione JSON, rifiuto delle opzioni CLI legacy, rilevamento SDK, costruzione dei comandi ADB, gestione timeout e dry-run. Non avvia ADB o emulatori e non modifica dispositivi Android.
+
+Esecuzione dalla root della repository:
+
+    python3 tools/android/test_emulator_lifecycle.py
+
+La suite aggiornata non è ancora stata eseguita dopo la migrazione. I 35 test simulati precedenti e le prove runtime Phone/Tablet costituiscono evidenze della versione pre-migrazione, non certificano la versione basata su params.json. Per completare la verifica serve una nuova prova d'integrazione su AVD; il dispositivo fisico può essere usato come controllo aggiuntivo.
