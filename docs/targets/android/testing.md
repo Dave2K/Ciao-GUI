@@ -42,7 +42,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
 La suite aggiornata contiene 24 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout, dry-run, riconoscimento della scheda Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
 
-La suite aggiornata NON È STATA ESEGUITA dopo la correzione del riconoscimento e dell'apertura di Recenti. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la nuova versione. I test simulati non certificano inoltre il comportamento reale di ADB, UIAutomator o delle gesture Android: per quello serve una nuova prova d'integrazione su AVD.
+**Esito 22/12/2026 — Kubuntu: PASS 24/24.** Dopo il pull del commit `c4dd3fb`, l'utente ha eseguito la suite aggiornata: tutti i 24 test risultano `ok`; il riepilogo termina con `Ran 24 tests` e `OK`. Sono inclusi i test per apertura gestuale di Recenti, conferma di `overview_panel`, riconoscimento della scheda Pixel Launcher tramite etichetta localizzata e mancata selezione di schede appartenenti ad altre app. La suite è isolata: non avvia ADB o AVD e non certifica il comportamento runtime reale. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la versione attuale.
 
 Non è disponibile un help CLI: i parametri e le modalità sono descritti in tools/android/emulator-lifecycle.md. L'unico argomento ammesso è -path FILE.
 
@@ -72,6 +72,8 @@ La suite verifica configurazione e primitive isolate; non sostituisce la prova r
 
 ## Esiti documentati
 
+- **22/12/2026 — lifecycle automatico:** `tools/android/test_emulator_lifecycle.py` PASS 24/24 su Kubuntu dopo il pull del commit `c4dd3fb`. L'output dell'utente mostra tutti i test superati e `Ran 24 tests` / `OK`. La prova copre le primitive isolate, non l'interazione runtime con un AVD.
+- **22/12/2026 — runtime Android Settings, prima della correzione:** su AVD Phone `Medium_Phone_API_37.0`, preflight, avvio di `com.android.settings` e test funzionale PASS; cleanup FAIL. La procedura non riconosceva la scheda Recenti: diagnostica finale `in_recents=true`, `foreground=false`, `process_running=true`. L'analisi UI ha individuato la scheda Pixel Launcher `task_view_single` con snapshot accessibile `Impostazioni`, mentre il nome configurato era `Impostazioni Android`; inoltre `KEYCODE_APP_SWITCH` non apriva Recenti in quell'AVD. Il lifecycle è stato corretto per usare il gesto `motionevent` e confrontare le etichette normalizzate. **La ripetizione runtime dopo la correzione è ancora da eseguire**: il PASS 24/24 non dimostra il cleanup runtime.
 - **21/12/2026 — logging:** step `native-logging` superato su Kubuntu; build Android Debug x86_64 installata e avviata su AVD `Medium_Phone_API_37.0`. Logcat ha mostrato inizializzazione dell'app e della finestra principale. Non è un test UI E2E.
 - **21/12/2026 — UI probe:** esito `BLOCKED`, nessun dispositivo ADB autorizzato; vedere [UI probe](ui-probe.md).
 - **22/12/2026 — UI E2E Android:** build Debug e installazione APK riuscite su AVD `Medium_Phone_API_37.0` (x86_64); tutti gli scenari UI e la persistenza superati (`PASS=1`, `FAIL=0`, `BLOCKED=0`). Il flusso di test avvia l'istanza con MCP Slint e gestisce tutte le chiusure, inclusa quella iniziale, i riavvii interni e l'uscita finale, tramite la voce UI **Esci**. Il launcher non esegue un preflight sull'istanza preesistente: una build ordinaria non espone MCP, quindi il test non tenta di collegarsi a un'istanza precedente. I riavvii successivi sono gestiti dal runner E2E; il port forwarding viene rimosso al termine.
@@ -81,4 +83,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — lifecycle migrato a params.json; riconoscimento schede Recenti e apertura gestuale aggiornati, in attesa di verifica runtime su AVD. Orchestratore Python e test d'integrazione Settings predisposti.
+- **Ultimo aggiornamento:** 2026-12-22 — suite lifecycle aggiornata PASS 24/24 su Kubuntu; resta da ripetere su AVD il runtime Android Settings, in particolare il cleanup. Orchestratore Python e test d'integrazione Settings predisposti.
