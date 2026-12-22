@@ -8,6 +8,8 @@
 bash scripts/run/run-androidOS.sh
 ```
 
+La task VS Code `05 RUN - Android (Kubuntu)` è definita nel workspace Kubuntu.
+
 La procedura:
 1. propone Release o Debug (predefinito Release);
 2. individua Android SDK/NDK e richiede JDK 17;
