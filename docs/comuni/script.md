@@ -2,14 +2,21 @@
 
 La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione specifici di Ciao-GUI. Gli strumenti generici riutilizzabili, non legati al funzionamento dell'applicazione, sono raccolti in `tools/`. Il codice degli script è la fonte di verità: questa pagina è un indice, non duplica i parametri implementati.
 
-## Allineamento multipiattaforma
+## Strategia di migrazione multipiattaforma
 
-**Windows è il riferimento** per l'allineamento degli script di Kubuntu e macOS. Le versioni Linux e macOS devono mantenere gli stessi obiettivi, comportamenti e criteri funzionali, conservando soltanto le differenze tecniche indispensabili per il rispettivo sistema operativo. L'allineamento comprende anche le task VS Code e la documentazione delle procedure: aggiornare questi elementi contestualmente agli script. Le attività specifiche restano aperte nelle guide [Kubuntu](../targets/kubuntu/README.md) e [macOS](../targets/macos/README.md); non confonderle con il distinto allineamento dei test UI E2E.
+La conversione degli script esistenti in Python procede per fasi, con questo ordine vincolante:
 
+1. **Kubuntu/Linux:** convertire progressivamente la logica degli script in Python e completare qui la prima implementazione funzionante.
+2. **Windows:** riutilizzare la logica Python realizzata su Linux e adattare le sole differenze necessarie per il sistema operativo e i relativi strumenti.
+3. **macOS/iOS:** riutilizzare la stessa base Python e affrontare separatamente le integrazioni specifiche Apple, Xcode, firma, provisioning e toolchain iOS.
 
-## Linguaggio per gli script multipiattaforma
+Linux è quindi la prima base di implementazione, Windows la seconda fase di adattamento e macOS/iOS la fase successiva, potenzialmente più complessa. Il lavoro Linux costituisce la parte comune da riutilizzare: non si devono progettare o riscrivere da zero tre implementazioni equivalenti.
 
-Per i nuovi script che devono funzionare su Kubuntu/Linux, Windows e macOS, Python è il linguaggio predefinito. La logica condivisa deve risiedere in un'unica implementazione, con rilevamento della piattaforma e adattatori limitati alle differenze realmente necessarie (percorsi, eseguibili, processi e integrazioni del sistema). Evitare di mantenere tre implementazioni equivalenti in Bash, PowerShell e altri linguaggi. Gli script esistenti non sono considerati automaticamente migrati: si convertono in Python quando vengono riscritti o quando un intervento pertinente lo richiede. Eventuali wrapper specifici di piattaforma devono restare sottili e delegare la logica comune allo script Python. Le dipendenze e le variabili configurabili devono essere documentate nella guida canonica dello script.
+## Linguaggio per gli script
+
+Python è il linguaggio predefinito per la logica degli script del repository, sia nuovi sia progressivamente convertiti. La logica condivisa deve risiedere in un'unica implementazione, con rilevamento della piattaforma e adattatori limitati alle differenze realmente necessarie (percorsi, eseguibili, processi, toolchain e integrazioni del sistema). Non mantenere tre implementazioni equivalenti in Bash, PowerShell e altri linguaggi e non creare wrapper Python che si limitano a delegare la logica a Bash o PowerShell.
+
+La migrazione degli script esistenti è progressiva: non eliminare una versione funzionante prima che la sostituzione Python ne abbia coperto le responsabilità e superato le verifiche previste. Le differenze specifiche di ciascun sistema devono essere isolate e documentate; un test superato su Linux non certifica Windows o macOS. La compatibilità multipiattaforma si dichiara soltanto dopo le verifiche effettive su ciascun sistema.
 
 ## Aree
 
