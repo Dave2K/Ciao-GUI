@@ -430,7 +430,7 @@ def main() -> int:
             fail(f"Impossibile controllare l'app già aperta in Recenti: {error}")
         print(existing_app_detail + ".")
         if not existing_app_present:
-            fail(f"{APP_NAME} risultava in primo piano ma la sua scheda non è stata trovata in Recenti.")
+            fail(f"{APP_NAME} risultava aperta ma la sua scheda non è stata trovata in Recenti.")
 
         dismiss_app_card(adb, serial)
     else:
