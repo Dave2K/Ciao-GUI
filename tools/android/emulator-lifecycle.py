@@ -369,15 +369,40 @@ def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
     time.sleep(WAIT_TIME)
 
 
+def display_dimensions_from_xml(xml_text: str) -> tuple[int, int] | None:
+    """Restituisce le dimensioni UI effettive, già adattate alla rotazione del display."""
+    root = ET.fromstring(xml_text)
+    first_node = next(root.iter("node"), None)
+    if first_node is None:
+        return None
+    match = re.fullmatch(
+        r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]",
+        first_node.attrib.get("bounds", ""),
+    )
+    if not match:
+        return None
+    left, top, right, bottom = map(int, match.groups())
+    width, height = right - left, bottom - top
+    return (width, height) if width > 0 and height > 0 else None
+
+
 def open_recents(adb: str, serial: str) -> None:
     size = adb_command(adb, "shell", "wm", "size", serial=serial, timeout=ADB_TIMEOUT)
     if size.returncode != 0:
         fail(f"Impossibile rilevare la dimensione dello schermo per aprire Recenti: {size.stdout.strip()}")
 
-    sizes = re.findall(r"(?:Override|Physical) size:\s*(\d+)x(\d+)", size.stdout)
-    if not sizes:
-        fail(f"Dimensione dello schermo non riconosciuta da 'wm size': {size.stdout.strip()}")
-    width, height = map(int, sizes[-1])
+    # wm size restituisce la dimensione fisica naturale, che può avere
+    # orientamento diverso da quello attualmente usato dall'interfaccia.
+    # I bounds UIAutomator rappresentano invece il sistema di coordinate
+    # effettivo dopo la rotazione (ad esempio 1200x1920 su un display 1920x1200).
+    current_ui = read_recents_xml(adb, serial)
+    dimensions = display_dimensions_from_xml(current_ui)
+    if dimensions is None:
+        fail(
+            "Impossibile determinare le dimensioni UI effettive per il gesto Recenti. "
+            f"wm size={size.stdout.strip()}; gerarchia UI senza bounds validi."
+        )
+    width, height = dimensions
     center_x = width // 2
     start_y = height - 10
     hold_y = int(height * 0.71)
