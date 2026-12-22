@@ -479,6 +479,7 @@ def main() -> int:
         "--close-emulator",
         dest="keep_emulator_open",
         action="store_false",
+        default=bool(defaults.get("keep_emulator_open", False)),
         help="spegne l'AVD al termine, anche se il file JSON lo configura da mantenere acceso.",
     )
     parser.add_argument(
