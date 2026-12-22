@@ -126,20 +126,12 @@ class SlintMcp:
 
 
 def close_existing_app(adb: str, serial: str) -> None:
-    process = adb_run(adb, serial, "shell", "pidof", PACKAGE)
-    if process.returncode or not process.stdout.strip():
-        print("Nessuna istanza Ciao-GUI attiva da chiudere.")
-        return
-
+    # Android può mantenere vivo il processo dopo che l'Activity è uscita.
+    # Il solo pidof non indica che l'app sia ancora aperta: non riavviare
+    # un'Activity già chiusa, soprattutto perché una build ordinaria non espone MCP.
     if not app_is_foreground(adb, serial):
-        started = adb_run(adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity")
-        if started.returncode:
-            raise RuntimeError(f"impossibile portare Ciao-GUI in primo piano: {started.stdout.strip()}")
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline and not app_is_foreground(adb, serial):
-            time.sleep(0.25)
-        if not app_is_foreground(adb, serial):
-            raise RuntimeError("Ciao-GUI è attiva ma non è stato possibile portarla in primo piano")
+        print("Nessuna Activity Ciao-GUI in primo piano da chiudere.")
+        return
 
     client = SlintMcp()
     try:
