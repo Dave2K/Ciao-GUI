@@ -548,6 +548,9 @@ def main() -> int:
         wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected, timeout=BOOT_TIMEOUT)
         serial = find_running_avd(adb, AVD_NAME)
         is_emulator = bool(serial)
+    FINAL_DIAGNOSTICS["serial"] = serial
+    FINAL_DIAGNOSTICS["device_type"] = "emulator" if is_emulator else "physical"
+    FINAL_DIAGNOSTICS["avd_name"] = AVD_NAME if is_emulator else None
     print(f"Dispositivo collegato: {serial}.")
 
     show_step(6, "Verifica avvio completo emulatore")
