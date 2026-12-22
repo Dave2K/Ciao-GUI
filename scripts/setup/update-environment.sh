@@ -221,7 +221,13 @@ check_linux() {
     [ -n "$AVD" ] || AVD=Medium_Phone_API_37.0
     "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
   fi
-  echo "Gradle 9.3.1 viene scaricato e verificato da run-androidOS.sh in build/android/cache/tools/gradle al primo avvio."
+  GRADLE_BIN="$ROOT/build/android/cache/tools/gradle/gradle-9.3.1/bin/gradle"
+  if [ -x "$GRADLE_BIN" ] && "$GRADLE_BIN" --version 2>/dev/null | grep -q 'Gradle 9.3.1'; then
+    ok "Gradle 9.3.1 presente e avviabile"
+  else
+    repairable_issue "Gradle 9.3.1 mancante o non valido (eseguire la task 30 UPDATE)"
+  fi
+  [ -d "$SDK/system-images/android-37.0/google_apis/x86_64" ] && ok "Google APIs Android 37.0 x86_64 System Image presente" || warn "System Image Google APIs Android 37.0 x86_64 assente"
   TARGETS="$(rustup target list --toolchain stable --installed 2>/dev/null || true)"
   ANDROID_TARGETS_MISSING=""
   for TARGET in aarch64-linux-android x86_64-linux-android; do
@@ -331,10 +337,11 @@ Verranno aggiornati/installati soltanto:
 - pacchetti APT richiesti per Desktop, Python 3.11+ e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
-- Trunk 0.22.2; Gradle 9.3.1 viene predisposto da run-androidOS.sh in build/android/cache/tools/gradle;
-- estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
-- Android CLI (oppure sdkmanager legacy), platform-tools, emulator, Android API 37.0 dal canale Beta,
-  Build-Tools 37.0.0 e NDK r30 LTS.
+- Trunk 0.22.2 ed estensioni VS Code raccomandate, soltanto se mancanti o obsolete;
+- Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, API 37.0 Beta,
+  Google APIs x86_64 System Image, Build-Tools 37.0.0 e NDK r30 LTS;
+- target Rust Android ARM64/x86_64 e Gradle 9.3.1 verificato SHA-256;
+- ogni pacchetto SDK viene confrontato con l'inventario installato: i componenti già presenti non vengono riscaricati.
 PLAN
 else
   cat <<'PLAN'
@@ -591,8 +598,7 @@ fi
 
 if [ "$HOST" = Linux ]; then
   echo
-  echo "==> Target Rust Android (ABI comuni: ARM64 e x86_64)"
-  rustup target add --toolchain stable aarch64-linux-android x86_64-linux-android
+  echo "==> Target Rust Android già gestiti con controllo preventivo dello stato."
   SDK="${ANDROID_HOME:-}"
   [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
@@ -604,31 +610,96 @@ if [ "$HOST" = Linux ]; then
   SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
   [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
 
-  if [ -n "$ANDROID_CLI" ]; then
-    echo
-    echo "==> Aggiornamento Android CLI"
-    "$ANDROID_CLI" update
-    echo
-    echo "==> Gestione pacchetti tramite Android CLI"
-    echo "Il comando sdkmanager --licenses non è necessario con questa CLI."
-    echo
-    echo "==> Installazione/aggiornamento pacchetti Android stabili"
-    "$ANDROID_CLI" --sdk="$SDK" sdk install platform-tools emulator build-tools/37.0.0 ndk/30.0.16248370
-    echo
-    echo "==> Installazione/aggiornamento Android SDK Platform 37.0 (canale Beta)"
-    "$ANDROID_CLI" --sdk="$SDK" sdk install --beta platforms/android-37.0
-    echo
-    echo "==> Aggiornamento Android SDK Command-line Tools"
+  # sdkmanager è l'interfaccia canonica per inventariare e installare i pacchetti SDK.
+  # Se manca, usa l'Android CLI già presente soltanto per predisporre Command-line Tools.
+  if [ -z "$SDKMANAGER" ] && [ -n "$ANDROID_CLI" ]; then
+    echo "sdkmanager assente: predisposizione dei soli Command-line Tools."
     "$ANDROID_CLI" --sdk="$SDK" sdk install cmdline-tools/latest
-  elif [ -n "$SDKMANAGER" ]; then
-    echo
-    echo "AVVISO: Android CLI non trovato; uso sdkmanager legacy, deprecato per la gestione dei pacchetti." >&2
-    "$SDKMANAGER" --sdk_root="$SDK" --licenses
-    "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator' 'build-tools;37.0.0' 'ndk;30.0.16248370'
-    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37.0'
-  else
-    echo "AVVISO: Android CLI e sdkmanager non trovati; SDK/NDK non aggiornati. Installare gli Android SDK Command-line Tools e rilanciare." >&2
+    [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
   fi
+  if [ -z "$SDKMANAGER" ]; then
+    echo "ERRORE: sdkmanager non disponibile; impossibile verificare in modo affidabile lo stato dei pacchetti Android." >&2
+    exit 1
+  fi
+
+  echo
+  echo "==> Inventario pacchetti Android installati"
+  "$SDKMANAGER" --sdk_root="$SDK" --licenses
+  INSTALLED_SDK_PACKAGES="$("$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1)"
+  printf '%s\\n' "$INSTALLED_SDK_PACKAGES" | sed 's/^/  /'
+
+  REQUIRED_SDK_PACKAGES=(
+    'cmdline-tools;latest'
+    'platform-tools'
+    'emulator'
+    'platforms;android-37.0'
+    'build-tools;37.0.0'
+    'ndk;30.0.16248370'
+    'system-images;android-37.0;google_apis;x86_64'
+  )
+  MISSING_SDK_PACKAGES=()
+  for PACKAGE in "${REQUIRED_SDK_PACKAGES[@]}"; do
+    if ! printf '%s\\n' "$INSTALLED_SDK_PACKAGES" | awk -F'|' -v wanted="$PACKAGE" '
+      { path=$1; gsub(/^[[:space:]]+|[[:space:]]+$/, "", path); if (path == wanted) found=1 }
+      END { exit(found ? 0 : 1) }
+    '; then
+      MISSING_SDK_PACKAGES+=("$PACKAGE")
+    else
+      echo "$PACKAGE già installato: download saltato."
+    fi
+  done
+  if [ "${#MISSING_SDK_PACKAGES[@]}" -gt 0 ]; then
+    echo "Pacchetti Android mancanti da installare: ${MISSING_SDK_PACKAGES[*]}"
+    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install "${MISSING_SDK_PACKAGES[@]}"
+  else
+    echo "Tutti i pacchetti Android richiesti sono già installati: download SDK saltato."
+  fi
+
+  echo
+  echo "==> Target Rust Android (solo quelli mancanti)"
+  STABLE_TARGETS="$(rustup target list --toolchain stable --installed)"
+  MISSING_RUST_TARGETS=()
+  for TARGET in aarch64-linux-android x86_64-linux-android; do
+    if printf '%s\\n' "$STABLE_TARGETS" | grep -Fxq "$TARGET"; then
+      echo "Target $TARGET già installato: download saltato."
+    else
+      MISSING_RUST_TARGETS+=("$TARGET")
+    fi
+  done
+  if [ "${#MISSING_RUST_TARGETS[@]}" -gt 0 ]; then
+    rustup target add --toolchain stable "${MISSING_RUST_TARGETS[@]}"
+  fi
+
+  echo
+  echo "==> Gradle 9.3.1 per Android"
+  GRADLE_VERSION="9.3.1"
+  GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
+  GRADLE_ROOT="$ROOT/build/android/cache/tools/gradle"
+  GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
+  GRADLE_BIN="$GRADLE_HOME/bin/gradle"
+  GRADLE_ARCHIVE="$ROOT/build/android/cache/downloads/gradle-$GRADLE_VERSION-bin.zip"
+  if [ -x "$GRADLE_BIN" ]; then
+    echo "Gradle $GRADLE_VERSION già installato: download saltato."
+  else
+    mkdir -p "$GRADLE_ROOT" "$(dirname "$GRADLE_ARCHIVE")"
+    if [ -f "$GRADLE_ARCHIVE" ] && printf '%s  %s\\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
+      echo "Archivio Gradle $GRADLE_VERSION già presente e verificato: download saltato."
+    else
+      rm -f "$GRADLE_ARCHIVE" "$GRADLE_ARCHIVE.tmp"
+      echo "Download Gradle $GRADLE_VERSION: installazione assente e archivio verificato non disponibile."
+      curl --fail --location --retry 3 --connect-timeout 20 \
+        "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
+        --output "$GRADLE_ARCHIVE.tmp"
+      printf '%s  %s\\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE.tmp" | sha256sum --check --status || {
+        rm -f "$GRADLE_ARCHIVE.tmp"
+        echo "Checksum Gradle non valido." >&2
+        exit 1
+      }
+      mv "$GRADLE_ARCHIVE.tmp" "$GRADLE_ARCHIVE"
+    fi
+    unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
+  fi
+  [ -x "$GRADLE_BIN" ] || { echo "Gradle $GRADLE_VERSION non predisposto correttamente." >&2; exit 1; }
 else
   echo
   echo "==> Target Rust iOS"
