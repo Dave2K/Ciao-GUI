@@ -52,6 +52,16 @@ def app_state(
 
 class EmulatorLifecycleTests(unittest.TestCase):
     def setUp(self) -> None:
+        self.environment_patch = mock.patch.dict(os.environ, {
+            key: "" for key in (
+                "APP_NAME", "APP_PACKAGE", "AVD_NAME", "ANDROID_SERIAL",
+                "TIMEOUT", "ADB_TIMEOUT", "BOOT_TIMEOUT", "APP_TIMEOUT",
+                "WAIT_TIME", "APP_MODE", "ANDROID_HOME", "ANDROID_SDK_ROOT",
+                "ADB", "EMULATOR",
+            )
+        })
+        self.environment_patch.start()
+        self.addCleanup(self.environment_patch.stop)
         LIFECYCLE.FINAL_DIAGNOSTICS.clear()
         LIFECYCLE.CURRENT_STAGE = "test"
 
