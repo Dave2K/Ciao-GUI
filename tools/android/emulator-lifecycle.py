@@ -24,6 +24,7 @@ ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -37,9 +38,15 @@ from typing import Callable
 APP_NAME = os.environ.get("APP_NAME", "Ciao-GUI")
 APP_PACKAGE = os.environ.get("APP_PACKAGE", "com.dave2k.ciaogui")
 AVD_NAME = os.environ.get("AVD_NAME", "Medium_Phone_API_37.0")
-try:
-    TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
-    WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
+ADB_TIMEOUT = float(os.environ.get("ADB_TIMEOUT", str(TIMEOUT)))
+BOOT_TIMEOUT = float(os.environ.get("BOOT_TIMEOUT", str(TIMEOUT)))
+APP_TIMEOUT = float(os.environ.get("APP_TIMEOUT", str(TIMEOUT)))
+WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+DRY_RUN = False
+VERBOSE = False
+CURRENT_STAGE = "inizializzazione"
+FINAL_DIAGNOSTICS: dict[str, object] = {}
 except ValueError as error:
     print(f"ERRORE: TIMEOUT e WAIT_TIME devono essere numeri validi: {error}", file=sys.stderr)
     raise SystemExit(2)
@@ -53,7 +60,15 @@ class LifecycleError(RuntimeError):
 
 
 def show_step(number: int, title: str) -> None:
+    global CURRENT_STAGE
+    CURRENT_STAGE = title
+    FINAL_DIAGNOSTICS["stage"] = title
     print(f"\n=== {number:02d} {title} ===", flush=True)
+
+
+def debug(message: str) -> None:
+    if VERBOSE:
+        print(f"[DEBUG] {message}", flush=True)
 
 
 def fail(message: str) -> None:
@@ -110,7 +125,8 @@ def command(
     timeout: float | None = None,
     check: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    effective_timeout = timeout if timeout is not None else max(TIMEOUT, 1.0)
+    effective_timeout = timeout if timeout is not None else max(ADB_TIMEOUT, 1.0)
+    debug(f"exec: {' '.join(args)} (timeout={effective_timeout:g}s)")
     if ACTIVE_DEADLINE is not None:
         remaining = ACTIVE_DEADLINE - time.monotonic()
         if remaining <= 0:
@@ -166,10 +182,11 @@ def avd_for_serial(adb: str, serial: str) -> str:
     return result.stdout.splitlines()[0].strip() if result.stdout.splitlines() else ""
 
 
-def find_running_avd(adb: str) -> str:
+def find_running_avd(adb: str, avd_name: str | None = None) -> str:
+    wanted = avd_name or AVD_NAME
     for serial, state in device_rows(adb):
         if serial.startswith("emulator-") and state == "device":
-            if avd_for_serial(adb, serial) == AVD_NAME:
+            if avd_for_serial(adb, serial) == wanted:
                 return serial
     return ""
 
@@ -177,9 +194,11 @@ def find_running_avd(adb: str) -> str:
 def wait_for(
     description: str,
     predicate: Callable[[], tuple[bool, str]],
+    *, timeout: float | None = None,
 ) -> None:
     global ACTIVE_DEADLINE
-    deadline = time.monotonic() + TIMEOUT
+    limit = TIMEOUT if timeout is None else timeout
+    deadline = time.monotonic() + limit
     last_detail = "nessun risultato"
     while True:
         ACTIVE_DEADLINE = deadline
@@ -196,7 +215,7 @@ def wait_for(
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             fail(
-                f"TIMEOUT: {description} non confermata entro {TIMEOUT:g} secondi.\n"
+                f"TIMEOUT: {description} non confermata entro {limit:g} secondi.\n"
                 f"Ultima diagnostica: {last_detail}"
             )
         time.sleep(min(POLL_INTERVAL, remaining))
