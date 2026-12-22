@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -19,6 +20,101 @@ assert SPEC and SPEC.loader
 android_build = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = android_build
 SPEC.loader.exec_module(android_build)
+
+
+
+class BuildConfigTests(unittest.TestCase):
+    def write_params(self, folder: Path, values: dict) -> Path:
+        path = folder / "params.json"
+        path.write_text(json.dumps(values), encoding="utf-8")
+        return path
+
+    def valid_params(self) -> dict:
+        return {
+            "profile": "Debug",
+            "serial": "emulator-5554",
+            "ui_testing": False,
+            "adb_timeout": 15,
+            "build_timeout": 1800,
+            "dry_run": True,
+            "verbose": False,
+        }
+
+    def test_valid_json_is_loaded(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            path = self.write_params(folder, self.valid_params())
+            args = android_build.load_build_params(str(path), script_dir=folder)
+            self.assertEqual(args.profile, "Debug")
+            self.assertEqual(args.serial, "emulator-5554")
+            self.assertFalse(args.ui_testing)
+            self.assertEqual(args.adb_timeout, 15)
+            self.assertEqual(args.build_timeout, 1800)
+            self.assertTrue(args.dry_run)
+            self.assertFalse(args.verbose)
+
+    def test_missing_required_key_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            del values["serial"]
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_unknown_key_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            values["profile_override"] = "Release"
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_invalid_profile_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            values["profile"] = "Fast"
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_empty_serial_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            values["serial"] = "  "
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_boolean_is_strict(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            values["ui_testing"] = "false"
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_timeout_must_be_positive(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            values["adb_timeout"] = 0
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_non_numeric_timeout_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            values = self.valid_params()
+            values["build_timeout"] = "1800"
+            path = self.write_params(folder, values)
+            with self.assertRaises(android_build.ConfigError):
+                android_build.load_build_params(str(path), script_dir=folder)
 
 
 class AbiTests(unittest.TestCase):
