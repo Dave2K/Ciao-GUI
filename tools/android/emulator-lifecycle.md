@@ -1,5 +1,7 @@
 # Gestione ciclo di vita Android
 
+> **Interfaccia legacy in migrazione:** gli esempi CLI, le variabili d'ambiente e la configurazione JSON opzionale descritti più avanti documentano il comportamento attuale dello script, non lo standard da usare nei nuovi strumenti. La conversione a `params.json` obbligatorio e all'unico argomento `-path` è pianificata e tracciata in [stato-strumenti.md](../../docs/comuni/stato-strumenti.md). Fino alla migrazione, non aggiungere nuove opzioni CLI.
+
 Documentazione dello strumento generico multipiattaforma emulator-lifecycle.py.
 
 ## Scopo
