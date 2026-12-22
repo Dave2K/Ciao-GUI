@@ -59,7 +59,7 @@ La build non deve scaricare o aggiornare la toolchain: la preparazione resta res
 
 #### Stato del builder
 
-File implementati: `tools/android/android-build.py` e `tools/android/test_android_build.py`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale fornito, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. I test coprono funzioni di discovery, mapping ABI/host, configurazione linker, target Rust e dry-run della firma. **Nessun test del builder è ancora dichiarato PASS**: manca l'esecuzione della suite e la build reale su AVD.
+File implementati: `tools/android/android-build.py` e `tools/android/test_android_build.py`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale fornito, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. I test coprono funzioni di discovery, mapping ABI/host, configurazione linker, target Rust e dry-run della firma. **Nessun test del builder è ancora dichiarato PASS**: manca l'esecuzione della suite e la build reale su AVD. La suite contiene 20 casi e si esegue con `python3 tools/android/test_android_build.py`; la verifica sintattica si esegue con `python3 -m py_compile tools/android/android-build.py tools/android/test_android_build.py`.
 
 ## 3. Orchestratore
 
