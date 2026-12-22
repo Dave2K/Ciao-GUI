@@ -32,7 +32,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 |---|---|---|---|---|---|---|
 | `tools/common/config.py` | Prima versione implementata | Nativo | PASS: 13/13 test unitari | NON ESEGUITO | NON ESEGUITO | Integrare nei tool |
 | `tools/common/interaction.py` | Primitive prompt precedenti | LEGACY, da superare | PASS: 11/11 test della suite legacy; non certifica la conformità allo standard JSON | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
-| `tools/android/emulator-lifecycle.py` | Python lifecycle AVD/app; apertura Recenti tramite gesto verificato; riconoscimento schede Pixel Launcher tramite etichetta accessibile localizzata | JSON implementato; configurazione obbligatoria e solo `-path`; params in `tools/android/params.json` | Suite aggiornata: 24 test, NON ESEGUITA dopo la correzione; verifica runtime cleanup Android Settings ancora da eseguire | NON ESEGUITO | NON ESEGUITO | Verificare suite e cleanup su Kubuntu/AVD, poi Windows e macOS |
+| `tools/android/emulator-lifecycle.py` | Python lifecycle AVD/app; apertura Recenti tramite gesto verificato; riconoscimento schede Pixel Launcher tramite etichetta accessibile localizzata | JSON implementato; configurazione obbligatoria e solo `-path`; params in `tools/android/params.json` | Suite aggiornata: PASS 24/24 su Kubuntu il 2026-12-22; verifica runtime cleanup Android Settings ancora da eseguire | NON ESEGUITO | NON ESEGUITO | Verificare suite e cleanup su Kubuntu/AVD, poi Windows e macOS |
 | `tools/android/android-build.py` | Builder Python; configurazione dedicata in `tools/android/build/params.json` e modello in `build/params.example.json` | JSON implementato; solo `-path` | PASS: build Debug reale su AVD Phone (ABI x86_64; Cargo e Gradle completati); suite aggiornata di 28 test NON ESEGUITA | NON ESEGUITO | NON ESEGUITO | Verificare orchestrazione su Kubuntu, poi adattamento e build su Windows e macOS |
 | `tools/android/app-test-runner/app-test-runner.py` | Orchestratore Python; coordina lifecycle, builder, installazione, avvio, test e cleanup; configurazione dedicata | JSON implementato; solo `-path`; `params.example.json` disponibile | Suite di 14 test NON ESEGUITA; runtime Settings e pipeline Ciao-GUI NON ESEGUITI | NON ESEGUITO | NON ESEGUITO | Verificare su Kubuntu/AVD Phone e Tablet; poi Windows e macOS |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
@@ -41,7 +41,9 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 - `tools/common/test_config.py`: 13/13 test PASS su Kubuntu, confermati il 2026-12-22.
 - `tools/common/test_interaction.py`: 11/11 test PASS su Kubuntu, confermati il 2026-12-22; suite delle primitive legacy.
-- `tools/android/test_emulator_lifecycle.py`: 24 test di configurazione e primitive, aggiornati per coprire il gesto di apertura Recenti e il riconoscimento delle schede Pixel Launcher; NON ESEGUITI dopo questa correzione. Le prove runtime Phone e Tablet precedenti appartengono alla versione pre-migrazione e non certificano la correzione attuale.
+- `tools/android/test_emulator_lifecycle.py`: PASS 24/24 su Kubuntu il 2026-12-22, dopo il pull del commit `c4dd3fb`; copertura di configurazione e primitive, inclusi apertura gestuale verificata di Recenti e riconoscimento delle schede Pixel Launcher tramite etichetta accessibile localizzata. L'output mostra tutti i 24 test `ok` e termina con `Ran 24 tests` / `OK`. La suite non avvia ADB o AVD e non certifica da sola il comportamento runtime.
+- Orchestratore Android Settings su AVD Phone: prova runtime precedente con avvio e test funzionale PASS, ma cleanup FAIL perché la procedura non riconosceva la scheda in Recenti; diagnostica: `in_recents=true`, `foreground=false`, `process_running=true`. Il successivo aggiornamento del lifecycle corregge il riconoscimento e l'apertura di Recenti; il test runtime di cleanup deve essere ripetuto e resta NON ESEGUITO dopo la correzione.
+- Le prove runtime Phone e Tablet di ciclo lifecycle completo PASS sono precedenti alla migrazione JSON e non certificano da sole la versione attuale.
 - `tools/android/app-test-runner/test_app_test_runner.py`: 14 test di configurazione e primitive dell'orchestratore; NON ESEGUITI.
 - `tools/android/app-test-runner/test_android_settings.py`: test runtime d'integrazione iniziale predisposto; NON ESEGUITO.
 - AVD Phone `Medium_Phone_API_37.0`: ciclo lifecycle completo PASS (avvio, boot, app, chiusura app da Recenti, spegnimento), confermato il 2026-12-22.
@@ -62,10 +64,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Prossimi passi
 
-1. Eseguire su Kubuntu le suite aggiornate di lifecycle, builder e orchestratore.
-2. Provare l'orchestrazione con Android Settings su AVD Phone e Tablet, verificando cleanup e report.
+1. Ripetere il runtime Android Settings su AVD Phone e verificare che il cleanup chiuda la scheda tramite Recenti e spenga l'emulatore; poi ripetere su Tablet.
+2. Eseguire le suite aggiornate del builder (28 test) e dell'orchestratore (14 test) su Kubuntu.
 3. Provare la pipeline completa Ciao-GUI su Kubuntu: build Debug, installazione, avvio, smoke test e cleanup; confrontare la copertura con il launcher Bash.
 4. Dopo la parità su Kubuntu, adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 5. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-22 — build Debug Android reale PASS su AVD Phone in Kubuntu; lifecycle migrato a params.json e aggiornato per la navigazione gestuale Recenti e le etichette localizzate Pixel Launcher; correzione in attesa di test automatici e verifica runtime. Orchestratore Android implementato con test d'integrazione iniziale.
+**Ultimo aggiornamento:** 2026-12-22 — build Debug Android reale PASS su AVD Phone in Kubuntu; suite lifecycle aggiornata PASS 24/24 su Kubuntu dopo la correzione della navigazione gestuale Recenti e del riconoscimento delle etichette localizzate Pixel Launcher. Resta da ripetere il runtime Android Settings per verificare il cleanup corretto; suite builder e orchestratore ancora da eseguire.
