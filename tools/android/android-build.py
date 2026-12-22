@@ -24,8 +24,9 @@ from typing import Sequence
 
 TOOLS_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS_ROOT))
-from common.interaction import (  # noqa: E402
-    InteractionError, choose_value, confirm_value, interactive_mode, require_value,
+from common.config import (  # noqa: E402
+    ConfigError, load_params, parse_params_path, validate_boolean,
+    validate_choice, validate_number,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -463,54 +464,42 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
     return apk
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(
-        description="Compila la libreria Rust Android e genera l'APK. Non avvia, installa o spegne dispositivi.",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        epilog=(
-            "Il dispositivo deve essere già avviato e autorizzato in ADB. "
-            "Lifecycle, installazione, avvio e test sono responsabilità dell'orchestratore. "
-            "Avvio diretto: le scelte mancanti vengono richieste nel terminale. " 
-            "Un orchestratore deve passare --non-interactive e tutti i parametri obbligatori. " 
-            "La task 30 UPDATE prepara la toolchain; questo script non scarica SDK, NDK, JDK o Gradle."
-        ),
+BUILD_PARAM_KEYS = (
+    "profile", "serial", "ui_testing", "adb_timeout",
+    "build_timeout", "dry_run", "verbose",
+)
+
+
+def load_build_params(
+    path: str | None = None,
+    *,
+    script_dir: Path | None = None,
+) -> argparse.Namespace:
+    """Carica e valida tutti i parametri operativi dal JSON."""
+    params = load_params(
+        script_dir or Path(__file__).resolve().parent,
+        path,
+        allowed_keys=BUILD_PARAM_KEYS,
+        required_keys=BUILD_PARAM_KEYS,
     )
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--interactive", dest="interactive", action="store_true",
-                      help="richiede interattivamente le scelte mancanti.")
-    mode.add_argument("--non-interactive", dest="interactive", action="store_false",
-                      help="disabilita i prompt; i parametri obbligatori mancanti sono errori.")
-    parser.set_defaults(interactive=None)
-    parser.add_argument("--profile", choices=("Debug", "Release"), help="profilo Cargo/Gradle.")
-    parser.add_argument("--serial", help="seriale ADB del dispositivo già avviato.")
-    ui_group = parser.add_mutually_exclusive_group()
-    ui_group.add_argument("--ui-testing", dest="ui_testing", action="store_true",
-                          help="abilita la feature MCP Slint; richiede un AVD.")
-    ui_group.add_argument("--no-ui-testing", dest="ui_testing", action="store_false",
-                          help="disabilita esplicitamente la feature MCP Slint.")
-    parser.set_defaults(ui_testing=None)
-    parser.add_argument("--adb-timeout", type=float, default=15, help="timeout delle interrogazioni ADB.")
-    parser.add_argument("--build-timeout", type=float, default=1800, help="timeout per ogni fase di compilazione.")
-    parser.add_argument("--dry-run", action="store_true", help="mostra i comandi senza compilare o modificare artefatti.")
-    parser.add_argument("--verbose", action="store_true", help="mostra il riepilogo completo dell'ambiente.")
-    args = parser.parse_args()
-    if args.adb_timeout <= 0 or args.build_timeout <= 0:
-        parser.error("i timeout devono essere maggiori di zero")
+    serial = params["serial"]
+    if not isinstance(serial, str) or not serial.strip():
+        raise ConfigError("Il parametro 'serial' deve essere una stringa non vuota.")
+    return argparse.Namespace(
+        profile=validate_choice(params, "profile", ("Debug", "Release")),
+        serial=serial.strip(),
+        ui_testing=validate_boolean(params, "ui_testing"),
+        adb_timeout=validate_number(params, "adb_timeout", minimum=0),
+        build_timeout=validate_number(params, "build_timeout", minimum=0),
+        dry_run=validate_boolean(params, "dry_run"),
+        verbose=validate_boolean(params, "verbose"),
+    )
+
+
+def main() -> int:
     try:
-        interactive = interactive_mode(args.interactive)
-        profile = args.profile or os.environ.get("ANDROID_BUILD_PROFILE")
-        serial = args.serial or os.environ.get("ANDROID_SERIAL")
-        ui_testing = args.ui_testing
-        args.profile = choose_value(
-            "Profilo di compilazione", ("Debug", "Release"),
-            value=profile, interactive=interactive,
-        )
-        args.serial = require_value(serial, "Seriale ADB del dispositivo già avviato",
-                                    interactive=interactive)
-        args.ui_testing = confirm_value(
-            "Abilitare la feature MCP Slint per UI testing",
-            value=ui_testing, interactive=interactive,
-        )
+        params_path = parse_params_path()
+        args = load_build_params(params_path)
         context = prepare_context(args)
         detect_device_abi(context, args)
         verify_rust_target(context, args)
@@ -534,7 +523,7 @@ def main() -> int:
         }
         print("ANDROID_BUILD_RESULT=" + json.dumps(result, ensure_ascii=False))
         return 0
-    except (BuildError, InteractionError, OSError, UnicodeError) as error:
+    except (BuildError, ConfigError, OSError, UnicodeError) as error:
         print(f"ERRORE BUILD ANDROID: {error}", file=sys.stderr)
         print("ANDROID_BUILD_RESULT=" + json.dumps({"result": "ERROR", "error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 1
