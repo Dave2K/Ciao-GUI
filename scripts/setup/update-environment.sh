@@ -52,8 +52,8 @@ if not expected:
 listing = run([sys.executable, "-m", "playwright", "install", "--list"])
 installed = set()
 for line in listing.splitlines():
-    candidate = line.strip()
-    if os.path.isabs(candidate):
+    for candidate in re.findall(r"(/[^\\s]+)", line):
+        candidate = candidate.rstrip(",;)")
         normalized = os.path.normpath(candidate)
         if os.path.isdir(normalized):
             installed.add(normalized)
