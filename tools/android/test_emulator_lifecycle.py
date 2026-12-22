@@ -212,8 +212,8 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
 
 class EmulatorLifecycleRecentsTests(unittest.TestCase):
     def test_hidden_task_is_not_reported_as_visible_in_recents(self):
-        output = """Recent tasks:
-  mHiddenTasks=[Task{71ee088 #33 type=standard A=10242:com.dave2k.ciaogui}]
+        output = f"""Recent tasks:
+  mHiddenTasks=[Task{{71ee088 #33 type=standard A=10242:{LIFECYCLE.APP_PACKAGE}}}]
 """
         with mock.patch.object(LIFECYCLE, "adb_command", return_value=completed(output)):
             present, detail = LIFECYCLE.app_is_open("adb", "emulator-5554")
@@ -221,13 +221,13 @@ class EmulatorLifecycleRecentsTests(unittest.TestCase):
         self.assertIn("Nessuna attività recente visibile", detail)
 
     def test_visible_task_is_reported_as_present_in_recents(self):
-        output = """Recent tasks:
-  * Recent #0: Task{71ee088 #33 type=standard A=10242:com.dave2k.ciaogui}
+        output = f"""Recent tasks:
+  * Recent #0: Task{{71ee088 #33 type=standard A=10242:{LIFECYCLE.APP_PACKAGE}}}
 """
         with mock.patch.object(LIFECYCLE, "adb_command", return_value=completed(output)):
             present, detail = LIFECYCLE.app_is_open("adb", "emulator-5554")
         self.assertTrue(present)
-        self.assertIn("com.dave2k.ciaogui", detail)
+        self.assertIn(LIFECYCLE.APP_PACKAGE, detail)
 
     PIXEL_RECENTS_XML = """<?xml version='1.0' encoding='UTF-8'?>
 <hierarchy rotation="0">
