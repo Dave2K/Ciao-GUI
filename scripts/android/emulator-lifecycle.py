@@ -16,8 +16,12 @@ from typing import Callable
 APP_NAME = os.environ.get("APP_NAME", "Ciao-GUI")
 APP_PACKAGE = os.environ.get("APP_PACKAGE", "com.dave2k.ciaogui")
 AVD_NAME = os.environ.get("AVD_NAME", "Medium_Phone_API_37.0")
-TIMEOUT = float(os.environ.get("TIMEOUT", "5"))
-WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+try:
+    TIMEOUT = float(os.environ.get("TIMEOUT", "5"))
+    WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+except ValueError as error:
+    print(f"ERRORE: TIMEOUT e WAIT_TIME devono essere numeri validi: {error}", file=sys.stderr)
+    raise SystemExit(2)
 POLL_INTERVAL = 0.2
 REMOTE_UI_XML = "/sdcard/ciao-gui-recents.xml"
 ACTIVE_DEADLINE: float | None = None
@@ -395,8 +399,11 @@ def main() -> int:
     show_step(12, "Verifica chiusura app")
 
     def app_removed() -> tuple[bool, str]:
-        present_now, detail_now, _ = recents_contains_app(adb, serial)
-        return not present_now, detail_now
+        try:
+            present_now, detail_now, _ = recents_contains_app(adb, serial)
+            return not present_now, detail_now
+        except ET.ParseError as error:
+            return False, f"gerarchia Recenti non valida: {error}"
 
     wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
     print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
