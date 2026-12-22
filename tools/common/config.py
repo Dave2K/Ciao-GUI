@@ -75,14 +75,16 @@ def load_params(
     return data
 
 
-def add_params_path_argument(parser: argparse.ArgumentParser) -> None:
-    """Aggiunge l'unico argomento CLI ammesso dagli strumenti: -path."""
+def parse_params_path(argv: list[str] | None = None) -> str | None:
+    """Analizza esclusivamente -path; ogni altro argomento viene rifiutato."""
+    parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
         "-path",
         dest="params_path",
         metavar="FILE",
         help="percorso del file params.json (default: nella cartella dello strumento)",
     )
+    return parser.parse_args(argv).params_path
 
 
 def validate_choice(params: dict[str, Any], key: str, choices: Iterable[str]) -> str:
