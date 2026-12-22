@@ -2,6 +2,11 @@
 
 La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione locale. Il codice degli script è la fonte di verità: questa pagina è un indice, non duplica i parametri implementati.
 
+## Allineamento multipiattaforma
+
+**Windows è il riferimento** per l'allineamento degli script di Kubuntu e macOS. Le versioni Linux e macOS devono mantenere gli stessi obiettivi, comportamenti e criteri funzionali, conservando soltanto le differenze tecniche indispensabili per il rispettivo sistema operativo. L'allineamento comprende anche le task VS Code e la documentazione delle procedure: aggiornare questi elementi contestualmente agli script. Le attività specifiche restano aperte nelle guide [Kubuntu](../targets/kubuntu/README.md) e [macOS](../targets/macos/README.md); non confonderle con il distinto allineamento dei test UI E2E.
+
+
 ## Aree
 
 | Percorso | Responsabilità |
