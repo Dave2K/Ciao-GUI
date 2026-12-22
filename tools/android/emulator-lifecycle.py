@@ -461,14 +461,13 @@ def main() -> int:
     show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
     existing_app_open, existing_app_detail = app_is_open(adb, serial)
     print(existing_app_detail or "Nessuna attività dell'app in primo piano.")
-    if existing_app_open:
+    preserve_existing_app = existing_app_open and args.keep_app_open_if_running
+    if preserve_existing_app:
+        print(f"{APP_NAME} è già presente tra le attività recenti: verrà conservata senza chiusura o riavvio.")
+    elif existing_app_open:
         print(f"{APP_NAME} è già presente tra le attività recenti: verrà chiusa prima del nuovo avvio.")
     else:
         print(f"{APP_NAME} non è presente tra le attività recenti: salto Home, Recenti e chiusura iniziale.")
-
-    preserve_existing_app = existing_app_open and args.keep_app_open_if_running
-    if preserve_existing_app:
-        print(f"Parametro --keep-app-open-if-running attivo: {APP_NAME} resta nello stato corrente; salto chiusura e riavvio.")
 
     show_step(9, f"Chiusura iniziale eventuale: {APP_NAME}")
     if existing_app_open and not preserve_existing_app:
@@ -484,7 +483,7 @@ def main() -> int:
 
         dismiss_app_card(adb, serial)
     else:
-        print("SKIP: l'app non era aperta; nessuna operazione Home/Recenti eseguita.")
+        print("SKIP: nessuna chiusura iniziale richiesta.")
 
     show_step(10, f"Verifica chiusura iniziale: {APP_NAME}")
     if existing_app_open and not preserve_existing_app:
