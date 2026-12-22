@@ -349,6 +349,11 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
 
     client = SlintMcp()
     def cleanup() -> None:
+        # L'E2E avvia e riavvia l'app: al termine la lascia sempre arrestata.
+        subprocess.run(
+            [adb, "-s", serial, "shell", "am", "force-stop", PACKAGE],
+            cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+        )
         subprocess.run(
             [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
