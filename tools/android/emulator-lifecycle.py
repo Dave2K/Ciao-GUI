@@ -47,9 +47,6 @@ DRY_RUN = False
 VERBOSE = False
 CURRENT_STAGE = "inizializzazione"
 FINAL_DIAGNOSTICS: dict[str, object] = {}
-except ValueError as error:
-    print(f"ERRORE: TIMEOUT e WAIT_TIME devono essere numeri validi: {error}", file=sys.stderr)
-    raise SystemExit(2)
 POLL_INTERVAL = 0.2
 REMOTE_UI_XML = "/sdcard/ciao-gui-recents.xml"
 ACTIVE_DEADLINE: float | None = None
