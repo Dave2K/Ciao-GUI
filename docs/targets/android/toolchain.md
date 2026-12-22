@@ -2,6 +2,8 @@
 
 **Host richiesto dal workflow:** Kubuntu/Linux.
 
+La gestione degli strumenti è centralizzata nella task 30 UPDATE del target Kubuntu. È richiesto Android CLI ufficiale (`android`), che UPDATE aggiorna con il suo comando di aggiornamento e usa per confrontare i pacchetti installati con quelli disponibili prima di installarli. Non viene usato `sdkmanager` deprecato.
+
 
 ## Gestione tramite UPDATE
 
@@ -13,7 +15,7 @@ La System Image è gestita da UPDATE. Il profilo nominativo dell'AVD (Medium_Pho
 
 ## SDK e NDK
 
-Installare Android SDK Command-line Tools o Android Studio e i componenti:
+La task UPDATE installa e aggiorna i componenti SDK elencati di seguito; non occorre reinstallarli manualmente se sono già conformi:
 - Android SDK Platform 37;
 - Android SDK Build-Tools 37.0.0;
 - Android SDK Platform-Tools (`adb`);
@@ -38,13 +40,7 @@ Lo script controlla che `java` e `javac` siano entrambi major 17. È possibile i
 | `x86_64` | `x86_64-linux-android` |
 | `x86` | `i686-linux-android` |
 
-Per dispositivo ARM64 e AVD x86_64:
-
-```bash
-rustup target add aarch64-linux-android x86_64-linux-android
-```
-
-I target 32 bit sono opzionali e si aggiungono soltanto se necessari.
+UPDATE installa i target Rust ARM64 e x86_64 soltanto quando mancanti. I target 32 bit sono opzionali e si aggiungono soltanto se necessari.
 
 ## Variabili ambiente
 
