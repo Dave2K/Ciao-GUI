@@ -510,16 +510,31 @@ def main() -> int:
     )
     print("Server ADB operativo.")
 
-    show_step(3, "Controllo emulatore")
-    serial = find_running_avd(adb)
+    show_step(3, "Selezione dispositivo Android")
+    serial = args.serial.strip() if args.serial else ""
+    is_emulator = False
     if serial:
-        print(f"AVD già avviato: {AVD_NAME} ({serial}). Verrà riutilizzato.")
+        states = {device: state for device, state in device_rows(adb)}
+        if serial not in states:
+            fail(f"Dispositivo {serial} non trovato. Dispositivi ADB: {states}")
+        if states[serial] != "device":
+            fail(f"Dispositivo {serial} non pronto o non autorizzato: stato ADB={states[serial]}.")
+        is_emulator = serial.startswith("emulator-")
+        if is_emulator:
+            print(f"Emulatore selezionato esplicitamente: {serial} ({avd_for_serial(adb, serial)}).")
+        else:
+            print(f"Dispositivo fisico selezionato: {serial}.")
     else:
-        print(f"AVD {AVD_NAME} non avviato: verrà avviato al passaggio successivo.")
+        serial = find_running_avd(adb, AVD_NAME)
+        is_emulator = bool(serial)
+        if serial:
+            print(f"AVD già avviato: {AVD_NAME} ({serial}). Verrà riutilizzato.")
+        else:
+            print(f"AVD {AVD_NAME} non avviato: verrà avviato al passaggio successivo.")
 
     show_step(4, "Avvio emulatore")
     if serial:
-        print("Saltato: l'emulatore è già in esecuzione.")
+        print("Saltato: il dispositivo selezionato è già collegato.")
     else:
         creation_flags = 0
         if sys.platform == "win32":
@@ -540,12 +555,16 @@ def main() -> int:
     show_step(5, "Verifica collegamento emulatore")
 
     def connected() -> tuple[bool, str]:
-        nonlocal serial
-        serial = find_running_avd(adb)
-        return bool(serial), f"AVD={AVD_NAME}; dispositivi ADB={device_rows(adb)}"
+        if args.serial:
+            rows = {device: state for device, state in device_rows(adb)}
+            return rows.get(serial) == "device", f"serial={serial}; dispositivi ADB={rows}"
+        return bool(find_running_avd(adb, AVD_NAME)), f"AVD={AVD_NAME}; dispositivi ADB={device_rows(adb)}"
 
-    wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected)
-    print(f"Emulatore collegato: {serial}.")
+    if not serial:
+        wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected, timeout=BOOT_TIMEOUT)
+        serial = find_running_avd(adb, AVD_NAME)
+        is_emulator = bool(serial)
+    print(f"Dispositivo collegato: {serial}.")
 
     show_step(6, "Verifica avvio completo emulatore")
 
@@ -554,19 +573,22 @@ def main() -> int:
         value = result.stdout.strip()
         return result.returncode == 0 and value == "1", f"sys.boot_completed={value!r}; {result.stdout.strip()}"
 
-    wait_for("completamento dell'avvio Android", booted)
+    wait_for("completamento dell'avvio Android", booted, timeout=BOOT_TIMEOUT)
     print("Android ha completato l'avvio.")
 
     show_step(7, "Conferma emulatore aperto")
 
     def emulator_ready() -> tuple[bool, str]:
         state = adb_command(adb, "get-state", serial=serial, timeout=2)
-        qemu = adb_command(adb, "shell", "getprop", "ro.kernel.qemu", serial=serial, timeout=2)
+        if not is_emulator:
+            ready = state.returncode == 0 and state.stdout.strip() == "device"
+            return ready, f"ADB={state.stdout.strip()!r}; tipo=dispositivo fisico"
+        qemu = adb_command(adb, "shell", "getprop", "ro.kernel.qemu", serial=serial, timeout=ADB_TIMEOUT)
         ready = state.returncode == 0 and state.stdout.strip() == "device" and qemu.stdout.strip() == "1"
         return ready, f"ADB={state.stdout.strip()!r}; ro.kernel.qemu={qemu.stdout.strip()!r}"
 
-    wait_for("disponibilità dell'emulatore", emulator_ready)
-    print(f"Emulatore AVD {AVD_NAME} confermato.")
+    wait_for("disponibilità del dispositivo", emulator_ready, timeout=BOOT_TIMEOUT)
+    print(f"Dispositivo {serial} confermato ({'AVD' if is_emulator else 'fisico'}).")
 
     show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
     existing_app_open, existing_app_detail = app_is_open(adb, serial)
