@@ -710,6 +710,14 @@ def main() -> int:
             client, restart, cleanup = run_android(adb)
         client.restart = restart  # type: ignore[attr-defined]
         window, root = wait_server(client)
+        if args.target == "android":
+            # L'APK può essere già aperto (anche prima dell'avvio della suite).
+            # Chiuderlo dalla UI e rilanciarlo: il flusso E2E parte sempre da
+            # un'istanza pulita, senza riutilizzare uno stato precedente.
+            quit_app_via_ui(client, root)
+            restart()
+            window, root = wait_server(client)
+            print("PASS: eventuale istanza Android precedente chiusa tramite UI «Esci»; app riavviata prima degli scenari E2E.")
         functional_flow(client, window, root)
         print(f"ESITO: UI E2E {args.target} superato.")
         return 0
