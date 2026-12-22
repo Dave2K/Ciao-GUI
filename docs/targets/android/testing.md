@@ -40,11 +40,11 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-Usa la libreria standard Python e risposte ADB/Android simulate. Comprende 35 casi per help CLI, configurazione JSON/ambiente/CLI, rilevamento SDK e strumenti, selezione AVD e seriale fisico, modalità app, parsing Recenti/Activity, diagnostica, timeout, dry-run, avvio/arresto AVD e gestione degli errori. Non modifica dispositivi reali.
+La suite aggiornata contiene 19 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout e dry-run. Non avvia ADB o emulatori e non modifica dispositivi Android.
 
-Questi test verificano la logica del programma, non certificano l'effettiva compatibilità con ADB, UIAutomator o le gesture Android. Per completare la verifica serve una prova d'integrazione su AVD; il dispositivo fisico può essere usato come controllo aggiuntivo. Il comando help è:
+La suite aggiornata NON È STATA ESEGUITA dopo la migrazione. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la nuova versione. I test simulati non certificano inoltre il comportamento reale di ADB, UIAutomator o delle gesture Android: per quello serve una nuova prova d'integrazione su AVD.
 
-    python3 tools/android/emulator-lifecycle.py --help
+Non è disponibile un help CLI: i parametri e le modalità sono descritti in tools/android/emulator-lifecycle.md. L'unico argomento ammesso è -path FILE.
 
 ## Esiti documentati
 
@@ -57,4 +57,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — documentati i parametri CLI indipendenti per lasciare aperti l'emulatore e/o l'app al termine.
+- **Ultimo aggiornamento:** 2026-12-22 — lifecycle migrato a params.json obbligatorio e unico argomento CLI -path; suite aggiornata a 19 test, non eseguita.
