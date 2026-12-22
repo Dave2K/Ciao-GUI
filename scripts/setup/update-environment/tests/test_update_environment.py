@@ -33,6 +33,15 @@ class UpdateEnvironmentConfigTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Configurazione update-environment valida", result.stdout)
+        self.assertIn(f"File JSON: {FIXTURE}", result.stdout)
+
+    def test_rifiuta_path_senza_valore(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "-path"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("argument -path: expected one argument", result.stderr)
 
     def test_rifiuta_piattaforma_non_ancora_supportata(self) -> None:
         config = self.fixture_config()
