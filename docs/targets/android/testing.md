@@ -63,6 +63,18 @@ La configurazione segue la precedenza: valori predefiniti, file JSON, variabili 
 
 La diagnostica distingue scheda tra Recenti, Activity in primo piano e processo effettivamente in esecuzione. Al termine viene stampato DIAGNOSTICA_FINALE in JSON, con dispositivo selezionato, modalità, stato app e fase dell'eventuale errore. I codici di uscita documentati sono 0 (successo/dry-run), 1 (errore operativo) e 2 (argomenti CLI non validi).
 
+## Test dello strumento Android lifecycle
+
+La suite dello strumento generico è separata dai test funzionali dell'app Ciao-GUI e non richiede un AVD:
+
+    python3 tools/android/test_emulator_lifecycle.py
+
+Usa la libreria standard Python e risposte ADB/Android simulate. Copre help CLI, configurazione JSON/ambiente/CLI, selezione AVD e seriale fisico, modalità app, parsing Recenti, diagnostica, timeout, dry-run e gestione degli errori. Non modifica dispositivi reali.
+
+Questi test verificano la logica del programma, non certificano l'effettiva compatibilità con ADB, UIAutomator o le gesture Android. Per completare la verifica serve una prova d'integrazione su AVD; il dispositivo fisico può essere usato come controllo aggiuntivo. Il comando help è:
+
+    python3 tools/android/emulator-lifecycle.py --help
+
 ## Esiti documentati
 
 - **21/12/2026 — logging:** step `native-logging` superato su Kubuntu; build Android Debug x86_64 installata e avviata su AVD `Medium_Phone_API_37.0`. Logcat ha mostrato inizializzazione dell'app e della finestra principale. Non è un test UI E2E.
