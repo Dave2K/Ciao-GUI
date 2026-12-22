@@ -1,6 +1,6 @@
 # Script del repository
 
-La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione locale. Il codice degli script è la fonte di verità: questa pagina è un indice, non duplica i parametri implementati.
+La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione specifici di Ciao-GUI. Gli strumenti generici riutilizzabili, non legati al funzionamento dell'applicazione, sono raccolti in `tools/`. Il codice degli script è la fonte di verità: questa pagina è un indice, non duplica i parametri implementati.
 
 ## Allineamento multipiattaforma
 
@@ -15,6 +15,7 @@ Per i nuovi script che devono funzionare su Kubuntu/Linux, Windows e macOS, Pyth
 
 | Percorso | Responsabilità |
 |---|---|
+| `tools/` | Strumenti autonomi e riutilizzabili, non specifici di Ciao-GUI. |
 | `scripts/run/` | Avvio/build per target desktop, Web, Android e iOS |
 | `scripts/build/` | Helper di compilazione richiamati dai launcher o da Xcode |
 | `scripts/test/` | Suite e verifiche automatizzate |
