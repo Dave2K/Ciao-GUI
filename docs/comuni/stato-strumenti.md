@@ -19,9 +19,9 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | Requisito | Stato |
 |---|---|
 | Parametri operativi esclusivamente in JSON | DECISO |
-| Un \`params.json\` effettivo per ogni strumento | DA APPLICARE |
-| \`params.example.json\` per ogni strumento | DA APPLICARE |
-| Unico argomento CLI \`-path\` | IMPLEMENTATO NEL MODULO COMUNE; DA INTEGRARE NEGLI STRUMENTI |
+| Un `params.json` effettivo per ogni strumento | DA APPLICARE |
+| `params.example.json` per ogni strumento | DA APPLICARE |
+| Unico argomento CLI `-path` | IMPLEMENTATO NEL MODULO COMUNE; DA INTEGRARE NEGLI STRUMENTI |
 | Ricerca predefinita nella cartella dello strumento | IMPLEMENTATA NEL MODULO COMUNE |
 | Validazione rigorosa e diagnostica | IMPLEMENTATA NEL MODULO COMUNE |
 | Test automatici del modulo comune | SCRITTI; ESECUZIONE LOCALE DA CONFERMARE |
@@ -30,35 +30,35 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 | Strumento / area | Implementazione attuale | Standard JSON | Test Kubuntu/Linux | Windows | macOS/iOS | Prossimo lavoro |
 |---|---|---|---|---|---|---|
-| \`tools/common/config.py\` | Prima versione implementata | Nativo | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Eseguire suite e integrare nei tool |
-| \`tools/common/interaction.py\` | Primitive prompt precedenti | LEGACY, da superare | PASS storico: 12 test? non ricertificato | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
-| \`tools/android/emulator-lifecycle.py\` | Python esistente, lifecycle AVD/app | NON CONFORME: CLI, JSON opzionale ed env | PASS storico: 35 test simulati; Phone e Tablet runtime PASS | NON ESEGUITO | NON ESEGUITO | Migrare configurazione a params.json e organizzare tool/test |
-| \`tools/android/android-build.py\` | Builder Python implementato | NON CONFORME: CLI e prompt | PASS storico: 20 test unitari simulati | NON ESEGUITO | NON ESEGUITO | Migrare a params.json; verificare build reale AVD |
-| \`tools/android/app-test-runner.py\` | Non implementato | DA DEFINIRE CON LO STANDARD | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Implementare orchestratore dopo i componenti |
-| \`scripts/run/run-androidOS.sh\` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
+| `tools/common/config.py` | Prima versione implementata | Nativo | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Eseguire suite e integrare nei tool |
+| `tools/common/interaction.py` | Primitive prompt precedenti | LEGACY, da superare | NON RICERTIFICATO: suite storica non rieseguita dopo l'introduzione dello standard JSON | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
+| `tools/android/emulator-lifecycle.py` | Python esistente, lifecycle AVD/app | NON CONFORME: CLI, JSON opzionale ed env | PASS storico: 35 test simulati; Phone e Tablet runtime PASS | NON ESEGUITO | NON ESEGUITO | Migrare configurazione a params.json e organizzare tool/test |
+| `tools/android/android-build.py` | Builder Python implementato | NON CONFORME: CLI e prompt | PASS storico: 20 test unitari simulati | NON ESEGUITO | NON ESEGUITO | Migrare a params.json; verificare build reale AVD |
+| `tools/android/app-test-runner.py` | Non implementato | DA DEFINIRE CON LO STANDARD | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Implementare orchestratore dopo i componenti |
+| `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
 ## Evidenze storiche disponibili
 
-- Suite \`test_emulator_lifecycle.py\`: 35 test simulati PASS su Kubuntu, confermati dall'output dell'utente il 2026-12-22.
-- AVD Phone \`Medium_Phone_API_37.0\`: ciclo lifecycle completo PASS (avvio, boot, app, chiusura app da Recenti, spegnimento), confermato dall'utente il 2026-12-22.
-- AVD Tablet \`Small_Tablet\`: ciclo lifecycle completo PASS, confermato dall'utente il 2026-12-22.
-- Suite \`test_android_build.py\`: 20 test simulati PASS su Kubuntu, confermati dall'output dell'utente il 2026-12-22.
-- La suite del nuovo modulo \`config.py\` è stata scritta in questa fase; non è ancora stata eseguita nell'ambiente Kubuntu dell'utente.
+- Suite `test_emulator_lifecycle.py`: 35 test simulati PASS su Kubuntu, confermati dall'output dell'utente il 2026-12-22.
+- AVD Phone `Medium_Phone_API_37.0`: ciclo lifecycle completo PASS (avvio, boot, app, chiusura app da Recenti, spegnimento), confermato dall'utente il 2026-12-22.
+- AVD Tablet `Small_Tablet`: ciclo lifecycle completo PASS, confermato dall'utente il 2026-12-22.
+- Suite `test_android_build.py`: 20 test simulati PASS su Kubuntu, confermati dall'output dell'utente il 2026-12-22.
+- La suite del nuovo modulo `config.py` è stata scritta in questa fase; non è ancora stata eseguita nell'ambiente Kubuntu dell'utente.
 
 ## Decisioni e limiti
 
 1. La configurazione operativa risiede nel JSON, non nella CLI o nelle variabili d'ambiente.
-2. \`-path\` è l'unico argomento CLI e seleziona un file JSON alternativo.
+2. `-path` è l'unico argomento CLI e seleziona un file JSON alternativo.
 3. Il JSON predefinito è cercato nella cartella dello strumento.
-4. La configurazione effettiva \`params.json\` non deve essere confusa con il modello versionabile \`params.example.json\`.
+4. La configurazione effettiva `params.json` non deve essere confusa con il modello versionabile `params.example.json`.
 5. La conversione procede per strumenti; il vecchio launcher non viene rimosso prima che la sostituzione Python abbia coperto responsabilità e verifiche.
 6. La struttura dedicata per codice, test, documentazione e configurazione va applicata durante la riorganizzazione progressiva, senza spostare file in blocco prima di aver aggiornato import, invocazioni e riferimenti.
 
 ## Prossimi passi
 
-1. Verificare su Kubuntu il modulo comune \`config.py\` e la relativa suite.
-2. Integrare lo standard in \`android-build.py\`, includendo \`params.example.json\` e test aggiornati.
-3. Integrare lo standard in \`emulator-lifecycle.py\`, includendo configurazione e test aggiornati.
+1. Verificare su Kubuntu il modulo comune `config.py` e la relativa suite.
+2. Integrare lo standard in `android-build.py`, includendo `params.example.json` e test aggiornati.
+3. Integrare lo standard in `emulator-lifecycle.py`, includendo configurazione e test aggiornati.
 4. Organizzare ciascuno strumento nella propria cartella con test, guida e modello JSON.
 5. Implementare l'orchestratore Android e i test di integrazione.
 6. Proseguire con le altre famiglie di script secondo la sequenza Linux, Windows, macOS/iOS.
