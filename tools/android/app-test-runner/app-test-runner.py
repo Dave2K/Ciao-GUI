@@ -223,6 +223,7 @@ def main() -> int:
             print(f"  test: {config['test_script'] or 'nessuno'}")
             print(f"  cleanup: app={'mantieni' if config['keep_app_open'] else 'chiudi'}, AVD={'mantieni' if config['keep_emulator_open'] else 'spegni'}")
             report["result"] = "DRY_RUN"
+            report["phases"]["cleanup"] = {"status": "SKIP", "reason": "dry_run"}
             report["finished_utc"] = datetime.now(timezone.utc).isoformat()
             report["duration_seconds"] = round(time.monotonic() - started, 2)
             dry_report_dir = ROOT / "build" / "android" / "test-reports"
@@ -315,7 +316,11 @@ def main() -> int:
         start_diag = extract_diagnostic(launched.stdout, "DIAGNOSTICA_FINALE=")
         if launched.returncode != 0 or start_diag.get("result") != "SUCCESS":
             raise RunnerError(f"Avvio/verifica app non riuscito: {start_diag.get('error', launched.stdout[-3000:])}")
-        report["phases"]["launch"] = {"status": "PASS", "diagnostic": start_diag}
+        report["phases"]["launch"] = (
+            {"status": "SKIP", "reason": "mode=lifecycle_only"}
+            if mode == "lifecycle_only"
+            else {"status": "PASS", "diagnostic": start_diag}
+        )
 
         if mode != "lifecycle_only":
             test_script = (ROOT / config["test_script"]).resolve()
