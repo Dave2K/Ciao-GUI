@@ -20,7 +20,7 @@ Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione
 
 ## Gestione del ciclo di vita AVD e app
 
-Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, per impostazione predefinita, la chiude; quindi avvia l'app e ne verifica l'apertura. Per impostazione predefinita chiude anche l'app da Recenti e verifica la rimozione. I parametri I parametri `--leave-app-open`, `--keep-app-open-if-running` e `--keep-emulator-open` controllano separatamente il ciclo dell'app e dell'emulatore. La guida completa è in [tools/android/emulator-lifecycle.md](../../../tools/android/emulator-lifecycle.md).
+Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, per impostazione predefinita, la chiude; quindi avvia l'app e ne verifica l'apertura. Per impostazione predefinita chiude anche l'app da Recenti e verifica la rimozione. I parametri `--leave-app-open`, `--keep-app-open-if-running` e `--keep-emulator-open` controllano separatamente il ciclo dell'app e dell'emulatore. La guida completa è in [tools/android/emulator-lifecycle.md](../../../tools/android/emulator-lifecycle.md).
 
 Uso predefinito (chiude anche l'emulatore al termine):
 
@@ -44,6 +44,12 @@ Per lasciare aperti sia l'app sia l'emulatore:
 
 ```bash
 python3 tools/android/emulator-lifecycle.py --keep-emulator-open --leave-app-open
+```
+
+Per conservare l'app senza chiuderla o riavviarla quando è già aperta:
+
+```bash
+python3 tools/android/emulator-lifecycle.py --keep-app-open-if-running
 ```
 
 Parametri CLI:
