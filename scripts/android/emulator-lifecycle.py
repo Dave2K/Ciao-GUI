@@ -552,7 +552,7 @@ def main() -> int:
         wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
         print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
 
-    print("\\nESITO: procedura completata.")
+    print("\nESITO: procedura completata.")
     return 0
 
 
