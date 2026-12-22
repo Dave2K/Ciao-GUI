@@ -1,9 +1,9 @@
 //! Collegamento tra gli eventi della schermata Ciao e la logica condivisa.
 
-use ciao_i18n::{greeting_message, Locale};
+use ciao_i18n::{Locale, greeting_message};
 use slint::ComponentHandle;
 
-use crate::{logging, MainWindow};
+use crate::{MainWindow, logging};
 
 pub(super) fn connect(window: &MainWindow) {
     // Le callback sono conservate dalla finestra stessa. Catturare un riferimento
@@ -13,29 +13,29 @@ pub(super) fn connect(window: &MainWindow) {
     // Questa callback corrisponde a `callback greet(...)` dichiarata in Slint.
     // È eseguita sia quando si preme Invio sia quando si preme Saluta.
     window.on_greet(move |name, source| {
-    logging::info(format_args!(
-    "Evento GREET ricevuto | origine={source} | input_vuoto={} | caratteri={}",
-    name.trim().is_empty(),
-    name.trim().chars().count()
-    ));
+        logging::info(format_args!(
+            "Evento GREET ricevuto | origine={source} | input_vuoto={} | caratteri={}",
+            name.trim().is_empty(),
+            name.trim().chars().count()
+        ));
 
-    if let Some(window) = window_weak.upgrade() {
-    // Il testo diagnostico è mostrato solo nella schermata Ciao.
-    window.set_debug_status(format!("BREAKPOINT GREET: {source}").into());
+        if let Some(window) = window_weak.upgrade() {
+            // Il testo diagnostico è mostrato solo nella schermata Ciao.
+            window.set_debug_status(format!("BREAKPOINT GREET: {source}").into());
 
-    // Il dominio normalizza il nome; il catalogo locale costruisce il testo UI.
-    let outcome = ciao_core::prepare_greeting(name.as_str());
-    let message = greeting_message(Locale::default(), &outcome);
+            // Il dominio normalizza il nome; il catalogo locale costruisce il testo UI.
+            let outcome = ciao_core::prepare_greeting(name.as_str());
+            let message = greeting_message(Locale::default(), &outcome);
 
-    logging::debug(format_args!("Preparazione del saluto completata"));
+            logging::debug(format_args!("Preparazione del saluto completata"));
 
-    window.set_greeting(message.into());
+            window.set_greeting(message.into());
 
-    logging::debug(format_args!("Messaggio aggiornato nella finestra"));
-    } else {
-    logging::warn(format_args!(
-    "Evento GREET ignorato: la finestra non è più disponibile"
-    ));
-    }
+            logging::debug(format_args!("Messaggio aggiornato nella finestra"));
+        } else {
+            logging::warn(format_args!(
+                "Evento GREET ignorato: la finestra non è più disponibile"
+            ));
+        }
     });
 }

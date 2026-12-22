@@ -7,11 +7,11 @@ use std::{
 };
 
 use objc2::{
+    MainThreadMarker,
     encode::Encode,
     ffi,
     runtime::{AnyClass, AnyObject, Imp, Sel},
     sel,
-    MainThreadMarker,
 };
 use objc2_ui_kit::UIKeyboardType;
 
@@ -36,10 +36,10 @@ fn install_keyboard_type_accessors() -> Result<(), &'static str> {
     // Usa l'encoding fornito dal binding UIKit invece di assumere una larghezza
     // specifica per NSInteger, che rappresenta il valore di UIKeyboardType.
     let value_encoding = UIKeyboardType::ENCODING.to_string();
-    let getter_encoding = CString::new(format!("{value_encoding}@:"))
-        .expect("encoding UIKit del getter valido");
-    let setter_encoding = CString::new(format!("v@:{value_encoding}"))
-        .expect("encoding UIKit del setter valido");
+    let getter_encoding =
+        CString::new(format!("{value_encoding}@:")).expect("encoding UIKit del getter valido");
+    let setter_encoding =
+        CString::new(format!("v@:{value_encoding}")).expect("encoding UIKit del setter valido");
 
     // Imp è il tipo generico del runtime Objective-C: convertiamo i puntatori
     // mantenendo esplicite e verificate le firme effettive dei due metodi.

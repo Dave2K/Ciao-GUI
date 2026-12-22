@@ -2,7 +2,7 @@
 
 use leptos::{html, prelude::*};
 
-use ciao_i18n::{greeting_message, Locale};
+use ciao_i18n::{Locale, greeting_message};
 
 #[component]
 pub(super) fn CiaoPage(

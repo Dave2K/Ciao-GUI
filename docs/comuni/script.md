@@ -10,16 +10,19 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 | `scripts/build/` | Helper di compilazione richiamati dai launcher o da Xcode |
 | `scripts/test/` | Suite e verifiche automatizzate |
 | `scripts/configure/` | Configurazioni locali, incluse credenziali OAuth |
-| `scripts/update/` | Aggiornamento di componenti e dipendenze |
-| `scripts/check/` | Controlli non distruttivi dell'ambiente |
+| `scripts/setup/` | Preparazione directory `build/` e aggiornamento toolchain |
+| `scripts/setup/update-environment.ps1` e `scripts/setup/update-environment.sh` | Aggiornamento toolchain con diagnostica iniziale e finale integrata negli stessi script |
+
+## Procedura ambiente
+
+La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. Gli script `check-environment.ps1` e `check-environment.sh` sono helper diagnostici invocati dagli script di aggiornamento; non esiste più una task 23 separata.
+
+La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Su Windows, per Playwright il controllo confronta le directory delle revisioni previste dal comando --dry-run con l'inventario --list, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
 
 ## Regole di sicurezza
 
 - Leggere lo script prima di eseguirlo se gli effetti non sono chiari.
-- Distinguere launcher, build helper, test, controllo e aggiornamento: non sono intercambiabili.
 - Non inserire segreti nei parametri, log, repository o output condivisi.
 - Non eseguire manualmente helper che sono chiamati da Xcode o da un altro launcher.
 - Usare le guide del target per i comandi operativi e le variabili specifiche.
 - Dopo una modifica a uno script, aggiornare solo la guida canonica interessata e verificarne i riferimenti.
-
-**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).

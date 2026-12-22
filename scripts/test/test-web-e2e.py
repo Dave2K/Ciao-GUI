@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import platform
 import signal
 import subprocess
 import sys
@@ -16,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "sources" / "apps" / "web"
+HOST = {"Windows": "windows", "Linux": "linux", "Darwin": "macos"}.get(platform.system(), platform.system().lower())
 URL = "http://127.0.0.1:18080"
 
 
@@ -45,7 +47,7 @@ def main() -> int:
         print("BLOCKED: Trunk non disponibile nel PATH.")
         return 2
 
-    build_root = ROOT / "build" / "linux"
+    build_root = ROOT / "build" / HOST
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(build_root / "web" / "cargo")
     env["TRUNK_BUILD_DIST"] = str(build_root / "web" / "artifacts" / "e2e-dist")
@@ -69,7 +71,9 @@ def main() -> int:
         with server_log.open("w", encoding="utf-8") as log:
             server = subprocess.Popen(
                 command, cwd=WEB_DIR, env=env, stdout=log, stderr=subprocess.STDOUT,
-                text=True, start_new_session=True,
+                text=True,
+                start_new_session=(os.name != "nt"),
+                creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
             )
         wait_for_server(server)
 
@@ -305,20 +309,34 @@ def main() -> int:
         record("Esecuzione browser E2E", False, f"{type(error).__name__}: {error}")
     finally:
         if server is not None and server.poll() is None:
-            try:
-                os.killpg(server.pid, signal.SIGTERM)
-                server.wait(timeout=10)
-            except (ProcessLookupError, subprocess.TimeoutExpired):
+            if os.name == "nt":
+                # Termina anche i processi figli avviati da Trunk (Cargo/rustc).
+                subprocess.run(
+                    ["taskkill", "/PID", str(server.pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
                 try:
-                    os.killpg(server.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                    server.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    server.kill()
+                    server.wait(timeout=10)
+            else:
+                try:
+                    os.killpg(server.pid, signal.SIGTERM)
+                    server.wait(timeout=10)
+                except (ProcessLookupError, subprocess.TimeoutExpired):
+                    try:
+                        os.killpg(server.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
 
     report_dir = build_root / "test-reports"
     report_dir.mkdir(parents=True, exist_ok=True)
     report = {
         "project": "Ciao-GUI",
-        "host": "linux",
+        "host": HOST,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "url": URL,
         "results": results,

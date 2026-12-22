@@ -3,8 +3,8 @@
 use std::{
     fs,
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
 };
 
@@ -12,17 +12,16 @@ use ciao_core::TodoArchive;
 use robius_file_picker::FileDialog;
 use slint::ComponentHandle;
 
-use crate::MainWindow;
-use super::storage::save_todo_archive;
 use super::messages::todo_error_message;
+use super::storage::save_todo_archive;
 use super::view::refresh_todo_window;
+use crate::MainWindow;
 
 pub(super) fn connect(
     window: &MainWindow,
     todo_archive: &Arc<Mutex<TodoArchive>>,
     storage_ready: &Arc<AtomicBool>,
 ) {
-
     // Il selettore di sistema apre e salva JSON anche su Android e iOS.
     // Le callback del selettore arrivano da un thread secondario: gli aggiornamenti
     // della finestra vengono riportati al thread Slint tramite upgrade_in_event_loop.
@@ -105,7 +104,9 @@ pub(super) fn connect(
             if archive.groups.is_empty() {
                 return;
             }
-            archive.to_json().map_err(|error| todo_error_message(&error))
+            archive
+                .to_json()
+                .map_err(|error| todo_error_message(&error))
         };
         let json = match json {
             Ok(json) => json,
@@ -136,5 +137,4 @@ pub(super) fn connect(
             }
         }
     });
-
 }

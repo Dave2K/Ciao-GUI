@@ -2,7 +2,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 fn main() {
     // Incorpora nel WebAssembly il momento della compilazione, visualizzato in ora italiana.
-    println!("cargo:rustc-env=CIAO_GUI_BUILD_TIMESTAMP={}", build_timestamp_italy());
+    println!(
+        "cargo:rustc-env=CIAO_GUI_BUILD_TIMESTAMP={}",
+        build_timestamp_italy()
+    );
 }
 
 /// Converte il timestamp Unix nel fuso civile italiano (CET/CEST).
@@ -48,12 +51,10 @@ fn civil_from_days(days: i64) -> (i64, i64, i64) {
         shifted_days - 146_096
     } / 146_097;
     let day_of_era = shifted_days - era * 146_097;
-    let year_of_era = (day_of_era - day_of_era / 1_460 + day_of_era / 36_524
-        - day_of_era / 146_096)
-        / 365;
+    let year_of_era =
+        (day_of_era - day_of_era / 1_460 + day_of_era / 36_524 - day_of_era / 146_096) / 365;
     let mut year = year_of_era + era * 400;
-    let day_of_year = day_of_era
-        - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
+    let day_of_year = day_of_era - (365 * year_of_era + year_of_era / 4 - year_of_era / 100);
     let month_part = (5 * day_of_year + 2) / 153;
     let day = day_of_year - (153 * month_part + 2) / 5 + 1;
     let month = month_part + if month_part < 10 { 3 } else { -9 };
@@ -68,8 +69,7 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
     let year_of_era = year - era * 400;
     let adjusted_month = month + if month > 2 { -3 } else { 9 };
     let day_of_year = (153 * adjusted_month + 2) / 5 + day - 1;
-    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100
-        + day_of_year;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
     era * 146_097 + day_of_era - 719_468
 }
 

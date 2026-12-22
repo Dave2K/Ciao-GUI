@@ -2,13 +2,12 @@
 
 use leptos::{html, prelude::*};
 
-use super::{persist_todo_archive, todo_error_message, trigger_todo_duplicate_highlight, TodoState};
+use super::{
+    TodoState, persist_todo_archive, todo_error_message, trigger_todo_duplicate_highlight,
+};
 
 /// Gestisce Invio ed Esc per le finestre modali del To Do.
-pub(crate) fn handle_todo_dialog_keydown(
-    event: web_sys::KeyboardEvent,
-    state: &TodoState,
-) {
+pub(crate) fn handle_todo_dialog_keydown(event: web_sys::KeyboardEvent, state: &TodoState) {
     let key = event.key();
     if key != "Enter" && key != "Escape" {
         return;
@@ -49,7 +48,8 @@ pub(crate) fn handle_todo_dialog_keydown(
                         state.set_todo_selected_task_id.set(String::new());
                         state.set_todo_expanded_group_id.set(String::new());
                     } else if state.todo_selected_group_id.get() == group_id
-                        && state.todo_selected_task_id.get() == task_id {
+                        && state.todo_selected_task_id.get() == task_id
+                    {
                         state.set_todo_selected_task_id.set(String::new());
                     }
                     persist_todo_archive(
@@ -62,7 +62,9 @@ pub(crate) fn handle_todo_dialog_keydown(
                 Err(error) => state.set_todo_status.set(todo_error_message(&error)),
             }
         }
-        state.set_todo_delete_request.set((String::new(), String::new()));
+        state
+            .set_todo_delete_request
+            .set((String::new(), String::new()));
     } else if duplicate_open {
         let target = state.todo_duplicate_target.get();
         state.set_todo_duplicate_alert_open.set(false);
@@ -98,14 +100,22 @@ pub(crate) fn TodoDialogs(state: TodoState) -> impl IntoView {
     });
 
     let TodoState {
-        todo_archive, set_todo_archive, todo_archive_writable,
-        todo_selected_group_id, set_todo_selected_group_id,
-        todo_selected_task_id, set_todo_selected_task_id,
+        todo_archive,
+        set_todo_archive,
+        todo_archive_writable,
+        todo_selected_group_id,
+        set_todo_selected_group_id,
+        todo_selected_task_id,
+        set_todo_selected_task_id,
         set_todo_expanded_group_id,
-        todo_delete_request, set_todo_delete_request,
-        todo_duplicate_alert_open, set_todo_duplicate_alert_open,
-        todo_duplicate_target, set_todo_duplicate_highlight,
-        todo_status, set_todo_status,
+        todo_delete_request,
+        set_todo_delete_request,
+        todo_duplicate_alert_open,
+        set_todo_duplicate_alert_open,
+        todo_duplicate_target,
+        set_todo_duplicate_highlight,
+        todo_status,
+        set_todo_status,
         ..
     } = state;
 

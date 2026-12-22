@@ -34,10 +34,12 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 
 - Rispettare le fonti canoniche e la struttura descritta in `docs/README.md`.
 - Consultare `docs/assistente/registro-operativo.md` soltanto per baseline storiche; non trattarle come stato corrente senza una verifica pertinente.
-- Aggiornare la documentazione interessata quando cambiano codice, script, task, configurazioni o decisioni.
+- Aggiornare la fonte canonica quando cambiano codice, script, task, configurazioni, procedure o decisioni.
+- Documentare lo stato attuale, le decisioni valide, i problemi aperti e le prove di test ancora utili; non registrare ogni passaggio tecnico come cronaca.
+- Rimuovere le registrazioni di operazioni completate quando il loro contenuto è stato consolidato e non serve più a comprendere decisioni, problemi, regressioni o baseline.
 - Non duplicare informazioni: mantenere una sola fonte canonica e usare rimandi.
-- Per gli elementi operativi registrare `Creato` e `Ultimo aggiornamento` nel formato `AAAA-MM-GG HH:MM`, fuso `Europe/Rome`. Se il momento originario non è ricostruibile, non inventarlo: alla modifica registrare il momento corrente distinguendolo dall'origine non nota.
-- Prima di dichiarare conclusa una revisione documentale, rileggere i file modificati e cercare contraddizioni nei documenti pertinenti.
+- Usare timestamp per le voci operative quando pertinenti; non inventare date originarie non ricostruibili.
+- Prima di concludere una revisione documentale, rileggere i file modificati e cercare contraddizioni nei documenti pertinenti.
 
 ## Stile di collaborazione
 
@@ -47,4 +49,4 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 - Non presentare liste multi-target quando il contesto attivo è un singolo target.
 - Distinguere fatti verificati, evidenze storiche, ipotesi e attività ancora da eseguire.
 
-**Ultimo aggiornamento:** 2026-12-21 17:58 (Europe/Rome).
+**Ultimo aggiornamento:** 2026-12-21 20:06 (Europe/Rome) — allineati i criteri documentali alla conservazione dello stato utile, senza diario delle operazioni concluse.

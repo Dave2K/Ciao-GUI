@@ -1,7 +1,7 @@
 # Stato del progetto
 
 **Branch operativo:** `da-sistemare`.  
-**Priorità corrente:** test automatici Windows, macOS e iOS. Le anomalie Android non bloccanti non devono rallentare questa sequenza.
+**Priorità corrente:** completare la copertura automatica e UI multipiattaforma. La baseline E2E Native Desktop e Web Playwright presente su Kubuntu deve essere allineata anche su Windows e macOS; gli scenari Native condivisi devono essere adattati e verificati su Android e iOS. Le anomalie Android non bloccanti non devono rallentare il lavoro, ma le verifiche UI Android/iOS restano parte della copertura mobile.
 
 ## Prodotto
 
@@ -28,8 +28,8 @@ Il workspace principale comprende questi cinque package. `robius-android-env` è
 
 - **Kubuntu:** CONTROL ambiente 30 OK; Native Desktop Debug/Release avviati; `native-storage` e `native-logging` superati; il registro operativo riporta UI E2E Desktop e Web Playwright superati.
 - **Android AVD:** logger verificato su `Medium_Phone_API_37.0`. Il probe UI del 21/12 è BLOCKED per assenza di dispositivo ADB autorizzato. La UI E2E ha uno stato documentale discordante: il registro sintetico riporta PASS, il piano dettagliato dice prima esecuzione runtime ancora da raccogliere; non considerarla verificata finché il report non viene riconciliato. Il bridge Java e il rinnovo token HTTP 401 restano da completare.
-- **Windows:** baseline operativa: 38 test Rust superati e check Native riuscito; controllo ambiente 19 OK, 0 errori, 2 avvisi.
-- **macOS:** controllo ambiente superato; prove Desktop Debug/Release eseguite, senza esito dettagliato conservato. iOS su dispositivo reale ha avuto una build Debug riuscita.
+- **Windows:** baseline operativa aggiornata: task 22 con 84/84 test Rust superati e `cargo check` Native completato; E2E Native Desktop Slint (7 scenari) e Web Playwright (15 controlli) superati singolarmente. Entrambi sono inclusi nella suite aggregata `windows-desktop` e nella task VS Code dedicata; resta da raccogliere il primo esito runtime aggregato.
+- **macOS:** controllo ambiente superato; prove Desktop Debug/Release eseguite, senza esito dettagliato conservato. Restano da portare e verificare gli E2E Native Desktop e Web Playwright della baseline Kubuntu. **iOS:** build Debug su dispositivo reale riuscita; restano da definire ed eseguire test UI funzionali automatizzati/adattati, distinguendo Simulator e iPhone reale.
 - **Google Drive Web:** flusso OAuth/export/import confermato su Kubuntu; Windows provato. Backend non avviato dallo script macOS.
 - **MessageBox Native:** verifica grafica confermata sui cinque target Native.
 

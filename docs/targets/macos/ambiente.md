@@ -12,11 +12,13 @@ La root del clone locale è mantenuta esclusivamente in [Workspace e sincronizza
 - [iOS](../ios/README.md)
 - [Web](../web/README.md)
 
+## Verifica e aggiornamento ambiente
+
+La task unica `30 UPDATE - Verifica e aggiorna ambiente` integra direttamente nello script di aggiornamento i controlli diagnostici iniziali e finali. I controlli iniziali segnalano lo stato prima delle correzioni; al termine la verifica finale determina l'esito della procedura. Non esistono script o task autonomi `check-environment`. La procedura installa i componenti mancanti, aggiorna quelli obsoleti e lascia invariati quelli già conformi. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali di macOS e Xcode restano separati.
+
 ## Regole
 
 - Usare il workspace `Ciao-GUI.macOS.code-workspace`.
 - Usare Xcode completo per iOS; la sola Command Line Tools non basta.
 - Distinguere test macOS desktop, iOS Simulator e iPhone reale.
 - Tenere `build/` locale alla VM.
-
-**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).

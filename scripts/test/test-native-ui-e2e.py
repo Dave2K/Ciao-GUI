@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test UI end-to-end Native Slint su Desktop Linux o emulatore Android AVD."""
+"""Test UI end-to-end Native Slint su Desktop Linux/Windows o Android AVD."""
 
 from __future__ import annotations
 
@@ -27,6 +27,16 @@ ACTIVE_TEST_GROUP = ""
 
 class BlockedError(RuntimeError):
     """Prerequisito esterno non disponibile: il test non è stato eseguito."""
+
+
+def desktop_build_root() -> Path:
+    if sys.platform == "win32":
+        host = "windows"
+    elif sys.platform.startswith("linux"):
+        host = "linux"
+    else:
+        raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
+    return ROOT / "build" / host
 
 
 class SlintMcp:
@@ -350,9 +360,12 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
 def run_desktop() -> tuple[SlintMcp, Any, Any]:
     cargo = shutil.which("cargo")
     if not cargo:
-        raise RuntimeError("cargo non disponibile")
-    target = ROOT / "build" / "linux" / "native" / "cargo"
+        raise BlockedError("cargo non disponibile")
+    build_root = desktop_build_root()
+    target = build_root / "native" / "cargo"
+    report_dir = build_root / "test-reports"
     target.mkdir(parents=True, exist_ok=True)
+    report_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(target)
     env["SLINT_EMIT_DEBUG_INFO"] = "1"
@@ -377,15 +390,18 @@ def run_desktop() -> tuple[SlintMcp, Any, Any]:
     data = Path(temp.name)
     env.update({
         "SLINT_MCP_PORT": str(PORT),
-        "XDG_DATA_HOME": str(data / "data"),
-        "XDG_CONFIG_HOME": str(data / "config"),
-        "XDG_CACHE_HOME": str(data / "cache"),
+        "CIAO_GUI_TEST_DATA_DIR": str(data / "todo-data"),
         "CIAO_GUI_LOG_DIR": str(data / "logs"),
     })
-    for name in ("data", "config", "cache", "logs"):
+    if os.name != "nt":
+        env.update({
+            "XDG_DATA_HOME": str(data / "data"),
+            "XDG_CONFIG_HOME": str(data / "config"),
+            "XDG_CACHE_HOME": str(data / "cache"),
+        })
+    for name in ("todo-data", "data", "config", "cache", "logs"):
         (data / name).mkdir(parents=True, exist_ok=True)
-    log_path = ROOT / "build" / "linux" / "test-reports" / "native-ui-e2e-app.log"
-    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path = report_dir / "native-ui-e2e-app.log"
     log = log_path.open("w", encoding="utf-8")
     process: subprocess.Popen | None = None
 
@@ -664,7 +680,7 @@ def main() -> int:
                             if delete_control:
                                 client.click(delete_control)
                                 client.press_return(windows[0])
-                        report = ROOT / "build" / "linux" / "test-reports"
+                        report = desktop_build_root() / "test-reports"
                         report.mkdir(parents=True, exist_ok=True)
                         client.screenshot(windows[0], report / f"{args.target}-ui-e2e-failure.png")
             except Exception:

@@ -5,7 +5,7 @@
 //! soltanto il catalogo italiano; nuove lingue si aggiungono qui senza modificare
 //! le regole di dominio o duplicare i messaggi tra Native e Web.
 
-use ciao_core::{GuessOutcome, GreetingOutcome, TodoError};
+use ciao_core::{GreetingOutcome, GuessOutcome, TodoError};
 
 /// Lingua usata per i messaggi dell'interfaccia.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -23,7 +23,6 @@ impl Locale {
         }
     }
 }
-
 
 /// Restituisce il testo localizzato da mostrare per la schermata Ciao.
 pub fn greeting_message(locale: Locale, outcome: &GreetingOutcome) -> String {
@@ -61,7 +60,9 @@ pub fn todo_error_message(locale: Locale, error: &TodoError) -> String {
             TodoError::EmptyGroupName => "Inserisci il nome del gruppo.".to_owned(),
             TodoError::DuplicateGroupName => "Esiste già un gruppo con questo nome.".to_owned(),
             TodoError::EmptyTaskText => "Inserisci il testo dell'attività.".to_owned(),
-            TodoError::DuplicateTaskText => "Esiste già un'attività con questo testo in questo gruppo.".to_owned(),
+            TodoError::DuplicateTaskText => {
+                "Esiste già un'attività con questo testo in questo gruppo.".to_owned()
+            }
             TodoError::GroupNotFound => "Il gruppo selezionato non esiste.".to_owned(),
             TodoError::TaskNotFound => "L'attività selezionata non esiste.".to_owned(),
             TodoError::UnsupportedSchemaVersion(version) => {
@@ -78,16 +79,15 @@ pub fn todo_error_message(locale: Locale, error: &TodoError) -> String {
 
 #[cfg(test)]
 mod tests {
-    use ciao_core::{GuessOutcome, GreetingOutcome, TodoError};
+    use ciao_core::{GreetingOutcome, GuessOutcome, TodoError};
 
-    use super::{greeting_message, guess_outcome_message, todo_error_message, Locale};
+    use super::{Locale, greeting_message, guess_outcome_message, todo_error_message};
 
     #[test]
     fn usa_italiano_come_lingua_predefinita() {
         assert_eq!(Locale::default(), Locale::Italian);
         assert_eq!(Locale::default().language_tag(), "it-IT");
     }
-
 
     #[test]
     fn traduce_il_saluto() {
@@ -96,7 +96,10 @@ mod tests {
             "Inserisci il tuo nome."
         );
         assert_eq!(
-            greeting_message(Locale::Italian, &GreetingOutcome::Named("Davide".to_owned())),
+            greeting_message(
+                Locale::Italian,
+                &GreetingOutcome::Named("Davide".to_owned())
+            ),
             "Ciao Davide!"
         );
     }
@@ -111,18 +114,18 @@ mod tests {
             guess_outcome_message(Locale::Italian, GuessOutcome::OutOfRange),
             "Inserisci un numero compreso tra 1 e 100."
         );
-        assert!(guess_outcome_message(
-            Locale::Italian,
-            GuessOutcome::TooLow { guess: 20 }
-        ).contains("20"));
-        assert!(guess_outcome_message(
-            Locale::Italian,
-            GuessOutcome::TooHigh { guess: 80 }
-        ).contains("80"));
-        assert!(guess_outcome_message(
-            Locale::Italian,
-            GuessOutcome::Correct { attempts: 2 }
-        ).contains("2 tentativi"));
+        assert!(
+            guess_outcome_message(Locale::Italian, GuessOutcome::TooLow { guess: 20 })
+                .contains("20")
+        );
+        assert!(
+            guess_outcome_message(Locale::Italian, GuessOutcome::TooHigh { guess: 80 })
+                .contains("80")
+        );
+        assert!(
+            guess_outcome_message(Locale::Italian, GuessOutcome::Correct { attempts: 2 })
+                .contains("2 tentativi")
+        );
     }
 
     #[test]

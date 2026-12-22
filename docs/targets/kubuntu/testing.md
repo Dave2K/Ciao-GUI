@@ -14,16 +14,17 @@
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
+## Task e ambiente
+
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment.sh` su Linux e macOS e `scripts/setup/update-environment.ps1` su Windows.
+
+Su Linux la task 30 installa Playwright e Chromium in `build/linux/web-e2e-venv`, evitando di installare pacchetti Python nel runtime di sistema. I controlli diagnostici dell'ambiente sono integrati nello script di aggiornamento: vengono eseguiti all'inizio e al termine, senza richiamare script separati. Le dipendenze specifiche Linux (APT, Android SDK/NDK) restano nella procedura Linux.
+
 ## Baseline registrate
 
 - **21/12/2026:** CONTROL ambiente: 30 OK, 0 avvisi, 0 errori.
 - **21/12/2026:** `native-storage` superato; 9 test PASS, inclusi JSON corrotto, errore lettura e fallimento scrittura temporanea con archivio originale conservato.
 - **21/12/2026:** `native-logging` superato; 41 test Rust, controlli statici/unitari e runtime logger su file/stderr.
-- **21/12/2026:** UI E2E Desktop e Web Playwright sono riportati come superati nel registro operativo sintetico; collegare il report specifico prima di usare questa baseline come certificazione.
+- **21/12/2026:** UI E2E Native Desktop e Web Playwright sono riportati come superati nel registro operativo sintetico; collegare il report specifico prima di usare questa baseline come certificazione. Questi scenari costituiscono la baseline funzionale da allineare su Windows e macOS; per iOS/Android occorre adattare l'automazione al target mobile mantenendo, dove pertinenti, gli stessi scenari applicativi.
 
 Non ripetere prove già verificate senza una modifica pertinente. Le prove su Kubuntu non certificano Windows o macOS.
-
-## Cronologia
-
-- **Cronologia introdotta:** 2026-12-21 17:14.
-- **Ultimo aggiornamento:** 2026-12-21 17:29 — baseline registrate con distinzione fra test e verifica UI.

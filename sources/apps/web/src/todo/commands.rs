@@ -4,15 +4,16 @@ use ciao_core::{TodoArchive, TodoError};
 use leptos::prelude::*;
 
 use super::{
-    persist_todo_archive, todo_error_message, todo_select_duplicate_group,
-    todo_select_duplicate_task, TodoState,
+    TodoState, persist_todo_archive, todo_error_message, todo_select_duplicate_group,
+    todo_select_duplicate_task,
 };
 
 /// Crea un gruppo e aggiorna selezione, focus e persistenza.
 pub(super) fn add_group(state: &TodoState) {
     if !state.todo_archive_writable.get() {
         state.set_todo_status.set(
-            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo."
+                .to_owned(),
         );
         return;
     }
@@ -26,7 +27,8 @@ pub(super) fn add_group(state: &TodoState) {
             state.set_todo_selected_group_id.set(id);
             state.set_todo_selected_task_id.set(String::new());
             state.set_todo_group_input.set(String::new());
-            state.set_todo_task_focus_request
+            state
+                .set_todo_task_focus_request
                 .update(|request| *request += 1);
             persist_todo_archive(
                 archive,
@@ -56,7 +58,8 @@ pub(super) fn add_group(state: &TodoState) {
 pub(super) fn add_task(state: &TodoState, group_id: &str) {
     if !state.todo_archive_writable.get() {
         state.set_todo_status.set(
-            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo."
+                .to_owned(),
         );
         return;
     }
@@ -112,7 +115,8 @@ pub(super) fn toggle_todo_task(
 ) {
     if !archive_writable.get() {
         set_status.set(
-            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo."
+                .to_owned(),
         );
         return;
     }

@@ -4,9 +4,19 @@
 
 ## Comandi
 
-Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI e il launcher devono essere verificati su macOS; un check Native eseguito su Linux non certifica il runtime macOS.
+Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Kubuntu non certifica il runtime macOS.
 
 Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. Per una verifica circoscritta usare `--step <nome>`.
+
+## Task e ambiente
+
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment.sh` su macOS e Linux e `scripts/setup/update-environment.ps1` su Windows. I controlli diagnostici iniziali e finali sono integrati negli script di aggiornamento; non esistono script autonomi `check-environment`. La procedura macOS gestisce Xcode, Homebrew, i target Rust iOS e gli strumenti Apple; non installa Playwright perché l'E2E Web non è ancora integrato nella suite macOS.
+
+## Copertura da allineare
+
+- **Native Desktop:** riprodurre su macOS gli scenari E2E già presenti su Kubuntu, con report macOS dedicato.
+- **Web:** integrare Playwright nella suite macOS, includendo navigazione, To Do, IndexedDB e import/export JSON.
+- La suite aggregata `macos-desktop` attualmente non include gli step E2E Native Desktop e Web. Predisporre Playwright soltanto quando l'integrazione Web E2E macOS sarà implementata.
 
 ## Baseline registrate
 
@@ -17,8 +27,3 @@ Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. 
 ## Distinzioni
 
 macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
-
-## Cronologia
-
-- **Cronologia introdotta:** 2026-12-21 17:14.
-- **Ultimo aggiornamento:** 2026-12-21 17:29 — baseline trasferite dal registro operativo sintetico.

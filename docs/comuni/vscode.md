@@ -13,7 +13,6 @@ Aprire il workspace corrispondente al sistema sul quale si lavora. Le configuraz
 - Le task VS Code richiamano script del repository: per capire gli effetti consultare [Script](script.md) e la guida del target.
 - Usare le configurazioni di debug solo sul target per cui sono state definite.
 - La task `Ciao-GUI: prepara directory build` può essere avviata automaticamente con `folderOpen`.
-- La task `30 UPDATE - Aggiorna ambiente` può essere usata nel normale workflow quando appropriato; l'aggiornamento Windows usa UAC.
+- La task unica `30 UPDATE - Verifica e aggiorna ambiente` sostituisce le precedenti task 23 CONTROL e 30 UPDATE. Esegue un controllo diagnostico iniziale, installa i componenti mancanti, aggiorna quelli obsoleti, evita reinstallazioni non necessarie e ripete i controlli al termine. Gli script di controllo restano disponibili come helper interni, non come task separata.
+- Su Windows l'aggiornamento usa UAC e apre Windows Terminal elevato; su Kubuntu e macOS usa i rispettivi gestori di pacchetti e strumenti di piattaforma.
 - Non duplicare qui i comandi di build/test: sono nelle cartelle dei target.
-
-**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).

@@ -1,0 +1,27 @@
+=== TOOLCHAIN ATTIVA ===
+stable-x86_64-pc-windows-msvc (default)
+
+=== TOOLCHAIN INSTALLATE ===
+stable-x86_64-pc-windows-msvc (active, default)
+
+=== RUSTC ===
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: x86_64-pc-windows-msvc
+release: 1.100.1
+LLVM version: 23.1.5
+
+=== RUSTFMT ===
+rustfmt 1.11.0-stable (20ddd01716 2026-11-25)
+
+=== COMPONENTI INSTALLATI ===
+cargo-x86_64-pc-windows-msvc
+clippy-x86_64-pc-windows-msvc
+rust-docs-x86_64-pc-windows-msvc
+rust-src
+rust-std-wasm32-unknown-unknown
+rust-std-x86_64-pc-windows-msvc
+rustc-x86_64-pc-windows-msvc
+rustfmt-x86_64-pc-windows-msvc

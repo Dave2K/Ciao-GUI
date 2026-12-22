@@ -1,9 +1,9 @@
 //! Modello, validazione e serializzazione dell'archivio To Do.
+use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU32, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
-use serde::{Deserialize, Serialize};
 
 pub const TODO_SCHEMA_VERSION: u32 = 1;
 
@@ -58,57 +58,108 @@ pub struct TodoArchive {
     pub schema_version: u32,
     pub groups: Vec<TodoGroup>,
 }
-impl Default for TodoArchive { fn default() -> Self { Self::new() } }
+impl Default for TodoArchive {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 impl TodoArchive {
-    pub fn new() -> Self { Self { schema_version: TODO_SCHEMA_VERSION, groups: Vec::new() } }
+    pub fn new() -> Self {
+        Self {
+            schema_version: TODO_SCHEMA_VERSION,
+            groups: Vec::new(),
+        }
+    }
     pub fn add_group(&mut self, name: &str) -> Result<String, TodoError> {
         let name = name.trim();
-        if name.is_empty() { return Err(TodoError::EmptyGroupName); }
+        if name.is_empty() {
+            return Err(TodoError::EmptyGroupName);
+        }
         let duplicate_key = todo_duplicate_key(name);
-        if self.groups.iter().any(|group| todo_duplicate_key(&group.name) == duplicate_key) {
+        if self
+            .groups
+            .iter()
+            .any(|group| todo_duplicate_key(&group.name) == duplicate_key)
+        {
             return Err(TodoError::DuplicateGroupName);
         }
         let id = new_id();
-        self.groups.push(TodoGroup { id: id.clone(), name: name.into(), tasks: Vec::new() });
+        self.groups.push(TodoGroup {
+            id: id.clone(),
+            name: name.into(),
+            tasks: Vec::new(),
+        });
         Ok(id)
     }
     pub fn add_task(&mut self, group_id: &str, text: &str) -> Result<String, TodoError> {
         let text = text.trim();
-        if text.is_empty() { return Err(TodoError::EmptyTaskText); }
-        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or(TodoError::GroupNotFound)?;
+        if text.is_empty() {
+            return Err(TodoError::EmptyTaskText);
+        }
+        let group = self
+            .groups
+            .iter_mut()
+            .find(|g| g.id == group_id)
+            .ok_or(TodoError::GroupNotFound)?;
         let duplicate_key = todo_duplicate_key(text);
-        if group.tasks.iter().any(|task| todo_duplicate_key(&task.text) == duplicate_key) {
+        if group
+            .tasks
+            .iter()
+            .any(|task| todo_duplicate_key(&task.text) == duplicate_key)
+        {
             return Err(TodoError::DuplicateTaskText);
         }
         let id = new_id();
-        group.tasks.push(TodoTask { id: id.clone(), text: text.into(), completed: false });
+        group.tasks.push(TodoTask {
+            id: id.clone(),
+            text: text.into(),
+            completed: false,
+        });
         Ok(id)
     }
     pub fn toggle_task(&mut self, group_id: &str, task_id: &str) -> Result<bool, TodoError> {
-        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or(TodoError::GroupNotFound)?;
-        let task = group.tasks.iter_mut().find(|t| t.id == task_id).ok_or(TodoError::TaskNotFound)?;
+        let group = self
+            .groups
+            .iter_mut()
+            .find(|g| g.id == group_id)
+            .ok_or(TodoError::GroupNotFound)?;
+        let task = group
+            .tasks
+            .iter_mut()
+            .find(|t| t.id == task_id)
+            .ok_or(TodoError::TaskNotFound)?;
         task.completed = !task.completed;
         Ok(task.completed)
     }
     pub fn delete_task(&mut self, group_id: &str, task_id: &str) -> Result<(), TodoError> {
-        let group = self.groups.iter_mut().find(|g| g.id == group_id).ok_or(TodoError::GroupNotFound)?;
+        let group = self
+            .groups
+            .iter_mut()
+            .find(|g| g.id == group_id)
+            .ok_or(TodoError::GroupNotFound)?;
         let old_len = group.tasks.len();
         group.tasks.retain(|t| t.id != task_id);
-        if group.tasks.len() == old_len { return Err(TodoError::TaskNotFound); }
+        if group.tasks.len() == old_len {
+            return Err(TodoError::TaskNotFound);
+        }
         Ok(())
     }
     pub fn delete_group(&mut self, group_id: &str) -> Result<(), TodoError> {
         let old_len = self.groups.len();
         self.groups.retain(|g| g.id != group_id);
-        if self.groups.len() == old_len { return Err(TodoError::GroupNotFound); }
+        if self.groups.len() == old_len {
+            return Err(TodoError::GroupNotFound);
+        }
         Ok(())
     }
     pub fn to_json(&self) -> Result<String, TodoError> {
         self.validate()?;
-        serde_json::to_string_pretty(self).map_err(|error| TodoError::JsonSerialization(error.to_string()))
+        serde_json::to_string_pretty(self)
+            .map_err(|error| TodoError::JsonSerialization(error.to_string()))
     }
     pub fn from_json(json: &str) -> Result<Self, TodoError> {
-        let archive: Self = serde_json::from_str(json).map_err(|error| TodoError::InvalidJson(error.to_string()))?;
+        let archive: Self = serde_json::from_str(json)
+            .map_err(|error| TodoError::InvalidJson(error.to_string()))?;
         archive.validate()?;
         Ok(archive)
     }
@@ -119,15 +170,23 @@ impl TodoArchive {
         let mut ids = HashSet::new();
         let mut group_names = HashSet::new();
         for group in &self.groups {
-            if group.id.trim().is_empty() || group.name.trim().is_empty() { return Err(TodoError::InvalidGroup); }
-            if !ids.insert(group.id.as_str()) { return Err(TodoError::DuplicateId); }
+            if group.id.trim().is_empty() || group.name.trim().is_empty() {
+                return Err(TodoError::InvalidGroup);
+            }
+            if !ids.insert(group.id.as_str()) {
+                return Err(TodoError::DuplicateId);
+            }
             if !group_names.insert(todo_duplicate_key(&group.name)) {
                 return Err(TodoError::DuplicateGroupName);
             }
             let mut task_texts = HashSet::new();
             for task in &group.tasks {
-                if task.id.trim().is_empty() || task.text.trim().is_empty() { return Err(TodoError::InvalidTask); }
-                if !ids.insert(task.id.as_str()) { return Err(TodoError::DuplicateId); }
+                if task.id.trim().is_empty() || task.text.trim().is_empty() {
+                    return Err(TodoError::InvalidTask);
+                }
+                if !ids.insert(task.id.as_str()) {
+                    return Err(TodoError::DuplicateId);
+                }
                 if !task_texts.insert(todo_duplicate_key(&task.text)) {
                     return Err(TodoError::DuplicateTaskText);
                 }
@@ -137,12 +196,20 @@ impl TodoArchive {
     }
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TodoGroup { pub id: String, pub name: String, pub tasks: Vec<TodoTask> }
+pub struct TodoGroup {
+    pub id: String,
+    pub name: String,
+    pub tasks: Vec<TodoTask>,
+}
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct TodoTask { pub id: String, pub text: String, pub completed: bool }
+pub struct TodoTask {
+    pub id: String,
+    pub text: String,
+    pub completed: bool,
+}
 #[cfg(test)]
 mod tests {
-    use super::{TodoArchive, TodoGroup, TodoTask, TODO_SCHEMA_VERSION};
+    use super::{TODO_SCHEMA_VERSION, TodoArchive, TodoGroup, TodoTask};
 
     #[test]
     fn elimina_attivita_e_gruppi_esistenti() {
@@ -165,8 +232,16 @@ mod tests {
 
         assert!(archive.add_task("gruppo-inesistente", "Latte").is_err());
         assert!(archive.toggle_task("gruppo-inesistente", &task_id).is_err());
-        assert!(archive.toggle_task(&group_id, "attivita-inesistente").is_err());
-        assert!(archive.delete_task(&group_id, "attivita-inesistente").is_err());
+        assert!(
+            archive
+                .toggle_task(&group_id, "attivita-inesistente")
+                .is_err()
+        );
+        assert!(
+            archive
+                .delete_task(&group_id, "attivita-inesistente")
+                .is_err()
+        );
         assert!(archive.delete_group("gruppo-inesistente").is_err());
 
         assert_eq!(archive.groups.len(), 1);

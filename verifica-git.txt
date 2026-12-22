@@ -1,0 +1,11 @@
+=== STATO GIT ===
+?? verifica-git.txt
+
+=== BRANCH ===
+da-sistemare
+
+=== COMMIT LOCALE ===
+97d9afeb25a62bb1a0fc01804fa5ed3a6904fa8c
+
+=== COMMIT REMOTO ===
+97d9afeb25a62bb1a0fc01804fa5ed3a6904fa8c

@@ -509,37 +509,13 @@
       "group": "test"
     },
     {
-      "label": "23 CONTROL - Controllo ambiente",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/check/check-environment.sh"
-      ],
-      "detail": "Verifica integrità dell'OS e prerequisiti Ciao-GUI senza installare, aggiornare o riparare componenti.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "$script = Join-Path $PWD 'scripts/check/check-environment.ps1'; $arguments = '-NoProfile -ExecutionPolicy Bypass -File \"' + $script + '\"'; try { $process = Start-Process -FilePath 'pwsh.exe' -Verb RunAs -Wait -PassThru -ArgumentList $arguments; exit $process.ExitCode } catch { Write-Error $_; exit 1 }"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": []
-    },
-    {
-      "label": "30 UPDATE - Aggiorna ambiente",
+      "label": "30 UPDATE - Verifica e aggiorna ambiente",
       "type": "process",
       "command": "bash",
       "args": [
         "scripts/setup/update-environment.sh"
       ],
-      "detail": "Aggiorna soltanto le toolchain e i componenti richiesti da Ciao-GUI, senza conferma interattiva.",
+      "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -792,6 +768,38 @@
       },
       "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi.",
       "group": "test"
+    },
+    {
+      "label": "Ciao-GUI: Test Windows desktop (suite completa)",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/test/test-suite.py",
+        "--target",
+        "windows-desktop"
+      ],
+      "detail": "Esegue la suite completa Windows: controlli Rust, E2E Native Desktop Slint ed E2E Web Playwright. Richiede la VM Windows predisposta con MSVC, Trunk, Playwright e Chromium.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "windows-desktop"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      }
     }
   ]
 }

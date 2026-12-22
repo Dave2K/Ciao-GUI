@@ -4,8 +4,8 @@ use std::{
     fs,
     path::PathBuf,
     sync::{
-        atomic::{AtomicBool, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
     },
 };
 
@@ -48,13 +48,14 @@ fn update_todo_archive_with_save<T>(
 ) -> Result<(T, TodoArchive), TodoActionError> {
     if !storage_ready.load(Ordering::Acquire) {
         return Err(TodoActionError::Internal(
-            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo.".to_owned(),
+            "Archivio locale non caricato: importa un archivio JSON valido prima di modificarlo."
+                .to_owned(),
         ));
     }
 
-    let mut archive = state
-        .lock()
-        .map_err(|_| TodoActionError::Internal("Archivio To Do bloccato da un errore interno.".to_owned()))?;
+    let mut archive = state.lock().map_err(|_| {
+        TodoActionError::Internal("Archivio To Do bloccato da un errore interno.".to_owned())
+    })?;
     let previous = archive.clone();
 
     match update(&mut archive) {
@@ -71,6 +72,16 @@ fn update_todo_archive_with_save<T>(
 
 /// Individua il file dati privato dell'applicazione e crea la cartella se serve.
 pub(super) fn todo_storage_path() -> Result<PathBuf, String> {
+    // La build UI-testing può isolare l'archivio E2E senza accedere ai dati
+    // dell'utente. La variabile non ha effetto nelle build normali.
+    #[cfg(feature = "ui-testing")]
+    if let Some(directory) = std::env::var_os("CIAO_GUI_TEST_DATA_DIR") {
+        let directory = PathBuf::from(directory);
+        fs::create_dir_all(&directory)
+            .map_err(|error| format!("creazione cartella dati di test fallita: {error}"))?;
+        return Ok(directory.join("todo.json"));
+    }
+
     let project = ProjectDirs::from("com", "Dave2K", "Ciao-GUI")
         .ok_or_else(|| "directory dati dell'app non individuabile".to_owned())?;
     let directory = project.data_local_dir();
@@ -109,7 +120,9 @@ pub(super) fn save_todo_archive(archive: &TodoArchive) -> Result<(), String> {
 
 /// Salva su un percorso esplicito, così i test usano soltanto directory temporanee.
 fn save_todo_archive_to_path(archive: &TodoArchive, path: &std::path::Path) -> Result<(), String> {
-    let json = archive.to_json().map_err(|error| todo_error_message(&error))?;
+    let json = archive
+        .to_json()
+        .map_err(|error| todo_error_message(&error))?;
     let temporary = path.with_extension("json.tmp");
     fs::write(&temporary, json)
         .map_err(|error| format!("scrittura temporanea fallita: {error}"))?;
@@ -128,7 +141,6 @@ fn save_todo_archive_to_path(archive: &TodoArchive, path: &std::path::Path) -> R
         }
     }
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -162,20 +174,20 @@ mod tests {
 
         let state = Arc::new(Mutex::new(TodoArchive::new()));
         let storage_ready = AtomicBool::new(false);
-        let update = update_todo_archive(&state, &storage_ready, |archive| {
-            archive.add_group("Spesa")
-        });
+        let update =
+            update_todo_archive(&state, &storage_ready, |archive| archive.add_group("Spesa"));
 
         assert!(matches!(update, Err(TodoActionError::Internal(_))));
         assert_eq!(
-            fs::read(&path).expect("lettura archivio di test").as_slice(),
+            fs::read(&path)
+                .expect("lettura archivio di test")
+                .as_slice(),
             original.as_slice(),
             "il file originale deve restare identico dopo un errore di caricamento"
         );
 
         fs::remove_file(path).expect("rimozione archivio di test");
     }
-
 
     #[test]
     fn json_malformato_viene_rifiutato_senza_modificare_il_file() {
@@ -185,7 +197,9 @@ mod tests {
 
         assert!(load_todo_archive_from_path(&path).is_err());
         assert_eq!(
-            fs::read(&path).expect("rilettura JSON malformato").as_slice(),
+            fs::read(&path)
+                .expect("rilettura JSON malformato")
+                .as_slice(),
             original.as_slice(),
             "il caricamento non deve correggere o sovrascrivere automaticamente un archivio corrotto"
         );
