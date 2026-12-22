@@ -20,7 +20,7 @@ Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione
 
 ## Gestione del ciclo di vita AVD e app
 
-Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, per impostazione predefinita, la chiude; quindi avvia l'app e ne verifica l'apertura. Per impostazione predefinita chiude anche l'app da Recenti e verifica la rimozione. I parametri `--leave-app-open`, `--keep-app-open-if-running` e `--keep-emulator-open` disattivano separatamente la chiusura dell'app e quella dell'emulatore.
+Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, per impostazione predefinita, la chiude; quindi avvia l'app e ne verifica l'apertura. Per impostazione predefinita chiude anche l'app da Recenti e verifica la rimozione. I parametri I parametri `--leave-app-open`, `--keep-app-open-if-running` e `--keep-emulator-open` controllano separatamente il ciclo dell'app e dell'emulatore. La guida completa è in [tools/android/emulator-lifecycle.md](../../../tools/android/emulator-lifecycle.md).
 
 Uso predefinito (chiude anche l'emulatore al termine):
 
@@ -31,19 +31,19 @@ python3 tools/android/emulator-lifecycle.py
 Per lasciare l'emulatore acceso al termine, chiudendo comunque l'app:
 
 ```bash
-python3 scripts/android/emulator-lifecycle.py --keep-emulator-open
+python3 tools/android/emulator-lifecycle.py --keep-emulator-open
 ```
 
 Per lasciare aperta l'app al termine, chiudendo comunque l'emulatore:
 
 ```bash
-python3 scripts/android/emulator-lifecycle.py --keep-app-open
+python3 tools/android/emulator-lifecycle.py --leave-app-open
 ```
 
 Per lasciare aperti sia l'app sia l'emulatore:
 
 ```bash
-python3 scripts/android/emulator-lifecycle.py --keep-emulator-open --keep-app-open
+python3 tools/android/emulator-lifecycle.py --keep-emulator-open --leave-app-open
 ```
 
 Parametri CLI:
@@ -54,7 +54,7 @@ Parametri CLI:
 | `--keep-app-open-if-running` | Se l'app è già presente tra le attività recenti, la conserva senza chiuderla né riavviarla; se non è presente, esegue il ciclo ordinario. |
 | `--leave-app-open` | Chiude un'eventuale istanza già aperta, avvia nuovamente l'app e la lascia in primo piano, saltando la chiusura finale. |
 
-Lo script stampa a video, con numerazione da 01 a 19, ogni passaggio. Prima di interagire con l'interfaccia verifica tramite `dumpsys activity recents` se `APP_PACKAGE` è presente tra le attività recenti. Se `--keep-app-open` è attivo, salta la chiusura iniziale anche quando l'app è già presente. Altrimenti, se non è presente, salta integralmente la procedura iniziale Home/Recenti/swipe/verifica, senza inviare tasti all'interfaccia; se è presente, torna alla Home, individua la scheda in Recenti, la chiude tramite swipe e verifica la rimozione. Se il controllo ADB fallisce o non restituisce dati, interrompe la procedura con una diagnostica: non interpreta l'errore come app assente. Successivamente avvia l'app e verifica che sia in primo piano. Se `--keep-app-open` non è attivo, al termine dell'attesa esegue la chiusura finale da Recenti con verifica della rimozione; se è attivo, salta tutte le operazioni Home/Recenti successive all'avvio e lascia l'app in primo piano. Tutte le attese programmate usano `WAIT_TIME`; le verifiche usano `TIMEOUT` e, in caso di scadenza, mostrano l'ultima diagnostica disponibile. Non viene usato `force-stop`.
+Lo script stampa a video, con numerazione da 01 a 19, ogni passaggio. Prima di interagire con l'interfaccia verifica tramite `dumpsys activity recents` se `APP_PACKAGE` è presente tra le attività recenti. Se `--keep-app-open-if-running` è attivo e l'app è già presente, la conserva senza chiuderla o riavviarla. Altrimenti, se non è presente, salta integralmente la procedura iniziale Home/Recenti/swipe/verifica, senza inviare tasti all'interfaccia; se è presente, torna alla Home, individua la scheda in Recenti, la chiude tramite swipe e verifica la rimozione. Se il controllo ADB fallisce o non restituisce dati, interrompe la procedura con una diagnostica: non interpreta l'errore come app assente. Successivamente avvia l'app e verifica che sia in primo piano. Con `--leave-app-open`, dopo l'eventuale chiusura iniziale e il nuovo avvio salta la chiusura finale e lascia l'app in primo piano. Con `--keep-app-open-if-running`, se l'app era già presente, evita anche il nuovo avvio e la lascia nello stato corrente. Tutte le attese programmate usano `WAIT_TIME`; le verifiche usano `TIMEOUT` e, in caso di scadenza, mostrano l'ultima diagnostica disponibile. Non viene usato `force-stop`.
 
 Variabili configurabili tramite ambiente:
 
