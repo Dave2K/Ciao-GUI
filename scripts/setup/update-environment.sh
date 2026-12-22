@@ -161,7 +161,7 @@ check_linux() {
   if has journalctl; then
     journalctl --verify >/dev/null 2>&1 && ok "Journal systemd integro" || warn "journalctl --verify segnala errori o non può leggere tutti i journal"
   fi
-  PKGS="build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk"
+  PKGS="build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk unzip"
   MISSING=""
   for PKG in $PKGS; do
     dpkg-query -W -f='${db:Status-Status}' "$PKG" 2>/dev/null | grep -qx installed || MISSING="$MISSING $PKG"
@@ -625,8 +625,28 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Inventario pacchetti Android installati"
   "$SDKMANAGER" --sdk_root="$SDK" --licenses
-  INSTALLED_SDK_PACKAGES="$("$SDKMANAGER" --sdk_root="$SDK" --list_installed 2>&1)"
-  printf '%s\\n' "$INSTALLED_SDK_PACKAGES" | sed 's/^/  /'
+  SDK_PACKAGE_LIST="$("$SDKMANAGER" --sdk_root="$SDK" --list 2>&1)"
+  printf '%s\n' "$SDK_PACKAGE_LIST" | sed 's/^/  /'
+
+  sdk_package_version() {
+    local package="$1" section="$2"
+    printf '%s\n' "$SDK_PACKAGE_LIST" | awk -F'|' -v wanted="$package" -v wanted_section="$section" '
+      /Installed packages:/ { current="installed"; next }
+      /Available Packages:/ { current="available"; next }
+      current == wanted_section && index($0, "|") {
+        path=$1; version=$2
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", path)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", version)
+        if (path == wanted) { print version; exit }
+      }
+    '
+  }
+
+  version_is_newer() {
+    [ -n "$1" ] && [ -n "$2" ] &&
+      [ "$1" != "$2" ] &&
+      [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
+  }
 
   REQUIRED_SDK_PACKAGES=(
     'cmdline-tools;latest'
@@ -637,24 +657,26 @@ if [ "$HOST" = Linux ]; then
     'ndk;30.0.16248370'
     'system-images;android-37.0;google_apis;x86_64'
   )
-  MISSING_SDK_PACKAGES=()
+  SDK_PACKAGES_TO_INSTALL=()
   for PACKAGE in "${REQUIRED_SDK_PACKAGES[@]}"; do
-    if ! printf '%s\\n' "$INSTALLED_SDK_PACKAGES" | awk -F'|' -v wanted="$PACKAGE" '
-      { path=$1; gsub(/^[[:space:]]+|[[:space:]]+$/, "", path); if (path == wanted) found=1 }
-      END { exit(found ? 0 : 1) }
-    '; then
-      MISSING_SDK_PACKAGES+=("$PACKAGE")
+    INSTALLED_VERSION="$(sdk_package_version "$PACKAGE" installed)"
+    AVAILABLE_VERSION="$(sdk_package_version "$PACKAGE" available)"
+    if [ -z "$INSTALLED_VERSION" ]; then
+      echo "$PACKAGE assente: installazione necessaria."
+      SDK_PACKAGES_TO_INSTALL+=("$PACKAGE")
+    elif version_is_newer "$AVAILABLE_VERSION" "$INSTALLED_VERSION"; then
+      echo "$PACKAGE obsoleto ($INSTALLED_VERSION -> $AVAILABLE_VERSION): aggiornamento necessario."
+      SDK_PACKAGES_TO_INSTALL+=("$PACKAGE")
     else
-      echo "$PACKAGE già installato: download saltato."
+      echo "$PACKAGE già conforme ($INSTALLED_VERSION): download saltato."
     fi
   done
-  if [ "${#MISSING_SDK_PACKAGES[@]}" -gt 0 ]; then
-    echo "Pacchetti Android mancanti da installare: ${MISSING_SDK_PACKAGES[*]}"
-    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install "${MISSING_SDK_PACKAGES[@]}"
+  if [ "${#SDK_PACKAGES_TO_INSTALL[@]}" -gt 0 ]; then
+    echo "Pacchetti Android da installare/aggiornare: ${SDK_PACKAGES_TO_INSTALL[*]}"
+    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install "${SDK_PACKAGES_TO_INSTALL[@]}"
   else
-    echo "Tutti i pacchetti Android richiesti sono già installati: download SDK saltato."
+    echo "SDK Android già conforme: download pacchetti saltato."
   fi
-
   echo
   echo "==> Target Rust Android (solo quelli mancanti)"
   STABLE_TARGETS="$(rustup target list --toolchain stable --installed)"
@@ -678,8 +700,8 @@ if [ "$HOST" = Linux ]; then
   GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
   GRADLE_BIN="$GRADLE_HOME/bin/gradle"
   GRADLE_ARCHIVE="$ROOT/build/android/cache/downloads/gradle-$GRADLE_VERSION-bin.zip"
-  if [ -x "$GRADLE_BIN" ]; then
-    echo "Gradle $GRADLE_VERSION già installato: download saltato."
+  if [ -x "$GRADLE_BIN" ] && "$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle $GRADLE_VERSION"; then
+    echo "Gradle $GRADLE_VERSION già installato e verificato: download saltato."
   else
     mkdir -p "$GRADLE_ROOT" "$(dirname "$GRADLE_ARCHIVE")"
     if [ -f "$GRADLE_ARCHIVE" ] && printf '%s  %s\\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
