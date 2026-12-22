@@ -193,7 +193,7 @@ class EmulatorLifecycleTests(unittest.TestCase):
         xml = (
             '<hierarchy bounds="[0,0][1080,2400]">'
             '<node text="" clickable="true" bounds="[10,250][1070,1200]">'
-            '<node text="Example App" bounds="[20,300][200,360]"/>'
+            '<node text="Ciao-GUI" bounds="[20,300][200,360]"/>'
             "</node></hierarchy>"
         )
         self.assertEqual(
@@ -558,11 +558,11 @@ class EmulatorLifecycleTests(unittest.TestCase):
         def fake_adb(_adb: str, *args: str, **_kwargs: object) -> subprocess.CompletedProcess[str]:
             adb_calls.append(tuple(args))
             if args[:3] == ("shell", "getprop", "sys.boot_completed"):
-                return completed("1\\n")
+                return completed("1\n")
             if args[:1] == ("get-state",):
-                return completed("device\\n")
+                return completed("device\n")
             if args[:3] == ("shell", "getprop", "ro.kernel.qemu"):
-                return completed("1\\n")
+                return completed("1\n")
             return completed()
 
         def immediate_wait(_description: str, predicate, *, timeout=None) -> None:
@@ -594,11 +594,11 @@ class EmulatorLifecycleTests(unittest.TestCase):
         def fake_adb(_adb: str, *args: str, **_kwargs: object) -> subprocess.CompletedProcess[str]:
             adb_calls.append(tuple(args))
             if args[:3] == ("shell", "getprop", "sys.boot_completed"):
-                return completed("1\\n")
+                return completed("1\n")
             if args[:1] == ("get-state",):
-                return completed("device\\n")
+                return completed("device\n")
             if args[:3] == ("shell", "getprop", "ro.kernel.qemu"):
-                return completed("1\\n")
+                return completed("1\n")
             return completed()
 
         def immediate_wait(_description: str, predicate, *, timeout=None) -> None:
