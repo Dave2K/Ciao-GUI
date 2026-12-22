@@ -20,7 +20,7 @@ La procedura:
 7. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
 8. installa e avvia `com.dave2k.ciaogui`, verifica il processo e raccoglie logcat in caso di errore.
 
-La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, prima della build e dell'installazione il preflight controlla se l'Activity Ciao-GUI è effettivamente in primo piano: se è già uscita, prosegue anche quando Android mantiene vivo il solo processo in background. Se l'Activity è aperta, la chiude tramite la voce UI Slint **Esci**, usando il server MCP sulla porta locale inoltrata da ADB. Non riavvia un'Activity in background per tentare di collegarsi a MCP: una build ordinaria non espone quel server. Se un'istanza è realmente in primo piano ma non espone MCP, la procedura si interrompe e richiede di chiuderla manualmente dalla voce **Esci**, senza usare `force-stop` o altri ripieghi. La nuova istanza viene poi avviata in modalità UI-testing. La suite chiude tramite **Esci** anche nei riavvii interni usati per verificare la persistenza e al termine; rimuove il port forwarding ADB e lascia acceso l'AVD.
+La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, lo script compila e installa l'APK di test, quindi avvia una nuova istanza con il server MCP Slint. Non tenta di collegarsi o riavviare un'eventuale istanza precedente: il preflight è assente perché una build ordinaria non espone MCP. La suite gestisce la chiusura dell'istanza di test esclusivamente tramite la voce UI **Esci**, anche prima degli scenari, nei riavvii interni usati per verificare la persistenza e al termine; rimuove il port forwarding ADB e lascia acceso l'AVD.
 
 ## AVD e dispositivo
 
