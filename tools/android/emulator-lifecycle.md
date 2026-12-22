@@ -49,7 +49,7 @@ Esempio completo:
       "serial": null,
       "timeout": 10,
       "adb_timeout": 10,
-      "boot_timeout": 60,
+      "boot_timeout": 120,
       "app_timeout": 20,
       "wait_time": 5,
       "app_mode": "restart",
