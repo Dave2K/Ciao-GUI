@@ -380,11 +380,12 @@ def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
                     "-alias", "androiddebugkey", "-keyalg", "RSA", "-keysize", "2048",
                     "-validity", "10000", "-dname", "CN=Android Debug,O=Android,C=US",
                 ]
-                if os.name != "nt":
-                    os.chmod(keystore.parent, 0o700)
                 run_command(command, env=context.env, timeout=120, dry_run=False)
     if not args.dry_run and os.name != "nt":
-        os.chmod(keystore, 0o600)
+        keystore.parent.mkdir(parents=True, exist_ok=True)
+        os.chmod(keystore.parent, 0o700)
+        if keystore.is_file():
+            os.chmod(keystore, 0o600)
     context.env["CARGO_APK_RELEASE_KEYSTORE"] = str(keystore)
     context.env.setdefault("CARGO_APK_RELEASE_KEYSTORE_PASSWORD", "android")
 
