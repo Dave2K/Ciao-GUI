@@ -169,7 +169,7 @@ def device_rows(adb: str) -> list[tuple[str, str]]:
 
 
 def avd_for_serial(adb: str, serial: str) -> str:
-    result = adb_command(adb, "emu", "avd", "name", serial=serial, timeout=2)
+    result = adb_command(adb, "emu", "avd", "name", serial=serial, timeout=ADB_TIMEOUT)
     if result.returncode != 0:
         return ""
     return result.stdout.splitlines()[0].strip() if result.stdout.splitlines() else ""
@@ -215,7 +215,7 @@ def wait_for(
 
 
 def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
-    result = adb_command(adb, "shell", "dumpsys", "activity", "recents", serial=serial, timeout=2)
+    result = adb_command(adb, "shell", "dumpsys", "activity", "recents", serial=serial, timeout=ADB_TIMEOUT)
     if result.returncode != 0:
         fail(
             "Impossibile determinare se l'app è aperta: "
@@ -230,8 +230,8 @@ def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
 
 
 def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
-    window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial, timeout=2)
-    activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial, timeout=2)
+    window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial, timeout=ADB_TIMEOUT)
+    activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial, timeout=ADB_TIMEOUT)
     if window.returncode != 0 or activity.returncode != 0:
         fail(
             "Impossibile determinare se l'app è aperta: "
@@ -257,8 +257,8 @@ def read_recents_xml(adb: str, serial: str) -> str:
     )
     if dump.returncode != 0 or "dumped to" not in dump.stdout.lower():
         fail(f"UIAutomator non ha prodotto la gerarchia Recenti: {dump.stdout.strip()}")
-    read = adb_command(adb, "shell", "cat", REMOTE_UI_XML, serial=serial, timeout=2)
-    adb_command(adb, "shell", "rm", "-f", REMOTE_UI_XML, serial=serial, timeout=2)
+    read = adb_command(adb, "shell", "cat", REMOTE_UI_XML, serial=serial, timeout=ADB_TIMEOUT)
+    adb_command(adb, "shell", "rm", "-f", REMOTE_UI_XML, serial=serial, timeout=ADB_TIMEOUT)
     if read.returncode != 0 or "<hierarchy" not in read.stdout:
         fail(f"Impossibile leggere la gerarchia Recenti: {read.stdout.strip()}")
     return read.stdout
@@ -343,7 +343,7 @@ def dismiss_app_card(adb: str, serial: str) -> None:
 
 
 def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
-    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
+    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=ADB_TIMEOUT)
     if home.returncode != 0:
         fail(f"Impossibile tornare alla Home {reason}: {home.stdout.strip()}")
     print(f"Home richiesta {reason}. Attendo {WAIT_TIME:g} secondi.")
@@ -351,7 +351,7 @@ def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
 
 
 def open_recents(adb: str, serial: str) -> None:
-    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=2)
+    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=ADB_TIMEOUT)
     if recent_switch.returncode != 0:
         fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
 
@@ -487,8 +487,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    APP_NAME = args.app_name.strip()
-    APP_PACKAGE = args.app_package.strip()
+    APP_NAME = str(args.app_name).strip()
+    APP_PACKAGE = str(args.app_package).strip()
     AVD_NAME = str(args.avd_name).strip()
     TIMEOUT = float(args.timeout if args.timeout is not None else defaults["timeout"])
     ADB_TIMEOUT = args.adb_timeout
@@ -512,8 +512,10 @@ def main() -> int:
     DRY_RUN = args.dry_run
     VERBOSE = args.verbose
 
-    if not APP_NAME or not APP_PACKAGE:
-        fail("--app-name e --app-package non possono essere vuoti.")
+    if not APP_NAME or not APP_PACKAGE or not AVD_NAME:
+        fail("--app-name, --app-package e --avd-name non possono essere vuoti.")
+    if args.app_mode not in ("restart", "start", "keep", "stop", "none"):
+        fail(f"Modalità app non valida: {args.app_mode}")
     if min(TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT) <= 0 or WAIT_TIME < 0:
         fail("I timeout devono essere maggiori di zero e --wait-time non può essere negativo.")
 
@@ -751,7 +753,7 @@ def main() -> int:
         print("SKIP: l'emulatore deve rimanere disponibile.")
     else:
         show_step(18, "Chiusura emulatore")
-        killed = adb_command(adb, "emu", "kill", serial=serial, timeout=3)
+        killed = adb_command(adb, "emu", "kill", serial=serial, timeout=ADB_TIMEOUT)
         if killed.returncode != 0:
             print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
 
