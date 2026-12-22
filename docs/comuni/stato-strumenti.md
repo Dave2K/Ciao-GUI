@@ -62,10 +62,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Prossimi passi
 
-1. Verificare la versione migrata di `emulator-lifecycle.py` su Kubuntu/AVD, poi Windows e macOS.
-2. Organizzare ciascuno strumento nella propria cartella con test, guida e modello JSON.
-3. Eseguire le suite lifecycle, builder e orchestratore su Kubuntu; poi provare l'orchestrazione con Android Settings su AVD Phone e Tablet e la pipeline completa Ciao-GUI.
-4. Verificare il builder su Windows e macOS/iOS, registrando prove distinte per piattaforma.
-5. Proseguire con le altre famiglie di script secondo la sequenza Linux, Windows, macOS/iOS.
+1. Eseguire su Kubuntu le suite aggiornate di lifecycle, builder e orchestratore.
+2. Provare l'orchestrazione con Android Settings su AVD Phone e Tablet, verificando cleanup e report.
+3. Provare la pipeline completa Ciao-GUI su Kubuntu: build Debug, installazione, avvio, smoke test e cleanup; confrontare la copertura con il launcher Bash.
+4. Dopo la parità su Kubuntu, adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
+5. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
 **Ultimo aggiornamento:** 2026-12-22 — build Debug Android reale PASS su AVD Phone in Kubuntu; lifecycle migrato a params.json e orchestratore Android implementato con test d'integrazione iniziale; suite e prove runtime dell'orchestratore NON ESEGUITE.
