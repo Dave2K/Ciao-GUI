@@ -10,7 +10,7 @@ import sys
 import time
 
 
-package = "com.dave2k.ciaogui"
+PACKAGE = "com.dave2k.ciaogui"
 
 
 def run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.CompletedProcess[str]:
@@ -30,7 +30,7 @@ def main() -> int:
     args = parser.parse_args()
     adb = os.environ.get("ADB", "adb")
     serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
-    package = os.environ.get("CIAO_GUI_ANDROID_package", package)
+    package = os.environ.get("CIAO_GUI_ANDROID_PACKAGE", PACKAGE)
     if not serial:
         print("BLOCKED: CIAO_GUI_ANDROID_SERIAL non impostato.")
         return 2
