@@ -33,7 +33,12 @@ scripts/setup/update-environment/
 - Ogni target e ogni modulo ha un campo booleano `enabled`.
 - Un modulo potrà essere eseguito soltanto se piattaforma, target e modulo sono tutti abilitati.
 - Gli `enabled` sono impostati manualmente in questa fase; in futuro saranno governati dalla configurazione globale.
-- Il JSON è l'unica fonte dei parametri operativi. L'unico argomento CLI ammesso è `-path FILE`, facoltativo, per selezionare un JSON alternativo. Senza `-path`, si cerca `params.json` nella cartella dello strumento.
+- Il JSON è l'unica fonte dei parametri operativi. L'unico argomento CLI ammesso è `-path FILE`, facoltativo, per selezionare il file JSON da caricare.
+- Sintassi: `python3 scripts/setup/update-environment/update-environment.py -path {path/nomefile.json}`.
+- Se `-path` è presente, il percorso relativo è risolto rispetto alla directory corrente da cui viene avviato il comando; sono accettati anche percorsi assoluti.
+- Se `-path` è omesso, viene caricato `params.json` dalla cartella dello strumento (`scripts/setup/update-environment/params.json`).
+- Il programma mostra il percorso effettivo del JSON caricato. Se il file predefinito non esiste, segnala il percorso cercato e non ripiega automaticamente sul modello.
+- Per usare il modello versionato senza creare una copia locale, passare esplicitamente `-path scripts/setup/update-environment/params.example.json`.
 - Non sono previsti prompt interattivi né parametri operativi posizionali.
 
 ### Politiche di versione
@@ -148,15 +153,27 @@ Le voci sopra sono lacune o decisioni aperte emerse dal confronto. Non sono stat
 
 I test della sola validazione JSON non certificano l'installazione o l'aggiornamento delle toolchain. Non attribuire PASS a prove non eseguite.
 
-## Configurazione locale
+## Esecuzione
 
-Dalla root del repository:
+Dalla root del repository, per validare il modello versionato:
+
+```bash
+python3 scripts/setup/update-environment/update-environment.py -path scripts/setup/update-environment/params.example.json
+```
+
+Per usare la configurazione operativa locale predefinita:
+
+```bash
+python3 scripts/setup/update-environment/update-environment.py
+```
+
+Se non esiste ancora, crearla copiando il modello:
 
 ```bash
 cp scripts/setup/update-environment/params.example.json scripts/setup/update-environment/params.json
 ```
 
-Il file operativo non va aggiunto a Git.
+`params.json` resta locale e non va aggiunto a Git. Il modello `params.example.json` può essere passato direttamente con `-path`, senza copiarlo e senza trasformarlo nella configurazione predefinita.
 
 ## Riferimenti
 
@@ -165,4 +182,4 @@ Il file operativo non va aggiunto a Git.
 - Registro conversioni: [../../../docs/comuni/stato-strumenti.md](../../../docs/comuni/stato-strumenti.md)
 - Roadmap configurazione/autorizzazione centralizzata: [../../../docs/generali/roadmap.md](../../../docs/generali/roadmap.md)
 
-**Ultimo aggiornamento:** 2026-12-23.
+**Ultimo aggiornamento:** 2026-12-23 — documentata la risoluzione esplicita e predefinita del percorso JSON.
