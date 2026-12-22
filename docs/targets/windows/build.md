@@ -12,7 +12,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-ru
 
 Lo script propone Release o Debug; Invio seleziona Release. Il terminale deve essere configurato per MSVC e individuare linker e librerie Windows SDK.
 
-Le task VS Code `Ciao-GUI: run desktop Release` e `Ciao-GUI: run desktop Debug` selezionano direttamente il profilo e usano la directory `build/<host>/native/cargo`.
+Le task VS Code `02 RUN - Desktop Release` e `01 RUN - Desktop Debug` selezionano direttamente il profilo e usano la directory `build/<host>/native/cargo`.
 
 ## Output
 
