@@ -360,6 +360,32 @@ def open_recents(adb: str, serial: str) -> None:
         fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
 
 
+def app_state_diagnostics(adb: str, serial: str) -> dict[str, object]:
+    recent, recent_detail = app_is_open(adb, serial)
+    foreground, foreground_detail = app_in_foreground(adb, serial)
+    process = adb_command(adb, "shell", "pidof", APP_PACKAGE, serial=serial, timeout=ADB_TIMEOUT)
+    running = process.returncode == 0 and bool(process.stdout.strip())
+    return {
+        "package": APP_PACKAGE,
+        "in_recents": recent,
+        "foreground": foreground,
+        "process_running": running,
+        "pid": process.stdout.strip() if running else None,
+        "recents_detail": recent_detail,
+        "foreground_detail": foreground_detail,
+    }
+
+
+def close_app_from_recents(adb: str, serial: str) -> None:
+    go_home_and_wait(adb, serial, "prima di aprire Recenti")
+    open_recents(adb, serial)
+    present, detail, _ = recents_contains_app(adb, serial)
+    if present:
+        dismiss_app_card(adb, serial)
+    else:
+        print(f"Nessuna scheda dell'app da chiudere: {detail}.")
+
+
 def main() -> int:
     global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
     global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
@@ -590,112 +616,104 @@ def main() -> int:
     wait_for("disponibilità del dispositivo", emulator_ready, timeout=BOOT_TIMEOUT)
     print(f"Dispositivo {serial} confermato ({'AVD' if is_emulator else 'fisico'}).")
 
-    show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
-    existing_app_open, existing_app_detail = app_is_open(adb, serial)
-    print(existing_app_detail or "Nessuna attività dell'app in primo piano.")
-    preserve_existing_app = existing_app_open and args.keep_app_open_if_running
-    if preserve_existing_app:
-        print(f"{APP_NAME} è già presente tra le attività recenti: verrà conservata senza chiusura o riavvio.")
-    elif existing_app_open:
-        print(f"{APP_NAME} è già presente tra le attività recenti: verrà chiusa prima del nuovo avvio.")
+    app_mode = args.app_mode
+    if args.keep_app_open_if_running:
+        app_mode = "keep"
+    elif args.leave_app_open:
+        app_mode = "restart"
+    FINAL_DIAGNOSTICS.update({
+        "serial": serial,
+        "device_type": "emulator" if is_emulator else "physical",
+        "avd_name": AVD_NAME if is_emulator else None,
+        "app_name": APP_NAME,
+        "app_package": APP_PACKAGE,
+        "app_mode": app_mode,
+    })
+
+    show_step(8, f"Diagnostica iniziale app: {APP_NAME}")
+    initial_state = app_state_diagnostics(adb, serial) if app_mode != "none" else {}
+    FINAL_DIAGNOSTICS["app_initial_state"] = initial_state
+    if initial_state:
+        print(json.dumps(initial_state, ensure_ascii=False, indent=2))
+    present = bool(initial_state.get("in_recents"))
+    process_running = bool(initial_state.get("process_running"))
+
+    if app_mode == "none":
+        print("SKIP: modalità none; nessuna verifica o interazione con l'app.")
+    elif app_mode == "stop":
+        show_step(9, f"Chiusura app: {APP_NAME}")
+        if present:
+            close_app_from_recents(adb, serial)
+        elif process_running:
+            stopped = adb_command(adb, "shell", "am", "force-stop", APP_PACKAGE,
+                                  serial=serial, timeout=ADB_TIMEOUT)
+            if stopped.returncode != 0:
+                fail(f"Chiusura del processo {APP_PACKAGE} non riuscita: {stopped.stdout.strip()}")
+        else:
+            print("L'app non risulta attiva; nessuna chiusura necessaria.")
+    elif app_mode in ("restart", "start", "keep"):
+        if app_mode == "restart" and (present or process_running):
+            show_step(9, f"Chiusura iniziale app: {APP_NAME}")
+            if present:
+                close_app_from_recents(adb, serial)
+            else:
+                stopped = adb_command(adb, "shell", "am", "force-stop", APP_PACKAGE,
+                                      serial=serial, timeout=ADB_TIMEOUT)
+                if stopped.returncode != 0:
+                    fail(f"Chiusura iniziale di {APP_NAME} non riuscita: {stopped.stdout.strip()}")
+        elif app_mode == "keep" and (present or process_running):
+            print(f"Modalità keep: l'istanza esistente di {APP_NAME} viene conservata.")
+        elif app_mode == "start" and (present or process_running):
+            print(f"Modalità start: {APP_NAME} verrà avviata senza chiusura preventiva.")
+
+        if app_mode != "keep" or not (present or process_running):
+            show_step(10, f"Verifica installazione e avvio app: {APP_NAME}")
+            installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE,
+                                    serial=serial, timeout=ADB_TIMEOUT)
+            if installed.returncode != 0 or "package:" not in installed.stdout:
+                fail(f"Package non installato: {APP_PACKAGE}. Risposta Android: {installed.stdout.strip()}")
+            print(f"Package installato: {APP_PACKAGE}.")
+            launched = adb_command(
+                adb, "shell", "monkey", "-p", APP_PACKAGE,
+                "-c", "android.intent.category.LAUNCHER", "1",
+                serial=serial, timeout=APP_TIMEOUT,
+            )
+            if launched.returncode != 0 or "Events injected: 1" not in launched.stdout:
+                fail(f"Avvio di {APP_NAME} non riuscito: {launched.stdout.strip()}")
+            print(f"Comando di avvio inviato a {APP_NAME}.")
+        else:
+            print("SKIP: l'istanza esistente viene mantenuta senza riavvio.")
+
+        show_step(11, "Verifica apertura app")
+        if app_mode == "keep" and (present or process_running) and not initial_state.get("foreground"):
+            print("L'app esiste ma non era in primo piano; modalità keep non ne modifica lo stato.")
+        elif app_mode == "keep" and (present or process_running):
+            print(f"{APP_NAME} è già in primo piano.")
+        else:
+            wait_for(f"apertura in primo piano di {APP_NAME}",
+                     lambda: app_in_foreground(adb, serial), timeout=APP_TIMEOUT)
+            print(f"{APP_NAME} è in primo piano.")
     else:
-        print(f"{APP_NAME} non è presente tra le attività recenti: salto Home, Recenti e chiusura iniziale.")
+        fail(f"Modalità app non riconosciuta: {app_mode}")
 
-    show_step(9, f"Chiusura iniziale eventuale: {APP_NAME}")
-    if existing_app_open and not preserve_existing_app:
-        go_home_and_wait(adb, serial, "per chiudere l'app già aperta")
-        open_recents(adb, serial)
-        try:
-            existing_app_present, existing_app_detail, _ = recents_contains_app(adb, serial)
-        except (LifecycleError, ET.ParseError) as error:
-            fail(f"Impossibile controllare l'app già aperta in Recenti: {error}")
-        print(existing_app_detail + ".")
-        if not existing_app_present:
-            fail(f"{APP_NAME} risultava aperta ma la sua scheda non è stata trovata in Recenti.")
-
-        dismiss_app_card(adb, serial)
+    show_step(12, "Attesa programmata")
+    if app_mode in ("restart", "start", "keep"):
+        print(f"Attendo {WAIT_TIME:g} secondi.")
+        time.sleep(WAIT_TIME)
     else:
-        print("SKIP: nessuna chiusura iniziale richiesta.")
+        print("SKIP: nessuna attesa richiesta dalla modalità app.")
 
-    show_step(10, f"Verifica chiusura iniziale: {APP_NAME}")
-    if existing_app_open and not preserve_existing_app:
-        go_home_and_wait(adb, serial, "dopo lo swipe di chiusura iniziale")
-
-        def existing_app_removed() -> tuple[bool, str]:
-            try:
-                present_now, detail_now, _ = recents_contains_app(adb, serial)
-                return not present_now, detail_now
-            except (LifecycleError, ET.ParseError) as error:
-                return False, f"errore lettura Recenti: {error}"
-
-        open_recents(adb, serial)
-        wait_for(f"rimozione iniziale dai Recenti della scheda di {APP_NAME}", existing_app_removed)
-        print(f"Chiusura iniziale di {APP_NAME} verificata.")
+    show_step(13, "Diagnostica finale app")
+    if app_mode != "none":
+        final_state = app_state_diagnostics(adb, serial)
+        FINAL_DIAGNOSTICS["app_final_state"] = final_state
+        print(json.dumps(final_state, ensure_ascii=False, indent=2))
+        if app_mode in ("restart", "start") and not final_state["foreground"]:
+            fail(f"{APP_NAME} non risulta in primo piano dopo l'avvio.")
+        if app_mode == "stop" and (final_state["in_recents"] or final_state["process_running"]):
+            fail(f"{APP_NAME} risulta ancora attiva dopo la chiusura.")
     else:
-        print("SKIP: nessuna chiusura iniziale da verificare.")
-
-    show_step(11, f"Avvio app: {APP_NAME}")
-    if preserve_existing_app:
-        print(f"SKIP: {APP_NAME} era già aperta; non viene avviata una seconda volta.")
-    else:
-        installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE, serial=serial, timeout=2)
-        if installed.returncode != 0 or "package:" not in installed.stdout:
-            fail(f"Package non installato: {APP_PACKAGE}. Risposta Android: {installed.stdout.strip()}")
-        print(f"Package installato: {APP_PACKAGE}.")
-        launched = adb_command(
-            adb, "shell", "monkey", "-p", APP_PACKAGE,
-            "-c", "android.intent.category.LAUNCHER", "1",
-            serial=serial, timeout=max(TIMEOUT, 5.0),
-        )
-        if launched.returncode != 0 or "Events injected: 1" not in launched.stdout:
-            fail(f"Avvio di {APP_NAME} non riuscito: {launched.stdout.strip()}")
-        print(f"Comando di avvio inviato a {APP_NAME}.")
-
-    show_step(12, "Verifica apertura app")
-    if preserve_existing_app:
-        print(f"SKIP: {APP_NAME} viene lasciata nello stato corrente, senza imporre un nuovo foreground.")
-    else:
-        wait_for(f"apertura in primo piano di {APP_NAME}", lambda: app_in_foreground(adb, serial))
-        print(f"{APP_NAME} è in primo piano.")
-
-    show_step(13, "Attesa")
-    print(f"Attendo {WAIT_TIME:g} secondi.")
-    time.sleep(WAIT_TIME)
-
-    show_step(14, "Home, attesa e chiusura app da Recenti")
-    if args.leave_app_open or preserve_existing_app:
-        print("SKIP: l'app deve restare aperta.")
-    else:
-        go_home_and_wait(adb, serial, "prima di aprire Recenti")
-        open_recents(adb, serial)
-        dismiss_app_card(adb, serial)
-
-    show_step(15, "Ritorno alla Home e attesa")
-    if args.leave_app_open or preserve_existing_app:
-        print("SKIP: l'app deve restare aperta.")
-    else:
-        go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
-
-    show_step(16, "Verifica rimozione app da Recenti")
-    if args.leave_app_open or preserve_existing_app:
-        print("SKIP: la rimozione dai Recenti non è prevista.")
-    else:
-        def app_removed() -> tuple[bool, str]:
-            try:
-                present_now, detail_now, _ = recents_contains_app(adb, serial)
-                return not present_now, detail_now
-            except ET.ParseError as error:
-                return False, f"gerarchia Recenti non valida: {error}"
-
-        open_recents(adb, serial)
-        wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
-        print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
-
-    show_step(17, "Ritorno alla Home e preparazione uscita")
-    if args.leave_app_open or preserve_existing_app:
-        print("SKIP: l'app deve restare aperta.")
-    else:
-        go_home_and_wait(adb, serial, "prima di terminare lo script")
+        print("SKIP: modalità none.")
 
     if args.keep_emulator_open:
         show_step(18, "Chiusura emulatore")
