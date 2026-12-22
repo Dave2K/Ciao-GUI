@@ -438,7 +438,7 @@ import re
 import sys
 
 def version(value):
-    match = re.match(r"^(\d+)\\.(\d+)\\.(\d+)(?:\\.(\d+))?(?:[-+].*)?$", value)
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$", value)
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 installed, latest = map(version, sys.argv[1:3])
