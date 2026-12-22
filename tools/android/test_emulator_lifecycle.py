@@ -108,8 +108,8 @@ class EmulatorLifecycleTests(unittest.TestCase):
     def test_app_card_bounds_finds_clickable_parent(self) -> None:
         xml = (
             '<hierarchy bounds="[0,0][1080,2400]">'
-            '<node text="Example App" bounds="[20,300][200,360]">'
-            '<node text="" clickable="true" bounds="[10,250][1070,1200]"/>'
+            '<node text="" clickable="true" bounds="[10,250][1070,1200]">'
+            '<node text="Example App" bounds="[20,300][200,360]"/>'
             "</node></hierarchy>"
         )
         self.assertEqual(
