@@ -477,7 +477,7 @@ def load_build_params(
 ) -> argparse.Namespace:
     """Carica e valida tutti i parametri operativi dal JSON."""
     params = load_params(
-        script_dir or Path(__file__).resolve().parent,
+        script_dir or (Path(__file__).resolve().parent / "build"),
         path,
         allowed_keys=BUILD_PARAM_KEYS,
         required_keys=BUILD_PARAM_KEYS,
