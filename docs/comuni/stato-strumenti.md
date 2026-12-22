@@ -66,7 +66,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 ## Prossimi passi
 
 1. Confrontare la copertura degli strumenti Python con il launcher Bash, mantenendo quest'ultimo fino alla parità verificata.
-2. Dopo aver verificato la pipeline su Kubuntu, adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
+2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
 **Ultimo aggiornamento:** 2026-12-22 — lifecycle 27/27, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings su AVD Phone e Tablet PASS; pipeline completa Ciao-GUI su AVD Phone PASS (39,52 s).
