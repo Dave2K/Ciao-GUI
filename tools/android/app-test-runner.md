@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore (14 test) e la pipeline completa Ciao-GUI restano NON ESEGUITE. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
+**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è stata eseguita su Kubuntu: 14/14 PASS. Anche la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI resta NON ESEGUITA. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
 
 ## Componenti e responsabilità
 
@@ -128,7 +128,7 @@ Le suite non richiedono un AVD:
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
 Sequenza di verifica:
-1. eseguire le suite aggiornate lifecycle, builder e orchestratore su Kubuntu;
+1. suite lifecycle 25/25, builder 28/28 e orchestratore 14/14 superate su Kubuntu;
 2. provare `pipeline` con Ciao-GUI: build Debug, installazione, avvio, smoke test e cleanup;
 3. registrare separatamente eventuali prove su dispositivo fisico;
 4. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
@@ -137,4 +137,4 @@ Sequenza di verifica:
 
 **Esito runtime 22/12/2026 — Kubuntu, AVD Tablet `Small_Tablet`:** la precedente prova con cleanup FAIL (report `build/android/test-reports/app-test-runner-20261222-221322.json`) è stata superata dopo la correzione delle coordinate Recenti. Nella nuova esecuzione `installed_app`, preflight ADB/AVD, avvio `com.android.settings`, test `test_android_settings.py`, cleanup tramite riconoscimento scheda Recenti e swipe, diagnostica finale (`in_recents=false`, `foreground=false`, `process_running=false`), spegnimento AVD e verifica chiusura sono tutti PASS. Orchestratore `SUCCESS`, report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s.
 
-**Stato test orchestratore:** suite automatica di 14 test NON ESEGUITA; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline completa Ciao-GUI NON ESEGUITA.
+**Stato test orchestratore:** suite automatica 14/14 PASS su Kubuntu; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline completa Ciao-GUI NON ESEGUITA.
