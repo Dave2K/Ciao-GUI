@@ -566,7 +566,10 @@ def main() -> int:
         print("[DRY-RUN] Nessun comando ADB o input UI verrà eseguito.")
         print(f"[DRY-RUN] Dispositivo: {args.serial or 'AVD ' + AVD_NAME}.")
         print(f"[DRY-RUN] Modalità app: {args.app_mode}.")
-        print(f"[DRY-RUN] Chiusura emulatore: {not args.keep_emulator_open and not args.serial}.")
+        dry_run_will_close = not args.keep_emulator_open and (
+            not args.serial or str(args.serial).startswith("emulator-")
+        )
+        print(f"[DRY-RUN] Chiusura emulatore: {dry_run_will_close}.")
         print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False))
         return 0
 
