@@ -18,6 +18,30 @@ La task 30 UPDATE su Kubuntu prepara e verifica la toolchain Android completa, i
 
 Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione funzionale.
 
+## Gestione del ciclo di vita AVD e app
+
+Per avviare e chiudere in modo controllato l'AVD e l'app installata, usare lo script multipiattaforma:
+
+```bash
+python3 scripts/android/emulator-lifecycle.py
+```
+
+Lo script stampa a video, con numerazione da 01 a 17, ogni passaggio effettivamente eseguito. Ogni verifica usa il timeout configurato; se la conferma non arriva entro il limite, la procedura termina indicando la verifica fallita e l'ultima diagnostica disponibile. La rimozione dell'app avviene dalla schermata Recenti tramite swipe, senza `force-stop`.
+
+Variabili configurabili tramite ambiente:
+
+| Variabile | Predefinito | Significato |
+|---|---|---|
+| `APP_NAME` | `Ciao-GUI` | Nome visuale usato nei messaggi e per individuare la scheda Recenti |
+| `APP_PACKAGE` | `com.dave2k.ciaogui` | Package Android da verificare e avviare |
+| `AVD_NAME` | `Medium_Phone_API_37.0` | AVD da riutilizzare o avviare |
+| `TIMEOUT` | `5` | Timeout in secondi per ciascuna verifica |
+| `WAIT_TIME` | `5` | Durata in secondi delle attese programmate |
+| `ANDROID_HOME` / `ANDROID_SDK_ROOT` | rilevamento automatico | Directory dell'Android SDK |
+| `ADB` / `EMULATOR` | SDK individuato o PATH | Percorsi alternativi degli eseguibili |
+
+Lo script usa soltanto la libreria standard di Python. Il rilevamento automatico dell'SDK considera i percorsi convenzionali di Linux, Windows e macOS.
+
 ## Esiti documentati
 
 - **21/12/2026 — logging:** step `native-logging` superato su Kubuntu; build Android Debug x86_64 installata e avviata su AVD `Medium_Phone_API_37.0`. Logcat ha mostrato inizializzazione dell'app e della finestra principale. Non è un test UI E2E.
