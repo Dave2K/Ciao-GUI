@@ -251,7 +251,7 @@
         "15 TEST - Web"
       ],
       "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza tutti i test automatici: test Rust di ciao-core, Cloud Native e Cloud Web, E2E dell'interfaccia Native Desktop Windows ed E2E Web con Playwright. Non include il controllo di compilazione Native, che resta autonomo nella task 20.",
+      "detail": "Esegue in sequenza i test Rust, la suite desktop prevista per il sistema operativo corrente e i test E2E Web con Playwright. Su Kubuntu include anche manifest, format, Native check, logging, storage e shell. Non include il controllo di compilazione Native autonomo nella task 20.",
       "problemMatcher": [],
       "group": "test"
     },
@@ -402,15 +402,15 @@
       "group": "test"
     },
     {
-      "label": "14 TEST - Windows desktop",
+      "label": "14 TEST - Desktop",
       "type": "process",
-      "command": "python",
+      "command": "python3",
       "args": [
         "scripts/test/test-suite.py",
-        "--step",
-        "native-ui-e2e"
+        "--target",
+        "linux-desktop"
       ],
-      "detail": "Esegue soltanto i test E2E dell'interfaccia Native Desktop con Slint su Windows; non avvia gli altri test della suite.",
+      "detail": "Esegue la suite completa dei test desktop prevista per il sistema operativo corrente: linux-desktop su Kubuntu/Linux e UI E2E Native Desktop su Windows.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -431,12 +431,23 @@
         "reveal": "always",
         "panel": "dedicated",
         "clear": false
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "linux-desktop"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
       }
     },
     {
       "label": "15 TEST - Web",
       "type": "process",
-      "command": "python",
+      "command": "python3",
       "args": [
         "scripts/test/test-suite.py",
         "--step",
@@ -463,6 +474,17 @@
         "reveal": "always",
         "panel": "dedicated",
         "clear": false
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "web-e2e"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
       }
     },
     {
