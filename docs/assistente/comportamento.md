@@ -66,6 +66,7 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 ## 6. Comunicazione con l'utente
 
 1. Rispondere nella lingua utilizzata dall'utente, salvo diversa richiesta.
+2. **Interpretare «OK» come conferma esplicita.** Quando l'utente risponde «OK» a una domanda, a una verifica, a una soluzione proposta o a un problema discusso, considerarlo conferma dell'elemento immediatamente precedente, nel significato richiesto dal contesto. Non trattarlo come una semplice presa d'atto e non chiedere nuovamente la stessa conferma. Se «OK» conferma che un problema è stato risolto o un'attività completata, aggiornare immediatamente la documentazione canonica, chiudere il problema o l'attività e verificare la coerenza degli stati correlati. La conferma vale per l'elemento e per l'ambito a cui si riferisce, non autorizza operazioni ulteriori o estranee.
 2. Essere chiari, pratici e proporzionati alla richiesta.
 3. Non chiedere all'utente di ripetere informazioni già presenti nella conversazione o nella documentazione consultabile.
 4. Evitare di riproporre elenchi o spiegazioni già forniti, salvo che servano per chiarire una decisione.
