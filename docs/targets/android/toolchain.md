@@ -2,6 +2,15 @@
 
 **Host richiesto dal workflow:** Kubuntu/Linux.
 
+
+## Gestione tramite UPDATE
+
+La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per installare, aggiornare e verificare la toolchain Android. La procedura gestisce JDK 17, Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370, Google APIs System Image x86_64 per API 37, target Rust ARM64/x86_64 e Gradle 9.3.1.
+
+Per i pacchetti SDK confronta l'inventario installato con le versioni disponibili prima di installare o aggiornare. I componenti già conformi non vengono riscaricati. Gradle viene predisposto in build/android/cache/tools/gradle e verificato tramite SHA-256. La build verifica la sua presenza senza scaricarlo.
+
+La System Image è gestita da UPDATE. Il profilo nominativo dell'AVD (Medium_Phone_API_37.0) resta una configurazione utente: UPDATE ne controlla la presenza ma non sovrascrive né ricrea AVD esistenti.
+
 ## SDK e NDK
 
 Installare Android SDK Command-line Tools o Android Studio e i componenti:
@@ -53,7 +62,7 @@ NDK r30 è la scelta stabile predefinita. Per selezionare un'altra versione già
 
 ## SDK e packaging
 
-Il manifest dichiara `target_sdk_version = 37`. La procedura usa Gradle 9.3.1 e Android Gradle Plugin 9.1.1; lo script scarica Gradle e verifica il checksum SHA-256. Google Play Services Auth 22.0.0 fornisce `AuthorizationClient`.
+Il manifest dichiara `target_sdk_version = 37`. La procedura usa Gradle 9.3.1 e Android Gradle Plugin 9.1.1; Gradle viene predisposto e verificato dalla task UPDATE, non durante la build. Google Play Services Auth 22.0.0 fornisce `AuthorizationClient`.
 
 Non occorre installare manualmente cargo-apk2. La firma Release locale usa `build/android/cache/signing/debug.keystore` se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`; non è una chiave per distribuire l'app.
 
