@@ -325,7 +325,7 @@ def detect_device_abi(context: BuildContext, args: argparse.Namespace) -> None:
 
 
 def verify_rust_target(context: BuildContext, args: argparse.Namespace) -> None:
-    rustup = shutil.which("rustup")
+    rustup = shutil.which("rustup", path=context.env.get("PATH"))
     if not rustup:
         fail("rustup non trovato nel PATH.")
     result = run_command([rustup, "target", "list", "--installed"], env=context.env, timeout=30, dry_run=args.dry_run)
@@ -364,7 +364,7 @@ def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
             else:
                 print(f"[DRY-RUN] Copia keystore locale: {legacy} -> {keystore}")
         else:
-            keytool = shutil.which(executable_name("keytool"))
+            keytool = shutil.which(executable_name("keytool"), path=context.env.get("PATH"))
             if not keytool:
                 keytool_candidate = context.java_home / "bin" / executable_name("keytool")
                 keytool = str(keytool_candidate) if keytool_candidate.is_file() else None
