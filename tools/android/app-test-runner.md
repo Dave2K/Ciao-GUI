@@ -35,7 +35,7 @@ Responsabilità:
 - avviare o chiudere l'app;
 - spegnere l'AVD quando richiesto.
 
-L'orchestratore riutilizza questo componente invece di duplicarne le interrogazioni ADB e le procedure di chiusura.
+L'orchestratore riutilizza questo componente invece di duplicarne le interrogazioni ADB e le procedure di chiusura. Il componente ora carica tutti i parametri operativi da tools/android/params.json, con modello in params.example.json; l'unico argomento CLI ammesso è -path. La nuova suite contiene 19 test di configurazione e primitive, ma non è stata eseguita dopo la migrazione. Le prove runtime precedenti su Phone e Tablet sono baseline della versione precedente e devono essere ripetute.
 
 ### 2. Build Android in Python
 
