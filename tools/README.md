@@ -1,17 +1,26 @@
 # Strumenti generici
 
-Questa directory raccoglie strumenti autonomi e riutilizzabili che non fanno parte del funzionamento specifico di Ciao-GUI. Ogni strumento mantiene la propria documentazione accanto al codice, con nome corrispondente.
+Questa directory raccoglie strumenti autonomi e riutilizzabili che non fanno parte del funzionamento specifico di Ciao-GUI. La struttura dedicata di ogni strumento con codice, test, guida e configurazione di esempio viene applicata progressivamente.
 
-## Strumenti disponibili
+## Componenti comuni
+
+| Percorso | Responsabilità | Documentazione |
+|---|---|---|
+| `common/config.py` | Caricamento, risoluzione e validazione condivisi di `params.json`; unico argomento CLI `-path`. | [config.md](common/config.md) |
+| `common/test_config.py` | Test unitari del caricamento e della validazione JSON. | [config.md](common/config.md) |
+| `common/interaction.py` | Primitive prompt della precedente convenzione, mantenute temporaneamente per gli strumenti non ancora migrati. | [interaction.md](common/interaction.md) |
+| `common/test_interaction.py` | Test delle primitive legacy. | [interaction.md](common/interaction.md) |
+
+## Strumenti Android
 
 | Strumento | Descrizione | Documentazione |
 |---|---|---|
-| `common/interaction.py` | Primitive condivise per modalità interattiva/non interattiva e richiesta esplicita dei parametri mancanti. | [interaction.md](common/interaction.md) |
-| `common/test_interaction.py` | Test unitari delle primitive interattive condivise. | [interaction.md](common/interaction.md) |
-| `android/android-build.py` | Build helper Android Python: compila Cargo/Gradle e conserva l'APK senza gestire lifecycle o installazione. | [app-test-runner.md](android/app-test-runner.md) |
+| `android/android-build.py` | Build helper Android Python: compila Cargo/Gradle e conserva l'APK senza gestire lifecycle o installazione. Interfaccia ancora legacy. | [app-test-runner.md](android/app-test-runner.md) |
 | `android/test_android_build.py` | Test unitari simulati del builder Android Python. | [app-test-runner.md](android/app-test-runner.md) |
-| `android/emulator-lifecycle.py` | Gestione multipiattaforma del ciclo di vita di un AVD e di un'app Android tramite ADB. | [emulator-lifecycle.md](android/emulator-lifecycle.md) |
+| `android/emulator-lifecycle.py` | Gestione del ciclo di vita di un AVD e di un'app Android tramite ADB. Interfaccia ancora legacy. | [emulator-lifecycle.md](android/emulator-lifecycle.md) |
 | `android/test_emulator_lifecycle.py` | Test automatici simulati dello strumento lifecycle; nessun dispositivo richiesto. | [emulator-lifecycle.md](android/emulator-lifecycle.md) |
-| `android/app-test-runner.py` | Orchestratore Android per build, installazione, test funzionali indipendenti e pulizia finale. | [app-test-runner.md](android/app-test-runner.md) |
+| `android/app-test-runner.py` | Orchestratore Android previsto per build, installazione, test funzionali indipendenti e pulizia finale; non ancora implementato. | [app-test-runner.md](android/app-test-runner.md) |
 
-Gli strumenti possono essere aggiunti in sottodirectory per area funzionale o piattaforma. La root della repository è il punto di partenza dei comandi, salvo diversa indicazione nella documentazione del singolo strumento.
+## Avanzamento
+
+Il registro canonico è [docs/comuni/stato-strumenti.md](../docs/comuni/stato-strumenti.md). Non dichiarare uno strumento conforme allo standard JSON finché codice, modello `params.example.json`, test e documentazione non sono stati aggiornati e verificati.
