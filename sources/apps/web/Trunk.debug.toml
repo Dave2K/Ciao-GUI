@@ -1,4 +1,4 @@
-trunk-version = "=0.22.2"
+trunk-version = ">=0.22.2"
 
 [build]
 target = "index.debug.html"

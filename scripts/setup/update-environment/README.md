@@ -38,6 +38,8 @@ scripts/setup/update-environment/
 
 ### Politiche di versione
 
+Per Trunk il modello usa `latest`. I manifest Web del progetto richiedono `>=0.22.2`: questo evita che il controllo interno di Trunk rifiuti una versione aggiornata, conservando il requisito minimo già verificato. L’aggiornamento alla release più recente non equivale però a una certificazione automatica di compatibilità: la build Web deve essere verificata dopo ogni aggiornamento effettivo.
+
 Sono ammesse soltanto tre politiche:
 
 | Politica | Semantica |
@@ -81,7 +83,7 @@ La tabella confronta le responsabilità effettive di `scripts/setup/update-envir
 | Aggiornamento di rustup e toolchain stable | `desktop.modules.rust` | Presente, ma Rust stable è prerequisito condiviso anche da Web e Android. |
 | Componenti Rust `rustfmt` e `clippy` | `desktop.modules.rustfmt`, `desktop.modules.clippy` | Presenti; la loro appartenenza esclusiva a Desktop va verificata rispetto ai target effettivamente abilitati. |
 | Target Rust WebAssembly `wasm32-unknown-unknown` | `web.modules.rust_wasm` | Presente. |
-| Trunk e controllo della versione | `web.modules.trunk` con policy `latest` | **Conflitto aperto:** il Bash verifica/installava Trunk 0.22.2 e `sources/apps/web/Trunk.toml` e `Trunk.debug.toml` dichiarano `trunk-version = "=0.22.2"`. La policy `latest` nel JSON non rispetta questo vincolo di progetto se la versione stabile più recente è diversa. Non modificare la policy o i manifest finché non viene risolta questa decisione. |
+| Trunk e controllo della versione | `web.modules.trunk` con policy `latest` | Allineato: al 2026-12-23 l’ultima release stabile verificata è 0.22.2. I manifest accettano `>=0.22.2`, mantenendo il requisito minimo del progetto senza bloccare gli aggiornamenti successivi. La compatibilità di ogni nuova release resta da verificare con la build Web. |
 | Python 3.11 o superiore per gli script E2E | Pacchetti `python3` e `python3-venv` in `desktop.modules.apt_packages`; `web.modules.playwright.python_version` contiene `3.11` | Requisito rilevato, ma non esiste ancora un modulo Python esplicito che governi installazione e controllo della versione host. La policy di versione non esprime da sola il requisito minimo 3.11. |
 | Creazione virtualenv Web E2E e aggiornamento pip | `web.modules.playwright.venv`, `web.modules.pip` | Presenti nel modello; occorre definire se il modulo pip opera esclusivamente nel virtualenv e come viene creato/verificato l'ambiente. |
 | Installazione/aggiornamento del pacchetto Playwright | `web.modules.playwright` | Presente con policy `latest`. |
@@ -114,7 +116,7 @@ La tabella confronta le responsabilità effettive di `scripts/setup/update-envir
 3. **Python host e virtualenv:** distinguere il prerequisito Python >=3.11, il pacchetto host, la creazione del virtualenv e l'aggiornamento pip al suo interno.
 4. **Android CLI:** definire bootstrap e responsabilità, perché il comando `android` è necessario per installare/aggiornare il pacchetto Command-line Tools tramite l'inventario SDK.
 5. **Diagnostica:** completare gli elenchi `checks` con tutti i controlli della tabella precedente e separare i controlli VS Code da quelli Rust.
-6. **Trunk:** risolvere il conflitto tra policy `latest` richiesta per il modulo e pin `=0.22.2` presente nei manifest Web del progetto.
+6. **Trunk — decisione risolta:** usare `latest` per l’installazione e `>=0.22.2` nei manifest Web come requisito minimo. La versione 0.22.2 è stata verificata come ultima stabile il 2026-12-23; ogni release successiva dovrà essere validata con una build Web prima di considerare aggiornata la baseline di compatibilità.
 7. **APT e privilegi:** documentare quali operazioni richiedono privilegi amministrativi, come vengono richiesti e come si comporta lo strumento se `sudo` non è disponibile o non può autenticarsi.
 
 Le voci sopra sono lacune o decisioni aperte emerse dal confronto. Non sono state trasformate in codice né in nuove chiavi JSON in questa fase. La copertura va considerata completa solo dopo aver verificato anche lo script PowerShell e le differenze macOS nelle rispettive fasi della migrazione.
