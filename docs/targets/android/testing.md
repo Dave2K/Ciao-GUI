@@ -40,9 +40,9 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite aggiornata contiene 19 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout e dry-run. Non avvia ADB o emulatori e non modifica dispositivi Android.
+La suite aggiornata contiene 24 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout, dry-run, riconoscimento della scheda Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
 
-La suite aggiornata NON È STATA ESEGUITA dopo la migrazione. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la nuova versione. I test simulati non certificano inoltre il comportamento reale di ADB, UIAutomator o delle gesture Android: per quello serve una nuova prova d'integrazione su AVD.
+La suite aggiornata NON È STATA ESEGUITA dopo la correzione del riconoscimento e dell'apertura di Recenti. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la nuova versione. I test simulati non certificano inoltre il comportamento reale di ADB, UIAutomator o delle gesture Android: per quello serve una nuova prova d'integrazione su AVD.
 
 Non è disponibile un help CLI: i parametri e le modalità sono descritti in tools/android/emulator-lifecycle.md. L'unico argomento ammesso è -path FILE.
 
@@ -81,4 +81,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — lifecycle migrato a params.json; orchestratore Python e test d'integrazione Settings predisposti. Suite lifecycle e orchestratore, prova Settings e pipeline completa NON ESEGUITE.
+- **Ultimo aggiornamento:** 2026-12-22 — lifecycle migrato a params.json; riconoscimento schede Recenti e apertura gestuale aggiornati, in attesa di verifica runtime su AVD. Orchestratore Python e test d'integrazione Settings predisposti.
