@@ -4,7 +4,6 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 | Directory | Contenuto |
 |---|---|
-| `android/` | Strumenti Android multipiattaforma, inclusa la gestione del ciclo di vita AVD/app. |
 | `build/` | Helper di compilazione condivisi, come `linux-native-cargo.sh`. |
 | `check/` | Controlli non distruttivi dell'ambiente Linux/macOS e Windows. |
 | `configure/google-drive/` | Helper locali per credenziali OAuth Desktop, Web e iOS. |
@@ -32,8 +31,8 @@ L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei sing
 
 ## Strumenti Android
 
-- Ciclo di vita emulatore e app: `python3 scripts/android/emulator-lifecycle.py` (variabili e comportamento in `docs/targets/android/testing.md`).
+Gli strumenti generici e riutilizzabili sono raccolti in `tools/`; il relativo indice e la documentazione sono nella directory stessa.
 
 ## Regole per i percorsi
 
-Gli script sono annidati almeno un livello sotto `scripts/`. Gli script che individuano autonomamente la root del repository devono risalire due livelli dalla propria directory (`scripts/<categoria>/..`). I chiamanti devono riferirsi ai percorsi versionati completi, non a vecchi nomi o percorsi piatti sotto `scripts/`.
+Gli script sono annidati almeno un livello sotto `scripts/`. Gli script che individuano autonomamente la root del repository devono risalire due livelli dalla propria directory (`scripts/<categoria>/..`). Gli strumenti generici sotto `tools/<categoria>/` devono risalire due livelli (`tools/<categoria>/..`). I chiamanti devono riferirsi ai percorsi versionati completi, non a vecchi nomi o percorsi piatti sotto `scripts/`.
