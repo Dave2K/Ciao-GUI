@@ -121,7 +121,7 @@ Precedenza dei valori: predefiniti, file JSON, variabili d'ambiente, parametri C
 
 ## Test automatici dello strumento
 
-La suite autonoma `test_emulator_lifecycle.py` usa soltanto la libreria standard Python e simula ADB, l'avvio dell'emulatore e le risposte Android. Verifica parsing CLI/help, configurazione e precedenze, selezione AVD/dispositivo, modalità app, rilevamento Recenti, diagnostica, timeout, dry-run ed errori. Esecuzione dalla root della repository:
+La suite autonoma `test_emulator_lifecycle.py` usa soltanto la libreria standard Python e simula ADB, l'avvio dell'emulatore e le risposte Android. Include 34 casi automatici per parsing CLI/help, configurazione e precedenze, rilevamento SDK/eseguibili, selezione AVD/dispositivo, modalità app, rilevamento Recenti e Activity, diagnostica, timeout, dry-run, avvio/arresto AVD ed errori. Esecuzione dalla root della repository:
 
     python3 tools/android/test_emulator_lifecycle.py
 
