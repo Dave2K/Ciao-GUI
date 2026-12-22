@@ -77,7 +77,7 @@ Se non sono impostate, SDK, ADB ed Emulator vengono cercati nei percorsi convenz
 - stop: chiude l'app e verifica che non risulti più presente tra i Recenti né in esecuzione.
 - none: non interroga e non modifica lo stato dell'app.
 
-La diagnosi distingue scheda presente tra Recenti, Activity in primo piano, processo in esecuzione e PID. La presenza tra Recenti non viene considerata prova sufficiente che il processo sia attivo.
+La diagnosi distingue scheda presente tra Recenti, Activity in primo piano, processo in esecuzione e PID. La presenza tra Recenti non viene considerata prova sufficiente che il processo sia attivo. Per aprire Recenti usa un gesto di navigazione dal bordo inferiore con `motionevent DOWN/MOVE/UP`, dimensionato in base a `wm size`, e verifica la presenza del contenitore `overview_panel` prima di cercare la scheda. Il riconoscimento supporta le schede Pixel Launcher `task_view_single`: confronta il nome configurato con le etichette accessibili discendenti dello snapshot, ignorando maiuscole, accenti e il suffisso descrittivo `Android`. La chiusura resta uno swipe verso l'alto sulla scheda identificata; se Recenti non viene aperto o la scheda non corrisponde al nome richiesto, la procedura fallisce senza chiudere un'altra app.
 
 ## Diagnostica ed esiti
 
@@ -104,7 +104,7 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 
 ## Test automatici dello strumento
 
-La suite test_emulator_lifecycle.py contiene 19 test di configurazione e primitive isolate. Verifica caricamento e validazione JSON, rifiuto delle opzioni CLI legacy, rilevamento SDK, costruzione dei comandi ADB, gestione timeout e dry-run. Non avvia ADB o emulatori e non modifica dispositivi Android.
+La suite test_emulator_lifecycle.py contiene 24 test di configurazione e primitive isolate. Verifica caricamento e validazione JSON, rifiuto delle opzioni CLI legacy, rilevamento SDK, costruzione dei comandi ADB, gestione timeout e dry-run, riconoscimento delle schede Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
 
 Esecuzione dalla root della repository:
 
