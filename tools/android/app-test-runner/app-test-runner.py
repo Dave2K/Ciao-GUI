@@ -223,6 +223,14 @@ def main() -> int:
             print(f"  test: {config['test_script'] or 'nessuno'}")
             print(f"  cleanup: app={'mantieni' if config['keep_app_open'] else 'chiudi'}, AVD={'mantieni' if config['keep_emulator_open'] else 'spegni'}")
             report["result"] = "DRY_RUN"
+            report["finished_utc"] = datetime.now(timezone.utc).isoformat()
+            report["duration_seconds"] = round(time.monotonic() - started, 2)
+            dry_report_dir = ROOT / "build" / "android" / "test-reports"
+            dry_report_dir.mkdir(parents=True, exist_ok=True)
+            dry_report_path = dry_report_dir / f"app-test-runner-dry-run-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
+            dry_report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+            print("APP_TEST_RUNNER_RESULT=" + json.dumps(report, ensure_ascii=False))
+            print(f"Report salvato: {dry_report_path}")
             return 0
 
         # Il lifecycle seleziona/avvia il dispositivo e restituisce il seriale effettivo.
@@ -295,7 +303,7 @@ def main() -> int:
 
         start_file = write_json(
             temp_root, "lifecycle-start.json",
-            lifecycle_params(config, serial=serial, app_mode="start", keep_open=True),
+            lifecycle_params(config, serial=serial, app_mode="none" if mode == "lifecycle_only" else "start", keep_open=True),
         )
         launched = run_process(
             [sys.executable, str(LIFECYCLE), "-path", str(start_file)],
@@ -343,7 +351,7 @@ def main() -> int:
 
     finally:
         if config is not None and serial and not config["dry_run"]:
-            cleanup_mode = "keep" if config["keep_app_open"] else "stop"
+            cleanup_mode = "none" if config["mode"] == "lifecycle_only" else ("keep" if config["keep_app_open"] else "stop")
             cleanup_file = write_json(
                 temp_root, "lifecycle-cleanup.json",
                 lifecycle_params(config, serial=serial, app_mode=cleanup_mode,
