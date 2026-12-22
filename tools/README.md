@@ -1,0 +1,11 @@
+# Strumenti generici
+
+Questa directory raccoglie strumenti autonomi e riutilizzabili che non fanno parte del funzionamento specifico di Ciao-GUI. Ogni strumento mantiene la propria documentazione accanto al codice, con nome corrispondente.
+
+## Strumenti disponibili
+
+| Strumento | Descrizione | Documentazione |
+|---|---|---|
+| `android/emulator-lifecycle.py` | Gestione multipiattaforma del ciclo di vita di un AVD e di un'app Android tramite ADB. | [emulator-lifecycle.md](android/emulator-lifecycle.md) |
+
+Gli strumenti possono essere aggiunti in sottodirectory per area funzionale o piattaforma. La root della repository è il punto di partenza dei comandi, salvo diversa indicazione nella documentazione del singolo strumento.
