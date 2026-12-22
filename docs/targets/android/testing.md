@@ -20,48 +20,19 @@ Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione
 
 ## Gestione del ciclo di vita Android
 
-Lo strumento generico multipiattaforma è documentato in [tools/android/emulator-lifecycle.md](../../../tools/android/emulator-lifecycle.md). Gestisce AVD e dispositivi fisici tramite ADB, con selezione esplicita del dispositivo, timeout distinti, modalità applicazione e diagnostica strutturata.
+Lo strumento generico multipiattaforma è documentato in tools/android/emulator-lifecycle.md. Gestisce AVD e dispositivi fisici tramite ADB. Tutti i parametri operativi sono obbligatori in tools/android/params.json; il modello completo è tools/android/params.example.json. L'unico argomento CLI ammesso è -path FILE, facoltativo, per selezionare un JSON alternativo.
 
-Esecuzione predefinita:
+Esecuzione dalla root:
 
     python3 tools/android/emulator-lifecycle.py
 
-Selezione AVD e tempi:
+Configurazione alternativa:
 
-    python3 tools/android/emulator-lifecycle.py --avd-name "Medium_Phone_API_37.0" --boot-timeout 90 --app-timeout 25
+    python3 tools/android/emulator-lifecycle.py -path /percorso/params.json
 
-Selezione di un dispositivo ADB:
+Le modalità applicazione sono definite dal parametro JSON app_mode: restart, start, keep, stop e none. Il parametro serial seleziona un dispositivo specifico; null seleziona l'AVD indicato da avd_name. keep_emulator_open, dry_run e verbose controllano rispettivamente spegnimento, anteprima e diagnostica.
 
-    python3 tools/android/emulator-lifecycle.py --serial emulator-5554
-
-Modalità applicazione:
-
-| Modalità | Comportamento |
-|---|---|
-| restart | Chiude l'eventuale istanza e avvia nuovamente l'app; la lascia aperta. |
-| start | Avvia l'app senza chiusura preventiva; la lascia aperta. |
-| keep | Conserva l'istanza esistente oppure avvia l'app se assente. |
-| stop | Chiude l'app e verifica che non sia più presente/in esecuzione. |
-| none | Non interroga né modifica lo stato dell'app. |
-
-Esempio:
-
-    python3 tools/android/emulator-lifecycle.py --app-name "Nome app" --app-package "com.example.app" --app-mode restart --keep-emulator-open
-
-Altre opzioni:
-
-- --avd-name NOME seleziona l'AVD.
-- --serial SERIAL seleziona un dispositivo specifico, anche fisico.
-- --adb-timeout, --boot-timeout e --app-timeout configurano separatamente i timeout.
-- --wait-time configura le attese programmate.
-- --config FILE carica una configurazione JSON.
-- --dry-run mostra il piano senza eseguire operazioni.
-- --verbose abilita i dettagli diagnostici.
-- --keep-emulator-open evita lo spegnimento dell'AVD; --close-emulator forza lo spegnimento e prevale sulla configurazione JSON.
-
-La configurazione segue la precedenza: valori predefiniti, file JSON, variabili d'ambiente e infine opzioni CLI. Le variabili disponibili comprendono APP_NAME, APP_PACKAGE, AVD_NAME, ANDROID_SERIAL, APP_MODE, TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT e WAIT_TIME.
-
-La diagnostica distingue scheda tra Recenti, Activity in primo piano e processo effettivamente in esecuzione. Al termine viene stampato DIAGNOSTICA_FINALE in JSON, con dispositivo selezionato, modalità, stato app e fase dell'eventuale errore. I codici di uscita documentati sono 0 (successo/dry-run), 1 (errore operativo) e 2 (argomenti CLI non validi).
+Non sono ammessi parametri operativi CLI, prompt o override tramite variabili d'ambiente. ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR restano informazioni tecniche per individuare SDK ed eseguibili.
 
 ## Test dello strumento Android lifecycle
 
