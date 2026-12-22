@@ -20,6 +20,8 @@ La procedura:
 7. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
 8. installa e avvia `com.dave2k.ciaogui`, verifica il processo e raccoglie logcat in caso di errore.
 
+La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, al termine della suite E2E lo script arresta l'app e rimuove il port forwarding ADB anche in caso di errore; l'AVD resta acceso.
+
 ## AVD e dispositivo
 
 Il nome AVD predefinito è `Medium_Phone_API_37.0`; cambiarlo con `ANDROID_AVD_NAME`. La task 30 UPDATE installa/aggiorna la System Image API 37 associata al profilo AVD selezionato (Google APIs x86_64 come fallback) e verifica la presenza dell'AVD. Lo script non crea né ricrea AVD: il profilo va creato una volta in Android Studio Device Manager, così da preservare le impostazioni personali. Se è già attivo un emulatore ADB, lo script lo riutilizza; con più dispositivi propone una scelta.
