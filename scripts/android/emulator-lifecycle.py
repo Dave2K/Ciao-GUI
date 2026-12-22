@@ -20,6 +20,7 @@ TIMEOUT = float(os.environ.get("TIMEOUT", "5"))
 WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
 POLL_INTERVAL = 0.2
 REMOTE_UI_XML = "/sdcard/ciao-gui-recents.xml"
+ACTIVE_DEADLINE: float | None = None
 
 
 class LifecycleError(RuntimeError):
@@ -84,13 +85,20 @@ def command(
     timeout: float | None = None,
     check: bool = False,
 ) -> subprocess.CompletedProcess[str]:
+    effective_timeout = timeout if timeout is not None else max(TIMEOUT, 1.0)
+    if ACTIVE_DEADLINE is not None:
+        remaining = ACTIVE_DEADLINE - time.monotonic()
+        if remaining <= 0:
+            fail(f"Tempo esaurito durante il comando: {' '.join(args)}")
+        effective_timeout = min(effective_timeout, remaining)
+
     try:
         result = subprocess.run(
             args,
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
-            timeout=timeout if timeout is not None else max(TIMEOUT, 1.0),
+            timeout=effective_timeout,
             check=False,
         )
     except subprocess.TimeoutExpired as error:
@@ -145,9 +153,11 @@ def wait_for(
     description: str,
     predicate: Callable[[], tuple[bool, str]],
 ) -> None:
+    global ACTIVE_DEADLINE
     deadline = time.monotonic() + TIMEOUT
     last_detail = "nessun risultato"
     while True:
+        ACTIVE_DEADLINE = deadline
         try:
             complete, detail = predicate()
             last_detail = detail or last_detail
@@ -155,6 +165,8 @@ def wait_for(
                 return
         except LifecycleError as error:
             last_detail = str(error)
+        finally:
+            ACTIVE_DEADLINE = None
 
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -180,7 +192,7 @@ def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
 def read_recents_xml(adb: str, serial: str) -> str:
     dump = adb_command(
         adb, "shell", "uiautomator", "dump", "--compressed", REMOTE_UI_XML,
-        serial=serial, timeout=max(TIMEOUT, 5.0),
+        serial=serial, timeout=TIMEOUT,
     )
     if dump.returncode != 0 or "dumped to" not in dump.stdout.lower():
         fail(f"UIAutomator non ha prodotto la gerarchia Recenti: {dump.stdout.strip()}")
@@ -193,6 +205,12 @@ def read_recents_xml(adb: str, serial: str) -> str:
 
 def app_card_bounds(xml_text: str) -> tuple[int, int, int, int] | None:
     root = ET.fromstring(xml_text)
+    screen_area = 0
+    root_bounds = root.attrib.get("bounds", "")
+    root_match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", root_bounds)
+    if root_match:
+        rx1, ry1, rx2, ry2 = map(int, root_match.groups())
+        screen_area = max(0, rx2 - rx1) * max(0, ry2 - ry1)
     parents: dict[ET.Element, ET.Element] = {}
     for parent in root.iter():
         for child in parent:
@@ -218,7 +236,7 @@ def app_card_bounds(xml_text: str) -> tuple[int, int, int, int] | None:
             if match:
                 x1, y1, x2, y2 = map(int, match.groups())
                 area = max(0, x2 - x1) * max(0, y2 - y1)
-                if area > best_area:
+                if area > best_area and (not screen_area or area < screen_area * 0.9):
                     best = (x1, y1, x2, y2)
                     best_area = area
             candidate = parents.get(candidate)
@@ -230,7 +248,7 @@ def app_card_bounds(xml_text: str) -> tuple[int, int, int, int] | None:
 def recents_contains_app(adb: str, serial: str) -> tuple[bool, str, tuple[int, int, int, int] | None]:
     xml_text = read_recents_xml(adb, serial)
     bounds = app_card_bounds(xml_text)
-    return bounds is not None, "scheda Ciao-GUI presente" if bounds else "scheda Ciao-GUI assente", bounds
+    return bounds is not None, f"scheda {APP_NAME} presente" if bounds else f"scheda {APP_NAME} assente", bounds
 
 
 def main() -> int:
@@ -345,9 +363,14 @@ def main() -> int:
     time.sleep(WAIT_TIME)
 
     show_step(11, "Chiusura app in corso")
-    adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
-    adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=2)
-    time.sleep(min(0.5, WAIT_TIME) if WAIT_TIME > 0 else 0.2)
+    home_before_recents = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
+    if home_before_recents.returncode != 0:
+        fail(f"Impossibile tornare alla Home prima di aprire Recenti: {home_before_recents.stdout.strip()}")
+    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=2)
+    if recent_switch.returncode != 0:
+        fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
+    if WAIT_TIME > 0:
+        time.sleep(min(0.5, WAIT_TIME))
     try:
         present, detail, bounds = recents_contains_app(adb, serial)
     except (LifecycleError, ET.ParseError) as error:
