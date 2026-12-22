@@ -84,9 +84,10 @@ class EmulatorLifecycleTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for option in (
             "--help", "--avd-name", "--serial", "--app-mode",
+            "--app-name", "--app-package", "--timeout", "--wait-time",
             "--adb-timeout", "--boot-timeout", "--app-timeout",
             "--config", "--dry-run", "--verbose", "--keep-emulator-open",
-            "--close-emulator",
+            "--close-emulator", "--leave-app-open", "--keep-app-open-if-running",
         ):
             self.assertIn(option, result.stdout)
         for mode in ("restart", "start", "keep", "stop", "none"):
