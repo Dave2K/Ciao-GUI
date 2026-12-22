@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import SimpleNamespace
@@ -259,50 +260,73 @@ def read_recents_xml(adb: str, serial: str) -> str:
     return read.stdout
 
 
+def normalized_app_label(value: str) -> frozenset[str]:
+    """Normalizza le etichette UI, ignorando il suffisso descrittivo Android."""
+    decomposed = unicodedata.normalize("NFKD", value.casefold())
+    ascii_text = "".join(char for char in decomposed if not unicodedata.combining(char))
+    tokens = re.findall(r"[a-z0-9]+", ascii_text)
+    return frozenset(token for token in tokens if token != "android")
+
+
 def app_card_bounds(xml_text: str) -> tuple[int, int, int, int] | None:
     root = ET.fromstring(xml_text)
-    screen_area = 0
-    root_bounds = root.attrib.get("bounds", "")
-    root_match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", root_bounds)
-    if root_match:
-        rx1, ry1, rx2, ry2 = map(int, root_match.groups())
-        screen_area = max(0, rx2 - rx1) * max(0, ry2 - ry1)
+    needle_name = normalized_app_label(APP_NAME)
+    needle_package = APP_PACKAGE.casefold()
+
+    # Pixel Launcher espone le schede come task_view_single e il nome
+    # localizzato dell'app nel content-desc del nodo snapshot discendente.
+    for card in root.iter("node"):
+        resource_id = card.attrib.get("resource-id", "")
+        if not resource_id.endswith(":id/task_view_single"):
+            continue
+
+        labels: list[str] = []
+        for node in card.iter("node"):
+            labels.extend((
+                node.attrib.get("text", ""),
+                node.attrib.get("content-desc", ""),
+                node.attrib.get("resource-id", ""),
+            ))
+        package_match = any(needle_package in label.casefold() for label in labels)
+        label_match = any(
+            needle_name and normalized_app_label(label) == needle_name
+            for label in labels if label
+        )
+        if not package_match and not label_match:
+            continue
+
+        bounds = card.attrib.get("bounds", "")
+        match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+        if match and card.attrib.get("clickable") == "true":
+            return tuple(map(int, match.groups()))
+
+    # Compatibilità con launcher che espongono direttamente il nome/package
+    # sotto un antenato cliccabile, senza task_view_single.
     parents: dict[ET.Element, ET.Element] = {}
     for parent in root.iter():
         for child in parent:
             parents[child] = parent
 
-    needle_name = APP_NAME.casefold()
-    needle_package = APP_PACKAGE.casefold()
     for node in root.iter("node"):
-        searchable = " ".join((
+        labels = (
             node.attrib.get("text", ""),
             node.attrib.get("content-desc", ""),
             node.attrib.get("resource-id", ""),
-        )).casefold()
-        if needle_name not in searchable and needle_package not in searchable:
+        )
+        if not any(
+            needle_package in label.casefold()
+            or (needle_name and normalized_app_label(label) == needle_name)
+            for label in labels
+        ):
             continue
-
         candidate: ET.Element | None = node
-        best: tuple[int, int, int, int] | None = None
-        best_area = 0
         while candidate is not None:
             bounds = candidate.attrib.get("bounds", "")
             match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
-            if match:
-                x1, y1, x2, y2 = map(int, match.groups())
-                area = max(0, x2 - x1) * max(0, y2 - y1)
-                current_bounds = (x1, y1, x2, y2)
-                if candidate.attrib.get("clickable") == "true":
-                    return current_bounds
-                if area > best_area and (not screen_area or area < screen_area * 0.9):
-                    best = current_bounds
-                    best_area = area
+            if match and candidate.attrib.get("clickable") == "true":
+                return tuple(map(int, match.groups()))
             candidate = parents.get(candidate)
-        if best:
-            return best
     return None
-
 
 def recents_contains_app(adb: str, serial: str) -> tuple[bool, str, tuple[int, int, int, int] | None]:
     xml_text = read_recents_xml(adb, serial)
@@ -346,9 +370,54 @@ def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
 
 
 def open_recents(adb: str, serial: str) -> None:
-    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=ADB_TIMEOUT)
-    if recent_switch.returncode != 0:
-        fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
+    size = adb_command(adb, "shell", "wm", "size", serial=serial, timeout=ADB_TIMEOUT)
+    if size.returncode != 0:
+        fail(f"Impossibile rilevare la dimensione dello schermo per aprire Recenti: {size.stdout.strip()}")
+
+    sizes = re.findall(r"(?:Override|Physical) size:\\s*(\\d+)x(\\d+)", size.stdout)
+    if not sizes:
+        fail(f"Dimensione dello schermo non riconosciuta da 'wm size': {size.stdout.strip()}")
+    width, height = map(int, sizes[-1])
+    center_x = width // 2
+    start_y = height - 10
+    hold_y = int(height * 0.71)
+
+    down = adb_command(
+        adb, "shell", "input", "motionevent", "DOWN",
+        str(center_x), str(start_y), serial=serial, timeout=ADB_TIMEOUT,
+    )
+    if down.returncode != 0:
+        fail(f"Impossibile iniziare il gesto per aprire Recenti: {down.stdout.strip()}")
+    move = adb_command(
+        adb, "shell", "input", "motionevent", "MOVE",
+        str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT,
+    )
+    if move.returncode != 0:
+        adb_command(adb, "shell", "input", "motionevent", "CANCEL",
+                    str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT)
+        fail(f"Impossibile completare il movimento per aprire Recenti: {move.stdout.strip()}")
+    time.sleep(0.8)
+    up = adb_command(
+        adb, "shell", "input", "motionevent", "UP",
+        str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT,
+    )
+    if up.returncode != 0:
+        fail(f"Impossibile rilasciare il gesto per aprire Recenti: {up.stdout.strip()}")
+
+    xml_text = read_recents_xml(adb, serial)
+    if not any(
+        node.attrib.get("resource-id", "").endswith(":id/overview_panel")
+        for node in ET.fromstring(xml_text).iter("node")
+    ):
+        window = adb_command(
+            adb, "shell", "dumpsys", "window", "windows",
+            serial=serial, timeout=ADB_TIMEOUT,
+        )
+        fail(
+            "Il gesto non ha aperto la schermata Recenti. "
+            f"wm size={size.stdout.strip()}; "
+            f"finestra attiva={(window.stdout.strip()[-1000:] if window.returncode == 0 else window.stdout.strip())}"
+        )
 
 
 def app_state_diagnostics(adb: str, serial: str) -> dict[str, object]:
