@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""Orchestra lifecycle, build, installazione, test funzionale e cleanup Android."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+TOOLS_ANDROID = Path(__file__).resolve().parents[1]
+ROOT = TOOLS_ANDROID.parents[1]
+LIFECYCLE = TOOLS_ANDROID / "emulator-lifecycle.py"
+BUILDER = TOOLS_ANDROID / "android-build.py"
+sys.path.insert(0, str(ROOT / "tools" / "common"))
+from config import ConfigError, load_params, parse_params_path, validate_boolean, validate_choice, validate_number  # noqa: E402
+
+PARAM_KEYS = {
+    "mode", "app_name", "app_package", "avd_name", "serial", "profile",
+    "ui_testing", "apk_path", "test_script", "test_args", "adb_timeout",
+    "boot_timeout", "build_timeout", "install_timeout", "app_timeout",
+    "test_timeout", "cleanup_timeout", "wait_time", "keep_app_open",
+    "keep_emulator_open", "dry_run", "verbose",
+}
+MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only")
+
+
+class RunnerError(RuntimeError):
+    """Errore di orchestrazione Android."""
+
+
+def required_text(params: dict[str, Any], key: str, *, allow_empty: bool = False) -> str:
+    value = params[key]
+    if not isinstance(value, str) or (not allow_empty and not value.strip()):
+        raise ConfigError(f"Il parametro {key!r} deve essere una stringa non vuota.")
+    return value.strip()
+
+
+def load_configuration() -> dict[str, Any]:
+    params = load_params(
+        Path(__file__).resolve().parent,
+        parse_params_path(),
+        allowed_keys=PARAM_KEYS,
+        required_keys=PARAM_KEYS,
+    )
+    result: dict[str, Any] = {
+        "mode": validate_choice(params, "mode", MODES),
+        "app_name": required_text(params, "app_name"),
+        "app_package": required_text(params, "app_package"),
+        "avd_name": required_text(params, "avd_name"),
+        "serial": params["serial"],
+        "profile": validate_choice(params, "profile", ("Debug", "Release")),
+        "ui_testing": validate_boolean(params, "ui_testing"),
+        "apk_path": params["apk_path"],
+        "test_script": params["test_script"],
+        "test_args": params["test_args"],
+        "keep_app_open": validate_boolean(params, "keep_app_open"),
+        "keep_emulator_open": validate_boolean(params, "keep_emulator_open"),
+        "dry_run": validate_boolean(params, "dry_run"),
+        "verbose": validate_boolean(params, "verbose"),
+        "wait_time": validate_number(params, "wait_time", minimum=0, allow_zero=True),
+    }
+    for key in ("adb_timeout", "boot_timeout", "build_timeout", "install_timeout",
+                "app_timeout", "test_timeout", "cleanup_timeout"):
+        result[key] = validate_number(params, key, minimum=0)
+    serial = result["serial"]
+    if serial is not None and (not isinstance(serial, str) or not serial.strip()):
+        raise ConfigError("Il parametro 'serial' deve essere null oppure una stringa non vuota.")
+    result["serial"] = serial.strip() if isinstance(serial, str) else None
+    if result["apk_path"] is not None and (
+        not isinstance(result["apk_path"], str) or not result["apk_path"].strip()
+    ):
+        raise ConfigError("Il parametro 'apk_path' deve essere null oppure un percorso non vuoto.")
+    if result["test_script"] is not None and (
+        not isinstance(result["test_script"], str) or not result["test_script"].strip()
+    ):
+        raise ConfigError("Il parametro 'test_script' deve essere null oppure un percorso non vuoto.")
+    if not isinstance(result["test_args"], list) or any(not isinstance(item, str) for item in result["test_args"]):
+        raise ConfigError("Il parametro 'test_args' deve essere un array di stringhe.")
+    result["apk_path"] = result["apk_path"].strip() if result["apk_path"] else None
+    result["test_script"] = result["test_script"].strip() if result["test_script"] else None
+    if result["mode"] == "existing_apk" and not result["apk_path"]:
+        raise ConfigError("'apk_path' è obbligatorio con mode=existing_apk.")
+    if result["mode"] == "pipeline" and result["apk_path"]:
+        raise ConfigError("'apk_path' deve essere null con mode=pipeline: l'APK viene prodotto dal builder.")
+    if result["mode"] in ("pipeline", "existing_apk", "installed_app") and not result["test_script"]:
+        raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
+    if result["keep_app_open"] and not result["keep_emulator_open"]:
+        raise ConfigError("'keep_app_open=true' richiede anche 'keep_emulator_open=true'.")
+    if result["ui_testing"] and result["mode"] != "pipeline":
+        raise ConfigError("'ui_testing=true' è ammesso soltanto con mode=pipeline.")
+    return result
+
+
+def write_json(folder: Path, name: str, data: dict[str, Any]) -> Path:
+    path = folder / name
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
+
+
+def run_process(
+    argv: list[str],
+    *,
+    timeout: float,
+    env: dict[str, str] | None = None,
+    cwd: Path = ROOT,
+    verbose: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    printable = subprocess.list2cmdline([str(item) for item in argv])
+    print(f"$ {printable}", flush=True)
+    try:
+        completed = subprocess.run(
+            [str(item) for item in argv],
+            cwd=cwd,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        raise RunnerError(f"TIMEOUT dopo {timeout:g}s: {printable}\n{output[-5000:]}") from error
+    except OSError as error:
+        raise RunnerError(f"Impossibile eseguire {printable}: {error}") from error
+    if completed.stdout:
+        print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n", flush=True)
+    if verbose:
+        print(f"[DEBUG] exit={completed.returncode}")
+    return completed
+
+
+def lifecycle_params(config: dict[str, Any], *, serial: str | None, app_mode: str, keep_open: bool) -> dict[str, Any]:
+    return {
+        "app_name": config["app_name"],
+        "app_package": config["app_package"],
+        "avd_name": config["avd_name"],
+        "serial": serial,
+        "timeout": max(config["adb_timeout"], config["app_timeout"]),
+        "adb_timeout": config["adb_timeout"],
+        "boot_timeout": config["boot_timeout"],
+        "app_timeout": config["app_timeout"],
+        "wait_time": config["wait_time"],
+        "app_mode": app_mode,
+        "keep_emulator_open": keep_open,
+        "dry_run": False,
+        "verbose": config["verbose"],
+    }
+
+
+def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
+    for line in reversed(output.splitlines()):
+        if line.startswith(marker):
+            try:
+                value = json.loads(line[len(marker):])
+            except json.JSONDecodeError as error:
+                raise RunnerError(f"Diagnostica JSON non valida restituita da {marker.strip()}") from error
+            if isinstance(value, dict):
+                return value
+    raise RunnerError(f"Il componente non ha restituito {marker.strip()}")
+
+
+def find_adb() -> str:
+    candidates = []
+    for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            candidates.append(Path(value).expanduser())
+    home = Path.home()
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA", "")
+        if local:
+            candidates.append(Path(local) / "Android" / "Sdk")
+    elif sys.platform == "darwin":
+        candidates.append(home / "Library" / "Android" / "sdk")
+    candidates.append(home / "Android" / "Sdk")
+    for sdk in candidates:
+        adb = sdk / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
+        if adb.is_file():
+            return str(adb)
+    from shutil import which
+    located = which(os.environ.get("ADB", "adb"))
+    if located:
+        return located
+    raise RunnerError("ADB non trovato. Impostare ANDROID_HOME oppure rendere adb disponibile nel PATH.")
+
+
+def main() -> int:
+    started = time.monotonic()
+    report: dict[str, Any] = {
+        "tool": "app-test-runner",
+        "host": sys.platform,
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "phases": {},
+    }
+    config: dict[str, Any] | None = None
+    serial: str | None = None
+    primary_error: str | None = None
+    cleanup_error: str | None = None
+    temp_context = tempfile.TemporaryDirectory(prefix="ciao-android-runner-")
+    temp_root = Path(temp_context.name)
+
+    try:
+        config = load_configuration()
+        report["mode"] = config["mode"]
+        report["profile"] = config["profile"]
+        report["dry_run"] = config["dry_run"]
+        if config["dry_run"]:
+            print("PIANO DRY-RUN:")
+            print(f"  modalità: {config['mode']}")
+            print(f"  AVD/seriale: {config['serial'] or config['avd_name']}")
+            print(f"  app: {config['app_name']} ({config['app_package']})")
+            print(f"  build: {'sì' if config['mode'] == 'pipeline' else 'no'}")
+            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'existing_apk') else 'no'}")
+            print(f"  test: {config['test_script'] or 'nessuno'}")
+            print(f"  cleanup: app={'mantieni' if config['keep_app_open'] else 'chiudi'}, AVD={'mantieni' if config['keep_emulator_open'] else 'spegni'}")
+            report["result"] = "DRY_RUN"
+            return 0
+
+        # Il lifecycle seleziona/avvia il dispositivo e restituisce il seriale effettivo.
+        preflight_file = write_json(
+            temp_root, "lifecycle-preflight.json",
+            lifecycle_params(config, serial=config["serial"], app_mode="none", keep_open=True),
+        )
+        preflight = run_process(
+            [sys.executable, str(LIFECYCLE), "-path", str(preflight_file)],
+            timeout=config["boot_timeout"] + config["adb_timeout"] * 4 + 30,
+            verbose=config["verbose"],
+        )
+        preflight_diag = extract_diagnostic(preflight.stdout, "DIAGNOSTICA_FINALE=")
+        if preflight.returncode != 0 or preflight_diag.get("result") != "SUCCESS":
+            raise RunnerError(f"Preparazione ADB/AVD non riuscita: {preflight_diag.get('error', preflight.stdout[-3000:])}")
+        serial = preflight_diag.get("serial")
+        if not isinstance(serial, str) or not serial:
+            raise RunnerError("Il lifecycle non ha restituito il seriale ADB selezionato.")
+        report["serial"] = serial
+        report["phases"]["lifecycle"] = {"status": "PASS", "diagnostic": preflight_diag}
+
+        apk_path: Path | None = None
+        mode = config["mode"]
+        if mode == "pipeline":
+            build_file = write_json(temp_root, "build-params.json", {
+                "profile": config["profile"],
+                "serial": serial,
+                "ui_testing": config["ui_testing"],
+                "adb_timeout": config["adb_timeout"],
+                "build_timeout": config["build_timeout"],
+                "dry_run": False,
+                "verbose": config["verbose"],
+            })
+            built = run_process(
+                [sys.executable, str(BUILDER), "-path", str(build_file)],
+                timeout=config["build_timeout"] + config["adb_timeout"] * 4 + 60,
+                verbose=config["verbose"],
+            )
+            build_diag = extract_diagnostic(built.stdout, "ANDROID_BUILD_RESULT=")
+            if built.returncode != 0 or build_diag.get("result") != "SUCCESS":
+                raise RunnerError(f"Build Android non riuscita: {build_diag.get('error', built.stdout[-3000:])}")
+            apk_path = Path(str(build_diag.get("apk", ""))).expanduser()
+            if not apk_path.is_absolute():
+                apk_path = (ROOT / apk_path).resolve()
+            if not apk_path.is_file():
+                raise RunnerError(f"APK dichiarato dal builder non trovato: {apk_path}")
+            report["phases"]["build"] = {"status": "PASS", "diagnostic": build_diag}
+        elif mode == "existing_apk":
+            apk_path = Path(config["apk_path"]).expanduser()
+            if not apk_path.is_absolute():
+                apk_path = (ROOT / apk_path).resolve()
+            if not apk_path.is_file():
+                raise RunnerError(f"APK non trovato: {apk_path}")
+            report["phases"]["build"] = {"status": "SKIP", "reason": "APK esistente"}
+        else:
+            report["phases"]["build"] = {"status": "SKIP", "reason": f"mode={mode}"}
+
+        adb = find_adb()
+        if apk_path is not None:
+            installed = run_process(
+                [adb, "-s", serial, "install", "-r", str(apk_path)],
+                timeout=config["install_timeout"],
+                verbose=config["verbose"],
+            )
+            if installed.returncode != 0 or "Success" not in installed.stdout:
+                raise RunnerError(f"Installazione APK non riuscita: {installed.stdout[-3000:]}")
+            report["phases"]["install"] = {"status": "PASS", "apk": str(apk_path)}
+        else:
+            report["phases"]["install"] = {"status": "SKIP", "reason": "app già installata"}
+
+        start_file = write_json(
+            temp_root, "lifecycle-start.json",
+            lifecycle_params(config, serial=serial, app_mode="start", keep_open=True),
+        )
+        launched = run_process(
+            [sys.executable, str(LIFECYCLE), "-path", str(start_file)],
+            timeout=config["app_timeout"] + config["adb_timeout"] * 5 + config["wait_time"] + 30,
+            verbose=config["verbose"],
+        )
+        start_diag = extract_diagnostic(launched.stdout, "DIAGNOSTICA_FINALE=")
+        if launched.returncode != 0 or start_diag.get("result") != "SUCCESS":
+            raise RunnerError(f"Avvio/verifica app non riuscito: {start_diag.get('error', launched.stdout[-3000:])}")
+        report["phases"]["launch"] = {"status": "PASS", "diagnostic": start_diag}
+
+        if mode != "lifecycle_only":
+            test_script = (ROOT / config["test_script"]).resolve()
+            if not test_script.is_file() or ROOT not in test_script.parents:
+                raise RunnerError(f"Script di test non trovato o esterno alla repository: {test_script}")
+            test_env = os.environ.copy()
+            test_env.update({
+                "CIAO_GUI_ANDROID_SERIAL": serial,
+                "CIAO_GUI_ANDROID_APP_NAME": config["app_name"],
+                "CIAO_GUI_ANDROID_PACKAGE": config["app_package"],
+                "CIAO_GUI_ANDROID_APK": str(apk_path) if apk_path else "",
+                "CIAO_GUI_ANDROID_PROFILE": config["profile"],
+            })
+            tested = run_process(
+                [sys.executable, str(test_script), "--serial", serial, *config["test_args"]],
+                timeout=config["test_timeout"],
+                env=test_env,
+                verbose=config["verbose"],
+            )
+            report["phases"]["test"] = {
+                "status": "PASS" if tested.returncode == 0 else "FAIL",
+                "exit_code": tested.returncode,
+                "script": str(test_script.relative_to(ROOT)),
+                "output": tested.stdout[-8000:],
+            }
+            if tested.returncode != 0:
+                raise RunnerError(f"Test funzionale fallito (exit {tested.returncode}).")
+        else:
+            report["phases"]["test"] = {"status": "SKIP", "reason": "mode=lifecycle_only"}
+
+    except (ConfigError, RunnerError, OSError, ValueError) as error:
+        primary_error = str(error)
+        report["primary_error"] = primary_error
+        print(f"ERRORE ORCHESTRAZIONE ANDROID: {primary_error}", file=sys.stderr)
+
+    finally:
+        if config is not None and serial and not config["dry_run"]:
+            cleanup_mode = "keep" if config["keep_app_open"] else "stop"
+            cleanup_file = write_json(
+                temp_root, "lifecycle-cleanup.json",
+                lifecycle_params(config, serial=serial, app_mode=cleanup_mode,
+                                 keep_open=config["keep_emulator_open"]),
+            )
+            try:
+                cleaned = run_process(
+                    [sys.executable, str(LIFECYCLE), "-path", str(cleanup_file)],
+                    timeout=config["cleanup_timeout"] + config["adb_timeout"] * 5 + 30,
+                    verbose=config["verbose"],
+                )
+                cleanup_diag = extract_diagnostic(cleaned.stdout, "DIAGNOSTICA_FINALE=")
+                cleanup_ok = cleaned.returncode == 0 and cleanup_diag.get("result") == "SUCCESS"
+                report["phases"]["cleanup"] = {
+                    "status": "PASS" if cleanup_ok else "FAIL",
+                    "diagnostic": cleanup_diag,
+                }
+                if not cleanup_ok:
+                    cleanup_error = str(cleanup_diag.get("error", cleaned.stdout[-3000:]))
+            except (RunnerError, OSError, ValueError) as error:
+                cleanup_error = str(error)
+                report["phases"]["cleanup"] = {"status": "FAIL", "error": cleanup_error}
+        elif config is not None:
+            report["phases"]["cleanup"] = {"status": "SKIP", "reason": "nessun dispositivo avviato"}
+        if cleanup_error:
+            report["cleanup_error"] = cleanup_error
+            print(f"ERRORE CLEANUP ANDROID: {cleanup_error}", file=sys.stderr)
+        temp_context.cleanup()
+
+    report["duration_seconds"] = round(time.monotonic() - started, 2)
+    report["finished_utc"] = datetime.now(timezone.utc).isoformat()
+    phase_statuses = [item.get("status") for item in report["phases"].values()]
+    if primary_error or cleanup_error or "FAIL" in phase_statuses:
+        report["result"] = "FAIL"
+        exit_code = 1
+    else:
+        report["result"] = "SUCCESS"
+        exit_code = 0
+
+    report_dir = ROOT / "build" / "android" / "test-reports"
+    report_dir.mkdir(parents=True, exist_ok=True)
+    report_path = report_dir / f"app-test-runner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
+    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("APP_TEST_RUNNER_RESULT=" + json.dumps(report, ensure_ascii=False))
+    print(f"Report salvato: {report_path}")
+    return exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
