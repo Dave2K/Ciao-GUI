@@ -345,14 +345,22 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
         )
         if started.returncode:
             raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
+        client.android_exit_requested = False  # type: ignore[attr-defined]
 
     client = SlintMcp()
     client.android_adb = adb  # type: ignore[attr-defined]
     client.android_serial = serial  # type: ignore[attr-defined]
+    client.android_exit_requested = False  # type: ignore[attr-defined]
 
     def cleanup() -> None:
-        # La chiusura dell'app deve passare dalla voce UI «Esci».
-        # Qui si rimuove soltanto il port forwarding del server di test.
+        # Se il test si interrompe prima della chiusura finale, tenta l'uscita
+        # tramite la stessa voce UI; non usa mai force-stop.
+        if not client.android_exit_requested:
+            try:
+                _, root = client.connect()
+                quit_app_via_ui(client, root)
+            except Exception as error:
+                print(f"AVVISO: impossibile completare l'uscita UI Android: {error}", file=sys.stderr)
         subprocess.run(
             [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
@@ -536,6 +544,7 @@ def quit_app_via_ui(client: SlintMcp, root: dict[str, Any]) -> None:
             and PACKAGE in line
         ]
         if activities.returncode == 0 and not resumed:
+            client.android_exit_requested = True  # type: ignore[attr-defined]
             return
         time.sleep(0.25)
     raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
