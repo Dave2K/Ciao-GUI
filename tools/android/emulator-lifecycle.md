@@ -68,6 +68,7 @@ Le vecchie opzioni --leave-app-open e --keep-app-open-if-running restano disponi
 ### Altre opzioni
 
 - --keep-emulator-open: non spegne l'AVD al termine. Non ha effetto sui dispositivi fisici.
+- --close-emulator: forza lo spegnimento dell'AVD al termine e prevale sull'impostazione keep_emulator_open del file JSON.
 - --dry-run: mostra configurazione e operazioni previste senza avviare ADB, emulatore o app e senza inviare input.
 - --verbose: mostra i comandi e i dettagli diagnostici aggiuntivi.
 - --config FILE: carica un file di configurazione JSON.
