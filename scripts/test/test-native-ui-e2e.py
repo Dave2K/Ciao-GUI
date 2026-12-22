@@ -348,6 +348,9 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
             raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
 
     client = SlintMcp()
+    client.android_adb = adb  # type: ignore[attr-defined]
+    client.android_serial = serial  # type: ignore[attr-defined]
+
     def cleanup() -> None:
         # La chiusura dell'app deve passare dalla voce UI «Esci».
         # Qui si rimuove soltanto il port forwarding del server di test.
@@ -654,16 +657,16 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     print("PASS: persistenza di gruppo, attività e stato dopo riavvio.")
     print("PASS: eliminazione attività e persistenza dopo riavvio.")
     print("PASS: eliminazione gruppo e persistenza dell'eliminazione dopo riavvio.")
-    quit_app_via_ui(client, root)
-    deadline = time.monotonic() + 10.0
-    while time.monotonic() < deadline:
-        process = adb_run(os.environ.get("ADB", "adb"), os.environ["CIAO_GUI_ANDROID_SERIAL"],
-                          "shell", "pidof", PACKAGE)
-        if process.returncode != 0 or not process.stdout.strip():
-            print("PASS: uscita dall'app tramite la voce UI «Esci».")
-            return
-        time.sleep(0.25)
-    raise RuntimeError("la voce UI «Esci» non ha terminato il processo Android")
+    if hasattr(client, "android_serial"):
+        quit_app_via_ui(client, root)
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline:
+            process = adb_run(client.android_adb, client.android_serial, "shell", "pidof", PACKAGE)
+            if process.returncode != 0 or not process.stdout.strip():
+                print("PASS: uscita dall'app tramite la voce UI «Esci».")
+                return
+            time.sleep(0.25)
+        raise RuntimeError("la voce UI «Esci» non ha terminato il processo Android")
 
 
 def main() -> int:
