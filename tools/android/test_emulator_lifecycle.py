@@ -213,7 +213,6 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
 class EmulatorLifecycleRecentsTests(unittest.TestCase):
     def test_hidden_task_is_not_reported_as_visible_in_recents(self):
         output = """Recent tasks:
-  * Task{71ee088 #33 type=standard A=10242:com.dave2k.ciaogui}
   mHiddenTasks=[Task{71ee088 #33 type=standard A=10242:com.dave2k.ciaogui}]
 """
         with mock.patch.object(LIFECYCLE, "adb_command", return_value=completed(output)):

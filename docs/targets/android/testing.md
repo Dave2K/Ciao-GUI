@@ -90,7 +90,7 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — suite lifecycle 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet, incluso cleanup app e spegnimento emulatore. Resta da eseguire la pipeline completa Ciao-GUI.
+- **Ultimo aggiornamento:** 2026-12-22 — suite lifecycle baseline 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet. Pipeline Ciao-GUI eseguita: build, installazione, avvio e smoke test PASS; cleanup FAIL per task conservata in `mHiddenTasks`. Parser corretto; due test di regressione e pipeline da rieseguire.
 
 
 ## Pipeline completa Ciao-GUI — 22/12/2026

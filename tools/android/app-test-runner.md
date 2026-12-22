@@ -128,8 +128,8 @@ Le suite non richiedono un AVD:
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
 Sequenza di verifica:
-1. suite lifecycle 27/27, builder 28/28 e orchestratore 14/14 superate su Kubuntu;
-2. provare `pipeline` con Ciao-GUI: build Debug, installazione, avvio, smoke test e cleanup;
+1. suite lifecycle baseline 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; i due test lifecycle aggiunti per `mHiddenTasks` sono da eseguire;
+2. ripetere `pipeline` con Ciao-GUI dopo la verifica della suite: build Debug, installazione, avvio, smoke test e cleanup;
 3. registrare separatamente eventuali prove su dispositivo fisico;
 4. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
 

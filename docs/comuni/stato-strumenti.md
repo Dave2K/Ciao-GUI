@@ -41,7 +41,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 - `tools/common/test_config.py`: 13/13 test PASS su Kubuntu, confermati il 2026-12-22.
 - `tools/common/test_interaction.py`: 11/11 test PASS su Kubuntu, confermati il 2026-12-22; suite delle primitive legacy.
-- `tools/android/test_emulator_lifecycle.py`: baseline PASS 25/25; due test di regressione aggiunti, suite aggiornata da rieseguire su Kubuntu il 2026-12-22 (`Ran 25 tests` / `OK`). Copertura di configurazione e primitive, inclusi apertura gestuale di Recenti, riconoscimento schede Pixel Launcher localizzate e calcolo del gesto con coordinate UI ruotate. La suite non avvia ADB o AVD e non sostituisce le prove runtime.
+- `tools/android/test_emulator_lifecycle.py`: baseline PASS 25/25; due test di regressione aggiunti per ignorare `mHiddenTasks` e riconoscere una task Recenti effettivamente visibile. La suite aggiornata a 27 test è da eseguire su Kubuntu. Copertura di configurazione e primitive, inclusi apertura gestuale di Recenti, riconoscimento schede Pixel Launcher localizzate e calcolo del gesto con coordinate UI ruotate. La suite non avvia ADB o AVD e non sostituisce le prove runtime.
 - Orchestratore Android Settings, modalità `installed_app`, su Kubuntu/AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`), 2026-12-22: PASS completo. Preflight ADB/AVD PASS; avvio `com.android.settings` PASS; test funzionale `test_android_settings.py` PASS; cleanup tramite gesto Recenti e swipe sulla scheda PASS; diagnostica finale `in_recents=false`, `foreground=false`, `process_running=false`; spegnimento AVD e verifica chiusura PASS. Report `build/android/test-reports/app-test-runner-20261222-215838.json`; durata 34,58 s; risultato orchestratore `SUCCESS`. La precedente prova con cleanup FAIL è superata da questa nuova evidenza.
 - Le prove runtime Phone e Tablet di ciclo lifecycle completo PASS sono precedenti alla migrazione JSON e non certificano da sole la versione attuale.
 - `tools/android/test_android_build.py`: 28/28 test PASS su Kubuntu il 2026-12-22 (`Ran 28 tests` / `OK`). Copertura unitaria di configurazione JSON, ABI, host/toolchain, preparazione build e linker; nessuna build reale è eseguita dalla suite.
@@ -65,10 +65,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Prossimi passi
 
-1. Provare la pipeline completa Ciao-GUI su Kubuntu: build Debug, installazione, avvio, smoke test e cleanup; confrontare la copertura con il launcher Bash.
+1. Eseguire la suite lifecycle aggiornata a 27 test e ripetere la pipeline Ciao-GUI su Kubuntu per verificare il cleanup corretto; confrontare la copertura con il launcher Bash.
 2. Dopo aver verificato la pipeline su Kubuntu, adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-22 — suite lifecycle 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet, incluso cleanup e spegnimento AVD. Resta da verificare la pipeline completa Ciao-GUI.
+**Ultimo aggiornamento:** 2026-12-22 — suite lifecycle baseline 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline Ciao-GUI con build/install/launch/smoke PASS e cleanup FAIL in correzione. Suite aggiornata e pipeline da rieseguire.
 
 - Pipeline Ciao-GUI su Kubuntu/AVD Phone `Medium_Phone_API_37.0`, 2026-12-22: build Cargo/Gradle Debug, installazione APK, avvio `CiaoActivity` e smoke test PASS; cleanup FAIL perché `dumpsys activity recents` includeva la task soltanto in `mHiddenTasks`, mentre il processo era terminato (`foreground=false`, `process_running=false`, `pid=null`). Report `app-test-runner-20261222-222127.json`, durata 44,12 s. Il parser è stato corretto per ignorare le righe `mHiddenTasks`; aggiunti due test di regressione, da eseguire. La pipeline resta NON PASS finché il runtime ripetuto non conferma cleanup e spegnimento AVD.
