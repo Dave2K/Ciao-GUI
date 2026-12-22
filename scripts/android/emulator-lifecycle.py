@@ -413,6 +413,7 @@ def main() -> int:
             except ET.ParseError as error:
                 return False, f"gerarchia Recenti non valida: {error}"
 
+        open_recents(adb, serial)
         wait_for(f"rimozione iniziale dai Recenti della scheda di {APP_NAME}", existing_app_removed)
         print(f"Chiusura iniziale di {APP_NAME} verificata.")
     else:
@@ -457,12 +458,12 @@ def main() -> int:
         except ET.ParseError as error:
             return False, f"gerarchia Recenti non valida: {error}"
 
+    open_recents(adb, serial)
     wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
     print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
 
-    show_step(17, "Attesa prima di chiudere l'emulatore")
-    print(f"Attendo {WAIT_TIME:g} secondi.")
-    time.sleep(WAIT_TIME)
+    show_step(17, "Ritorno alla Home e attesa prima di chiudere l'emulatore")
+    go_home_and_wait(adb, serial, "prima di chiudere l'emulatore")
 
     show_step(18, "Chiusura emulatore")
     killed = adb_command(adb, "emu", "kill", serial=serial, timeout=3)
