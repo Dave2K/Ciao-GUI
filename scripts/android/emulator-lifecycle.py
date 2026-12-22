@@ -388,36 +388,46 @@ def main() -> int:
     wait_for("disponibilità dell'emulatore", emulator_ready)
     print(f"Emulatore AVD {AVD_NAME} confermato.")
 
-    show_step(8, f"Home, attesa e controllo app in Recenti: {APP_NAME}")
-    go_home_and_wait(adb, serial, "prima del controllo dell'app già aperta")
-    open_recents(adb, serial)
-    try:
-        existing_app_present, existing_app_detail, _ = recents_contains_app(adb, serial)
-    except (LifecycleError, ET.ParseError) as error:
-        fail(f"Impossibile controllare l'app già aperta in Recenti: {error}")
-    print(existing_app_detail + ".")
+    show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
+    existing_app_open, existing_app_detail = app_in_foreground(adb, serial)
+    print(existing_app_detail or "Nessuna attività dell'app in primo piano.")
+    if existing_app_open:
+        print(f"{APP_NAME} è già aperta in primo piano: verrà chiusa prima del nuovo avvio.")
+    else:
+        print(f"{APP_NAME} non è aperta in primo piano: salto Home, Recenti e chiusura iniziale.")
 
-    show_step(9, f"Chiusura eventuale app già aperta: {APP_NAME}")
-    if existing_app_present:
+    show_step(9, f"Chiusura iniziale eventuale: {APP_NAME}")
+    if existing_app_open:
+        go_home_and_wait(adb, serial, "per chiudere l'app già aperta")
+        open_recents(adb, serial)
+        try:
+            existing_app_present, existing_app_detail, _ = recents_contains_app(adb, serial)
+        except (LifecycleError, ET.ParseError) as error:
+            fail(f"Impossibile controllare l'app già aperta in Recenti: {error}")
+        print(existing_app_detail + ".")
+        if not existing_app_present:
+            fail(f"{APP_NAME} risultava in primo piano ma la sua scheda non è stata trovata in Recenti.")
+
         dismiss_app_card(adb, serial)
     else:
-        print(f"Nessuna scheda di {APP_NAME} presente: chiusura iniziale non necessaria.")
+        print("SKIP: l'app non era aperta; nessuna operazione Home/Recenti eseguita.")
 
-    show_step(10, "Home, attesa e verifica chiusura iniziale in Recenti")
-    go_home_and_wait(adb, serial, "dopo il controllo dell'app già aperta")
-    if existing_app_present:
+    show_step(10, f"Verifica chiusura iniziale: {APP_NAME}")
+    if existing_app_open:
+        go_home_and_wait(adb, serial, "dopo lo swipe di chiusura iniziale")
+
         def existing_app_removed() -> tuple[bool, str]:
             try:
                 present_now, detail_now, _ = recents_contains_app(adb, serial)
                 return not present_now, detail_now
-            except ET.ParseError as error:
-                return False, f"gerarchia Recenti non valida: {error}"
+            except (LifecycleError, ET.ParseError) as error:
+                return False, f"errore lettura Recenti: {error}"
 
         open_recents(adb, serial)
         wait_for(f"rimozione iniziale dai Recenti della scheda di {APP_NAME}", existing_app_removed)
         print(f"Chiusura iniziale di {APP_NAME} verificata.")
     else:
-        print("Verifica di rimozione iniziale non necessaria: l'app non era presente in Recenti.")
+        print("SKIP: nessuna chiusura iniziale da verificare.")
 
     show_step(11, f"Avvio app: {APP_NAME}")
     installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE, serial=serial, timeout=2)
