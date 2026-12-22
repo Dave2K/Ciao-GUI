@@ -23,7 +23,6 @@ from typing import Sequence
 
 
 ROOT = Path(__file__).resolve().parents[2]
-PACKAGE_ID = "com.dave2k.ciaogui"
 GRADLE_VERSION = "9.3.1"
 NDK_REVISION = "30.0.16248370"
 ANDROID_API = "26"
@@ -325,6 +324,14 @@ def detect_device_abi(context: BuildContext, args: argparse.Namespace) -> None:
     print(f"Target Rust: {context.rust_target}")
 
 
+def verify_rust_target(context: BuildContext, args: argparse.Namespace) -> None:
+    rustup = shutil.which("rustup")
+    if not rustup:
+        fail("rustup non trovato nel PATH.")
+    result = run_command([rustup, "target", "list", "--installed"], env=context.env, timeout=30, dry_run=args.dry_run)
+    if not args.dry_run and context.rust_target not in result.stdout.split():
+        fail(f"Target Rust mancante: {context.rust_target}. Installarlo prima con: rustup target add {context.rust_target}")
+
 def prepare_linker(context: BuildContext) -> Path:
     toolchain = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "bin"
     names = {
@@ -350,9 +357,12 @@ def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
     keystore = context.build_root / "android" / "cache" / "signing" / "debug.keystore"
     if not keystore.is_file():
         legacy = Path.home() / ".android" / "debug.keystore"
-        keystore.parent.mkdir(parents=True, exist_ok=True)
         if legacy.is_file():
-            shutil.copy2(legacy, keystore)
+            if not args.dry_run:
+                keystore.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(legacy, keystore)
+            else:
+                print(f"[DRY-RUN] Copia keystore locale: {legacy} -> {keystore}")
         else:
             keytool = shutil.which(executable_name("keytool"))
             if not keytool:
@@ -469,8 +479,14 @@ def main() -> int:
     try:
         context = prepare_context(args)
         detect_device_abi(context, args)
+        verify_rust_target(context, args)
         prepare_linker(context)
         prepare_signing(context, args)
+        if args.verbose:
+            print(f"NDK host tag: {context.ndk_host_tag}")
+            print(f"Cargo target directory: {context.cargo_target}")
+            print(f"Gradle build directory: {context.env['CIAO_GUI_ANDROID_GRADLE_BUILD_DIR']}")
+            print(f"JNI staging directory: {context.env['CIAO_GUI_ANDROID_JNI_LIBS_DIR']}")
         apk = build(context, args)
         result = {
             "result": "SUCCESS",
