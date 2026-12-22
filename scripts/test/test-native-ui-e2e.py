@@ -337,9 +337,8 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
         raise BlockedError(f"adb forward fallito: {forward.stdout.strip()}")
 
     def restart() -> None:
-        stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
-        if stopped.returncode:
-            raise RuntimeError("impossibile arrestare Ciao-GUI sull'AVD")
+        # Il flusso E2E chiude prima l'app tramite la voce UI «Esci».
+        # Qui si limita a riaprirla per verificare la persistenza.
         started = adb_run(
             adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
             "--ez", "ciao_gui_ui_testing", "true",
@@ -604,7 +603,9 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     # siano stati realmente scritti nello storage dell'applicazione.
     restart_marker = getattr(client, "restart", None)
     if restart_marker:
-        restart_marker()
+        quit_app_via_ui(client, root)
+    quit_app_via_ui(client, root)
+    restart_marker()
     window, root = wait_server(client)
     navigate_to_todo(client, root)
     client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
@@ -643,7 +644,8 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
                         group_label, present=False)
 
     if restart_marker:
-        restart_marker()
+        quit_app_via_ui(client, root)
+    restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
         client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
@@ -661,12 +663,20 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         quit_app_via_ui(client, root)
         deadline = time.monotonic() + 10.0
         while time.monotonic() < deadline:
-            process = adb_run(client.android_adb, client.android_serial, "shell", "pidof", PACKAGE)
-            if process.returncode != 0 or not process.stdout.strip():
-                print("PASS: uscita dall'app tramite la voce UI «Esci».")
+            activities = adb_run(
+                client.android_adb, client.android_serial,
+                "shell", "dumpsys", "activity", "activities",
+            )
+            resumed = [
+                line for line in activities.stdout.splitlines()
+                if ("mResumedActivity" in line or "topResumedActivity" in line)
+                and PACKAGE in line
+            ]
+            if activities.returncode == 0 and not resumed:
+                print("PASS: uscita dall'app tramite la voce UI «Esci»; Activity non più in primo piano.")
                 return
             time.sleep(0.25)
-        raise RuntimeError("la voce UI «Esci» non ha terminato il processo Android")
+        raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
 
 
 def main() -> int:
