@@ -21,8 +21,8 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | Parametri operativi esclusivamente in JSON | DECISO |
 | Un `params.json` effettivo per ogni strumento | DA APPLICARE |
 | `params.example.json` per ogni strumento | DA APPLICARE |
-| Unico argomento CLI `-path` | IMPLEMENTATO NEL MODULO COMUNE; DA INTEGRARE NEGLI STRUMENTI |
-| Ricerca predefinita nella cartella dello strumento | IMPLEMENTATA NEL MODULO COMUNE |
+| Unico argomento CLI `-path` | IMPLEMENTATO NEL MODULO COMUNE; INTEGRATO IN `update-environment` e negli strumenti Android elencati sotto; altri strumenti da verificare |
+| Ricerca predefinita nella cartella dello strumento | IMPLEMENTATA NEL MODULO COMUNE; integrata in `update-environment` |
 | Validazione rigorosa e diagnostica | IMPLEMENTATA NEL MODULO COMUNE |
 | Test automatici del modulo comune | `config.py`: 13/13 PASS su Kubuntu; `interaction.py`: 11/11 PASS su Kubuntu (suite legacy) |
 
