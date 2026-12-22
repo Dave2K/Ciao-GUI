@@ -240,7 +240,7 @@ def main() -> int:
         )
         preflight = run_process(
             [sys.executable, str(LIFECYCLE), "-path", str(preflight_file)],
-            timeout=config["boot_timeout"] + config["adb_timeout"] * 4 + 30,
+            timeout=config["boot_timeout"] * 2 + config["adb_timeout"] * 6 + 30,
             verbose=config["verbose"],
         )
         preflight_diag = extract_diagnostic(preflight.stdout, "DIAGNOSTICA_FINALE=")
@@ -268,7 +268,7 @@ def main() -> int:
             })
             built = run_process(
                 [sys.executable, str(BUILDER), "-path", str(build_file)],
-                timeout=config["build_timeout"] + config["adb_timeout"] * 4 + 60,
+                timeout=config["build_timeout"] * 2 + config["adb_timeout"] * 4 + 60,
                 verbose=config["verbose"],
             )
             build_diag = extract_diagnostic(built.stdout, "ANDROID_BUILD_RESULT=")
@@ -363,7 +363,7 @@ def main() -> int:
             try:
                 cleaned = run_process(
                     [sys.executable, str(LIFECYCLE), "-path", str(cleanup_file)],
-                    timeout=config["cleanup_timeout"] + config["adb_timeout"] * 5 + 30,
+                    timeout=max(config["cleanup_timeout"], config["boot_timeout"] * 2) + config["adb_timeout"] * 6 + 30,
                     verbose=config["verbose"],
                 )
                 cleanup_diag = extract_diagnostic(cleaned.stdout, "DIAGNOSTICA_FINALE=")
