@@ -25,7 +25,6 @@ DEFAULT_PARAMS = {
     "avd_name": "Medium_Phone_API_37.0",
     "serial": None,
     "profile": "Debug",
-    "ui_testing": False,
     "apk_path": None,
     "test_script": "tools/android/app-test-runner/test_android_settings.py",
     "test_args": [],
