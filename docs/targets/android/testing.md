@@ -44,6 +44,8 @@ La suite aggiornata contiene 24 test di configurazione e primitive isolate: cari
 
 **Esito 22/12/2026 — Kubuntu: PASS 24/24.** Dopo il pull del commit `c4dd3fb`, l'utente ha eseguito la suite aggiornata: tutti i 24 test risultano `ok`; il riepilogo termina con `Ran 24 tests` e `OK`. Sono inclusi i test per apertura gestuale di Recenti, conferma di `overview_panel`, riconoscimento della scheda Pixel Launcher tramite etichetta localizzata e mancata selezione di schede appartenenti ad altre app. La suite è isolata: non avvia ADB o AVD e non certifica il comportamento runtime reale. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la versione attuale.
 
+Nel test `test_only_path_cli_argument_is_accepted` compare intenzionalmente anche il messaggio argparse `unrecognized arguments: --serial emulator-5554`: il test verifica il rifiuto delle opzioni CLI diverse da `-path` e termina comunque `ok`. Questo messaggio è quindi output atteso del test, non un fallimento della suite.
+
 Non è disponibile un help CLI: i parametri e le modalità sono descritti in tools/android/emulator-lifecycle.md. L'unico argomento ammesso è -path FILE.
 
 ## Orchestrazione lifecycle, build e test
