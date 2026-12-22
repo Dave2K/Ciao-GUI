@@ -430,10 +430,38 @@ def main() -> int:
             defaults[key] = value
 
     parser = argparse.ArgumentParser(
+        prog="emulator-lifecycle.py",
         description=(
-            "Verifica o avvia un emulatore Android e gestisce il ciclo di vita "
-            "dell'app configurata; per impostazione predefinita chiude l'emulatore."
-        )
+            "Gestisce il ciclo di vita di un AVD o di un dispositivo Android fisico "
+            "e dell'app selezionata. Per impostazione predefinita riutilizza o avvia "
+            "l'AVD configurato, riavvia l'app e spegne l'AVD al termine."
+        ),
+        epilog="""MODALITÀ APP (--app-mode):
+  restart  Chiude l'eventuale istanza e avvia l'app (predefinita).
+  start    Avvia l'app senza chiusura preventiva.
+  keep     Conserva il processo esistente, oppure avvia se assente.
+  stop     Chiude l'app e ne verifica la terminazione.
+  none     Non interroga né modifica lo stato dell'app.
+
+CONFIGURAZIONE:
+  Precedenza: valori predefiniti < file JSON (--config) < ambiente < CLI.
+  --serial seleziona un dispositivo ADB già collegato, anche fisico.
+  --dry-run mostra il piano senza eseguire comandi ADB o input Android.
+  --keep-emulator-open mantiene acceso l'AVD; --close-emulator ne forza lo spegnimento.
+  --verbose mostra i dettagli dei comandi e della diagnostica.
+
+ESEMPI:
+  python emulator-lifecycle.py --help
+  python emulator-lifecycle.py --avd-name "Medium_Phone_API_37.0"
+  python emulator-lifecycle.py --serial emulator-5554 --app-mode keep
+  python emulator-lifecycle.py --config android-lifecycle.json --dry-run
+
+ESITI:
+  0 = completato; 1 = errore operativo; 2 = argomenti non validi.
+  La riga DIAGNOSTICA_FINALE contiene il riepilogo JSON dell'esecuzione.
+
+Per dettagli su parametri, variabili d'ambiente e configurazione JSON:
+  tools/android/emulator-lifecycle.md""",
     )
     parser.add_argument("--config", help="file di configurazione JSON.")
     parser.add_argument("--avd-name", default=defaults["avd_name"], help="nome dell'AVD.")
