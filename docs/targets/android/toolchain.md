@@ -7,11 +7,11 @@ La gestione degli strumenti è centralizzata nella task 30 UPDATE del target Kub
 
 ## Gestione tramite UPDATE
 
-La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per installare, aggiornare e verificare la toolchain Android. La procedura gestisce JDK 17, Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370, Google APIs System Image x86_64 per API 37, target Rust ARM64/x86_64 e Gradle 9.3.1.
+La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per installare, aggiornare e verificare la toolchain Android. La procedura gestisce JDK 17, Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370 e la System Image API 37 associata al profilo AVD (Google APIs x86_64 come fallback), target Rust ARM64/x86_64 e Gradle 9.3.1.
 
 Per i pacchetti SDK confronta l'inventario installato con le versioni disponibili prima di installare o aggiornare. I componenti già conformi non vengono riscaricati. Gradle viene predisposto in build/android/cache/tools/gradle e verificato tramite SHA-256. La build verifica la sua presenza senza scaricarlo.
 
-La System Image è gestita da UPDATE. Il profilo nominativo dell'AVD (Medium_Phone_API_37.0) resta una configurazione utente: UPDATE ne controlla la presenza ma non sovrascrive né ricrea AVD esistenti.
+La System Image è ricavata da image.sysdir.1 nel config.ini dell'AVD selezionato e gestita da UPDATE; se il profilo non esiste viene usata Google APIs x86_64 come riferimento. Il profilo nominativo dell'AVD (Medium_Phone_API_37.0) resta una configurazione utente: UPDATE ne controlla la presenza ma non sovrascrive né ricrea AVD esistenti.
 
 ## SDK e NDK
 
