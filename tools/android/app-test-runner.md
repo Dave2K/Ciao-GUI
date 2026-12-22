@@ -4,7 +4,7 @@
 
 Questa pagina conserva la specifica approvata per la pipeline Android. L'obiettivo è avere un unico orchestratore riutilizzabile che prepari l'ambiente, ottenga una nuova build, la installi, avvii l'applicazione, invochi un test specifico e infine esegua sempre la pulizia prevista.
 
-**Stato:** architettura approvata; implementazione e collaudo ancora da eseguire. Le prove già completate con `emulator-lifecycle.py` restano una baseline separata e non dimostrano ancora il funzionamento della nuova pipeline.
+**Stato:** architettura approvata; primo componente Python di build creato, test automatici scritti ma non ancora eseguiti. Orchestratore e test d'integrazione restano da implementare. Le prove già completate con `emulator-lifecycle.py` restano una baseline separata e non dimostrano ancora il funzionamento della nuova pipeline.
 
 ## Decisioni approvate
 
@@ -37,10 +37,10 @@ L'orchestratore riutilizza questo componente invece di duplicarne le interrogazi
 
 ### 2. Build Android in Python
 
-L'attuale launcher Bash `scripts/run/run-androidOS.sh` viene convertito in un'implementazione Python. La build deve poter essere richiamata senza prompt interattivi, ricevendo almeno:
+Il primo componente è `tools/android/android-build.py`. È una build helper non interattiva, richiamabile dall'orchestratore, che riceve il seriale ADB già selezionato e il profilo. La conversione mantiene il flusso tecnico del launcher Bash `scripts/run/run-androidOS.sh`, separandolo dal lifecycle e dai test. Riceve almeno:
 - profilo Debug/Release;
 - seriale del dispositivo già selezionato;
-- modalità build/installazione;
+- eventuale attivazione della feature `ui-testing`;
 - eventuale attivazione della feature `ui-testing`;
 - percorsi e timeout necessari.
 
@@ -54,12 +54,16 @@ La procedura mantiene il flusso tecnico già adottato:
 - strip della sola copia JNI Release, quando necessario;
 - build Gradle dell'APK;
 - verifica e conservazione dell'APK sotto `build/android/artifacts/apk/`;
-- installazione con sostituzione dell'eventuale versione precedente;
+- produzione dell'APK e conservazione sotto `build/android/artifacts/apk/`;
 - log separati per le fasi.
 
-La build non deve scaricare o aggiornare la toolchain: la preparazione resta responsabilità della task UPDATE.
+La build non deve scaricare o aggiornare la toolchain: la preparazione resta responsabilità della task UPDATE. `android-build.py` non avvia né spegne AVD, non installa APK e non avvia l'app: queste operazioni appartengono all'orchestratore e al componente lifecycle. Il launcher Bash resta il punto d'ingresso operativo finché la pipeline Python non avrà superato le verifiche di parità.
 
-### 3. Orchestratore
+#### Stato del builder
+
+File implementati: `tools/android/android-build.py` e `tools/android/test_android_build.py`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale fornito, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. I test coprono funzioni di discovery, mapping ABI/host, configurazione linker, target Rust e dry-run della firma. **Nessun test del builder è ancora dichiarato PASS**: manca l'esecuzione della suite e la build reale su AVD.
+
+## 3. Orchestratore
 
 Nuovo entry point previsto: `tools/android/app-test-runner.py`.
 
