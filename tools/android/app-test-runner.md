@@ -1,5 +1,7 @@
 # Orchestratore build e test Android
 
+> **Contratto di configurazione aggiornato:** la precedente specifica CLI/interattiva è superata. L'orchestratore e i componenti secondari dovranno leggere i parametri esclusivamente da `params.json`; l'unico argomento ammesso sarà `-path`. I dettagli di invocazione CLI riportati nelle sezioni storiche descrivono i componenti esistenti prima della migrazione e non sono il contratto da implementare. Stato e passaggi sono registrati in [stato-strumenti.md](../../docs/comuni/stato-strumenti.md).
+
 ## Scopo e stato
 
 Questa pagina conserva la specifica approvata per la pipeline Android. L'obiettivo è avere un unico orchestratore riutilizzabile che prepari l'ambiente, ottenga una nuova build, la installi, avvii l'applicazione, invochi un test specifico e infine esegua sempre la pulizia prevista.
