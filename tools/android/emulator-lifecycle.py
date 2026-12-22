@@ -466,7 +466,7 @@ def main() -> int:
     parser.add_argument(
         "--timeout",
         type=float,
-        default=defaults["timeout"],
+        default=None,
         metavar="SECONDI",
         help="timeout delle verifiche in secondi (default: TIMEOUT o 10).",
     )
@@ -498,10 +498,24 @@ def main() -> int:
     APP_NAME = args.app_name.strip()
     APP_PACKAGE = args.app_package.strip()
     AVD_NAME = str(args.avd_name).strip()
-    TIMEOUT = args.timeout
+    TIMEOUT = float(args.timeout if args.timeout is not None else defaults["timeout"])
     ADB_TIMEOUT = args.adb_timeout
     BOOT_TIMEOUT = args.boot_timeout
     APP_TIMEOUT = args.app_timeout
+    if args.timeout is not None:
+        legacy_overrides = (
+            ("--adb-timeout", "adb_timeout", "ADB_TIMEOUT"),
+            ("--boot-timeout", "boot_timeout", "BOOT_TIMEOUT"),
+            ("--app-timeout", "app_timeout", "APP_TIMEOUT"),
+        )
+        for option, key, variable in legacy_overrides:
+            if option not in sys.argv and key not in config and env_values.get(key) in (None, ""):
+                if variable == "ADB_TIMEOUT":
+                    ADB_TIMEOUT = TIMEOUT
+                elif variable == "BOOT_TIMEOUT":
+                    BOOT_TIMEOUT = TIMEOUT
+                else:
+                    APP_TIMEOUT = TIMEOUT
     WAIT_TIME = args.wait_time
     DRY_RUN = args.dry_run
     VERBOSE = args.verbose
