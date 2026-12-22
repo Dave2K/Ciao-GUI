@@ -81,7 +81,7 @@ La diagnosi distingue scheda presente tra Recenti, Activity in primo piano, proc
 
 ## Diagnostica ed esiti
 
-Ogni esecuzione stampa DIAGNOSTICA_FINALE con un riepilogo JSON contenente risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con verbose=true vengono mostrati anche i comandi ADB eseguiti.
+Ogni esecuzione stampa DIAGNOSTICA_FINALE con un riepilogo JSON contenente risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con verbose=true vengono mostrati anche i comandi ADB eseguiti. Il seriale e il tipo di dispositivo vengono registrati non appena ADB conferma il collegamento, prima dell'attesa del boot completo: in caso di timeout successivo l'orchestratore può tentare il cleanup sul dispositivo già individuato.
 
 Codici di uscita:
 
