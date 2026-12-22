@@ -5,6 +5,7 @@ import android.content.Intent;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
+import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
 
 /**
@@ -14,5 +15,5 @@ import com.google.android.gms.tasks.Task;
 public interface GoogleAuthorizationGateway {
     Task<AuthorizationResult> authorize(AuthorizationRequest request);
     Task<Void> clearToken(ClearTokenRequest request);
-    AuthorizationResult getAuthorizationResultFromIntent(Intent intent);
+    AuthorizationResult getAuthorizationResultFromIntent(Intent intent) throws ApiException;
 }
