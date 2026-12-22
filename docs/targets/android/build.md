@@ -26,7 +26,7 @@ La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, lo scri
 
 È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è separata in `tools/android/app-test-runner/params.json`; il modello e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
 
-La pipeline Python è implementata ma non ancora verificata su AVD. Fino al completamento delle prove di parità, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche Phone, Tablet e pipeline completa Ciao-GUI.
+La pipeline Python è implementata. La modalità `installed_app` è stata verificata su AVD Phone con Android Settings: avvio, test funzionale, chiusura dell'app da Recenti e spegnimento AVD tutti PASS. Restano da verificare la modalità `installed_app` su AVD Tablet e la pipeline completa Ciao-GUI (build, installazione, avvio, smoke test e cleanup). Fino al completamento delle prove di parità, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche residue.
 
 ## AVD e dispositivo
 
@@ -47,6 +47,6 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; l'orchestratore Python è implementato ma non ancora verificato e il launcher Bash resta operativo.
+- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; runtime `installed_app` Android Settings PASS su AVD Phone; restano da verificare Tablet e pipeline completa Ciao-GUI; launcher Bash ancora operativo.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
