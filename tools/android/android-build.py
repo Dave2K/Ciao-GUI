@@ -534,7 +534,7 @@ def main() -> int:
         }
         print("ANDROID_BUILD_RESULT=" + json.dumps(result, ensure_ascii=False))
         return 0
-    except (BuildError, OSError, UnicodeError) as error:
+    except (BuildError, InteractionError, OSError, UnicodeError) as error:
         print(f"ERRORE BUILD ANDROID: {error}", file=sys.stderr)
         print("ANDROID_BUILD_RESULT=" + json.dumps({"result": "ERROR", "error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 1
