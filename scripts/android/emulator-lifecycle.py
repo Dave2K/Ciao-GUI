@@ -258,6 +258,47 @@ def recents_contains_app(adb: str, serial: str) -> tuple[bool, str, tuple[int, i
     return bounds is not None, f"scheda {APP_NAME} presente" if bounds else f"scheda {APP_NAME} assente", bounds
 
 
+def dismiss_app_card(adb: str, serial: str) -> None:
+    try:
+        present, detail, bounds = recents_contains_app(adb, serial)
+    except (LifecycleError, ET.ParseError) as error:
+        fail(f"Impossibile individuare la scheda di {APP_NAME} in Recenti: {error}")
+    if not present or bounds is None:
+        fail(f"Scheda di {APP_NAME} non trovata in Recenti; impossibile rimuoverla. {detail}")
+
+    x1, y1, x2, y2 = bounds
+    center_x = (x1 + x2) // 2
+    start_y = max(y1 + 1, y2 - max(20, (y2 - y1) // 10))
+    end_y = min(y2 - 1, y1 + max(20, (y2 - y1) // 10))
+    if start_y <= end_y:
+        start_y, end_y = y2 - 1, y1 + 1
+
+    dismissed = adb_command(
+        adb, "shell", "input", "swipe",
+        str(center_x), str(start_y), str(center_x), str(end_y), "350",
+        serial=serial, timeout=3,
+    )
+    if dismissed.returncode != 0:
+        fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
+    print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
+    print(f"Attendo {WAIT_TIME:g} secondi dopo lo swipe.")
+    time.sleep(WAIT_TIME)
+
+
+def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
+    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
+    if home.returncode != 0:
+        fail(f"Impossibile tornare alla Home {reason}: {home.stdout.strip()}")
+    print(f"Home richiesta {reason}. Attendo {WAIT_TIME:g} secondi.")
+    time.sleep(WAIT_TIME)
+
+
+def open_recents(adb: str, serial: str) -> None:
+    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=2)
+    if recent_switch.returncode != 0:
+        fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
+
+
 def main() -> int:
     if TIMEOUT <= 0 or WAIT_TIME < 0:
         fail("TIMEOUT deve essere maggiore di zero e WAIT_TIME non può essere negativo.")
@@ -347,7 +388,37 @@ def main() -> int:
     wait_for("disponibilità dell'emulatore", emulator_ready)
     print(f"Emulatore AVD {AVD_NAME} confermato.")
 
-    show_step(8, f"Avvio app: {APP_NAME}")
+    show_step(8, f"Controllo app già aperta: {APP_NAME}")
+    go_home_and_wait(adb, serial, "prima del controllo dell'app già aperta")
+    open_recents(adb, serial)
+    try:
+        existing_app_present, existing_app_detail, _ = recents_contains_app(adb, serial)
+    except (LifecycleError, ET.ParseError) as error:
+        fail(f"Impossibile controllare l'app già aperta in Recenti: {error}")
+    print(existing_app_detail + ".")
+
+    show_step(9, f"Chiusura eventuale app già aperta: {APP_NAME}")
+    if existing_app_present:
+        dismiss_app_card(adb, serial)
+    else:
+        print(f"Nessuna scheda di {APP_NAME} presente: chiusura iniziale non necessaria.")
+
+    show_step(10, "Ritorno alla Home e verifica chiusura iniziale")
+    go_home_and_wait(adb, serial, "dopo il controllo dell'app già aperta")
+    if existing_app_present:
+        def existing_app_removed() -> tuple[bool, str]:
+            try:
+                present_now, detail_now, _ = recents_contains_app(adb, serial)
+                return not present_now, detail_now
+            except ET.ParseError as error:
+                return False, f"gerarchia Recenti non valida: {error}"
+
+        wait_for(f"rimozione iniziale dai Recenti della scheda di {APP_NAME}", existing_app_removed)
+        print(f"Chiusura iniziale di {APP_NAME} verificata.")
+    else:
+        print("Verifica di rimozione iniziale non necessaria: l'app non era presente in Recenti.")
+
+    show_step(11, f"Avvio app: {APP_NAME}")
     installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE, serial=serial, timeout=2)
     if installed.returncode != 0 or "package:" not in installed.stdout:
         fail(f"Package non installato: {APP_PACKAGE}. Risposta Android: {installed.stdout.strip()}")
@@ -361,45 +432,23 @@ def main() -> int:
         fail(f"Avvio di {APP_NAME} non riuscito: {launched.stdout.strip()}")
     print(f"Comando di avvio inviato a {APP_NAME}.")
 
-    show_step(9, "Verifica apertura app")
+    show_step(12, "Verifica apertura app")
     wait_for(f"apertura in primo piano di {APP_NAME}", lambda: app_in_foreground(adb, serial))
     print(f"{APP_NAME} è in primo piano.")
 
-    show_step(10, "Attesa")
+    show_step(13, "Attesa")
     print(f"Attendo {WAIT_TIME:g} secondi.")
     time.sleep(WAIT_TIME)
 
-    show_step(11, "Chiusura app in corso")
-    home_before_recents = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
-    if home_before_recents.returncode != 0:
-        fail(f"Impossibile tornare alla Home prima di aprire Recenti: {home_before_recents.stdout.strip()}")
-    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=2)
-    if recent_switch.returncode != 0:
-        fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
-    if WAIT_TIME > 0:
-        time.sleep(min(0.5, WAIT_TIME))
-    try:
-        present, detail, bounds = recents_contains_app(adb, serial)
-    except (LifecycleError, ET.ParseError) as error:
-        fail(f"Impossibile individuare la scheda di {APP_NAME} in Recenti: {error}")
-    if not present or bounds is None:
-        fail(f"Scheda di {APP_NAME} non trovata in Recenti; impossibile rimuoverla. {detail}")
-    x1, y1, x2, y2 = bounds
-    center_x = (x1 + x2) // 2
-    start_y = max(y1 + 1, y2 - max(20, (y2 - y1) // 10))
-    end_y = min(y2 - 1, y1 + max(20, (y2 - y1) // 10))
-    if start_y <= end_y:
-        start_y, end_y = y2 - 1, y1 + 1
-    dismissed = adb_command(
-        adb, "shell", "input", "swipe",
-        str(center_x), str(start_y), str(center_x), str(end_y), "350",
-        serial=serial, timeout=3,
-    )
-    if dismissed.returncode != 0:
-        fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
-    print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
+    show_step(14, "Chiusura app in corso")
+    go_home_and_wait(adb, serial, "prima di aprire Recenti")
+    open_recents(adb, serial)
+    dismiss_app_card(adb, serial)
 
-    show_step(12, "Verifica chiusura app")
+    show_step(15, "Ritorno alla Home e attesa")
+    go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
+
+    show_step(16, "Verifica chiusura app")
 
     def app_removed() -> tuple[bool, str]:
         try:
@@ -411,26 +460,16 @@ def main() -> int:
     wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
     print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
 
-    show_step(13, "Attesa")
+    show_step(17, "Attesa prima di chiudere l'emulatore")
     print(f"Attendo {WAIT_TIME:g} secondi.")
     time.sleep(WAIT_TIME)
 
-    show_step(14, "Ritorno alla Home")
-    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
-    if home.returncode != 0:
-        fail(f"Impossibile tornare alla Home: {home.stdout.strip()}")
-    print("Schermata Home richiesta.")
-
-    show_step(15, "Attesa")
-    print(f"Attendo {WAIT_TIME:g} secondi prima di chiudere l'emulatore.")
-    time.sleep(WAIT_TIME)
-
-    show_step(16, "Chiusura emulatore")
+    show_step(18, "Chiusura emulatore")
     killed = adb_command(adb, "emu", "kill", serial=serial, timeout=3)
     if killed.returncode != 0:
         print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
 
-    show_step(17, "Verifica chiusura emulatore")
+    show_step(19, "Verifica chiusura emulatore")
 
     def emulator_stopped() -> tuple[bool, str]:
         rows = device_rows(adb)
