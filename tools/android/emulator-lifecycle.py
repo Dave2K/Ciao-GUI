@@ -1,24 +1,16 @@
 #!/usr/bin/env python3
-"""Gestisce tramite ADB il ciclo di vita di un AVD e di un'app Android.
+"""Gestisce AVD o dispositivi Android fisici e il ciclo di vita di un'app.
 
-Funzionamento:
-- verifica e, se necessario, avvia l'emulatore Android;
-- controlla se l'app configurata è già presente tra le attività recenti e, salvo --keep-app-open-if-running, la chiude;
-- avvia l'app configurata e ne verifica l'apertura; salvo --leave-app-open, la chiude da Recenti;
-- chiude l'emulatore al termine, salvo diversa indicazione.
-
-Parametri CLI:
-- --keep-emulator-open: lascia acceso l'emulatore al termine.
-- --leave-app-open: chiude un'eventuale istanza già aperta, riavvia l'app e la lascia in primo piano.
-- --keep-app-open-if-running: se l'app è già aperta, non la chiude né la riavvia.
+Supporta configurazione CLI, JSON e variabili d'ambiente, timeout distinti,
+modalità applicazione, dry-run e diagnostica strutturata.
 
 Uso:
-    python3 tools/android/emulator-lifecycle.py [--app-name NOME] [--app-package PACKAGE]
-        [--timeout SECONDI] [--wait-time SECONDI] [--keep-emulator-open]
-        [--leave-app-open] [--keep-app-open-if-running]
+    python3 tools/android/emulator-lifecycle.py --avd-name NOME
+    python3 tools/android/emulator-lifecycle.py --serial SERIAL --app-mode restart
+    python3 tools/android/emulator-lifecycle.py --config FILE.json --dry-run
 
-Parametri ambiente: APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, WAIT_TIME,
-ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
+Le opzioni storiche --leave-app-open e --keep-app-open-if-running restano
+disponibili come alias delle modalità restart e keep.
 """
 
 from __future__ import annotations
@@ -528,7 +520,9 @@ def main() -> int:
     sdk = find_sdk()
     executable_suffix = ".exe" if sys.platform == "win32" else ""
     adb = find_tool("ADB", sdk, "platform-tools", f"adb{executable_suffix}")
-    emulator = find_tool("EMULATOR", sdk, "emulator", f"emulator{executable_suffix}")
+    emulator = None
+    if not args.serial or str(args.serial).startswith("emulator-"):
+        emulator = find_tool("EMULATOR", sdk, "emulator", f"emulator{executable_suffix}")
 
     print("Configurazione:")
     print(f"  APP_NAME={APP_NAME}")
@@ -602,7 +596,7 @@ def main() -> int:
             creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
             subprocess.Popen(
-                [emulator, "-avd", AVD_NAME],
+                [str(emulator), "-avd", AVD_NAME],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
