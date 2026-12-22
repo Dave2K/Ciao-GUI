@@ -133,12 +133,13 @@ Le voci sopra sono lacune o decisioni aperte emerse dal confronto. Non sono stat
 |---|---|
 | Cartella, modello JSON e fixture | PRESENTI |
 | Caricamento e validazione JSON iniziale | PRESENTI NELLO SCAFFOLD |
-| Inventario e mappatura completa Bash | IN REVISIONE |
+| Inventario Linux Bash → JSON (prima revisione) | COMPLETATO; lacune e decisioni aperte registrate sopra |
 | Adapter e confronto versioni remote | DA IMPLEMENTARE |
 | Installazione/aggiornamento selettivo | DA IMPLEMENTARE |
 | Diagnostica iniziale/finale equivalente | DA IMPLEMENTARE |
 | Integrazione Web e Android | DA IMPLEMENTARE |
-| Verifica runtime Kubuntu | DA ESEGUIRE |
+| Test scaffold configurazione su Kubuntu | PASS: configurazione valida, 7/7 test (conferma utente 2026-12-23) |
+| Runtime installazione/aggiornamento toolchain su Kubuntu | NON ESEGUITO |
 | Parità e verifica Windows | NON AVVIATE |
 | Parità e verifica macOS | NON AVVIATE |
 | Rimozione Bash/PowerShell | SOLO DOPO PARITÀ MULTIPIATTAFORMA |
