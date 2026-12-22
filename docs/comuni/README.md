@@ -8,6 +8,7 @@ Contiene regole e procedure applicabili a tutti i target. Le istruzioni specific
 - [Documentazione e cronologia](documentazione-e-cronologia.md) — timestamp, ID, eventi e consolidamento.
 - [Testing](testing.md) — criteri, stati ed evidenze.
 - [Automazione test](automazione-test.md) — architettura e ciclo bug-first.
+- [Stato conversione strumenti Python](stato-strumenti.md) — inventario, avanzamento, test e piattaforme.
 - [Problemi trasversali](problemi-trasversali.md) — problemi che coinvolgono più target.
 - [Artefatti build](artefatti-build.md) — isolamento di output e cache.
 - [Gestione file](gestione-file.md) — regole sui file e struttura.
