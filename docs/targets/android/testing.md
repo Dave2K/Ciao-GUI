@@ -69,7 +69,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-Usa la libreria standard Python e risposte ADB/Android simulate. Copre help CLI, configurazione JSON/ambiente/CLI, selezione AVD e seriale fisico, modalità app, parsing Recenti, diagnostica, timeout, dry-run e gestione degli errori. Non modifica dispositivi reali.
+Usa la libreria standard Python e risposte ADB/Android simulate. Comprende 34 casi per help CLI, configurazione JSON/ambiente/CLI, rilevamento SDK e strumenti, selezione AVD e seriale fisico, modalità app, parsing Recenti/Activity, diagnostica, timeout, dry-run, avvio/arresto AVD e gestione degli errori. Non modifica dispositivi reali.
 
 Questi test verificano la logica del programma, non certificano l'effettiva compatibilità con ADB, UIAutomator o le gesture Android. Per completare la verifica serve una prova d'integrazione su AVD; il dispositivo fisico può essere usato come controllo aggiuntivo. Il comando help è:
 
