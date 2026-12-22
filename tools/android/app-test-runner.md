@@ -57,7 +57,7 @@ La build non deve scaricare o aggiornare la toolchain: la preparazione resta res
 
 #### Stato del builder
 
-File implementati: `tools/android/android-build.py` e `tools/android/test_android_build.py`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale fornito, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. I test coprono funzioni di discovery, mapping ABI/host, configurazione linker, target Rust e dry-run della firma. La suite contiene 20 casi ed è stata eseguita su Kubuntu con esito PASS (`Ran 20 tests`, `OK`). La verifica sintattica è stata completata senza errori. La build reale su AVD resta da eseguire. La suite si esegue con `python3 tools/android/test_android_build.py`; la verifica sintattica si esegue con `python3 -m py_compile tools/android/android-build.py tools/android/test_android_build.py`.
+File implementati: `tools/android/android-build.py`, `tools/android/test_android_build.py` e `tools/android/params.example.json`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale configurato, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. Il builder carica e valida i sette parametri operativi dal JSON condiviso; non usa prompt né opzioni CLI operative. La nuova suite contiene 28 test (20 test tecnici precedenti e 8 nuovi test di configurazione); deve ancora essere eseguita dopo la migrazione. La build reale su AVD resta da eseguire. La suite si esegue con `python3 tools/android/test_android_build.py`; la verifica sintattica si esegue con `python3 -m py_compile tools/android/android-build.py tools/android/test_android_build.py`.
 
 ## 3. Orchestratore
 
@@ -104,16 +104,17 @@ Le modalità che saltano build o installazione devono essere esplicite e visibil
 
 Tutti i componenti seguono il contratto comune documentato in [config.md](../common/config.md): parametri operativi esclusivamente in JSON e unico argomento CLI facoltativo `-path`. Non sono ammessi prompt interattivi, opzioni CLI operative o override tramite variabili d'ambiente. Ogni strumento mantiene un `params.example.json`; il file effettivo `params.json` è locale e non viene versionato.
 
-L'interfaccia CLI dovrà documentare almeno:
-- `--avd-name` e `--serial`;
-- `--profile` (Debug/Release);
-- `--app-name` e `--app-package`;
-- `--test-script` e argomenti da passare al test;
-- selezione della modalità build/installazione;
-- `--apk` per usare un artefatto esistente;
+Lo schema JSON specifico dell'orchestratore dovrà documentare almeno:
+- AVD e seriale selezionati;
+- profilo Debug/Release;
+- nome e package dell'app;
+- test funzionale e relativi parametri;
+- modalità build/installazione ed eventuale APK esistente;
 - timeout distinti per ADB, boot, build, installazione, avvio app, test e cleanup;
 - opzioni per lasciare aperta l'app e/o l'emulatore;
-- configurazione JSON, variabili ambiente, dry-run e verbose.
+- dry-run e verbose.
+
+L'unico argomento CLI dell'orchestratore sarà `-path`, come per ogni altro strumento.
 
 La configurazione JSON è l'unica fonte dei parametri operativi. I dati tecnici ricavabili dall'ambiente (SDK, NDK, JDK, ADB e ABI) continuano a essere rilevati automaticamente.
 
@@ -129,7 +130,7 @@ Il report distingue almeno:
 - spegnimento AVD;
 - errore primario e possibili errori di cleanup.
 
-Codici di uscita distinti devono permettere di riconoscere argomenti non validi, errore di preparazione/build/installazione/avvio, test fallito e cleanup fallito. Il report conserva i dettagli diagnostici senza rendere obbligatoria la stampa di tutto il log ADB in modalità normale.
+Codici di uscita distinti devono permettere di riconoscere configurazione non valida, errore di preparazione/build/installazione/avvio, test fallito e cleanup fallito. Il report conserva i dettagli diagnostici senza rendere obbligatoria la stampa di tutto il log ADB in modalità normale.
 
 ## Piano di verifica
 
