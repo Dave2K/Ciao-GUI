@@ -6,6 +6,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,6 +17,7 @@ MODULE_PATH = Path(__file__).with_name("android-build.py")
 SPEC = importlib.util.spec_from_file_location("android_build", MODULE_PATH)
 assert SPEC and SPEC.loader
 android_build = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = android_build
 SPEC.loader.exec_module(android_build)
 
 
