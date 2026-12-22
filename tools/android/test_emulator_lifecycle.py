@@ -584,6 +584,43 @@ class EmulatorLifecycleTests(unittest.TestCase):
             self.assertEqual(LIFECYCLE.main(), 0)
         self.assertTrue(any(call[:2] == ("emu", "kill") for call in adb_calls))
 
+    def test_explicit_emulator_serial_is_selected_and_identified(self) -> None:
+        argv = [
+            str(SCRIPT), "--serial", "emulator-5554",
+            "--app-mode", "none", "--wait-time", "0", "--keep-emulator-open",
+        ]
+        adb_calls: list[tuple[str, ...]] = []
+
+        def fake_adb(_adb: str, *args: str, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            adb_calls.append(tuple(args))
+            if args[:3] == ("shell", "getprop", "sys.boot_completed"):
+                return completed("1\\n")
+            if args[:1] == ("get-state",):
+                return completed("device\\n")
+            if args[:3] == ("shell", "getprop", "ro.kernel.qemu"):
+                return completed("1\\n")
+            return completed()
+
+        def immediate_wait(_description: str, predicate, *, timeout=None) -> None:
+            ready, detail = predicate()
+            if not ready:
+                raise LIFECYCLE.LifecycleError(detail)
+
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.object(LIFECYCLE, "find_sdk", return_value=Path("/fake/sdk")),
+            mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
+            mock.patch.object(LIFECYCLE, "command", return_value=completed()),
+            mock.patch.object(LIFECYCLE, "device_rows", return_value=[("emulator-5554", "device")]),
+            mock.patch.object(LIFECYCLE, "avd_for_serial", return_value="Pixel_Test") as avd_name,
+            mock.patch.object(LIFECYCLE, "adb_command", side_effect=fake_adb),
+            mock.patch.object(LIFECYCLE, "wait_for", side_effect=immediate_wait),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(LIFECYCLE.main(), 0)
+        avd_name.assert_called_once_with("/fake/adb", "emulator-5554")
+        self.assertTrue(any(call[:3] == ("shell", "getprop", "ro.kernel.qemu") for call in adb_calls))
+
     def test_avd_is_started_when_not_already_running(self) -> None:
         argv = [str(SCRIPT), "--app-mode", "none", "--wait-time", "0", "--keep-emulator-open"]
         running = mock.Mock(side_effect=["", "emulator-5554", "emulator-5554"])
