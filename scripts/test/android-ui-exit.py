@@ -59,7 +59,7 @@ def find_label(root: ET.Element, label: str) -> ET.Element | None:
 
 def tap_node(adb: str, serial: str, node: ET.Element) -> None:
     bounds = node.attrib.get("bounds", "")
-    match = re.fullmatch(r"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]", bounds)
+    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
     if not match:
         raise RuntimeError(f"coordinate UI non disponibili per il controllo: {bounds!r}")
     left, top, right, bottom = map(int, match.groups())
