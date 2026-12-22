@@ -494,14 +494,20 @@ def main() -> int:
     ADB_TIMEOUT = args.adb_timeout
     BOOT_TIMEOUT = args.boot_timeout
     APP_TIMEOUT = args.app_timeout
-    if args.timeout is not None:
+    legacy_timeout_requested = (
+        args.timeout is not None
+        or "timeout" in config
+        or env_values.get("timeout") not in (None, "")
+    )
+    if legacy_timeout_requested:
         legacy_overrides = (
             ("--adb-timeout", "adb_timeout", "ADB_TIMEOUT"),
             ("--boot-timeout", "boot_timeout", "BOOT_TIMEOUT"),
             ("--app-timeout", "app_timeout", "APP_TIMEOUT"),
         )
         for option, key, variable in legacy_overrides:
-            if option not in sys.argv and key not in config and env_values.get(key) in (None, ""):
+            option_was_set = any(arg == option or arg.startswith(option + "=") for arg in sys.argv)
+            if not option_was_set and key not in config and env_values.get(key) in (None, ""):
                 if variable == "ADB_TIMEOUT":
                     ADB_TIMEOUT = TIMEOUT
                 elif variable == "BOOT_TIMEOUT":
@@ -531,7 +537,12 @@ def main() -> int:
     print(f"  APP_PACKAGE={APP_PACKAGE}")
     print(f"  AVD_NAME={AVD_NAME}")
     print(f"  TIMEOUT={TIMEOUT:g} secondi")
+    print(f"  ADB_TIMEOUT={ADB_TIMEOUT:g} secondi")
+    print(f"  BOOT_TIMEOUT={BOOT_TIMEOUT:g} secondi")
+    print(f"  APP_TIMEOUT={APP_TIMEOUT:g} secondi")
     print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
+    print(f"  SERIAL={args.serial or 'automatico'}")
+    print(f"  APP_MODE={args.app_mode}")
     print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open}")
     print(f"  LEAVE_APP_OPEN={args.leave_app_open}")
     print(f"  KEEP_APP_OPEN_IF_RUNNING={args.keep_app_open_if_running}")
@@ -568,7 +579,7 @@ def main() -> int:
     print("Server ADB operativo.")
 
     show_step(3, "Selezione dispositivo Android")
-    serial = args.serial.strip() if args.serial else ""
+    serial = str(args.serial).strip() if args.serial else ""
     is_emulator = False
     if serial:
         states = {device: state for device, state in device_rows(adb)}
