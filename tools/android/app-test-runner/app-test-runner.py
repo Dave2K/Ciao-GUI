@@ -320,6 +320,7 @@ def main() -> int:
             if not test_script.is_file() or ROOT not in test_script.parents:
                 raise RunnerError(f"Script di test non trovato o esterno alla repository: {test_script}")
             test_env = os.environ.copy()
+            test_env["ADB"] = adb
             test_env.update({
                 "CIAO_GUI_ANDROID_SERIAL": serial,
                 "CIAO_GUI_ANDROID_APP_NAME": config["app_name"],
