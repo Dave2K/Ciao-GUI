@@ -223,6 +223,15 @@ fi
 
 adb -s "$DEVICE_ID" wait-for-device
 
+# Prima di installare/avviare la build E2E, chiude l'eventuale istanza
+# precedente tramite la voce UI «Esci». Non usa force-stop.
+if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
+    echo
+    echo "==> Chiusura eventuale app già aperta tramite UI «Esci»"
+    python3 "$REPO_DIR/scripts/test/android-ui-exit.py" --adb "$(command -v adb)" --serial "$DEVICE_ID" ||
+        fail "Impossibile chiudere tramite UI l'istanza Android precedente."
+fi
+
 # L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
 [[ -n "$ABI_LIST" ]] || ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abi | tr -d '\r')"
