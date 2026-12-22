@@ -10,7 +10,14 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from tools.common.config import ConfigError, load_params, parse_params_path, validate_boolean, validate_choice
+from tools.common.config import (
+    ConfigError,
+    load_params,
+    parse_params_path,
+    resolve_params_path,
+    validate_boolean,
+    validate_choice,
+)
 
 PLATFORMS = ("linux", "macos", "windows")
 TARGETS = ("desktop", "web", "android")
@@ -95,9 +102,10 @@ def validate_config(config: dict[str, Any]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     try:
-        params_path = parse_params_path(argv)
+        script_dir = Path(__file__).resolve().parent
+        params_path = resolve_params_path(script_dir, parse_params_path(argv))
         config = load_params(
-            Path(__file__).resolve().parent,
+            script_dir,
             params_path,
             allowed_keys=("platform", "targets", "checks"),
             required_keys=("platform", "targets", "checks"),
@@ -109,6 +117,7 @@ def main(argv: list[str] | None = None) -> int:
 
     enabled_targets = [name for name, item in config["targets"].items() if item["enabled"]]
     print("Configurazione update-environment valida.")
+    print(f"File JSON: {params_path}")
     print(f"Piattaforma: {config['platform']}")
     print(f"Target abilitati: {', '.join(enabled_targets) if enabled_targets else 'nessuno'}")
     print("La gestione delle toolchain sarà integrata nelle fasi successive.")
