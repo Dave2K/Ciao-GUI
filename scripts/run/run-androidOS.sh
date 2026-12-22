@@ -225,16 +225,6 @@ adb -s "$DEVICE_ID" wait-for-device
 
 # Prima di installare/avviare la build E2E, chiude l'eventuale istanza
 # precedente tramite la voce UI «Esci». Non usa force-stop.
-if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
-    echo
-    echo "==> Chiusura eventuale app già aperta tramite UI Slint «Esci»"
-    adb -s "$DEVICE_ID" forward tcp:8091 tcp:8091 >/dev/null
-    if ! python3 "$REPO_DIR/scripts/test/android-ui-exit.py" --adb "$(command -v adb)" --serial "$DEVICE_ID"; then
-        adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
-        fail "Impossibile chiudere tramite la voce UI Slint «Esci»."
-    fi
-    adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
-fi
 
 # L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
