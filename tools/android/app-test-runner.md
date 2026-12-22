@@ -50,7 +50,6 @@ L'unico argomento CLI ammesso è `-path FILE`. Tutti i parametri operativi sono 
 | `avd_name` | stringa | AVD da avviare se non è indicato un seriale |
 | `serial` | stringa/null | Dispositivo esplicito; null seleziona l'AVD per nome |
 | `profile` | stringa | `Debug` o `Release` |
-| `ui_testing` | booleano | Abilita la feature UI-testing durante la build |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
 | `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio salvo `lifecycle_only` |
 | `test_args` | array di stringhe | Argomenti specifici del test funzionale |
