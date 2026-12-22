@@ -10,6 +10,10 @@
 - [Testing](testing.md)
 - [Problemi](problemi.md)
 
+## Allineamento degli script
+
+**Stato: APERTO.** Allineare gli script macOS alla versione Windows, che costituisce il riferimento funzionale e organizzativo. Mantenere soltanto le differenze tecniche necessarie per macOS; aggiornare contestualmente le task VS Code e questa documentazione. Non confondere questa attività con l'allineamento della copertura UI E2E, tracciato separatamente in [Testing](testing.md).
+
 Distinguere macOS desktop, iOS Simulator e iPhone reale.
 
 **Ultimo aggiornamento:** 2026-12-21 17:29.
