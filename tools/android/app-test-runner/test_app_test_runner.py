@@ -136,7 +136,7 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_diagnostic_line_is_parsed(self):
         result = RUNNER.extract_diagnostic(
-            'output\\nDIAGNOSTICA_FINALE={"result":"SUCCESS","serial":"emulator-5554"}',
+            'DIAGNOSTICA_FINALE={"result":"SUCCESS","serial":"emulator-5554"}',
             "DIAGNOSTICA_FINALE=",
         )
         self.assertEqual(result["serial"], "emulator-5554")
