@@ -388,7 +388,7 @@ def main() -> int:
     wait_for("disponibilità dell'emulatore", emulator_ready)
     print(f"Emulatore AVD {AVD_NAME} confermato.")
 
-    show_step(8, f"Controllo app già aperta: {APP_NAME}")
+    show_step(8, f"Home, attesa e controllo app in Recenti: {APP_NAME}")
     go_home_and_wait(adb, serial, "prima del controllo dell'app già aperta")
     open_recents(adb, serial)
     try:
@@ -403,7 +403,7 @@ def main() -> int:
     else:
         print(f"Nessuna scheda di {APP_NAME} presente: chiusura iniziale non necessaria.")
 
-    show_step(10, "Ritorno alla Home e verifica chiusura iniziale")
+    show_step(10, "Home, attesa e verifica chiusura iniziale in Recenti")
     go_home_and_wait(adb, serial, "dopo il controllo dell'app già aperta")
     if existing_app_present:
         def existing_app_removed() -> tuple[bool, str]:
@@ -441,7 +441,7 @@ def main() -> int:
     print(f"Attendo {WAIT_TIME:g} secondi.")
     time.sleep(WAIT_TIME)
 
-    show_step(14, "Chiusura app in corso")
+    show_step(14, "Home, attesa e chiusura app da Recenti")
     go_home_and_wait(adb, serial, "prima di aprire Recenti")
     open_recents(adb, serial)
     dismiss_app_card(adb, serial)
@@ -449,7 +449,7 @@ def main() -> int:
     show_step(15, "Ritorno alla Home e attesa")
     go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
 
-    show_step(16, "Verifica chiusura app")
+    show_step(16, "Verifica rimozione app da Recenti")
 
     def app_removed() -> tuple[bool, str]:
         try:
