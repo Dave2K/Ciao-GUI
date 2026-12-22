@@ -37,10 +37,9 @@ L'orchestratore riutilizza questo componente invece di duplicarne le interrogazi
 
 ### 2. Build Android in Python
 
-Il primo componente è `tools/android/android-build.py`. È una build helper non interattiva, richiamabile dall'orchestratore, che riceve il seriale ADB già selezionato e il profilo. La conversione mantiene il flusso tecnico del launcher Bash `scripts/run/run-androidOS.sh`, separandolo dal lifecycle e dai test. Riceve almeno:
+Il primo componente è `tools/android/android-build.py`. È una build helper non interattiva, richiamabile dall'orchestratore, che riceve il seriale ADB già selezionato e il profilo (Release predefinito, come nel launcher Bash attuale). La conversione mantiene il flusso tecnico del launcher Bash `scripts/run/run-androidOS.sh`, separandolo dal lifecycle e dai test. Riceve almeno:
 - profilo Debug/Release;
 - seriale del dispositivo già selezionato;
-- eventuale attivazione della feature `ui-testing`;
 - eventuale attivazione della feature `ui-testing`;
 - percorsi e timeout necessari.
 
@@ -53,8 +52,7 @@ La procedura mantiene il flusso tecnico già adottato:
 - staging della libreria JNI;
 - strip della sola copia JNI Release, quando necessario;
 - build Gradle dell'APK;
-- verifica e conservazione dell'APK sotto `build/android/artifacts/apk/`;
-- produzione dell'APK e conservazione sotto `build/android/artifacts/apk/`;
+- produzione e conservazione dell'APK sotto `build/android/artifacts/apk/`;
 - log separati per le fasi.
 
 La build non deve scaricare o aggiornare la toolchain: la preparazione resta responsabilità della task UPDATE. `android-build.py` non avvia né spegne AVD, non installa APK e non avvia l'app: queste operazioni appartengono all'orchestratore e al componente lifecycle. Il launcher Bash resta il punto d'ingresso operativo finché la pipeline Python non avrà superato le verifiche di parità.
