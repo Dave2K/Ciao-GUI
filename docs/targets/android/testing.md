@@ -35,7 +35,7 @@ Variabili configurabili tramite ambiente:
 | `APP_NAME` | `Ciao-GUI` | Nome visuale usato nei messaggi e per individuare la scheda Recenti |
 | `APP_PACKAGE` | `com.dave2k.ciaogui` | Package Android da verificare e avviare |
 | `AVD_NAME` | `Medium_Phone_API_37.0` | AVD da riutilizzare o avviare |
-| `TIMEOUT` | `5` | Timeout in secondi per ciascuna verifica |
+| `TIMEOUT` | `10` | Timeout in secondi per ciascuna verifica |
 | `WAIT_TIME` | `5` | Durata in secondi delle attese programmate |
 | `ANDROID_HOME` / `ANDROID_SDK_ROOT` | rilevamento automatico | Directory dell'Android SDK |
 | `ADB` / `EMULATOR` | SDK individuato o PATH | Percorsi alternativi degli eseguibili |
