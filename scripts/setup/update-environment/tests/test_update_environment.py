@@ -69,14 +69,13 @@ class UpdateEnvironmentConfigTests(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("required_version", result.stderr)
 
-    def test_range_richiede_almeno_un_estremo(self) -> None:
+    def test_range_richiede_entrambi_gli_estremi(self) -> None:
         config = self.fixture_config()
         module = config["targets"]["android"]["modules"]["gradle"]
-        module.pop("min_version")
         module.pop("max_version")
         result = self.run_config(config)
         self.assertEqual(result.returncode, 2)
-        self.assertIn("range", result.stderr)
+        self.assertIn("entrambi min_version e max_version", result.stderr)
 
 
 if __name__ == "__main__":

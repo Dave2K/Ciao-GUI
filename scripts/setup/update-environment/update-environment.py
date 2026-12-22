@@ -69,14 +69,12 @@ def validate_config(config: dict[str, Any]) -> None:
             elif policy == "range":
                 has_min = module.get("min_version") is not None
                 has_max = module.get("max_version") is not None
-                if not has_min and not has_max:
+                if not has_min or not has_max:
                     raise ConfigError(
-                        f"{label}: 'range' richiede min_version, max_version o entrambi."
+                        f"{label}: 'range' richiede entrambi min_version e max_version."
                     )
-                if has_min:
-                    _validate_version(module["min_version"], f"{label}.min_version")
-                if has_max:
-                    _validate_version(module["max_version"], f"{label}.max_version")
+                _validate_version(module["min_version"], f"{label}.min_version")
+                _validate_version(module["max_version"], f"{label}.max_version")
 
     checks = config.get("checks")
     if not isinstance(checks, dict):
