@@ -52,7 +52,7 @@ if not expected:
 listing = run([sys.executable, "-m", "playwright", "install", "--list"])
 installed = set()
 for line in listing.splitlines():
-    for candidate in re.findall(r"(/[^\\s]+)", line):
+    for candidate in re.findall(r"(/[^\s]+)", line):
         candidate = candidate.rstrip(",;)")
         normalized = os.path.normpath(candidate)
         if os.path.isdir(normalized):
@@ -85,7 +85,7 @@ check_playwright() {
   if BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
     ok "$BROWSER_STATE"
   else
-    fail "Revisioni Chromium/Headless Shell/componenti ausiliari Playwright mancanti o non coerenti: $(printf '%s' "$BROWSER_STATE" | tr '\\n' ' ')"
+    fail "Revisioni Chromium/Headless Shell/componenti ausiliari Playwright mancanti o non coerenti: $(printf '%s' "$BROWSER_STATE" | tr '\n' ' ')"
   fi
 }
 
