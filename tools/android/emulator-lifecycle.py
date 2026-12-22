@@ -361,7 +361,51 @@ def open_recents(adb: str, serial: str) -> None:
 
 
 def main() -> int:
-    global APP_NAME, APP_PACKAGE, TIMEOUT, WAIT_TIME
+    global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
+    global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
+
+    config_parser = argparse.ArgumentParser(add_help=False)
+    config_parser.add_argument("--config")
+    config_args, _ = config_parser.parse_known_args()
+    config: dict[str, object] = {}
+    if config_args.config:
+        try:
+            loaded = json.loads(Path(config_args.config).expanduser().read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as error:
+            fail(f"File di configurazione non leggibile o JSON non valido: {error}")
+        if not isinstance(loaded, dict):
+            fail("Il file di configurazione deve contenere un oggetto JSON.")
+        allowed = {"app_name", "app_package", "avd_name", "serial", "timeout",
+                   "adb_timeout", "boot_timeout", "app_timeout", "wait_time", "app_mode",
+                   "keep_emulator_open"}
+        unknown = set(loaded) - allowed
+        if unknown:
+            fail(f"Chiavi non riconosciute nel file di configurazione: {', '.join(sorted(unknown))}")
+        config = loaded
+
+    defaults = {
+        "app_name": "Ciao-GUI", "app_package": "com.dave2k.ciaogui",
+        "avd_name": "Medium_Phone_API_37.0", "serial": None,
+        "timeout": 10.0, "adb_timeout": 10.0, "boot_timeout": 60.0,
+        "app_timeout": 20.0, "wait_time": 5.0, "app_mode": "restart",
+        "keep_emulator_open": False,
+    }
+    defaults.update(config)
+    env_values = {
+        "app_name": os.environ.get("APP_NAME"),
+        "app_package": os.environ.get("APP_PACKAGE"),
+        "avd_name": os.environ.get("AVD_NAME"),
+        "serial": os.environ.get("ANDROID_SERIAL"),
+        "timeout": os.environ.get("TIMEOUT"),
+        "adb_timeout": os.environ.get("ADB_TIMEOUT"),
+        "boot_timeout": os.environ.get("BOOT_TIMEOUT"),
+        "app_timeout": os.environ.get("APP_TIMEOUT"),
+        "wait_time": os.environ.get("WAIT_TIME"),
+        "app_mode": os.environ.get("APP_MODE"),
+    }
+    for key, value in env_values.items():
+        if value not in (None, ""):
+            defaults[key] = value
 
     parser = argparse.ArgumentParser(
         description=(
@@ -369,27 +413,37 @@ def main() -> int:
             "dell'app configurata; per impostazione predefinita chiude l'emulatore."
         )
     )
+    parser.add_argument("--config", help="file di configurazione JSON.")
+    parser.add_argument("--avd-name", default=defaults["avd_name"], help="nome dell'AVD.")
+    parser.add_argument("--serial", default=defaults["serial"], help="seriale ADB, anche per dispositivo fisico.")
+    parser.add_argument("--adb-timeout", type=float, default=defaults["adb_timeout"], help="timeout dei comandi ADB.")
+    parser.add_argument("--boot-timeout", type=float, default=defaults["boot_timeout"], help="timeout di collegamento e boot.")
+    parser.add_argument("--app-timeout", type=float, default=defaults["app_timeout"], help="timeout di apertura/verifica app.")
+    parser.add_argument("--app-mode", choices=("restart", "start", "keep", "stop", "none"),
+                        default=defaults["app_mode"], help="azione da eseguire sull'app.")
+    parser.add_argument("--dry-run", action="store_true", help="mostra la procedura senza eseguire modifiche.")
+    parser.add_argument("--verbose", action="store_true", help="mostra diagnostica dettagliata.")
     parser.add_argument(
         "--app-name",
-        default=APP_NAME,
+        default=defaults["app_name"],
         help="nome visuale dell'app (default: APP_NAME o Ciao-GUI).",
     )
     parser.add_argument(
         "--app-package",
-        default=APP_PACKAGE,
+        default=defaults["app_package"],
         help="package Android dell'app (default: APP_PACKAGE o com.dave2k.ciaogui).",
     )
     parser.add_argument(
         "--timeout",
         type=float,
-        default=TIMEOUT,
+        default=defaults["timeout"],
         metavar="SECONDI",
         help="timeout delle verifiche in secondi (default: TIMEOUT o 10).",
     )
     parser.add_argument(
         "--wait-time",
         type=float,
-        default=WAIT_TIME,
+        default=defaults["wait_time"],
         metavar="SECONDI",
         help="durata delle attese programmate in secondi (default: WAIT_TIME o 5).",
     )
@@ -412,13 +466,19 @@ def main() -> int:
 
     APP_NAME = args.app_name.strip()
     APP_PACKAGE = args.app_package.strip()
+    AVD_NAME = str(args.avd_name).strip()
     TIMEOUT = args.timeout
+    ADB_TIMEOUT = args.adb_timeout
+    BOOT_TIMEOUT = args.boot_timeout
+    APP_TIMEOUT = args.app_timeout
     WAIT_TIME = args.wait_time
+    DRY_RUN = args.dry_run
+    VERBOSE = args.verbose
 
     if not APP_NAME or not APP_PACKAGE:
         fail("--app-name e --app-package non possono essere vuoti.")
-    if TIMEOUT <= 0 or WAIT_TIME < 0:
-        fail("--timeout deve essere maggiore di zero e --wait-time non può essere negativo.")
+    if min(TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT) <= 0 or WAIT_TIME < 0:
+        fail("I timeout devono essere maggiori di zero e --wait-time non può essere negativo.")
 
     sdk = find_sdk()
     executable_suffix = ".exe" if sys.platform == "win32" else ""
