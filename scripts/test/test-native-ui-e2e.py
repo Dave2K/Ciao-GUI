@@ -603,7 +603,8 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     # siano stati realmente scritti nello storage dell'applicazione.
     restart_marker = getattr(client, "restart", None)
     if restart_marker:
-        quit_app_via_ui(client, root)
+        if hasattr(client, "android_serial"):
+            quit_app_via_ui(client, root)
         restart_marker()
         window, root = wait_server(client)
     navigate_to_todo(client, root)
@@ -628,7 +629,8 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     )
 
     if restart_marker:
-        quit_app_via_ui(client, root)
+        if hasattr(client, "android_serial"):
+            quit_app_via_ui(client, root)
         restart_marker()
         window, root = wait_server(client)
     navigate_to_todo(client, root)
@@ -645,7 +647,8 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
                         group_label, present=False)
 
     if restart_marker:
-        quit_app_via_ui(client, root)
+        if hasattr(client, "android_serial"):
+            quit_app_via_ui(client, root)
         restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
