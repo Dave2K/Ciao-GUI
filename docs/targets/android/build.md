@@ -22,6 +22,12 @@ La procedura:
 
 La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, lo script compila e installa l'APK di test, quindi avvia una nuova istanza con il server MCP Slint. Non tenta di collegarsi o riavviare un'eventuale istanza precedente: il preflight è assente perché una build ordinaria non espone MCP. La suite gestisce la chiusura dell'istanza di test esclusivamente tramite la voce UI **Esci**, anche prima degli scenari, nei riavvii interni usati per verificare la persistenza e al termine; rimuove il port forwarding ADB e lascia acceso l'AVD.
 
+## Nuova pipeline Python
+
+È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è separata in `tools/android/app-test-runner/params.json`; il modello e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
+
+La pipeline Python è implementata ma non ancora verificata su AVD. Fino al completamento delle prove di parità, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche Phone, Tablet e pipeline completa Ciao-GUI.
+
 ## AVD e dispositivo
 
 Il nome AVD predefinito è `Medium_Phone_API_37.0`; cambiarlo con `ANDROID_AVD_NAME`. La task 30 UPDATE installa/aggiorna la System Image API 37 associata al profilo AVD selezionato (Google APIs x86_64 come fallback) e verifica la presenza dell'AVD. Lo script non crea né ricrea AVD: il profilo va creato una volta in Android Studio Device Manager, così da preservare le impostazioni personali. Se è già attivo un emulatore ADB, lo script lo riutilizza; con più dispositivi propone una scelta.
@@ -41,6 +47,6 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; lo script di build verifica i prerequisiti senza scaricare la toolchain.
+- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; l'orchestratore Python è implementato ma non ancora verificato e il launcher Bash resta operativo.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
