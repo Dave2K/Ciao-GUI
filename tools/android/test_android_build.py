@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Test unitari del builder Android Python: filesystem e processi sono simulati."""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+
+MODULE_PATH = Path(__file__).with_name("android-build.py")
+SPEC = importlib.util.spec_from_file_location("android_build", MODULE_PATH)
+assert SPEC and SPEC.loader
+android_build = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(android_build)
+
+
+class AbiTests(unittest.TestCase):
+    def test_supported_abis(self):
+        expected = {
+            "arm64-v8a": "aarch64-linux-android",
+            "armeabi-v7a": "armv7-linux-androideabi",
+            "x86_64": "x86_64-linux-android",
+            "x86": "i686-linux-android",
+        }
+        for abi, target in expected.items():
+            with self.subTest(abi=abi):
+                self.assertEqual(android_build.rust_target_for_abi(abi), target)
+
+    def test_unsupported_abi_fails(self):
+        with self.assertRaises(android_build.BuildError):
+            android_build.rust_target_for_abi("riscv64")
+
+
+class HostTests(unittest.TestCase):
+    @mock.patch.object(android_build.platform, "system", return_value="Linux")
+    @mock.patch.object(android_build.platform, "machine", return_value="x86_64")
+    def test_linux_ndk_tag(self, *_):
+        self.assertEqual(android_build.host_ndk_tag(), "linux-x86_64")
+
+    @mock.patch.object(android_build.platform, "system", return_value="Darwin")
+    @mock.patch.object(android_build.platform, "machine", return_value="arm64")
+    def test_apple_silicon_ndk_tag(self, *_):
+        self.assertEqual(android_build.host_ndk_tag(), "darwin-arm64")
+
+    @mock.patch.object(android_build.platform, "system", return_value="Darwin")
+    @mock.patch.object(android_build.platform, "machine", return_value="x86_64")
+    def test_intel_mac_ndk_tag(self, *_):
+        self.assertEqual(android_build.host_ndk_tag(), "darwin-x86_64")
+
+    @mock.patch.object(android_build.platform, "system", return_value="Windows")
+    @mock.patch.object(android_build.platform, "machine", return_value="AMD64")
+    def test_windows_ndk_tag(self, *_):
+        self.assertEqual(android_build.host_ndk_tag(), "windows-x86_64")
+
+    @mock.patch.object(android_build.platform, "system", return_value="Linux")
+    @mock.patch.object(android_build.platform, "machine", return_value="aarch64")
+    def test_unsupported_host_fails(self, *_):
+        with self.assertRaises(android_build.BuildError):
+            android_build.host_ndk_tag()
+
+    @mock.patch.object(android_build.os, "name", "nt")
+    def test_windows_executable_suffix(self):
+        self.assertEqual(android_build.executable_name("adb"), "adb.exe")
+
+
+class ToolchainDiscoveryTests(unittest.TestCase):
+    def test_find_sdk_from_android_home(self):
+        with tempfile.TemporaryDirectory() as temp:
+            sdk = Path(temp) / "sdk"
+            sdk.mkdir()
+            with mock.patch.dict(os.environ, {"ANDROID_HOME": str(sdk)}, clear=True):
+                self.assertEqual(android_build.find_sdk(), sdk.resolve())
+
+    def test_find_sdk_missing_fails(self):
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
+            android_build.Path, "home", return_value=Path("/path/that/does/not/exist")
+        ):
+            with self.assertRaises(android_build.BuildError):
+                android_build.find_sdk()
+
+    def test_find_adb_from_sdk(self):
+        with tempfile.TemporaryDirectory() as temp:
+            sdk = Path(temp)
+            adb = sdk / "platform-tools" / android_build.executable_name("adb")
+            adb.parent.mkdir()
+            adb.write_text("", encoding="utf-8")
+            with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(
+                android_build.shutil, "which", return_value=None
+            ):
+                self.assertEqual(android_build.find_adb(sdk), str(adb))
+
+    def test_find_ndk_reads_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            sdk = Path(temp)
+            ndk = sdk / "ndk" / android_build.NDK_REVISION
+            ndk.mkdir(parents=True)
+            (ndk / "source.properties").write_text(
+                f"Pkg.Desc = Android NDK\nPkg.Revision = {android_build.NDK_REVISION}\n",
+                encoding="utf-8",
+            )
+            with mock.patch.dict(os.environ, {}, clear=True):
+                found, revision = android_build.find_ndk(sdk)
+            self.assertEqual(found, ndk.resolve())
+            self.assertEqual(revision, android_build.NDK_REVISION)
+
+    def test_find_ndk_accepts_explicit_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ndk = Path(temp) / "ndk-custom"
+            ndk.mkdir()
+            (ndk / "source.properties").write_text("Pkg.Revision = 30.1.0\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"ANDROID_NDK_ROOT": str(ndk)}, clear=True):
+                found, revision = android_build.find_ndk(Path(temp))
+            self.assertEqual(found, ndk.resolve())
+            self.assertEqual(revision, "30.1.0")
+
+    def test_find_ndk_rejects_missing_revision(self):
+        with tempfile.TemporaryDirectory() as temp:
+            ndk = Path(temp) / "ndk"
+            ndk.mkdir()
+            (ndk / "source.properties").write_text("Pkg.Desc = NDK\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"ANDROID_NDK_ROOT": str(ndk)}, clear=True):
+                with self.assertRaises(android_build.BuildError):
+                    android_build.find_ndk(Path(temp))
+
+    def test_find_java_home_requires_java_17(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            bindir = home / "bin"
+            bindir.mkdir()
+            (bindir / "java").write_text("", encoding="utf-8")
+            (bindir / "javac").write_text("", encoding="utf-8")
+            completed = [
+                subprocess.CompletedProcess([], 0, 'openjdk version "17.0.1"\n', ""),
+                subprocess.CompletedProcess([], 0, "javac 17.0.1\n", ""),
+            ]
+            with mock.patch.dict(os.environ, {"ANDROID_JAVA_HOME": str(home)}, clear=True), mock.patch.object(
+                android_build.subprocess, "run", side_effect=completed
+            ):
+                self.assertEqual(android_build.find_java_home(), home.resolve())
+
+
+class BuildPreparationTests(unittest.TestCase):
+    def make_context(self, root: Path) -> android_build.BuildContext:
+        ndk = root / "ndk"
+        toolchain = ndk / "toolchains" / "llvm" / "prebuilt" / "linux-x86_64" / "bin"
+        toolchain.mkdir(parents=True)
+        linker = toolchain / "x86_64-linux-android26-clang"
+        linker.write_text("", encoding="utf-8")
+        (toolchain / "llvm-ar").write_text("", encoding="utf-8")
+        return android_build.BuildContext(
+            profile="Debug",
+            serial="emulator-5554",
+            ui_testing=False,
+            sdk=root / "sdk",
+            ndk=ndk,
+            java_home=root / "jdk",
+            gradle=root / "gradle",
+            adb="adb",
+            rust_target="x86_64-linux-android",
+            android_abi="x86_64",
+            ndk_host_tag="linux-x86_64",
+            build_root=root / "build",
+            cargo_target=root / "build" / "android" / "cargo",
+            log_dir=root / "build" / "android" / "logs" / "debug",
+            env={"PATH": os.environ.get("PATH", "")},
+        )
+
+    def test_prepare_linker_sets_cargo_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            linker = android_build.prepare_linker(context)
+            self.assertEqual(context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"], str(linker / "x86_64-linux-android26-clang"))
+            self.assertEqual(context.env["CC"], context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"])
+            self.assertIn(str(linker), context.env["PATH"])
+
+    def test_verify_rust_target_present(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            args = mock.Mock(dry_run=False)
+            result = subprocess.CompletedProcess([], 0, "x86_64-linux-android\n", "")
+            with mock.patch.object(android_build.shutil, "which", return_value="/usr/bin/rustup"), mock.patch.object(
+                android_build, "run_command", return_value=result
+            ):
+                android_build.verify_rust_target(context, args)
+
+    def test_verify_rust_target_missing_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            args = mock.Mock(dry_run=False)
+            result = subprocess.CompletedProcess([], 0, "aarch64-linux-android\n", "")
+            with mock.patch.object(android_build.shutil, "which", return_value="/usr/bin/rustup"), mock.patch.object(
+                android_build, "run_command", return_value=result
+            ):
+                with self.assertRaises(android_build.BuildError):
+                    android_build.verify_rust_target(context, args)
+
+    def test_release_signing_dry_run_does_not_create_keystore(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            context.profile = "Release"
+            context.build_root = Path(temp) / "build"
+            args = mock.Mock(dry_run=True)
+            with mock.patch.object(android_build.Path, "home", return_value=Path(temp) / "home"), mock.patch.object(
+                android_build.shutil, "which", return_value="/usr/bin/keytool"
+            ):
+                android_build.prepare_signing(context, args)
+            self.assertFalse((context.build_root / "android" / "cache" / "signing").exists())
+
+    def test_debug_profile_does_not_prepare_signing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            args = mock.Mock(dry_run=False)
+            android_build.prepare_signing(context, args)
+            self.assertNotIn("CARGO_APK_RELEASE_KEYSTORE", context.env)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
