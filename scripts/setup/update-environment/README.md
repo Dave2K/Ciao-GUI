@@ -71,6 +71,54 @@ Le verifiche diagnostiche sono configurate separatamente nel blocco `checks` (re
 
 Questi sono punti aperti di inventario/progettazione, non comportamenti già implementati.
 
+## Mappatura puntuale dello script Bash Linux
+
+La tabella confronta le responsabilità effettive di `scripts/setup/update-environment.sh` con i moduli e i controlli del modello JSON. È una verifica documentale della copertura dichiarata, non prova che il nuovo Python esegua già queste operazioni.
+
+| Responsabilità Bash Linux | Mappatura JSON attuale | Esito della revisione |
+|---|---|---|
+| APT: `build-essential`, `pkg-config`, `git`, `curl`, `python3`, `python3-venv`, librerie X11/Wayland/fontconfig, `openjdk-17-jdk`, `unzip`; `apt-get update` e installazione selettiva | `desktop.modules.apt_packages` contiene tutti tranne `openjdk-17-jdk`, che è in `android.modules.java.apt_package` | Copertura dei pacchetti presente. La collocazione dei prerequisiti condivisi è da rivedere: Web e Android possono essere abilitati senza Desktop, ma alcuni dipendono da Git, curl, unzip, Python o librerie comuni. |
+| Aggiornamento di rustup e toolchain stable | `desktop.modules.rust` | Presente, ma Rust stable è prerequisito condiviso anche da Web e Android. |
+| Componenti Rust `rustfmt` e `clippy` | `desktop.modules.rustfmt`, `desktop.modules.clippy` | Presenti; la loro appartenenza esclusiva a Desktop va verificata rispetto ai target effettivamente abilitati. |
+| Target Rust WebAssembly `wasm32-unknown-unknown` | `web.modules.rust_wasm` | Presente. |
+| Trunk e controllo della versione | `web.modules.trunk` con policy `latest` | **Conflitto aperto:** il Bash verifica/installava Trunk 0.22.2 e `sources/apps/web/Trunk.toml` e `Trunk.debug.toml` dichiarano `trunk-version = "=0.22.2"`. La policy `latest` nel JSON non rispetta questo vincolo di progetto se la versione stabile più recente è diversa. Non modificare la policy o i manifest finché non viene risolta questa decisione. |
+| Python 3.11 o superiore per gli script E2E | Pacchetti `python3` e `python3-venv` in `desktop.modules.apt_packages`; `web.modules.playwright.python_version` contiene `3.11` | Requisito rilevato, ma non esiste ancora un modulo Python esplicito che governi installazione e controllo della versione host. La policy di versione non esprime da sola il requisito minimo 3.11. |
+| Creazione virtualenv Web E2E e aggiornamento pip | `web.modules.playwright.venv`, `web.modules.pip` | Presenti nel modello; occorre definire se il modulo pip opera esclusivamente nel virtualenv e come viene creato/verificato l'ambiente. |
+| Installazione/aggiornamento del pacchetto Playwright | `web.modules.playwright` | Presente con policy `latest`. |
+| Dipendenze di sistema Playwright per Chromium (`playwright install-deps chromium`) | Nessun modulo distinto; potenziale responsabilità di `web.modules.chromium` | Da esplicitare: il comando installa dipendenze host tramite privilegi amministrativi e non coincide con il download dei browser. |
+| Browser Chromium, Headless Shell e revisioni ausiliarie Playwright | `web.modules.chromium` | Presente in forma sintetica. Il comportamento da preservare è il confronto fra percorsi/revisioni richiesti da `playwright install --dry-run chromium` e inventario `playwright install --list`, installando solo ciò che manca. |
+| Estensioni VS Code: OpenAI ChatGPT, Rust Analyzer, Slint, CodeLLDB, WASM DWARF | Liste in `desktop.modules.vscode_extensions` e `web.modules.vscode_extensions` | Tutte e cinque presenti e distribuite tra Desktop e Web. Il controllo Bash, però, verifica tutte le estensioni insieme dentro `check_rust`; i controlli vanno riallineati ai target/moduli abilitati. |
+| Target Rust Android ARM64 e x86_64 | `android.modules.rust_android` | Presente. |
+| JDK 17 (java e javac) | `android.modules.java`, policy `range`, pacchetto APT `openjdk-17-jdk` | Presente come installazione e requisito; verificare separatamente versione di `java` e `javac`, oltre alla selezione di `ANDROID_JAVA_HOME`. |
+| Android CLI: individuazione ed esecuzione di `android update` | `android.modules.android_cli` | Presente come modulo nominale, ma va chiarito il rapporto con `android_sdk_cmdline_tools`: il CLI è anche il prerequisito usato per interrogare/installare i pacchetti SDK. |
+| Android SDK Command-line Tools, Platform-Tools, Emulator | `android_sdk_cmdline_tools`, `android_platform_tools`, `android_emulator` | Presenti. Il CLI bootstrap è richiesto prima di poter interrogare l'inventario SDK. |
+| Android SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370 | `android_platform`, `android_build_tools`, `android_ndk` | Presenti con versioni esatte e pacchetti SDK dichiarati. |
+| System Image dell'AVD selezionato, fallback Google APIs Android 37.0 x86_64 | `android_system_image` | Presente. La selezione dipende da `image.sysdir.1` nel `config.ini` dell'AVD; il fallback è usato se la configurazione non è disponibile o non identifica una system image gestibile. |
+| Gradle 9.3.1, archivio ufficiale, SHA-256, cache e verifica eseguibile | `android.modules.gradle` | Presente con URL e checksum. Restano da specificare nel comportamento dell'adapter la verifica dell'archivio e quella dell'installazione estratta. |
+
+### Mappatura dei controlli diagnostici
+
+| Controllo effettivo Bash | Gruppo JSON attuale | Lacuna o dettaglio da preservare |
+|---|---|---|
+| Root Git, presenza `Cargo.toml`/`Cargo.lock`, `cargo metadata --locked` | `checks.repository` | Copertura presente. |
+| Integrità dpkg, `apt-get check`, unità systemd fallite, verifica journal | `checks.linux` | Copertura presente; mancano nell'elenco esplicito il controllo presenza pacchetti APT e la simulazione `apt-get -s install --only-upgrade`. |
+| Rust MSRV 1.95, Cargo, toolchain stable, `rustup check`, rustfmt, clippy, target WASM | `checks.rust` | La lista attuale non esplicita MSRV e target WASM; `rustup_update` non equivale al controllo `rustup check`. Il controllo Trunk e quello delle estensioni sono attualmente incorporati in `check_rust` e vanno rappresentati separatamente. |
+| Python >=3.11, virtualenv, versione Playwright, revisioni browser | `checks.web` | Versione Python e Playwright presenti; va mantenuta la verifica delle revisioni browser e dei componenti ausiliari, senza confonderla con la sola presenza di Chromium. |
+| SDK root, NDK, JDK/java/javac, CLI, Platform, Build-Tools, ADB, Emulator, AVD, System Image, Gradle, target Rust Android | `checks.android` | La lista attuale non esplicita System Image, target Rust Android e confronto remoto/inventario dei pacchetti SDK. |
+| Estensioni VS Code e confronto Marketplace | Attualmente inglobato in `check_rust` | Separare il controllo per gruppi Desktop/Web e rispettare gli abilitatori dei moduli. |
+
+### Decisioni e lacune da risolvere prima degli adapter
+
+1. **Dipendenze condivise:** definire come rappresentare Rust stable e i pacchetti host comuni senza collocarli sotto un target che può essere disabilitato mentre un altro target resta attivo. Non introdurre un quarto target `common` senza una decisione esplicita.
+2. **Abilitazione effettiva:** la configurazione attuale contiene `platform` come stringa, mentre target e moduli hanno `enabled`. La regola concordata richiede che l'esecuzione rispetti piattaforma, target e modulo; il contratto deve chiarire come viene rappresentato l'eventuale stato `enabled` della piattaforma. Inoltre i controlli diagnostici devono rispettare i target/moduli disabilitati, salvo controlli globali esplicitamente dichiarati.
+3. **Python host e virtualenv:** distinguere il prerequisito Python >=3.11, il pacchetto host, la creazione del virtualenv e l'aggiornamento pip al suo interno.
+4. **Android CLI:** definire bootstrap e responsabilità, perché il comando `android` è necessario per installare/aggiornare il pacchetto Command-line Tools tramite l'inventario SDK.
+5. **Diagnostica:** completare gli elenchi `checks` con tutti i controlli della tabella precedente e separare i controlli VS Code da quelli Rust.
+6. **Trunk:** risolvere il conflitto tra policy `latest` richiesta per il modulo e pin `=0.22.2` presente nei manifest Web del progetto.
+7. **APT e privilegi:** documentare quali operazioni richiedono privilegi amministrativi, come vengono richiesti e come si comporta lo strumento se `sudo` non è disponibile o non può autenticarsi.
+
+Le voci sopra sono lacune o decisioni aperte emerse dal confronto. Non sono state trasformate in codice né in nuove chiavi JSON in questa fase. La copertura va considerata completa solo dopo aver verificato anche lo script PowerShell e le differenze macOS nelle rispettive fasi della migrazione.
+
 ## Architettura prevista
 
 - **Core:** caricamento/validazione JSON, valutazione degli abilitatori e coordinamento, senza conoscere i dettagli dei package manager.
