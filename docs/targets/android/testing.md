@@ -57,7 +57,7 @@ Altre opzioni:
 - --config FILE carica una configurazione JSON.
 - --dry-run mostra il piano senza eseguire operazioni.
 - --verbose abilita i dettagli diagnostici.
-- --keep-emulator-open evita lo spegnimento dell'AVD.
+- --keep-emulator-open evita lo spegnimento dell'AVD; --close-emulator forza lo spegnimento e prevale sulla configurazione JSON.
 
 La configurazione segue la precedenza: valori predefiniti, file JSON, variabili d'ambiente e infine opzioni CLI. Le variabili disponibili comprendono APP_NAME, APP_PACKAGE, AVD_NAME, ANDROID_SERIAL, APP_MODE, TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT e WAIT_TIME.
 
