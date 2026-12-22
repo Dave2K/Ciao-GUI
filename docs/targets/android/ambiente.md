@@ -11,6 +11,10 @@ L'AVD è l'ambiente UI prioritario. I dispositivi fisici possono essere usati pe
 - [Testing](testing.md)
 - [Problemi](problemi.md)
 
+## Aggiornamento toolchain
+
+La preparazione completa dell'ambiente Android è gestita dalla task 30 UPDATE sul target Kubuntu: JDK 17, SDK Command-line Tools, Platform-Tools/ADB, Emulator, Platform 37.0 Beta, Build-Tools 37.0.0, NDK r30, System Image Google APIs x86_64, target Rust ARM64/x86_64 e Gradle 9.3.1. Il confronto delle versioni precede i download; i componenti già conformi vengono lasciati invariati. Vedere [Toolchain](toolchain.md).
+
 ## Regole
 
 - Preparare l'SDK, NDK, JDK 17 e gli AVD su Kubuntu.
