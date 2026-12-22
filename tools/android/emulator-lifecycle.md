@@ -32,6 +32,14 @@ Uso di un file di configurazione:
 
     python3 tools/android/emulator-lifecycle.py --config tools/android/android-lifecycle.json
 
+## Aiuto rapido
+
+Il comando `--help` (alias `-h`) stampa direttamente dal programma la descrizione sintetica, tutte le opzioni, le cinque modalità operative, la precedenza della configurazione, gli esempi e i codici di uscita. Per consultarlo:
+
+    python3 tools/android/emulator-lifecycle.py --help
+
+Questa schermata è la guida rapida; questa pagina resta il riferimento completo.
+
 ## Parametri CLI
 
 ### Dispositivo e applicazione
@@ -110,6 +118,14 @@ Precedenza dei valori: predefiniti, file JSON, variabili d'ambiente, parametri C
 | WAIT_TIME | 5 | Attese programmate |
 | ANDROID_HOME / ANDROID_SDK_ROOT | rilevamento automatico | Directory Android SDK |
 | ADB / EMULATOR | SDK o PATH | Percorsi alternativi degli eseguibili |
+
+## Test automatici dello strumento
+
+La suite autonoma `test_emulator_lifecycle.py` usa soltanto la libreria standard Python e simula ADB, l'avvio dell'emulatore e le risposte Android. Verifica parsing CLI/help, configurazione e precedenze, selezione AVD/dispositivo, modalità app, rilevamento Recenti, diagnostica, timeout, dry-run ed errori. Esecuzione dalla root della repository:
+
+    python3 tools/android/test_emulator_lifecycle.py
+
+I test simulati non certificano il comportamento reale di ADB, Android, UIAutomator o delle gesture su un dispositivo: per quello serve anche una prova d'integrazione su AVD o dispositivo fisico.
 
 ## Diagnostica ed esiti
 
