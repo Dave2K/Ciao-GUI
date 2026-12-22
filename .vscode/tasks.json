@@ -542,83 +542,6 @@
       "problemMatcher": []
     },
     {
-      "label": "40 SUPPORTO - Pulisci metadati macOS",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup/cleanup-macos-metadata.sh"
-      ],
-      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo .git.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/cleanup-macos-metadata.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": false,
-        "focus": false,
-        "showReuseMessage": false
-      }
-    },
-    {
-      "label": "41 SUPPORTO - Prepara directory build",
-      "dependsOn": [
-        "42 SUPPORTO - Crea directory build"
-      ],
-      "dependsOrder": "sequence",
-      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build. La pulizia dei metadati macOS resta disponibile come task manuale separata.",
-      "problemMatcher": [],
-      "runOptions": {
-        "runOn": "folderOpen"
-      }
-    },
-    {
-      "label": "42 SUPPORTO - Crea directory build",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup/setup-build.sh"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/setup-build.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": false,
-        "focus": false,
-        "showReuseMessage": false
-      }
-    },
-    {
       "label": "Ciao-GUI: build desktop Debug",
       "type": "process",
       "command": "cargo",
@@ -679,6 +602,75 @@
         "$rustc"
       ],
       "hide": true
+    },
+    {
+      "label": "40 SUPPORTO - Prepara directory build",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup/setup-build.sh"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "pwsh.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup/setup-build.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false,
+        "focus": false,
+        "showReuseMessage": false
+      },
+      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build.",
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    },
+    {
+      "label": "41 SUPPORTO - Pulisci metadati macOS",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup/cleanup-macos-metadata.sh"
+      ],
+      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo .git.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "pwsh.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup/cleanup-macos-metadata.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false,
+        "focus": false,
+        "showReuseMessage": false
+      }
     }
   ]
 }
