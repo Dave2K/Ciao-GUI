@@ -65,7 +65,7 @@ class RunnerConfigTests(unittest.TestCase):
         config = self.load()
         self.assertEqual(config["mode"], "installed_app")
         self.assertEqual(config["app_package"], "com.android.settings")
-        self.assertEqual(config["boot_timeout"], 180)
+        self.assertEqual(config["boot_timeout"], 120)
 
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
