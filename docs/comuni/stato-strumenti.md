@@ -32,7 +32,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 |---|---|---|---|---|---|---|
 | `tools/common/config.py` | Prima versione implementata | Nativo | PASS: 13/13 test unitari | NON ESEGUITO | NON ESEGUITO | Integrare nei tool |
 | `tools/common/interaction.py` | Primitive prompt precedenti | LEGACY, da superare | PASS: 11/11 test della suite legacy; non certifica la conformità allo standard JSON | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
-| `tools/android/emulator-lifecycle.py` | Python esistente, lifecycle AVD/app | NON CONFORME: CLI, JSON opzionale ed env | PASS storico: 35 test simulati; Phone e Tablet runtime PASS | NON ESEGUITO | NON ESEGUITO | Migrare configurazione a params.json e organizzare tool/test |
+| `tools/android/emulator-lifecycle.py` | Python esistente, lifecycle AVD/app | JSON implementato; configurazione obbligatoria e solo `-path` | NON ESEGUITO dopo migrazione; 19 test aggiornati | NON ESEGUITO | NON ESEGUITO | Verificare su Kubuntu/AVD, poi Windows e macOS |
 | `tools/android/android-build.py` | Builder Python migrato a `params.json`; modello di configurazione disponibile | JSON implementato | PASS: build Debug reale su AVD Phone (ABI x86_64; Cargo e Gradle completati); suite unitaria aggiornata NON ESEGUITA | NON ESEGUITO | NON ESEGUITO | Verificare adattamento e build reale su Windows, poi macOS |
 | `tools/android/app-test-runner.py` | Non implementato | DA IMPLEMENTARE CON LO STANDARD | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Implementare orchestratore dopo i componenti |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
@@ -41,7 +41,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 - `tools/common/test_config.py`: 13/13 test PASS su Kubuntu, confermati il 2026-12-22.
 - `tools/common/test_interaction.py`: 11/11 test PASS su Kubuntu, confermati il 2026-12-22; suite delle primitive legacy.
-- `tools/android/test_emulator_lifecycle.py`: 35 test simulati PASS su Kubuntu, confermati il 2026-12-22.
+- `tools/android/test_emulator_lifecycle.py`: la versione precedente aveva 35 test simulati PASS su Kubuntu, confermati il 2026-12-22. Dopo la migrazione a `params.json` la suite è stata aggiornata a 19 test di configurazione e primitive; NON ESEGUITA sulla versione migrata. Le prove runtime Phone e Tablet riportate sotto appartengono alla versione pre-migrazione.
 - AVD Phone `Medium_Phone_API_37.0`: ciclo lifecycle completo PASS (avvio, boot, app, chiusura app da Recenti, spegnimento), confermato il 2026-12-22.
 - AVD Tablet `Small_Tablet`: ciclo lifecycle completo PASS, confermato il 2026-12-22.
 - `tools/android/android-build.py`: build Debug reale PASS su Kubuntu il 2026-12-22, con AVD Phone `Medium_Phone_API_37.0`, seriale `emulator-5554`, ABI `x86_64`, target Rust `x86_64-linux-android`, JDK 17.0.21.1, NDK 30.0.16248370 e Gradle 9.3.1. Cargo ha completato la compilazione e Gradle ha restituito `BUILD SUCCESSFUL`; APK generato in `build/android/artifacts/apk/app-debug.apk`.
@@ -60,10 +60,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Prossimi passi
 
-1. Integrare lo standard JSON in `emulator-lifecycle.py`, includendo configurazione e test aggiornati.
+1. Verificare la versione migrata di `emulator-lifecycle.py` su Kubuntu/AVD, poi Windows e macOS.
 2. Organizzare ciascuno strumento nella propria cartella con test, guida e modello JSON.
 3. Implementare l'orchestratore Android e i test di integrazione.
 4. Verificare il builder su Windows e macOS/iOS, registrando prove distinte per piattaforma.
 5. Proseguire con le altre famiglie di script secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-22 — verificata una build Debug Android reale su AVD Phone in Kubuntu; la suite unitaria aggiornata resta non eseguita.
+**Ultimo aggiornamento:** 2026-12-22 — build Debug Android reale PASS su AVD Phone in Kubuntu; migrazione lifecycle a params.json implementata, suite aggiornata NON ESEGUITA.
