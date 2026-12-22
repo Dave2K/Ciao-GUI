@@ -184,7 +184,16 @@ def wait_for(
 def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
     window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial, timeout=2)
     activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial, timeout=2)
+    if window.returncode != 0 or activity.returncode != 0:
+        fail(
+            "Impossibile determinare se l'app è aperta: "
+            f"dumpsys window exit={window.returncode}; "
+            f"dumpsys activity exit={activity.returncode}. "
+            f"Dettaglio: {(window.stdout + chr(10) + activity.stdout).strip()[-1200:]}"
+        )
     combined = window.stdout + "\n" + activity.stdout
+    if not combined.strip():
+        fail("Impossibile determinare se l'app è aperta: ADB non ha restituito dati da dumpsys.")
     markers = ("mCurrentFocus", "mFocusedApp", "topResumedActivity", "ResumedActivity", "mResumedActivity")
     matches = [
         line.strip() for line in combined.splitlines()
