@@ -476,6 +476,7 @@ def main() -> int:
     parser.add_argument(
         "--keep-emulator-open",
         action="store_true",
+        default=bool(defaults.get("keep_emulator_open", False)),
         help="lascia l'emulatore acceso al termine.",
     )
     parser.add_argument(
@@ -545,7 +546,7 @@ def main() -> int:
         "server ADB operativo",
         lambda: (
             (lambda result: (result.returncode == 0, result.stdout.strip() or f"exit code {result.returncode}"))(
-                adb_command(adb, "devices", timeout=2)
+                adb_command(adb, "devices", timeout=ADB_TIMEOUT)
             )
         ),
         timeout=ADB_TIMEOUT,
@@ -611,7 +612,7 @@ def main() -> int:
     show_step(6, "Verifica avvio completo emulatore")
 
     def booted() -> tuple[bool, str]:
-        result = adb_command(adb, "shell", "getprop", "sys.boot_completed", serial=serial, timeout=2)
+        result = adb_command(adb, "shell", "getprop", "sys.boot_completed", serial=serial, timeout=ADB_TIMEOUT)
         value = result.stdout.strip()
         return result.returncode == 0 and value == "1", f"sys.boot_completed={value!r}; {result.stdout.strip()}"
 
@@ -621,7 +622,7 @@ def main() -> int:
     show_step(7, "Conferma emulatore aperto")
 
     def emulator_ready() -> tuple[bool, str]:
-        state = adb_command(adb, "get-state", serial=serial, timeout=2)
+        state = adb_command(adb, "get-state", serial=serial, timeout=ADB_TIMEOUT)
         if not is_emulator:
             ready = state.returncode == 0 and state.stdout.strip() == "device"
             return ready, f"ADB={state.stdout.strip()!r}; tipo=dispositivo fisico"
@@ -733,7 +734,7 @@ def main() -> int:
 
     if args.keep_emulator_open or not is_emulator:
         show_step(18, "Chiusura emulatore")
-        print("SKIP: --keep-emulator-open richiesto; l'emulatore resta acceso.")
+        print("SKIP: dispositivo fisico oppure richiesta di mantenere acceso l'emulatore.")
         show_step(19, "Verifica chiusura emulatore")
         print("SKIP: l'emulatore deve rimanere disponibile.")
     else:
@@ -749,7 +750,7 @@ def main() -> int:
             still_present = any(device == serial for device, _ in rows)
             return not still_present, f"serial {serial}; dispositivi ADB={rows}"
 
-        wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
+        wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped, timeout=BOOT_TIMEOUT)
         print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
 
     FINAL_DIAGNOSTICS.update({"result": "SUCCESS", "exit_code": 0, "stage": "completato"})
