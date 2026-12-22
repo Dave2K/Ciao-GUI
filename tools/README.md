@@ -13,13 +13,17 @@ Questa directory raccoglie strumenti autonomi e riutilizzabili che non fanno par
 
 ## Strumenti Android
 
-| Strumento | Descrizione | Documentazione |
+| Strumento | Descrizione | Configurazione e documentazione |
 |---|---|---|
-| `android/android-build.py` | Build helper Android Python: compila Cargo/Gradle e conserva l'APK senza gestire lifecycle o installazione. Parametri da `params.json`; unico argomento CLI `-path`. | [app-test-runner.md](android/app-test-runner.md) |
+| `android/android-build.py` | Build helper Android Python: compila Cargo/Gradle e conserva l'APK senza gestire lifecycle o installazione. | `android/build/params.json`; [app-test-runner.md](android/app-test-runner.md) |
 | `android/test_android_build.py` | Test unitari simulati del builder Android Python. | [app-test-runner.md](android/app-test-runner.md) |
-| `android/emulator-lifecycle.py` | Gestione del ciclo di vita di un AVD e di un'app Android tramite ADB. Interfaccia ancora legacy. | [emulator-lifecycle.md](android/emulator-lifecycle.md) |
+| `android/emulator-lifecycle.py` | Gestione del ciclo di vita di un AVD e di un'app Android tramite ADB. Configurazione JSON obbligatoria e solo `-path`. | `android/params.json`; [emulator-lifecycle.md](android/emulator-lifecycle.md) |
 | `android/test_emulator_lifecycle.py` | Test automatici simulati dello strumento lifecycle; nessun dispositivo richiesto. | [emulator-lifecycle.md](android/emulator-lifecycle.md) |
-| `android/app-test-runner.py` | Orchestratore Android previsto per build, installazione, test funzionali indipendenti e pulizia finale; non ancora implementato. | [app-test-runner.md](android/app-test-runner.md) |
+| `android/app-test-runner/app-test-runner.py` | Orchestratore Python per lifecycle, build, installazione, avvio, test funzionale e cleanup. | `android/app-test-runner/params.json`; [app-test-runner.md](android/app-test-runner.md) |
+| `android/app-test-runner/test_app_test_runner.py` | Test automatici di configurazione e primitive dell'orchestratore. | [app-test-runner.md](android/app-test-runner.md) |
+| `android/app-test-runner/test_android_settings.py` | Primo test d'integrazione runtime su Android Settings. | [app-test-runner.md](android/app-test-runner.md) |
+
+I tre componenti Android hanno schemi distinti e quindi file `params.json` separati. Non usare un unico JSON per lifecycle, builder e orchestratore.
 
 ## Avanzamento
 
