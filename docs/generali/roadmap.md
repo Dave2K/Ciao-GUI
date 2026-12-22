@@ -52,4 +52,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti ai problemi aggiornati all'indice per target.
+**Ultimo aggiornamento:** 2026-12-22 — aggiunta la fase futura di configurazione e autorizzazione centralizzate, subordinata al completamento della conversione Python e del consolidamento multipiattaforma.
