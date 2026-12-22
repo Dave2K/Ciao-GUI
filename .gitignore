@@ -21,3 +21,7 @@ sources/apps/native/ios/Ciao-GUI.xcodeproj/
 
 # Temporary diagnostic reports
 /tmp/
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
