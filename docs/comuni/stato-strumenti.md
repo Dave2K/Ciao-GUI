@@ -34,7 +34,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | `tools/common/interaction.py` | Primitive prompt precedenti | LEGACY, da superare | PASS: 11/11 test della suite legacy; non certifica la conformità allo standard JSON | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
 | `tools/android/emulator-lifecycle.py` | Python lifecycle AVD/app; seriale registrato nella diagnostica anche prima del completamento boot | JSON implementato; configurazione obbligatoria e solo `-path`; params in `tools/android/params.json` | NON ESEGUITO dopo migrazione; 19 test aggiornati | NON ESEGUITO | NON ESEGUITO | Verificare suite e orchestrazione su Kubuntu/AVD, poi Windows e macOS |
 | `tools/android/android-build.py` | Builder Python; configurazione dedicata in `tools/android/build/params.json` e modello in `build/params.example.json` | JSON implementato; solo `-path` | PASS: build Debug reale su AVD Phone (ABI x86_64; Cargo e Gradle completati); suite aggiornata di 28 test NON ESEGUITA | NON ESEGUITO | NON ESEGUITO | Verificare orchestrazione su Kubuntu, poi adattamento e build su Windows e macOS |
-| `tools/android/app-test-runner/app-test-runner.py` | Orchestratore Python; coordina lifecycle, builder, installazione, avvio, test e cleanup; configurazione dedicata | JSON implementato; solo `-path`; `params.example.json` disponibile | Suite di 13 test NON ESEGUITA; runtime Settings e pipeline Ciao-GUI NON ESEGUITI | NON ESEGUITO | NON ESEGUITO | Verificare su Kubuntu/AVD Phone e Tablet; poi Windows e macOS |
+| `tools/android/app-test-runner/app-test-runner.py` | Orchestratore Python; coordina lifecycle, builder, installazione, avvio, test e cleanup; configurazione dedicata | JSON implementato; solo `-path`; `params.example.json` disponibile | Suite di 14 test NON ESEGUITA; runtime Settings e pipeline Ciao-GUI NON ESEGUITI | NON ESEGUITO | NON ESEGUITO | Verificare su Kubuntu/AVD Phone e Tablet; poi Windows e macOS |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
 ## Evidenze di verifica
@@ -42,13 +42,13 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 - `tools/common/test_config.py`: 13/13 test PASS su Kubuntu, confermati il 2026-12-22.
 - `tools/common/test_interaction.py`: 11/11 test PASS su Kubuntu, confermati il 2026-12-22; suite delle primitive legacy.
 - `tools/android/test_emulator_lifecycle.py`: la versione precedente aveva 35 test simulati PASS su Kubuntu, confermati il 2026-12-22. Dopo la migrazione a `params.json` la suite è stata aggiornata a 19 test di configurazione e primitive; NON ESEGUITA sulla versione migrata. Le prove runtime Phone e Tablet riportate sotto appartengono alla versione pre-migrazione.
-- `tools/android/app-test-runner/test_app_test_runner.py`: 13 test di configurazione e primitive dell'orchestratore; NON ESEGUITI.
+- `tools/android/app-test-runner/test_app_test_runner.py`: 14 test di configurazione e primitive dell'orchestratore; NON ESEGUITI.
 - `tools/android/app-test-runner/test_android_settings.py`: test runtime d'integrazione iniziale predisposto; NON ESEGUITO.
 - AVD Phone `Medium_Phone_API_37.0`: ciclo lifecycle completo PASS (avvio, boot, app, chiusura app da Recenti, spegnimento), confermato il 2026-12-22.
 - AVD Tablet `Small_Tablet`: ciclo lifecycle completo PASS, confermato il 2026-12-22.
 - `tools/android/android-build.py`: build Debug reale PASS su Kubuntu il 2026-12-22, con AVD Phone `Medium_Phone_API_37.0`, seriale `emulator-5554`, ABI `x86_64`, target Rust `x86_64-linux-android`, JDK 17.0.21.1, NDK 30.0.16248370 e Gradle 9.3.1. Cargo ha completato la compilazione e Gradle ha restituito `BUILD SUCCESSFUL`; APK generato in `build/android/artifacts/apk/app-debug.apk`.
 - La suite aggiornata di `tools/android/test_android_build.py` (28 test) NON È STATA ESEGUITA. La build reale non equivale all'esecuzione della suite.
-- La build verificata genera l'APK, ma non ne verifica installazione, avvio o comportamento applicativo: queste responsabilità appartengono all'orchestratore non ancora implementato.
+- La build verificata genera l'APK, ma non ne verifica installazione, avvio o comportamento applicativo: queste responsabilità sono ora implementate in `tools/android/app-test-runner/app-test-runner.py`, ma la pipeline coordinata non è ancora stata verificata.
 
 ## Decisioni e limiti
 
