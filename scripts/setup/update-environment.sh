@@ -382,16 +382,180 @@ else
   echo "Playwright non viene predisposto su macOS: l'E2E Web non è ancora integrato nella suite macOS."
 fi
 
+get_marketplace_extension_versions() {
+  python3 - <<'PY'
+import json
+import urllib.request
+
+extensions = [
+    "openai.chatgpt",
+    "rust-lang.rust-analyzer",
+    "slint.slint",
+    "vadimcn.vscode-lldb",
+    "ms-vscode.wasm-dwarf-debugging",
+]
+payload = {
+    "filters": [
+        {
+            "criteria": [{"filterType": 7, "value": extension}],
+            "pageNumber": 1,
+            "pageSize": 1,
+            "sortBy": 0,
+            "sortOrder": 0,
+        }
+        for extension in extensions
+    ],
+    "assetTypes": [],
+    "flags": 1,
+}
+request = urllib.request.Request(
+    "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery",
+    data=json.dumps(payload).encode(),
+    headers={
+        "Accept": "application/json;api-version=7.2-preview.1",
+        "Content-Type": "application/json",
+    },
+    method="POST",
+)
+with urllib.request.urlopen(request, timeout=30) as response:
+    result = json.load(response)
+for item in result.get("results", []):
+    for extension in item.get("extensions", []):
+        extension_id = (
+            extension.get("publisher", {}).get("publisherName", "")
+            + "."
+            + extension.get("extensionName", "")
+        )
+        versions = extension.get("versions", [])
+        if extension_id and versions:
+            print(f"{extension_id.lower()}\t{versions[0].get('version', '')}")
+PY
+}
+
+extension_version_at_least() {
+  python3 - "$1" "$2" <<'PY'
+import re
+import sys
+
+def version(value):
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$", value)
+    return tuple(int(part or 0) for part in match.groups()) if match else None
+
+installed, latest = map(version, sys.argv[1:3])
+if installed is None or latest is None:
+    raise SystemExit(2)
+raise SystemExit(0 if installed >= latest else 1)
+PY
+}
+
 EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
   echo
-  echo "==> Aggiornamento/installazione estensioni VS Code"
+  echo "==> Verifica/aggiornamento estensioni VS Code tramite confronto versioni"
+  declare -A INSTALLED_EXTENSIONS=()
+  while IFS= read -r LINE; do
+    if [[ "$LINE" =~ ^([^@]+)@(.+)$ ]]; then
+      INSTALLED_EXTENSIONS["${BASH_REMATCH[1],,}"]="${BASH_REMATCH[2]}"
+    fi
+  done < <(code --list-extensions --show-versions 2>/dev/null || true)
+
+  declare -A MARKETPLACE_VERSIONS=()
+  if MARKETPLACE_OUTPUT="$(get_marketplace_extension_versions 2>&1)"; then
+    while IFS=
+
+if [ "$HOST" = Linux ]; then
+  echo
+  echo "==> Target Rust Android (ABI comuni: ARM64 e x86_64)"
+  rustup target add --toolchain stable aarch64-linux-android x86_64-linux-android
+  SDK="${ANDROID_HOME:-}"
+  [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
+  [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
+  ANDROID_CLI="$(command -v android 2>/dev/null || true)"
+  [ -n "$ANDROID_CLI" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/android" ] || ANDROID_CLI="$SDK/cmdline-tools/latest/bin/android"
+  if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
+    ANDROID_CLI="$(find "$SDK/cmdline-tools" -type f -name android -perm /111 -print -quit 2>/dev/null || true)"
+  fi
+  SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
+  [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+
+  if [ -n "$ANDROID_CLI" ]; then
+    echo
+    echo "==> Aggiornamento Android CLI"
+    "$ANDROID_CLI" update
+    echo
+    echo "==> Gestione pacchetti tramite Android CLI"
+    echo "Il comando sdkmanager --licenses non è necessario con questa CLI."
+    echo
+    echo "==> Installazione/aggiornamento pacchetti Android stabili"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install platform-tools emulator build-tools/37.0.0 ndk/30.0.16248370
+    echo
+    echo "==> Installazione/aggiornamento Android SDK Platform 37.0 (canale Beta)"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install --beta platforms/android-37.0
+    echo
+    echo "==> Aggiornamento Android SDK Command-line Tools"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install cmdline-tools/latest
+  elif [ -n "$SDKMANAGER" ]; then
+    echo
+    echo "AVVISO: Android CLI non trovato; uso sdkmanager legacy, deprecato per la gestione dei pacchetti." >&2
+    "$SDKMANAGER" --sdk_root="$SDK" --licenses
+    "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator' 'build-tools;37.0.0' 'ndk;30.0.16248370'
+    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37.0'
+  else
+    echo "AVVISO: Android CLI e sdkmanager non trovati; SDK/NDK non aggiornati. Installare gli Android SDK Command-line Tools e rilanciare." >&2
+  fi
+else
+  echo
+  echo "==> Target Rust iOS"
+  if [ "$(uname -m)" = x86_64 ]; then rustup target add --toolchain stable x86_64-apple-ios; else rustup target add --toolchain stable aarch64-apple-ios-sim; fi
+  rustup target add --toolchain stable aarch64-apple-ios
+fi
+
+echo
+echo "Aggiornamento dei componenti gestiti da Ciao-GUI completato."
+if [ "$EXTENSION_FAILURES" -ne 0 ]; then
+  echo "AVVISO: uno o più aggiornamenti delle estensioni VS Code sono rimasti in sospeso; gli altri componenti sono stati comunque elaborati." >&2
+fi
+echo
+echo "==== Verifica finale ambiente ===="
+POSTCHECK_STATUS=0
+run_environment_check || POSTCHECK_STATUS=$?
+echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."
+if [ "$POSTCHECK_STATUS" -ne 0 ]; then echo "ERRORE: la verifica finale ha rilevato errori (codice $POSTCHECK_STATUS)." >&2; exit "$POSTCHECK_STATUS"; fi
+\t' read -r EXT VERSION; do
+      [ -n "$EXT" ] && [ -n "$VERSION" ] && MARKETPLACE_VERSIONS["$EXT"]="$VERSION"
+    done <<< "$MARKETPLACE_OUTPUT"
+  else
+    echo "AVVISO: Marketplace VS Code non consultabile; non verranno forzati aggiornamenti delle estensioni già installate. $MARKETPLACE_OUTPUT" >&2
+  fi
+
   for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
-    if code --install-extension "$EXT" --force; then
-      echo "Aggiornata/verificata: $EXT"
+    KEY="${EXT,,}"
+    INSTALLED_VERSION="${INSTALLED_EXTENSIONS[$KEY]:-}"
+    LATEST_VERSION="${MARKETPLACE_VERSIONS[$KEY]:-}"
+    if [ -z "$INSTALLED_VERSION" ]; then
+      if [ -n "$LATEST_VERSION" ]; then
+        echo "==> Installazione $EXT@$LATEST_VERSION (estensione mancante)"
+        code --install-extension "$EXT@$LATEST_VERSION" || EXTENSION_FAILURES=1
+      else
+        echo "==> Installazione $EXT (versione Marketplace non verificata)"
+        code --install-extension "$EXT" || EXTENSION_FAILURES=1
+      fi
+      continue
+    fi
+    if [ -z "$LATEST_VERSION" ]; then
+      echo "$EXT $INSTALLED_VERSION già installata; versione Marketplace non verificabile, aggiornamento saltato."
+      continue
+    fi
+    if extension_version_at_least "$INSTALLED_VERSION" "$LATEST_VERSION"; then
+      echo "$EXT $INSTALLED_VERSION è già aggiornata (Marketplace: $LATEST_VERSION): download saltato."
     else
-      echo "AVVISO: aggiornamento di $EXT non riuscito; si prosegue con gli altri componenti." >&2
-      EXTENSION_FAILURES=1
+      STATUS=$?
+      if [ "$STATUS" -eq 1 ]; then
+        echo "==> Aggiornamento $EXT da $INSTALLED_VERSION a $LATEST_VERSION"
+        code --install-extension "$EXT@$LATEST_VERSION" || EXTENSION_FAILURES=1
+      else
+        echo "AVVISO: versione non confrontabile per $EXT (installata: $INSTALLED_VERSION; Marketplace: $LATEST_VERSION); download saltato." >&2
+      fi
     fi
   done
 else
