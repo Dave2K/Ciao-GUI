@@ -20,7 +20,7 @@ La procedura:
 7. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
 8. installa e avvia `com.dave2k.ciaogui`, verifica il processo e raccoglie logcat in caso di errore.
 
-La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, la suite E2E chiude l'app tramite la voce di navigazione **Esci** e rimuove il port forwarding ADB; l'AVD resta acceso. Anche i riavvii interni usati per verificare la persistenza passano prima dalla stessa voce UI.
+La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, prima della build e dell'installazione viene chiusa l'eventuale istanza già in primo piano tramite la voce UI **Esci**, individuata nella gerarchia Android con UiAutomator; se la chiusura non riesce, la procedura si interrompe senza usare `force-stop`. La nuova istanza viene poi avviata in modalità UI-testing. La suite chiude tramite **Esci** anche nei riavvii interni usati per verificare la persistenza e al termine; rimuove il port forwarding ADB e lascia acceso l'AVD.
 
 ## AVD e dispositivo
 
