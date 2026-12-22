@@ -22,7 +22,7 @@ from config import ConfigError, load_params, parse_params_path, validate_boolean
 
 PARAM_KEYS = {
     "mode", "app_name", "app_package", "avd_name", "serial", "profile",
-    "ui_testing", "apk_path", "test_script", "test_args", "adb_timeout",
+    "apk_path", "test_script", "test_args", "adb_timeout",
     "boot_timeout", "build_timeout", "install_timeout", "app_timeout",
     "test_timeout", "cleanup_timeout", "wait_time", "keep_app_open",
     "keep_emulator_open", "dry_run", "verbose",
@@ -55,7 +55,6 @@ def load_configuration() -> dict[str, Any]:
         "avd_name": required_text(params, "avd_name"),
         "serial": params["serial"],
         "profile": validate_choice(params, "profile", ("Debug", "Release")),
-        "ui_testing": validate_boolean(params, "ui_testing"),
         "apk_path": params["apk_path"],
         "test_script": params["test_script"],
         "test_args": params["test_args"],
@@ -92,8 +91,6 @@ def load_configuration() -> dict[str, Any]:
         raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
     if result["keep_app_open"] and not result["keep_emulator_open"]:
         raise ConfigError("'keep_app_open=true' richiede anche 'keep_emulator_open=true'.")
-    if result["ui_testing"] and result["mode"] != "pipeline":
-        raise ConfigError("'ui_testing=true' è ammesso soltanto con mode=pipeline.")
     return result
 
 
@@ -261,7 +258,7 @@ def main() -> int:
             build_file = write_json(temp_root, "build-params.json", {
                 "profile": config["profile"],
                 "serial": serial,
-                "ui_testing": config["ui_testing"],
+                "ui_testing": False,
                 "adb_timeout": config["adb_timeout"],
                 "build_timeout": config["build_timeout"],
                 "dry_run": False,
