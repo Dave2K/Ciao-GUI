@@ -181,6 +181,21 @@ def wait_for(
         time.sleep(min(POLL_INTERVAL, remaining))
 
 
+def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
+    result = adb_command(adb, "shell", "dumpsys", "activity", "recents", serial=serial, timeout=2)
+    if result.returncode != 0:
+        fail(
+            "Impossibile determinare se l'app è aperta: "
+            f"dumpsys activity recents exit={result.returncode}. "
+            f"Dettaglio: {result.stdout.strip()[-1200:]}"
+        )
+    output = result.stdout.strip()
+    if not output:
+        fail("Impossibile determinare se l'app è aperta: dumpsys activity recents non ha restituito dati.")
+    matches = [line.strip() for line in output.splitlines() if APP_PACKAGE in line]
+    return bool(matches), "\n".join(matches[-4:]) or f"Nessuna attività recente per {APP_PACKAGE}."
+
+
 def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
     window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial, timeout=2)
     activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial, timeout=2)
@@ -398,12 +413,12 @@ def main() -> int:
     print(f"Emulatore AVD {AVD_NAME} confermato.")
 
     show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
-    existing_app_open, existing_app_detail = app_in_foreground(adb, serial)
+    existing_app_open, existing_app_detail = app_is_open(adb, serial)
     print(existing_app_detail or "Nessuna attività dell'app in primo piano.")
     if existing_app_open:
-        print(f"{APP_NAME} è già aperta in primo piano: verrà chiusa prima del nuovo avvio.")
+        print(f"{APP_NAME} è già presente tra le attività recenti: verrà chiusa prima del nuovo avvio.")
     else:
-        print(f"{APP_NAME} non è aperta in primo piano: salto Home, Recenti e chiusura iniziale.")
+        print(f"{APP_NAME} non è presente tra le attività recenti: salto Home, Recenti e chiusura iniziale.")
 
     show_step(9, f"Chiusura iniziale eventuale: {APP_NAME}")
     if existing_app_open:
