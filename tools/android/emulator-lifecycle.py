@@ -1,0 +1,599 @@
+#!/usr/bin/env python3
+"""Gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI tramite ADB.
+
+Funzionamento:
+- verifica e, se necessario, avvia l'emulatore Android;
+- controlla se Ciao-GUI è già presente tra le attività recenti e, salvo --keep-app-open-if-running, la chiude;
+- avvia Ciao-GUI e ne verifica l'apertura; salvo --leave-app-open, la chiude da Recenti;
+- chiude l'emulatore al termine, salvo diversa indicazione.
+
+Parametri CLI:
+- --keep-emulator-open: lascia acceso l'emulatore al termine.
+- --leave-app-open: chiude un'eventuale istanza già aperta, riavvia l'app e la lascia in primo piano.
+- --keep-app-open-if-running: se l'app è già aperta, non la chiude né la riavvia.
+
+Uso:
+    python3 tools/android/emulator-lifecycle.py [--keep-emulator-open] [--leave-app-open] [--keep-app-open-if-running]
+
+Parametri ambiente: APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, WAIT_TIME,
+ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+from typing import Callable
+
+APP_NAME = os.environ.get("APP_NAME", "Ciao-GUI")
+APP_PACKAGE = os.environ.get("APP_PACKAGE", "com.dave2k.ciaogui")
+AVD_NAME = os.environ.get("AVD_NAME", "Medium_Phone_API_37.0")
+try:
+    TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
+    WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+except ValueError as error:
+    print(f"ERRORE: TIMEOUT e WAIT_TIME devono essere numeri validi: {error}", file=sys.stderr)
+    raise SystemExit(2)
+POLL_INTERVAL = 0.2
+REMOTE_UI_XML = "/sdcard/ciao-gui-recents.xml"
+ACTIVE_DEADLINE: float | None = None
+
+
+class LifecycleError(RuntimeError):
+    """Errore operativo che interrompe la procedura."""
+
+
+def show_step(number: int, title: str) -> None:
+    print(f"\n=== {number:02d} {title} ===", flush=True)
+
+
+def fail(message: str) -> None:
+    raise LifecycleError(message)
+
+
+def find_sdk() -> Path:
+    candidates: list[Path] = []
+    for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            candidates.append(Path(value).expanduser())
+
+    home = Path.home()
+    if sys.platform == "win32":
+        local_app_data = os.environ.get("LOCALAPPDATA", "")
+        if local_app_data:
+            candidates.append(Path(local_app_data) / "Android" / "Sdk")
+    elif sys.platform == "darwin":
+        candidates.append(home / "Library" / "Android" / "sdk")
+    candidates.append(home / "Android" / "Sdk")
+
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate
+    fail("Android SDK non trovato. Impostare ANDROID_HOME o ANDROID_SDK_ROOT.")
+    raise AssertionError("unreachable")
+
+
+def find_tool(env_name: str, sdk_path: Path, relative: str, executable: str) -> str:
+    configured = os.environ.get(env_name, "").strip()
+    if configured:
+        candidate = Path(configured).expanduser()
+        if candidate.is_file():
+            return str(candidate)
+        located = shutil.which(configured)
+        if located:
+            return located
+        fail(f"{env_name} indica un eseguibile non trovato: {configured}")
+
+    candidate = sdk_path / relative / executable
+    if candidate.is_file():
+        return str(candidate)
+    located = shutil.which(executable)
+    if located:
+        return located
+    fail(f"Comando {executable} non trovato. Percorso controllato: {candidate}")
+    raise AssertionError("unreachable")
+
+
+def command(
+    args: list[str],
+    *,
+    timeout: float | None = None,
+    check: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    effective_timeout = timeout if timeout is not None else max(TIMEOUT, 1.0)
+    if ACTIVE_DEADLINE is not None:
+        remaining = ACTIVE_DEADLINE - time.monotonic()
+        if remaining <= 0:
+            fail(f"Tempo esaurito durante il comando: {' '.join(args)}")
+        effective_timeout = min(effective_timeout, remaining)
+
+    try:
+        result = subprocess.run(
+            args,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=effective_timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        fail(f"Comando scaduto: {' '.join(args)}\n{output.strip()}")
+    except OSError as error:
+        fail(f"Impossibile eseguire {' '.join(args)}: {error}")
+
+    if check and result.returncode != 0:
+        fail(f"Comando non riuscito ({result.returncode}): {' '.join(args)}\n{result.stdout.strip()}")
+    return result
+
+
+def adb_command(adb: str, *args: str, serial: str | None = None, timeout: float | None = None) -> subprocess.CompletedProcess[str]:
+    argv = [adb]
+    if serial:
+        argv.extend(["-s", serial])
+    argv.extend(args)
+    return command(argv, timeout=timeout)
+
+
+def device_rows(adb: str) -> list[tuple[str, str]]:
+    result = adb_command(adb, "devices", "-l")
+    if result.returncode != 0:
+        return []
+    rows: list[tuple[str, str]] = []
+    for line in result.stdout.splitlines()[1:]:
+        fields = line.split()
+        if len(fields) >= 2:
+            rows.append((fields[0], fields[1]))
+    return rows
+
+
+def avd_for_serial(adb: str, serial: str) -> str:
+    result = adb_command(adb, "emu", "avd", "name", serial=serial, timeout=2)
+    if result.returncode != 0:
+        return ""
+    return result.stdout.splitlines()[0].strip() if result.stdout.splitlines() else ""
+
+
+def find_running_avd(adb: str) -> str:
+    for serial, state in device_rows(adb):
+        if serial.startswith("emulator-") and state == "device":
+            if avd_for_serial(adb, serial) == AVD_NAME:
+                return serial
+    return ""
+
+
+def wait_for(
+    description: str,
+    predicate: Callable[[], tuple[bool, str]],
+) -> None:
+    global ACTIVE_DEADLINE
+    deadline = time.monotonic() + TIMEOUT
+    last_detail = "nessun risultato"
+    while True:
+        ACTIVE_DEADLINE = deadline
+        try:
+            complete, detail = predicate()
+            last_detail = detail or last_detail
+            if complete:
+                return
+        except LifecycleError as error:
+            last_detail = str(error)
+        finally:
+            ACTIVE_DEADLINE = None
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            fail(
+                f"TIMEOUT: {description} non confermata entro {TIMEOUT:g} secondi.\n"
+                f"Ultima diagnostica: {last_detail}"
+            )
+        time.sleep(min(POLL_INTERVAL, remaining))
+
+
+def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
+    result = adb_command(adb, "shell", "dumpsys", "activity", "recents", serial=serial, timeout=2)
+    if result.returncode != 0:
+        fail(
+            "Impossibile determinare se l'app è aperta: "
+            f"dumpsys activity recents exit={result.returncode}. "
+            f"Dettaglio: {result.stdout.strip()[-1200:]}"
+        )
+    output = result.stdout.strip()
+    if not output:
+        fail("Impossibile determinare se l'app è aperta: dumpsys activity recents non ha restituito dati.")
+    matches = [line.strip() for line in output.splitlines() if APP_PACKAGE in line]
+    return bool(matches), "\n".join(matches[-4:]) or f"Nessuna attività recente per {APP_PACKAGE}."
+
+
+def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
+    window = adb_command(adb, "shell", "dumpsys", "window", "windows", serial=serial, timeout=2)
+    activity = adb_command(adb, "shell", "dumpsys", "activity", "activities", serial=serial, timeout=2)
+    if window.returncode != 0 or activity.returncode != 0:
+        fail(
+            "Impossibile determinare se l'app è aperta: "
+            f"dumpsys window exit={window.returncode}; "
+            f"dumpsys activity exit={activity.returncode}. "
+            f"Dettaglio: {(window.stdout + chr(10) + activity.stdout).strip()[-1200:]}"
+        )
+    combined = window.stdout + "\n" + activity.stdout
+    if not combined.strip():
+        fail("Impossibile determinare se l'app è aperta: ADB non ha restituito dati da dumpsys.")
+    markers = ("mCurrentFocus", "mFocusedApp", "topResumedActivity", "ResumedActivity", "mResumedActivity")
+    matches = [
+        line.strip() for line in combined.splitlines()
+        if APP_PACKAGE in line and any(marker in line for marker in markers)
+    ]
+    return bool(matches), "\n".join(matches[-4:]) or combined[-1200:].strip()
+
+
+def read_recents_xml(adb: str, serial: str) -> str:
+    dump = adb_command(
+        adb, "shell", "uiautomator", "dump", "--compressed", REMOTE_UI_XML,
+        serial=serial, timeout=TIMEOUT,
+    )
+    if dump.returncode != 0 or "dumped to" not in dump.stdout.lower():
+        fail(f"UIAutomator non ha prodotto la gerarchia Recenti: {dump.stdout.strip()}")
+    read = adb_command(adb, "shell", "cat", REMOTE_UI_XML, serial=serial, timeout=2)
+    adb_command(adb, "shell", "rm", "-f", REMOTE_UI_XML, serial=serial, timeout=2)
+    if read.returncode != 0 or "<hierarchy" not in read.stdout:
+        fail(f"Impossibile leggere la gerarchia Recenti: {read.stdout.strip()}")
+    return read.stdout
+
+
+def app_card_bounds(xml_text: str) -> tuple[int, int, int, int] | None:
+    root = ET.fromstring(xml_text)
+    screen_area = 0
+    root_bounds = root.attrib.get("bounds", "")
+    root_match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", root_bounds)
+    if root_match:
+        rx1, ry1, rx2, ry2 = map(int, root_match.groups())
+        screen_area = max(0, rx2 - rx1) * max(0, ry2 - ry1)
+    parents: dict[ET.Element, ET.Element] = {}
+    for parent in root.iter():
+        for child in parent:
+            parents[child] = parent
+
+    needle_name = APP_NAME.casefold()
+    needle_package = APP_PACKAGE.casefold()
+    for node in root.iter("node"):
+        searchable = " ".join((
+            node.attrib.get("text", ""),
+            node.attrib.get("content-desc", ""),
+            node.attrib.get("resource-id", ""),
+        )).casefold()
+        if needle_name not in searchable and needle_package not in searchable:
+            continue
+
+        candidate: ET.Element | None = node
+        best: tuple[int, int, int, int] | None = None
+        best_area = 0
+        while candidate is not None:
+            bounds = candidate.attrib.get("bounds", "")
+            match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
+            if match:
+                x1, y1, x2, y2 = map(int, match.groups())
+                area = max(0, x2 - x1) * max(0, y2 - y1)
+                current_bounds = (x1, y1, x2, y2)
+                if candidate.attrib.get("clickable") == "true":
+                    return current_bounds
+                if area > best_area and (not screen_area or area < screen_area * 0.9):
+                    best = current_bounds
+                    best_area = area
+            candidate = parents.get(candidate)
+        if best:
+            return best
+    return None
+
+
+def recents_contains_app(adb: str, serial: str) -> tuple[bool, str, tuple[int, int, int, int] | None]:
+    xml_text = read_recents_xml(adb, serial)
+    bounds = app_card_bounds(xml_text)
+    return bounds is not None, f"scheda {APP_NAME} presente" if bounds else f"scheda {APP_NAME} assente", bounds
+
+
+def dismiss_app_card(adb: str, serial: str) -> None:
+    try:
+        present, detail, bounds = recents_contains_app(adb, serial)
+    except (LifecycleError, ET.ParseError) as error:
+        fail(f"Impossibile individuare la scheda di {APP_NAME} in Recenti: {error}")
+    if not present or bounds is None:
+        fail(f"Scheda di {APP_NAME} non trovata in Recenti; impossibile rimuoverla. {detail}")
+
+    x1, y1, x2, y2 = bounds
+    center_x = (x1 + x2) // 2
+    start_y = max(y1 + 1, y2 - max(20, (y2 - y1) // 10))
+    end_y = min(y2 - 1, y1 + max(20, (y2 - y1) // 10))
+    if start_y <= end_y:
+        start_y, end_y = y2 - 1, y1 + 1
+
+    dismissed = adb_command(
+        adb, "shell", "input", "swipe",
+        str(center_x), str(start_y), str(center_x), str(end_y), "350",
+        serial=serial, timeout=3,
+    )
+    if dismissed.returncode != 0:
+        fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
+    print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
+    print(f"Attendo {WAIT_TIME:g} secondi dopo lo swipe.")
+    time.sleep(WAIT_TIME)
+
+
+def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
+    home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=2)
+    if home.returncode != 0:
+        fail(f"Impossibile tornare alla Home {reason}: {home.stdout.strip()}")
+    print(f"Home richiesta {reason}. Attendo {WAIT_TIME:g} secondi.")
+    time.sleep(WAIT_TIME)
+
+
+def open_recents(adb: str, serial: str) -> None:
+    recent_switch = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_APP_SWITCH", serial=serial, timeout=2)
+    if recent_switch.returncode != 0:
+        fail(f"Impossibile aprire le applicazioni Recenti: {recent_switch.stdout.strip()}")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Verifica/avvia l'emulatore Android, chiude un'eventuale istanza "
+            "precedente di Ciao-GUI, esegue il ciclo di apertura e chiusura "
+            "dell'app e, per impostazione predefinita, chiude l'emulatore."
+        )
+    )
+    parser.add_argument(
+        "--keep-emulator-open",
+        action="store_true",
+        help="lascia l'emulatore acceso al termine.",
+    )
+    parser.add_argument(
+        "--leave-app-open",
+        action="store_true",
+        help="dopo l'eventuale chiusura iniziale e il riavvio, lascia l'app aperta.",
+    )
+    parser.add_argument(
+        "--keep-app-open-if-running",
+        action="store_true",
+        help="se l'app è già aperta, non la chiude né la riavvia.",
+    )
+    args = parser.parse_args()
+
+    if TIMEOUT <= 0 or WAIT_TIME < 0:
+        fail("TIMEOUT deve essere maggiore di zero e WAIT_TIME non può essere negativo.")
+
+    sdk = find_sdk()
+    executable_suffix = ".exe" if sys.platform == "win32" else ""
+    adb = find_tool("ADB", sdk, "platform-tools", f"adb{executable_suffix}")
+    emulator = find_tool("EMULATOR", sdk, "emulator", f"emulator{executable_suffix}")
+
+    print("Configurazione:")
+    print(f"  APP_NAME={APP_NAME}")
+    print(f"  APP_PACKAGE={APP_PACKAGE}")
+    print(f"  AVD_NAME={AVD_NAME}")
+    print(f"  TIMEOUT={TIMEOUT:g} secondi")
+    print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
+    print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open}")
+    print(f"  LEAVE_APP_OPEN={args.leave_app_open}")
+    print(f"  KEEP_APP_OPEN_IF_RUNNING={args.keep_app_open_if_running}")
+    print(f"  Android SDK={sdk}")
+
+    show_step(1, "Avvio server ADB")
+    command([adb, "start-server"], timeout=max(TIMEOUT, 5.0), check=True)
+
+    show_step(2, "Verifica server ADB")
+    wait_for(
+        "server ADB operativo",
+        lambda: (
+            (lambda result: (result.returncode == 0, result.stdout.strip() or f"exit code {result.returncode}"))(
+                adb_command(adb, "devices", timeout=2)
+            )
+        ),
+    )
+    print("Server ADB operativo.")
+
+    show_step(3, "Controllo emulatore")
+    serial = find_running_avd(adb)
+    if serial:
+        print(f"AVD già avviato: {AVD_NAME} ({serial}). Verrà riutilizzato.")
+    else:
+        print(f"AVD {AVD_NAME} non avviato: verrà avviato al passaggio successivo.")
+
+    show_step(4, "Avvio emulatore")
+    if serial:
+        print("Saltato: l'emulatore è già in esecuzione.")
+    else:
+        creation_flags = 0
+        if sys.platform == "win32":
+            creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+        try:
+            subprocess.Popen(
+                [emulator, "-avd", AVD_NAME],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=(sys.platform != "win32"),
+                creationflags=creation_flags,
+            )
+        except OSError as error:
+            fail(f"Avvio dell'AVD '{AVD_NAME}' non riuscito: {error}")
+        print(f"Richiesto avvio dell'AVD {AVD_NAME}.")
+
+    show_step(5, "Verifica collegamento emulatore")
+
+    def connected() -> tuple[bool, str]:
+        nonlocal serial
+        serial = find_running_avd(adb)
+        return bool(serial), f"AVD={AVD_NAME}; dispositivi ADB={device_rows(adb)}"
+
+    wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected)
+    print(f"Emulatore collegato: {serial}.")
+
+    show_step(6, "Verifica avvio completo emulatore")
+
+    def booted() -> tuple[bool, str]:
+        result = adb_command(adb, "shell", "getprop", "sys.boot_completed", serial=serial, timeout=2)
+        value = result.stdout.strip()
+        return result.returncode == 0 and value == "1", f"sys.boot_completed={value!r}; {result.stdout.strip()}"
+
+    wait_for("completamento dell'avvio Android", booted)
+    print("Android ha completato l'avvio.")
+
+    show_step(7, "Conferma emulatore aperto")
+
+    def emulator_ready() -> tuple[bool, str]:
+        state = adb_command(adb, "get-state", serial=serial, timeout=2)
+        qemu = adb_command(adb, "shell", "getprop", "ro.kernel.qemu", serial=serial, timeout=2)
+        ready = state.returncode == 0 and state.stdout.strip() == "device" and qemu.stdout.strip() == "1"
+        return ready, f"ADB={state.stdout.strip()!r}; ro.kernel.qemu={qemu.stdout.strip()!r}"
+
+    wait_for("disponibilità dell'emulatore", emulator_ready)
+    print(f"Emulatore AVD {AVD_NAME} confermato.")
+
+    show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
+    existing_app_open, existing_app_detail = app_is_open(adb, serial)
+    print(existing_app_detail or "Nessuna attività dell'app in primo piano.")
+    if existing_app_open:
+        print(f"{APP_NAME} è già presente tra le attività recenti: verrà chiusa prima del nuovo avvio.")
+    else:
+        print(f"{APP_NAME} non è presente tra le attività recenti: salto Home, Recenti e chiusura iniziale.")
+
+    preserve_existing_app = existing_app_open and args.keep_app_open_if_running
+    if preserve_existing_app:
+        print(f"Parametro --keep-app-open-if-running attivo: {APP_NAME} resta nello stato corrente; salto chiusura e riavvio.")
+
+    show_step(9, f"Chiusura iniziale eventuale: {APP_NAME}")
+    if existing_app_open and not preserve_existing_app:
+        go_home_and_wait(adb, serial, "per chiudere l'app già aperta")
+        open_recents(adb, serial)
+        try:
+            existing_app_present, existing_app_detail, _ = recents_contains_app(adb, serial)
+        except (LifecycleError, ET.ParseError) as error:
+            fail(f"Impossibile controllare l'app già aperta in Recenti: {error}")
+        print(existing_app_detail + ".")
+        if not existing_app_present:
+            fail(f"{APP_NAME} risultava aperta ma la sua scheda non è stata trovata in Recenti.")
+
+        dismiss_app_card(adb, serial)
+    else:
+        print("SKIP: l'app non era aperta; nessuna operazione Home/Recenti eseguita.")
+
+    show_step(10, f"Verifica chiusura iniziale: {APP_NAME}")
+    if existing_app_open and not preserve_existing_app:
+        go_home_and_wait(adb, serial, "dopo lo swipe di chiusura iniziale")
+
+        def existing_app_removed() -> tuple[bool, str]:
+            try:
+                present_now, detail_now, _ = recents_contains_app(adb, serial)
+                return not present_now, detail_now
+            except (LifecycleError, ET.ParseError) as error:
+                return False, f"errore lettura Recenti: {error}"
+
+        open_recents(adb, serial)
+        wait_for(f"rimozione iniziale dai Recenti della scheda di {APP_NAME}", existing_app_removed)
+        print(f"Chiusura iniziale di {APP_NAME} verificata.")
+    else:
+        print("SKIP: nessuna chiusura iniziale da verificare.")
+
+    show_step(11, f"Avvio app: {APP_NAME}")
+    if preserve_existing_app:
+        print(f"SKIP: {APP_NAME} era già aperta; non viene avviata una seconda volta.")
+    else:
+        installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE, serial=serial, timeout=2)
+        if installed.returncode != 0 or "package:" not in installed.stdout:
+            fail(f"Package non installato: {APP_PACKAGE}. Risposta Android: {installed.stdout.strip()}")
+        print(f"Package installato: {APP_PACKAGE}.")
+        launched = adb_command(
+            adb, "shell", "monkey", "-p", APP_PACKAGE,
+            "-c", "android.intent.category.LAUNCHER", "1",
+            serial=serial, timeout=max(TIMEOUT, 5.0),
+        )
+        if launched.returncode != 0 or "Events injected: 1" not in launched.stdout:
+            fail(f"Avvio di {APP_NAME} non riuscito: {launched.stdout.strip()}")
+        print(f"Comando di avvio inviato a {APP_NAME}.")
+
+    show_step(12, "Verifica apertura app")
+    if preserve_existing_app:
+        print(f"SKIP: {APP_NAME} viene lasciata nello stato corrente, senza imporre un nuovo foreground.")
+    else:
+        wait_for(f"apertura in primo piano di {APP_NAME}", lambda: app_in_foreground(adb, serial))
+        print(f"{APP_NAME} è in primo piano.")
+
+    show_step(13, "Attesa")
+    print(f"Attendo {WAIT_TIME:g} secondi.")
+    time.sleep(WAIT_TIME)
+
+    show_step(14, "Home, attesa e chiusura app da Recenti")
+    if args.leave_app_open or preserve_existing_app:
+        print("SKIP: --leave-app-open richiesto; l'app resta aperta.")
+    else:
+        go_home_and_wait(adb, serial, "prima di aprire Recenti")
+        open_recents(adb, serial)
+        dismiss_app_card(adb, serial)
+
+    show_step(15, "Ritorno alla Home e attesa")
+    if args.leave_app_open or preserve_existing_app:
+        print("SKIP: --leave-app-open richiesto; l'app resta in primo piano.")
+    else:
+        go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
+
+    show_step(16, "Verifica rimozione app da Recenti")
+    if args.leave_app_open or preserve_existing_app:
+        print("SKIP: --leave-app-open richiesto; la rimozione dai Recenti non è prevista.")
+    else:
+        def app_removed() -> tuple[bool, str]:
+            try:
+                present_now, detail_now, _ = recents_contains_app(adb, serial)
+                return not present_now, detail_now
+            except ET.ParseError as error:
+                return False, f"gerarchia Recenti non valida: {error}"
+
+        open_recents(adb, serial)
+        wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
+        print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
+
+    show_step(17, "Ritorno alla Home e preparazione uscita")
+    if args.leave_app_open or preserve_existing_app:
+        print("SKIP: --leave-app-open richiesto; l'app resta in primo piano.")
+    else:
+        go_home_and_wait(adb, serial, "prima di terminare lo script")
+
+    if args.keep_emulator_open:
+        show_step(18, "Chiusura emulatore")
+        print("SKIP: --keep-emulator-open richiesto; l'emulatore resta acceso.")
+        show_step(19, "Verifica chiusura emulatore")
+        print("SKIP: l'emulatore deve rimanere disponibile.")
+    else:
+        show_step(18, "Chiusura emulatore")
+        killed = adb_command(adb, "emu", "kill", serial=serial, timeout=3)
+        if killed.returncode != 0:
+            print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
+
+        show_step(19, "Verifica chiusura emulatore")
+
+        def emulator_stopped() -> tuple[bool, str]:
+            rows = device_rows(adb)
+            still_present = any(device == serial for device, _ in rows)
+            return not still_present, f"serial {serial}; dispositivi ADB={rows}"
+
+        wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
+        print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
+
+    print("\nESITO: procedura completata.")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except LifecycleError as error:
+        print(f"\nERRORE: {error}", file=sys.stderr, flush=True)
+        raise SystemExit(1)
