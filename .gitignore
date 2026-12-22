@@ -25,3 +25,6 @@ sources/apps/native/ios/Ciao-GUI.xcodeproj/
 # Python cache and bytecode
 __pycache__/
 *.py[cod]
+
+# Configurazioni operative locali degli strumenti Python
+**/params.json
