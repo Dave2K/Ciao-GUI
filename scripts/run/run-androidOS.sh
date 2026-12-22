@@ -112,35 +112,14 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 require_command adb
 
-# Gradle e AGP sono isolati nella directory build.
-# AGP 9.1.1 richiede Gradle 9.3.1 e JDK 17; la distribuzione è verificata SHA-256.
+# Gradle viene predisposto e aggiornato dalla task 30 UPDATE.
+# La build non scarica toolchain: verifica soltanto che la versione richiesta sia pronta.
 GRADLE_VERSION="9.3.1"
-GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
 GRADLE_ROOT="$BUILD_ROOT/android/cache/tools/gradle"
 GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
 GRADLE_BIN="$GRADLE_HOME/bin/gradle"
-require_command curl
-require_command unzip
-require_command sha256sum
-
-if [[ ! -x "$GRADLE_BIN" ]]; then
-    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/cache/downloads"
-    GRADLE_ARCHIVE="$BUILD_ROOT/android/cache/downloads/gradle-$GRADLE_VERSION-bin.zip"
-    GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
-    if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
-        rm -f "$GRADLE_ARCHIVE" "$GRADLE_TEMP"
-        echo
-        echo "==> Download Gradle $GRADLE_VERSION (distribuzione ufficiale)"
-        curl --fail --location --retry 3 --connect-timeout 20 \
-            "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
-            --output "$GRADLE_TEMP"
-        printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_TEMP" | sha256sum --check --status || \
-            fail "Checksum SHA-256 della distribuzione Gradle non valido."
-        mv "$GRADLE_TEMP" "$GRADLE_ARCHIVE"
-    fi
-    unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
-fi
-[[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non è stato predisposto correttamente."
+[[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non disponibile. Esegui prima la task 30 UPDATE - Verifica e aggiorna ambiente."
+"$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle $GRADLE_VERSION" || fail "Versione Gradle non valida: attesa $GRADLE_VERSION. Esegui la task 30 UPDATE."
 export GRADLE_USER_HOME="$BUILD_ROOT/android/cache/gradle/user-home"
 export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/android/gradle/build"
 export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/android/artifacts/jniLibs"
