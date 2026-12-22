@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Chiude un'eventuale istanza Android in primo piano usando i controlli UI."""
+"""Chiude un'istanza Android tramite la voce «Esci» usando il server MCP Slint."""
 
 from __future__ import annotations
 
 import argparse
-import re
+import json
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
-
+import urllib.error
+import urllib.request
+from typing import Any
 
 PACKAGE = "com.dave2k.ciaogui"
-WINDOW_DUMP = "/sdcard/ciao-gui-window.xml"
+URL = "http://127.0.0.1:8091/mcp"
 
 
 def adb_run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.CompletedProcess[str]:
@@ -37,44 +38,100 @@ def app_is_foreground(adb: str, serial: str) -> bool:
     )
 
 
-def dump_ui(adb: str, serial: str) -> ET.Element:
-    result = adb_run(adb, serial, "shell", "uiautomator", "dump", "--compressed", WINDOW_DUMP)
-    if result.returncode:
-        raise RuntimeError(f"dump gerarchia UI Android fallito: {result.stdout.strip()}")
-    result = adb_run(adb, serial, "exec-out", "cat", WINDOW_DUMP)
-    if result.returncode:
-        raise RuntimeError(f"lettura gerarchia UI Android fallita: {result.stdout.strip()}")
-    try:
-        return ET.fromstring(result.stdout)
-    except ET.ParseError as error:
-        raise RuntimeError(f"gerarchia UI Android non valida: {error}") from error
+class SlintMcp:
+    def __init__(self) -> None:
+        self.request_id = 0
 
+    def rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+        self.request_id += 1
+        payload = {
+            "jsonrpc": "2.0",
+            "id": self.request_id,
+            "method": method,
+            "params": params or {},
+        }
+        request = urllib.request.Request(
+            URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            result = json.loads(response.read().decode("utf-8"))
+        if "error" in result:
+            raise RuntimeError(result["error"].get("message", "errore JSON-RPC Slint MCP"))
+        return result.get("result", {})
 
-def find_label(root: ET.Element, label: str) -> ET.Element | None:
-    for node in root.iter("node"):
-        if node.attrib.get("text", "").strip() == label or node.attrib.get("content-desc", "").strip() == label:
-            return node
-    return None
+    def notify(self, method: str) -> None:
+        request = urllib.request.Request(
+            URL,
+            data=json.dumps({"jsonrpc": "2.0", "method": method, "params": {}}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(request, timeout=5) as response:
+            response.read()
 
+    def tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+        result = self.rpc("tools/call", {"name": name, "arguments": arguments or {}})
+        if result.get("isError"):
+            blocks = result.get("content", [])
+            detail = blocks[0].get("text", "errore MCP") if blocks else "errore MCP"
+            raise RuntimeError(detail)
+        for block in result.get("content", []):
+            if block.get("type") == "text":
+                try:
+                    return json.loads(block["text"])
+                except (KeyError, json.JSONDecodeError):
+                    continue
+        return result
 
-def tap_node(adb: str, serial: str, node: ET.Element) -> None:
-    bounds = node.attrib.get("bounds", "")
-    match = re.fullmatch(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", bounds)
-    if not match:
-        raise RuntimeError(f"coordinate UI non disponibili per il controllo: {bounds!r}")
-    left, top, right, bottom = map(int, match.groups())
-    x, y = (left + right) // 2, (top + bottom) // 2
-    result = adb_run(adb, serial, "shell", "input", "tap", str(x), str(y))
-    if result.returncode:
-        raise RuntimeError(f"tocco UI Android fallito: {result.stdout.strip()}")
+    def connect(self) -> dict[str, Any]:
+        self.rpc(
+            "initialize",
+            {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "ciao-gui-android-exit", "version": "1.0"},
+            },
+        )
+        self.notify("notifications/initialized")
+        windows = self.tool("list_windows").get("windowHandles", [])
+        if len(windows) != 1:
+            raise RuntimeError(f"attesa una finestra Slint, trovate {len(windows)}")
+        properties = self.tool("get_window_properties", {"windowHandle": windows[0]})
+        root = properties.get("rootElementHandle")
+        if not root:
+            raise RuntimeError("Slint non ha restituito rootElementHandle")
+        return root
+
+    def tree(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+        result = self.tool("get_element_tree", {"elementHandle": root, "maxElements": 1000})
+        if result.get("truncated"):
+            raise RuntimeError("albero UI Slint oltre 1000 elementi")
+        return result.get("elements", [])
+
+    def find_button(self, root: dict[str, Any], label: str) -> dict[str, Any] | None:
+        for element in self.tree(root):
+            if (
+                element.get("accessibleLabel") == label
+                and element.get("handle")
+                and element.get("accessibleRole") in (1, "Button")
+            ):
+                return element
+        return None
+
+    def click(self, element: dict[str, Any]) -> None:
+        self.tool("click_element", {"elementHandle": element["handle"]})
 
 
 def close_existing_app(adb: str, serial: str) -> None:
+    process = adb_run(adb, serial, "shell", "pidof", PACKAGE)
+    if process.returncode or not process.stdout.strip():
+        print("Nessuna istanza Ciao-GUI attiva da chiudere.")
+        return
+
     if not app_is_foreground(adb, serial):
-        process = adb_run(adb, serial, "shell", "pidof", PACKAGE)
-        if process.returncode or not process.stdout.strip():
-            print("Nessuna istanza Ciao-GUI attiva da chiudere.")
-            return
         started = adb_run(adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity")
         if started.returncode:
             raise RuntimeError(f"impossibile portare Ciao-GUI in primo piano: {started.stdout.strip()}")
@@ -84,31 +141,41 @@ def close_existing_app(adb: str, serial: str) -> None:
         if not app_is_foreground(adb, serial):
             raise RuntimeError("Ciao-GUI è attiva ma non è stato possibile portarla in primo piano")
 
-    hierarchy = dump_ui(adb, serial)
-    exit_node = find_label(hierarchy, "Esci")
-    if exit_node is None:
-        navigation_node = find_label(hierarchy, "Apri navigazione")
-        if navigation_node is None:
-            raise RuntimeError(
-                "app Ciao-GUI in primo piano, ma la gerarchia UI non espone "
-                "«Esci» né «Apri navigazione»; nessuna chiusura alternativa eseguita"
-            )
-        tap_node(adb, serial, navigation_node)
-        time.sleep(0.5)
-        hierarchy = dump_ui(adb, serial)
-        exit_node = find_label(hierarchy, "Esci")
+    client = SlintMcp()
+    try:
+        root = client.connect()
+    except (OSError, RuntimeError, ValueError, urllib.error.URLError) as error:
+        raise RuntimeError(
+            "l'istanza attiva non espone il server MCP Slint; UiAutomator non può leggere "
+            "i controlli disegnati da Slint. Chiudi manualmente l'app usando la voce "
+            "«Esci» e rilancia il comando. Nessuna chiusura alternativa è stata eseguita. "
+            f"Dettaglio MCP: {error}"
+        ) from error
 
-    if exit_node is None:
-        raise RuntimeError("voce UI «Esci» non trovata dopo l'apertura della navigazione")
+    exit_item = client.find_button(root, "Esci")
+    if exit_item is None:
+        navigation = client.find_button(root, "Apri navigazione")
+        if navigation is None:
+            raise RuntimeError("MCP Slint attivo, ma non trovo «Esci» né «Apri navigazione»")
+        client.click(navigation)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            exit_item = client.find_button(root, "Esci")
+            if exit_item is not None:
+                break
+            time.sleep(0.2)
 
-    tap_node(adb, serial, exit_node)
+    if exit_item is None:
+        raise RuntimeError("voce Slint «Esci» non trovata dopo l'apertura della navigazione")
+
+    client.click(exit_item)
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline:
         if not app_is_foreground(adb, serial):
-            print("PASS: istanza Android precedente chiusa tramite la voce UI «Esci».")
+            print("PASS: istanza Android precedente chiusa tramite la voce UI Slint «Esci».")
             return
         time.sleep(0.25)
-    raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
+    raise RuntimeError("la voce UI Slint «Esci» non ha chiuso l'Activity Android")
 
 
 def main() -> int:
