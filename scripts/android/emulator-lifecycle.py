@@ -8,10 +8,11 @@ Funzionamento:
 - chiude l'emulatore al termine, salvo diversa indicazione.
 
 Parametri CLI:
-- --keep-emulator-open: lascia acceso l'emulatore al termine; l'app viene comunque chiusa.
+- --keep-emulator-open: lascia acceso l'emulatore al termine.
+- --keep-app-open: non chiude l'app né prima né dopo l'avvio; la lascia in primo piano.
 
 Uso:
-    python3 scripts/android/emulator-lifecycle.py [--keep-emulator-open]
+    python3 scripts/android/emulator-lifecycle.py [--keep-emulator-open] [--keep-app-open]
 
 Parametri ambiente: APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, WAIT_TIME,
 ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
@@ -351,7 +352,12 @@ def main() -> int:
     parser.add_argument(
         "--keep-emulator-open",
         action="store_true",
-        help="lascia l'emulatore acceso al termine; l'app viene comunque chiusa.",
+        help="lascia l'emulatore acceso al termine.",
+    )
+    parser.add_argument(
+        "--keep-app-open",
+        action="store_true",
+        help="non chiude l'app e la lascia in primo piano al termine.",
     )
     args = parser.parse_args()
 
@@ -370,6 +376,7 @@ def main() -> int:
     print(f"  TIMEOUT={TIMEOUT:g} secondi")
     print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
     print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open}")
+    print(f"  KEEP_APP_OPEN={args.keep_app_open}")
     print(f"  Android SDK={sdk}")
 
     show_step(1, "Avvio server ADB")
@@ -447,13 +454,17 @@ def main() -> int:
     show_step(8, f"Verifica iniziale: {APP_NAME} è già aperta?")
     existing_app_open, existing_app_detail = app_is_open(adb, serial)
     print(existing_app_detail or "Nessuna attività dell'app in primo piano.")
-    if existing_app_open:
+    if args.keep_app_open:
+        print(f"{APP_NAME} non verrà chiusa: --keep-app-open è attivo.")
+    elif existing_app_open:
         print(f"{APP_NAME} è già presente tra le attività recenti: verrà chiusa prima del nuovo avvio.")
     else:
         print(f"{APP_NAME} non è presente tra le attività recenti: salto Home, Recenti e chiusura iniziale.")
 
     show_step(9, f"Chiusura iniziale eventuale: {APP_NAME}")
-    if existing_app_open:
+    if args.keep_app_open:
+        print("SKIP: --keep-app-open richiesto; nessuna chiusura iniziale.")
+    elif existing_app_open:
         go_home_and_wait(adb, serial, "per chiudere l'app già aperta")
         open_recents(adb, serial)
         try:
@@ -469,7 +480,9 @@ def main() -> int:
         print("SKIP: l'app non era aperta; nessuna operazione Home/Recenti eseguita.")
 
     show_step(10, f"Verifica chiusura iniziale: {APP_NAME}")
-    if existing_app_open:
+    if args.keep_app_open:
+        print("SKIP: --keep-app-open richiesto; nessuna verifica di chiusura iniziale.")
+    elif existing_app_open:
         go_home_and_wait(adb, serial, "dopo lo swipe di chiusura iniziale")
 
         def existing_app_removed() -> tuple[bool, str]:
@@ -508,28 +521,39 @@ def main() -> int:
     time.sleep(WAIT_TIME)
 
     show_step(14, "Home, attesa e chiusura app da Recenti")
-    go_home_and_wait(adb, serial, "prima di aprire Recenti")
-    open_recents(adb, serial)
-    dismiss_app_card(adb, serial)
+    if args.keep_app_open:
+        print("SKIP: --keep-app-open richiesto; l'app resta aperta.")
+    else:
+        go_home_and_wait(adb, serial, "prima di aprire Recenti")
+        open_recents(adb, serial)
+        dismiss_app_card(adb, serial)
 
     show_step(15, "Ritorno alla Home e attesa")
-    go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
+    if args.keep_app_open:
+        print("SKIP: --keep-app-open richiesto; l'app resta in primo piano.")
+    else:
+        go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
 
     show_step(16, "Verifica rimozione app da Recenti")
+    if args.keep_app_open:
+        print("SKIP: --keep-app-open richiesto; la rimozione dai Recenti non è prevista.")
+    else:
+        def app_removed() -> tuple[bool, str]:
+            try:
+                present_now, detail_now, _ = recents_contains_app(adb, serial)
+                return not present_now, detail_now
+            except ET.ParseError as error:
+                return False, f"gerarchia Recenti non valida: {error}"
 
-    def app_removed() -> tuple[bool, str]:
-        try:
-            present_now, detail_now, _ = recents_contains_app(adb, serial)
-            return not present_now, detail_now
-        except ET.ParseError as error:
-            return False, f"gerarchia Recenti non valida: {error}"
-
-    open_recents(adb, serial)
-    wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
-    print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
+        open_recents(adb, serial)
+        wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
+        print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
 
     show_step(17, "Ritorno alla Home e preparazione uscita")
-    go_home_and_wait(adb, serial, "prima di terminare lo script")
+    if args.keep_app_open:
+        print("SKIP: --keep-app-open richiesto; l'app resta in primo piano.")
+    else:
+        go_home_and_wait(adb, serial, "prima di terminare lo script")
 
     if args.keep_emulator_open:
         show_step(18, "Chiusura emulatore")
