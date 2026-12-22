@@ -533,7 +533,7 @@ def main() -> int:
 
     show_step(14, "Home, attesa e chiusura app da Recenti")
     if args.leave_app_open or preserve_existing_app:
-        print("SKIP: --leave-app-open richiesto; l'app resta aperta.")
+        print("SKIP: l'app deve restare aperta.")
     else:
         go_home_and_wait(adb, serial, "prima di aprire Recenti")
         open_recents(adb, serial)
@@ -541,13 +541,13 @@ def main() -> int:
 
     show_step(15, "Ritorno alla Home e attesa")
     if args.leave_app_open or preserve_existing_app:
-        print("SKIP: --leave-app-open richiesto; l'app resta in primo piano.")
+        print("SKIP: l'app deve restare aperta.")
     else:
         go_home_and_wait(adb, serial, "dopo lo swipe di chiusura")
 
     show_step(16, "Verifica rimozione app da Recenti")
     if args.leave_app_open or preserve_existing_app:
-        print("SKIP: --leave-app-open richiesto; la rimozione dai Recenti non è prevista.")
+        print("SKIP: la rimozione dai Recenti non è prevista.")
     else:
         def app_removed() -> tuple[bool, str]:
             try:
@@ -562,7 +562,7 @@ def main() -> int:
 
     show_step(17, "Ritorno alla Home e preparazione uscita")
     if args.leave_app_open or preserve_existing_app:
-        print("SKIP: --leave-app-open richiesto; l'app resta in primo piano.")
+        print("SKIP: l'app deve restare aperta.")
     else:
         go_home_and_wait(adb, serial, "prima di terminare lo script")
 
