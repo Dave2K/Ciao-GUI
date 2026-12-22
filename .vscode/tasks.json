@@ -253,15 +253,7 @@
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'La procedura Android si esegue esclusivamente su Kubuntu/Linux.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
+        "hide": true
       },
       "problemMatcher": [],
       "presentation": {
@@ -296,19 +288,7 @@
         }
       },
       "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'Il debug iOS richiede macOS e Xcode.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
-          }
-        }
+        "hide": true
       },
       "problemMatcher": [],
       "presentation": {
@@ -353,19 +333,7 @@
         }
       },
       "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'La build iOS Release richiede macOS e Xcode.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/release"
-          }
-        }
+        "hide": true
       },
       "problemMatcher": [],
       "presentation": {
