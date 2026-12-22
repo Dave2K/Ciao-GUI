@@ -1,0 +1,494 @@
+#!/usr/bin/env python3
+"""Compila la libreria Rust Android e crea l'APK senza gestire il lifecycle ADB.
+
+La selezione/accensione dell'AVD e l'installazione/avvio dell'app appartengono
+all'orchestratore. Questo componente riceve un seriale ADB già pronto.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+from typing import Sequence
+
+
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_ID = "com.dave2k.ciaogui"
+GRADLE_VERSION = "9.3.1"
+NDK_REVISION = "30.0.16248370"
+ANDROID_API = "26"
+
+
+class BuildError(RuntimeError):
+    """Errore di preparazione o compilazione Android."""
+
+
+@dataclass
+class BuildContext:
+    profile: str
+    serial: str
+    ui_testing: bool
+    sdk: Path
+    ndk: Path
+    java_home: Path
+    gradle: Path
+    adb: str
+    rust_target: str
+    android_abi: str
+    ndk_host_tag: str
+    build_root: Path
+    cargo_target: Path
+    log_dir: Path
+    env: dict[str, str]
+
+
+def fail(message: str) -> None:
+    raise BuildError(message)
+
+
+def executable_name(name: str) -> str:
+    return name + ".exe" if os.name == "nt" and not name.lower().endswith(".exe") else name
+
+
+def host_ndk_tag() -> str:
+    system = platform.system().lower()
+    machine = platform.machine().lower()
+    if system == "linux":
+        if machine not in ("x86_64", "amd64"):
+            fail(f"NDK host non supportato in questa fase: {system}/{machine}")
+        return "linux-x86_64"
+    if system == "darwin":
+        if machine in ("arm64", "aarch64"):
+            return "darwin-arm64"
+        if machine in ("x86_64", "amd64"):
+            return "darwin-x86_64"
+    if system == "windows" and machine in ("x86_64", "amd64"):
+        return "windows-x86_64"
+    fail(f"NDK host non supportato: {system}/{machine}")
+    raise AssertionError("unreachable")
+
+
+def rust_target_for_abi(abi: str) -> str:
+    targets = {
+        "arm64-v8a": "aarch64-linux-android",
+        "armeabi-v7a": "armv7-linux-androideabi",
+        "x86_64": "x86_64-linux-android",
+        "x86": "i686-linux-android",
+    }
+    try:
+        return targets[abi]
+    except KeyError:
+        fail(f"ABI Android non supportata: {abi}")
+
+
+def run_command(
+    argv: Sequence[str],
+    *,
+    env: dict[str, str],
+    cwd: Path = ROOT,
+    timeout: float = 1800,
+    log_file: Path | None = None,
+    dry_run: bool = False,
+) -> subprocess.CompletedProcess[str]:
+    command = [str(item) for item in argv]
+    print("$ " + subprocess.list2cmdline(command), flush=True)
+    if dry_run:
+        return subprocess.CompletedProcess(command, 0, "", "")
+    started = time.monotonic()
+    try:
+        result = subprocess.run(
+            command,
+            cwd=cwd,
+            env=env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        output = error.stdout or ""
+        if isinstance(output, bytes):
+            output = output.decode(errors="replace")
+        if log_file:
+            log_file.write_text(output, encoding="utf-8", errors="replace")
+        fail(f"Timeout dopo {timeout:g}s: {' '.join(command)}\n{output[-5000:]}")
+    except OSError as error:
+        fail(f"Impossibile eseguire {' '.join(command)}: {error}")
+
+    output = result.stdout or ""
+    if output:
+        print(output, end="" if output.endswith("\n") else "\n", flush=True)
+    if log_file:
+        log_file.write_text(output, encoding="utf-8", errors="replace")
+    duration = time.monotonic() - started
+    if result.returncode != 0:
+        fail(
+            f"Comando fallito (exit {result.returncode}, {duration:.1f}s): "
+            f"{' '.join(command)}\n{output[-5000:]}"
+        )
+    return result
+
+
+def find_sdk() -> Path:
+    candidates: list[Path] = []
+    for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
+        value = os.environ.get(key, "").strip()
+        if value:
+            candidates.append(Path(value).expanduser())
+    home = Path.home()
+    if os.name == "nt":
+        local = os.environ.get("LOCALAPPDATA", "")
+        if local:
+            candidates.append(Path(local) / "Android" / "Sdk")
+    elif sys.platform == "darwin":
+        candidates.append(home / "Library" / "Android" / "sdk")
+    candidates.append(home / "Android" / "Sdk")
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate.resolve()
+    fail("Android SDK non trovato. Impostare ANDROID_HOME o ANDROID_SDK_ROOT.")
+    raise AssertionError("unreachable")
+
+
+def find_adb(sdk: Path) -> str:
+    configured = os.environ.get("ADB", "").strip()
+    if configured:
+        located = shutil.which(configured)
+        candidate = Path(configured).expanduser()
+        if located:
+            return located
+        if candidate.is_file():
+            return str(candidate.resolve())
+        fail(f"ADB indica un eseguibile non trovato: {configured}")
+    candidate = sdk / "platform-tools" / executable_name("adb")
+    if candidate.is_file():
+        return str(candidate)
+    located = shutil.which("adb")
+    if located:
+        return located
+    fail(f"ADB non trovato: {candidate}")
+
+
+def find_ndk(sdk: Path) -> tuple[Path, str]:
+    configured = os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME")
+    candidate = Path(configured).expanduser() if configured else sdk / "ndk" / NDK_REVISION
+    if not candidate.is_dir():
+        fail(
+            f"Android NDK non trovato: {candidate}. "
+            "Eseguire prima la task 30 UPDATE oppure impostare ANDROID_NDK_ROOT."
+        )
+    properties = candidate / "source.properties"
+    if not properties.is_file():
+        fail(f"source.properties mancante nell'NDK: {properties}")
+    match = re.search(r"^Pkg\.Revision\s*=\s*(.+?)\s*$", properties.read_text(encoding="utf-8"), re.MULTILINE)
+    if not match:
+        fail(f"Impossibile leggere la revisione NDK da {properties}")
+    revision = match.group(1)
+    if configured is None and revision != NDK_REVISION:
+        fail(f"Revisione NDK inattesa: {revision}; richiesta {NDK_REVISION}.")
+    return candidate.resolve(), revision
+
+
+def find_java_home() -> Path:
+    configured = os.environ.get("ANDROID_JAVA_HOME") or os.environ.get("JAVA_HOME")
+    if configured:
+        candidate = Path(configured).expanduser()
+    else:
+        javac = shutil.which("javac")
+        if not javac:
+            fail("JDK 17 non trovato: installarlo o impostare ANDROID_JAVA_HOME.")
+        candidate = Path(javac).resolve().parent.parent
+    java = candidate / "bin" / executable_name("java")
+    javac = candidate / "bin" / executable_name("javac")
+    if not java.is_file() or not javac.is_file():
+        fail(f"JDK incompleto in {candidate}: servono java e javac.")
+    java_result = subprocess.run([str(java), "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    javac_result = subprocess.run([str(javac), "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    java_match = re.search(r'version "(\d+)', java_result.stdout)
+    javac_match = re.search(r"javac\s+(\d+)", javac_result.stdout)
+    java_major = java_match.group(1) if java_match else "sconosciuta"
+    javac_major = javac_match.group(1) if javac_match else "sconosciuta"
+    if java_result.returncode or javac_result.returncode or java_major != "17" or javac_major != "17":
+        fail(f"Serve JDK 17 (java e javac). Rilevati: java {java_major}, javac {javac_major}.")
+    return candidate.resolve()
+
+
+def prepare_context(args: argparse.Namespace) -> BuildContext:
+    if ROOT.name != "Ciao-GUI" or not (ROOT / "Cargo.toml").is_file() or not (ROOT / "Cargo.lock").is_file():
+        fail(f"Root repository Ciao-GUI non valida: {ROOT}")
+    build_root = ROOT / "build"
+    cargo_target = build_root / "android" / "cargo"
+    if not cargo_target.is_dir():
+        fail(f"Directory Cargo assente: {cargo_target}. Eseguire prima la preparazione directory build.")
+    sdk = find_sdk()
+    ndk, ndk_revision = find_ndk(sdk)
+    java_home = find_java_home()
+    adb = find_adb(sdk)
+    ndk_tag = host_ndk_tag()
+    gradle_root = build_root / "android" / "cache" / "tools" / "gradle"
+    gradle_dir = gradle_root / f"gradle-{GRADLE_VERSION}" / "bin"
+    gradle = gradle_dir / executable_name("gradle")
+    if not gradle.is_file():
+        fail(f"Gradle {GRADLE_VERSION} non disponibile: {gradle}. Eseguire prima la task 30 UPDATE.")
+    env = os.environ.copy()
+    env.update({
+        "ANDROID_HOME": str(sdk),
+        "ANDROID_SDK_ROOT": str(sdk),
+        "ANDROID_NDK_ROOT": str(ndk),
+        "ANDROID_NDK_HOME": str(ndk),
+        "NDK_HOME": str(ndk),
+        "JAVA_HOME": str(java_home),
+        "CARGO_TARGET_DIR": str(cargo_target),
+        "GRADLE_USER_HOME": str(build_root / "android" / "cache" / "gradle" / "user-home"),
+        "CIAO_GUI_ANDROID_GRADLE_BUILD_DIR": str(build_root / "android" / "gradle" / "build"),
+        "CIAO_GUI_ANDROID_JNI_LIBS_DIR": str(build_root / "android" / "artifacts" / "jniLibs"),
+    })
+    path_parts = [
+        str(java_home / "bin"),
+        str(sdk / "platform-tools"),
+        str(sdk / "emulator"),
+        str(Path.home() / ".cargo" / "bin"),
+        env.get("PATH", ""),
+    ]
+    env["PATH"] = os.pathsep.join(part for part in path_parts if part)
+    if not args.dry_run:
+        version = run_command([str(gradle), "--version"], env=env, timeout=60)
+        if f"Gradle {GRADLE_VERSION}" not in version.stdout:
+            fail(f"Versione Gradle non valida: richiesta {GRADLE_VERSION}.")
+    print(f"SDK: {sdk}")
+    print(f"NDK: {ndk} (versione {ndk_revision})")
+    print(f"JDK: {java_home} (Java 17)")
+    print(f"Gradle: {gradle} ({GRADLE_VERSION})")
+    return BuildContext(
+        profile=args.profile,
+        serial=args.serial,
+        ui_testing=args.ui_testing,
+        sdk=sdk,
+        ndk=ndk,
+        java_home=java_home,
+        gradle=gradle,
+        adb=adb,
+        rust_target="",
+        android_abi="",
+        ndk_host_tag=ndk_tag,
+        build_root=build_root,
+        cargo_target=cargo_target,
+        log_dir=build_root / "android" / "logs" / args.profile.lower(),
+        env=env,
+    )
+
+
+def detect_device_abi(context: BuildContext, args: argparse.Namespace) -> None:
+    result = run_command(
+        [context.adb, "-s", context.serial, "shell", "getprop", "ro.product.cpu.abilist"],
+        env=context.env,
+        timeout=args.adb_timeout,
+        dry_run=args.dry_run,
+    )
+    abi_list = result.stdout.strip().replace("\r", "")
+    if not abi_list:
+        result = run_command(
+            [context.adb, "-s", context.serial, "shell", "getprop", "ro.product.cpu.abi"],
+            env=context.env,
+            timeout=args.adb_timeout,
+            dry_run=args.dry_run,
+        )
+        abi_list = result.stdout.strip().replace("\r", "")
+    if args.dry_run and not abi_list:
+        abi_list = "x86_64"
+    if not abi_list:
+        fail(f"ADB non ha restituito l'ABI per il dispositivo {context.serial}.")
+    context.android_abi = abi_list.split(",", 1)[0].strip()
+    context.rust_target = rust_target_for_abi(context.android_abi)
+    if context.ui_testing:
+        emulator = run_command(
+            [context.adb, "-s", context.serial, "shell", "getprop", "ro.kernel.qemu"],
+            env=context.env,
+            timeout=args.adb_timeout,
+            dry_run=args.dry_run,
+        )
+        if not args.dry_run and emulator.stdout.strip() != "1":
+            fail("La build UI-testing Android richiede un AVD (ro.kernel.qemu=1).")
+    print(f"Dispositivo: {context.serial}")
+    print(f"ABI Android: {context.android_abi}")
+    print(f"Target Rust: {context.rust_target}")
+
+
+def prepare_linker(context: BuildContext) -> Path:
+    toolchain = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "bin"
+    names = {
+        "aarch64-linux-android": f"aarch64-linux-android{ANDROID_API}-clang",
+        "armv7-linux-androideabi": f"armv7a-linux-androideabi{ANDROID_API}-clang",
+        "x86_64-linux-android": f"x86_64-linux-android{ANDROID_API}-clang",
+        "i686-linux-android": f"i686-linux-android{ANDROID_API}-clang",
+    }
+    linker = toolchain / executable_name(names[context.rust_target])
+    if not linker.is_file():
+        fail(f"Linker NDK non trovato: {linker}")
+    target_env = context.rust_target.upper().replace("-", "_")
+    context.env[f"CARGO_TARGET_{target_env}_LINKER"] = str(linker)
+    context.env["CC"] = str(linker)
+    context.env["AR"] = str(toolchain / executable_name("llvm-ar"))
+    context.env["PATH"] = str(toolchain) + os.pathsep + context.env["PATH"]
+    return toolchain
+
+
+def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
+    if context.profile != "Release" or context.env.get("CARGO_APK_RELEASE_KEYSTORE"):
+        return
+    keystore = context.build_root / "android" / "cache" / "signing" / "debug.keystore"
+    if not keystore.is_file():
+        legacy = Path.home() / ".android" / "debug.keystore"
+        keystore.parent.mkdir(parents=True, exist_ok=True)
+        if legacy.is_file():
+            shutil.copy2(legacy, keystore)
+        else:
+            keytool = shutil.which(executable_name("keytool"))
+            if not keytool:
+                keytool_candidate = context.java_home / "bin" / executable_name("keytool")
+                keytool = str(keytool_candidate) if keytool_candidate.is_file() else None
+            if not keytool:
+                fail("keytool non trovato: impossibile creare il keystore locale.")
+            if args.dry_run:
+                print(f"[DRY-RUN] Creazione keystore: {keystore}")
+            else:
+                keystore.parent.mkdir(parents=True, exist_ok=True)
+                command = [
+                    keytool, "-genkeypair", "-v", "-keystore", str(keystore),
+                    "-storepass", "android", "-keypass", "android",
+                    "-alias", "androiddebugkey", "-keyalg", "RSA", "-keysize", "2048",
+                    "-validity", "10000", "-dname", "CN=Android Debug,O=Android,C=US",
+                ]
+                if os.name != "nt":
+                    os.chmod(keystore.parent, 0o700)
+                run_command(command, env=context.env, timeout=120, dry_run=False)
+    if not args.dry_run and os.name != "nt":
+        os.chmod(keystore, 0o600)
+    context.env["CARGO_APK_RELEASE_KEYSTORE"] = str(keystore)
+    context.env.setdefault("CARGO_APK_RELEASE_KEYSTORE_PASSWORD", "android")
+
+
+def build(context: BuildContext, args: argparse.Namespace) -> Path:
+    profile_dir = "release" if context.profile == "Release" else "debug"
+    variant = context.profile
+    logs = context.log_dir
+    if not args.dry_run:
+        logs.mkdir(parents=True, exist_ok=True)
+        (context.build_root / "android" / "artifacts" / "apk").mkdir(parents=True, exist_ok=True)
+    timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    rust_log = logs / f"rust-{profile_dir}-{timestamp}.log"
+    cargo_args = [
+        "cargo", "build", "--locked",
+        "--manifest-path", str(ROOT / "sources" / "apps" / "native" / "Cargo.toml"),
+        "--package", "ciao-gui-native", "--lib",
+        "--target", context.rust_target,
+    ]
+    if context.profile == "Release":
+        cargo_args.append("--release")
+    if context.ui_testing:
+        cargo_args.extend(["--features", "ui-testing"])
+        context.env["SLINT_EMIT_DEBUG_INFO"] = "1"
+    run_command(cargo_args, env=context.env, timeout=args.build_timeout, log_file=rust_log, dry_run=args.dry_run)
+
+    library = context.cargo_target / context.rust_target / profile_dir / "libciao_gui_native.so"
+    if not args.dry_run and (not library.is_file() or library.stat().st_size == 0):
+        fail(f"Libreria Rust Android non trovata o vuota: {library}")
+    jni_root = Path(context.env["CIAO_GUI_ANDROID_JNI_LIBS_DIR"])
+    jni_library = jni_root / context.android_abi / "libciao_gui_native.so"
+    if not args.dry_run:
+        jni_library.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(library, jni_library)
+
+    toolchain = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "bin"
+    if context.profile == "Release":
+        strip = toolchain / executable_name("llvm-strip")
+        if not strip.is_file():
+            fail(f"llvm-strip NDK non trovato: {strip}")
+        run_command(
+            [str(strip), "--strip-unneeded", str(jni_library)],
+            env=context.env, timeout=args.build_timeout,
+            log_file=logs / f"strip-release-{timestamp}.log",
+            dry_run=args.dry_run,
+        )
+
+    gradle_task = f"assemble{variant}"
+    gradle_log = logs / f"gradle-{profile_dir}-{timestamp}.log"
+    run_command(
+        [
+            str(context.gradle), "--no-daemon", "--console=plain",
+            "--project-cache-dir", str(context.build_root / "android" / "cache" / "gradle" / "project-cache"),
+            "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
+            f":app:{gradle_task}",
+        ],
+        env=context.env, timeout=args.build_timeout, log_file=gradle_log,
+        dry_run=args.dry_run,
+    )
+    apk_build = (
+        Path(context.env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"])
+        / "outputs" / "apk" / profile_dir / f"app-{profile_dir}.apk"
+    )
+    apk = context.build_root / "android" / "artifacts" / "apk" / f"app-{profile_dir}.apk"
+    if not args.dry_run:
+        if not apk_build.is_file() or apk_build.stat().st_size == 0:
+            fail(f"APK non trovato o vuoto dopo Gradle: {apk_build}")
+        shutil.copy2(apk_build, apk)
+    return apk
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Compila la libreria Rust Android e genera l'APK. Non avvia, installa o spegne dispositivi.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        epilog=(
+            "Il dispositivo deve essere già avviato e autorizzato in ADB. "
+            "Lifecycle, installazione, avvio e test sono responsabilità dell'orchestratore. "
+            "La task 30 UPDATE prepara la toolchain; questo script non scarica SDK, NDK, JDK o Gradle."
+        ),
+    )
+    parser.add_argument("--profile", choices=("Debug", "Release"), default="Debug", help="profilo Cargo/Gradle.")
+    parser.add_argument("--serial", required=True, help="seriale ADB del dispositivo già avviato.")
+    parser.add_argument("--ui-testing", action="store_true", help="abilita la feature MCP Slint; richiede un AVD.")
+    parser.add_argument("--adb-timeout", type=float, default=15, help="timeout delle interrogazioni ADB.")
+    parser.add_argument("--build-timeout", type=float, default=1800, help="timeout per ogni fase di compilazione.")
+    parser.add_argument("--dry-run", action="store_true", help="mostra i comandi senza compilare o modificare artefatti.")
+    parser.add_argument("--verbose", action="store_true", help="mostra il riepilogo completo dell'ambiente.")
+    args = parser.parse_args()
+    if args.adb_timeout <= 0 or args.build_timeout <= 0:
+        parser.error("i timeout devono essere maggiori di zero")
+    try:
+        context = prepare_context(args)
+        detect_device_abi(context, args)
+        prepare_linker(context)
+        prepare_signing(context, args)
+        apk = build(context, args)
+        result = {
+            "result": "SUCCESS",
+            "profile": context.profile,
+            "serial": context.serial,
+            "abi": context.android_abi,
+            "rust_target": context.rust_target,
+            "ui_testing": context.ui_testing,
+            "apk": str(apk),
+            "dry_run": args.dry_run,
+        }
+        print("ANDROID_BUILD_RESULT=" + json.dumps(result, ensure_ascii=False))
+        return 0
+    except (BuildError, OSError, UnicodeError) as error:
+        print(f"ERRORE BUILD ANDROID: {error}", file=sys.stderr)
+        print("ANDROID_BUILD_RESULT=" + json.dumps({"result": "ERROR", "error": str(error)}, ensure_ascii=False), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
