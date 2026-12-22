@@ -604,32 +604,33 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     restart_marker = getattr(client, "restart", None)
     if restart_marker:
         quit_app_via_ui(client, root)
-    quit_app_via_ui(client, root)
-    restart_marker()
-    window, root = wait_server(client)
+        restart_marker()
+        window, root = wait_server(client)
     navigate_to_todo(client, root)
     client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_done,
-        task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"),
+        task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
     )
 
-    client.click_label_scrolling(root, task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_open,
-        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"),
+        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
     )
 
     # La cancellazione dell'attività è distinta dalla cancellazione del gruppo.
-    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
     client.press_return(window)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
         f"controlli attività {task}", present=False,
     )
 
-    restart_marker()
-    window, root = wait_server(client)
+    if restart_marker:
+        quit_app_via_ui(client, root)
+        restart_marker()
+        window, root = wait_server(client)
     navigate_to_todo(client, root)
     client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label, group_label)
@@ -638,17 +639,17 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         f"attività {task} dopo riavvio", present=False,
     )
 
-    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
     client.press_return(window)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                         group_label, present=False)
 
     if restart_marker:
         quit_app_via_ui(client, root)
-    restart_marker()
+        restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
-        client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+        client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
