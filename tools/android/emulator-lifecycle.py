@@ -476,6 +476,12 @@ def main() -> int:
         help="lascia l'emulatore acceso al termine.",
     )
     parser.add_argument(
+        "--close-emulator",
+        dest="keep_emulator_open",
+        action="store_false",
+        help="spegne l'AVD al termine, anche se il file JSON lo configura da mantenere acceso.",
+    )
+    parser.add_argument(
         "--leave-app-open",
         action="store_true",
         help="chiude un'eventuale istanza già aperta, riavvia l'app e la lascia in primo piano.",
@@ -758,17 +764,17 @@ def main() -> int:
         print("SKIP: modalità none.")
 
     if args.keep_emulator_open or not is_emulator:
-        show_step(18, "Chiusura emulatore")
+        show_step(14, "Chiusura emulatore")
         print("SKIP: dispositivo fisico oppure richiesta di mantenere acceso l'emulatore.")
-        show_step(19, "Verifica chiusura emulatore")
+        show_step(15, "Verifica chiusura emulatore")
         print("SKIP: l'emulatore deve rimanere disponibile.")
     else:
-        show_step(18, "Chiusura emulatore")
+        show_step(14, "Chiusura emulatore")
         killed = adb_command(adb, "emu", "kill", serial=serial, timeout=ADB_TIMEOUT)
         if killed.returncode != 0:
             print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
 
-        show_step(19, "Verifica chiusura emulatore")
+        show_step(15, "Verifica chiusura emulatore")
 
         def emulator_stopped() -> tuple[bool, str]:
             rows = device_rows(adb)
