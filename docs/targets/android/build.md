@@ -13,7 +13,7 @@ La task VS Code `05 RUN - Android (Kubuntu)` è definita nel workspace Kubuntu.
 La procedura:
 1. propone Release o Debug (predefinito Release);
 2. individua Android SDK/NDK e richiede JDK 17;
-3. scarica e verifica Gradle 9.3.1 in `build/`;
+3. verifica Gradle 9.3.1 già predisposto dalla task 30 UPDATE; la build non scarica né installa la toolchain;
 4. chiede emulatore o dispositivo USB;
 5. avvia l'AVD configurato se non ne trova uno attivo;
 6. legge l'ABI e seleziona il target Rust;
@@ -22,7 +22,7 @@ La procedura:
 
 ## AVD e dispositivo
 
-Il nome AVD predefinito è `Medium_Phone_API_37.0`; cambiarlo con `ANDROID_AVD_NAME`. Lo script non crea AVD: va creato prima in Android Virtual Device Manager. Se è già attivo un emulatore ADB, lo script lo riutilizza; con più dispositivi propone una scelta.
+Il nome AVD predefinito è `Medium_Phone_API_37.0`; cambiarlo con `ANDROID_AVD_NAME`. La task 30 UPDATE installa/aggiorna la System Image Google APIs x86_64 per Android 37 e verifica la presenza dell'AVD. Lo script non crea né ricrea AVD: il profilo va creato una volta in Android Studio Device Manager, così da preservare le impostazioni personali. Se è già attivo un emulatore ADB, lo script lo riutilizza; con più dispositivi propone una scelta.
 
 Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supportata.
 
@@ -39,6 +39,6 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; lo script di build verifica i prerequisiti senza scaricare la toolchain.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
