@@ -223,8 +223,6 @@ fi
 
 adb -s "$DEVICE_ID" wait-for-device
 
-# Prima di installare/avviare la build E2E, chiude l'eventuale istanza
-# precedente tramite la voce UI «Esci». Non usa force-stop.
 
 # L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
