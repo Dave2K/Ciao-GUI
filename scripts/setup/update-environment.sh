@@ -204,9 +204,9 @@ check_linux() {
   if [ -n "$ANDROID_CLI" ]; then
     ok "Android CLI disponibile"
   elif [ -n "$SDKMANAGER" ]; then
-    warn "Android CLI non trovato; disponibile solo sdkmanager legacy (deprecato)"
+    ok "sdkmanager disponibile; Android CLI opzionale assente"
   else
-    warn "Android CLI e sdkmanager non trovati"
+    repairable_issue "sdkmanager non trovato; i pacchetti Android non sono verificabili"
   fi
   [ -f "$SDK/platforms/android-37.0/android.jar" ] && ok "Android SDK Platform 37.0 presente" || warn "Android SDK Platform 37.0 assente (pacchetto Beta richiesto dal manifest)"
   [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || warn "Build-Tools 37.0.0 assenti"
@@ -227,7 +227,7 @@ check_linux() {
   else
     repairable_issue "Gradle 9.3.1 mancante o non valido (eseguire la task 30 UPDATE)"
   fi
-  [ -d "$SDK/system-images/android-37.0/google_apis/x86_64" ] && ok "Google APIs Android 37.0 x86_64 System Image presente" || warn "System Image Google APIs Android 37.0 x86_64 assente"
+  [ -d "$SDK/system-images/android-37.0/google_apis/x86_64" ] && ok "Google APIs Android 37.0 x86_64 System Image presente" || repairable_issue "System Image Google APIs Android 37.0 x86_64 assente"
   TARGETS="$(rustup target list --toolchain stable --installed 2>/dev/null || true)"
   ANDROID_TARGETS_MISSING=""
   for TARGET in aarch64-linux-android x86_64-linux-android; do
@@ -682,7 +682,7 @@ if [ "$HOST" = Linux ]; then
   STABLE_TARGETS="$(rustup target list --toolchain stable --installed)"
   MISSING_RUST_TARGETS=()
   for TARGET in aarch64-linux-android x86_64-linux-android; do
-    if printf '%s\\n' "$STABLE_TARGETS" | grep -Fxq "$TARGET"; then
+    if printf '%s\n' "$STABLE_TARGETS" | grep -Fxq "$TARGET"; then
       echo "Target $TARGET già installato: download saltato."
     else
       MISSING_RUST_TARGETS+=("$TARGET")
@@ -704,7 +704,7 @@ if [ "$HOST" = Linux ]; then
     echo "Gradle $GRADLE_VERSION già installato e verificato: download saltato."
   else
     mkdir -p "$GRADLE_ROOT" "$(dirname "$GRADLE_ARCHIVE")"
-    if [ -f "$GRADLE_ARCHIVE" ] && printf '%s  %s\\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
+    if [ -f "$GRADLE_ARCHIVE" ] && printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
       echo "Archivio Gradle $GRADLE_VERSION già presente e verificato: download saltato."
     else
       rm -f "$GRADLE_ARCHIVE" "$GRADLE_ARCHIVE.tmp"
@@ -712,7 +712,7 @@ if [ "$HOST" = Linux ]; then
       curl --fail --location --retry 3 --connect-timeout 20 \
         "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
         --output "$GRADLE_ARCHIVE.tmp"
-      printf '%s  %s\\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE.tmp" | sha256sum --check --status || {
+      printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE.tmp" | sha256sum --check --status || {
         rm -f "$GRADLE_ARCHIVE.tmp"
         echo "Checksum Gradle non valido." >&2
         exit 1
