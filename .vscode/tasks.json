@@ -247,7 +247,7 @@
         "11 TEST - ciao-core",
         "12 TEST - Cloud Native",
         "13 TEST - Cloud Web",
-        "14 TEST - Windows desktop",
+        "14 TEST - Desktop",
         "15 TEST - Web"
       ],
       "dependsOrder": "sequence",
@@ -404,11 +404,11 @@
     {
       "label": "14 TEST - Desktop",
       "type": "process",
-      "command": "python3",
+      "command": "python",
       "args": [
         "scripts/test/test-suite.py",
-        "--target",
-        "linux-desktop"
+        "--step",
+        "native-ui-e2e"
       ],
       "detail": "Esegue la suite completa dei test desktop prevista per il sistema operativo corrente: linux-desktop su Kubuntu/Linux e UI E2E Native Desktop su Windows.",
       "options": {
