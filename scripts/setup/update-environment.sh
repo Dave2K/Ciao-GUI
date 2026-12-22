@@ -199,21 +199,19 @@ check_linux() {
   if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
     ANDROID_CLI="$(find "$SDK/cmdline-tools" -type f -name android -perm /111 -print -quit 2>/dev/null || true)"
   fi
-  SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
-  [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
   if [ -n "$ANDROID_CLI" ]; then
     ok "Android CLI: $("$ANDROID_CLI" --version 2>&1 | head -n1)"
   else
     repairable_issue "Android CLI non trovato; gestione SDK non disponibile"
   fi
-  [ -f "$SDK/platforms/android-37.0/android.jar" ] && ok "Android SDK Platform 37.0 presente" || warn "Android SDK Platform 37.0 assente (pacchetto Beta richiesto dal manifest)"
-  [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || warn "Build-Tools 37.0.0 assenti"
+  [ -f "$SDK/platforms/android-37.0/android.jar" ] && ok "Android SDK Platform 37.0 presente" || repairable_issue "Android SDK Platform 37.0 assente (pacchetto Beta richiesto dal manifest)"
+  [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || repairable_issue "Build-Tools 37.0.0 assenti"
   ADB="$(command -v adb 2>/dev/null || true)"
   [ -n "$ADB" ] || [ ! -x "$SDK/platform-tools/adb" ] || ADB="$SDK/platform-tools/adb"
-  [ -n "$ADB" ] && ok "ADB disponibile" || warn "ADB assente"
+  [ -n "$ADB" ] && ok "ADB disponibile" || repairable_issue "ADB assente"
   EMU="$(command -v emulator 2>/dev/null || true)"
   [ -n "$EMU" ] || [ ! -x "$SDK/emulator/emulator" ] || EMU="$SDK/emulator/emulator"
-  [ -n "$EMU" ] && ok "Emulator disponibile" || warn "Android Emulator assente"
+  [ -n "$EMU" ] && ok "Android Emulator disponibile" || repairable_issue "Android Emulator assente"
   if [ -n "$EMU" ]; then
     AVD="${ANDROID_AVD_NAME:-}"
     [ -n "$AVD" ] || AVD=Medium_Phone_API_37.0
@@ -237,7 +235,6 @@ check_linux() {
   else
     repairable_issue "Gradle 9.3.1 mancante o non valido (eseguire la task 30 UPDATE)"
   fi
-  echo "Gradle 9.3.1 viene scaricato e verificato da run-androidOS.sh in build/android/cache/tools/gradle al primo avvio."
   TARGETS="$(rustup target list --toolchain stable --installed 2>/dev/null || true)"
   ANDROID_TARGETS_MISSING=""
   for TARGET in aarch64-linux-android x86_64-linux-android; do
