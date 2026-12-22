@@ -521,6 +521,21 @@ def main() -> int:
     print(f"  LEAVE_APP_OPEN={args.leave_app_open}")
     print(f"  KEEP_APP_OPEN_IF_RUNNING={args.keep_app_open_if_running}")
     print(f"  Android SDK={sdk}")
+    print("Precedenza: valori predefiniti < file JSON < variabili ambiente < opzioni CLI.")
+
+    if args.dry_run:
+        FINAL_DIAGNOSTICS.update({
+            "result": "DRY_RUN", "app_mode": args.app_mode,
+            "app_name": APP_NAME, "app_package": APP_PACKAGE,
+            "avd_name": AVD_NAME, "serial": args.serial,
+            "timeouts": {"adb": ADB_TIMEOUT, "boot": BOOT_TIMEOUT, "app": APP_TIMEOUT},
+        })
+        print("[DRY-RUN] Nessun comando ADB o input UI verrà eseguito.")
+        print(f"[DRY-RUN] Dispositivo: {args.serial or 'AVD ' + AVD_NAME}.")
+        print(f"[DRY-RUN] Modalità app: {args.app_mode}.")
+        print(f"[DRY-RUN] Chiusura emulatore: {not args.keep_emulator_open and not args.serial}.")
+        print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False))
+        return 0
 
     show_step(1, "Avvio server ADB")
     command([adb, "start-server"], timeout=max(TIMEOUT, 5.0), check=True)
@@ -533,6 +548,7 @@ def main() -> int:
                 adb_command(adb, "devices", timeout=2)
             )
         ),
+        timeout=ADB_TIMEOUT,
     )
     print("Server ADB operativo.")
 
@@ -715,7 +731,7 @@ def main() -> int:
     else:
         print("SKIP: modalità none.")
 
-    if args.keep_emulator_open:
+    if args.keep_emulator_open or not is_emulator:
         show_step(18, "Chiusura emulatore")
         print("SKIP: --keep-emulator-open richiesto; l'emulatore resta acceso.")
         show_step(19, "Verifica chiusura emulatore")
@@ -736,7 +752,9 @@ def main() -> int:
         wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
         print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
 
+    FINAL_DIAGNOSTICS.update({"result": "SUCCESS", "exit_code": 0, "stage": "completato"})
     print("\nESITO: procedura completata.")
+    print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False))
     return 0
 
 
@@ -744,5 +762,10 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except LifecycleError as error:
-        print(f"\nERRORE: {error}", file=sys.stderr, flush=True)
+        FINAL_DIAGNOSTICS.update({
+            "result": "ERROR", "exit_code": 1, "stage": CURRENT_STAGE,
+            "error": str(error),
+        })
+        print(f"\nERRORE [{CURRENT_STAGE}]: {error}", file=sys.stderr, flush=True)
+        print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False), file=sys.stderr)
         raise SystemExit(1)
