@@ -311,7 +311,7 @@ echo
 if [ "$HOST" = Linux ]; then
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
-- pacchetti APT richiesti per Desktop e JDK 17;
+- pacchetti APT richiesti per Desktop, Python 3.11+ e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
 - Trunk 0.22.2; Gradle 9.3.1 viene predisposto da run-androidOS.sh in build/android/tools/gradle;
