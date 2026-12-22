@@ -356,7 +356,6 @@ echo "APK conservato in: $APK_PATH"
 echo
 echo "==> Installazione APK su $DEVICE_ID"
 adb -s "$DEVICE_ID" install -r "$APK_PATH"
-adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
 
 # In modalità E2E la chiusura dell'app avviene dalla voce UI «Esci».
 # All'uscita viene rimosso soltanto il port forwarding; l'AVD resta acceso.
