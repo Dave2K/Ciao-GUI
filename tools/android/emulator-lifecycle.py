@@ -38,11 +38,15 @@ from typing import Callable
 APP_NAME = os.environ.get("APP_NAME", "Ciao-GUI")
 APP_PACKAGE = os.environ.get("APP_PACKAGE", "com.dave2k.ciaogui")
 AVD_NAME = os.environ.get("AVD_NAME", "Medium_Phone_API_37.0")
-TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
-ADB_TIMEOUT = float(os.environ.get("ADB_TIMEOUT", str(TIMEOUT)))
-BOOT_TIMEOUT = float(os.environ.get("BOOT_TIMEOUT", str(TIMEOUT)))
-APP_TIMEOUT = float(os.environ.get("APP_TIMEOUT", str(TIMEOUT)))
-WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+try:
+    TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
+    ADB_TIMEOUT = float(os.environ.get("ADB_TIMEOUT", str(TIMEOUT)))
+    BOOT_TIMEOUT = float(os.environ.get("BOOT_TIMEOUT", "60"))
+    APP_TIMEOUT = float(os.environ.get("APP_TIMEOUT", "20"))
+    WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
+except ValueError as error:
+    print(f"ERRORE: variabile di timeout non numerica: {error}", file=sys.stderr)
+    raise SystemExit(2)
 DRY_RUN = False
 VERBOSE = False
 CURRENT_STAGE = "inizializzazione"
@@ -678,12 +682,12 @@ def main() -> int:
                                       serial=serial, timeout=ADB_TIMEOUT)
                 if stopped.returncode != 0:
                     fail(f"Chiusura iniziale di {APP_NAME} non riuscita: {stopped.stdout.strip()}")
-        elif app_mode == "keep" and (present or process_running):
+        elif app_mode == "keep" and process_running:
             print(f"Modalità keep: l'istanza esistente di {APP_NAME} viene conservata.")
         elif app_mode == "start" and (present or process_running):
             print(f"Modalità start: {APP_NAME} verrà avviata senza chiusura preventiva.")
 
-        if app_mode != "keep" or not (present or process_running):
+        if app_mode != "keep" or not process_running:
             show_step(10, f"Verifica installazione e avvio app: {APP_NAME}")
             installed = adb_command(adb, "shell", "pm", "path", APP_PACKAGE,
                                     serial=serial, timeout=ADB_TIMEOUT)
@@ -702,9 +706,9 @@ def main() -> int:
             print("SKIP: l'istanza esistente viene mantenuta senza riavvio.")
 
         show_step(11, "Verifica apertura app")
-        if app_mode == "keep" and (present or process_running) and not initial_state.get("foreground"):
+        if app_mode == "keep" and process_running and not initial_state.get("foreground"):
             print("L'app esiste ma non era in primo piano; modalità keep non ne modifica lo stato.")
-        elif app_mode == "keep" and (present or process_running):
+        elif app_mode == "keep" and process_running:
             print(f"{APP_NAME} è già in primo piano.")
         else:
             wait_for(f"apertura in primo piano di {APP_NAME}",
