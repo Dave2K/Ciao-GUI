@@ -29,4 +29,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-21 17:29 — separati esiti logger, UI probe e UI E2E; segnalata la discordanza documentale.
+- **Ultimo aggiornamento:** 2026-12-22 — prerequisiti UI Android ricondotti alla task UPDATE; esito runtime E2E ancora da verificare.
