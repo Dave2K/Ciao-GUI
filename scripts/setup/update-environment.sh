@@ -426,7 +426,7 @@ if [ "$HOST" = Linux ]; then
   sudo "$E2E_PYTHON" -m playwright install-deps chromium
   if ! BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
     echo "Revisioni Playwright da installare/aggiornare: $BROWSER_STATE"
-    "$E2E_PYTHON" -m playwright install chromium
+    "$E2E_PYTHON" -m playwright install chromium --no-remove
     if ! BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
       echo "Installazione Playwright incompleta: $BROWSER_STATE" >&2
       exit 1
