@@ -46,6 +46,30 @@ La suite aggiornata NON È STATA ESEGUITA dopo la migrazione. I 35 test simulati
 
 Non è disponibile un help CLI: i parametri e le modalità sono descritti in tools/android/emulator-lifecycle.md. L'unico argomento ammesso è -path FILE.
 
+## Orchestrazione lifecycle, build e test
+
+L'orchestratore Python coordina il ciclo completo:
+
+    python3 tools/android/app-test-runner/app-test-runner.py
+
+Il modello di configurazione è `tools/android/app-test-runner/params.example.json`; copiare il modello in `tools/android/app-test-runner/params.json` e modificare i parametri. L'unico argomento CLI ammesso è `-path FILE`.
+
+Le modalità sono:
+- `installed_app`: avvia un'app già installata, esegue il test funzionale e applica il cleanup. La configurazione di esempio usa Android Settings come primo test d'integrazione.
+- `pipeline`: esegue lifecycle, build Cargo/Gradle, installazione APK, avvio, test e cleanup.
+- `existing_apk`: installa un APK esistente, avvia, testa e pulisce.
+- `lifecycle_only`: verifica ADB/AVD senza avviare l'app.
+
+Il builder ha configurazione separata in `tools/android/build/params.json`; il lifecycle usa `tools/android/params.json`. Non copiare lo stesso JSON tra i tre strumenti: ogni `params.example.json` ha uno schema distinto.
+
+Il test funzionale riceve il seriale con `--serial`; il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
+
+Suite automatica dell'orchestratore:
+
+    python3 tools/android/app-test-runner/test_app_test_runner.py
+
+La suite verifica configurazione e primitive isolate; non sostituisce la prova runtime su AVD.
+
 ## Esiti documentati
 
 - **21/12/2026 — logging:** step `native-logging` superato su Kubuntu; build Android Debug x86_64 installata e avviata su AVD `Medium_Phone_API_37.0`. Logcat ha mostrato inizializzazione dell'app e della finestra principale. Non è un test UI E2E.
@@ -57,4 +81,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — lifecycle migrato a params.json obbligatorio e unico argomento CLI -path; suite aggiornata a 19 test, non eseguita.
+- **Ultimo aggiornamento:** 2026-12-22 — lifecycle migrato a params.json; orchestratore Python e test d'integrazione Settings predisposti. Suite lifecycle e orchestratore, prova Settings e pipeline completa NON ESEGUITE.
