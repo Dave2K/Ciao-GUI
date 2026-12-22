@@ -6,7 +6,7 @@
 
 Questa pagina conserva la specifica approvata per la pipeline Android. L'obiettivo è avere un unico orchestratore riutilizzabile che prepari l'ambiente, ottenga una nuova build, la installi, avvii l'applicazione, invochi un test specifico e infine esegua sempre la pulizia prevista.
 
-**Stato:** architettura approvata; builder Python implementato e suite di 20 test superata su Kubuntu. Le primitive condivise per l'interazione sono state introdotte; l'integrazione interattiva del builder è presente, ma la relativa esecuzione manuale e la build reale su AVD restano da verificare. Orchestratore e test d'integrazione restano da implementare. Le prove già completate con `emulator-lifecycle.py` restano una baseline separata e non dimostrano ancora il funzionamento della nuova pipeline.
+**Stato:** architettura approvata; il builder è stato migrato al contratto JSON e dispone di una nuova suite di test di validazione della configurazione, da eseguire su Kubuntu. La precedente suite da 20 test è una baseline precedente alla migrazione. La build reale su AVD resta da verificare. Orchestratore e test d'integrazione restano da implementare. Le prove già completate con `emulator-lifecycle.py` restano una baseline separata e non dimostrano ancora il funzionamento della nuova pipeline.
 
 ## Decisioni approvate
 
@@ -39,13 +39,7 @@ L'orchestratore riutilizza questo componente invece di duplicarne le interrogazi
 
 ### 2. Build Android in Python
 
-Il primo componente è `tools/android/android-build.py`. È una build helper richiamabile direttamente o dall'orchestratore. Se lanciato direttamente da terminale, richiede le scelte mancanti (profilo Debug/Release, seriale ADB e attivazione UI testing); quando è invocato dall'orchestratore opera in modalità non interattiva e riceve esplicitamente tali parametri. La conversione mantiene il flusso tecnico del launcher Bash `scripts/run/run-androidOS.sh`, separandolo dal lifecycle e dai test. Riceve almeno:
-- profilo Debug/Release;
-- seriale del dispositivo già selezionato;
-- attivazione o disattivazione esplicita della feature `ui-testing`;
-- percorsi e timeout necessari.
-
-La modalità automatica va forzata con `--non-interactive`; il chiamante deve passare `--profile`, `--serial` e una delle opzioni `--ui-testing` / `--no-ui-testing`. L'avvio diretto può usare `--interactive` per forzare i prompt oppure lasciare che la modalità sia rilevata dal terminale.
+Il primo componente è `tools/android/android-build.py`. È una build helper richiamabile direttamente o dall'orchestratore. Tutti i parametri operativi sono letti da `tools/android/params.json`; il modello versionabile è `tools/android/params.example.json`. L'unico argomento CLI ammesso è `-path FILE`, facoltativo, per selezionare un JSON alternativo. Non sono previsti prompt, override CLI o parametri operativi da variabili d'ambiente. Il JSON contiene profilo Debug/Release, seriale ADB, attivazione UI testing, timeout ADB/build, `dry_run` e `verbose`. Il chiamante prepara il file JSON e passa il relativo percorso con `-path`.
 
 La procedura mantiene il flusso tecnico già adottato:
 - verifica directory build e prerequisiti;
@@ -108,7 +102,7 @@ Le modalità che saltano build o installazione devono essere esplicite e visibil
 
 ## Parametri e help
 
-Gli script seguono il contratto condiviso in [interaction.md](../common/interaction.md): avvio diretto interattivo per le scelte mancanti; invocazione da orchestratore non interattiva, con parametri espliciti e errore in caso di configurazione incompleta. L'orchestratore deve passare `--non-interactive` a ogni componente secondario.
+Tutti i componenti seguono il contratto comune documentato in [config.md](../common/config.md): parametri operativi esclusivamente in JSON e unico argomento CLI facoltativo `-path`. Non sono ammessi prompt interattivi, opzioni CLI operative o override tramite variabili d'ambiente. Ogni strumento mantiene un `params.example.json`; il file effettivo `params.json` è locale e non viene versionato.
 
 L'interfaccia CLI dovrà documentare almeno:
 - `--avd-name` e `--serial`;
@@ -121,7 +115,7 @@ L'interfaccia CLI dovrà documentare almeno:
 - opzioni per lasciare aperta l'app e/o l'emulatore;
 - configurazione JSON, variabili ambiente, dry-run e verbose.
 
-La precedenza resta: valori predefiniti < file JSON < variabili ambiente < opzioni CLI. I nomi e i valori definitivi saranno quelli esposti dall'help implementato.
+La configurazione JSON è l'unica fonte dei parametri operativi. I dati tecnici ricavabili dall'ambiente (SDK, NDK, JDK, ADB e ABI) continuano a essere rilevati automaticamente.
 
 ## Gestione degli esiti
 
