@@ -9,6 +9,7 @@ command -v rustup >/dev/null 2>&1 || { echo "rustup non trovato: installare prim
 command -v cargo >/dev/null 2>&1 || { echo "Cargo non trovato." >&2; exit 1; }
 
 ROOT="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
+[ "$(basename "$ROOT")" = "Ciao-GUI" ] || { echo "Root repository inattesa: $ROOT (attesa Ciao-GUI)." >&2; exit 1; }
 
 ok() { echo "[OK] $*"; PASS=$((PASS+1)); }
 warn() { echo "[AVVISO] $*"; WARN=$((WARN+1)); }
@@ -94,10 +95,13 @@ check_rust() {
   section "Git, Rust e workspace"
   if has git; then
     ok "$(git --version)"
-    GIT_ROOT="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
-    [ "$GIT_ROOT" = "$ROOT" ] && ok "Root Git corretta" || fail "La directory attesa non coincide con la root Git (rilevata: ${GIT_ROOT:-repository non valida})"
+    if GIT_PREFIX="$(git -C "$ROOT" rev-parse --show-prefix 2>/dev/null)"; then
+      [ -z "$GIT_PREFIX" ] && ok "Root Git corretta" || fail "La directory attesa non coincide con la root Git (percorso relativo: $GIT_PREFIX)"
+    else
+      fail "La directory attesa non appartiene a una repository Git: $ROOT"
+    fi
   else
-    warn "Git non trovato nel PATH"
+    fail "Git non trovato nel PATH"
   fi
   if [ -f "$ROOT/Cargo.toml" ] && [ -f "$ROOT/Cargo.lock" ]; then
     ok "Cargo.toml e Cargo.lock presenti nella root"
@@ -218,17 +222,17 @@ check_linux() {
     "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
   fi
   echo "Gradle 9.3.1 viene scaricato e verificato da androidOS-run.sh in build/android/cache/tools/gradle al primo avvio."
-  TARGETS="$(rustup target list --installed 2>/dev/null || true)"
-  ANDROID_TARGETS_PRESENT=""
-  for TARGET in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
-    if printf '%s\n' "$TARGETS" | grep -Fxq "$TARGET"; then
-      ANDROID_TARGETS_PRESENT="$ANDROID_TARGETS_PRESENT $TARGET"
+  TARGETS="$(rustup target list --toolchain stable --installed 2>/dev/null || true)"
+  ANDROID_TARGETS_MISSING=""
+  for TARGET in aarch64-linux-android x86_64-linux-android; do
+    if ! printf '%s\n' "$TARGETS" | grep -Fxq "$TARGET"; then
+      ANDROID_TARGETS_MISSING="$ANDROID_TARGETS_MISSING $TARGET"
     fi
   done
-  if [ -n "$ANDROID_TARGETS_PRESENT" ]; then
-    ok "Target Rust Android installati:$ANDROID_TARGETS_PRESENT (il run script verifica l'ABI selezionata)"
+  if [ -z "$ANDROID_TARGETS_MISSING" ]; then
+    ok "Target Rust Android richiesti presenti (ARM64 e x86_64)"
   else
-    warn "Nessun target Rust Android installato; androidOS-run.sh richiede il target specifico dell'ABI scelta"
+    repairable_issue "Target Rust Android mancanti:$ANDROID_TARGETS_MISSING"
   fi
 }
 
