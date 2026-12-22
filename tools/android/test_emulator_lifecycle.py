@@ -94,6 +94,79 @@ class EmulatorLifecycleTests(unittest.TestCase):
         self.assertIn("DIAGNOSTICA_FINALE", result.stdout)
         self.assertIn("2 = argomenti non validi", result.stdout)
 
+    def test_find_sdk_uses_android_home_when_directory_exists(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            sdk = Path(directory) / "Android" / "Sdk"
+            sdk.mkdir(parents=True)
+            with mock.patch.dict(os.environ, {"ANDROID_HOME": str(sdk)}):
+                self.assertEqual(LIFECYCLE.find_sdk(), sdk)
+
+    def test_find_tool_prefers_sdk_path(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            sdk = Path(directory)
+            adb = sdk / "platform-tools" / ("adb.exe" if sys.platform == "win32" else "adb")
+            adb.parent.mkdir(parents=True)
+            adb.write_text("", encoding="utf-8")
+            self.assertEqual(
+                LIFECYCLE.find_tool("ADB", sdk, "platform-tools", adb.name),
+                str(adb),
+            )
+
+    def test_adb_command_includes_selected_serial(self) -> None:
+        with mock.patch.object(LIFECYCLE, "command", return_value=completed()) as run:
+            LIFECYCLE.adb_command("adb", "shell", "get-state", serial="emulator-5554")
+        self.assertEqual(
+            run.call_args.args[0],
+            ["adb", "-s", "emulator-5554", "shell", "get-state"],
+        )
+
+    def test_command_timeout_becomes_lifecycle_error(self) -> None:
+        with mock.patch.object(
+            LIFECYCLE.subprocess, "run",
+            side_effect=subprocess.TimeoutExpired("adb devices", 1, output=b"ADB bloccato"),
+        ):
+            with self.assertRaises(LIFECYCLE.LifecycleError) as caught:
+                LIFECYCLE.command(["adb", "devices"], timeout=1)
+        self.assertIn("Comando scaduto", str(caught.exception))
+        self.assertIn("ADB bloccato", str(caught.exception))
+
+    def test_debug_output_is_controlled_by_verbose_flag(self) -> None:
+        with (
+            mock.patch.object(LIFECYCLE, "VERBOSE", False),
+            contextlib.redirect_stdout(io.StringIO()) as quiet,
+        ):
+            LIFECYCLE.debug("dettaglio")
+        self.assertEqual(quiet.getvalue(), "")
+        with (
+            mock.patch.object(LIFECYCLE, "VERBOSE", True),
+            contextlib.redirect_stdout(io.StringIO()) as verbose,
+        ):
+            LIFECYCLE.debug("dettaglio")
+        self.assertIn("[DEBUG] dettaglio", verbose.getvalue())
+
+    def test_app_is_open_matches_package_in_recent_tasks(self) -> None:
+        output = "Recent #0: Task{abc com.example.test/.MainActivity}\n"
+        with (
+            mock.patch.object(LIFECYCLE, "APP_PACKAGE", "com.example.test"),
+            mock.patch.object(LIFECYCLE, "adb_command", return_value=completed(output)),
+        ):
+            present, detail = LIFECYCLE.app_is_open("adb", "serial-1")
+        self.assertTrue(present)
+        self.assertIn("com.example.test", detail)
+
+    def test_app_in_foreground_uses_window_and_activity_markers(self) -> None:
+        outputs = [
+            completed("mCurrentFocus=Window{abc com.example.test/.MainActivity}"),
+            completed("topResumedActivity=ActivityRecord{abc com.example.test/.MainActivity}"),
+        ]
+        with (
+            mock.patch.object(LIFECYCLE, "APP_PACKAGE", "com.example.test"),
+            mock.patch.object(LIFECYCLE, "adb_command", side_effect=outputs),
+        ):
+            foreground, detail = LIFECYCLE.app_in_foreground("adb", "serial-1")
+        self.assertTrue(foreground)
+        self.assertIn("com.example.test", detail)
+
     def test_device_rows_parses_online_and_offline_devices(self) -> None:
         output = (
             "List of devices attached\n"
@@ -381,6 +454,30 @@ class EmulatorLifecycleTests(unittest.TestCase):
             self.assertIn("APP_MODE=none", text)
             self.assertIn("ADB_TIMEOUT=4 secondi", text)
             self.assertIn('"result": "DRY_RUN"', text)
+
+    def test_config_can_override_legacy_timeout_per_specific_timeout(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            config_path = Path(directory) / "timeouts.json"
+            config_path.write_text(json.dumps({
+                "timeout": 3,
+                "adb_timeout": 4,
+                "boot_timeout": 5,
+                "app_timeout": 6,
+            }), encoding="utf-8")
+            argv = [str(SCRIPT), "--config", str(config_path), "--dry-run"]
+            output = io.StringIO()
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.object(LIFECYCLE, "find_sdk", return_value=Path("/fake/sdk")),
+                mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
+                contextlib.redirect_stdout(output),
+            ):
+                self.assertEqual(LIFECYCLE.main(), 0)
+            text = output.getvalue()
+            self.assertIn("TIMEOUT=3 secondi", text)
+            self.assertIn("ADB_TIMEOUT=4 secondi", text)
+            self.assertIn("BOOT_TIMEOUT=5 secondi", text)
+            self.assertIn("APP_TIMEOUT=6 secondi", text)
 
     def test_unknown_json_key_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
