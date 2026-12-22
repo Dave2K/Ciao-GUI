@@ -23,6 +23,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 - [Documentazione e cronologia](comuni/documentazione-e-cronologia.md)
 - [Testing comune](comuni/testing.md)
 - [Problemi trasversali](comuni/problemi-trasversali.md)
+- [Stato conversione strumenti Python](comuni/stato-strumenti.md)
 - [Indice target e problemi specifici](targets/README.md)
 - [Cronologia incidenti consolidata](comuni/cronologia-incidenti.md)
 
