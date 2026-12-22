@@ -11,7 +11,7 @@
 
 ## Allineamento degli script
 
-**Stato: APERTO — verifica runtime residua.** Le task VS Code mantengono gli stessi obiettivi condivisi. `scripts/setup/update-environment.sh` è stato aggiornato per allineare a Windows la diagnostica e la gestione dei componenti comuni (prerequisiti APT e Git, Python, Playwright e revisioni browser, Rust, Trunk ed estensioni VS Code), mantenendo la gestione specifica Linux di APT e Android SDK/NDK. L'allineamento non è chiuso finché lo script aggiornato non supera la verifica sintattica e l'esecuzione completa su Kubuntu. Non confondere questa attività con l'allineamento della copertura UI E2E, tracciato separatamente in [Testing](testing.md).
+**Stato: APERTO — verifica runtime residua.** Le task VS Code mantengono gli stessi obiettivi condivisi. `scripts/setup/update-environment.sh` è stato aggiornato per allineare a Windows la diagnostica e la gestione dei componenti comuni (root repository/Git, prerequisiti APT, Python, Playwright e revisioni browser, Rust, Trunk ed estensioni VS Code), mantenendo la gestione specifica Linux di Android SDK/NDK e dei target Rust Android ARM64/x86_64. L'allineamento non è chiuso finché lo script aggiornato non supera la verifica sintattica e l'esecuzione completa su Kubuntu. Non confondere questa attività con l'allineamento della copertura UI E2E, tracciato separatamente in [Testing](testing.md).
 
 Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.
 
