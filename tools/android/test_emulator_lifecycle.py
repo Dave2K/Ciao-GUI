@@ -196,10 +196,11 @@ class EmulatorLifecycleTests(unittest.TestCase):
             '<node text="Ciao-GUI" bounds="[20,300][200,360]"/>'
             "</node></hierarchy>"
         )
-        self.assertEqual(
-            LIFECYCLE.app_card_bounds(xml),
-            (10, 250, 1070, 1200),
-        )
+        with mock.patch.object(LIFECYCLE, "APP_NAME", "Ciao-GUI"):
+            self.assertEqual(
+                LIFECYCLE.app_card_bounds(xml),
+                (10, 250, 1070, 1200),
+            )
 
     def test_app_card_bounds_returns_none_when_app_is_absent(self) -> None:
         xml = (
