@@ -110,4 +110,4 @@ Esecuzione dalla root della repository:
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite aggiornata non è ancora stata eseguita dopo la migrazione. I 35 test simulati precedenti e le prove runtime Phone/Tablet costituiscono evidenze della versione pre-migrazione, non certificano la versione basata su params.json. Per completare la verifica serve una nuova prova d'integrazione su AVD; il dispositivo fisico può essere usato come controllo aggiuntivo.
+La suite aggiornata non è ancora stata eseguita dopo la correzione del gesto e del riconoscimento delle schede. I 35 test simulati precedenti e le prove runtime Phone/Tablet costituiscono evidenze della versione pre-migrazione, non certificano la versione basata su params.json. Per completare la verifica serve una nuova prova d'integrazione su AVD; il dispositivo fisico può essere usato come controllo aggiuntivo.
