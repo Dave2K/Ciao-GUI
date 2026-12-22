@@ -1,21 +1,13 @@
 #!/usr/bin/env python3
 """Gestisce AVD o dispositivi Android fisici e il ciclo di vita di un'app.
 
-Supporta configurazione CLI, JSON e variabili d'ambiente, timeout distinti,
-modalità applicazione, dry-run e diagnostica strutturata.
-
-Uso:
-    python3 tools/android/emulator-lifecycle.py --avd-name NOME
-    python3 tools/android/emulator-lifecycle.py --serial SERIAL --app-mode restart
-    python3 tools/android/emulator-lifecycle.py --config FILE.json --dry-run
-
-Le opzioni storiche --leave-app-open e --keep-app-open-if-running restano
-disponibili come alias delle modalità restart e keep.
+Carica tutti i parametri operativi da params.json. L'unico argomento CLI
+ammesso è -path FILE per selezionare una configurazione alternativa.
+SDK, ADB ed Emulator vengono rilevati dall'ambiente tecnico.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import re
@@ -25,20 +17,23 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Callable
 
-APP_NAME = os.environ.get("APP_NAME", "Ciao-GUI")
-APP_PACKAGE = os.environ.get("APP_PACKAGE", "com.dave2k.ciaogui")
-AVD_NAME = os.environ.get("AVD_NAME", "Medium_Phone_API_37.0")
-try:
-    TIMEOUT = float(os.environ.get("TIMEOUT", "10"))
-    ADB_TIMEOUT = float(os.environ.get("ADB_TIMEOUT", str(TIMEOUT)))
-    BOOT_TIMEOUT = float(os.environ.get("BOOT_TIMEOUT", "60"))
-    APP_TIMEOUT = float(os.environ.get("APP_TIMEOUT", "20"))
-    WAIT_TIME = float(os.environ.get("WAIT_TIME", "5"))
-except ValueError as error:
-    print(f"ERRORE: variabile di timeout non numerica: {error}", file=sys.stderr)
-    raise SystemExit(2)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
+from config import (
+    ConfigError, load_params, parse_params_path, validate_boolean,
+    validate_choice, validate_number,
+)
+
+APP_NAME = "Ciao-GUI"
+APP_PACKAGE = "com.dave2k.ciaogui"
+AVD_NAME = "Medium_Phone_API_37.0"
+TIMEOUT = 10.0
+ADB_TIMEOUT = 10.0
+BOOT_TIMEOUT = 60.0
+APP_TIMEOUT = 20.0
+WAIT_TIME = 5.0
 DRY_RUN = False
 VERBOSE = False
 CURRENT_STAGE = "inizializzazione"
@@ -382,187 +377,66 @@ def close_app_from_recents(adb: str, serial: str) -> None:
         print(f"Nessuna scheda dell'app da chiudere: {detail}.")
 
 
+def load_configuration() -> SimpleNamespace:
+    """Carica e valida tutti i parametri prima di qualsiasi operazione esterna."""
+    allowed = {
+        "app_name", "app_package", "avd_name", "serial", "timeout",
+        "adb_timeout", "boot_timeout", "app_timeout", "wait_time",
+        "app_mode", "keep_emulator_open", "dry_run", "verbose",
+    }
+    params = load_params(
+        Path(__file__).resolve().parent,
+        parse_params_path(),
+        allowed_keys=allowed,
+        required_keys=allowed,
+    )
+    text_values: dict[str, str] = {}
+    for key in ("app_name", "app_package", "avd_name"):
+        value = params[key]
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigError(f"Il parametro {key!r} deve essere una stringa non vuota.")
+        text_values[key] = value.strip()
+
+    serial = params["serial"]
+    if serial is not None and (not isinstance(serial, str) or not serial.strip()):
+        raise ConfigError("Il parametro 'serial' deve essere null oppure una stringa non vuota.")
+    if isinstance(serial, str):
+        serial = serial.strip()
+
+    return SimpleNamespace(
+        **text_values,
+        serial=serial,
+        timeout=validate_number(params, "timeout", minimum=0),
+        adb_timeout=validate_number(params, "adb_timeout", minimum=0),
+        boot_timeout=validate_number(params, "boot_timeout", minimum=0),
+        app_timeout=validate_number(params, "app_timeout", minimum=0),
+        wait_time=validate_number(params, "wait_time", minimum=0, allow_zero=True),
+        app_mode=validate_choice(params, "app_mode", ("restart", "start", "keep", "stop", "none")),
+        keep_emulator_open=validate_boolean(params, "keep_emulator_open"),
+        dry_run=validate_boolean(params, "dry_run"),
+        verbose=validate_boolean(params, "verbose"),
+    )
+
+
 def main() -> int:
     global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
     global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
 
-    config_parser = argparse.ArgumentParser(add_help=False)
-    config_parser.add_argument("--config")
-    config_args, _ = config_parser.parse_known_args()
-    config: dict[str, object] = {}
-    if config_args.config:
-        try:
-            loaded = json.loads(Path(config_args.config).expanduser().read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as error:
-            fail(f"File di configurazione non leggibile o JSON non valido: {error}")
-        if not isinstance(loaded, dict):
-            fail("Il file di configurazione deve contenere un oggetto JSON.")
-        allowed = {"app_name", "app_package", "avd_name", "serial", "timeout",
-                   "adb_timeout", "boot_timeout", "app_timeout", "wait_time", "app_mode",
-                   "keep_emulator_open"}
-        unknown = set(loaded) - allowed
-        if unknown:
-            fail(f"Chiavi non riconosciute nel file di configurazione: {', '.join(sorted(unknown))}")
-        config = loaded
+    try:
+        args = load_configuration()
+    except ConfigError as error:
+        fail(str(error))
 
-    defaults = {
-        "app_name": "Ciao-GUI", "app_package": "com.dave2k.ciaogui",
-        "avd_name": "Medium_Phone_API_37.0", "serial": None,
-        "timeout": 10.0, "adb_timeout": 10.0, "boot_timeout": 60.0,
-        "app_timeout": 20.0, "wait_time": 5.0, "app_mode": "restart",
-        "keep_emulator_open": False,
-    }
-    defaults.update(config)
-    env_values = {
-        "app_name": os.environ.get("APP_NAME"),
-        "app_package": os.environ.get("APP_PACKAGE"),
-        "avd_name": os.environ.get("AVD_NAME"),
-        "serial": os.environ.get("ANDROID_SERIAL"),
-        "timeout": os.environ.get("TIMEOUT"),
-        "adb_timeout": os.environ.get("ADB_TIMEOUT"),
-        "boot_timeout": os.environ.get("BOOT_TIMEOUT"),
-        "app_timeout": os.environ.get("APP_TIMEOUT"),
-        "wait_time": os.environ.get("WAIT_TIME"),
-        "app_mode": os.environ.get("APP_MODE"),
-    }
-    for key, value in env_values.items():
-        if value not in (None, ""):
-            defaults[key] = value
-
-    parser = argparse.ArgumentParser(
-        prog="emulator-lifecycle.py",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
-        description=(
-            "Gestisce il ciclo di vita di un AVD o di un dispositivo Android fisico "
-            "e dell'app selezionata. Per impostazione predefinita riutilizza o avvia "
-            "l'AVD configurato, riavvia l'app e spegne l'AVD al termine."
-        ),
-        epilog="""MODALITÀ APP (--app-mode):
-  restart  Chiude l'eventuale istanza e avvia l'app (predefinita).
-  start    Avvia l'app senza chiusura preventiva.
-  keep     Conserva il processo esistente, oppure avvia se assente.
-  stop     Chiude l'app e ne verifica la terminazione.
-  none     Non interroga né modifica lo stato dell'app.
-
-CONFIGURAZIONE:
-  Precedenza: valori predefiniti < file JSON (--config) < ambiente < CLI.
-  --serial seleziona un dispositivo ADB già collegato, anche fisico.
-  --dry-run mostra il piano senza eseguire comandi ADB o input Android.
-  --keep-emulator-open mantiene acceso l'AVD; --close-emulator ne forza lo spegnimento.
-  --verbose mostra i dettagli dei comandi e della diagnostica.
-  Variabili: APP_NAME, APP_PACKAGE, AVD_NAME, ANDROID_SERIAL, APP_MODE,
-  TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME,
-  ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
-
-ESEMPI:
-  python emulator-lifecycle.py --help
-  python emulator-lifecycle.py --avd-name "Medium_Phone_API_37.0"
-  python emulator-lifecycle.py --serial emulator-5554 --app-mode keep
-  python emulator-lifecycle.py --config android-lifecycle.json --dry-run
-
-ESITI:
-  0 = completato; 1 = errore operativo; 2 = argomenti non validi.
-  La riga DIAGNOSTICA_FINALE contiene il riepilogo JSON dell'esecuzione.
-
-Per dettagli su parametri, variabili d'ambiente e configurazione JSON:
-  tools/android/emulator-lifecycle.md""",
-    )
-    parser.add_argument("--config", help="file di configurazione JSON.")
-    parser.add_argument("--avd-name", default=defaults["avd_name"], help="nome dell'AVD.")
-    parser.add_argument("--serial", default=defaults["serial"], help="seriale ADB, anche per dispositivo fisico.")
-    parser.add_argument("--adb-timeout", type=float, default=defaults["adb_timeout"], help="timeout dei comandi ADB.")
-    parser.add_argument("--boot-timeout", type=float, default=defaults["boot_timeout"], help="timeout di collegamento e boot.")
-    parser.add_argument("--app-timeout", type=float, default=defaults["app_timeout"], help="timeout di apertura/verifica app.")
-    parser.add_argument("--app-mode", choices=("restart", "start", "keep", "stop", "none"),
-                        default=defaults["app_mode"], help="azione da eseguire sull'app.")
-    parser.add_argument("--dry-run", action="store_true", help="mostra la procedura senza eseguire modifiche.")
-    parser.add_argument("--verbose", action="store_true", help="mostra diagnostica dettagliata.")
-    parser.add_argument(
-        "--app-name",
-        default=defaults["app_name"],
-        help="nome visuale dell'app (default: APP_NAME o Ciao-GUI).",
-    )
-    parser.add_argument(
-        "--app-package",
-        default=defaults["app_package"],
-        help="package Android dell'app (default: APP_PACKAGE o com.dave2k.ciaogui).",
-    )
-    parser.add_argument(
-        "--timeout",
-        type=float,
-        default=None,
-        metavar="SECONDI",
-        help="timeout delle verifiche in secondi (default: TIMEOUT o 10).",
-    )
-    parser.add_argument(
-        "--wait-time",
-        type=float,
-        default=defaults["wait_time"],
-        metavar="SECONDI",
-        help="durata delle attese programmate in secondi (default: WAIT_TIME o 5).",
-    )
-    parser.add_argument(
-        "--keep-emulator-open",
-        action="store_true",
-        default=bool(defaults.get("keep_emulator_open", False)),
-        help="lascia l'emulatore acceso al termine.",
-    )
-    parser.add_argument(
-        "--close-emulator",
-        dest="keep_emulator_open",
-        action="store_false",
-        default=bool(defaults.get("keep_emulator_open", False)),
-        help="spegne l'AVD al termine, anche se il file JSON lo configura da mantenere acceso.",
-    )
-    parser.add_argument(
-        "--leave-app-open",
-        action="store_true",
-        help="chiude un'eventuale istanza già aperta, riavvia l'app e la lascia in primo piano.",
-    )
-    parser.add_argument(
-        "--keep-app-open-if-running",
-        action="store_true",
-        help="se l'app è già aperta, non la chiude né la riavvia.",
-    )
-    args = parser.parse_args()
-
-    APP_NAME = str(args.app_name).strip()
-    APP_PACKAGE = str(args.app_package).strip()
-    AVD_NAME = str(args.avd_name).strip()
-    TIMEOUT = float(args.timeout if args.timeout is not None else defaults["timeout"])
+    APP_NAME = args.app_name
+    APP_PACKAGE = args.app_package
+    AVD_NAME = args.avd_name
+    TIMEOUT = args.timeout
     ADB_TIMEOUT = args.adb_timeout
     BOOT_TIMEOUT = args.boot_timeout
     APP_TIMEOUT = args.app_timeout
-    legacy_timeout_requested = (
-        args.timeout is not None
-        or "timeout" in config
-        or env_values.get("timeout") not in (None, "")
-    )
-    if legacy_timeout_requested:
-        legacy_overrides = (
-            ("--adb-timeout", "adb_timeout", "ADB_TIMEOUT"),
-            ("--boot-timeout", "boot_timeout", "BOOT_TIMEOUT"),
-            ("--app-timeout", "app_timeout", "APP_TIMEOUT"),
-        )
-        for option, key, variable in legacy_overrides:
-            option_was_set = any(arg == option or arg.startswith(option + "=") for arg in sys.argv)
-            if not option_was_set and key not in config and env_values.get(key) in (None, ""):
-                if variable == "ADB_TIMEOUT":
-                    ADB_TIMEOUT = TIMEOUT
-                elif variable == "BOOT_TIMEOUT":
-                    BOOT_TIMEOUT = TIMEOUT
-                else:
-                    APP_TIMEOUT = TIMEOUT
     WAIT_TIME = args.wait_time
     DRY_RUN = args.dry_run
     VERBOSE = args.verbose
-
-    if not APP_NAME or not APP_PACKAGE or not AVD_NAME:
-        fail("--app-name, --app-package e --avd-name non possono essere vuoti.")
-    if args.app_mode not in ("restart", "start", "keep", "stop", "none"):
-        fail(f"Modalità app non valida: {args.app_mode}")
-    if min(TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT) <= 0 or WAIT_TIME < 0:
-        fail("I timeout devono essere maggiori di zero e --wait-time non può essere negativo.")
 
     sdk = find_sdk()
     executable_suffix = ".exe" if sys.platform == "win32" else ""
@@ -583,10 +457,10 @@ Per dettagli su parametri, variabili d'ambiente e configurazione JSON:
     print(f"  SERIAL={args.serial or 'automatico'}")
     print(f"  APP_MODE={args.app_mode}")
     print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open}")
-    print(f"  LEAVE_APP_OPEN={args.leave_app_open}")
-    print(f"  KEEP_APP_OPEN_IF_RUNNING={args.keep_app_open_if_running}")
+    print(f"  DRY_RUN={args.dry_run}")
+    print(f"  VERBOSE={args.verbose}")
     print(f"  Android SDK={sdk}")
-    print("Precedenza: valori predefiniti < file JSON < variabili ambiente < opzioni CLI.")
+    print("Configurazione caricata esclusivamente da params.json.")
 
     if args.dry_run:
         FINAL_DIAGNOSTICS.update({
@@ -701,10 +575,6 @@ Per dettagli su parametri, variabili d'ambiente e configurazione JSON:
     print(f"Dispositivo {serial} confermato ({'AVD' if is_emulator else 'fisico'}).")
 
     app_mode = args.app_mode
-    if args.keep_app_open_if_running:
-        app_mode = "keep"
-    elif args.leave_app_open:
-        app_mode = "restart"
     FINAL_DIAGNOSTICS.update({
         "serial": serial,
         "device_type": "emulator" if is_emulator else "physical",
