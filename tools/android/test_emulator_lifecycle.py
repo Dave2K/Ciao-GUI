@@ -260,6 +260,34 @@ class EmulatorLifecycleTests(unittest.TestCase):
         self.assertFalse(any(call[:2] == ("shell", "monkey") for call in calls))
         self.assertFalse(any(call[:2] == ("shell", "pm") for call in calls))
 
+    def test_mode_keep_launches_when_no_process_exists(self) -> None:
+        calls, close, _ = self._run_physical_mode(
+            "keep",
+            app_state(),
+            app_state(foreground=True, running=True),
+        )
+        close.assert_not_called()
+        self.assertTrue(any(call[:2] == ("shell", "monkey") for call in calls))
+
+    def test_mode_stop_closes_recent_card_when_present(self) -> None:
+        calls, close, _ = self._run_physical_mode(
+            "stop",
+            app_state(recent=True, foreground=False, running=True),
+            app_state(),
+        )
+        close.assert_called_once()
+        self.assertFalse(any(call[:2] == ("shell", "monkey") for call in calls))
+
+    def test_restart_force_stops_process_when_not_in_recents(self) -> None:
+        calls, close, _ = self._run_physical_mode(
+            "restart",
+            app_state(recent=False, foreground=False, running=True),
+            app_state(foreground=True, running=True),
+        )
+        close.assert_not_called()
+        self.assertTrue(any(call[:3] == ("shell", "am", "force-stop") for call in calls))
+        self.assertTrue(any(call[:2] == ("shell", "monkey") for call in calls))
+
     def test_missing_package_fails_before_launch(self) -> None:
         adb_calls: list[tuple[str, ...]] = []
 
@@ -365,6 +393,40 @@ class EmulatorLifecycleTests(unittest.TestCase):
                 LIFECYCLE.main()
         self.assertIn("--wait-time", str(caught.exception))
 
+    def test_legacy_timeout_sets_all_specific_timeouts(self) -> None:
+        argv = [str(SCRIPT), "--timeout", "3", "--dry-run"]
+        output = io.StringIO()
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.object(LIFECYCLE, "find_sdk", return_value=Path("/fake/sdk")),
+            mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
+            contextlib.redirect_stdout(output),
+        ):
+            self.assertEqual(LIFECYCLE.main(), 0)
+        text = output.getvalue()
+        self.assertIn("ADB_TIMEOUT=3 secondi", text)
+        self.assertIn("BOOT_TIMEOUT=3 secondi", text)
+        self.assertIn("APP_TIMEOUT=3 secondi", text)
+
+    def test_close_emulator_option_overrides_json_keep_setting(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            config_path = Path(directory) / "settings.json"
+            config_path.write_text(json.dumps({"keep_emulator_open": True}), encoding="utf-8")
+            argv = [
+                str(SCRIPT), "--config", str(config_path),
+                "--close-emulator", "--dry-run",
+            ]
+            output = io.StringIO()
+            with (
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.object(LIFECYCLE, "find_sdk", return_value=Path("/fake/sdk")),
+                mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
+                contextlib.redirect_stdout(output),
+            ):
+                self.assertEqual(LIFECYCLE.main(), 0)
+            self.assertIn("KEEP_EMULATOR_OPEN=False", output.getvalue())
+            self.assertIn("Chiusura emulatore: True", output.getvalue())
+
     def test_physical_serial_dry_run_does_not_resolve_emulator_binary(self) -> None:
         argv = [str(SCRIPT), "--serial", "physical-1", "--dry-run", "--app-mode", "none"]
         output = io.StringIO()
@@ -380,6 +442,39 @@ class EmulatorLifecycleTests(unittest.TestCase):
             "adb.exe" if sys.platform == "win32" else "adb",
         )
         self.assertIn("Chiusura emulatore: False", output.getvalue())
+
+    def test_avd_is_closed_and_disappearance_is_verified_by_default(self) -> None:
+        argv = [str(SCRIPT), "--app-mode", "none", "--wait-time", "0"]
+        adb_calls: list[tuple[str, ...]] = []
+
+        def fake_adb(_adb: str, *args: str, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+            adb_calls.append(tuple(args))
+            if args[:3] == ("shell", "getprop", "sys.boot_completed"):
+                return completed("1\\n")
+            if args[:1] == ("get-state",):
+                return completed("device\\n")
+            if args[:3] == ("shell", "getprop", "ro.kernel.qemu"):
+                return completed("1\\n")
+            return completed()
+
+        def immediate_wait(_description: str, predicate, *, timeout=None) -> None:
+            ready, detail = predicate()
+            if not ready:
+                raise LIFECYCLE.LifecycleError(detail)
+
+        with (
+            mock.patch.object(sys, "argv", argv),
+            mock.patch.object(LIFECYCLE, "find_sdk", return_value=Path("/fake/sdk")),
+            mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
+            mock.patch.object(LIFECYCLE, "command", return_value=completed()),
+            mock.patch.object(LIFECYCLE, "find_running_avd", return_value="emulator-5554"),
+            mock.patch.object(LIFECYCLE, "adb_command", side_effect=fake_adb),
+            mock.patch.object(LIFECYCLE, "device_rows", return_value=[]),
+            mock.patch.object(LIFECYCLE, "wait_for", side_effect=immediate_wait),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            self.assertEqual(LIFECYCLE.main(), 0)
+        self.assertTrue(any(call[:2] == ("emu", "kill") for call in adb_calls))
 
     def test_avd_is_started_when_not_already_running(self) -> None:
         argv = [str(SCRIPT), "--app-mode", "none", "--wait-time", "0", "--keep-emulator-open"]
