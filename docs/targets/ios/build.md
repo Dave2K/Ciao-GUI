@@ -13,8 +13,10 @@ Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode viene g
 ## Profili
 
 Senza `CIAO_IOS_PROFILE`, lo script propone Release (predefinito) o Debug. Le task VS Code sono:
-- `Ciao-GUI: iOS Debug (script + Xcode)`;
-- `Ciao-GUI: iOS Release (script)`.
+- `05 RUN - iOS Debug (macOS)`;
+- `06 RUN - iOS Release (macOS)`.
+
+Entrambe sono definite soltanto nel workspace macOS.
 
 ## Simulatore
 
