@@ -466,7 +466,7 @@ def main() -> int:
             "La task 30 UPDATE prepara la toolchain; questo script non scarica SDK, NDK, JDK o Gradle."
         ),
     )
-    parser.add_argument("--profile", choices=("Debug", "Release"), default="Debug", help="profilo Cargo/Gradle.")
+    parser.add_argument("--profile", choices=("Debug", "Release"), default="Release", help="profilo Cargo/Gradle.")
     parser.add_argument("--serial", required=True, help="seriale ADB del dispositivo già avviato.")
     parser.add_argument("--ui-testing", action="store_true", help="abilita la feature MCP Slint; richiede un AVD.")
     parser.add_argument("--adb-timeout", type=float, default=15, help="timeout delle interrogazioni ADB.")
