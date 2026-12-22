@@ -40,7 +40,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite aggiornata contiene 25 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout, dry-run, riconoscimento della scheda Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
+La suite aggiornata contiene 27 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout, dry-run, riconoscimento della scheda Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
 
 **Esito 22/12/2026 — Kubuntu: PASS 25/25.** Dopo il pull del commit `a3e4dd0`, l'utente ha eseguito la suite aggiornata: tutti i 25 test sono `ok` (`Ran 25 tests` / `OK`). La copertura include configurazione JSON, apertura gestuale di Recenti, conferma di `overview_panel`, riconoscimento delle schede Pixel Launcher tramite etichetta localizzata, mancata selezione di schede appartenenti ad altre app e calcolo delle coordinate del gesto in UI ruotata. La suite è isolata: non avvia ADB o AVD e non sostituisce le prove runtime. I 35 test simulati precedenti erano riferiti alla versione pre-migrazione e non certificano la versione attuale.
 
@@ -91,3 +91,8 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
 - **Ultimo aggiornamento:** 2026-12-22 — suite lifecycle 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet, incluso cleanup app e spegnimento emulatore. Resta da eseguire la pipeline completa Ciao-GUI.
+
+
+## Pipeline completa Ciao-GUI — 22/12/2026
+
+Su Kubuntu, AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`), la pipeline `pipeline` ha completato con PASS preflight ADB/AVD, build Cargo/Gradle Debug (ABI x86_64), installazione APK, avvio di `CiaoActivity` e smoke test (package installato, intent launcher inviato, processo attivo). Il cleanup ha eseguito lo swipe sulla scheda Recenti e terminato il processo (`foreground=false`, `process_running=false`, `pid=null`), ma la verifica ha restituito FAIL perché `dumpsys activity recents` riportava la task nella sola sezione `mHiddenTasks`. Questa voce non corrisponde a una scheda visibile nella schermata Recenti. Report `build/android/test-reports/app-test-runner-20261222-222127.json`, durata 44,12 s. Corretto il parser lifecycle per ignorare `mHiddenTasks` e aggiunti due test di regressione; la suite aggiornata e la pipeline completa devono ancora essere eseguite. Non dichiarare la pipeline PASS prima della ripetizione runtime.

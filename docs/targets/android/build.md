@@ -26,7 +26,7 @@ La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, lo scri
 
 È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è separata in `tools/android/app-test-runner/params.json`; il modello e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
 
-La pipeline Python è implementata. Le suite automatiche del builder (28/28) e dell'orchestratore (14/14) sono state superate su Kubuntu il 2026-12-22. La modalità `installed_app` è stata verificata su AVD Phone e Tablet con Android Settings: preflight, avvio, test funzionale, chiusura dell'app da Recenti e spegnimento AVD tutti PASS. La prova Tablet `Small_Tablet` conferma anche il calcolo del gesto Recenti in UI ruotata tramite bounds UIAutomator; report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s. Resta da verificare la pipeline completa Ciao-GUI (build, installazione, avvio, smoke test e cleanup). Fino al completamento delle prove di parità, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche residue.
+La pipeline Python è implementata. Le suite automatiche del builder (28/28) e dell'orchestratore (14/14) sono state superate su Kubuntu il 2026-12-22. La modalità `installed_app` è stata verificata su AVD Phone e Tablet con Android Settings: preflight, avvio, test funzionale, chiusura dell'app da Recenti e spegnimento AVD tutti PASS. La prova Tablet `Small_Tablet` conferma anche il calcolo del gesto Recenti in UI ruotata tramite bounds UIAutomator; report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s. La pipeline completa Ciao-GUI è stata eseguita: build, installazione, avvio e smoke test PASS; cleanup FAIL perché il parser ha scambiato una task Android `mHiddenTasks` per una scheda ancora visibile in Recenti. La correzione del parser è stata preparata e va verificata ripetendo suite e pipeline. Fino al completamento delle prove di parità, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche residue.
 
 ## AVD e dispositivo
 
@@ -47,6 +47,6 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; suite builder 28/28 e orchestratore 14/14 PASS; runtime `installed_app` Android Settings PASS completo su AVD Phone e Tablet; resta la pipeline completa Ciao-GUI; launcher Bash ancora operativo.
+- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; suite builder 28/28 e orchestratore 14/14 PASS; runtime `installed_app` Android Settings PASS completo su AVD Phone e Tablet; pipeline Ciao-GUI con build/install/launch/smoke PASS e cleanup FAIL in correzione; launcher Bash ancora operativo.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).

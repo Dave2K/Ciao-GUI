@@ -221,8 +221,14 @@ def app_is_open(adb: str, serial: str) -> tuple[bool, str]:
     output = result.stdout.strip()
     if not output:
         fail("Impossibile determinare se l'app è aperta: dumpsys activity recents non ha restituito dati.")
-    matches = [line.strip() for line in output.splitlines() if APP_PACKAGE in line]
-    return bool(matches), "\n".join(matches[-4:]) or f"Nessuna attività recente per {APP_PACKAGE}."
+    # Android può mantenere le task rimosse da Recenti nell'elenco interno
+    # mHiddenTasks. Non sono schede visibili e non devono impedire il cleanup.
+    matches = [
+        line.strip()
+        for line in output.splitlines()
+        if APP_PACKAGE in line and not re.search(r"\bmHiddenTasks\s*=", line)
+    ]
+    return bool(matches), "\n".join(matches[-4:]) or f"Nessuna attività recente visibile per {APP_PACKAGE}."
 
 
 def app_in_foreground(adb: str, serial: str) -> tuple[bool, str]:
