@@ -33,7 +33,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | `tools/common/config.py` | Prima versione implementata | Nativo | PASS: 13/13 test unitari | NON ESEGUITO | NON ESEGUITO | Integrare nei tool |
 | `tools/common/interaction.py` | Primitive prompt precedenti | LEGACY, da superare | PASS: 11/11 test della suite legacy; non certifica la conformità allo standard JSON | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
 | `tools/android/emulator-lifecycle.py` | Python esistente, lifecycle AVD/app | NON CONFORME: CLI, JSON opzionale ed env | PASS storico: 35 test simulati; Phone e Tablet runtime PASS | NON ESEGUITO | NON ESEGUITO | Migrare configurazione a params.json e organizzare tool/test |
-| `tools/android/android-build.py` | Builder Python implementato | NON CONFORME: CLI e prompt | PASS storico: 20 test unitari simulati | NON ESEGUITO | NON ESEGUITO | Migrare a params.json; verificare build reale AVD |
+| `tools/android/android-build.py` | Builder Python migrato a `params.json`; esempio configurazione aggiunto | JSON implementato; verifica test ancora da eseguire | NON ESEGUITO dopo la migrazione (20 test precedenti sono baseline legacy) | NON ESEGUITO | NON ESEGUITO | Eseguire nuova suite su Kubuntu e verificare build reale AVD |
 | `tools/android/app-test-runner.py` | Non implementato | DA IMPLEMENTARE CON LO STANDARD | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Implementare orchestratore dopo i componenti |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
@@ -57,10 +57,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Prossimi passi
 
-1. Integrare lo standard JSON in `android-build.py`, includendo `params.example.json` e test aggiornati.
-2. Integrare lo standard in `emulator-lifecycle.py`, includendo configurazione e test aggiornati.
+1. Eseguire la nuova suite di `android-build.py` su Kubuntu e correggere eventuali regressioni; successivamente verificare una build reale su AVD.
+2. Integrare lo standard JSON in `emulator-lifecycle.py`, includendo configurazione e test aggiornati.
 3. Organizzare ciascuno strumento nella propria cartella con test, guida e modello JSON.
 4. Implementare l'orchestratore Android e i test di integrazione.
 5. Proseguire con le altre famiglie di script secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-22 — registrati gli esiti PASS delle suite comuni `config.py` e `interaction.py` su Kubuntu.
+**Ultimo aggiornamento:** 2026-12-22 — migrato `android-build.py` al contratto `params.json`; test della versione migrata e build reale ancora da eseguire.
