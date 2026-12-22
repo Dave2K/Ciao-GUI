@@ -50,6 +50,7 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 2. Quando l'utente chiede una proposta o una revisione, preparare il contenuto o il diff e sottoporlo all'utente prima di applicarlo.
 3. Non eseguire automaticamente commit, push, merge, pubblicazioni o altre operazioni che rendono persistenti o condividono le modifiche.
 4. Prima di un commit documentale, mostrare le modifiche e attendere l'indicazione dell'utente, salvo un'autorizzazione esplicita già riferita a quella specifica operazione.
+5. **Commit automatico per manutenzione non applicativa autorizzata.** Nei contesti di manutenzione documentale, configurazione degli strumenti di sviluppo, task VS Code e script di supporto/test che non modificano il comportamento dell'applicazione, il commit sul branch operativo è autorizzato e va eseguito automaticamente, senza chiedere una conferma aggiuntiva. Prima del commit verificare il diff, includere soltanto i file pertinenti alla richiesta e controllare il commit risultante. Questa eccezione non si applica a modifiche al codice applicativo, all'architettura, ai modelli o schemi dati, ai flussi funzionali, alla sicurezza o al comportamento di distribuzione: per tali modifiche resta necessaria l'autorizzazione esplicita dell'utente.
 5. Non includere in un'operazione modifiche estranee alla richiesta.
 6. Dopo un'operazione, verificare il risultato tramite evidenze effettive. Non dichiarare il successo prima che l'operazione sia stata confermata.
 7. Se un'operazione fallisce o la verifica non è disponibile, comunicarlo chiaramente senza presentarla come completata.
@@ -105,4 +106,4 @@ Le direttive contenute nella documentazione del progetto sono vincolanti e devon
 
 ---
 
-**Ultimo aggiornamento:** 2026-12-21 — aggiunte regole di verifica preventiva delle affermazioni e prevenzione degli errori ripetuti.
+**Ultimo aggiornamento:** 2026-12-22 — precisata l'autorizzazione al commit automatico per manutenzione non applicativa.
