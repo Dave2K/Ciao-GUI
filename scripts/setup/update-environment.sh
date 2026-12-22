@@ -91,7 +91,18 @@ check_playwright() {
 
 check_rust() {
   section "Git, Rust e workspace"
-  has git && ok "$(git --version)" || warn "Git non trovato nel PATH"
+  if has git; then
+    ok "$(git --version)"
+    GIT_ROOT="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null || true)"
+    [ "$GIT_ROOT" = "$ROOT" ] && ok "Root Git corretta" || fail "La directory attesa non coincide con la root Git (rilevata: ${GIT_ROOT:-repository non valida})"
+  else
+    warn "Git non trovato nel PATH"
+  fi
+  if [ -f "$ROOT/Cargo.toml" ] && [ -f "$ROOT/Cargo.lock" ]; then
+    ok "Cargo.toml e Cargo.lock presenti nella root"
+  else
+    fail "Cargo.toml o Cargo.lock non trovato nella root del repository"
+  fi
   if ! has rustup || ! has cargo || ! has rustc; then warn "Rust/rustup incompleto"; return; fi
   RV="$(rustc --version | awk '{print $2}')"
   RV_OK="$(awk -v version="$RV" 'BEGIN { split(version, v, "."); if ((v[1]+0) > 1 || ((v[1]+0) == 1 && (v[2]+0) >= 95)) print "yes"; else print "no" }')"
@@ -293,7 +304,7 @@ run_environment_check() {
   FAIL=0
   printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
   case "$(uname -s)" in Linux) check_linux;; Darwin) check_macos;; *) fail "Sistema non supportato: usare update-environment.sh su Linux o macOS";; esac
-  check_python
+  if [ "$(uname -s)" = Linux ]; then check_python; fi
   check_playwright
   check_rust
   printf '\n==== Riepilogo controllo ambiente ====\nOK: %d | Avvisi: %d | Errori: %d\n' "$PASS" "$WARN" "$FAIL"
