@@ -71,8 +71,18 @@ def tap_node(adb: str, serial: str, node: ET.Element) -> None:
 
 def close_existing_app(adb: str, serial: str) -> None:
     if not app_is_foreground(adb, serial):
-        print("Nessuna istanza Ciao-GUI in primo piano da chiudere.")
-        return
+        process = adb_run(adb, serial, "shell", "pidof", PACKAGE)
+        if process.returncode or not process.stdout.strip():
+            print("Nessuna istanza Ciao-GUI attiva da chiudere.")
+            return
+        started = adb_run(adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity")
+        if started.returncode:
+            raise RuntimeError(f"impossibile portare Ciao-GUI in primo piano: {started.stdout.strip()}")
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not app_is_foreground(adb, serial):
+            time.sleep(0.25)
+        if not app_is_foreground(adb, serial):
+            raise RuntimeError("Ciao-GUI è attiva ma non è stato possibile portarla in primo piano")
 
     hierarchy = dump_ui(adb, serial)
     exit_node = find_label(hierarchy, "Esci")
