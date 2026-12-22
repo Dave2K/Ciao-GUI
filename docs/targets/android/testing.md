@@ -20,11 +20,25 @@ Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione
 
 ## Gestione del ciclo di vita AVD e app
 
-Per avviare e chiudere in modo controllato l'AVD e l'app installata, usare lo script multipiattaforma:
+Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, se necessario, la chiude; quindi avvia l'app, ne verifica l'apertura, la chiude da Recenti e verifica la rimozione.
+
+Uso predefinito (chiude anche l'emulatore al termine):
 
 ```bash
 python3 scripts/android/emulator-lifecycle.py
 ```
+
+Per lasciare l'emulatore acceso al termine, chiudendo comunque l'app:
+
+```bash
+python3 scripts/android/emulator-lifecycle.py --keep-emulator-open
+```
+
+Parametro CLI:
+
+| Parametro | Comportamento |
+|---|---|
+| `--keep-emulator-open` | Salta la chiusura e la verifica di chiusura dell'AVD; l'app viene comunque chiusa e verificata. |
 
 Lo script stampa a video, con numerazione da 01 a 19, ogni passaggio. Prima di interagire con l'interfaccia verifica tramite `dumpsys activity recents` se `APP_PACKAGE` è presente tra le attività recenti. Se non è presente, salta integralmente la procedura iniziale Home/Recenti/swipe/verifica, senza inviare tasti all'interfaccia, e prosegue direttamente con l'avvio previsto dal test. Se è presente, torna alla Home, individua la scheda in Recenti, la chiude tramite swipe e verifica la rimozione. Se il controllo ADB fallisce o non restituisce dati, interrompe la procedura con una diagnostica: non interpreta l'errore come app assente. Successivamente avvia l'app, verifica che sia in primo piano e, al termine dell'attesa, esegue la chiusura finale da Recenti con verifica della rimozione. Tutte le attese programmate usano `WAIT_TIME`; le verifiche usano `TIMEOUT` e, in caso di scadenza, mostrano l'ultima diagnostica disponibile. Non viene usato `force-stop`.
 
@@ -53,4 +67,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — registrato l'esito UI E2E Android su AVD e il cleanup automatico dell'app.
+- **Ultimo aggiornamento:** 2026-12-22 — documentato il parametro CLI per lasciare acceso l'emulatore al termine del ciclo app.
