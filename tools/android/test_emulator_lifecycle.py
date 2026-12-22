@@ -210,5 +210,68 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         find_sdk.assert_not_called()
 
 
+class EmulatorLifecycleRecentsTests(unittest.TestCase):
+    PIXEL_RECENTS_XML = """<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="0">
+  <node index="0" class="android.widget.FrameLayout" package="com.google.android.apps.nexuslauncher" bounds="[0,0][1080,2400]">
+    <node index="0" resource-id="com.google.android.apps.nexuslauncher:id/overview_panel" class="android.widget.ListView" bounds="[0,0][1080,2400]">
+      <node index="1" resource-id="com.google.android.apps.nexuslauncher:id/task_view_single" class="android.widget.FrameLayout" clickable="true" bounds="[173,258][907,1889]">
+        <node index="0" resource-id="com.google.android.apps.nexuslauncher:id/snapshot" content-desc="Impostazioni" class="android.widget.FrameLayout" bounds="[173,258][907,1889]" />
+      </node>
+    </node>
+  </node>
+</hierarchy>"""
+
+    def setUp(self) -> None:
+        LIFECYCLE.APP_NAME = "Impostazioni Android"
+        LIFECYCLE.APP_PACKAGE = "com.android.settings"
+
+    def test_pixel_launcher_card_is_found_from_localized_snapshot_label(self):
+        self.assertEqual(
+            LIFECYCLE.app_card_bounds(self.PIXEL_RECENTS_XML),
+            (173, 258, 907, 1889),
+        )
+
+    def test_card_for_another_app_is_not_selected(self):
+        LIFECYCLE.APP_NAME = "Ciao-GUI"
+        self.assertIsNone(LIFECYCLE.app_card_bounds(self.PIXEL_RECENTS_XML))
+
+    def test_app_label_matching_ignores_android_suffix_and_case(self):
+        self.assertEqual(
+            LIFECYCLE.normalized_app_label("Impostazioni Android"),
+            LIFECYCLE.normalized_app_label("IMPOSTAZIONI"),
+        )
+
+    def test_recents_open_uses_gesture_and_confirms_overview_panel(self):
+        calls = []
+        def fake_adb(_adb, *args, **kwargs):
+            calls.append(args)
+            if args[:3] == ("shell", "wm", "size"):
+                return completed("Physical size: 1080x2400")
+            return completed()
+        with (
+            mock.patch.object(LIFECYCLE, "adb_command", side_effect=fake_adb),
+            mock.patch.object(LIFECYCLE, "read_recents_xml", return_value=self.PIXEL_RECENTS_XML),
+            mock.patch.object(LIFECYCLE.time, "sleep"),
+        ):
+            LIFECYCLE.open_recents("adb", "emulator-5554")
+        self.assertIn(("shell", "input", "motionevent", "DOWN", "540", "2390"), calls)
+        self.assertIn(("shell", "input", "motionevent", "MOVE", "540", "1704"), calls)
+        self.assertIn(("shell", "input", "motionevent", "UP", "540", "1704"), calls)
+
+    def test_recents_open_fails_when_overview_panel_is_absent(self):
+        with (
+            mock.patch.object(LIFECYCLE, "adb_command", side_effect=[
+                completed("Physical size: 1080x2400"),
+                completed(), completed(), completed(), completed(""),
+                completed("mCurrentFocus=Home"),
+            ]),
+            mock.patch.object(LIFECYCLE, "read_recents_xml", return_value="<hierarchy><node resource-id='home'/></hierarchy>"),
+            mock.patch.object(LIFECYCLE.time, "sleep"),
+        ):
+            with self.assertRaisesRegex(LIFECYCLE.LifecycleError, "non ha aperto"):
+                LIFECYCLE.open_recents("adb", "emulator-5554")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
