@@ -1,6 +1,6 @@
 # Script del repository
 
-La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione specifici di Ciao-GUI. Gli strumenti generici riutilizzabili, non legati al funzionamento dell'applicazione, sono raccolti in `tools/`. Il codice degli script è la fonte di verità: questa pagina è un indice, non duplica i parametri implementati.
+La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione specifici di Ciao-GUI. Gli strumenti generici riutilizzabili, non legati al funzionamento dell'applicazione, sono raccolti in `tools/`. Il codice degli script è la fonte di verità; questa pagina descrive le convenzioni comuni e rimanda alle guide specifiche.
 
 ## Strategia di migrazione multipiattaforma
 
@@ -10,19 +10,31 @@ La conversione degli script esistenti in Python procede per fasi, con questo ord
 2. **Windows:** riutilizzare la logica Python realizzata su Linux e adattare le sole differenze necessarie per il sistema operativo e i relativi strumenti.
 3. **macOS/iOS:** riutilizzare la stessa base Python e affrontare separatamente le integrazioni specifiche Apple, Xcode, firma, provisioning e toolchain iOS.
 
-Linux è quindi la prima base di implementazione, Windows la seconda fase di adattamento e macOS/iOS la fase successiva, potenzialmente più complessa. Il lavoro Linux costituisce la parte comune da riutilizzare: non si devono progettare o riscrivere da zero tre implementazioni equivalenti.
+Linux è la prima base di implementazione, Windows la seconda fase di adattamento e macOS/iOS la fase successiva. La logica comune non va riscritta tre volte e la compatibilità si dichiara soltanto dopo le verifiche effettive su ciascuna piattaforma.
 
-## Linguaggio per gli script
+## Linguaggio e organizzazione
 
-Python è il linguaggio predefinito per la logica degli script del repository, sia nuovi sia progressivamente convertiti. La logica condivisa deve risiedere in un'unica implementazione, con rilevamento della piattaforma e adattatori limitati alle differenze realmente necessarie (percorsi, eseguibili, processi, toolchain e integrazioni del sistema). Non mantenere tre implementazioni equivalenti in Bash, PowerShell e altri linguaggi e non creare wrapper Python che si limitano a delegare la logica a Bash o PowerShell.
+Python è il linguaggio predefinito per la logica degli script, nuovi o convertiti. La logica condivisa deve risiedere in un'unica implementazione, con adattatori limitati alle differenze reali di sistema. Non creare wrapper Python che delegano la logica a Bash o PowerShell.
 
-La migrazione degli script esistenti è progressiva: non eliminare una versione funzionante prima che la sostituzione Python ne abbia coperto le responsabilità e superato le verifiche previste. Le differenze specifiche di ciascun sistema devono essere isolate e documentate; un test superato su Linux non certifica Windows o macOS. La compatibilità multipiattaforma si dichiara soltanto dopo le verifiche effettive su ciascun sistema.
+Gli strumenti generici devono essere autonomi e riutilizzabili anche fuori da Ciao-GUI. La struttura dedicata con codice, test, documentazione e configurazione di esempio viene applicata progressivamente; non spostare o rimuovere componenti funzionanti prima di aver preservato responsabilità, invocazioni e verifiche.
 
-## Modalità interattiva e automatica
+## Configurazione JSON obbligatoria
 
-Gli script Python che possono essere usati direttamente o richiamati da altri programmi devono supportare entrambe le modalità. L'avvio diretto da terminale è interattivo: i parametri e le decisioni operative mancanti vengono richiesti all'utente. L'invocazione da un orchestratore o da un altro programma è non interattiva: il chiamante passa esplicitamente i parametri necessari e lo script segnala quelli obbligatori mancanti, senza mostrare prompt.
+La configurazione operativa di ogni strumento Python risiede esclusivamente in un file JSON. La convenzione nasce in Ciao-GUI con l'obiettivo di essere riutilizzabile negli strumenti degli altri progetti.
 
-Non usare valori predefiniti silenziosi per decisioni operative. Rilevare automaticamente le informazioni tecniche disponibili; richiedere soltanto le scelte dell'utente che mancano. Un valore già fornito da configurazione JSON, ambiente o CLI non viene richiesto nuovamente. Il chiamante deve forzare la modalità non interattiva per i componenti secondari, anche quando il processo eredita un terminale. Le primitive condivise sono documentate in [tools/common/interaction.md](../../tools/common/interaction.md).
+Ogni strumento deve distribuire:
+- `params.json`: configurazione effettiva locale;
+- `params.example.json`: modello versionabile della configurazione.
+
+L'unico argomento CLI ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
+
+Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run, verbose e ogni altra scelta operativa appartengono al JSON. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
+
+Il modulo condiviso e il contratto dettagliato sono descritti in [tools/common/config.md](../../tools/common/config.md). Gli strumenti non ancora migrati mantengono temporaneamente l'interfaccia precedente, esplicitamente registrata come legacy nel [registro di conversione](stato-strumenti.md); non si devono aggiungere nuove opzioni CLI a tali strumenti.
+
+## Registro e tracciabilità
+
+[Stato conversione strumenti Python](stato-strumenti.md) è la fonte canonica dell'avanzamento. Va aggiornato nel repository insieme a ogni fase significativa, indicando implementazione, configurazione JSON, test e risultati, stato distinto per Kubuntu/Linux, Windows e macOS/iOS, attività residue e decisioni aperte. Gli esiti sono PASS, FAIL, NON ESEGUITO e NON APPLICABILE. Un test simulato non sostituisce una prova runtime e un risultato su una piattaforma non certifica le altre.
 
 ## Aree
 
@@ -48,4 +60,4 @@ La procedura esegue i controlli iniziali, applica gli interventi previsti per i 
 - Non inserire segreti nei parametri, log, repository o output condivisi.
 - Non eseguire manualmente helper che sono chiamati da Xcode o da un altro launcher.
 - Usare le guide del target per i comandi operativi e le variabili specifiche.
-- Dopo una modifica a uno script, aggiornare solo la guida canonica interessata e verificarne i riferimenti.
+- Dopo una modifica a uno script, aggiornare la guida canonica interessata e il registro di conversione.
