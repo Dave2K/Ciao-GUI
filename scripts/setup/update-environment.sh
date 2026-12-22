@@ -428,7 +428,7 @@ for item in result.get("results", []):
         )
         versions = extension.get("versions", [])
         if extension_id and versions:
-            print(f"{extension_id.lower()}\t{versions[0].get('version', '')}")
+            print(f"{extension_id.lower()}|{versions[0].get('version', '')}")
 PY
 }
 
@@ -461,7 +461,47 @@ if command -v code >/dev/null 2>&1; then
 
   declare -A MARKETPLACE_VERSIONS=()
   if MARKETPLACE_OUTPUT="$(get_marketplace_extension_versions 2>&1)"; then
-    while IFS=
+    while IFS='|' read -r EXT VERSION; do
+      [ -n "$EXT" ] && [ -n "$VERSION" ] && MARKETPLACE_VERSIONS["$EXT"]="$VERSION"
+    done <<< "$MARKETPLACE_OUTPUT"
+  else
+    echo "AVVISO: Marketplace VS Code non consultabile; non verranno forzati aggiornamenti delle estensioni già installate. $MARKETPLACE_OUTPUT" >&2
+  fi
+
+  for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
+    KEY="${EXT,,}"
+    INSTALLED_VERSION="${INSTALLED_EXTENSIONS[$KEY]:-}"
+    LATEST_VERSION="${MARKETPLACE_VERSIONS[$KEY]:-}"
+    if [ -z "$INSTALLED_VERSION" ]; then
+      if [ -n "$LATEST_VERSION" ]; then
+        echo "==> Installazione $EXT@$LATEST_VERSION (estensione mancante)"
+        code --install-extension "$EXT@$LATEST_VERSION" || EXTENSION_FAILURES=1
+      else
+        echo "==> Installazione $EXT (versione Marketplace non verificata)"
+        code --install-extension "$EXT" || EXTENSION_FAILURES=1
+      fi
+      continue
+    fi
+    if [ -z "$LATEST_VERSION" ]; then
+      echo "$EXT $INSTALLED_VERSION già installata; versione Marketplace non verificabile, aggiornamento saltato."
+      continue
+    fi
+    if extension_version_at_least "$INSTALLED_VERSION" "$LATEST_VERSION"; then
+      echo "$EXT $INSTALLED_VERSION è già aggiornata (Marketplace: $LATEST_VERSION): download saltato."
+    else
+      STATUS=$?
+      if [ "$STATUS" -eq 1 ]; then
+        echo "==> Aggiornamento $EXT da $INSTALLED_VERSION a $LATEST_VERSION"
+        code --install-extension "$EXT@$LATEST_VERSION" || EXTENSION_FAILURES=1
+      else
+        echo "AVVISO: versione non confrontabile per $EXT (installata: $INSTALLED_VERSION; Marketplace: $LATEST_VERSION); download saltato." >&2
+      fi
+    fi
+  done
+else
+  echo "AVVISO: CLI code assente; aggiornamento estensioni VS Code saltato." >&2
+  EXTENSION_FAILURES=1
+fi
 
 if [ "$HOST" = Linux ]; then
   echo
