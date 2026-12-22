@@ -20,12 +20,12 @@ Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione
 
 ## Gestione del ciclo di vita AVD e app
 
-Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, per impostazione predefinita, la chiude; quindi avvia l'app e ne verifica l'apertura. Per impostazione predefinita chiude anche l'app da Recenti e verifica la rimozione. I parametri `--keep-app-open` e `--keep-emulator-open` disattivano separatamente la chiusura dell'app e quella dell'emulatore.
+Lo script multipiattaforma gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI: verifica o avvia l'emulatore, controlla se l'app è già presente tra le attività recenti e, per impostazione predefinita, la chiude; quindi avvia l'app e ne verifica l'apertura. Per impostazione predefinita chiude anche l'app da Recenti e verifica la rimozione. I parametri `--leave-app-open`, `--keep-app-open-if-running` e `--keep-emulator-open` disattivano separatamente la chiusura dell'app e quella dell'emulatore.
 
 Uso predefinito (chiude anche l'emulatore al termine):
 
 ```bash
-python3 scripts/android/emulator-lifecycle.py
+python3 tools/android/emulator-lifecycle.py
 ```
 
 Per lasciare l'emulatore acceso al termine, chiudendo comunque l'app:
@@ -51,7 +51,8 @@ Parametri CLI:
 | Parametro | Comportamento |
 |---|---|
 | `--keep-emulator-open` | Salta la chiusura e la verifica di chiusura dell'AVD. |
-| `--keep-app-open` | Salta sia la chiusura iniziale di un'eventuale istanza già aperta sia la chiusura finale da Recenti; l'app viene avviata/verificata e resta in primo piano. |
+| `--keep-app-open-if-running` | Se l'app è già presente tra le attività recenti, la conserva senza chiuderla né riavviarla; se non è presente, esegue il ciclo ordinario. |
+| `--leave-app-open` | Chiude un'eventuale istanza già aperta, avvia nuovamente l'app e la lascia in primo piano, saltando la chiusura finale. |
 
 Lo script stampa a video, con numerazione da 01 a 19, ogni passaggio. Prima di interagire con l'interfaccia verifica tramite `dumpsys activity recents` se `APP_PACKAGE` è presente tra le attività recenti. Se `--keep-app-open` è attivo, salta la chiusura iniziale anche quando l'app è già presente. Altrimenti, se non è presente, salta integralmente la procedura iniziale Home/Recenti/swipe/verifica, senza inviare tasti all'interfaccia; se è presente, torna alla Home, individua la scheda in Recenti, la chiude tramite swipe e verifica la rimozione. Se il controllo ADB fallisce o non restituisce dati, interrompe la procedura con una diagnostica: non interpreta l'errore come app assente. Successivamente avvia l'app e verifica che sia in primo piano. Se `--keep-app-open` non è attivo, al termine dell'attesa esegue la chiusura finale da Recenti con verifica della rimozione; se è attivo, salta tutte le operazioni Home/Recenti successive all'avvio e lascia l'app in primo piano. Tutte le attese programmate usano `WAIT_TIME`; le verifiche usano `TIMEOUT` e, in caso di scadenza, mostrano l'ultima diagnostica disponibile. Non viene usato `force-stop`.
 
