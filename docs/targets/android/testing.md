@@ -26,7 +26,7 @@ Per avviare e chiudere in modo controllato l'AVD e l'app installata, usare lo sc
 python3 scripts/android/emulator-lifecycle.py
 ```
 
-Lo script stampa a video, con numerazione da 01 a 17, ogni passaggio effettivamente eseguito. Ogni verifica usa il timeout configurato; se la conferma non arriva entro il limite, la procedura termina indicando la verifica fallita e l'ultima diagnostica disponibile. La rimozione dell'app avviene dalla schermata Recenti tramite swipe, senza `force-stop`.
+Lo script stampa a video, con numerazione da 01 a 19, ogni passaggio effettivamente eseguito. Prima del nuovo avvio controlla se la scheda dell'app è già presente in Recenti: se la trova, la chiude tramite swipe e ne verifica la rimozione. Anche la chiusura finale usa Home, attesa, Recenti, swipe, attesa, ritorno alla Home e ulteriore attesa. Tutte le attese programmate usano `WAIT_TIME`; le verifiche di rimozione usano `TIMEOUT` e, in caso di scadenza, mostrano l'ultima diagnostica disponibile. Non viene usato `force-stop`.
 
 Variabili configurabili tramite ambiente:
 
