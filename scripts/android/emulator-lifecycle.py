@@ -240,8 +240,11 @@ def app_card_bounds(xml_text: str) -> tuple[int, int, int, int] | None:
             if match:
                 x1, y1, x2, y2 = map(int, match.groups())
                 area = max(0, x2 - x1) * max(0, y2 - y1)
+                current_bounds = (x1, y1, x2, y2)
+                if candidate.attrib.get("clickable") == "true":
+                    return current_bounds
                 if area > best_area and (not screen_area or area < screen_area * 0.9):
-                    best = (x1, y1, x2, y2)
+                    best = current_bounds
                     best_area = area
             candidate = parents.get(candidate)
         if best:
