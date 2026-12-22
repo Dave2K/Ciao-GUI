@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone in Kubuntu, incluso cleanup dell'app da Recenti e spegnimento AVD. La suite automatica dell'orchestratore e la pipeline completa Ciao-GUI restano NON ESEGUITE. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
+**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone in Kubuntu. Su AVD Tablet preflight, avvio e test funzionale sono PASS, ma il cleanup è fallito perché il gesto Recenti non teneva conto della rotazione del display; è stata applicata una correzione basata sui bounds UIAutomator, ancora da verificare a runtime. La suite automatica dell'orchestratore e la pipeline completa Ciao-GUI restano NON ESEGUITE. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
 
 ## Componenti e responsabilità
 
@@ -129,11 +129,13 @@ Le suite del lifecycle e dell'orchestratore verificano configurazione e primitiv
 
 Sequenza di verifica:
 1. eseguire le suite aggiornate lifecycle, builder e orchestratore su Kubuntu;
-2. ripetere `installed_app` con Android Settings su AVD Tablet;
+2. ripetere `installed_app` con Android Settings su AVD Tablet dopo la correzione delle coordinate Recenti;
 3. provare `pipeline` con Ciao-GUI: build Debug, installazione, avvio, smoke test e cleanup;
 4. registrare separatamente eventuali prove su dispositivo fisico;
 5. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
 
 **Esiti runtime 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0`:** modalità `installed_app`, seriale `emulator-5554`; preflight PASS, launch PASS, test `test_android_settings.py` PASS, cleanup PASS. La chiusura app ha riconosciuto la scheda Recenti e verificato `in_recents=false`, `foreground=false`, `process_running=false`; l'AVD è stato spento e la chiusura confermata. Report `build/android/test-reports/app-test-runner-20261222-215838.json`, durata 34,58 s, risultato `SUCCESS`.
 
-**Stato test orchestratore:** suite automatica di 14 test NON ESEGUITA; runtime `installed_app` Settings su Phone PASS; runtime Settings su Tablet NON ESEGUITO; pipeline completa Ciao-GUI NON ESEGUITA.
+**Esiti runtime 22/12/2026 — Kubuntu, AVD Tablet `Small_Tablet`:** preflight ADB/AVD PASS; avvio `com.android.settings` PASS; test `test_android_settings.py` PASS; cleanup FAIL. Il gesto Recenti non ha aperto la schermata. Diagnostica: `wm size=Physical size: 1920x1200`, `mRotation=3`, snapshot/task in coordinate 1200x1920. Report `build/android/test-reports/app-test-runner-20261222-221322.json`, durata 14,01 s, risultato `FAIL`. L'AVD non risulta spento dal report perché il cleanup si è interrotto prima dello spegnimento. La correzione del lifecycle usa ora i bounds UIAutomator della UI ruotata per calcolare il gesto; runtime Tablet da ripetere.
+
+**Stato test orchestratore:** suite automatica di 14 test NON ESEGUITA; runtime `installed_app` Settings su Phone PASS; runtime Settings su Tablet FAIL al cleanup, correzione applicata ma non verificata; pipeline completa Ciao-GUI NON ESEGUITA.
