@@ -18,6 +18,12 @@ Python è il linguaggio predefinito per la logica degli script del repository, s
 
 La migrazione degli script esistenti è progressiva: non eliminare una versione funzionante prima che la sostituzione Python ne abbia coperto le responsabilità e superato le verifiche previste. Le differenze specifiche di ciascun sistema devono essere isolate e documentate; un test superato su Linux non certifica Windows o macOS. La compatibilità multipiattaforma si dichiara soltanto dopo le verifiche effettive su ciascun sistema.
 
+## Modalità interattiva e automatica
+
+Gli script Python che possono essere usati direttamente o richiamati da altri programmi devono supportare entrambe le modalità. L'avvio diretto da terminale è interattivo: i parametri e le decisioni operative mancanti vengono richiesti all'utente. L'invocazione da un orchestratore o da un altro programma è non interattiva: il chiamante passa esplicitamente i parametri necessari e lo script segnala quelli obbligatori mancanti, senza mostrare prompt.
+
+Non usare valori predefiniti silenziosi per decisioni operative. Rilevare automaticamente le informazioni tecniche disponibili; richiedere soltanto le scelte dell'utente che mancano. Un valore già fornito da configurazione JSON, ambiente o CLI non viene richiesto nuovamente. Il chiamante deve forzare la modalità non interattiva per i componenti secondari, anche quando il processo eredita un terminale. Le primitive condivise sono documentate in [tools/common/interaction.md](../../tools/common/interaction.md).
+
 ## Aree
 
 | Percorso | Responsabilità |
