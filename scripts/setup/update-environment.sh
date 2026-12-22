@@ -16,19 +16,63 @@ fail() { echo "[ERRORE] $*"; FAIL=$((FAIL+1)); }
 has() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n==== %s ====\n' "$*"; }
 
+check_python() {
+  section "Python per gli script di test"
+  if ! has python3; then
+    warn "Python 3 non trovato nel PATH (richiesto Python 3.11 o superiore)"
+    return
+  fi
+  PYTHON_VERSION="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || true)"
+  PYTHON_OK="$(python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null && echo yes || echo no)"
+  if [ "$PYTHON_OK" = yes ]; then
+    ok "Python $PYTHON_VERSION (richiesto >= 3.11)"
+  else
+    warn "Python $PYTHON_VERSION: richiesto Python 3.11 o superiore"
+  fi
+}
+
+check_playwright_browser_state() {
+  "$E2E_PYTHON" - <<'PY'
+import os
+import re
+import subprocess
+import sys
+
+def run(args):
+    result = subprocess.run(args, check=True, capture_output=True, text=True)
+    return result.stdout + result.stderr
+
+plan = run([sys.executable, "-m", "playwright", "install", "--dry-run", "chromium"])
+expected = list(dict.fromkeys(
+    os.path.normpath(path.strip())
+    for path in re.findall(r"^\\s*Install location:\\s*(.+?)\\s*$", plan, re.MULTILINE)
+))
+if not expected:
+    raise SystemExit("Playwright --dry-run non ha restituito le directory delle revisioni richieste.")
+listing = run([sys.executable, "-m", "playwright", "install", "--list"])
+installed = set()
+for line in listing.splitlines():
+    candidate = line.strip()
+    if os.path.isabs(candidate):
+        normalized = os.path.normpath(candidate)
+        if os.path.isdir(normalized):
+            installed.add(normalized)
+missing = [path for path in expected if path not in installed or not os.path.isdir(path)]
+for path in missing:
+    print(path)
+if missing:
+    raise SystemExit(1)
+print(f"OK: {len(expected)} revisioni/componenti Playwright presenti.")
+PY
+}
+
 check_playwright() {
   section "Playwright e Chromium per Web E2E"
-  case "$(uname -s)" in
-    Linux) E2E_VENV="$ROOT/build/linux/web-e2e-venv" ;;
-    Darwin)
-      echo "Playwright non è ancora prerequisito macOS: web-e2e non è integrato nella suite macOS."
-      return
-      ;;
-    *) warn "Host non supportato per il controllo Playwright"; return ;;
-  esac
+  [ "$(uname -s)" = Linux ] || { echo "Playwright E2E Web non è un prerequisito per questo host."; return; }
+  E2E_VENV="$ROOT/build/linux/web-e2e-venv"
   E2E_PYTHON="$E2E_VENV/bin/python"
   if [ ! -x "$E2E_PYTHON" ]; then
-    fail "Virtualenv E2E non trovato: $E2E_PYTHON (eseguire la task 30 UPDATE)"
+    fail "Virtualenv E2E non trovato: $E2E_VENV (eseguire la task 30 UPDATE)"
     return
   fi
   PW_VERSION="$("$E2E_PYTHON" -c 'from importlib.metadata import version; print(version("playwright"))' 2>/dev/null || true)"
@@ -38,11 +82,10 @@ check_playwright() {
     fail "Pacchetto Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
     return
   fi
-  CHROMIUM_PATH="$("$E2E_PYTHON" -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()' 2>/dev/null || true)"
-  if [ -n "$CHROMIUM_PATH" ] && [ -x "$CHROMIUM_PATH" ]; then
-    ok "Chromium Playwright presente: $CHROMIUM_PATH"
+  if BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
+    ok "$BROWSER_STATE"
   else
-    fail "Chromium Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
+    fail "Revisioni Chromium/Headless Shell/componenti ausiliari Playwright mancanti o non coerenti: $(printf '%s' "$BROWSER_STATE" | tr '\\n' ' ')"
   fi
 }
 
@@ -102,7 +145,7 @@ check_linux() {
   if has journalctl; then
     journalctl --verify >/dev/null 2>&1 && ok "Journal systemd integro" || warn "journalctl --verify segnala errori o non può leggere tutti i journal"
   fi
-  PKGS="build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk"
+  PKGS="build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk"
   MISSING=""
   for PKG in $PKGS; do
     dpkg-query -W -f='${db:Status-Status}' "$PKG" 2>/dev/null | grep -qx installed || MISSING="$MISSING $PKG"
@@ -294,7 +337,7 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Pacchetti APT richiesti da Ciao-GUI"
   sudo apt-get update
-  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
+  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
 else
   command -v brew >/dev/null 2>&1 || { echo "Homebrew non trovato. Installarlo dalla procedura ufficiale https://brew.sh/." >&2; exit 1; }
   echo
@@ -370,13 +413,25 @@ fi
 if [ "$HOST" = Linux ]; then
   echo
   echo "==> Ambiente Playwright per Web E2E Linux"
-  SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-  REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
-  E2E_VENV="$REPO_DIR/build/linux/web-e2e-venv"
+  E2E_VENV="$ROOT/build/linux/web-e2e-venv"
+  if ! has python3 || ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+    echo "Python 3.11 o superiore non disponibile: impossibile predisporre Playwright." >&2
+    exit 1
+  fi
   python3 -m venv "$E2E_VENV"
-  "$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
-  sudo "$E2E_VENV/bin/python" -m playwright install-deps chromium
-  "$E2E_VENV/bin/python" -m playwright install chromium
+  E2E_PYTHON="$E2E_VENV/bin/python"
+  "$E2E_PYTHON" -m pip install --upgrade pip
+  "$E2E_PYTHON" -m pip install --upgrade playwright
+  sudo "$E2E_PYTHON" -m playwright install-deps chromium
+  if ! BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
+    echo "Revisioni Playwright da installare/aggiornare: $BROWSER_STATE"
+    "$E2E_PYTHON" -m playwright install chromium
+    if ! BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
+      echo "Installazione Playwright incompleta: $BROWSER_STATE" >&2
+      exit 1
+    fi
+  fi
+  echo "$BROWSER_STATE"
 else
   echo
   echo "Playwright non viene predisposto su macOS: l'E2E Web non è ancora integrato nella suite macOS."
