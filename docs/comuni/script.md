@@ -7,6 +7,10 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 **Windows è il riferimento** per l'allineamento degli script di Kubuntu e macOS. Le versioni Linux e macOS devono mantenere gli stessi obiettivi, comportamenti e criteri funzionali, conservando soltanto le differenze tecniche indispensabili per il rispettivo sistema operativo. L'allineamento comprende anche le task VS Code e la documentazione delle procedure: aggiornare questi elementi contestualmente agli script. Le attività specifiche restano aperte nelle guide [Kubuntu](../targets/kubuntu/README.md) e [macOS](../targets/macos/README.md); non confonderle con il distinto allineamento dei test UI E2E.
 
 
+## Linguaggio per gli script multipiattaforma
+
+Per i nuovi script che devono funzionare su Kubuntu/Linux, Windows e macOS, Python è il linguaggio predefinito. La logica condivisa deve risiedere in un'unica implementazione, con rilevamento della piattaforma e adattatori limitati alle differenze realmente necessarie (percorsi, eseguibili, processi e integrazioni del sistema). Evitare di mantenere tre implementazioni equivalenti in Bash, PowerShell e altri linguaggi. Gli script esistenti non sono considerati automaticamente migrati: si convertono in Python quando vengono riscritti o quando un intervento pertinente lo richiede. Eventuali wrapper specifici di piattaforma devono restare sottili e delegare la logica comune allo script Python. Le dipendenze e le variabili configurabili devono essere documentate nella guida canonica dello script.
+
 ## Aree
 
 | Percorso | Responsabilità |
