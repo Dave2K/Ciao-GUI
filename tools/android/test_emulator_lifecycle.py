@@ -259,6 +259,32 @@ class EmulatorLifecycleRecentsTests(unittest.TestCase):
         self.assertIn(("shell", "input", "motionevent", "MOVE", "540", "1704"), calls)
         self.assertIn(("shell", "input", "motionevent", "UP", "540", "1704"), calls)
 
+    def test_recents_open_uses_rotated_ui_bounds_on_tablet(self):
+        tablet_xml = """<?xml version='1.0' encoding='UTF-8'?>
+<hierarchy rotation="3">
+  <node index="0" class="android.widget.FrameLayout" package="com.android.settings" bounds="[0,0][1200,1920]">
+    <node index="0" resource-id="com.android.settings:id/content" bounds="[0,48][1200,1856]" />
+  </node>
+</hierarchy>"""
+        calls = []
+
+        def fake_adb(_adb, *args, **kwargs):
+            calls.append(args)
+            if args[:3] == ("shell", "wm", "size"):
+                return completed("Physical size: 1920x1200")
+            return completed()
+
+        with (
+            mock.patch.object(LIFECYCLE, "adb_command", side_effect=fake_adb),
+            mock.patch.object(LIFECYCLE, "read_recents_xml", side_effect=[tablet_xml, self.PIXEL_RECENTS_XML]),
+            mock.patch.object(LIFECYCLE.time, "sleep"),
+        ):
+            LIFECYCLE.open_recents("adb", "emulator-5554")
+
+        self.assertIn(("shell", "input", "motionevent", "DOWN", "600", "1910"), calls)
+        self.assertIn(("shell", "input", "motionevent", "MOVE", "600", "1363"), calls)
+        self.assertIn(("shell", "input", "motionevent", "UP", "600", "1363"), calls)
+
     def test_recents_open_fails_when_overview_panel_is_absent(self):
         with (
             mock.patch.object(LIFECYCLE, "adb_command", side_effect=[
@@ -266,7 +292,7 @@ class EmulatorLifecycleRecentsTests(unittest.TestCase):
                 completed(), completed(), completed(), completed(""),
                 completed("mCurrentFocus=Home"),
             ]),
-            mock.patch.object(LIFECYCLE, "read_recents_xml", return_value="<hierarchy><node resource-id='home'/></hierarchy>"),
+            mock.patch.object(LIFECYCLE, "read_recents_xml", return_value="<hierarchy><node resource-id='home' bounds='[0,0][1080,2400]'/></hierarchy>"),
             mock.patch.object(LIFECYCLE.time, "sleep"),
         ):
             with self.assertRaisesRegex(LIFECYCLE.LifecycleError, "non ha aperto"):
