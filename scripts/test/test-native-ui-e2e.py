@@ -523,6 +523,23 @@ def quit_app_via_ui(client: SlintMcp, root: dict[str, Any]) -> None:
         )
     client.click(item)
 
+    # Attende che Android abbia effettivamente rimosso l'Activity in primo piano.
+    deadline = time.monotonic() + 10.0
+    while time.monotonic() < deadline:
+        activities = adb_run(
+            client.android_adb, client.android_serial,
+            "shell", "dumpsys", "activity", "activities",
+        )
+        resumed = [
+            line for line in activities.stdout.splitlines()
+            if ("mResumedActivity" in line or "topResumedActivity" in line)
+            and PACKAGE in line
+        ]
+        if activities.returncode == 0 and not resumed:
+            return
+        time.sleep(0.25)
+    raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
+
 
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
     stamp = datetime.now().strftime("%H%M%S%f")
@@ -665,22 +682,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     print("PASS: eliminazione gruppo e persistenza dell'eliminazione dopo riavvio.")
     if hasattr(client, "android_serial"):
         quit_app_via_ui(client, root)
-        deadline = time.monotonic() + 10.0
-        while time.monotonic() < deadline:
-            activities = adb_run(
-                client.android_adb, client.android_serial,
-                "shell", "dumpsys", "activity", "activities",
-            )
-            resumed = [
-                line for line in activities.stdout.splitlines()
-                if ("mResumedActivity" in line or "topResumedActivity" in line)
-                and PACKAGE in line
-            ]
-            if activities.returncode == 0 and not resumed:
-                print("PASS: uscita dall'app tramite la voce UI «Esci»; Activity non più in primo piano.")
-                return
-            time.sleep(0.25)
-        raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
+        print("PASS: uscita dall'app tramite la voce UI «Esci»; Activity non più in primo piano.")
 
 
 def main() -> int:
