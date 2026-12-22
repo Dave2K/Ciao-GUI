@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI tramite ADB.
+"""Gestisce tramite ADB il ciclo di vita di un AVD e di un'app Android.
 
 Funzionamento:
 - verifica e, se necessario, avvia l'emulatore Android;
-- controlla se Ciao-GUI è già presente tra le attività recenti e, salvo --keep-app-open-if-running, la chiude;
-- avvia Ciao-GUI e ne verifica l'apertura; salvo --leave-app-open, la chiude da Recenti;
+- controlla se l'app configurata è già presente tra le attività recenti e, salvo --keep-app-open-if-running, la chiude;
+- avvia l'app configurata e ne verifica l'apertura; salvo --leave-app-open, la chiude da Recenti;
 - chiude l'emulatore al termine, salvo diversa indicazione.
 
 Parametri CLI:
@@ -13,7 +13,9 @@ Parametri CLI:
 - --keep-app-open-if-running: se l'app è già aperta, non la chiude né la riavvia.
 
 Uso:
-    python3 tools/android/emulator-lifecycle.py [--keep-emulator-open] [--leave-app-open] [--keep-app-open-if-running]
+    python3 tools/android/emulator-lifecycle.py [--app-name NOME] [--app-package PACKAGE]
+        [--timeout SECONDI] [--wait-time SECONDI] [--keep-emulator-open]
+        [--leave-app-open] [--keep-app-open-if-running]
 
 Parametri ambiente: APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, WAIT_TIME,
 ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
@@ -345,10 +347,33 @@ def open_recents(adb: str, serial: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=(
-            "Verifica/avvia l'emulatore Android, chiude un'eventuale istanza "
-            "precedente di Ciao-GUI, esegue il ciclo di apertura e chiusura "
-            "dell'app e, per impostazione predefinita, chiude l'emulatore."
+            "Verifica o avvia un emulatore Android e gestisce il ciclo di vita "
+            "dell'app configurata; per impostazione predefinita chiude l'emulatore."
         )
+    )
+    parser.add_argument(
+        "--app-name",
+        default=APP_NAME,
+        help="nome visuale dell'app (default: APP_NAME o Ciao-GUI).",
+    )
+    parser.add_argument(
+        "--app-package",
+        default=APP_PACKAGE,
+        help="package Android dell'app (default: APP_PACKAGE o com.dave2k.ciaogui).",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=TIMEOUT,
+        metavar="SECONDI",
+        help="timeout delle verifiche in secondi (default: TIMEOUT o 10).",
+    )
+    parser.add_argument(
+        "--wait-time",
+        type=float,
+        default=WAIT_TIME,
+        metavar="SECONDI",
+        help="durata delle attese programmate in secondi (default: WAIT_TIME o 5).",
     )
     parser.add_argument(
         "--keep-emulator-open",
@@ -367,8 +392,16 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    global APP_NAME, APP_PACKAGE, TIMEOUT, WAIT_TIME
+    APP_NAME = args.app_name.strip()
+    APP_PACKAGE = args.app_package.strip()
+    TIMEOUT = args.timeout
+    WAIT_TIME = args.wait_time
+
+    if not APP_NAME or not APP_PACKAGE:
+        fail("--app-name e --app-package non possono essere vuoti.")
     if TIMEOUT <= 0 or WAIT_TIME < 0:
-        fail("TIMEOUT deve essere maggiore di zero e WAIT_TIME non può essere negativo.")
+        fail("--timeout deve essere maggiore di zero e --wait-time non può essere negativo.")
 
     sdk = find_sdk()
     executable_suffix = ".exe" if sys.platform == "win32" else ""
