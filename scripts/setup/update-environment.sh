@@ -180,20 +180,20 @@ check_linux() {
   SDK="${ANDROID_HOME:-}"
   [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
-  [ -d "$SDK" ] && ok "Android SDK: $SDK" || warn "Android SDK non trovato: $SDK"
+  [ -d "$SDK" ] && ok "Android SDK: $SDK" || repairable_issue "Android SDK non trovato: $SDK"
   NDK="${ANDROID_NDK_ROOT:-}"
   [ -n "$NDK" ] || NDK="${NDK_HOME:-}"
   [ -n "$NDK" ] || NDK="$SDK/ndk/30.0.16248370"
   if [ -f "$NDK/source.properties" ]; then
     NV="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$NDK/source.properties")"
-    [ "$NV" = 30.0.16248370 ] && ok "NDK r30 $NV" || warn "NDK rilevato $NV; riferimento 30.0.16248370"
-  else warn "NDK non trovato: $NDK"; fi
+    [ "$NV" = 30.0.16248370 ] && ok "NDK r30 $NV" || repairable_issue "NDK rilevato $NV; riferimento 30.0.16248370"
+  else repairable_issue "NDK non trovato: $NDK"; fi
   if [ -n "${ANDROID_JAVA_HOME:-}" ]; then JAVA_BIN="$ANDROID_JAVA_HOME/bin/java"; JAVAC_BIN="$ANDROID_JAVA_HOME/bin/javac"; else JAVA_BIN="$(command -v java 2>/dev/null || true)"; JAVAC_BIN="$(command -v javac 2>/dev/null || true)"; fi
   if [ -x "$JAVA_BIN" ] && [ -x "$JAVAC_BIN" ]; then
     JV="$("$JAVA_BIN" -version 2>&1 | awk -F '"' '/version/ {split($2,a,"."); print a[1]}')"
     JCV="$("$JAVAC_BIN" -version 2>&1 | awk '{split($2,a,"."); print a[1]}')"
-    [ "$JV" = 17 ] && [ "$JCV" = 17 ] && ok "JDK 17" || warn "JDK richiesto 17; rilevati java $JV / javac $JCV"
-  else warn "JDK 17 non trovato"; fi
+    [ "$JV" = 17 ] && [ "$JCV" = 17 ] && ok "JDK 17" || repairable_issue "JDK richiesto 17; rilevati java $JV / javac $JCV"
+  else repairable_issue "JDK 17 non trovato"; fi
   ANDROID_CLI="$(command -v android 2>/dev/null || true)"
   [ -n "$ANDROID_CLI" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/android" ] || ANDROID_CLI="$SDK/cmdline-tools/latest/bin/android"
   if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
@@ -218,7 +218,7 @@ check_linux() {
     "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
   fi
   AVD_IMAGE_REL=""
-  AVD_CONFIG="$HOME/.android/avd/${AVD:-Medium_Phone_API_37.0}.avd/config.ini"
+  AVD_CONFIG="${ANDROID_AVD_HOME:-$HOME/.android/avd}/${AVD:-Medium_Phone_API_37.0}.avd/config.ini"
   if [ -f "$AVD_CONFIG" ]; then
     AVD_IMAGE_REL="$(awk -F= '/^image\.sysdir\.1=/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit}' "$AVD_CONFIG")"
     AVD_IMAGE_REL="${AVD_IMAGE_REL#"$SDK"/}"
@@ -634,7 +634,7 @@ if [ "$HOST" = Linux ]; then
   "$ANDROID_CLI" update
 
   AVD_NAME="${ANDROID_AVD_NAME:-Medium_Phone_API_37.0}"
-  AVD_CONFIG="$HOME/.android/avd/$AVD_NAME.avd/config.ini"
+  AVD_CONFIG="${ANDROID_AVD_HOME:-$HOME/.android/avd}/$AVD_NAME.avd/config.ini"
   SYSTEM_IMAGE_REL=""
   if [ -f "$AVD_CONFIG" ]; then
     SYSTEM_IMAGE_REL="$(awk -F= '/^image\.sysdir\.1=/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit}' "$AVD_CONFIG")"
