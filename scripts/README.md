@@ -4,6 +4,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 | Directory | Contenuto |
 |---|---|
+| `android/` | Strumenti Android multipiattaforma, inclusa la gestione del ciclo di vita AVD/app. |
 | `build/` | Helper di compilazione condivisi, come `linux-native-cargo.sh`. |
 | `check/` | Controlli non distruttivi dell'ambiente Linux/macOS e Windows. |
 | `configure/google-drive/` | Helper locali per credenziali OAuth Desktop, Web e iOS. |
@@ -28,6 +29,10 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 ## Suite di test
 
 L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
+
+## Strumenti Android
+
+- Ciclo di vita emulatore e app: `python3 scripts/android/emulator-lifecycle.py` (variabili e comportamento in `docs/targets/android/testing.md`).
 
 ## Regole per i percorsi
 
