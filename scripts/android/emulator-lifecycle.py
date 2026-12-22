@@ -1,5 +1,21 @@
 #!/usr/bin/env python3
-"""Gestisce il ciclo di vita di un AVD e dell'app Ciao-GUI tramite ADB."""
+"""Gestisce il ciclo di vita dell'AVD e dell'app Ciao-GUI tramite ADB.
+
+Funzionamento:
+- verifica e, se necessario, avvia l'emulatore Android;
+- controlla se Ciao-GUI è già presente tra le attività recenti e, se sì, la chiude;
+- avvia Ciao-GUI, ne verifica l'apertura e la chiude da Recenti;
+- chiude l'emulatore al termine, salvo diversa indicazione.
+
+Parametri CLI:
+- --keep-emulator-open: lascia acceso l'emulatore al termine; l'app viene comunque chiusa.
+
+Uso:
+    python3 scripts/android/emulator-lifecycle.py [--keep-emulator-open]
+
+Parametri ambiente: APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, WAIT_TIME,
+ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
+"""
 
 from __future__ import annotations
 
