@@ -38,7 +38,7 @@ Ogni strumento deve validare l'intero JSON prima di iniziare operazioni esterne.
 
 ## Integrazione
 
-Le primitive comuni sono importate da `tools/common/config.py`; non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
+Le primitive comuni sono importate da `tools/common/config.py`. Usare `parse_params_path()` per analizzare l'intera riga di comando: accetta soltanto `-path` e rifiuta qualsiasi altro argomento. Usare `load_params()` per caricare e validare il JSON. Non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
 - caricamento predefinito e percorso `-path`;
 - file mancante e JSON malformato;
 - chiavi duplicate, sconosciute e obbligatorie;
