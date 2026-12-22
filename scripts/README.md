@@ -31,7 +31,7 @@ L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei sing
 
 ## Strumenti Android
 
-Gli strumenti generici e riutilizzabili sono raccolti in `tools/`; il relativo indice e la documentazione sono nella directory stessa.
+Gli strumenti generici e riutilizzabili sono raccolti in [`tools/`](../tools/README.md); ogni strumento ha la propria documentazione accanto al codice.
 
 ## Regole per i percorsi
 
