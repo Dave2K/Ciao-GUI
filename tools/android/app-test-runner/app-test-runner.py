@@ -244,12 +244,14 @@ def main() -> int:
             verbose=config["verbose"],
         )
         preflight_diag = extract_diagnostic(preflight.stdout, "DIAGNOSTICA_FINALE=")
+        candidate_serial = preflight_diag.get("serial")
+        if isinstance(candidate_serial, str) and candidate_serial:
+            serial = candidate_serial
+            report["serial"] = serial
         if preflight.returncode != 0 or preflight_diag.get("result") != "SUCCESS":
             raise RunnerError(f"Preparazione ADB/AVD non riuscita: {preflight_diag.get('error', preflight.stdout[-3000:])}")
-        serial = preflight_diag.get("serial")
-        if not isinstance(serial, str) or not serial:
+        if not serial:
             raise RunnerError("Il lifecycle non ha restituito il seriale ADB selezionato.")
-        report["serial"] = serial
         report["phases"]["lifecycle"] = {"status": "PASS", "diagnostic": preflight_diag}
 
         apk_path: Path | None = None
