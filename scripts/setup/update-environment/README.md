@@ -145,7 +145,7 @@ Le voci sopra sono lacune o decisioni aperte emerse dal confronto. Non sono stat
 | Installazione/aggiornamento selettivo | DA IMPLEMENTARE |
 | Diagnostica iniziale/finale equivalente | DA IMPLEMENTARE |
 | Integrazione Web e Android | DA IMPLEMENTARE |
-| Test scaffold configurazione su Kubuntu | PASS: configurazione valida, 7/7 test (conferma utente 2026-12-23) |
+| Test scaffold configurazione su Kubuntu | Baseline precedente PASS: configurazione valida, 7/7 test (conferma utente 2026-12-23); il nuovo test CLI per `-path` senza valore è DA ESEGUIRE |
 | Runtime installazione/aggiornamento toolchain su Kubuntu | NON ESEGUITO |
 | Parità e verifica Windows | NON AVVIATE |
 | Parità e verifica macOS | NON AVVIATE |
