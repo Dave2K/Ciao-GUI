@@ -24,7 +24,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | Unico argomento CLI `-path` | IMPLEMENTATO NEL MODULO COMUNE; DA INTEGRARE NEGLI STRUMENTI |
 | Ricerca predefinita nella cartella dello strumento | IMPLEMENTATA NEL MODULO COMUNE |
 | Validazione rigorosa e diagnostica | IMPLEMENTATA NEL MODULO COMUNE |
-| Test automatici del modulo comune | SCRITTI; ESECUZIONE LOCALE DA CONFERMARE |
+| Test automatici del modulo comune | 13 casi scritti; ESECUZIONE LOCALE DA CONFERMARE |
 
 ## Inventario strumenti
 
@@ -34,7 +34,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | `tools/common/interaction.py` | Primitive prompt precedenti | LEGACY, da superare | NON RICERTIFICATO: suite storica non rieseguita dopo l'introduzione dello standard JSON | NON ESEGUITO | NON ESEGUITO | Rimuovere solo dopo aver verificato che nessun consumer la usi |
 | `tools/android/emulator-lifecycle.py` | Python esistente, lifecycle AVD/app | NON CONFORME: CLI, JSON opzionale ed env | PASS storico: 35 test simulati; Phone e Tablet runtime PASS | NON ESEGUITO | NON ESEGUITO | Migrare configurazione a params.json e organizzare tool/test |
 | `tools/android/android-build.py` | Builder Python implementato | NON CONFORME: CLI e prompt | PASS storico: 20 test unitari simulati | NON ESEGUITO | NON ESEGUITO | Migrare a params.json; verificare build reale AVD |
-| `tools/android/app-test-runner.py` | Non implementato | DA DEFINIRE CON LO STANDARD | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Implementare orchestratore dopo i componenti |
+| `tools/android/app-test-runner.py` | Non implementato | DA IMPLEMENTARE CON LO STANDARD | NON ESEGUITO | NON ESEGUITO | NON ESEGUITO | Implementare orchestratore dopo i componenti |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
 ## Evidenze storiche disponibili
