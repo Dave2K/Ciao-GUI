@@ -374,7 +374,7 @@ def open_recents(adb: str, serial: str) -> None:
     if size.returncode != 0:
         fail(f"Impossibile rilevare la dimensione dello schermo per aprire Recenti: {size.stdout.strip()}")
 
-    sizes = re.findall(r"(?:Override|Physical) size:\\s*(\\d+)x(\\d+)", size.stdout)
+    sizes = re.findall(r"(?:Override|Physical) size:\s*(\d+)x(\d+)", size.stdout)
     if not sizes:
         fail(f"Dimensione dello schermo non riconosciuta da 'wm size': {size.stdout.strip()}")
     width, height = map(int, sizes[-1])
