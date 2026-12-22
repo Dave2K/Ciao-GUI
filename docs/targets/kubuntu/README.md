@@ -11,7 +11,7 @@
 
 ## Allineamento degli script
 
-**Stato: APERTO.** Le task VS Code del workspace Kubuntu sono state allineate agli obiettivi condivisi e alle differenze tecniche necessarie per Linux. Resta da completare l'analisi e l'allineamento degli script di Kubuntu alla versione Windows, riferimento funzionale e organizzativo. Non confondere questa attività con l'allineamento della copertura UI E2E, tracciato separatamente in [Testing](testing.md).
+**Stato: APERTO — verifica runtime residua.** Le task VS Code mantengono gli stessi obiettivi condivisi. `scripts/setup/update-environment.sh` è stato aggiornato per allineare a Windows la diagnostica e la gestione dei componenti comuni (Python, Playwright e revisioni browser, Rust, Trunk ed estensioni VS Code), mantenendo le procedure specifiche Linux per APT e Android SDK/NDK. L'allineamento non è chiuso finché lo script aggiornato non supera la verifica sintattica e l'esecuzione completa su Kubuntu. Non confondere questa attività con l'allineamento della copertura UI E2E, tracciato separatamente in [Testing](testing.md).
 
 Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.
 
