@@ -4,7 +4,7 @@
 
 Questa pagina conserva la specifica approvata per la pipeline Android. L'obiettivo è avere un unico orchestratore riutilizzabile che prepari l'ambiente, ottenga una nuova build, la installi, avvii l'applicazione, invochi un test specifico e infine esegua sempre la pulizia prevista.
 
-**Stato:** architettura approvata; primo componente Python di build creato, test automatici scritti ma non ancora eseguiti. Orchestratore e test d'integrazione restano da implementare. Le prove già completate con `emulator-lifecycle.py` restano una baseline separata e non dimostrano ancora il funzionamento della nuova pipeline.
+**Stato:** architettura approvata; builder Python implementato e suite di 20 test superata su Kubuntu. Le primitive condivise per l'interazione sono state introdotte; l'integrazione interattiva del builder è presente, ma la relativa esecuzione manuale e la build reale su AVD restano da verificare. Orchestratore e test d'integrazione restano da implementare. Le prove già completate con `emulator-lifecycle.py` restano una baseline separata e non dimostrano ancora il funzionamento della nuova pipeline.
 
 ## Decisioni approvate
 
@@ -37,11 +37,13 @@ L'orchestratore riutilizza questo componente invece di duplicarne le interrogazi
 
 ### 2. Build Android in Python
 
-Il primo componente è `tools/android/android-build.py`. È una build helper non interattiva, richiamabile dall'orchestratore, che riceve il seriale ADB già selezionato e il profilo (Release predefinito, come nel launcher Bash attuale). La conversione mantiene il flusso tecnico del launcher Bash `scripts/run/run-androidOS.sh`, separandolo dal lifecycle e dai test. Riceve almeno:
+Il primo componente è `tools/android/android-build.py`. È una build helper richiamabile direttamente o dall'orchestratore. Se lanciato direttamente da terminale, richiede le scelte mancanti (profilo Debug/Release, seriale ADB e attivazione UI testing); quando è invocato dall'orchestratore opera in modalità non interattiva e riceve esplicitamente tali parametri. La conversione mantiene il flusso tecnico del launcher Bash `scripts/run/run-androidOS.sh`, separandolo dal lifecycle e dai test. Riceve almeno:
 - profilo Debug/Release;
 - seriale del dispositivo già selezionato;
-- eventuale attivazione della feature `ui-testing`;
+- attivazione o disattivazione esplicita della feature `ui-testing`;
 - percorsi e timeout necessari.
+
+La modalità automatica va forzata con `--non-interactive`; il chiamante deve passare `--profile`, `--serial` e una delle opzioni `--ui-testing` / `--no-ui-testing`. L'avvio diretto può usare `--interactive` per forzare i prompt oppure lasciare che la modalità sia rilevata dal terminale.
 
 La procedura mantiene il flusso tecnico già adottato:
 - verifica directory build e prerequisiti;
@@ -59,7 +61,7 @@ La build non deve scaricare o aggiornare la toolchain: la preparazione resta res
 
 #### Stato del builder
 
-File implementati: `tools/android/android-build.py` e `tools/android/test_android_build.py`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale fornito, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. I test coprono funzioni di discovery, mapping ABI/host, configurazione linker, target Rust e dry-run della firma. **Nessun test del builder è ancora dichiarato PASS**: manca l'esecuzione della suite e la build reale su AVD. La suite contiene 20 casi e si esegue con `python3 tools/android/test_android_build.py`; la verifica sintattica si esegue con `python3 -m py_compile tools/android/android-build.py tools/android/test_android_build.py`.
+File implementati: `tools/android/android-build.py` e `tools/android/test_android_build.py`. Il builder individua SDK, NDK, JDK, ADB e Gradle, ricava l'ABI dal seriale fornito, verifica il target Rust, configura il linker NDK, gestisce la firma locale Release, compila Cargo, prepara JNI, applica lo strip Release e genera/conserva l'APK. I test coprono funzioni di discovery, mapping ABI/host, configurazione linker, target Rust e dry-run della firma. La suite contiene 20 casi ed è stata eseguita su Kubuntu con esito PASS (`Ran 20 tests`, `OK`). La verifica sintattica è stata completata senza errori. La build reale su AVD resta da eseguire. La suite si esegue con `python3 tools/android/test_android_build.py`; la verifica sintattica si esegue con `python3 -m py_compile tools/android/android-build.py tools/android/test_android_build.py`.
 
 ## 3. Orchestratore
 
@@ -103,6 +105,8 @@ Sono previste almeno queste modalità:
 Le modalità che saltano build o installazione devono essere esplicite e visibili nel riepilogo, per evitare di scambiare una prova parziale per una pipeline completa.
 
 ## Parametri e help
+
+Gli script seguono il contratto condiviso in [interaction.md](../common/interaction.md): avvio diretto interattivo per le scelte mancanti; invocazione da orchestratore non interattiva, con parametri espliciti e errore in caso di configurazione incompleta. L'orchestratore deve passare `--non-interactive` a ogni componente secondario.
 
 L'interfaccia CLI dovrà documentare almeno:
 - `--avd-name` e `--serial`;
