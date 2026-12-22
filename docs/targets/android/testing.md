@@ -74,6 +74,9 @@ La suite verifica configurazione e primitive isolate; non sostituisce la prova r
 
 ## Esiti documentati
 
+- **22/12/2026 — suite Android Builder:** `python3 tools/android/test_android_build.py`, eseguita su Kubuntu: **PASS 28/28** (`Ran 28 tests` / `OK`). La suite copre ABI, validazione JSON, preparazione build, host e rilevamento toolchain; non esegue una build reale.
+- **22/12/2026 — suite App Test Runner:** `python3 tools/android/app-test-runner/test_app_test_runner.py`, eseguita su Kubuntu: **PASS 14/14** (`Ran 14 tests` / `OK`). La suite copre configurazione, modalità e primitive dell'orchestratore; non avvia ADB/AVD e non sostituisce la prova runtime.
+
 - **22/12/2026 — lifecycle automatico:** `tools/android/test_emulator_lifecycle.py` PASS 25/25 su Kubuntu dopo il pull del commit `a3e4dd0`; output `Ran 25 tests` / `OK`. La prova copre le primitive isolate, non l'interazione runtime con un AVD.
 - **22/12/2026 — prima prova runtime Android Settings su AVD Tablet `Small_Tablet`:** preflight, avvio app e test funzionale PASS; cleanup FAIL perché il gesto Recenti usava dimensioni fisiche non coerenti con la rotazione (`wm size=1920x1200`, `mRotation=3`, UI/task 1200x1920). Report storico `build/android/test-reports/app-test-runner-20261222-221322.json`, durata 14,01 s, risultato `FAIL`. Il difetto è stato corretto usando i bounds UIAutomator correnti. **Questa prova negativa è superata** dalla successiva esecuzione completa PASS descritta sotto.
 - **22/12/2026 — runtime Android Settings dopo la correzione:** orchestratore `app-test-runner.py`, modalità `installed_app`, su Kubuntu e AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`): **PASS completo**. Preflight ADB/AVD PASS; avvio `com.android.settings` PASS; `test_android_settings.py` PASS (package installato e Activity in primo piano); cleanup PASS. Il lifecycle ha aperto Recenti tramite gesto, riconosciuto la scheda Impostazioni e l'ha rimossa con swipe. Diagnostica finale app: `in_recents=false`, `foreground=false`, `process_running=false`. Spegnimento AVD e verifica di chiusura PASS. Report: `build/android/test-reports/app-test-runner-20261222-215838.json`; durata 34,58 s; `APP_TEST_RUNNER_RESULT.result=SUCCESS`. La precedente prova con cleanup FAIL è superata da questa verifica.
@@ -87,4 +90,4 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — suite lifecycle PASS 25/25 e runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet, incluso cleanup app e spegnimento emulatore. Restano da eseguire le suite builder e orchestratore e la pipeline completa Ciao-GUI.
+- **Ultimo aggiornamento:** 2026-12-22 — suite lifecycle 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet, incluso cleanup app e spegnimento emulatore. Resta da eseguire la pipeline completa Ciao-GUI.
