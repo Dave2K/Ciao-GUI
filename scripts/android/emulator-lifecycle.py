@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import shutil
@@ -324,6 +325,20 @@ def open_recents(adb: str, serial: str) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Verifica/avvia l'emulatore Android, chiude un'eventuale istanza "
+            "precedente di Ciao-GUI, esegue il ciclo di apertura e chiusura "
+            "dell'app e, per impostazione predefinita, chiude l'emulatore."
+        )
+    )
+    parser.add_argument(
+        "--keep-emulator-open",
+        action="store_true",
+        help="lascia l'emulatore acceso al termine; l'app viene comunque chiusa.",
+    )
+    args = parser.parse_args()
+
     if TIMEOUT <= 0 or WAIT_TIME < 0:
         fail("TIMEOUT deve essere maggiore di zero e WAIT_TIME non può essere negativo.")
 
@@ -338,6 +353,7 @@ def main() -> int:
     print(f"  AVD_NAME={AVD_NAME}")
     print(f"  TIMEOUT={TIMEOUT:g} secondi")
     print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
+    print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open}")
     print(f"  Android SDK={sdk}")
 
     show_step(1, "Avvio server ADB")
@@ -496,24 +512,30 @@ def main() -> int:
     wait_for(f"rimozione dai Recenti della scheda di {APP_NAME}", app_removed)
     print(f"Scheda di {APP_NAME} rimossa dai Recenti.")
 
-    show_step(17, "Ritorno alla Home e attesa prima di chiudere l'emulatore")
-    go_home_and_wait(adb, serial, "prima di chiudere l'emulatore")
+    show_step(17, "Ritorno alla Home e preparazione uscita")
+    go_home_and_wait(adb, serial, "prima di terminare lo script")
 
-    show_step(18, "Chiusura emulatore")
-    killed = adb_command(adb, "emu", "kill", serial=serial, timeout=3)
-    if killed.returncode != 0:
-        print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
+    if args.keep_emulator_open:
+        show_step(18, "Chiusura emulatore")
+        print("SKIP: --keep-emulator-open richiesto; l'emulatore resta acceso.")
+        show_step(19, "Verifica chiusura emulatore")
+        print("SKIP: l'emulatore deve rimanere disponibile.")
+    else:
+        show_step(18, "Chiusura emulatore")
+        killed = adb_command(adb, "emu", "kill", serial=serial, timeout=3)
+        if killed.returncode != 0:
+            print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
 
-    show_step(19, "Verifica chiusura emulatore")
+        show_step(19, "Verifica chiusura emulatore")
 
-    def emulator_stopped() -> tuple[bool, str]:
-        rows = device_rows(adb)
-        still_present = any(device == serial for device, _ in rows)
-        return not still_present, f"serial {serial}; dispositivi ADB={rows}"
+        def emulator_stopped() -> tuple[bool, str]:
+            rows = device_rows(adb)
+            still_present = any(device == serial for device, _ in rows)
+            return not still_present, f"serial {serial}; dispositivi ADB={rows}"
 
-    wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
-    print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
-    print("\nESITO: procedura completata.")
+        wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped)
+        print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
+
     return 0
 
 
