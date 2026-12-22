@@ -13,13 +13,14 @@ ROOT="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
 ok() { echo "[OK] $*"; PASS=$((PASS+1)); }
 warn() { echo "[AVVISO] $*"; WARN=$((WARN+1)); }
 fail() { echo "[ERRORE] $*"; FAIL=$((FAIL+1)); }
+repairable_issue() { if [ "${CHECK_BEFORE_CORRECTIONS:-0}" -eq 1 ]; then warn "$*"; else fail "$*"; fi; }
 has() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n==== %s ====\n' "$*"; }
 
 check_python() {
   section "Python per gli script di test"
   if ! has python3; then
-    warn "Python 3 non trovato nel PATH (richiesto Python 3.11 o superiore)"
+    repairable_issue "Python 3 non trovato nel PATH (richiesto Python 3.11 o superiore)"
     return
   fi
   PYTHON_VERSION="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || true)"
@@ -27,7 +28,7 @@ check_python() {
   if [ "$PYTHON_OK" = yes ]; then
     ok "Python $PYTHON_VERSION (richiesto >= 3.11)"
   else
-    warn "Python $PYTHON_VERSION: richiesto Python 3.11 o superiore"
+    repairable_issue "Python $PYTHON_VERSION: richiesto Python 3.11 o superiore"
   fi
 }
 
@@ -72,20 +73,20 @@ check_playwright() {
   E2E_VENV="$ROOT/build/linux/web-e2e-venv"
   E2E_PYTHON="$E2E_VENV/bin/python"
   if [ ! -x "$E2E_PYTHON" ]; then
-    fail "Virtualenv E2E non trovato: $E2E_VENV (eseguire la task 30 UPDATE)"
+    repairable_issue "Virtualenv E2E non trovato: $E2E_VENV (eseguire la task 30 UPDATE)"
     return
   fi
   PW_VERSION="$("$E2E_PYTHON" -c 'from importlib.metadata import version; print(version("playwright"))' 2>/dev/null || true)"
   if [ -n "$PW_VERSION" ]; then
     ok "Playwright Python $PW_VERSION ($E2E_VENV)"
   else
-    fail "Pacchetto Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
+    repairable_issue "Pacchetto Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
     return
   fi
   if BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
     ok "$BROWSER_STATE"
   else
-    fail "Revisioni Chromium/Headless Shell/componenti ausiliari Playwright mancanti o non coerenti: $(printf '%s' "$BROWSER_STATE" | tr '\n' ' ')"
+    repairable_issue "Revisioni Chromium/Headless Shell/componenti ausiliari Playwright mancanti o non coerenti: $(printf '%s' "$BROWSER_STATE" | tr '\n' ' ')"
   fi
 }
 
@@ -161,7 +162,7 @@ check_linux() {
   for PKG in $PKGS; do
     dpkg-query -W -f='${db:Status-Status}' "$PKG" 2>/dev/null | grep -qx installed || MISSING="$MISSING $PKG"
   done
-  [ -z "$MISSING" ] && ok "Pacchetti APT richiesti installati" || warn "Pacchetti APT mancanti:$MISSING"
+  [ -z "$MISSING" ] && ok "Pacchetti APT richiesti installati" || repairable_issue "Pacchetti APT mancanti:$MISSING"
   read -r -a PKG_ARRAY <<< "$PKGS"
   if APT_SIMULATION="$(apt-get -s install --only-upgrade "${PKG_ARRAY[@]}" 2>&1)"; then
     UPGRADES="$(printf '%s\n' "$APT_SIMULATION" | awk '/^Inst / {print $2}')"
@@ -314,6 +315,7 @@ run_environment_check() {
 echo
 echo "==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ===="
 PRECHECK_STATUS=0
+CHECK_BEFORE_CORRECTIONS=1
 run_environment_check || PRECHECK_STATUS=$?
 echo "Verifica iniziale terminata (codice: $PRECHECK_STATUS)."
 
@@ -638,6 +640,7 @@ fi
 echo
 echo "==== Verifica finale ambiente ===="
 POSTCHECK_STATUS=0
+CHECK_BEFORE_CORRECTIONS=0
 run_environment_check || POSTCHECK_STATUS=$?
 echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."
 if [ "$POSTCHECK_STATUS" -ne 0 ]; then echo "ERRORE: la verifica finale ha rilevato errori (codice $POSTCHECK_STATUS)." >&2; exit "$POSTCHECK_STATUS"; fi
