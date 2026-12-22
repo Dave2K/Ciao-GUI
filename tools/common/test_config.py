@@ -3,14 +3,13 @@
 
 from __future__ import annotations
 
-import argparse
 import tempfile
 import unittest
 from pathlib import Path
 
 from config import (
     ConfigError,
-    add_params_path_argument,
+    parse_params_path,
     load_params,
     resolve_params_path,
     validate_boolean,
@@ -77,12 +76,13 @@ class ParamsLoadingTests(unittest.TestCase):
         self.write(content='\ufeff{"mode":"start"}')
         self.assertEqual(load_params(self.script_dir)["mode"], "start")
 
-    def test_only_path_argument_is_registered(self):
-        parser = argparse.ArgumentParser(add_help=False)
-        add_params_path_argument(parser)
-        self.assertEqual(parser.parse_args(["-path", "custom.json"]).params_path, "custom.json")
+    def test_only_path_argument_is_accepted(self):
+        self.assertEqual(parse_params_path(["-path", "custom.json"]), "custom.json")
+        self.assertEqual(parse_params_path([]), None)
         with self.assertRaises(SystemExit):
-            parser.parse_args(["--serial", "emulator-5554"])
+            parse_params_path(["--serial", "emulator-5554"])
+        with self.assertRaises(SystemExit):
+            parse_params_path(["--dry-run"])
 
 
 class ParamValidationTests(unittest.TestCase):
