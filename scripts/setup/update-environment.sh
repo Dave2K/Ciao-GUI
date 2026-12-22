@@ -45,7 +45,7 @@ def run(args):
 plan = run([sys.executable, "-m", "playwright", "install", "--dry-run", "chromium"])
 expected = list(dict.fromkeys(
     os.path.normpath(path.strip())
-    for path in re.findall(r"^\\s*Install location:\\s*(.+?)\\s*$", plan, re.MULTILINE)
+    for path in re.findall(r"^\s*Install location:\s*(.+?)\s*$", plan, re.MULTILINE)
 ))
 if not expected:
     raise SystemExit("Playwright --dry-run non ha restituito le directory delle revisioni richieste.")
@@ -293,6 +293,7 @@ run_environment_check() {
   FAIL=0
   printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
   case "$(uname -s)" in Linux) check_linux;; Darwin) check_macos;; *) fail "Sistema non supportato: usare update-environment.sh su Linux o macOS";; esac
+  check_python
   check_playwright
   check_rust
   printf '\n==== Riepilogo controllo ambiente ====\nOK: %d | Avvisi: %d | Errori: %d\n' "$PASS" "$WARN" "$FAIL"
