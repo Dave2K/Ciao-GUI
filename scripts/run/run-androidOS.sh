@@ -358,15 +358,13 @@ echo "==> Installazione APK su $DEVICE_ID"
 adb -s "$DEVICE_ID" install -r "$APK_PATH"
 adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
 
-# In modalità E2E l'app è uno strumento temporaneo: arrestarla sempre all'uscita,
-# anche se il runner fallisce. L'AVD selezionato resta acceso.
+# In modalità E2E la chiusura dell'app avviene dalla voce UI «Esci».
+# All'uscita viene rimosso soltanto il port forwarding; l'AVD resta acceso.
 cleanup_ui_testing() {
     local exit_status=$?
     trap - EXIT
     if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" && -n "${DEVICE_ID:-}" ]]; then
-        adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
         adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
-        echo "App Ciao-GUI arrestata; emulatore lasciato attivo."
     fi
     exit "$exit_status"
 }
