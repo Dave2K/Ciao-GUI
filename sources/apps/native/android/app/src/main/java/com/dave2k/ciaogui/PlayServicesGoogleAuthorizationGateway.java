@@ -6,6 +6,7 @@ import com.google.android.gms.auth.api.identity.AuthorizationClient;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
+import com.google.android.gms.common.api.ApiException;
 import com.google.android.gms.tasks.Task;
 
 import java.util.Objects;
@@ -29,7 +30,7 @@ public final class PlayServicesGoogleAuthorizationGateway implements GoogleAutho
     }
 
     @Override
-    public AuthorizationResult getAuthorizationResultFromIntent(Intent intent) {
+    public AuthorizationResult getAuthorizationResultFromIntent(Intent intent) throws ApiException {
         return client.getAuthorizationResultFromIntent(intent);
     }
 }
