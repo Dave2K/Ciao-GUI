@@ -369,7 +369,7 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Pacchetti APT richiesti da Ciao-GUI"
   sudo apt-get update
-  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
+  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk unzip
 else
   command -v brew >/dev/null 2>&1 || { echo "Homebrew non trovato. Installarlo dalla procedura ufficiale https://brew.sh/." >&2; exit 1; }
   echo
