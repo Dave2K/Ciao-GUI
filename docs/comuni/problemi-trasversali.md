@@ -73,3 +73,13 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Problema:** importazione To Do con conferma/sostituzione non verificata su tutti i target.
 - **Prossimo passo:** verificare selezione file, sostituzione archivio e import Google Drive separatamente per ogni target non ancora confermato.
 - **Cronologia:** 2026-12-21 17:14 — Assistente: voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
+
+## K14 — Estensione Python mancante in Visual Studio Code
+
+- **Creato:** 2026-12-22.
+- **Ultimo aggiornamento:** 2026-12-22.
+- **Stato:** DA SISTEMARE.
+- **Target:** strumenti di sviluppo condivisi (Kubuntu, Windows e macOS).
+- **Gravità/Priorità:** S4/P3.
+- **Problema:** l'estensione ufficiale Python di Microsoft per Visual Studio Code (`ms-python.python`) non è inclusa nelle estensioni raccomandate e gestite dal repository.
+- **Prossimo passo:** aggiungere `ms-python.python` a `.vscode/extensions.json` e agli elenchi di controllo/installazione degli script di aggiornamento ambiente per i sistemi supportati; verificare che VS Code la rilevi correttamente.
