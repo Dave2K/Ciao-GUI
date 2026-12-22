@@ -431,6 +431,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(
         prog="emulator-lifecycle.py",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
         description=(
             "Gestisce il ciclo di vita di un AVD o di un dispositivo Android fisico "
             "e dell'app selezionata. Per impostazione predefinita riutilizza o avvia "
@@ -449,6 +450,9 @@ CONFIGURAZIONE:
   --dry-run mostra il piano senza eseguire comandi ADB o input Android.
   --keep-emulator-open mantiene acceso l'AVD; --close-emulator ne forza lo spegnimento.
   --verbose mostra i dettagli dei comandi e della diagnostica.
+  Variabili: APP_NAME, APP_PACKAGE, AVD_NAME, ANDROID_SERIAL, APP_MODE,
+  TIMEOUT, ADB_TIMEOUT, BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME,
+  ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR.
 
 ESEMPI:
   python emulator-lifecycle.py --help
