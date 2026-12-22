@@ -5,25 +5,25 @@
 Gli strumenti Python del repository usano un file JSON come unica fonte dei parametri operativi. La convenzione nasce in Ciao-GUI ed è progettata per essere riutilizzabile in strumenti di altri progetti.
 
 Ogni strumento mantiene:
-- \`params.json\`: configurazione effettiva dell'ambiente;
-- \`params.example.json\`: esempio completo e documentato della struttura ammessa.
+- `params.json`: configurazione effettiva dell'ambiente;
+- `params.example.json`: esempio completo e documentato della struttura ammessa.
 
 I file effettivi possono contenere percorsi locali e impostazioni specifiche; non inserire segreti o credenziali nel repository.
 
 ## Avvio
 
-L'unico argomento operativo ammesso sulla riga di comando è \`-path\`, che indica il file JSON:
+L'unico argomento operativo ammesso sulla riga di comando è `-path`, che indica il file JSON:
 
     python3 main.py
     python3 main.py -path /percorso/params.json
 
-Senza \`-path\`, lo strumento cerca \`params.json\` nella propria cartella. Un percorso relativo passato con \`-path\` è risolto rispetto alla directory corrente; un percorso assoluto viene usato direttamente.
+Senza `-path`, lo strumento cerca `params.json` nella propria cartella. Un percorso relativo passato con `-path` è risolto rispetto alla directory corrente; un percorso assoluto viene usato direttamente.
 
 Non sono ammessi parametri operativi, override tramite variabili d'ambiente o precedenze tra CLI, ambiente e JSON. Anche opzioni come profilo, timeout, modalità, dry-run e verbose appartengono al JSON quando previste dallo strumento.
 
 ## Comportamento ed errori
 
-Il modulo condiviso \`tools/common/config.py\`:
+Il modulo condiviso `tools/common/config.py`:
 - risolve il percorso predefinito o quello esplicito;
 - legge JSON UTF-8 (anche con BOM);
 - richiede un oggetto JSON alla radice;
@@ -38,12 +38,12 @@ Ogni strumento deve validare l'intero JSON prima di iniziare operazioni esterne.
 
 ## Integrazione
 
-Le primitive comuni sono importate da \`tools/common/config.py\`; non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
-- caricamento predefinito e percorso \`-path\`;
+Le primitive comuni sono importate da `tools/common/config.py`; non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
+- caricamento predefinito e percorso `-path`;
 - file mancante e JSON malformato;
 - chiavi duplicate, sconosciute e obbligatorie;
 - tipi e limiti dei parametri specifici;
-- assenza di argomenti CLI diversi da \`-path\`.
+- assenza di argomenti CLI diversi da `-path`.
 
 ## Stato della migrazione
 
