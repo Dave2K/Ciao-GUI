@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati l'orchestratore, il test d'integrazione iniziale con Android Settings e la separazione dei tre file di configurazione. Il builder mantiene la build Debug reale già superata su AVD Phone in Kubuntu. Le nuove suite dell'orchestratore e del lifecycle, così come le prove runtime della pipeline coordinata, sono **NON ESEGUITE**. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
+**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone in Kubuntu, incluso cleanup dell'app da Recenti e spegnimento AVD. La suite automatica dell'orchestratore e la pipeline completa Ciao-GUI restano NON ESEGUITE. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
 
 ## Componenti e responsabilità
 
@@ -129,10 +129,11 @@ Le suite del lifecycle e dell'orchestratore verificano configurazione e primitiv
 
 Sequenza di verifica:
 1. eseguire le suite aggiornate lifecycle, builder e orchestratore su Kubuntu;
-2. provare `installed_app` con Android Settings su AVD Phone;
-3. ripetere separatamente su AVD Tablet;
-4. provare `pipeline` con Ciao-GUI: build Debug, installazione, avvio, smoke test e cleanup;
-5. registrare separatamente eventuali prove su dispositivo fisico;
-6. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
+2. ripetere `installed_app` con Android Settings su AVD Tablet;
+3. provare `pipeline` con Ciao-GUI: build Debug, installazione, avvio, smoke test e cleanup;
+4. registrare separatamente eventuali prove su dispositivo fisico;
+5. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
 
-**Stato test orchestratore:** suite automatica NON ESEGUITA; prova runtime Settings NON ESEGUITA; pipeline completa Ciao-GUI NON ESEGUITA.
+**Esiti runtime 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0`:** modalità `installed_app`, seriale `emulator-5554`; preflight PASS, launch PASS, test `test_android_settings.py` PASS, cleanup PASS. La chiusura app ha riconosciuto la scheda Recenti e verificato `in_recents=false`, `foreground=false`, `process_running=false`; l'AVD è stato spento e la chiusura confermata. Report `build/android/test-reports/app-test-runner-20261222-215838.json`, durata 34,58 s, risultato `SUCCESS`.
+
+**Stato test orchestratore:** suite automatica di 14 test NON ESEGUITA; runtime `installed_app` Settings su Phone PASS; runtime Settings su Tablet NON ESEGUITO; pipeline completa Ciao-GUI NON ESEGUITA.
