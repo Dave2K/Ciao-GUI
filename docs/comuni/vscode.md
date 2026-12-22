@@ -8,6 +8,10 @@ I workspace versionati sono distinti per host:
 
 Aprire il workspace corrispondente al sistema sul quale si lavora. Le configurazioni condivise sono in `.vscode/extensions.json`, `.vscode/settings.json`, `.vscode/tasks.json` e `.vscode/launch.json`; questi file versionati sono la fonte di verità. Le task comuni restano in `.vscode/tasks.json`; le task esclusive di una piattaforma sono definite nella proprietà `tasks` del relativo file `.code-workspace`.
 
+## Estensioni
+
+Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli script di aggiornamento ambiente ne verificano/installano l'elenco previsto. È ancora **DA SISTEMARE** l'aggiunta dell'estensione ufficiale Python (`ms-python.python`): vedere [K14 — Estensione Python mancante](problemi-trasversali.md#k14--estensione-python-mancante-in-visual-studio-code).
+
 ## Regole
 
 - Le task VS Code richiamano script del repository: per capire gli effetti consultare [Script](script.md) e la guida del target.
