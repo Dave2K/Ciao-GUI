@@ -358,7 +358,7 @@ def main() -> int:
     parser.add_argument(
         "--leave-app-open",
         action="store_true",
-        help="dopo l'eventuale chiusura iniziale e il riavvio, lascia l'app aperta.",
+        help="chiude un'eventuale istanza già aperta, riavvia l'app e la lascia in primo piano.",
     )
     parser.add_argument(
         "--keep-app-open-if-running",
