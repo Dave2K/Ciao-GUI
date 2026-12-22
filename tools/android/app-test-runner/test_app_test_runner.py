@@ -29,7 +29,7 @@ DEFAULT_PARAMS = {
     "test_script": "tools/android/app-test-runner/test_android_settings.py",
     "test_args": [],
     "adb_timeout": 15,
-    "boot_timeout": 180,
+    "boot_timeout": 120,
     "build_timeout": 1800,
     "install_timeout": 120,
     "app_timeout": 60,
