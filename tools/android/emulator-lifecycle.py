@@ -345,6 +345,8 @@ def open_recents(adb: str, serial: str) -> None:
 
 
 def main() -> int:
+    global APP_NAME, APP_PACKAGE, TIMEOUT, WAIT_TIME
+
     parser = argparse.ArgumentParser(
         description=(
             "Verifica o avvia un emulatore Android e gestisce il ciclo di vita "
@@ -392,7 +394,6 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    global APP_NAME, APP_PACKAGE, TIMEOUT, WAIT_TIME
     APP_NAME = args.app_name.strip()
     APP_PACKAGE = args.app_package.strip()
     TIMEOUT = args.timeout
