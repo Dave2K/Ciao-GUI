@@ -95,6 +95,12 @@ def load_configuration() -> dict[str, Any]:
         raise ConfigError("'test_script' deve essere null con mode=ui_e2e: viene usata la suite android-ui-e2e.")
     if result["mode"] == "ui_e2e" and result["apk_path"] is not None:
         raise ConfigError("'apk_path' deve essere null con mode=ui_e2e: l'APK viene prodotto dal builder.")
+    if result["mode"] == "ui_e2e" and result["app_package"] != "com.dave2k.ciaogui":
+        raise ConfigError("mode=ui_e2e richiede app_package=com.dave2k.ciaogui.")
+    if result["mode"] == "ui_e2e" and result["test_args"]:
+        raise ConfigError("test_args deve essere vuoto con mode=ui_e2e: la suite ha argomenti fissi.")
+    if result["mode"] == "ui_e2e" and (result["keep_app_open"] or not result["keep_emulator_open"]):
+        raise ConfigError("mode=ui_e2e richiede keep_app_open=false e keep_emulator_open=true.")
     if result["keep_app_open"] and not result["keep_emulator_open"]:
         raise ConfigError("'keep_app_open=true' richiede anche 'keep_emulator_open=true'.")
     return result
