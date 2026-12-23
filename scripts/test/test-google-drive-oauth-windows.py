@@ -12,8 +12,6 @@ import platform
 import subprocess
 import sys
 import tempfile
-from unittest.mock import patch
-
 import importlib.util
 
 SCRIPT_DIR = Path(__file__).resolve().parent
