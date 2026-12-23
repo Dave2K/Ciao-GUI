@@ -27,6 +27,10 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
+### Launcher Native Linux principale
+
+`run/run-linuxOS.py` è la conversione Python del launcher `run/run-linuxOS.sh`: seleziona Release/Debug, compila tramite l'helper Bash `build/linux-native-cargo.sh`, verifica l'eseguibile, registra la desktop entry Wayland/KDE, aggiorna la cache KDE quando disponibile e avvia l'app. La suite `python3 scripts/run/tests/test_run_linux_os.py -v` ha **20/20 test PASS nel container Linux dell'assistente**. È **DA TESTARE su Kubuntu**; non è collegato alle task VS Code e il Bash resta il riferimento operativo fino alla verifica di parità.
+
 ### Helper Native Linux
 
 `run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo.
