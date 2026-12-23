@@ -61,10 +61,11 @@ Le modalità sono:
 - `pipeline`: esegue lifecycle, build Cargo/Gradle, installazione APK, avvio, test e cleanup.
 - `existing_apk`: installa un APK esistente, avvia, testa e pulisce.
 - `lifecycle_only`: verifica ADB/AVD senza avviare l'app.
+- `ui_e2e`: build con feature `ui-testing`, avvio MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]`, `keep_app_open=false` e `keep_emulator_open=true`. La suite chiude l'app tramite UI «Esci»; l'AVD resta acceso.
 
 Il builder ha configurazione separata in `tools/android/build/params.json`; il lifecycle usa `tools/android/params.json`. Non copiare lo stesso JSON tra i tre strumenti: ogni `params.example.json` ha uno schema distinto.
 
-Il test funzionale riceve il seriale con `--serial`; il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
+Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. Il cleanup ordinario viene tentato dopo ogni errore successivo alla selezione del seriale; `ui_e2e` rimuove il port forwarding e lascia acceso l'AVD. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
 
 Suite automatica dell'orchestratore:
 
@@ -90,7 +91,7 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — builder 28/28, orchestratore 14/14 e lifecycle 27/27 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline completa Ciao-GUI PASS su AVD Phone.
+- **Ultimo aggiornamento:** 2026-12-23 — aggiunta modalità orchestratore `ui_e2e`; suite aggiornata e runtime AVD ancora DA TESTARE. Baseline precedenti: builder 28/28, orchestratore 14/14 e lifecycle 27/27 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline completa Ciao-GUI PASS su AVD Phone.
 
 
 ## Pipeline completa Ciao-GUI — 22/12/2026
