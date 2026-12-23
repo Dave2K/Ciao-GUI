@@ -25,9 +25,11 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
-### Helper Native Linux con selezione profilo
+### Helper Native Linux
 
-`run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo. La versione Python delega ancora l'esecuzione a `build/linux-native-cargo.sh`.
+`run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo.
+
+`build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. Il launcher Python del profilo continua temporaneamente a usare l'helper Bash: il collegamento al nuovo helper avverrà solo dopo la verifica runtime su Kubuntu.
 
 ## Fase di conversione e orchestratore generale
 
