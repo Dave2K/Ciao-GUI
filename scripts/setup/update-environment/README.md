@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 21 test: 21/21 PASS nel runtime Linux di verifica; il target Kubuntu non è ancora stato verificato.
+- La suite Python contiene 21 test. Ultima esecuzione su Kubuntu: 18 PASS e 3 FAIL; la causa individuata è la mancata selezione automatica dei moduli quando `modules.orders` è vuoto. La correzione è in attesa di verifica su Kubuntu.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -366,8 +366,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ### Test del primo incremento
 
-- Suite CLI/configurazione: **21/21 PASS** nel runtime Linux di verifica.
-- Kubuntu: suite e CLI non ancora eseguite sull'host; la prova nel container Linux non certifica il target Kubuntu.
+- Suite CLI/configurazione su Kubuntu: **18/21 PASS, 3 FAIL** nell'ultima esecuzione comunicata il 2026-12-23. I tre errori sono riconducibili alla mancata risoluzione automatica di `modules.orders` vuoto e alla conseguente mancata validazione del modulo non enumerato. Correzione applicata al codice; riesecuzione ancora necessaria.
 - Nessun test esegue installazioni, aggiornamenti o comandi di sistema.
 
 ## 9. Prossimo lavoro — sequenza
@@ -398,4 +397,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — implementata la CLI di selezione platform/target, i controlli enabled, l'inclusione di common, la visualizzazione dei moduli e la modalità silent. Suite 21/21 PASS nel runtime Linux di verifica; Kubuntu non ancora verificato. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — implementata la CLI di selezione platform/target, i controlli enabled, l'inclusione di common, la visualizzazione dei moduli e la modalità silent. Ultima suite Kubuntu: 18/21 PASS e 3 FAIL; correzione della risoluzione automatica di `modules.orders` in attesa di riesecuzione. Nessun adapter o aggiornamento runtime è implementato.

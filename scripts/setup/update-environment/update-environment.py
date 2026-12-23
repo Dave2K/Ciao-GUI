@@ -33,33 +33,43 @@ def validate_enabled_flags(value: Any, label: str) -> None:
     elif isinstance(value, list):
         for index, child in enumerate(value): validate_enabled_flags(child, f"{label}[{index}]")
 
-def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
+def resolve_module_order(modules: dict[str, Any], label: str) -> tuple[str, ...]:
+    available = [name for name in modules if name != "orders"]
+    names = modules["orders"]
+    if not isinstance(names, list) or any(not isinstance(name, str) or not name.strip() for name in names):
+        raise ConfigError(f"{label}.orders deve essere un elenco di nomi non vuoti.")
+    if not names:
+        return tuple(available)
+    if len(names) != len(set(names)):
+        raise ConfigError(f"{label}.orders contiene moduli duplicati.")
+    unknown = [name for name in names if name not in available]
+    if unknown:
+        raise ConfigError(f"Moduli non riconosciuti in {label}.orders: " + ", ".join(unknown) + ".")
+    return tuple(names)
+
+def validate_config(config: dict[str, Any]) -> dict[str, dict[str, tuple[str, ...]]]:
     platforms = config.get("platform")
     if not isinstance(platforms, dict): raise ConfigError("'platform' deve essere un oggetto JSON.")
     unknown = sorted(set(platforms) - set(PLATFORMS))
     if unknown: raise ConfigError("Piattaforme non riconosciute: " + ", ".join(unknown) + ".")
     if not platforms: raise ConfigError("'platform' deve contenere almeno una piattaforma.")
-    resolved = {}
+    resolved: dict[str, dict[str, tuple[str, ...]]] = {}
     for platform_name, platform in platforms.items():
         label = f"platform.{platform_name}"
         if not isinstance(platform, dict): raise ConfigError(f"{label} deve essere un oggetto JSON.")
         validate_boolean(platform, "enabled")
         targets = platform.get("targets")
-        order = resolve_target_order(targets); resolved[platform_name] = order
-        for target_name in order:
+        target_order = resolve_target_order(targets)
+        resolved[platform_name] = {}
+        for target_name in target_order:
             target = targets[target_name]; target_label = f"{label}.targets.{target_name}"
             if not isinstance(target, dict): raise ConfigError(f"{target_label} deve essere un oggetto JSON.")
             if "enabled" in target: validate_boolean(target, "enabled")
             modules = target.get("modules")
             if not isinstance(modules, dict): raise ConfigError(f"{target_label}.modules deve essere un oggetto JSON.")
             if "orders" not in modules: raise ConfigError(f"{target_label}.modules.orders è obbligatorio.")
-            names = modules["orders"]
-            if not isinstance(names, list) or any(not isinstance(n, str) or not n.strip() for n in names):
-                raise ConfigError(f"{target_label}.modules.orders deve essere un elenco di nomi non vuoti.")
-            if len(names) != len(set(names)): raise ConfigError(f"{target_label}.modules.orders contiene duplicati.")
-            unknown_modules = [n for n in names if n not in modules]
-            if unknown_modules:
-                raise ConfigError(f"Moduli non riconosciuti in {target_label}.modules.orders: " + ", ".join(unknown_modules) + ".")
+            names = resolve_module_order(modules, f"{target_label}.modules")
+            resolved[platform_name][target_name] = names
             for name in names:
                 module = modules[name]
                 if not isinstance(module, dict): raise ConfigError(f"{target_label}.modules.{name} deve essere un oggetto JSON.")
@@ -73,7 +83,7 @@ def filter_disabled(value: Any) -> Any:
     if isinstance(value, list): return [filtered for child in value if (filtered := filter_disabled(child)) is not None]
     return value
 
-def select_modules(config: dict[str, Any], orders: dict[str, tuple[str, ...]], platform_name: str, target_name: str):
+def select_modules(config: dict[str, Any], orders: dict[str, dict[str, tuple[str, ...]]], platform_name: str, target_name: str):
     platform = config["platform"].get(platform_name)
     if platform is None: raise ConfigError(f"Piattaforma non riconosciuta: {platform_name}.")
     if target_name not in orders[platform_name]: raise ConfigError(f"Target non riconosciuto per {platform_name}: {target_name}.")
@@ -85,7 +95,7 @@ def select_modules(config: dict[str, Any], orders: dict[str, tuple[str, ...]], p
         group = targets[group_name]
         if not group.get("enabled", True): continue
         modules = group["modules"]
-        for name in modules["orders"]:
+        for name in orders[platform_name][group_name]:
             module = modules[name]
             if module.get("enabled", True): selected.append((group_name, name, module))
     if not targets[target_name].get("enabled", True): return f"Target {target_name} disabilitato; nessun aggiornamento selezionato.", []
