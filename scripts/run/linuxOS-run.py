@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable, Sequence, TextIO
+from typing import Callable, TextIO
 
 
 class LauncherError(RuntimeError):
@@ -83,16 +83,9 @@ def run(
     return completed.returncode
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    arguments = list(sys.argv[1:] if argv is None else argv)
-    if len(arguments) > 1:
-        print("Uso: linuxOS-run.py [1|2]", file=sys.stderr)
-        return 1
+def main() -> int:
     try:
-        return run(
-            script_path=Path(__file__),
-            choice=arguments[0] if arguments else None,
-        )
+        return run(script_path=Path(__file__))
     except LauncherError as error:
         print(f"ERRORE: {error}", file=sys.stderr)
         return 1
