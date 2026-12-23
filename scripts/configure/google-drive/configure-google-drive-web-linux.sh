@@ -91,4 +91,4 @@ printf 'Client ID:     %s\n' "$CLIENT_ID_FILE"
 printf 'Client Secret: %s\n' "$CLIENT_SECRET_FILE"
 printf 'Permessi: cartella 700, entrambi i file 600.\n'
 printf 'Il Client Secret non è stato mostrato né aggiunto al repository.\n'
-printf 'Riavvia scripts/webOS-run.sh per avviare anche il backend Google Drive locale.\n\n'
+printf 'Riavvia scripts/run/run-webOS.sh per avviare anche il backend Google Drive locale.\n\n'
