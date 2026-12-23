@@ -31,7 +31,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 `build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. Il launcher Python del profilo continua temporaneamente a usare l'helper Bash: il collegamento al nuovo helper avverrà solo dopo la verifica runtime su Kubuntu.
 
-## Fase di conversione e orchestratore generale
+### Preparazione directory build\n\n`setup/setup-build.py` è la conversione Python multipiattaforma di `setup/setup-build.sh` e `setup-build.ps1`. Predispone le 70 directory locali `build/` per Linux, macOS, Windows, Android e iOS, senza compilare o rimuovere file. È **DA TESTARE sugli host reali**; la task VS Code `40 SUPPORTO - Prepara directory build` continua a usare gli script originali. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script.\n\n## Fase di conversione e orchestratore generale
 
 Durante la conversione Bash → Python, ogni script viene accompagnato automaticamente dall'aggiornamento della documentazione tecnica e dello stato/trace, con distinzione esplicita tra test automatici e verifiche reali ancora **DA TESTARE**. Gli script originali restano operativi fino alla verifica della parità.
 
