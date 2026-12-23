@@ -70,6 +70,13 @@ class UpdateEnvironmentTests(unittest.TestCase):
         c=self.fixture_config(); d=c["platform"]["linux"]["targets"]["desktop"]; d["modules"]["orders"]=["compiler"]; d["modules"]["compiler"]={"enabled":True,"version":"1"}; r=self.run_config(c); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("- common/apt",r.stdout); self.assertIn("- desktop/compiler",r.stdout)
     def test_salta_target_disabilitato(self):
         r=self.run_config(self.fixture_config(),"--target","web"); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("Target web disabilitato",r.stdout); self.assertNotIn("Moduli abilitati",r.stdout)
+    def test_salta_target_disabilitato_e_non_seleziona_common(self):
+        result = self.run_config(self.fixture_config(), "--target", "web")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Target web disabilitato", result.stdout)
+        self.assertIn("nessun aggiornamento selezionato", result.stdout)
+        self.assertNotIn("Moduli abilitati", result.stdout)
+
     def test_salta_piattaforma_disabilitata(self):
         c=self.fixture_config(); c["platform"]["linux"]["enabled"]=False; r=self.run_config(c); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("Piattaforma linux disabilitata",r.stdout)
     def test_salta_modulo_disabilitato(self):
