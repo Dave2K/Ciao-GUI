@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 28 test: baseline precedente **24/24 PASS su Kubuntu il 2026-12-23**; quattro test multi-target aggiunti e in attesa di esecuzione su Kubuntu. i tre scenari sulla configurazione reale `params.example.json` per la selezione dei target `desktop`, `web` e `android`.
+- La suite Python contiene 28 test: la baseline precedente è **24/24 PASS su Kubuntu il 2026-12-23**, inclusi i tre scenari sulla configurazione reale `params.example.json` per `desktop`, `web` e `android`. Quattro nuovi test multi-target sono stati aggiunti e sono in attesa di esecuzione su Kubuntu.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -69,7 +69,7 @@ La policy non sostituisce la verifica di compatibilità con il progetto. Per ese
 ### 4.1 Interfaccia CLI implementata
 
 ```text
-update-environment.py --platform PLATFORM --target TARGET [-path FILE] [--silent]
+update-environment.py --platform PLATFORM --target TARGET [TARGET ...] [-path FILE] [--silent]
 ```
 
 - Piattaforme ammesse: `linux`, `windows`, `macos`.
