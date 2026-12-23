@@ -77,7 +77,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
-    print("\\n=========================================")
+    print("\n=========================================")
     print(" CIAO-GUI WORKSPACE STARTUP | STEP 1/2")
     print(" VS CODE folderOpen -> cleanup script")
     print("=========================================")
