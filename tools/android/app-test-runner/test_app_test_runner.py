@@ -99,6 +99,7 @@ class RunnerConfigTests(unittest.TestCase):
             "app_name": "Ciao-GUI",
             "app_package": "com.dave2k.ciaogui",
             "test_script": None,
+            "keep_emulator_open": True,
         }))
         self.assertEqual(config["mode"], "ui_e2e")
         self.assertIsNone(config["test_script"])
@@ -112,6 +113,17 @@ class RunnerConfigTests(unittest.TestCase):
         self.write_params({"mode": "ui_e2e", "apk_path": "build/app.apk"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.params_path)
+
+    def test_ui_e2e_mode_requires_ciao_gui_package(self):
+        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": True})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_mode_requires_emulator_to_remain_open(self):
+        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": False})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
+            self.load(self.params_path)
+
 
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
         with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
