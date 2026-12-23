@@ -82,5 +82,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-****Ultimo aggiornamento:** 2026-12-23 — registrata la conversione Python del selettore profilo Native Linux, in stato DA TESTARE.nvironment`: confronto funzionale statico Bash/Python Linux completato, parità non raggiunta; attività parcheggiata su richiesta utente in attesa della disponibilità del PC.
+**Ultimo aggiornamento:** 2026-12-23 — registrata la conversione Python del selettore profilo Native Linux (DA TESTARE); resta parcheggiata la conversione di update-environment.
 
