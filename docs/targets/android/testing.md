@@ -74,6 +74,18 @@ Suite automatiche dell'orchestratore e del launcher:
 
 La suite verifica configurazione e primitive isolate; non sostituisce la prova runtime su AVD.
 
+## Diagnostica warning SDK XML
+
+La raccolta non distruttiva è disponibile in Python:
+
+    python3 scripts/android/diagnose-sdk-xml-warning.py
+
+Genera un report datato in `tmp/android-sdk-xml-warning/` senza modificare SDK, toolchain o configurazioni. Test isolati:
+
+    python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py
+
+La conversione e la suite sono ancora da verificare su Kubuntu; il Bash `scripts/android/diagnose-sdk-xml-warning.sh` resta disponibile come fallback.
+
 ## Esiti documentati
 
 - **22/12/2026 — suite Android Builder:** `python3 tools/android/test_android_build.py`, eseguita su Kubuntu: **PASS 28/28** (`Ran 28 tests` / `OK`). La suite copre ABI, validazione JSON, preparazione build, host e rilevamento toolchain; non esegue una build reale.
