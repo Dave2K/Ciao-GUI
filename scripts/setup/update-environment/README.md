@@ -91,9 +91,9 @@ Con ordine esplicito: `"orders": ["common", "web", "desktop"]`. L'ordine automat
 
 Il modello corrente contiene:
 
-- platform.linux.targets: common, desktop, web, android.
+- platform.linux.targets: orders, common, desktop, web, android.
 - platform.macos.targets: orders, common, desktop, web, ios.
-- platform.windows.targets: common, desktop, web.
+- platform.windows.targets: orders, common, desktop, web.
 
 La struttura dei target e dei moduli non è ancora uniforme fra le tre piattaforme. In particolare, i campi e la profondità di annidamento variano. Non assumere che la presenza della stessa parola (per esempio rust, vscode o sdk) implichi già lo stesso contratto.
 
@@ -323,7 +323,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Revisione Linux Bash rispetto al modello | PRIMA REVISIONE COMPLETATA; lacune registrate |
 | Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
 | Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
-| Semantica `targets.orders` (ordine esplicito/automatico e gruppi sconosciuti) | DEFINITA E VALIDATA DALLO SCAFFOLD |
+| Semantica `targets.orders` (ordine esplicito/automatico e gruppi sconosciuti) | IMPLEMENTATA NEL VALIDATORE; test non eseguiti |
 | Schema multipiattaforma definitivo | NON DEFINITO |
 | Adapter package manager/eseguibili | NON IMPLEMENTATI |
 | Rilevamento versioni remote | NON IMPLEMENTATO |
