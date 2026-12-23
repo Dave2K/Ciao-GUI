@@ -55,6 +55,8 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Helper Native Linux
 
+`run/linuxOS-run.py` è la conversione di `scripts/linuxOS-run.sh`, il launcher diretto legacy con scelta Release (predefinita) o Debug. Verifica host Linux, root e `Cargo.lock`, prepara `CARGO_TARGET_DIR` e `CIAO_GUI_LOG_DIR`, quindi invoca l'helper Python `build/linux-native-cargo.py`. Suite `python3 scripts/run/tests/test_linux_os_run.py -v`: **14/14 PASS nel container Linux dell'assistente** (`py_compile` incluso). Build Cargo reale e confronto runtime su Kubuntu **DA TESTARE**. Il Bash resta disponibile come fallback fino alla verifica di parità.
+
 `run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo.
 
 `build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. Il launcher Python del profilo continua temporaneamente a usare l'helper Bash: il collegamento al nuovo helper avverrà solo dopo la verifica runtime su Kubuntu.
