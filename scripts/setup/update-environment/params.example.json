@@ -3,21 +3,7 @@
   "targets": {
     "common": {
       "enabled": true,
-      "modules": {
-        "rust": {
-          "enabled": true,
-          "version_policy": "latest",
-          "toolchain": "stable"
-        },
-        "rustfmt": {
-          "enabled": true,
-          "version_policy": "latest"
-        },
-        "clippy": {
-          "enabled": true,
-          "version_policy": "latest"
-        }
-      }
+      "modules": {}
     }
   },
   "executables": {
