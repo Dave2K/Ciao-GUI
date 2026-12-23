@@ -272,6 +272,44 @@ Lo script Bash:
 
 La revisione puntuale Linux ha rilevato che il Bash non installa Rustup quando manca: termina prima della fase di correzione. Questo è diverso dal comando curl | sh presente in una precedente bozza del JSON.
 
+### Confronto funzionale Linux: Bash legacy e Python
+
+**Esito della revisione statica del branch `da-sistemare` (2026-12-23): parità non raggiunta.** Il confronto riguarda `scripts/setup/update-environment.sh`, `scripts/setup/update-environment/update-environment.py`, `params.example.json` e i test Python. Non è stata eseguita la task Bash né sono state eseguite installazioni durante questa revisione.
+
+| Area / fase | Bash Linux attuale | Python attuale | Esito |
+|---|---|---|---|
+| Prerequisiti e bootstrap | Verifica host Linux/macOS, richiede `rustup` e `cargo` già nel PATH; individua la root Git e controlla `Cargo.toml`/`Cargo.lock`. | Carica e valida JSON; non controlla host, PATH, root Git, file Cargo o prerequisiti runtime. | ASSENTE in Python |
+| Diagnostica iniziale/finale | Esegue precheck non bloccante, conteggia OK/avvisi/errori e ripete i controlli dopo le correzioni. | Nessuna diagnostica runtime o riepilogo. | ASSENTE in Python |
+| APT e integrità host | Controlla dpkg, dipendenze APT, systemd/journal, pacchetti richiesti e aggiornamenti simulati; poi esegue `apt-get update` e installa il set Linux esplicito. | Visualizza i dati JSON dei gruppi `common/apt`, `desktop/apt` e `android/apt`; non interroga né modifica APT. | Solo inventario/selezione |
+| Rustup e Rust stable | Aggiorna Rustup (senza bootstrap se assente), esegue `rustup update stable`, controlla MSRV 1.95, toolchain attiva e workspace Cargo. | Il JSON descrive `rustup self update` e `rustup update stable`; Python non esegue né verifica questi comandi. | Solo inventario/selezione |
+| Componenti e target Rust | Verifica e installa se mancanti `rustfmt`, `clippy`, WASM e i target Android ARM64/x86_64. | Filtra `enabled` e visualizza le liste dichiarate; non interroga rustup né installa componenti/target. | Solo inventario/selezione |
+| Trunk | Rileva la versione installata e installa esattamente 0.22.2 solo se diversa/assente. | JSON dichiara 0.22.2 e il comando Cargo; nessun rilevamento o comando eseguito. | Solo inventario/selezione |
+| Playwright e browser | Solo Linux: verifica Python >=3.11, virtualenv, versione Playwright, revisioni Chromium/Headless Shell/componenti ausiliari con `--dry-run` e `--list`; installa/aggiorna e ricontrolla. | JSON dichiara virtualenv, pacchetto, browser e comandi; nessuna verifica revisioni, privilegi o installazione. | Solo inventario/selezione |
+| Estensioni VS Code | Legge versioni installate, interroga Marketplace, confronta versioni e installa/aggiorna selettivamente; non forza l'aggiornamento se il Marketplace non è verificabile. | JSON elenca gli ID; nessuna interrogazione Marketplace, confronto o installazione. | Solo inventario/selezione |
+| Pacchetto VS Code | Bash verifica la CLI `code` e le estensioni, ma non installa il pacchetto VS Code tramite APT. | JSON contiene anche comandi APT di install/update per `code` in `common/executables.vscode`. | DISCREPANZA: il JSON propone un'operazione non presente nel Bash |
+| Android SDK/JDK/NDK/Gradle | Verifica JDK 17, SDK, CLI Android, ADB, Emulator, AVD e system image; aggiorna CLI e pacchetti SDK confrontando inventario installed/available; verifica Gradle 9.3.1 e SHA-256 prima del download/estrazione. | JSON descrive JDK/unzip, SDK, CLI, pacchetti, system image e Gradle con checksum/percorsi; Python non rileva, scarica, verifica o installa nulla. | Solo inventario/selezione; bootstrap CLI da definire |
+| Gestione errori e privilegi | Usa `sudo` per APT e dipendenze Playwright; interrompe le fasi critiche, mantiene avvisi per estensioni e controlla la diagnostica finale. | Gestisce errori di parsing/configurazione e codice 2; non gestisce privilegi, errori dei comandi o risultati parziali. | ASSENTE in Python |
+| Selezione dei target | Non espone `--platform`/`--target`: su Linux esegue il flusso completo Desktop, Web e Android. | Seleziona uno o più target, applica `enabled` e ordina i gruppi; nessun adapter operativo è collegato. | Nuovo comportamento Python, non equivalente al flusso Bash |
+
+#### Disallineamenti di modello da risolvere
+
+1. Il Bash Linux installa in un'unica operazione APT il set comune, desktop e Android (inclusi JDK 17 e unzip); il JSON li separa per gruppo. La selezione per target deve preservare le dipendenze effettivamente condivise senza installare componenti di target non richiesti.
+2. Bash aggiorna le estensioni VS Code se la CLI è disponibile, ma non installa il pacchetto `code`; il JSON contiene invece comandi APT per installarlo/aggiornarlo. Non implementare questi comandi come comportamento legacy senza una decisione esplicita.
+3. Il Bash installa Trunk esattamente alla versione 0.22.2; la policy comune documentata indica `latest` con requisito minimo >=0.22.2. La configurazione JSON deve rendere esplicita la decisione prima di convertire il comportamento.
+4. Il Bash usa l'eseguibile `android` e i sottocomandi `update` e `sdk list/install`; la configurazione dichiara `android update` ma non formalizza bootstrap, identificazione della CLI, formato dell'inventario e aggiornamento dei Command-line Tools. Questi aspetti non sono ancora un contratto verificato.
+5. Il Bash esegue sempre tutti i controlli e tutte le correzioni Linux, indipendentemente da un target selezionato perché non dispone di selezione target. Il nuovo comportamento multi-target deve invece limitare controlli e operazioni ai target abilitati richiesti e alle loro dipendenze.
+6. Il precheck Bash considera alcuni problemi riparabili come avvisi e li rivaluta come errori nel postcheck; la CLI Python non ha ancora un modello di severità o stato delle operazioni.
+
+**Conclusione:** i 29 test PASS certificano soltanto parsing, validazione, selezione, ordinamento e visualizzazione del JSON. Non certificano alcuna delle responsabilità operative elencate sopra. La parità Linux è **NON RAGGIUNTA**.
+
+#### Ordine di conversione proposto
+
+1. Definire il contratto di diagnostica e il modello dei risultati (OK, avviso, errore, riparabile, non applicabile), inclusa la distinzione precheck/postcheck.
+2. Completare il gruppo Linux `common`: prerequisiti/root, Git e workspace, APT comune, Rustup/Rust stable, componenti Rust e VS Code extensions. Separare esplicitamente l'installazione del pacchetto VS Code, che non è comportamento del Bash.
+3. Convertire `desktop`, `web` e `android` come adapter isolati, rispettando selezione target, dipendenze e ordine CLI.
+4. Aggiungere test con comandi esterni simulati e verifiche runtime controllate; confrontare output, decisioni di aggiornamento e codici di uscita con Bash.
+5. Eseguire il flusso reale su Kubuntu solo dopo il completamento dei test simulati; mantenere Bash come percorso operativo fino alla parità verificata.
+
 ### Windows PowerShell
 
 Lo script PowerShell:
@@ -350,7 +388,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Linux desktop | INVENTARIO PRESENTE; analisi parziale |
 | Linux web | INVENTARIO PRESENTE; analisi parziale |
 | Linux Android | INVENTARIO PRESENTE; bootstrap e CLI incompleti |
-| Revisione Linux Bash rispetto al modello | PRIMA REVISIONE COMPLETATA; lacune registrate |
+| Revisione Linux Bash rispetto al modello | CONFRONTO FUNZIONALE STATICO COMPLETATO; differenze Bash/Python e ordine di conversione registrati; parità NON RAGGIUNTA |
 | Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
 | Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
 | Semantica `targets.orders` e `modules.orders` | IMPLEMENTATA; ordini e riferimenti sconosciuti validati; test inclusi nella baseline 24/24 PASS in runtime Linux |
@@ -373,10 +411,10 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ## 9. Prossimo lavoro — sequenza
 
-1. Confrontare in modo puntuale la copertura e il comportamento attuale di Python con lo script Bash Linux, usando l'inventario reale e identificando le lacune per ciascun modulo e componente.
-2. Completare la revisione del modello Linux common e dei target, distinguendo i casi in cui il rilevamento di versione è affidabile da quelli in cui serve un controllo specifico o non è disponibile.
-3. Definire e approvare i contratti operativi per rilevamento, installazione, aggiornamento e verifica prima di implementare gli adapter; non introdurre un rilevamento universale per `executables` senza una strategia verificabile per ogni voce.
-4. Mantenere Bash e PowerShell operativi fino alla parità funzionale verificata; affrontare Windows e macOS secondo la sequenza di migrazione.
+1. Definire il contratto di diagnostica (precheck/postcheck, severità e risultati) e le dipendenze del gruppo Linux `common`, risolvendo prima le discrepanze tra Bash e JSON.
+2. Convertire il gruppo Linux `common` in adapter Python testabili, senza introdurre un rilevamento universale delle versioni: ogni componente deve avere una strategia specifica e verificabile.
+3. Convertire separatamente Linux `desktop`, `web` e `android`, mantenendo selezione target, dipendenze condivise, idempotenza e verifica finale.
+4. Confrontare test simulati e poi runtime con Bash su Kubuntu; mantenere Bash operativo fino alla parità funzionale verificata. Affrontare Windows e macOS secondo la sequenza di migrazione.
 
 ## 10. Regole di lavoro
 
