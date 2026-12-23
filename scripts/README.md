@@ -20,7 +20,8 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1`
 - Web Linux/macOS: `bash scripts/run/run-webOS.sh`
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1`
-- Android: `bash scripts/run/run-androidOS.sh`
+- Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
+- Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
 - iOS: `bash scripts/run/run-iOS.sh`
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
@@ -30,6 +31,10 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 `run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo.
 
 `build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. Il launcher Python del profilo continua temporaneamente a usare l'helper Bash: il collegamento al nuovo helper avverrà solo dopo la verifica runtime su Kubuntu.
+
+### Launcher Android Python
+
+`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. I test isolati del launcher sono 5/5 PASS nel container Linux dell'assistente; il test su Kubuntu è **DA TESTARE**. Il launcher Bash resta il fallback operativo.
 
 ### Preparazione directory build
 
