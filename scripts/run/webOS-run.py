@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -41,7 +42,7 @@ def health_check(url: str = BACKEND_URL, *, opener=urllib.request.urlopen) -> bo
 
 
 def check_trunk_version(output: str) -> None:
-    if not output.strip().startswith("trunk "):
+    if not re.fullmatch(r"trunk\s+\d+\.\d+\.\d+", output.strip()):
         raise LauncherError(f"Output di trunk --version non riconosciuto: {output.strip()}")
 
 
