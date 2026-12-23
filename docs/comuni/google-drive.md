@@ -30,7 +30,7 @@ Le credenziali OAuth sono specifiche per host e target; consultare la guida del 
 
 ### Configurazione OAuth Web su Windows
 
-`scripts/configure/google-drive/configure-google-drive-web-windows.py` è la conversione Python del configuratore PowerShell Web Windows. Salva le credenziali sotto `%APPDATA%/Dave2K/Ciao-GUI/config/`, verifica il suffisso `.apps.googleusercontent.com` del Client ID, acquisisce il Client Secret senza eco, conserva i valori esistenti con Invio e applica ACL esplicite non ereditate alla directory e ai file per utente corrente, SYSTEM e Administrators. Non contatta Google. La suite dedicata contiene 12 test predisposti, non eseguiti; SID e ACL NTFS reali **DA TESTARE su Windows**. Il PowerShell originale è stato ripristinato da una versione integra della cronologia Git e resta il riferimento operativo.
+`scripts/configure/google-drive/configure-google-drive-web-windows.py` è la conversione Python del configuratore PowerShell Web Windows. Salva le credenziali sotto `%APPDATA%/Dave2K/Ciao-GUI/config/`, verifica il suffisso `.apps.googleusercontent.com` del Client ID, acquisisce il Client Secret senza eco, conserva i valori esistenti con Invio e applica ACL esplicite non ereditate alla directory e ai file per utente corrente, SYSTEM e Administrators. Non contatta Google. La suite dedicata contiene 13 test predisposti, non eseguiti; SID e ACL NTFS reali **DA TESTARE su Windows**. Il PowerShell originale è stato ripristinato da una versione integra della cronologia Git e resta il riferimento operativo.
 
 ### Configurazione OAuth Desktop su Linux
 
