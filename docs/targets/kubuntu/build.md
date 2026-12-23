@@ -14,7 +14,7 @@ Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run 
 
 Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-build.log`; stdout e stderr restano visibili nel terminale.
 
-È disponibile la conversione `python3 scripts/run/run-linuxOS.py`, che mantiene il flusso di selezione, build, registrazione desktop entry Wayland/KDE e avvio. La suite `scripts/run/tests/test_run_linux_os.py` ha restituito **20/20 PASS nel container Linux dell'assistente**; la prova reale su Kubuntu è **DA TESTARE**. La versione Python usa ancora l'helper Bash `scripts/build/linux-native-cargo.sh`; il launcher Bash principale e le task VS Code non sono stati modificati e restano il riferimento operativo.
+È disponibile la conversione `python3 scripts/run/run-linuxOS.py`, che mantiene il flusso di selezione, build, registrazione desktop entry Wayland/KDE e avvio. Su Kubuntu 26.10, il 2026-12-23, `py_compile` e la suite `scripts/run/tests/test_run_linux_os.py` sono risultati **PASS** (20/20). La prova runtime Debug è **PASS**: Cargo ha completato la build, la desktop entry è stata scritta, KDE ha aggiornato la cache, la finestra Slint è stata creata e il ciclo eventi/applicazione sono terminati regolarmente. È stato emesso un warning non bloccante da `desktop-file-validate` sul campo `Categories=Utility;Development;` (più categorie principali); da correggere separatamente. La versione Python usa ancora l'helper Bash `scripts/build/linux-native-cargo.sh`; non è ancora documentata una prova di parità completa con il launcher Bash. Bash e task VS Code restano invariati e operativi.
 
 ### Launcher diretto legacy con selezione profilo
 
@@ -42,10 +42,11 @@ Gli artefatti restano nella directory locale `build/linux/native/`. Non copiarli
 - **2026-12-23 — Kubuntu 26.10, Native Debug:** dopo il pull del branch `da-sistemare` al commit `4131438`, `scripts/run/run-linuxOS.sh` ha completato la compilazione Cargo con esito OK (profilo `dev`, 6,93 s). La finestra Slint è stata creata, il ciclo eventi è terminato regolarmente e il processo ha registrato la terminazione regolare. Questa prova conferma build e avvio/chiusura; non certifica l'interazione manuale con tutte le funzionalità.
 - **2026-12-23 — Kubuntu 26.10, Native Release:** dopo il pull del branch `da-sistemare` al commit `8b1e04e`, `scripts/run/run-linuxOS.sh` ha completato la compilazione Cargo con esito OK (profilo `release`, 59,14 s). La finestra Slint è stata creata, il ciclo eventi è terminato regolarmente e il processo ha registrato la terminazione regolare. Questa prova conferma build e avvio/chiusura; non certifica l'interazione manuale con tutte le funzionalità.
 - Durante l'avvio è stato emesso un warning non bloccante sul campo `Categories` del file `~/.local/share/applications/ciao-gui.desktop` (`Utility;Development;`): il valore contiene più di una categoria principale. L'applicazione si è comunque avviata e terminata regolarmente; la correzione del metadato desktop non è inclusa in questa verifica.
+- **2026-12-23 — Kubuntu 26.10, launcher Python Native Debug:** `py_compile` PASS; suite `test_run_linux_os.py` 20/20 PASS; `run-linuxOS.py` ha completato Cargo Debug (`Finished dev`, 0,37 s), scritto `~/.local/share/applications/ciao-gui.desktop`, eseguito `kbuildsycoca6` e avviato Ciao-GUI. Log applicativo: finestra Slint creata, ciclo eventi terminato regolarmente e applicazione terminata regolarmente. `desktop-file-validate` ha segnalato il warning non bloccante su `Categories=Utility;Development;`. La prova non copre Release né certifica la parità completa con il launcher Bash.
 
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Native Linux separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-23 — registrate le verifiche Native Debug/Release su Kubuntu 26.10 e le conversioni del selettore profilo, dell'helper Cargo Linux e del launcher diretto legacy (tutte DA TESTARE).
+- **Ultimo aggiornamento:** 2026-12-23 — registrate le verifiche Native Debug/Release e la prima prova runtime del launcher Python Native su Kubuntu 26.10; restano da verificare Release e parità completa con Bash.
 
 Per i test vedere [testing.md](testing.md); per i prerequisiti [toolchain.md](toolchain.md).
