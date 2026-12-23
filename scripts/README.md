@@ -59,7 +59,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 `run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo.
 
-`build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. Il launcher Python del profilo continua temporaneamente a usare l'helper Bash: il collegamento al nuovo helper avverrà solo dopo la verifica runtime su Kubuntu.
+`build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. `run/linux-nativeOS-run.py` continua temporaneamente a usare l'helper Bash; `run/linuxOS-run.py` usa invece l'helper Python. Entrambi restano DA TESTARE su Kubuntu prima di essere considerati sostituti operativi.
 
 ### Diagnostica Android SDK XML
 
