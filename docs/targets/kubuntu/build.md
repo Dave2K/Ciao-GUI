@@ -49,4 +49,6 @@ Gli artefatti restano nella directory locale `build/linux/native/`. Non copiarli
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Native Linux separata dalla guida multipiattaforma.
 - **Ultimo aggiornamento:** 2026-12-23 — registrate le verifiche Native Debug/Release e la prima prova runtime del launcher Python Native su Kubuntu 26.10; restano da verificare Release e parità completa con Bash.
 
+- **2026-12-23 — Kubuntu 26.10, helper `linux-native-cargo.py`:** `py_compile` PASS; suite `test_linux_native_cargo.py` **11/11 PASS**; invocazione reale `python3 scripts/build/linux-native-cargo.py --version` PASS con Cargo `1.100.1`, exit code 0 e registrazione nel log cumulativo `build/linux/native/logs/debug/cargo-build.log`. La prova conferma invocazione, streaming e logging per `cargo --version`; non esegue una build tramite l'helper e non verifica ancora la parità completa con il Bash.
+
 Per i test vedere [testing.md](testing.md); per i prerequisiti [toolchain.md](toolchain.md).
