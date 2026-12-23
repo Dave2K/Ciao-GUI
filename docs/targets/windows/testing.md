@@ -22,6 +22,8 @@ La suite `python scripts/configure/google-drive/tests/test_configure_google_driv
 
 ### Collaudo ACL OAuth Google Drive
 
+Il test Python `python scripts/test/test-google-drive-oauth-windows.py` è la conversione dell'helper di collaudo: usa credenziali fittizie e APPDATA temporanea, invoca il configuratore Python e controlla contenuti e ACL NTFS. Per la lettura delle ACL utilizza `Get-Acl` tramite PowerShell; non contatta Google. **NON ESEGUITO**: verificare su Windows con account normale. Il test PowerShell seguente resta il riferimento operativo fino alla verifica di parità.
+
 Per verificare in modo isolato l'helper OAuth Native Windows, eseguire dalla root del repository in PowerShell:
 
 ```powershell
