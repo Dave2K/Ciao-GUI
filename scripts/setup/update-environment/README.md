@@ -164,7 +164,7 @@ Pacchetti attualmente elencati: libx11-xcb-dev, xinput, libxcursor-dev, libxkbco
 
 Il target web dichiara:
 - target Rust wasm32-unknown-unknown;
-- Trunk 0.22.2, installato con Cargo stable;
+- ultima release stabile di Trunk, installato con Cargo stable;
 - Python minimo 3.11 per gli E2E;
 - virtualenv build/linux/web-e2e-venv;
 - pacchetto Playwright;
@@ -219,7 +219,7 @@ Desktop: al momento non dichiara moduli operativi.
 
 Web:
 - target Rust wasm32-unknown-unknown;
-- Trunk 0.22.2;
+- ultima release stabile di Trunk;
 - Playwright disabilitato esplicitamente perché Web E2E non è integrato nella suite macOS.
 
 iOS:
@@ -247,7 +247,7 @@ Desktop:
 - verifica cl.exe e link.exe.
 
 Web:
-- Trunk 0.22.2;
+- ultima release stabile di Trunk;
 - Playwright tramite pip;
 - Chromium, Chromium Headless Shell e componenti ausiliari;
 - verifica delle revisioni browser e del percorso %LOCALAPPDATA%/ms-playwright.
@@ -295,7 +295,7 @@ La revisione puntuale Linux ha rilevato che il Bash non installa Rustup quando m
 
 1. Il Bash Linux installa in un'unica operazione APT il set comune, desktop e Android (inclusi JDK 17 e unzip); il JSON li separa per gruppo. La selezione per target deve preservare le dipendenze effettivamente condivise senza installare componenti di target non richiesti.
 2. Bash aggiorna le estensioni VS Code se la CLI è disponibile, ma non installa il pacchetto `code`; il JSON contiene invece comandi APT per installarlo/aggiornarlo. Non implementare questi comandi come comportamento legacy senza una decisione esplicita.
-3. Il Bash installa Trunk esattamente alla versione 0.22.2; la policy comune documentata indica `latest` con requisito minimo >=0.22.2. La configurazione JSON deve rendere esplicita la decisione prima di convertire il comportamento.
+3. Il Bash installa la release stabile più recente di Trunk senza pin esatto; le configurazioni del progetto mantengono il requisito minimo `>=0.22.2`. Il comportamento di aggiornamento è allineato alla policy comune `latest`.
 4. Il Bash usa l'eseguibile `android` e i sottocomandi `update` e `sdk list/install`; la configurazione dichiara `android update` ma non formalizza bootstrap, identificazione della CLI, formato dell'inventario e aggiornamento dei Command-line Tools. Questi aspetti non sono ancora un contratto verificato.
 5. Il Bash esegue sempre tutti i controlli e tutte le correzioni Linux, indipendentemente da un target selezionato perché non dispone di selezione target. Il nuovo comportamento multi-target deve invece limitare controlli e operazioni ai target abilitati richiesti e alle loro dipendenze.
 6. Il precheck Bash considera alcuni problemi riparabili come avvisi e li rivaluta come errori nel postcheck; la CLI Python non ha ancora un modello di severità o stato delle operazioni.
@@ -316,7 +316,7 @@ Lo script PowerShell:
 - richiede rustup e cargo già presenti;
 - verifica Python 3.11+ e può installare/aggiornare Python con winget;
 - aggiorna Rust stable, rustfmt, clippy e target WASM;
-- installa/aggiorna Trunk 0.22.2;
+- installa/aggiorna ultima release stabile di Trunk;
 - aggiorna Playwright e Chromium, verificando le revisioni richieste;
 - richiede PLAYWRIGHT_BROWSERS_PATH configurato;
 - consulta Marketplace per installare/aggiornare le estensioni VS Code;
