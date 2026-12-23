@@ -14,10 +14,17 @@ import sys
 import tempfile
 from unittest.mock import patch
 
+import importlib.util
+
 SCRIPT_DIR = Path(__file__).resolve().parent
 HELPER = SCRIPT_DIR.parent / "configure" / "google-drive" / "configure-google-drive-windows.py"
 CLIENT_ID = "123456789012-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com"
 CLIENT_SECRET = "K03-Test-Only-Fake-Secret-123"
+spec = importlib.util.spec_from_file_location("configure_google_drive_windows", HELPER)
+if spec is None or spec.loader is None:
+    raise RuntimeError(f"Impossibile caricare il configuratore Python: {HELPER}")
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
 
 
 class TestFailure(RuntimeError):
@@ -80,13 +87,6 @@ def main() -> int:
             secret_values = iter([CLIENT_SECRET])
             with patch("builtins.input", side_effect=lambda _prompt: next(prompt_values)), \
                  patch("getpass.getpass", side_effect=lambda _prompt: next(secret_values)):
-                spec_name = "ciao_gui_oauth_windows_test_helper"
-                import importlib.util
-                spec = importlib.util.spec_from_file_location(spec_name, HELPER)
-                if spec is None or spec.loader is None:
-                    raise TestFailure("Impossibile caricare il configuratore Python.")
-                module = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(module)
                 id_path, secret_path = module.configure(system="Windows")
 
             expected = {
