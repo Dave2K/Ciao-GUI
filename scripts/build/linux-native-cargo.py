@@ -35,6 +35,11 @@ def timestamp() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 
+def shell_status(returncode: int) -> int:
+    """Converte i return code negativi di subprocess nel formato shell (128 + segnale)."""
+    return 128 + abs(returncode) if returncode < 0 else returncode
+
+
 def run(args: Sequence[str], *, script_path: Path, env: dict[str, str] | None = None) -> int:
     if sys.platform != "linux":
         raise CargoHelperError("Questo helper è riservato a Linux.")
@@ -52,6 +57,9 @@ def run(args: Sequence[str], *, script_path: Path, env: dict[str, str] | None = 
     cargo = shutil.which("cargo", path=process_env.get("PATH"))
     if not cargo:
         raise CargoHelperError("Cargo non è installato o non è nel PATH.")
+    tee = shutil.which("tee", path=process_env.get("PATH"))
+    if not tee:
+        raise CargoHelperError("Il comando tee non è installato o non è nel PATH.")
 
     try:
         log_dir.mkdir(parents=True, exist_ok=True)
@@ -62,46 +70,36 @@ def run(args: Sequence[str], *, script_path: Path, env: dict[str, str] | None = 
             log.write("\n")
             log.flush()
 
-            process = subprocess.Popen(
+            cargo_process = subprocess.Popen(
                 [cargo, *args],
                 env=process_env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
             )
-            assert process.stdout is not None
-            output_error: OSError | None = None
-            while True:
-                chunk = process.stdout.read1(4096)
-                if not chunk:
-                    break
-                try:
-                    sys.stdout.buffer.write(chunk)
-                    sys.stdout.buffer.flush()
-                except (AttributeError, OSError) as exc:
-                    output_error = output_error or OSError(f"Scrittura su stdout fallita: {exc}")
-                try:
-                    log.write(chunk.decode("utf-8", errors="replace"))
-                    log.flush()
-                except OSError as exc:
-                    output_error = output_error or exc
-            cargo_status = process.wait()
+            assert cargo_process.stdout is not None
+            tee_process = subprocess.Popen(
+                [tee, "-a", str(log_file)],
+                stdin=cargo_process.stdout,
+            )
+            cargo_process.stdout.close()
+            tee_status = shell_status(tee_process.wait())
+            cargo_status = shell_status(cargo_process.wait())
 
-            if cargo_status == 0 and output_error is None:
+            if cargo_status == 0 and tee_status == 0:
                 result = f"[{timestamp()}] Esito Cargo: OK\n"
             else:
-                tee_status = 1 if output_error else 0
                 result = f"[{timestamp()}] Esito Cargo: cargo={cargo_status} tee={tee_status}\n"
-            try:
-                log.write(result)
-                log.flush()
-                sys.stdout.write(result)
-                sys.stdout.flush()
-            except OSError as exc:
-                output_error = output_error or exc
 
+            # Come nel Bash, anche la riga conclusiva passa attraverso tee.
+            subprocess.run(
+                [tee, "-a", str(log_file)],
+                input=result.encode("utf-8"),
+                stdout=sys.stdout.buffer,
+                check=False,
+            )
             if cargo_status != 0:
                 return cargo_status
-            return 1 if output_error else 0
+            return tee_status
     except OSError as exc:
         raise CargoHelperError(f"Impossibile preparare o scrivere il log Cargo: {exc}") from exc
 
