@@ -29,7 +29,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Launcher Native macOS
 
-`run/run-macOS.py` è la conversione Python del launcher `run/run-macOS.sh`: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Sono predisposti 18 test unitari; **NON ESEGUITI**. Nessuna build Cargo, generazione bundle o verifica runtime macOS è stata eseguita. **DA TESTARE su macOS**. Bash e task VS Code restano invariati e operativi.
+`run/run-macOS.py` è la conversione Python del launcher `run/run-macOS.sh`: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Sono predisposti 19 test unitari; **NON ESEGUITI**. Nessuna build Cargo, generazione bundle o verifica runtime macOS è stata eseguita. **DA TESTARE su macOS**. Bash e task VS Code restano invariati e operativi.
 
 ### Launcher Native Linux principale
 
