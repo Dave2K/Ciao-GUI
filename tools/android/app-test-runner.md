@@ -31,7 +31,7 @@ La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifac
 
 ## Configurazione dell'orchestratore
 
-Percorso modello: `tools/android/app-test-runner/params.example.json`.
+Percorso modello generale: `tools/android/app-test-runner/params.example.json`. Per la modalità UI E2E usare lo scenario pronto `tools/android/app-test-runner/params.ui-e2e.example.json`, copiandolo in `params.json` nella stessa directory.
 
 Avvio dalla root della repository:
 
@@ -75,7 +75,7 @@ Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale
 - **lifecycle_only:** verifica preparazione e disponibilità del dispositivo senza avviare l'app o un test funzionale.
 - **ui_e2e:** build Debug/Release con feature Slint `ui-testing`, installazione APK, avvio di `CiaoActivity` con extra `ciao_gui_ui_testing=true`, port forwarding ADB `tcp:8091`, esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package `com.dave2k.ciaogui`, `test_script=null`, `test_args=[]`, `keep_app_open=false` e `keep_emulator_open=true`. La suite chiude l'app tramite la voce UI **Esci** e gestisce i riavvii interni; l'orchestratore rimuove il port forwarding residuo e lascia acceso l'AVD.
 
-Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB.
+Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB. Il file `params.ui-e2e.example.json` imposta un timeout E2E di 900 secondi; copiarlo in `params.json` prima dell'esecuzione.
 
 ## Test funzionali
 
