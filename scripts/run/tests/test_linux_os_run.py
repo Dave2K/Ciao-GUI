@@ -56,15 +56,17 @@ class LinuxOSRunTests(unittest.TestCase):
     def test_profile_choices(self):
         self.assertEqual(launcher.resolve_profile("1"), "release")
         self.assertEqual(launcher.resolve_profile("2"), "debug")
-        self.assertEqual(launcher.resolve_profile("  "), "release")
+        with self.assertRaisesRegex(launcher.LauncherError, "Scelta non valida"):
+            launcher.resolve_profile("  ")
 
     def test_interactive_profile_input(self):
         self.assertEqual(launcher.resolve_profile(input_fn=lambda _: "2"), "debug")
 
-    def test_eof_selects_default_release(self):
+    def test_eof_is_reported(self):
         def eof(_):
             raise EOFError
-        self.assertEqual(launcher.resolve_profile(input_fn=eof), "release")
+        with self.assertRaisesRegex(launcher.LauncherError, "Impossibile leggere"):
+            launcher.resolve_profile(input_fn=eof)
 
     def test_invalid_profile_is_rejected(self):
         with self.assertRaisesRegex(launcher.LauncherError, "Scelta non valida"):
