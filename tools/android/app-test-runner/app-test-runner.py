@@ -453,7 +453,7 @@ def main() -> int:
                                       timeout=config["adb_timeout"], verbose=config["verbose"])
                 report["phases"]["cleanup"] = {
                     "status": "PASS",
-                    "app_shutdown": "gestito dalla suite UI tramite la voce Esci",
+                    "app_shutdown": "responsabilità della suite UI; esito verificato nella fase test",
                     "emulator": "lasciato acceso",
                     "port_forwarding": "rimosso se ancora presente",
                 }
