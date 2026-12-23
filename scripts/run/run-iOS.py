@@ -329,9 +329,11 @@ def main() -> int:
             )
             devices = available_simulators(json.loads(result.stdout))
         else:
-            device_json = Path(tempfile.mkstemp(
+            device_fd, device_name = tempfile.mkstemp(
                 prefix="ciao-gui-ios-devices.", dir=log_dir
-            )[1])
+            )
+            os.close(device_fd)
+            device_json = Path(device_name)
             cleanup_paths.append(device_json)
             with device_json.open("w", encoding="utf-8") as output:
                 result = subprocess.run(
