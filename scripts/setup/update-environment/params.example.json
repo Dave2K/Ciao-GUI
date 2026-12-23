@@ -4,47 +4,226 @@
     "desktop": {
       "enabled": true,
       "modules": {
-        "apt_packages": {"enabled": true, "version_policy": "latest", "packages": ["build-essential", "pkg-config", "git", "curl", "python3", "python3-venv", "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev", "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev", "unzip"]},
-        "rust": {"enabled": true, "version_policy": "latest", "toolchain": "stable"},
-        "rustfmt": {"enabled": true, "version_policy": "latest"},
-        "clippy": {"enabled": true, "version_policy": "latest"},
-        "vscode_extensions": {"enabled": true, "version_policy": "latest", "extensions": ["openai.chatgpt", "rust-lang.rust-analyzer", "Slint.slint", "vadimcn.vscode-lldb"]}
+        "apt_packages": {
+          "enabled": true,
+          "version_policy": "latest",
+          "packages": [
+            "build-essential",
+            "pkg-config",
+            "git",
+            "curl",
+            "python3",
+            "python3-venv",
+            "libx11-xcb-dev",
+            "xinput",
+            "libxcursor-dev",
+            "libxkbcommon-x11-dev",
+            "libx11-dev",
+            "libwayland-dev",
+            "libxkbcommon-dev",
+            "libfontconfig-dev",
+            "unzip"
+          ]
+        },
+        "rust": {
+          "enabled": true,
+          "version_policy": "latest",
+          "toolchain": "stable"
+        },
+        "rustfmt": {
+          "enabled": true,
+          "version_policy": "latest"
+        },
+        "clippy": {
+          "enabled": true,
+          "version_policy": "latest"
+        },
+        "vscode_extensions": {
+          "enabled": true,
+          "version_policy": "latest",
+          "extensions": [
+            "openai.chatgpt",
+            "rust-lang.rust-analyzer",
+            "Slint.slint",
+            "vadimcn.vscode-lldb"
+          ]
+        }
       }
     },
     "web": {
       "enabled": true,
       "modules": {
-        "rust_wasm": {"enabled": true, "version_policy": "latest", "targets": ["wasm32-unknown-unknown"]},
-        "trunk": {"enabled": true, "version_policy": "latest"},
-        "pip": {"enabled": true, "version_policy": "latest"},
-        "playwright": {"enabled": true, "version_policy": "latest", "python_version": "3.11", "venv": "build/linux/web-e2e-venv"},
-        "chromium": {"enabled": true, "version_policy": "latest", "browser": "chromium", "include_headless_shell": true},
-        "vscode_extensions": {"enabled": true, "version_policy": "latest", "extensions": ["ms-vscode.wasm-dwarf-debugging"]}
+        "rust_wasm": {
+          "enabled": true,
+          "version_policy": "latest",
+          "targets": [
+            "wasm32-unknown-unknown"
+          ]
+        },
+        "trunk": {
+          "enabled": true,
+          "version_policy": "latest"
+        },
+        "pip": {
+          "enabled": true,
+          "version_policy": "latest"
+        },
+        "playwright": {
+          "enabled": true,
+          "version_policy": "latest",
+          "python_version": "3.11",
+          "venv": "build/linux/web-e2e-venv"
+        },
+        "chromium": {
+          "enabled": true,
+          "version_policy": "latest",
+          "browser": "chromium",
+          "include_headless_shell": true
+        },
+        "vscode_extensions": {
+          "enabled": true,
+          "version_policy": "latest",
+          "extensions": [
+            "ms-vscode.wasm-dwarf-debugging"
+          ]
+        }
       }
     },
     "android": {
       "enabled": true,
       "modules": {
-        "rust_android": {"enabled": true, "version_policy": "latest", "targets": ["aarch64-linux-android", "x86_64-linux-android"]},
-        "java": {"enabled": true, "version_policy": "range", "min_version": "17.0.0", "max_version": "17.999.999", "apt_package": "openjdk-17-jdk"},
-        "android_cli": {"enabled": true, "version_policy": "latest"},
-        "android_sdk_cmdline_tools": {"enabled": true, "version_policy": "latest", "package": "cmdline-tools;latest"},
-        "android_platform_tools": {"enabled": true, "version_policy": "latest", "package": "platform-tools"},
-        "android_emulator": {"enabled": true, "version_policy": "latest", "package": "emulator"},
-        "android_platform": {"enabled": true, "version_policy": "exact", "required_version": "37.0", "channel": "beta", "package": "platforms;android-37.0"},
-        "android_build_tools": {"enabled": true, "version_policy": "exact", "required_version": "37.0.0", "package": "build-tools;37.0.0"},
-        "android_ndk": {"enabled": true, "version_policy": "exact", "required_version": "30.0.16248370", "package": "ndk;30.0.16248370"},
-        "android_system_image": {"enabled": true, "version_policy": "latest", "default_package": "system-images;android-37.0;google_apis;x86_64", "use_avd_config_when_available": true},
-        "gradle": {"enabled": true, "version_policy": "exact", "required_version": "9.3.1", "distribution": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip", "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"}
+        "rust_android": {
+          "enabled": true,
+          "version_policy": "latest",
+          "targets": [
+            "aarch64-linux-android",
+            "x86_64-linux-android"
+          ]
+        },
+        "java": {
+          "enabled": true,
+          "version_policy": "range",
+          "min_version": "17.0.0",
+          "max_version": "17.999.999",
+          "apt_package": "openjdk-17-jdk"
+        },
+        "android_cli": {
+          "enabled": true,
+          "version_policy": "latest"
+        },
+        "android_sdk_cmdline_tools": {
+          "enabled": true,
+          "version_policy": "latest",
+          "package": "cmdline-tools;latest"
+        },
+        "android_platform_tools": {
+          "enabled": true,
+          "version_policy": "latest",
+          "package": "platform-tools"
+        },
+        "android_emulator": {
+          "enabled": true,
+          "version_policy": "latest",
+          "package": "emulator"
+        },
+        "android_platform": {
+          "enabled": true,
+          "version_policy": "exact",
+          "required_version": "37.0",
+          "channel": "beta",
+          "package": "platforms;android-37.0"
+        },
+        "android_build_tools": {
+          "enabled": true,
+          "version_policy": "exact",
+          "required_version": "37.0.0",
+          "package": "build-tools;37.0.0"
+        },
+        "android_ndk": {
+          "enabled": true,
+          "version_policy": "exact",
+          "required_version": "30.0.16248370",
+          "package": "ndk;30.0.16248370"
+        },
+        "android_system_image": {
+          "enabled": true,
+          "version_policy": "latest",
+          "default_package": "system-images;android-37.0;google_apis;x86_64",
+          "use_avd_config_when_available": true
+        },
+        "gradle": {
+          "enabled": true,
+          "version_policy": "exact",
+          "required_version": "9.3.1",
+          "distribution": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip",
+          "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
+        }
       }
     }
   },
   "checks": {
     "enabled": true,
-    "repository": {"enabled": true, "checks": ["git_root", "cargo_toml", "cargo_lock", "cargo_metadata"]},
-    "linux": {"enabled": true, "checks": ["dpkg_audit", "apt_check", "systemctl_failed", "journal_verify"]},
-    "rust": {"enabled": true, "checks": ["rust_version", "cargo_version", "stable_toolchain", "rustup_update", "rustfmt", "clippy"]},
-    "web": {"enabled": true, "checks": ["python_version", "playwright_version", "playwright_browser_state", "chromium_revisions"]},
-    "android": {"enabled": true, "checks": ["sdk_root", "android_cli", "java", "javac", "ndk", "platform", "build_tools", "adb", "emulator", "avd", "gradle"]}
+    "repository": {
+      "enabled": true,
+      "checks": [
+        "git_root",
+        "cargo_toml",
+        "cargo_lock",
+        "cargo_metadata"
+      ]
+    },
+    "linux": {
+      "enabled": true,
+      "checks": [
+        "dpkg_audit",
+        "apt_check",
+        "systemctl_failed",
+        "journal_verify"
+      ]
+    },
+    "rust": {
+      "enabled": true,
+      "checks": [
+        "rust_version",
+        "cargo_version",
+        "stable_toolchain",
+        "rustup_update",
+        "rustfmt",
+        "clippy"
+      ]
+    },
+    "web": {
+      "enabled": true,
+      "checks": [
+        "python_version",
+        "playwright_version",
+        "playwright_browser_state",
+        "chromium_revisions"
+      ]
+    },
+    "android": {
+      "enabled": true,
+      "checks": [
+        "sdk_root",
+        "android_cli",
+        "java",
+        "javac",
+        "ndk",
+        "platform",
+        "build_tools",
+        "adb",
+        "emulator",
+        "avd",
+        "gradle"
+      ]
+    }
+  },
+  "executables": {
+    "rustup": {
+      "enabled": true,
+      "update": {
+        "command": "rustup self update"
+      }
+    }
   }
 }
