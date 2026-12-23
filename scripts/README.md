@@ -59,7 +59,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Launcher Web Windows Python
 
-`run/webOS-run.py` converte il launcher PowerShell `run/webOS-run.ps1`: controlla Trunk 0.22.2, Cargo, Rustup e target WASM, prepara gli output Windows, verifica/avvia il backend Google Drive locale, avvia Trunk in Debug/Release e gestisce log e cleanup del backend avviato. **Test automatici predisposti: 15; esecuzione non ancora effettuata.** Nessuna build Cargo, prova HTTP o sessione Trunk reale è stata eseguita. **DA TESTARE su Windows**. PowerShell e task VS Code restano il riferimento operativo.
+`run/webOS-run.py` converte il launcher PowerShell `run/webOS-run.ps1`: verifica la presenza di Trunk (senza pin esatto), Cargo, Rustup e target WASM, prepara gli output Windows, verifica/avvia il backend Google Drive locale, avvia Trunk in Debug/Release e gestisce log e cleanup del backend avviato. **Test automatici predisposti: 16; esecuzione non ancora effettuata.** Nessuna build Cargo, prova HTTP o sessione Trunk reale è stata eseguita. **DA TESTARE su Windows**. PowerShell e task VS Code restano il riferimento operativo.
 
 ### Launcher Native Windows Python
 
