@@ -27,7 +27,9 @@ PARAM_KEYS = {
     "test_timeout", "cleanup_timeout", "wait_time", "keep_app_open",
     "keep_emulator_open", "dry_run", "verbose",
 }
-MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only")
+MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
+UI_E2E_PORT = 8091
+UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 
 
 class RunnerError(RuntimeError):
@@ -89,6 +91,10 @@ def load_configuration() -> dict[str, Any]:
         raise ConfigError("'apk_path' deve essere null con mode=pipeline: l'APK viene prodotto dal builder.")
     if result["mode"] in ("pipeline", "existing_apk", "installed_app") and not result["test_script"]:
         raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
+    if result["mode"] == "ui_e2e" and result["test_script"] is not None:
+        raise ConfigError("'test_script' deve essere null con mode=ui_e2e: viene usata la suite android-ui-e2e.")
+    if result["mode"] == "ui_e2e" and result["apk_path"] is not None:
+        raise ConfigError("'apk_path' deve essere null con mode=ui_e2e: l'APK viene prodotto dal builder.")
     if result["keep_app_open"] and not result["keep_emulator_open"]:
         raise ConfigError("'keep_app_open=true' richiede anche 'keep_emulator_open=true'.")
     return result
@@ -165,6 +171,38 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
     raise RunnerError(f"Il componente non ha restituito {marker.strip()}")
 
 
+def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
+    started = run_process(
+        [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
+         "--ez", "ciao_gui_ui_testing", "true"],
+        timeout=timeout, verbose=verbose,
+    )
+    if started.returncode != 0:
+        raise RunnerError(f"Avvio Activity UI-testing non riuscito: {started.stdout[-3000:]}")
+    forwarded = run_process(
+        [adb, "-s", serial, "forward", f"tcp:{UI_E2E_PORT}", f"tcp:{UI_E2E_PORT}"],
+        timeout=timeout, verbose=verbose,
+    )
+    if forwarded.returncode != 0:
+        raise RunnerError(f"Port forwarding MCP non riuscito: {forwarded.stdout[-3000:]}")
+    print(f"Server Slint MCP UI-testing inoltrato su http://127.0.0.1:{UI_E2E_PORT}/mcp")
+
+
+def remove_ui_e2e_forward(adb: str, serial: str, *, timeout: float, verbose: bool) -> None:
+    listed = run_process([adb, "forward", "--list"], timeout=timeout, verbose=verbose)
+    if listed.returncode != 0:
+        raise RunnerError(f"Impossibile verificare il port forwarding ADB: {listed.stdout[-3000:]}")
+    expected = f"{serial} tcp:{UI_E2E_PORT} tcp:{UI_E2E_PORT}"
+    if expected not in listed.stdout.splitlines():
+        return
+    removed = run_process(
+        [adb, "-s", serial, "forward", "--remove", f"tcp:{UI_E2E_PORT}"],
+        timeout=timeout, verbose=verbose,
+    )
+    if removed.returncode != 0:
+        raise RunnerError(f"Rimozione port forwarding MCP non riuscita: {removed.stdout[-3000:]}")
+
+
 def find_adb() -> str:
     candidates = []
     for key in ("ANDROID_HOME", "ANDROID_SDK_ROOT"):
@@ -202,6 +240,7 @@ def main() -> int:
     serial: str | None = None
     primary_error: str | None = None
     cleanup_error: str | None = None
+    ui_forward_cleanup_error: str | None = None
     temp_context = tempfile.TemporaryDirectory(prefix="ciao-android-runner-")
     temp_root = Path(temp_context.name)
 
@@ -217,8 +256,10 @@ def main() -> int:
             print(f"  app: {config['app_name']} ({config['app_package']})")
             print(f"  build: {'sì' if config['mode'] == 'pipeline' else 'no'}")
             print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'existing_apk') else 'no'}")
-            print(f"  test: {config['test_script'] or 'nessuno'}")
-            print(f"  cleanup: app={'mantieni' if config['keep_app_open'] else 'chiudi'}, AVD={'mantieni' if config['keep_emulator_open'] else 'spegni'}")
+            test_label = "suite android-ui-e2e" if config["mode"] == "ui_e2e" else (config["test_script"] or "nessuno")
+            cleanup_label = "port forwarding MCP; AVD lasciato acceso" if config["mode"] == "ui_e2e" else "policy app/AVD configurata"
+            print(f"  test: {test_label}")
+            print(f"  cleanup: {cleanup_label}")
             report["result"] = "DRY_RUN"
             report["phases"]["cleanup"] = {"status": "SKIP", "reason": "dry_run"}
             report["finished_utc"] = datetime.now(timezone.utc).isoformat()
@@ -263,7 +304,7 @@ def main() -> int:
             build_file = write_json(temp_root, "build-params.json", {
                 "profile": config["profile"],
                 "serial": serial,
-                "ui_testing": False,
+                "ui_testing": mode == "ui_e2e",
                 "adb_timeout": config["adb_timeout"],
                 "build_timeout": config["build_timeout"],
                 "dry_run": False,
@@ -311,30 +352,56 @@ def main() -> int:
         else:
             report["phases"]["install"] = {"status": "SKIP", "reason": "app già installata"}
 
-        start_file = write_json(
-            temp_root, "lifecycle-start.json",
-            lifecycle_params(config, serial=serial, app_mode="none" if mode == "lifecycle_only" else "start", keep_open=True),
-        )
-        launched = run_process(
-            [sys.executable, str(LIFECYCLE), "-path", str(start_file)],
-            timeout=config["app_timeout"] + config["adb_timeout"] * 5 + config["wait_time"] + 30,
-            verbose=config["verbose"],
-        )
-        start_diag = extract_diagnostic(launched.stdout, "DIAGNOSTICA_FINALE=")
-        if launched.returncode != 0 or start_diag.get("result") != "SUCCESS":
+        if mode == "ui_e2e":
+            start_ui_e2e(adb, serial, config["app_package"],
+                         timeout=config["adb_timeout"], verbose=config["verbose"])
             report["phases"]["launch"] = {
-                "status": "FAIL",
-                "diagnostic": start_diag,
-                "output": launched.stdout[-12000:],
+                "status": "PASS",
+                "method": "am start con ciao_gui_ui_testing=true",
+                "mcp_url": f"http://127.0.0.1:{UI_E2E_PORT}/mcp",
             }
-            raise RunnerError(f"Avvio/verifica app non riuscito: {start_diag.get('error', launched.stdout[-3000:])}")
-        report["phases"]["launch"] = (
-            {"status": "SKIP", "reason": "mode=lifecycle_only"}
-            if mode == "lifecycle_only"
-            else {"status": "PASS", "diagnostic": start_diag}
-        )
+        else:
+            start_file = write_json(
+                temp_root, "lifecycle-start.json",
+                lifecycle_params(config, serial=serial, app_mode="none" if mode == "lifecycle_only" else "start", keep_open=True),
+            )
+            launched = run_process(
+                [sys.executable, str(LIFECYCLE), "-path", str(start_file)],
+                timeout=config["app_timeout"] + config["adb_timeout"] * 5 + config["wait_time"] + 30,
+                verbose=config["verbose"],
+            )
+            start_diag = extract_diagnostic(launched.stdout, "DIAGNOSTICA_FINALE=")
+            if launched.returncode != 0 or start_diag.get("result") != "SUCCESS":
+                report["phases"]["launch"] = {
+                    "status": "FAIL",
+                    "diagnostic": start_diag,
+                    "output": launched.stdout[-12000:],
+                }
+                raise RunnerError(f"Avvio/verifica app non riuscito: {start_diag.get('error', launched.stdout[-3000:])}")
+            report["phases"]["launch"] = (
+                {"status": "SKIP", "reason": "mode=lifecycle_only"}
+                if mode == "lifecycle_only"
+                else {"status": "PASS", "diagnostic": start_diag}
+            )
 
-        if mode != "lifecycle_only":
+        if mode == "ui_e2e":
+            test_env = os.environ.copy()
+            test_env.update({"ADB": adb, "CIAO_GUI_ANDROID_SERIAL": serial})
+            tested = run_process(
+                [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"],
+                timeout=config["test_timeout"],
+                env=test_env,
+                verbose=config["verbose"],
+            )
+            report["phases"]["test"] = {
+                "status": "PASS" if tested.returncode == 0 else "FAIL",
+                "exit_code": tested.returncode,
+                "script": "scripts/test/test-suite.py --step android-ui-e2e",
+                "output": tested.stdout[-12000:],
+            }
+            if tested.returncode != 0:
+                raise RunnerError(f"Suite UI E2E Android non superata (exit {tested.returncode}).")
+        elif mode != "lifecycle_only":
             test_script = (ROOT / config["test_script"]).resolve()
             if not test_script.is_file() or ROOT not in test_script.parents:
                 raise RunnerError(f"Script di test non trovato o esterno alla repository: {test_script}")
@@ -370,7 +437,20 @@ def main() -> int:
         print(f"ERRORE ORCHESTRAZIONE ANDROID: {primary_error}", file=sys.stderr)
 
     finally:
-        if config is not None and serial and not config["dry_run"]:
+        if config is not None and serial and not config["dry_run"] and config["mode"] == "ui_e2e":
+            try:
+                remove_ui_e2e_forward(find_adb(), serial,
+                                      timeout=config["adb_timeout"], verbose=config["verbose"])
+                report["phases"]["cleanup"] = {
+                    "status": "PASS",
+                    "app_shutdown": "gestito dalla suite UI tramite la voce Esci",
+                    "emulator": "lasciato acceso",
+                    "port_forwarding": "rimosso se ancora presente",
+                }
+            except (RunnerError, OSError, ValueError) as error:
+                ui_forward_cleanup_error = str(error)
+                report["phases"]["cleanup"] = {"status": "FAIL", "error": ui_forward_cleanup_error}
+        elif config is not None and serial and not config["dry_run"]:
             cleanup_mode = "none" if config["mode"] == "lifecycle_only" else ("keep" if config["keep_app_open"] else "stop")
             cleanup_file = write_json(
                 temp_root, "lifecycle-cleanup.json",
@@ -400,12 +480,15 @@ def main() -> int:
         if cleanup_error:
             report["cleanup_error"] = cleanup_error
             print(f"ERRORE CLEANUP ANDROID: {cleanup_error}", file=sys.stderr)
+        if ui_forward_cleanup_error:
+            report["cleanup_error"] = ui_forward_cleanup_error
+            print(f"ERRORE CLEANUP PORT FORWARDING ANDROID: {ui_forward_cleanup_error}", file=sys.stderr)
         temp_context.cleanup()
 
     report["duration_seconds"] = round(time.monotonic() - started, 2)
     report["finished_utc"] = datetime.now(timezone.utc).isoformat()
     phase_statuses = [item.get("status") for item in report["phases"].values()]
-    if primary_error or cleanup_error or "FAIL" in phase_statuses:
+    if primary_error or cleanup_error or ui_forward_cleanup_error or "FAIL" in phase_statuses:
         report["result"] = "FAIL"
         exit_code = 1
     else:
