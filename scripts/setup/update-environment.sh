@@ -124,7 +124,7 @@ check_rust() {
   (cd "$ROOT" && cargo metadata --locked --no-deps --format-version 1 >/dev/null 2>&1) && ok "Workspace Cargo/Cargo.lock coerenti" || fail "cargo metadata --locked non riuscito"
   if has trunk; then
     TV="$(trunk --version 2>&1 | awk '{print $2}')"
-    [ "$TV" = 0.22.2 ] && ok "Trunk 0.22.2" || warn "Trunk $TV; richiesto 0.22.2"
+    [[ "$TV" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && ok "Trunk $TV (policy latest)" || warn "Versione Trunk non riconosciuta: $TV"
   else warn "Trunk non installato"; fi
   if has code; then
     EXTS="$(code --list-extensions 2>/dev/null || true)"
@@ -344,7 +344,7 @@ Verranno aggiornati/installati soltanto:
 - pacchetti APT richiesti per Desktop, Python 3.11+ e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
-- Trunk 0.22.2 ed estensioni VS Code raccomandate;
+- ultima release stabile di Trunk ed estensioni VS Code raccomandate;
 - Android CLI, SDK Command-line Tools, Platform-Tools/ADB, Emulator, API 37.0 Beta,
   System Image dell'AVD, Build-Tools 37.0.0 e NDK r30 LTS;
 - target Rust Android ARM64/x86_64 e Gradle 9.3.1 verificato SHA-256;
@@ -356,7 +356,7 @@ Verranno aggiornati/installati soltanto:
 - formule Homebrew Bash (>= 4), XcodeGen, ios-deploy, Python 3 e OpenSSL;
 - strumenti per test Web: Playwright e Chromium sono predisposti soltanto su Linux, dove lo step E2E è integrato;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
-- Trunk 0.22.2;
+- ultima release stabile di Trunk;
 - estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
 Xcode e gli aggiornamenti di macOS restano gestiti dagli strumenti Apple.
 PLAN
@@ -432,15 +432,14 @@ else
   rustup target add --toolchain stable wasm32-unknown-unknown
 fi
 echo
-echo "==> Trunk 0.22.2"
-TRUNK_REQUIRED="trunk 0.22.2"
+echo "==> Trunk: verifica/installazione ultima release stabile"
 TRUNK_INSTALLED="$(trunk --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
-if [ "$TRUNK_INSTALLED" = "0.22.2" ]; then
-  echo "Trunk $TRUNK_INSTALLED già installato: nessuna reinstallazione."
+if [ -n "$TRUNK_INSTALLED" ]; then
+  echo "Trunk $TRUNK_INSTALLED rilevato; Cargo verificherà la release stabile più recente."
 else
-  echo "Installazione Trunk 0.22.2 (versione rilevata: ${TRUNK_INSTALLED:-assente})."
-  cargo +stable install --locked --version 0.22.2 --force trunk
+  echo "Trunk non installato: installazione ultima release stabile."
 fi
+cargo +stable install --locked trunk
 
 if [ "$HOST" = Linux ]; then
   echo
