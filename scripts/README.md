@@ -19,7 +19,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Linux Desktop: `bash scripts/run/run-linuxOS.sh`
 - macOS Desktop: `bash scripts/run/run-macOS.sh`
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1`
-- Web Linux/macOS: `bash scripts/run/run-webOS.sh`
+- Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py` DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1`
 - Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
 - Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
@@ -52,6 +52,10 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 ### Launcher Android Python
 
 `run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. I test isolati del launcher sono 5/5 PASS nel container Linux dell'assistente; il test su Kubuntu è **DA TESTARE**. Il launcher Bash resta il fallback operativo.
+
+### Launcher Web Python
+
+`run/run-webOS.py` converte `run/run-webOS.sh` per Linux e macOS: controlla Trunk e il target WASM, seleziona Debug/Release, avvia Trunk e registra il log. Su Linux compila e avvia il backend locale Google Drive se non è già attivo, poi lo arresta quando termina Trunk; su macOS, come il Bash, non avvia il backend. `py_compile` e **17/17 test unitari PASS nel container Linux dell'assistente**. Esecuzione runtime su Kubuntu e confronto con il Bash **DA TESTARE**; compatibilità macOS **DA TESTARE**. Le task VS Code continuano a richiamare gli script Bash, che restano il riferimento operativo.
 
 ### Preparazione directory build
 
