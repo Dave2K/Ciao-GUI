@@ -69,22 +69,9 @@ La progettazione viene riesaminata distinguendo la **categoria tecnica** del com
 - Nel Bash esaminato non è presente un comando che installi Rustup quando è assente. Di conseguenza `install.command` resta da individuare e verificare; non va inventato né riempito con un segnaposto operativo.
 - `rustup update stable` è un comando distinto: aggiorna la toolchain stable gestita da Rustup, non l'eseguibile Rustup stesso. Non viene incluso in questa prima analisi dell'eseguibile.
 
-Il frammento attualmente supportato dai fatti verificati è quindi limitato all'aggiornamento:
+Il modello `params.example.json` contiene ora soltanto l'eseguibile `rustup` nella categoria `executables`, con aggiornamento tramite `rustup self update`. Il validatore riconosce questa sezione e verifica l'abilitazione e il comando di aggiornamento.
 
-```json
-{
-  "executables": {
-    "rustup": {
-      "enabled": true,
-      "update": {
-        "command": "rustup self update"
-      }
-    }
-  }
-}
-```
-
-Questo è un frammento di analisi, non ancora il modello JSON complessivo definitivo. La parte `install` sarà aggiunta soltanto dopo aver identificato e verificato il metodo effettivo d'installazione. Le altre categorie e gli altri eseguibili saranno ricavati dallo script Bash, uno alla volta, senza dedurre comandi o policy non verificati.
+La parte `install` resta assente perché nello script Bash esaminato non è presente un comando che installi Rustup quando è assente. Non sono stati aggiunti altri eseguibili. Le altre voci saranno ricavate dallo script Bash, una alla volta, senza dedurre comandi o policy non verificati.
 
 ## Inventario iniziale Linux
 
