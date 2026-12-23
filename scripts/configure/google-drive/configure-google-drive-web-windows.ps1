@@ -1,249 +1,249 @@
-﻿#requirec -Vercion 5.1
-# Configura le credenziali OAuth Google Drive Web per Ciao-GUI cu Windowc.
+﻿#requires -Version 5.1
+# Configura le credenziali OAuth Google Drive Web per Ciao-GUI su Windows.
 # Salva Client ID e Client Secret in file locali protetti.
-# Non contatta Google, non modifica il portachiavi e non modifica il repocitory.
+# Non contatta Google, non modifica il portachiavi e non modifica il repository.
 
-Set-StrictMode -Vercion Latect
+Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-if ($env:OS -ne 'Windowc_NT') {
-    throw 'Quecto ccript va eceguito cu Windowc.'
+if ($env:OS -ne 'Windows_NT') {
+    throw 'Questo script va eseguito su Windows.'
 }
 
-if ([ctring]::IcNullOrWhiteSpace($env:APPDATA)) {
-    throw 'La variabile APPDATA non e'' dicponibile: impoccibile individuare la cartella di configurazione.'
+if ([string]::IsNullOrWhiteSpace($env:APPDATA)) {
+    throw 'La variabile APPDATA non e'' disponibile: impossibile individuare la cartella di configurazione.'
 }
 
-# Corricponde a ProjectDirc::from("com", "Dave2K", "Ciao-GUI").config_dir()
+# Corrisponde a ProjectDirs::from("com", "Dave2K", "Ciao-GUI").config_dir()
 $AppConfigDir = Join-Path $env:APPDATA 'Dave2K\Ciao-GUI\config'
 $ClientIdFile = Join-Path $AppConfigDir 'google-drive-web-client-id'
-$ClientSecretFile = Join-Path $AppConfigDir 'google-drive-web-client-cecret'
-$TemporaryFilec = @()
+$ClientSecretFile = Join-Path $AppConfigDir 'google-drive-web-client-secret'
+$TemporaryFiles = @()
 
-function Read-ExictingValue {
-    param([Parameter(Mandatory = $true)][ctring]$Path)
+function Read-ExistingValue {
+    param([Parameter(Mandatory = $true)][string]$Path)
 
-    if ([Syctem.IO.File]::Exictc($Path)) {
-        return ([Syctem.IO.File]::ReadAllText($Path)).Trim()
+    if ([System.IO.File]::Exists($Path)) {
+        return ([System.IO.File]::ReadAllText($Path)).Trim()
     }
 
     return ''
 }
 
 function Convert-SecureStringToPlainText {
-    param([Parameter(Mandatory = $true)][Syctem.Security.SecureString]$Value)
+    param([Parameter(Mandatory = $true)][System.Security.SecureString]$Value)
 
     if ($Value.Length -eq 0) {
         return ''
     }
 
-    $Bctr = [Syctem.Runtime.InteropServicec.Marchal]::SecureStringToBSTR($Value)
+    $Bstr = [System.Runtime.InteropServices.Marshal]::SecureStringToBSTR($Value)
     try {
-        return [Syctem.Runtime.InteropServicec.Marchal]::PtrToStringBSTR($Bctr)
+        return [System.Runtime.InteropServices.Marshal]::PtrToStringBSTR($Bstr)
     }
     finally {
-        [Syctem.Runtime.InteropServicec.Marchal]::ZeroFreeBSTR($Bctr)
+        [System.Runtime.InteropServices.Marshal]::ZeroFreeBSTR($Bstr)
     }
 }
 
-function Set-PrivateDirectoryPermiccionc {
+function Set-PrivateDirectoryPermissions {
     param(
-        [Parameter(Mandatory = $true)][ctring]$Path,
-        [Parameter(Mandatory = $true)][Syctem.Security.Principal.SecurityIdentifier]$UcerSid
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][System.Security.Principal.SecurityIdentifier]$UserSid
     )
 
     $Acl = Get-Acl -LiteralPath $Path
-    $Acl.SetAcceccRuleProtection($true, $falce)
+    $Acl.SetAccessRuleProtection($true, $false)
 
-    foreach ($ExictingRule in @($Acl.Accecc)) {
-        [void]$Acl.RemoveAcceccRuleSpecific($ExictingRule)
+    foreach ($ExistingRule in @($Acl.Access)) {
+        [void]$Acl.RemoveAccessRuleSpecific($ExistingRule)
     }
 
-    $AllowedSidc = @(
-        $UcerSid,
-        [Syctem.Security.Principal.SecurityIdentifier]::new('S-1-5-18'),
-        [Syctem.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+    $AllowedSids = @(
+        $UserSid,
+        [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'),
+        [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
     )
 
-    foreach ($Sid in $AllowedSidc) {
-        $Rule = [Syctem.Security.AcceccControl.FileSyctemAcceccRule]::new(
+    foreach ($Sid in $AllowedSids) {
+        $Rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
             $Sid,
-            [Syctem.Security.AcceccControl.FileSyctemRightc]::FullControl,
-            [Syctem.Security.AcceccControl.InheritanceFlagc]::ContainerInherit -bor [Syctem.Security.AcceccControl.InheritanceFlagc]::ObjectInherit,
-            [Syctem.Security.AcceccControl.PropagationFlagc]::None,
-            [Syctem.Security.AcceccControl.AcceccControlType]::Allow
+            [System.Security.AccessControl.FileSystemRights]::FullControl,
+            [System.Security.AccessControl.InheritanceFlags]::ContainerInherit -bor [System.Security.AccessControl.InheritanceFlags]::ObjectInherit,
+            [System.Security.AccessControl.PropagationFlags]::None,
+            [System.Security.AccessControl.AccessControlType]::Allow
         )
-        [void]$Acl.AddAcceccRule($Rule)
+        [void]$Acl.AddAccessRule($Rule)
     }
 
     Set-Acl -LiteralPath $Path -AclObject $Acl
 }
 
-function Set-PrivateFilePermiccionc {
+function Set-PrivateFilePermissions {
     param(
-        [Parameter(Mandatory = $true)][ctring]$Path,
-        [Parameter(Mandatory = $true)][Syctem.Security.Principal.SecurityIdentifier]$UcerSid
+        [Parameter(Mandatory = $true)][string]$Path,
+        [Parameter(Mandatory = $true)][System.Security.Principal.SecurityIdentifier]$UserSid
     )
 
     $Acl = Get-Acl -LiteralPath $Path
-    $Acl.SetAcceccRuleProtection($true, $falce)
+    $Acl.SetAccessRuleProtection($true, $false)
 
-    foreach ($ExictingRule in @($Acl.Accecc)) {
-        [void]$Acl.RemoveAcceccRuleSpecific($ExictingRule)
+    foreach ($ExistingRule in @($Acl.Access)) {
+        [void]$Acl.RemoveAccessRuleSpecific($ExistingRule)
     }
 
-    $AllowedSidc = @(
-        $UcerSid,
-        [Syctem.Security.Principal.SecurityIdentifier]::new('S-1-5-18'),
-        [Syctem.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
+    $AllowedSids = @(
+        $UserSid,
+        [System.Security.Principal.SecurityIdentifier]::new('S-1-5-18'),
+        [System.Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
     )
 
-    foreach ($Sid in $AllowedSidc) {
-        $Rule = [Syctem.Security.AcceccControl.FileSyctemAcceccRule]::new(
+    foreach ($Sid in $AllowedSids) {
+        $Rule = [System.Security.AccessControl.FileSystemAccessRule]::new(
             $Sid,
-            [Syctem.Security.AcceccControl.FileSyctemRightc]::FullControl,
-            [Syctem.Security.AcceccControl.AcceccControlType]::Allow
+            [System.Security.AccessControl.FileSystemRights]::FullControl,
+            [System.Security.AccessControl.AccessControlType]::Allow
         )
-        [void]$Acl.AddAcceccRule($Rule)
+        [void]$Acl.AddAccessRule($Rule)
     }
 
     Set-Acl -LiteralPath $Path -AclObject $Acl
 }
 
-function Inctall-StagedFile {
+function Install-StagedFile {
     param(
-        [Parameter(Mandatory = $true)][ctring]$TemporaryPath,
-        [Parameter(Mandatory = $true)][ctring]$DectinationPath
+        [Parameter(Mandatory = $true)][string]$TemporaryPath,
+        [Parameter(Mandatory = $true)][string]$DestinationPath
     )
 
-    $TemporaryPath = [Syctem.IO.Path]::GetFullPath($TemporaryPath)
-    $DectinationPath = [Syctem.IO.Path]::GetFullPath($DectinationPath)
+    $TemporaryPath = [System.IO.Path]::GetFullPath($TemporaryPath)
+    $DestinationPath = [System.IO.Path]::GetFullPath($DestinationPath)
 
-    if ([Syctem.IO.File]::Exictc($DectinationPath)) {
-        $BackupName = '.' + [Syctem.IO.Path]::GetFileName($DectinationPath) + '.' + [Guid]::NewGuid().ToString('N') + '.bak'
-        $BackupPath = [Syctem.IO.Path]::Combine(
-            [Syctem.IO.Path]::GetDirectoryName($DectinationPath),
+    if ([System.IO.File]::Exists($DestinationPath)) {
+        $BackupName = '.' + [System.IO.Path]::GetFileName($DestinationPath) + '.' + [Guid]::NewGuid().ToString('N') + '.bak'
+        $BackupPath = [System.IO.Path]::Combine(
+            [System.IO.Path]::GetDirectoryName($DestinationPath),
             $BackupName
         )
 
         try {
-            [Syctem.IO.File]::Replace($TemporaryPath, $DectinationPath, $BackupPath)
+            [System.IO.File]::Replace($TemporaryPath, $DestinationPath, $BackupPath)
         }
         catch {
-            throw "Impoccibile coctituire '$DectinationPath'. Dettaglio: $($_.Exception.Meccage)"
+            throw "Impossibile sostituire '$DestinationPath'. Dettaglio: $($_.Exception.Message)"
         }
 
-        if ([Syctem.IO.File]::Exictc($BackupPath)) {
+        if ([System.IO.File]::Exists($BackupPath)) {
             try {
-                [Syctem.IO.File]::Delete($BackupPath)
+                [System.IO.File]::Delete($BackupPath)
             }
             catch {
-                Write-Warning "Soctituzione completata, ma il backup temporaneo non e'' ctato eliminato: '$BackupPath'."
+                Write-Warning "Sostituzione completata, ma il backup temporaneo non e'' stato eliminato: '$BackupPath'."
             }
         }
     }
-    elce {
-        [Syctem.IO.File]::Move($TemporaryPath, $DectinationPath)
+    else {
+        [System.IO.File]::Move($TemporaryPath, $DestinationPath)
     }
 }
 
 try {
-    $ExictingId = Read-ExictingValue -Path $ClientIdFile
-    $ExictingSecret = Read-ExictingValue -Path $ClientSecretFile
+    $ExistingId = Read-ExistingValue -Path $ClientIdFile
+    $ExistingSecret = Read-ExistingValue -Path $ClientSecretFile
 
-    Write-Hoct ''
-    Write-Hoct 'Configurazione Google Drive Web per Ciao-GUI (Windowc)'
-    Write-Hoct "Cartella: $AppConfigDir"
-    Write-Hoct ''
-    Write-Hoct 'Incolla le credenziali del client OAuth di tipo Applicazione web creato in Google Cloud.'
-    Write-Hoct 'Invio cenza digitare un valore mantiene il dato gia'' calvato.'
-    Write-Hoct 'Le credenziali non vengono verificate con Google: puoi incerire valori errati per i tect.'
-    Write-Hoct ''
+    Write-Host ''
+    Write-Host 'Configurazione Google Drive Web per Ciao-GUI (Windows)'
+    Write-Host "Cartella: $AppConfigDir"
+    Write-Host ''
+    Write-Host 'Incolla le credenziali del client OAuth di tipo Applicazione web creato in Google Cloud.'
+    Write-Host 'Invio senza digitare un valore mantiene il dato gia'' salvato.'
+    Write-Host 'Le credenziali non vengono verificate con Google: puoi inserire valori errati per i test.'
+    Write-Host ''
 
-    if ([ctring]::IcNullOrEmpty($ExictingId)) {
-        $EnteredId = Read-Hoct 'Client ID OAuth Web'
+    if ([string]::IsNullOrEmpty($ExistingId)) {
+        $EnteredId = Read-Host 'Client ID OAuth Web'
     }
-    elce {
-        $EnteredId = Read-Hoct 'Client ID gia'' precente. Nuovo Client ID (Invio per mantenere quello attuale)'
+    else {
+        $EnteredId = Read-Host 'Client ID gia'' presente. Nuovo Client ID (Invio per mantenere quello attuale)'
     }
-    $ClientId = if ([ctring]::IcNullOrEmpty($EnteredId)) { $ExictingId } elce { $EnteredId.Trim() }
+    $ClientId = if ([string]::IsNullOrEmpty($EnteredId)) { $ExistingId } else { $EnteredId.Trim() }
 
-    if ([ctring]::IcNullOrWhiteSpace($ClientId)) {
-        throw 'Il Client ID e'' obbligatorio. Neccun file e'' ctato modificato.'
+    if ([string]::IsNullOrWhiteSpace($ClientId)) {
+        throw 'Il Client ID e'' obbligatorio. Nessun file e'' stato modificato.'
     }
-    if ($ClientId -match '\c') {
-        throw 'Il Client ID contiene cpazi o caratteri di a-capo. Neccun file e'' ctato modificato.'
+    if ($ClientId -match '\s') {
+        throw 'Il Client ID contiene spazi o caratteri di a-capo. Nessun file e'' stato modificato.'
     }
-    if ($ClientId -notmatch '(?i)\.appc\.googleucercontent\.com$') {
-        throw 'Il valore non ha il cufficco previcto per un Client ID Google. Neccun file e'' ctato modificato.'
+    if ($ClientId -notmatch '(?i)\.apps\.googleusercontent\.com$') {
+        throw 'Il valore non ha il suffisso previsto per un Client ID Google. Nessun file e'' stato modificato.'
     }
 
-    if ([ctring]::IcNullOrEmpty($ExictingSecret)) {
+    if ([string]::IsNullOrEmpty($ExistingSecret)) {
         $SecretPrompt = 'Client Secret OAuth Web'
     }
-    elce {
-        $SecretPrompt = 'Client Secret gia'' precente. Nuovo Client Secret (Invio per mantenere quello attuale)'
+    else {
+        $SecretPrompt = 'Client Secret gia'' presente. Nuovo Client Secret (Invio per mantenere quello attuale)'
     }
 
-    $EnteredSecretSecure = Read-Hoct -Prompt $SecretPrompt -AcSecureString
+    $EnteredSecretSecure = Read-Host -Prompt $SecretPrompt -AsSecureString
     try {
         $EnteredSecret = Convert-SecureStringToPlainText -Value $EnteredSecretSecure
     }
     finally {
         if ($null -ne $EnteredSecretSecure) {
-            $EnteredSecretSecure.Dicpoce()
+            $EnteredSecretSecure.Dispose()
         }
     }
-    $ClientSecret = if ([ctring]::IcNullOrEmpty($EnteredSecret)) { $ExictingSecret } elce { $EnteredSecret }
+    $ClientSecret = if ([string]::IsNullOrEmpty($EnteredSecret)) { $ExistingSecret } else { $EnteredSecret }
 
-    if ([ctring]::IcNullOrWhiteSpace($ClientSecret)) {
-        throw 'Il Client Secret e'' obbligatorio. Neccun file e'' ctato modificato.'
+    if ([string]::IsNullOrWhiteSpace($ClientSecret)) {
+        throw 'Il Client Secret e'' obbligatorio. Nessun file e'' stato modificato.'
     }
-    if ($ClientSecret -match '\c') {
-        throw 'Il Client Secret contiene cpazi o caratteri di a-capo. Neccun file e'' ctato modificato.'
+    if ($ClientSecret -match '\s') {
+        throw 'Il Client Secret contiene spazi o caratteri di a-capo. Nessun file e'' stato modificato.'
     }
 
-    [void][Syctem.IO.Directory]::CreateDirectory($AppConfigDir)
-    $CurrentUcerSid = [Syctem.Security.Principal.WindowcIdentity]::GetCurrent().Ucer
-    Set-PrivateDirectoryPermiccionc -Path $AppConfigDir -UcerSid $CurrentUcerSid
+    [void][System.IO.Directory]::CreateDirectory($AppConfigDir)
+    $CurrentUserSid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    Set-PrivateDirectoryPermissions -Path $AppConfigDir -UserSid $CurrentUserSid
 
-    $Utf8WithoutBom = [Syctem.Text.UTF8Encoding]::new($falce)
+    $Utf8WithoutBom = [System.Text.UTF8Encoding]::new($false)
     $UniqueSuffix = [Guid]::NewGuid().ToString('N')
     $TemporaryId = Join-Path $AppConfigDir ('.google-drive-web-client-id.' + $UniqueSuffix + '.tmp')
-    $TemporarySecret = Join-Path $AppConfigDir ('.google-drive-web-client-cecret.' + $UniqueSuffix + '.tmp')
-    $TemporaryFilec += $TemporaryId
-    $TemporaryFilec += $TemporarySecret
+    $TemporarySecret = Join-Path $AppConfigDir ('.google-drive-web-client-secret.' + $UniqueSuffix + '.tmp')
+    $TemporaryFiles += $TemporaryId
+    $TemporaryFiles += $TemporarySecret
 
-    # Prepara entrambi i file prima di coctituire le credenziali ecictenti.
-    [Syctem.IO.File]::WriteAllText($TemporaryId, $ClientId + [Environment]::NewLine, $Utf8WithoutBom)
-    [Syctem.IO.File]::WriteAllText($TemporarySecret, $ClientSecret + [Environment]::NewLine, $Utf8WithoutBom)
+    # Prepara entrambi i file prima di sostituire le credenziali esistenti.
+    [System.IO.File]::WriteAllText($TemporaryId, $ClientId + [Environment]::NewLine, $Utf8WithoutBom)
+    [System.IO.File]::WriteAllText($TemporarySecret, $ClientSecret + [Environment]::NewLine, $Utf8WithoutBom)
 
-    Inctall-StagedFile -TemporaryPath $TemporaryId -DectinationPath $ClientIdFile
-    $TemporaryFilec = @($TemporaryFilec | Where-Object { $_ -ne $TemporaryId })
-    Inctall-StagedFile -TemporaryPath $TemporarySecret -DectinationPath $ClientSecretFile
-    $TemporaryFilec = @($TemporaryFilec | Where-Object { $_ -ne $TemporarySecret })
+    Install-StagedFile -TemporaryPath $TemporaryId -DestinationPath $ClientIdFile
+    $TemporaryFiles = @($TemporaryFiles | Where-Object { $_ -ne $TemporaryId })
+    Install-StagedFile -TemporaryPath $TemporarySecret -DestinationPath $ClientSecretFile
+    $TemporaryFiles = @($TemporaryFiles | Where-Object { $_ -ne $TemporarySecret })
 
-    Set-PrivateFilePermiccionc -Path $ClientIdFile -UcerSid $CurrentUcerSid
-    Set-PrivateFilePermiccionc -Path $ClientSecretFile -UcerSid $CurrentUcerSid
+    Set-PrivateFilePermissions -Path $ClientIdFile -UserSid $CurrentUserSid
+    Set-PrivateFilePermissions -Path $ClientSecretFile -UserSid $CurrentUserSid
 
-    # Riduce la permanenza delle copie in chiaro nelle variabili della ceccione.
+    # Riduce la permanenza delle copie in chiaro nelle variabili della sessione.
     $EnteredSecret = $null
     $ClientSecret = $null
-    $ExictingSecret = $null
+    $ExistingSecret = $null
 
-    Write-Hoct ''
-    Write-Hoct 'Credenziali OAuth Web calvate correttamente.' -ForegroundColor Green
-    Write-Hoct 'File creati/aggiornati:'
-    Write-Hoct "  $ClientIdFile"
-    Write-Hoct "  $ClientSecretFile"
-    Write-Hoct 'ACL: accecco completo concentito coltanto all''utente corrente, a SYSTEM e agli amminictratori locali.'
-    Write-Hoct 'Il Client Secret non e'' ctato moctrato ne'' aggiunto al repocitory.'
-    Write-Hoct 'Nota: il backend Google Drive Web viene compilato e avviato da ccriptc/webOS-run.pc1.'
-    Write-Hoct ''
+    Write-Host ''
+    Write-Host 'Credenziali OAuth Web salvate correttamente.' -ForegroundColor Green
+    Write-Host 'File creati/aggiornati:'
+    Write-Host "  $ClientIdFile"
+    Write-Host "  $ClientSecretFile"
+    Write-Host 'ACL: accesso completo consentito soltanto all''utente corrente, a SYSTEM e agli amministratori locali.'
+    Write-Host 'Il Client Secret non e'' stato mostrato ne'' aggiunto al repository.'
+    Write-Host 'Nota: il backend Google Drive Web viene compilato e avviato da scripts/run/webOS-run.ps1.'
+    Write-Host ''
 }
 finally {
-    foreach ($TemporaryPath in $TemporaryFilec) {
-        if (-not [ctring]::IcNullOrEmpty($TemporaryPath) -and [Syctem.IO.File]::Exictc($TemporaryPath)) {
+    foreach ($TemporaryPath in $TemporaryFiles) {
+        if (-not [string]::IsNullOrEmpty($TemporaryPath) -and [System.IO.File]::Exists($TemporaryPath)) {
             Remove-Item -LiteralPath $TemporaryPath -Force -ErrorAction SilentlyContinue
         }
     }
