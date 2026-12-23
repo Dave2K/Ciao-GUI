@@ -71,7 +71,7 @@ class CleanupMacOSMetadataTests(unittest.TestCase):
             calls = []
             def runner(args, **kwargs):
                 calls.append(args)
-                return subprocess.CompletedProcess(args, 0, str(Path(tmp) / "Ciao-GUI") + "\\n", "")
+                return subprocess.CompletedProcess(args, 0, str(Path(tmp) / "Ciao-GUI") + "\n", "")
             self.assertEqual(module.repository_root(script, runner=runner), Path(tmp) / "Ciao-GUI")
             self.assertEqual(calls[0][0:2], ["git", "-C"])
 
