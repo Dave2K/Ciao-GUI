@@ -8,7 +8,9 @@
           "modules": {
             "orders": [
               "apt",
-              "executables"
+              "executables",
+              "components",
+              "vscode"
             ],
             "apt": {
               "enabled": true,
@@ -23,29 +25,49 @@
             },
             "executables": {
               "rust": {
-                "install": {
-                  "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
-                },
+                "enabled": true,
                 "update": {
-                  "commands": [
-                    "rustup self update",
-                    "rustup update stable"
-                  ],
-                  "components": [
-                    "rustfmt",
-                    "clippy"
-                  ]
+                  "command": "rustup self update"
                 }
               },
               "vscode": {
-                "extensions": [
-                  "openai.chatgpt",
-                  "rust-lang.rust-analyzer",
-                  "Slint.slint",
-                  "vadimcn.vscode-lldb",
-                  "ms-vscode.wasm-dwarf-debugging"
+                "enabled": true,
+                "install": {
+                  "commands": [
+                    "sudo apt-get update",
+                    "sudo apt-get install -y code"
+                  ]
+                },
+                "update": {
+                  "commands": [
+                    "sudo apt-get update",
+                    "sudo apt-get install --only-upgrade -y code"
+                  ]
+                }
+              }
+            },
+            "components": {
+              "rust": {
+                "enabled": true,
+                "toolchain": "stable",
+                "update": {
+                  "command": "rustup update stable"
+                },
+                "items": [
+                  "rustfmt",
+                  "clippy"
                 ]
               }
+            },
+            "vscode": {
+              "enabled": true,
+              "extensions": [
+                "openai.chatgpt",
+                "rust-lang.rust-analyzer",
+                "Slint.slint",
+                "vadimcn.vscode-lldb",
+                "ms-vscode.wasm-dwarf-debugging"
+              ]
             }
           }
         },

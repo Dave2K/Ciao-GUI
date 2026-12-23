@@ -1,203 +1,346 @@
 # update-environment
 
-## Scopo e responsabilità
+## 1. Scopo
 
-Conversione progressiva in Python dello strumento specifico Ciao-GUI:
-- Linux/macOS: `scripts/setup/update-environment.sh`
-- Windows: `scripts/setup/update-environment.ps1`
+Convertire progressivamente in Python lo strumento specifico Ciao-GUI che oggi aggiorna e verifica l'ambiente di sviluppo:
 
-Ordine della migrazione: **Kubuntu/Linux → Windows → macOS**. In questa fase il nuovo Python è destinato soltanto a Linux. Bash e PowerShell restano disponibili fino al raggiungimento della parità funzionale e alla verifica su tutte e tre le piattaforme.
+- Linux e macOS: scripts/setup/update-environment.sh
+- Windows: scripts/setup/update-environment.ps1
 
-Questa cartella è la fonte canonica per progettazione, configurazione, inventario, stato e verifiche dello strumento. La documentazione Kubuntu contiene soltanto lo stato sintetico e il rimando a questa pagina.
+Ordine di migrazione deciso: **Kubuntu/Linux → Windows → macOS**. Gli script originali restano operativi e non vanno rimossi finché il programma Python non avrà raggiunto la parità funzionale e la verifica su ciascuna piattaforma.
 
-## Struttura
+Questa cartella è la fonte canonica per il progetto update-environment: modello JSON, analisi, decisioni, inventario, lacune e stato reale. Questo README deve permettere di riprendere il lavoro anche dopo un reset della memoria: descrive esplicitamente cosa esiste, cosa è stato analizzato, cosa è soltanto una proposta e qual è il prossimo passo.
 
-```text
-scripts/setup/update-environment/
-├── update-environment.py
-├── params.example.json
-├── params.json                 # locale, non versionato
-├── README.md                   # documentazione canonica
-└── tests/
-    ├── test_update_environment.py
-    └── fixtures/
-        └── params.test.json
-```
+## 2. Stato in breve — 2026-12-23
 
-`params.example.json` è il modello versionato; `params.json` è la configurazione operativa locale ed è escluso da Git tramite `**/params.json`. La fixture è una configurazione ridotta per i test. Il Python presente nello scaffold carica e valida la configurazione: non è ancora il sostituto operativo del Bash.
+**Il progetto è in fase di progettazione del modello JSON. Non è pronto per l'implementazione degli adapter.**
 
-## Contratto JSON e CLI
+- Il modello contiene configurazioni Linux, macOS e Windows, ma non costituisce ancora uno schema uniforme né una specifica operativa completa.
+- Linux è la piattaforma di partenza. È stato confrontato lo script Bash con il modello nella prima revisione; sono emerse lacune e incoerenze ancora da risolvere.
+- Linux common è stato riordinato in questo aggiornamento: Rustup eseguibile, toolchain/componenti Rust e VS Code sono categorie distinte.
+- Le configurazioni macOS e Windows sono inventari preliminari derivati dagli script e da analisi precedenti; non sono state ancora sottoposte alla stessa revisione dettagliata Linux.
+- Il Python è soltanto uno scaffold per caricamento e validazione JSON. Non installa, aggiorna o verifica le toolchain.
+- Bash e PowerShell sono ancora gli strumenti operativi effettivi.
+- Non è stata eseguita in questa fase alcuna installazione o aggiornamento runtime.
 
-- `platform` ammette `linux`, `windows`, `macos`; per ora è implementato soltanto `linux`.
-- I target Linux sono `desktop`, `web`, `android`.
-- Ogni target e ogni modulo ha un campo booleano `enabled`.
-- Un modulo potrà essere eseguito soltanto se piattaforma, target e modulo sono tutti abilitati.
-- Gli `enabled` sono impostati manualmente in questa fase; in futuro saranno governati dalla configurazione globale.
-- Il JSON è l'unica fonte dei parametri operativi. L'unico argomento CLI ammesso è `-path FILE`, facoltativo, per selezionare il file JSON da caricare.
-- Sintassi: `python3 scripts/setup/update-environment/update-environment.py -path {path/nomefile.json}`.
-- Se `-path` è presente, il percorso relativo è risolto rispetto alla directory corrente da cui viene avviato il comando; sono accettati anche percorsi assoluti.
-- Se `-path` è omesso, viene caricato `params.json` dalla cartella dello strumento (`scripts/setup/update-environment/params.json`).
-- Il programma mostra il percorso effettivo del JSON caricato. Se il file predefinito non esiste, segnala il percorso cercato e non ripiega automaticamente sul modello.
-- Per usare il modello versionato senza creare una copia locale, passare esplicitamente `-path scripts/setup/update-environment/params.example.json`.
-- Non sono previsti prompt interattivi né parametri operativi posizionali.
+Non confondere mai: presenza di una chiave nel JSON, comando verificato nello script legacy, decisione progettuale approvata e funzionalità implementata nel Python. Sono quattro stati diversi.
+
+## 3. File e responsabilità
+
+- params.example.json: modello versionato in revisione.
+- params.json: configurazione operativa locale, non versionata. Non deve essere aggiunta a Git.
+- update-environment.py: scaffold Python di caricamento/validazione; non è ancora il sostituto operativo.
+- tests/: test dello scaffold. I test di configurazione non certificano l'installazione delle toolchain.
+- README.md: registro canonico e memoria operativa del lavoro.
+
+Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le baseline comportamentali da confrontare.
+
+## 4. Contratto generale e direzioni concordate
+
+1. I parametri operativi devono risiedere nel JSON, non essere distribuiti fra argomenti CLI e variabili ambientali arbitrarie.
+2. L'unico argomento CLI previsto è -path FILE, facoltativo, per selezionare un file JSON alternativo.
+3. In assenza di -path, il programma cerca params.json accanto allo strumento. Non deve ripiegare silenziosamente su params.example.json.
+4. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
+5. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
+6. Ogni operazione deve essere idempotente: rilevare prima lo stato installato e disponibile, evitare download inutili, intervenire solo quando necessario e verificare il risultato.
+7. Le fonti di versione devono essere quelle ufficiali del componente o del package manager. Non inventare versioni, comandi o fonti.
+8. I privilegi richiesti, le condizioni di bootstrap, i prerequisiti, gli errori e il comportamento in caso di strumenti mancanti devono essere espliciti.
+9. La diagnostica iniziale, le correzioni e la diagnostica finale sono fasi distinte.
+10. Non eseguire aggiornamenti generali del sistema operativo: lo strumento gestisce soltanto i componenti dichiarati per Ciao-GUI.
 
 ### Politiche di versione
 
-Per Trunk il modello usa `latest`. I manifest Web del progetto richiedono `>=0.22.2`: questo evita che il controllo interno di Trunk rifiuti una versione aggiornata, conservando il requisito minimo già verificato. L’aggiornamento alla release più recente non equivale però a una certificazione automatica di compatibilità: la build Web deve essere verificata dopo ogni aggiornamento effettivo.
+Sono state definite tre politiche concettuali:
 
-Sono ammesse soltanto tre politiche:
-
-| Politica | Semantica |
+| Politica | Significato |
 |---|---|
-| `exact` | Installa o mantiene la versione indicata in `required_version`; se necessario è ammesso il downgrade alla versione richiesta. |
-| `latest` | Segue l'ultima versione stabile della fonte ufficiale. Non effettua downgrade se la versione installata è più recente. È il valore predefinito se omesso. |
-| `range` | Mantiene una versione nell'intervallo inclusivo `min_version`–`max_version`. Se quella installata è fuori intervallo, seleziona una versione disponibile compatibile; se non esiste, segnala errore senza installare una versione incompatibile. |
+| exact | Mantiene la versione indicata; è ammesso il downgrade se la versione installata non coincide. |
+| latest | Segue l'ultima versione stabile della fonte ufficiale; non effettua downgrade se la versione installata è più recente. |
+| range | Mantiene una versione nell'intervallo inclusivo min_version–max_version; entrambi gli estremi sono obbligatori. Se non esiste una versione compatibile, segnala errore senza installarne una fuori intervallo. |
 
-Per `range` entrambi gli estremi sono obbligatori e inclusivi. Non sono ammesse altre policy (per esempio `minimum` o `major`). Le versioni remote devono essere rilevate presso la fonte ufficiale del componente (APT, rustup, PyPI, Android SDK repository, distribuzione ufficiale Gradle, crates.io, VS Code Marketplace, ecc.).
+La policy non sostituisce la verifica di compatibilità con il progetto. Per esempio, una release più recente di Trunk può essere installabile ma deve comunque superare la build Web prima di essere considerata compatibile.
 
-## Classificazione dei programmi/eseguibili e operazioni
+## 5. Modello JSON: struttura effettiva
 
-La progettazione viene riesaminata distinguendo la **categoria tecnica** del componente dal tipo di operazione da eseguire. Per i programmi invocati come eseguibili di sistema è stata individuata la categoria `executables`; ogni eseguibile mantiene il proprio identificativo e il proprio campo `enabled`. Installazione e aggiornamento sono operazioni distinte, con comandi separati. Questa direzione è concordata, mentre lo schema completo e la sua validazione devono ancora essere definiti.
+Il modello corrente contiene:
 
-### Prima analisi: eseguibile Rustup
+- platform.linux.targets: common, desktop, web, android.
+- platform.macos.targets: orders, common, desktop, web, ios.
+- platform.windows.targets: common, desktop, web.
 
-È stata analizzata soltanto la gestione dell'eseguibile `rustup`, senza estendere questa conclusione alla toolchain Rust o agli altri componenti.
+La struttura dei target e dei moduli non è ancora uniforme fra le tre piattaforme. In particolare, i campi e la profondità di annidamento variano. Non assumere che la presenza della stessa parola (per esempio rust, vscode o sdk) implichi già lo stesso contratto.
 
-- `rustup --version` restituisce la versione locale del gestore Rustup. L'output comprende anche righe informative; per ottenere soltanto la prima riga occorre considerare che le informazioni aggiuntive sono emesse su stderr e unire i due flussi prima del filtraggio.
-- Il comando di aggiornamento del gestore è `rustup self update`. Lo script Bash esistente usa proprio questo comando e, in caso di impossibilità, avvisa che Rustup potrebbe essere gestito da un package manager esterno.
-- Per questa operazione non è stata definita una `version_policy`: l'aggiornamento viene delegato al comando nativo di Rustup, senza introdurre un secondo meccanismo di selezione/versionamento non necessario.
-- Nel Bash esaminato non è presente un comando che installi Rustup quando è assente. Di conseguenza `install.command` resta da individuare e verificare; non va inventato né riempito con un segnaposto operativo.
-- `rustup update stable` è un comando distinto: aggiorna la toolchain stable gestita da Rustup, non l'eseguibile Rustup stesso. Non viene incluso in questa prima analisi dell'eseguibile.
+### 5.1 Linux common — struttura aggiornata
 
-Il modello `params.example.json` contiene ora soltanto l'eseguibile `rustup` nella categoria `executables`, con aggiornamento tramite `rustup self update`. Il validatore riconosce questa sezione e verifica l'abilitazione e il comando di aggiornamento.
+Il gruppo comune Linux contiene quattro moduli ordinati:
 
-La parte `install` resta assente perché nello script Bash esaminato non è presente un comando che installi Rustup quando è assente. Non sono stati aggiunti altri eseguibili. Le altre voci saranno ricavate dallo script Bash, una alla volta, senza dedurre comandi o policy non verificati.
+1. apt
+2. executables
+3. components
+4. vscode
 
-## Inventario iniziale Linux
+Responsabilità:
 
-L'inventario deriva dal confronto con `scripts/setup/update-environment.sh`. È una baseline da completare durante la conversione: non implica che i moduli siano già implementati.
+- apt: pacchetti di sistema condivisi (build-essential, pkg-config, git, curl, python3, python3-venv).
+- executables.rust: aggiornamento dell'eseguibile Rustup tramite rustup self update.
+- components.rust: toolchain stable e componenti rustfmt e clippy; l'aggiornamento della toolchain è distinto dall'aggiornamento del gestore Rustup.
+- executables.vscode: installazione/aggiornamento del pacchetto VS Code tramite APT.
+- vscode.extensions: elenco delle estensioni richieste dal progetto, separato dall'installazione dell'applicazione VS Code.
 
-| Target | Moduli presenti nel modello | Ambito |
-|---|---|---|
-| Desktop | `apt_packages`, `rust`, `rustfmt`, `clippy`, `vscode_extensions` | Dipendenze desktop Linux, Rust stable e strumenti Native/debug. |
-| Web | `rust_wasm`, `trunk`, `pip`, `playwright`, `chromium`, `vscode_extensions` | WebAssembly, Trunk, virtualenv Python, Playwright/browser e debug WebAssembly. |
-| Android | `rust_android`, `java`, `android_cli`, `android_sdk_cmdline_tools`, `android_platform_tools`, `android_emulator`, `android_platform`, `android_build_tools`, `android_ndk`, `android_system_image`, `gradle` | Target Rust Android, JDK, SDK/NDK, emulator, piattaforma, build tools, system image e Gradle. |
+Per VS Code il modello dichiara apt-get update prima dell'installazione/aggiornamento e apt-get install code per installare; --only-upgrade evita di installare il pacchetto se assente durante la fase di solo aggiornamento. **Prerequisito da verificare:** il repository APT ufficiale di Microsoft e la relativa chiave devono essere già configurati. Questi comandi non configurano da soli la sorgente Microsoft. apt-get update aggiorna gli indici APT dell'host, non aggiorna tutti i pacchetti installati.
 
-Le verifiche diagnostiche sono configurate separatamente nel blocco `checks` (repository, Linux, Rust, Web e Android); non sono moduli installabili.
+Per Rustup non è dichiarato un comando install nel modello. Lo script Bash legacy si interrompe se rustup non è presente e indica di installare Rust dalla fonte ufficiale. Il comando standard di bootstrap via rustup-init era presente in una precedente bozza JSON, ma non fa parte del comportamento verificato dello script legacy e non va trattato come decisione approvata. L'installazione iniziale di Rustup resta quindi una lacuna da decidere esplicitamente.
 
-### Aspetti da riesaminare
+La distinzione è importante:
+- rustup self update aggiorna il gestore Rustup;
+- rustup update stable aggiorna la toolchain stable;
+- rustfmt e clippy sono componenti della toolchain;
+- i target di compilazione (per esempio wasm32-unknown-unknown) sono una categoria distinta dai componenti.
 
-1. Python, strumenti CLI e pacchetti APT di base sono prerequisiti condivisi, ma i moduli sono collocati sotto i target. Definire come evitare duplicazioni e come garantire i prerequisiti quando un target è disabilitato.
-2. Rust stable è condiviso da Desktop, Web e Android; i target Rust WebAssembly e Android sono specifici. Definire come gestire la dipendenza condivisa senza aggiornamenti duplicati.
-3. Il JDK è necessario per Android, ma viene installato tramite package manager host: verificare la separazione fra pacchetto APT, versione Java effettiva e prerequisito Android.
-4. Riesaminare la collocazione delle estensioni VS Code e verificare se mancano moduli rispetto allo script originale.
-5. Confrontare puntualmente tutte le operazioni e diagnostiche Bash: fonti remote, casi di errore, cache, revisioni browser e verifiche finali.
-6. Verificare la corrispondenza tra ogni voce JSON, modulo Python e adapter.
+### 5.2 Linux desktop
 
-Questi sono punti aperti di inventario/progettazione, non comportamenti già implementati.
+Il target desktop dichiara pacchetti APT per dipendenze grafiche X11/Wayland e fontconfig. L'analisi deve ancora stabilire quali pacchetti siano esclusivi del desktop e quali siano prerequisiti condivisi con gli altri target.
 
-## Mappatura puntuale dello script Bash Linux
+Pacchetti attualmente elencati: libx11-xcb-dev, xinput, libxcursor-dev, libxkbcommon-x11-dev, libx11-dev, libwayland-dev, libxkbcommon-dev, libfontconfig-dev.
 
-La tabella confronta le responsabilità effettive di `scripts/setup/update-environment.sh` con i moduli e i controlli del modello JSON. È una verifica documentale della copertura dichiarata, non prova che il nuovo Python esegua già queste operazioni.
+### 5.3 Linux web
 
-| Responsabilità Bash Linux | Mappatura JSON attuale | Esito della revisione |
-|---|---|---|
-| APT: `build-essential`, `pkg-config`, `git`, `curl`, `python3`, `python3-venv`, librerie X11/Wayland/fontconfig, `openjdk-17-jdk`, `unzip`; `apt-get update` e installazione selettiva | `desktop.modules.apt_packages` contiene tutti tranne `openjdk-17-jdk`, che è in `android.modules.java.apt_package` | Copertura dei pacchetti presente. La collocazione dei prerequisiti condivisi è da rivedere: Web e Android possono essere abilitati senza Desktop, ma alcuni dipendono da Git, curl, unzip, Python o librerie comuni. |
-| Aggiornamento di rustup e toolchain stable | `desktop.modules.rust` | Presente, ma Rust stable è prerequisito condiviso anche da Web e Android. |
-| Componenti Rust `rustfmt` e `clippy` | `desktop.modules.rustfmt`, `desktop.modules.clippy` | Presenti; la loro appartenenza esclusiva a Desktop va verificata rispetto ai target effettivamente abilitati. |
-| Target Rust WebAssembly `wasm32-unknown-unknown` | `web.modules.rust_wasm` | Presente. |
-| Trunk e controllo della versione | `web.modules.trunk` con policy `latest` | Allineato: al 2026-12-23 l’ultima release stabile verificata è 0.22.2. I manifest accettano `>=0.22.2`, mantenendo il requisito minimo del progetto senza bloccare gli aggiornamenti successivi. La compatibilità di ogni nuova release resta da verificare con la build Web. |
-| Python 3.11 o superiore per gli script E2E | Pacchetti `python3` e `python3-venv` in `desktop.modules.apt_packages`; `web.modules.playwright.python_version` contiene `3.11` | Requisito rilevato, ma non esiste ancora un modulo Python esplicito che governi installazione e controllo della versione host. La policy di versione non esprime da sola il requisito minimo 3.11. |
-| Creazione virtualenv Web E2E e aggiornamento pip | `web.modules.playwright.venv`, `web.modules.pip` | Presenti nel modello; occorre definire se il modulo pip opera esclusivamente nel virtualenv e come viene creato/verificato l'ambiente. |
-| Installazione/aggiornamento del pacchetto Playwright | `web.modules.playwright` | Presente con policy `latest`. |
-| Dipendenze di sistema Playwright per Chromium (`playwright install-deps chromium`) | Nessun modulo distinto; potenziale responsabilità di `web.modules.chromium` | Da esplicitare: il comando installa dipendenze host tramite privilegi amministrativi e non coincide con il download dei browser. |
-| Browser Chromium, Headless Shell e revisioni ausiliarie Playwright | `web.modules.chromium` | Presente in forma sintetica. Il comportamento da preservare è il confronto fra percorsi/revisioni richiesti da `playwright install --dry-run chromium` e inventario `playwright install --list`, installando solo ciò che manca. |
-| Estensioni VS Code: OpenAI ChatGPT, Rust Analyzer, Slint, CodeLLDB, WASM DWARF | Liste in `desktop.modules.vscode_extensions` e `web.modules.vscode_extensions` | Tutte e cinque presenti e distribuite tra Desktop e Web. Il controllo Bash, però, verifica tutte le estensioni insieme dentro `check_rust`; i controlli vanno riallineati ai target/moduli abilitati. |
-| Target Rust Android ARM64 e x86_64 | `android.modules.rust_android` | Presente. |
-| JDK 17 (java e javac) | `android.modules.java`, policy `range`, pacchetto APT `openjdk-17-jdk` | Presente come installazione e requisito; verificare separatamente versione di `java` e `javac`, oltre alla selezione di `ANDROID_JAVA_HOME`. |
-| Android CLI: individuazione ed esecuzione di `android update` | `android.modules.android_cli` | Presente come modulo nominale, ma va chiarito il rapporto con `android_sdk_cmdline_tools`: il CLI è anche il prerequisito usato per interrogare/installare i pacchetti SDK. |
-| Android SDK Command-line Tools, Platform-Tools, Emulator | `android_sdk_cmdline_tools`, `android_platform_tools`, `android_emulator` | Presenti. Il CLI bootstrap è richiesto prima di poter interrogare l'inventario SDK. |
-| Android SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370 | `android_platform`, `android_build_tools`, `android_ndk` | Presenti con versioni esatte e pacchetti SDK dichiarati. |
-| System Image dell'AVD selezionato, fallback Google APIs Android 37.0 x86_64 | `android_system_image` | Presente. La selezione dipende da `image.sysdir.1` nel `config.ini` dell'AVD; il fallback è usato se la configurazione non è disponibile o non identifica una system image gestibile. |
-| Gradle 9.3.1, archivio ufficiale, SHA-256, cache e verifica eseguibile | `android.modules.gradle` | Presente con URL e checksum. Restano da specificare nel comportamento dell'adapter la verifica dell'archivio e quella dell'installazione estratta. |
+Il target web dichiara:
+- target Rust wasm32-unknown-unknown;
+- Trunk 0.22.2, installato con Cargo stable;
+- Python minimo 3.11 per gli E2E;
+- virtualenv build/linux/web-e2e-venv;
+- pacchetto Playwright;
+- browser Chromium;
+- installazione delle dipendenze host Chromium tramite playwright install-deps;
+- installazione browser con playwright install chromium --no-remove.
 
-### Mappatura dei controlli diagnostici
+Il Bash confronta le directory/revisioni richieste da playwright install --dry-run con l'inventario playwright install --list e verifica che le directory esistano. Non basta controllare che il pacchetto Python Playwright o un generico eseguibile Chromium sia presente.
 
-| Controllo effettivo Bash | Gruppo JSON attuale | Lacuna o dettaglio da preservare |
-|---|---|---|
-| Root Git, presenza `Cargo.toml`/`Cargo.lock`, `cargo metadata --locked` | `checks.repository` | Copertura presente. |
-| Integrità dpkg, `apt-get check`, unità systemd fallite, verifica journal | `checks.linux` | Copertura presente; mancano nell'elenco esplicito il controllo presenza pacchetti APT e la simulazione `apt-get -s install --only-upgrade`. |
-| Rust MSRV 1.95, Cargo, toolchain stable, `rustup check`, rustfmt, clippy, target WASM | `checks.rust` | La lista attuale non esplicita MSRV e target WASM; `rustup_update` non equivale al controllo `rustup check`. Il controllo Trunk e quello delle estensioni sono attualmente incorporati in `check_rust` e vanno rappresentati separatamente. |
-| Python >=3.11, virtualenv, versione Playwright, revisioni browser | `checks.web` | Versione Python e Playwright presenti; va mantenuta la verifica delle revisioni browser e dei componenti ausiliari, senza confonderla con la sola presenza di Chromium. |
-| SDK root, NDK, JDK/java/javac, CLI, Platform, Build-Tools, ADB, Emulator, AVD, System Image, Gradle, target Rust Android | `checks.android` | La lista attuale non esplicita System Image, target Rust Android e confronto remoto/inventario dei pacchetti SDK. |
-| Estensioni VS Code e confronto Marketplace | Attualmente inglobato in `check_rust` | Separare il controllo per gruppi Desktop/Web e rispettare gli abilitatori dei moduli. |
+L'uso di sudo per install-deps è un requisito di privilegi da rappresentare esplicitamente. La creazione del virtualenv e l'installazione pip devono essere operazioni distinte. Va inoltre chiarito se Python host è un prerequisito comune o un prerequisito del solo target Web.
 
-### Decisioni e lacune da risolvere prima degli adapter
+Trunk: il modello Linux corrente usa la versione 0.22.2 e il comando Cargo con --locked e --force. La precedente analisi aveva proposto latest come politica di aggiornamento, mantenendo >=0.22.2 nei manifest del progetto; questa scelta deve essere formalizzata nel modello prima di implementare l'adapter. La sola presenza del numero 0.22.2 nel JSON non risolve la policy.
 
-1. **Dipendenze condivise:** definire come rappresentare Rust stable e i pacchetti host comuni senza collocarli sotto un target che può essere disabilitato mentre un altro target resta attivo. Non introdurre un quarto target `common` senza una decisione esplicita.
-2. **Abilitazione effettiva:** la configurazione attuale contiene `platform` come stringa, mentre target e moduli hanno `enabled`. La regola concordata richiede che l'esecuzione rispetti piattaforma, target e modulo; il contratto deve chiarire come viene rappresentato l'eventuale stato `enabled` della piattaforma. Inoltre i controlli diagnostici devono rispettare i target/moduli disabilitati, salvo controlli globali esplicitamente dichiarati.
-3. **Python host e virtualenv:** distinguere il prerequisito Python >=3.11, il pacchetto host, la creazione del virtualenv e l'aggiornamento pip al suo interno.
-4. **Android CLI:** definire bootstrap e responsabilità, perché il comando `android` è necessario per installare/aggiornare il pacchetto Command-line Tools tramite l'inventario SDK.
-5. **Diagnostica:** completare gli elenchi `checks` con tutti i controlli della tabella precedente e separare i controlli VS Code da quelli Rust.
-6. **Trunk — decisione risolta:** usare `latest` per l’installazione e `>=0.22.2` nei manifest Web come requisito minimo. La versione 0.22.2 è stata verificata come ultima stabile il 2026-12-23; ogni release successiva dovrà essere validata con una build Web prima di considerare aggiornata la baseline di compatibilità.
-7. **APT e privilegi:** documentare quali operazioni richiedono privilegi amministrativi, come vengono richiesti e come si comporta lo strumento se `sudo` non è disponibile o non può autenticarsi.
+### 5.4 Linux Android
 
-Le voci sopra sono lacune o decisioni aperte emerse dal confronto. Non sono state trasformate in codice né in nuove chiavi JSON in questa fase. La copertura va considerata completa solo dopo aver verificato anche lo script PowerShell e le differenze macOS nelle rispettive fasi della migrazione.
+Il target Android elenca:
+- pacchetti host openjdk-17-jdk e unzip;
+- target Rust aarch64-linux-android e x86_64-linux-android;
+- CLI Android;
+- SDK Command-line Tools, Platform-Tools, Emulator;
+- Android Platform 37.0 Beta;
+- Build-Tools 37.0.0;
+- NDK 30.0.16248370;
+- system image Google APIs Android 37.0 x86_64 come fallback;
+- Gradle 9.3.1 con URL ufficiale e SHA-256.
 
-## Architettura prevista
+Il modello attuale ha una voce cli con update_command android update, ma questo non descrive in modo sufficiente il bootstrap. Lo script Bash cerca un eseguibile android già presente nel SDK e termina con errore se non lo trova. Solo dopo il bootstrap del CLI può interrogare l'inventario SDK e installare/aggiornare i pacchetti. La CLI moderna effettivamente disponibile e i comandi SDK vanno verificati prima di definire la configurazione definitiva: non presumere che android update sia il comando corretto per aggiornare Command-line Tools.
 
-- **Core:** caricamento/validazione JSON, valutazione degli abilitatori e coordinamento, senza conoscere i dettagli dei package manager.
-- **Adapter:** rilevamento della versione installata, interrogazione della fonte ufficiale, confronto, selezione, installazione/aggiornamento e verifica finale.
-- **Moduli:** componenti configurabili associati a un target.
-- **Diagnostica:** stato iniziale, operazioni eseguite e controllo finale distinti.
-- **Aggiornamento selettivo:** non installare indiscriminatamente; confrontare prima versione installata e versione disponibile/consentita. Per `range` non installare mai una versione fuori intervallo.
+sdkmanager è fornito dal pacchetto Android SDK Command-line Tools. È il gestore dei pacchetti SDK, ma non risolve da solo il proprio bootstrap o il proprio aggiornamento. La procedura deve distinguere:
+1. reperimento/installazione iniziale dei Command-line Tools;
+2. invocazione di sdkmanager;
+3. aggiornamento dei pacchetti gestiti da sdkmanager;
+4. aggiornamento del pacchetto Command-line Tools stesso.
 
-## Stato
+La selezione della system image dipende dal file config.ini dell'AVD e dal valore image.sysdir.1. Il fallback dichiarato è Google APIs Android 37.0 x86_64. Il modello deve descrivere come individuare l'AVD selezionato e come gestire un'immagine diversa dal fallback.
 
-| Fase | Stato |
+Gradle viene scaricato dall'URL dichiarato, verificato con SHA-256, estratto nella cache del repository e verificato tramite esecuzione della versione attesa. Il modello contiene già URL, checksum e percorsi, ma la semantica di cache, file temporanei, download interrotto e verifica dell'archivio deve essere definita nel contratto dell'adapter.
+
+### 5.5 macOS
+
+La configurazione macOS contiene common, desktop, web e ios, con un elenco orders a livello targets.
+
+Common:
+- Homebrew e aggiornamento brew update;
+- formule bash e python;
+- Bash Homebrew con major version minima 4 e build da sorgente su x86_64;
+- Rust stable, rustfmt e clippy;
+- estensioni VS Code;
+- requisito Xcode gestito da Apple e verificato con xcode-select -p.
+
+Desktop: al momento non dichiara moduli operativi.
+
+Web:
+- target Rust wasm32-unknown-unknown;
+- Trunk 0.22.2;
+- Playwright disabilitato esplicitamente perché Web E2E non è integrato nella suite macOS.
+
+iOS:
+- formule Homebrew xcodegen, ios-deploy, openssl@3;
+- ios-deploy richiesto per release iOS major 15 e 16;
+- target Rust device aarch64-apple-ios;
+- target simulator x86_64-apple-ios su host Intel oppure aarch64-apple-ios-sim su Apple Silicon.
+
+La configurazione è preliminare. Occorre distinguere ciò che Homebrew può installare/aggiornare da ciò che è gestito esclusivamente da Apple (Xcode, SDK e aggiornamenti macOS). Verificare anche la compatibilità delle formule e dei target con l'architettura host. Lo script Bash include controlli diskutil, selezione Xcode, Homebrew, XcodeGen, Python, OpenSSL, ios-deploy, target Rust, formule obsolete, softwareupdate e il caso repository su SMB con core.filemode=false.
+
+### 5.6 Windows
+
+Common:
+- Rust stable, rustfmt, clippy e target WASM;
+- Python minimo 3.11 tramite winget, scope user;
+- Git tramite winget;
+- estensioni VS Code e confronto versioni Marketplace;
+- requisiti PowerShell 5.1, root repository, Cargo.toml/Cargo.lock e cargo metadata.
+
+Desktop:
+- Visual Studio Build Tools 2022;
+- componente MSVC x86/x64;
+- Windows SDK;
+- aggiornamento delle istanze esistenti tramite Visual Studio Installer;
+- verifica cl.exe e link.exe.
+
+Web:
+- Trunk 0.22.2;
+- Playwright tramite pip;
+- Chromium, Chromium Headless Shell e componenti ausiliari;
+- verifica delle revisioni browser e del percorso %LOCALAPPDATA%/ms-playwright.
+
+Anche questa configurazione è preliminare. Lo script PowerShell contiene comportamenti più dettagliati del JSON, tra cui confronto delle versioni Marketplace, gestione di winget, Python e Playwright, controllo delle istanze Visual Studio e codice di uscita 3010 che segnala riavvio richiesto. Questi comportamenti devono essere mappati uno per uno prima di dichiarare la copertura completa.
+
+## 6. Inventario dei comportamenti legacy da preservare
+
+### Linux/macOS Bash
+
+Lo script Bash:
+- rifiuta sistemi diversi da Linux/macOS e richiede rustup e cargo già presenti;
+- verifica la root Ciao-GUI e i file Cargo.toml/Cargo.lock;
+- esegue diagnostica iniziale non bloccante, poi aggiornamenti mirati e diagnostica finale;
+- su Linux gestisce APT, Python, Rust stable, componenti Rust, target WASM e Android, Trunk, Playwright/Chromium, estensioni VS Code, Android SDK/NDK/JDK, Gradle;
+- su macOS gestisce Homebrew, Bash moderno, XcodeGen, ios-deploy, Python, OpenSSL, target Rust iOS e verifica Xcode;
+- non esegue aggiornamenti generali del sistema operativo;
+- confronta lo stato installato prima di scaricare o aggiornare;
+- verifica checksum Gradle e revisioni browser Playwright;
+- tratta le estensioni VS Code con confronto della versione installata e Marketplace, saltando aggiornamenti se il Marketplace non è consultabile o le versioni non sono confrontabili;
+- su repository macOS montato via SMB controlla core.filemode.
+
+La revisione puntuale Linux ha rilevato che il Bash non installa Rustup quando manca: termina prima della fase di correzione. Questo è diverso dal comando curl | sh presente in una precedente bozza del JSON.
+
+### Windows PowerShell
+
+Lo script PowerShell:
+- richiede rustup e cargo già presenti;
+- verifica Python 3.11+ e può installare/aggiornare Python con winget;
+- aggiorna Rust stable, rustfmt, clippy e target WASM;
+- installa/aggiorna Trunk 0.22.2;
+- aggiorna Playwright e Chromium, verificando le revisioni richieste;
+- richiede PLAYWRIGHT_BROWSERS_PATH configurato;
+- consulta Marketplace per installare/aggiornare le estensioni VS Code;
+- installa/aggiorna Git tramite winget;
+- aggiorna le istanze Visual Studio con MSVC usando Visual Studio Installer;
+- riconosce 3010 come aggiornamento riuscito che richiede riavvio;
+- esegue verifica finale e segnala errori.
+
+Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON.
+
+## 7. Lacune e decisioni ancora aperte
+
+### Bloccanti per la definizione dello schema
+
+1. Definire un contratto uniforme per piattaforma, target, modulo, categoria, ordine di esecuzione e abilitazione. In particolare, stabilire dove risiede l'abilitazione della piattaforma e come i controlli diagnostici rispettano i target disabilitati.
+2. Definire in modo coerente categorie distinte per package manager, eseguibili, toolchain/componenti, target di compilazione, estensioni e requisiti esterni.
+3. Definire dipendenze e prerequisiti condivisi: Git, curl, Python, Rust stable, JDK, unzip e librerie host non devono dipendere accidentalmente dal target Desktop.
+4. Definire bootstrap dei gestori: Rustup, Homebrew, winget, Android Command-line Tools/sdkmanager e repository APT VS Code.
+5. Definire install, update, verify e uninstall solo dove realmente necessario; non presumere che ogni componente supporti tutte le operazioni.
+6. Definire privilegi, elevazione, richiesta password, non-interattività e comportamento in assenza di sudo/UAC.
+7. Definire gestione errori: operazione non disponibile, fonte remota irraggiungibile, versione non confrontabile, riavvio richiesto, checksum errato, installazione parziale e rollback/cleanup.
+8. Definire come rappresentare cache, download temporanei, checksum, percorsi per host/architettura e variabili d'ambiente usate per individuare installazioni esistenti.
+9. Separare prerequisito minimo da versione desiderata e policy di aggiornamento. Esempio: Python >=3.11 non significa necessariamente fissare Python 3.11.
+10. Separare il controllo della presenza di un componente dal controllo di compatibilità con il progetto.
+
+### Lacune Linux
+
+- Stabilire se Rustup deve essere installato automaticamente o se resta un prerequisito esterno; non confondere bootstrap con self-update.
+- Completare il contratto di toolchain stable, componenti rustfmt/clippy e target WASM/Android.
+- Spostare/centralizzare i pacchetti APT condivisi e chiarire il requisito Python host.
+- Verificare la sorgente APT VS Code, la chiave e il bootstrap della repository Microsoft.
+- Definire l'installazione delle estensioni VS Code separatamente dall'applicazione e il confronto Marketplace.
+- Definire il bootstrap Android Command-line Tools e il comando effettivo sdkmanager; chiarire che sdkmanager non aggiorna automaticamente se stesso.
+- Separare Android CLI, Command-line Tools e pacchetti SDK.
+- Esplicitare privilegi Playwright install-deps.
+- Completare la selezione AVD/system image e i casi di fallback.
+- Formalizzare cache, download, checksum e verifica Gradle.
+- Completare i controlli diagnostici: pacchetti APT, Rust MSRV, toolchain, componenti, target per ogni target attivo, Trunk, estensioni, revisioni Playwright, SDK, NDK, JDK, ADB, Emulator, AVD, system image, Gradle.
+- Verificare che ogni check rispetti gli abilitatori, evitando controlli Web/Android quando quei target sono disabilitati.
+
+### Lacune macOS
+
+- Verificare bootstrap Homebrew e comportamento su Intel/Apple Silicon.
+- Definire aggiornamento/installazione Bash, Python e formule Homebrew.
+- Distinguere strumenti gestibili da Homebrew da Xcode e componenti Apple.
+- Definire la matrice target Rust simulator/device in base all'architettura.
+- Analizzare i requisiti iOS 15/16 per ios-deploy.
+- Decidere se e come integrare Web E2E.
+- Formalizzare controlli filesystem e repository SMB.
+
+### Lacune Windows
+
+- Verificare bootstrap e disponibilità winget.
+- Definire comportamento Python installato per utente e aggiornamento del package ID.
+- Distinguere installazione VS Code, CLI code ed estensioni.
+- Definire gestione di PATH dopo installazione Python e riapertura terminale.
+- Formalizzare PLAYWRIGHT_BROWSERS_PATH e directory browser.
+- Definire installazione iniziale di Visual Studio Build Tools, non soltanto aggiornamento delle istanze esistenti.
+- Verificare Windows SDK e percorsi per architetture/configurazioni differenti.
+- Mappare tutti i controlli PowerShell e i codici di uscita.
+
+## 8. Stato delle attività
+
+| Area | Stato reale |
 |---|---|
-| Cartella, modello JSON e fixture | PRESENTI |
-| Caricamento e validazione JSON iniziale | PRESENTI NELLO SCAFFOLD |
-| Inventario Linux Bash → JSON (prima revisione) | COMPLETATO; lacune e decisioni aperte registrate sopra |
-| Adapter e confronto versioni remote | DA IMPLEMENTARE |
-| Installazione/aggiornamento selettivo | DA IMPLEMENTARE |
-| Diagnostica iniziale/finale equivalente | DA IMPLEMENTARE |
-| Integrazione Web e Android | DA IMPLEMENTARE |
-| Test scaffold configurazione su Kubuntu | Baseline precedente PASS: configurazione valida, 7/7 test (conferma utente 2026-12-23); il nuovo test CLI per `-path` senza valore è DA ESEGUIRE |
-| Runtime installazione/aggiornamento toolchain su Kubuntu | NON ESEGUITO |
-| Parità e verifica Windows | NON AVVIATE |
-| Parità e verifica macOS | NON AVVIATE |
-| Rimozione Bash/PowerShell | SOLO DOPO PARITÀ MULTIPIATTAFORMA |
+| Struttura cartella, modello e fixture | PRESENTI |
+| Scaffold Python caricamento/validazione | PRESENTE; non operativo per install/update |
+| Linux common: separazione Rustup/toolchain/VS Code | STRUTTURA AGGIORNATA NEL MODELLO; semantica da validare |
+| Linux desktop | INVENTARIO PRESENTE; analisi parziale |
+| Linux web | INVENTARIO PRESENTE; analisi parziale |
+| Linux Android | INVENTARIO PRESENTE; bootstrap e CLI incompleti |
+| Revisione Linux Bash rispetto al modello | PRIMA REVISIONE COMPLETATA; lacune registrate |
+| Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
+| Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
+| Schema multipiattaforma definitivo | NON DEFINITO |
+| Adapter package manager/eseguibili | NON IMPLEMENTATI |
+| Rilevamento versioni remote | NON IMPLEMENTATO |
+| Installazione/aggiornamento selettivo Python | NON IMPLEMENTATI |
+| Diagnostica equivalente Python | NON IMPLEMENTATA |
+| Test runtime di update-environment Python | NON ESEGUITI |
+| Parità Linux | NON RAGGIUNTA |
+| Parità Windows | NON AVVIATA |
+| Parità macOS | NON AVVIATA |
+| Rimozione Bash/PowerShell | NON CONSENTITA FINO ALLA PARITÀ MULTIPIATTAFORMA |
 
-I test della sola validazione JSON non certificano l'installazione o l'aggiornamento delle toolchain. Non attribuire PASS a prove non eseguite.
+### Test già riportati nella documentazione precedente
 
-## Esecuzione
+La baseline precedente riportava configurazione valida e 8/8 test automatici PASS su Kubuntu il 2026-12-23. Questa evidenza riguarda lo scaffold/configurazione, non installazioni o aggiornamenti reali. Il README non attribuisce a questo aggiornamento l'esecuzione di nuovi test.
 
-Dalla root del repository, per validare il modello versionato:
+## 9. Prossimo lavoro — sequenza obbligatoria
 
-```bash
-python3 scripts/setup/update-environment/update-environment.py -path scripts/setup/update-environment/params.example.json
-```
+1. Riesaminare Linux common e approvare il significato preciso delle categorie appena separate: apt, executables, components e vscode. Verificare bootstrap Rustup e repository APT VS Code.
+2. Completare Linux common: dipendenze condivise, abilitazione, ordine, privilegi, install/update/verify e controlli.
+3. Analizzare Linux desktop confrontando ogni pacchetto e controllo Bash.
+4. Analizzare Linux web, includendo virtualenv, Python, pip, Playwright, dipendenze host, revisioni browser e Trunk.
+5. Analizzare Linux Android, iniziando dal bootstrap Command-line Tools/sdkmanager, poi SDK packages, AVD/system image, JDK/NDK, Rust targets e Gradle.
+6. Solo dopo la revisione completa Linux, uniformare e analizzare Windows.
+7. Infine uniformare e analizzare macOS/iOS.
+8. Solo quando il modello è approvato, definire adapter, validatore e test di comportamento.
 
-Per usare la configurazione operativa locale predefinita:
+Non saltare al codice Python o ai test mentre si sta ancora decidendo il modello JSON, salvo richiesta esplicita dell'utente.
 
-```bash
-python3 scripts/setup/update-environment/update-environment.py
-```
+## 10. Regole di lavoro
 
-Se non esiste ancora, crearla copiando il modello:
+- Prima di ogni sessione rileggere questo README e params.example.json dal branch remoto da-sistemare. Sono la fonte di verità; i riassunti di conversazione non sostituiscono i file.
+- Procedere un gruppo alla volta. Non considerare completato un gruppo solo perché compare nel JSON.
+- Non inventare comandi o versioni. Se un comando non è verificato, registrare la lacuna.
+- Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.
+- Non modificare Python, test o script legacy durante la fase di progettazione JSON senza richiesta esplicita.
+- Non effettuare commit intermedi: il commit viene eseguito soltanto quando l'utente dice che il lavoro è finito.
+- Dopo ogni commit rileggere i file dal branch remoto e verificare commit, struttura e contenuto.
+- Non dichiarare test o verifiche non eseguiti.
 
-```bash
-cp scripts/setup/update-environment/params.example.json scripts/setup/update-environment/params.json
-```
+## 11. Riferimenti
 
-`params.json` resta locale e non va aggiunto a Git. Il modello `params.example.json` può essere passato direttamente con `-path`, senza copiarlo e senza trasformarlo nella configurazione predefinita.
+- Script Linux/macOS: ../update-environment.sh
+- Script Windows: ../update-environment.ps1
+- Registro conversioni: ../../../docs/comuni/stato-strumenti.md
+- Configurazione JSON: params.example.json
+- Scaffold Python: update-environment.py
 
-## Riferimenti
-
-- Script Linux originale: [../update-environment.sh](../update-environment.sh)
-- Script Windows originale: [../update-environment.ps1](../update-environment.ps1)
-- Registro conversioni: [../../../docs/comuni/stato-strumenti.md](../../../docs/comuni/stato-strumenti.md)
-- Roadmap configurazione/autorizzazione centralizzata: [../../../docs/generali/roadmap.md](../../../docs/generali/roadmap.md)
-
-**Ultimo aggiornamento:** 2026-12-23 — documentata la risoluzione esplicita e predefinita del percorso JSON.
+**Ultimo aggiornamento:** 2026-12-23 — riallineata la documentazione allo stato effettivo delle tre piattaforme; registrati inventari, differenze con gli script legacy, lacune e sequenza di lavoro. Linux common separa Rustup eseguibile, toolchain/componenti Rust e VS Code applicazione/estensioni. Nessun adapter o aggiornamento runtime è stato implementato.
