@@ -25,6 +25,10 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
+### Helper Native Linux con selezione profilo
+
+`run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo. La versione Python delega ancora l'esecuzione a `build/linux-native-cargo.sh`.
+
 ## Suite di test
 
 L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
