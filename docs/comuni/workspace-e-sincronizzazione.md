@@ -22,7 +22,9 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 
 ## Preparazione delle directory build
 
-All'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory build` continua a usare `scripts/setup/setup-build.sh` su Linux/macOS e `scripts/setup/setup-build.ps1` su Windows. È disponibile la conversione Python multipiattaforma `scripts/setup/setup-build.py`, che crea le stesse directory senza compilare né cancellare file; resta **DA TESTARE sugli host reali** e non è ancora collegata alla task. Stato e copertura sono registrati in [stato strumenti Python](stato-strumenti.md).\n\nLo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.
+All'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory build` continua a usare `scripts/setup/setup-build.sh` su Linux/macOS e `scripts/setup/setup-build.ps1` su Windows. È disponibile la conversione Python multipiattaforma `scripts/setup/setup-build.py`, che crea le stesse directory senza compilare né cancellare file; resta **DA TESTARE sugli host reali** e non è ancora collegata alla task. Stato e copertura sono registrati in [stato strumenti Python](stato-strumenti.md).
+
+Lo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.
 
 ## Differenza tra fetch e pull
 
