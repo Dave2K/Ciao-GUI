@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è PASS 14/14; la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI è stata verificata su AVD Phone con esito **PASS completo**, inclusi build, installazione, avvio, smoke test, cleanup e spegnimento dell'AVD. Il problema di classificazione delle task `mHiddenTasks` è stato corretto e la pipeline è stata ripetuta con successo. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
+**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings, la modalità dedicata `ui_e2e` per la suite Slint MCP e la separazione dei tre file di configurazione. La modalità `ui_e2e` è stata implementata ma non ancora verificata a runtime; il launcher Bash resta il riferimento operativo. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è PASS 14/14; la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI è stata verificata su AVD Phone con esito **PASS completo**, inclusi build, installazione, avvio, smoke test, cleanup e spegnimento dell'AVD. Il problema di classificazione delle task `mHiddenTasks` è stato corretto e la pipeline è stata ripetuta con successo. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
 
 ## Componenti e responsabilità
 
@@ -45,13 +45,13 @@ L'unico argomento CLI ammesso è `-path FILE`. Tutti i parametri operativi sono 
 
 | Chiave | Tipo | Significato |
 |---|---|---|
-| `mode` | stringa | `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only` |
+| `mode` | stringa | `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
 | `app_name`, `app_package` | stringhe | Nome e package Android |
 | `avd_name` | stringa | AVD da avviare se non è indicato un seriale |
 | `serial` | stringa/null | Dispositivo esplicito; null seleziona l'AVD per nome |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
-| `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio salvo `lifecycle_only` |
+| `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio salvo `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
 | `test_args` | array di stringhe | Argomenti specifici del test funzionale |
 | `adb_timeout` | numero | Timeout dei comandi ADB |
 | `boot_timeout` | numero | Timeout collegamento e avvio Android |
@@ -73,6 +73,7 @@ Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale
 - **existing_apk:** lifecycle, installazione dell'APK indicato, avvio, test e cleanup.
 - **installed_app:** usa un'app già installata, la avvia, esegue il test e applica il cleanup. È la modalità della prima prova d'integrazione con Android Settings.
 - **lifecycle_only:** verifica preparazione e disponibilità del dispositivo senza avviare l'app o un test funzionale.
+- **ui_e2e:** build Debug/Release con feature Slint `ui-testing`, installazione APK, avvio di `CiaoActivity` con extra `ciao_gui_ui_testing=true`, port forwarding ADB `tcp:8091`, esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package `com.dave2k.ciaogui`, `test_script=null`, `test_args=[]`, `keep_app_open=false` e `keep_emulator_open=true`. La suite chiude l'app tramite la voce UI **Esci** e gestisce i riavvii interni; l'orchestratore rimuove il port forwarding residuo e lascia acceso l'AVD.
 
 Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB.
 
@@ -94,12 +95,13 @@ Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, ch
 
 1. Carica e valida integralmente il JSON prima di avviare processi.
 2. Invoca il lifecycle in modalità `none` per selezionare/avviare l'AVD e attenderne il boot.
-3. Per `pipeline`, invoca il builder con il seriale selezionato e il JSON specifico del builder.
-4. Per `existing_apk`, verifica il file APK configurato.
-5. Installa l'APK quando previsto.
-6. Invoca il lifecycle per avviare l'app e verificarne l'apertura.
-7. Esegue lo script funzionale selezionato.
-8. Nel blocco `finally`, invoca il lifecycle per chiudere l'app e spegnere l'AVD secondo i parametri.
+3. Per `pipeline` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
+4. Per `ui_e2e`, avvia l'Activity con l'extra MCP e prepara il port forwarding; per le altre modalità usa il lifecycle per l'avvio standard.
+5. Per `existing_apk`, verifica il file APK configurato.
+6. Installa l'APK quando previsto.
+7. Per le modalità standard invoca il lifecycle per avviare l'app e verificarne l'apertura.
+8. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`.
+9. Nel blocco `finally`, le modalità standard invocano il lifecycle per chiudere l'app e gestire l'AVD. `ui_e2e` conserva invece l'AVD acceso, lascia alla suite la chiusura UI dell'app e rimuove il solo port forwarding MCP residuo.
 
 Il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale, inclusi errori di build, installazione, avvio e test. Se il boot va in timeout dopo che il seriale è stato rilevato, viene tentato ugualmente. Un errore di cleanup resta distinto dall'errore primario e non trasforma un test fallito in PASS. Se il dispositivo non è mai comparso su ADB, non esiste ancora un seriale su cui effettuare il cleanup.
 
@@ -137,7 +139,7 @@ Sequenza di verifica:
 
 **Esito runtime 22/12/2026 — Kubuntu, AVD Tablet `Small_Tablet`:** la precedente prova con cleanup FAIL (report `build/android/test-reports/app-test-runner-20261222-221322.json`) è stata superata dopo la correzione delle coordinate Recenti. Nella nuova esecuzione `installed_app`, preflight ADB/AVD, avvio `com.android.settings`, test `test_android_settings.py`, cleanup tramite riconoscimento scheda Recenti e swipe, diagnostica finale (`in_recents=false`, `foreground=false`, `process_running=false`), spegnimento AVD e verifica chiusura sono tutti PASS. Orchestratore `SUCCESS`, report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s.
 
-**Stato test orchestratore:** suite automatica 14/14 PASS su Kubuntu; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline Ciao-GUI PASS completo dopo la correzione del parser delle task `mHiddenTasks`.
+**Stato test orchestratore:** baseline storica suite automatica 14/14 PASS su Kubuntu; la suite aggiornata dopo l'introduzione di `ui_e2e` è **DA ESEGUIRE**. La modalità `ui_e2e` è **DA TESTARE su Kubuntu/AVD**; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline Ciao-GUI PASS completo dopo la correzione del parser delle task `mHiddenTasks`.
 
 
 **Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0` (prima esecuzione):** preflight ADB/AVD, build Cargo/Gradle Debug (ABI x86_64, JDK 17.0.21.1, NDK 30.0.16248370, Gradle 9.3.1), installazione APK, avvio `CiaoActivity` e smoke test PASS. Il cleanup restituì FAIL perché il lifecycle classificò erroneamente una task presente in `mHiddenTasks` come scheda Recenti visibile. Report storico `build/android/test-reports/app-test-runner-20261222-222127.json`, durata 44,12 s. **Questa prova negativa è superata dalla ripetizione seguente.**
