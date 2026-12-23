@@ -55,6 +55,37 @@ Sono ammesse soltanto tre politiche:
 
 Per `range` entrambi gli estremi sono obbligatori e inclusivi. Non sono ammesse altre policy (per esempio `minimum` o `major`). Le versioni remote devono essere rilevate presso la fonte ufficiale del componente (APT, rustup, PyPI, Android SDK repository, distribuzione ufficiale Gradle, crates.io, VS Code Marketplace, ecc.).
 
+## Classificazione dei programmi/eseguibili e operazioni
+
+La progettazione viene riesaminata distinguendo la **categoria tecnica** del componente dal tipo di operazione da eseguire. Per i programmi invocati come eseguibili di sistema è stata individuata la categoria `executables`; ogni eseguibile mantiene il proprio identificativo e il proprio campo `enabled`. Installazione e aggiornamento sono operazioni distinte, con comandi separati. Questa direzione è concordata, mentre lo schema completo e la sua validazione devono ancora essere definiti.
+
+### Prima analisi: eseguibile Rustup
+
+È stata analizzata soltanto la gestione dell'eseguibile `rustup`, senza estendere questa conclusione alla toolchain Rust o agli altri componenti.
+
+- `rustup --version` restituisce la versione locale del gestore Rustup. L'output comprende anche righe informative; per ottenere soltanto la prima riga occorre considerare che le informazioni aggiuntive sono emesse su stderr e unire i due flussi prima del filtraggio.
+- Il comando di aggiornamento del gestore è `rustup self update`. Lo script Bash esistente usa proprio questo comando e, in caso di impossibilità, avvisa che Rustup potrebbe essere gestito da un package manager esterno.
+- Per questa operazione non è stata definita una `version_policy`: l'aggiornamento viene delegato al comando nativo di Rustup, senza introdurre un secondo meccanismo di selezione/versionamento non necessario.
+- Nel Bash esaminato non è presente un comando che installi Rustup quando è assente. Di conseguenza `install.command` resta da individuare e verificare; non va inventato né riempito con un segnaposto operativo.
+- `rustup update stable` è un comando distinto: aggiorna la toolchain stable gestita da Rustup, non l'eseguibile Rustup stesso. Non viene incluso in questa prima analisi dell'eseguibile.
+
+Il frammento attualmente supportato dai fatti verificati è quindi limitato all'aggiornamento:
+
+```json
+{
+  "executables": {
+    "rustup": {
+      "enabled": true,
+      "update": {
+        "command": "rustup self update"
+      }
+    }
+  }
+}
+```
+
+Questo è un frammento di analisi, non ancora il modello JSON complessivo definitivo. La parte `install` sarà aggiunta soltanto dopo aver identificato e verificato il metodo effettivo d'installazione. Le altre categorie e gli altri eseguibili saranno ricavati dallo script Bash, uno alla volta, senza dedurre comandi o policy non verificati.
+
 ## Inventario iniziale Linux
 
 L'inventario deriva dal confronto con `scripts/setup/update-environment.sh`. È una baseline da completare durante la conversione: non implica che i moduli siano già implementati.
