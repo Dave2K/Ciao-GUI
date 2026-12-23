@@ -93,8 +93,7 @@ def start_backend(binary: Path, root: Path, stdout_path: Path, stderr_path: Path
     finally:
         out.close()
         err.close()
-    deadline = time.monotonic() + 12
-    while time.monotonic() < deadline:
+    for _ in range(60):
         if check_health():
             return process
         if process.poll() is not None:
