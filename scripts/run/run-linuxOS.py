@@ -36,8 +36,8 @@ def resolve_profile(
     stderr.flush()
     try:
         choice = input_fn()
-    except EOFError:
-        choice = ""
+    except EOFError as exc:
+        raise RunnerError("Input terminato durante la selezione del profilo.") from exc
     choice = choice or "1"
     if choice == "1":
         return "release", "Release", ["--release"]
@@ -141,10 +141,7 @@ def run(
     return run_command([str(app_executable)], cwd=repo_dir, env=env, runner=runner)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    if argv:
-        print("ERRORE: questo launcher non accetta argomenti.", file=sys.stderr)
-        return 1
+def main() -> int:
     try:
         return run(script_path=Path(__file__))
     except (RunnerError, OSError) as exc:
