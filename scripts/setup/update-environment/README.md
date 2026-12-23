@@ -384,7 +384,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Procedere un gruppo alla volta. Non considerare completato un gruppo solo perché compare nel JSON.
 - Non inventare comandi o versioni. Se un comando non è verificato, registrare la lacuna.
 - Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.
-- Non modificare Python, test o script legacy durante la fase di progettazione JSON senza richiesta esplicita.
+- Modificare Python e test soltanto su richiesta esplicita dell'utente; la fase CLI/selezione è stata autorizzata.
 - Non convertire le task VS Code agli script Python finché non è raggiunta la parità funzionale del rispettivo host.
 - Effettuare commit quando l'utente lo richiede esplicitamente; non includere file estranei.
 - Dopo ogni commit rileggere i file dal branch remoto e verificare commit, struttura e contenuto.
