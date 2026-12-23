@@ -119,7 +119,7 @@ Il Bash confronta le directory/revisioni richieste da playwright install --dry-r
 
 L'uso di sudo per install-deps è un requisito di privilegi da rappresentare esplicitamente. La creazione del virtualenv e l'installazione pip devono essere operazioni distinte. Va inoltre chiarito se Python host è un prerequisito comune o un prerequisito del solo target Web.
 
-Trunk: il modello Linux corrente usa la versione 0.22.2 e il comando Cargo con --locked e --force. La precedente analisi aveva proposto latest come politica di aggiornamento, mantenendo >=0.22.2 nei manifest del progetto; questa scelta deve essere formalizzata nel modello prima di implementare l'adapter. La sola presenza del numero 0.22.2 nel JSON non risolve la policy.
+Trunk: la documentazione precedente registrava come decisione l'uso della policy latest, mantenendo >=0.22.2 nei manifest del progetto e verificando la build Web dopo ogni aggiornamento effettivo. Il JSON attuale, però, contiene ancora version 0.22.2 e non esprime esplicitamente version_policy o min_version: esiste quindi una discrepanza fra decisione documentata e configurazione. Prima dell'adapter bisogna rappresentare nel JSON la policy latest e il requisito minimo >=0.22.2, senza interpretare il valore 0.22.2 attuale come prova che la policy sia già stata applicata.
 
 ### 5.4 Linux Android
 
