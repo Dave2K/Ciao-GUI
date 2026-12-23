@@ -5,6 +5,12 @@
 ## Avvio
 
 ```bash
+python3 scripts/run/run-androidOS.py
+```
+
+Il launcher Python usa `tools/android/app-test-runner/params.json`. Prepararlo copiando `params.ciao-pipeline.example.json` per la pipeline ordinaria oppure `params.ui-e2e.example.json` per UI E2E; `-path FILE` seleziona una configurazione alternativa. Il launcher Bash resta il fallback operativo fino alla verifica di parità:
+
+```bash
 bash scripts/run/run-androidOS.sh
 ```
 
@@ -23,6 +29,8 @@ La procedura:
 La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, lo script compila e installa l'APK di test, quindi avvia una nuova istanza con il server MCP Slint. Non tenta di collegarsi o riavviare un'eventuale istanza precedente: il preflight è assente perché una build ordinaria non espone MCP. La suite gestisce la chiusura dell'istanza di test esclusivamente tramite la voce UI **Esci**, anche prima degli scenari, nei riavvii interni usati per verificare la persistenza e al termine; rimuove il port forwarding ADB e lascia acceso l'AVD.
 
 ## Nuova pipeline Python
+
+Il nuovo entry point `scripts/run/run-androidOS.py` delega all'orchestratore Android condiviso, senza replicare lifecycle, toolchain, build, installazione, test o cleanup. La configurazione JSON seleziona profilo, AVD/seriale, modalità ordinaria o UI E2E e policy di cleanup. Il launcher è implementato e ha superato 5/5 test isolati nel container Linux dell'assistente; resta **DA TESTARE su Kubuntu**. Il launcher Bash non è stato sostituito.
 
 L'orchestratore Python supporta anche la modalità `ui_e2e`: abilita la feature Slint `ui-testing` nel builder, avvia `CiaoActivity` con l'extra MCP, inoltra la porta 8091 e richiama `scripts/test/test-suite.py --step android-ui-e2e`. La suite gestisce l'uscita dall'app tramite la voce UI **Esci**; il runner rimuove il port forwarding e lascia acceso l'AVD. La modalità è implementata ma **DA TESTARE** su Kubuntu/AVD; fino alla verifica di parità il launcher Bash resta il punto di ingresso operativo.
 
@@ -49,6 +57,6 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-23 — aggiunta modalità Python `ui_e2e`, ancora DA TESTARE su Kubuntu/AVD; Gradle e System Image restano gestiti dalla task UPDATE. Le baseline precedenti lifecycle 27/27, builder 28/28 e orchestratore 14/14 PASS e i runtime standard Phone/Tablet restano evidenze storiche; launcher Bash ancora operativo.
+- **Ultimo aggiornamento:** 2026-12-23 — aggiunto l'entry point Python `run-androidOS.py`, coperto da 5/5 test isolati nel container Linux ma ancora DA TESTARE su Kubuntu; modalità orchestratore `ui_e2e` ancora DA TESTARE su Kubuntu/AVD. Gradle e System Image restano gestiti dalla task UPDATE. Le baseline precedenti lifecycle 27/27, builder 28/28 e orchestratore 14/14 PASS e i runtime standard Phone/Tablet restano evidenze storiche; launcher Bash ancora operativo.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
