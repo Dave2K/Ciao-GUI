@@ -371,4 +371,4 @@ Non saltare al codice Python o ai test mentre si sta ancora decidendo il modello
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — definito `targets.orders` con ordine esplicito o automatico e validazione dei gruppi; registrati inventari, differenze con gli script legacy, lacune e sequenza di lavoro. Linux common separa Rustup eseguibile, toolchain/componenti Rust e VS Code applicazione/estensioni. Nessun adapter o aggiornamento runtime è stato implementato.
+**Ultimo aggiornamento:** 2026-12-23 — definito e implementato nel validatore `targets.orders`: ordine esplicito completo oppure automatico con `common` primo; gruppi sconosciuti, duplicati o mancanti generano errore. La suite aggiornata è stata aggiunta ma non ancora eseguita. Nessun adapter o aggiornamento runtime è stato implementato.

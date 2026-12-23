@@ -70,5 +70,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-23 — `update-environment` mantiene lo scaffold di validazione; il modello definisce l'ordine esplicito/automatico dei gruppi tramite `targets.orders`. La nuova suite di test per questa regola è stata aggiunta, ma non eseguita in questo aggiornamento. È in revisione il modello dei componenti: classificazione per categoria, distinzione tra installazione e aggiornamento e verifica dei comandi reali prima di definire policy o adapter. La gestione delle toolchain non è ancora implementata.
+**Ultimo aggiornamento:** 2026-12-23 — `update-environment` valida il nuovo modello multipiattaforma e risolve `targets.orders` in ordine esplicito o automatico. La suite aggiornata per il nuovo schema è stata aggiunta ma non ancora eseguita; il precedente esito 8/8 riguarda il vecchio schema. La gestione delle toolchain non è ancora implementata.
 
