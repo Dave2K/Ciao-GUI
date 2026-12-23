@@ -1,6 +1,24 @@
 {
   "platform": "linux",
   "targets": {
+    "common": {
+      "enabled": true,
+      "modules": {
+        "rust": {
+          "enabled": true,
+          "version_policy": "latest",
+          "toolchain": "stable"
+        },
+        "rustfmt": {
+          "enabled": true,
+          "version_policy": "latest"
+        },
+        "clippy": {
+          "enabled": true,
+          "version_policy": "latest"
+        }
+      }
+    },
     "desktop": {
       "enabled": true,
       "modules": {
@@ -24,19 +42,6 @@
             "libfontconfig-dev",
             "unzip"
           ]
-        },
-        "rust": {
-          "enabled": true,
-          "version_policy": "latest",
-          "toolchain": "stable"
-        },
-        "rustfmt": {
-          "enabled": true,
-          "version_policy": "latest"
-        },
-        "clippy": {
-          "enabled": true,
-          "version_policy": "latest"
         },
         "vscode_extensions": {
           "enabled": true,
