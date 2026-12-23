@@ -56,10 +56,14 @@ class WebWindowsTests(unittest.TestCase):
             with self.assertRaises(module.LauncherError):
                 module.repository_paths(script)
 
-    def test_exact_trunk_version_required(self):
-        module.check_trunk_version("trunk 0.22.2")
-        with self.assertRaisesRegex(module.LauncherError, "0.22.2"):
-            module.check_trunk_version("trunk 0.23.0")
+    def test_accepts_installed_trunk_versions_without_exact_pin(self):
+        for version in ("0.22.2", "0.23.0", "1.0.0"):
+            with self.subTest(version=version):
+                module.check_trunk_version(f"trunk {version}")
+
+    def test_rejects_unrecognized_trunk_version_output(self):
+        with self.assertRaisesRegex(module.LauncherError, "non riconosciuto"):
+            module.check_trunk_version("unexpected output")
 
     def test_prepare_paths_and_profile_logs(self):
         with tempfile.TemporaryDirectory() as temp:
