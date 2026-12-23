@@ -285,6 +285,7 @@ def main() -> int:
         print("Questa diagnostica è prevista per Kubuntu/Linux.", file=sys.stderr)
         return 1
     root = ROOT
+    os.chdir(root)
     home = Path.home()
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME") or home / "Android/Sdk").expanduser()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
