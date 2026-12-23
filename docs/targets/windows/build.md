@@ -30,6 +30,6 @@ Per i test vedere [testing.md](testing.md); per i prerequisiti [toolchain.md](to
 
 ## Launcher Web Windows — conversione Python
 
-È disponibile `scripts/run/webOS-run.py`, conversione del launcher PowerShell `scripts/run/webOS-run.ps1`. Accetta `--profile Release|Debug` (default Release), verifica Trunk 0.22.2 e il target `wasm32-unknown-unknown`, usa le directory `build/windows/web`, verifica il backend Google Drive locale su `127.0.0.1:8081` e, se necessario, lo compila/avvia e lo arresta al termine di Trunk.
+È disponibile `scripts/run/webOS-run.py`, conversione del launcher PowerShell `scripts/run/webOS-run.ps1`. Accetta `--profile Release|Debug` (default Release), verifica Trunk senza imporre una versione esatta e il target `wasm32-unknown-unknown`, usa le directory `build/windows/web`, verifica il backend Google Drive locale su `127.0.0.1:8081` e, se necessario, lo compila/avvia e lo arresta al termine di Trunk.
 
-La suite dedicata è `python scripts/run/tests/test_web_os_windows.py -v` (15 test predisposti). **Non ancora eseguita** nell'ambiente assistente; nessuna build Cargo, verifica HTTP o sessione Trunk reale è stata eseguita. La conversione è **DA TESTARE su Windows**. `webOS-run.ps1` e le task VS Code restano il riferimento operativo.
+La suite dedicata è `python scripts/run/tests/test_web_os_windows.py -v` (16 test predisposti). **Non ancora eseguita** nell'ambiente assistente; nessuna build Cargo, verifica HTTP o sessione Trunk reale è stata eseguita. La conversione è **DA TESTARE su Windows**. `webOS-run.ps1` e le task VS Code restano il riferimento operativo.
