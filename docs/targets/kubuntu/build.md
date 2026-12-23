@@ -10,13 +10,13 @@ Dalla root del clone:
 bash scripts/run/run-linuxOS.sh
 ```
 
-Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run desktop Release` e `Ciao-GUI: run desktop Debug` usano l'helper `scripts/build/linux-native-cargo.sh`.
+Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run desktop Release` e `Ciao-GUI: run desktop Debug` usano l'helper `scripts/build/linux-native-cargo.sh`. È disponibile la conversione `scripts/build/linux-native-cargo.py`, ma è **DA TESTARE su Kubuntu** e non è ancora collegata ai launcher o alle task; il Bash resta il riferimento operativo.
 
 Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-build.log`; stdout e stderr restano visibili nel terminale.
 
 ### Helper diretto con selezione profilo
 
-`bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, ma lo stato è **DA TESTARE su Kubuntu**: non usarla come sostituto finché la verifica reale non è completata. La versione Python continua a delegare a `scripts/build/linux-native-cargo.sh`. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
+`bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, ma lo stato è **DA TESTARE su Kubuntu**: non usarla come sostituto finché la verifica reale non è completata. La versione Python continua temporaneamente a delegare a `scripts/build/linux-native-cargo.sh`; anche il nuovo `linux-native-cargo.py` deve essere verificato su Kubuntu prima di sostituire l'helper Bash. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
 
 ## Debug con CodeLLDB
 
