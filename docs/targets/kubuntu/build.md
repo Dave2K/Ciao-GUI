@@ -40,6 +40,6 @@ Gli artefatti restano nella directory locale `build/linux/native/`. Non copiarli
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Native Linux separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-23 — registrate le verifiche Native Debug e Release su Kubuntu 26.10.
+- **Ultimo aggiornamento:** 2026-12-23 — registrate le verifiche Native Debug e Release su Kubuntu 26.10 e la conversione del selettore profilo Native Linux (DA TESTARE).
 
 Per i test vedere [testing.md](testing.md); per i prerequisiti [toolchain.md](toolchain.md).
