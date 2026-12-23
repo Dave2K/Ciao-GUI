@@ -24,6 +24,10 @@ Google Drive è un trasferimento manuale del backup To Do JSON, non una sincroni
 
 Le credenziali OAuth sono specifiche per host e target; consultare la guida del target prima di configurarle. Gli stati aperti sono registrati in [Problemi trasversali](problemi-trasversali.md) e nelle guide problemi di Android, Windows, macOS e iOS.
 
+### Configurazione OAuth Desktop su macOS
+
+`scripts/configure/google-drive/configure-google-drive-macos.py` è la conversione Python del configuratore Bash Desktop macOS. Salva Client ID e Client Secret in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`, acquisisce il secret senza eco, conserva i valori esistenti con Invio e applica permessi directory `700` e file `600`. Non contatta Google e non modifica portachiavi o refresh token. La suite dedicata contiene 14 test predisposti, non eseguiti; verifica runtime e permessi su macOS **DA TESTARE**. Bash resta il riferimento operativo.
+
 ### Configurazione OAuth iOS su macOS
 
 `scripts/configure/google-drive/configure-google-drive-ios-macos.sh` salva il solo Client ID del client OAuth iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`, senza Client Secret. Mantiene il valore esistente con Invio, verifica il suffisso `.apps.googleusercontent.com` e applica permessi directory `700` e file `600`. Lo script è stato ripristinato dalla versione integra della cronologia Git e resta il riferimento operativo; conversione Python non ancora realizzata.
