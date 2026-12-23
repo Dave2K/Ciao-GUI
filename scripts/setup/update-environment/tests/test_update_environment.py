@@ -1,4 +1,4 @@
-"""Test iniziali del caricamento e della validazione di update-environment."""
+"""Test del caricamento e della validazione del modello update-environment."""
 
 from __future__ import annotations
 
@@ -26,14 +26,78 @@ class UpdateEnvironmentConfigTests(unittest.TestCase):
     def fixture_config(self) -> dict:
         return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
-    def test_accetta_configurazione_valida(self) -> None:
+    def test_accetta_configurazione_con_ordine_automatico(self) -> None:
         result = subprocess.run(
             [sys.executable, str(SCRIPT), "-path", str(FIXTURE)],
             capture_output=True, text=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Configurazione update-environment valida", result.stdout)
-        self.assertIn(f"File JSON: {FIXTURE}", result.stdout)
+        self.assertIn("Ordine linux: common, desktop, web, android", result.stdout)
+
+    def test_accetta_ordine_esplicito(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["orders"] = [
+            "common", "android", "desktop", "web"
+        ]
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("common, android, desktop, web", result.stdout)
+
+    def test_rifiuta_gruppo_non_riconosciuto(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["orders"] = [
+            "common", "desktop", "web", "android", "mobile"
+        ]
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Gruppi non riconosciuti", result.stderr)
+
+    def test_rifiuta_gruppo_non_elencato_nell_ordine_esplicito(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["orders"] = ["common", "desktop"]
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Gruppi non inclusi", result.stderr)
+
+    def test_rifiuta_common_non_primo(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["orders"] = [
+            "desktop", "common", "web", "android"
+        ]
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("'common' deve essere il primo", result.stderr)
+
+    def test_rifiuta_orders_non_lista(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["orders"] = "common"
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("'targets.orders' deve essere un elenco", result.stderr)
+
+    def test_rifiuta_ordine_con_duplicati(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["orders"] = [
+            "common", "desktop", "desktop", "web", "android"
+        ]
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("gruppi duplicati", result.stderr)
+
+    def test_rifiuta_piattaforma_sconosciuta(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["freebsd"] = config["platform"].pop("linux")
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Piattaforme non riconosciute", result.stderr)
+
+    def test_rifiuta_modulo_non_riconosciuto_in_modules_orders(self) -> None:
+        config = self.fixture_config()
+        config["platform"]["linux"]["targets"]["common"]["modules"]["orders"] = ["missing"]
+        result = self.run_config(config)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Moduli non riconosciuti", result.stderr)
 
     def test_rifiuta_path_senza_valore(self) -> None:
         result = subprocess.run(
@@ -42,49 +106,6 @@ class UpdateEnvironmentConfigTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
         self.assertIn("argument -path: expected one argument", result.stderr)
-
-    def test_rifiuta_piattaforma_non_ancora_supportata(self) -> None:
-        config = self.fixture_config()
-        config["platform"] = "windows"
-        result = self.run_config(config)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("soltanto linux", result.stderr)
-
-    def test_rifiuta_target_mancante(self) -> None:
-        config = self.fixture_config()
-        del config["targets"]["web"]
-        result = self.run_config(config)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("target mancanti", result.stderr)
-
-    def test_rifiuta_modulo_senza_enabled_booleano(self) -> None:
-        config = self.fixture_config()
-        del config["targets"]["desktop"]["modules"]["rust"]["enabled"]
-        result = self.run_config(config)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("enabled", result.stderr)
-
-    def test_rifiuta_politica_versione_sconosciuta(self) -> None:
-        config = self.fixture_config()
-        config["targets"]["desktop"]["modules"]["rust"]["version_policy"] = "minimum"
-        result = self.run_config(config)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("exact, latest, range", result.stderr)
-
-    def test_exact_richiede_required_version(self) -> None:
-        config = self.fixture_config()
-        config["targets"]["desktop"]["modules"]["rust"]["version_policy"] = "exact"
-        result = self.run_config(config)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("required_version", result.stderr)
-
-    def test_range_richiede_entrambi_gli_estremi(self) -> None:
-        config = self.fixture_config()
-        module = config["targets"]["android"]["modules"]["gradle"]
-        module.pop("max_version")
-        result = self.run_config(config)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("entrambi min_version e max_version", result.stderr)
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 
 **Il progetto è in fase di progettazione del modello JSON. Non è pronto per l'implementazione degli adapter.**
 
-- Il modello contiene configurazioni Linux, macOS e Windows, ma non costituisce ancora uno schema uniforme né una specifica operativa completa.
+- Il modello contiene configurazioni Linux, macOS e Windows. Ogni piattaforma dichiara `targets.orders`, che definisce la sequenza dei gruppi; `[]` attiva l'ordine automatico.
 - Linux è la piattaforma di partenza. È stato confrontato lo script Bash con il modello nella prima revisione; sono emerse lacune e incoerenze ancora da risolvere.
 - Linux common è stato riordinato in questo aggiornamento: Rustup eseguibile, toolchain/componenti Rust e VS Code sono categorie distinte.
 - Le configurazioni macOS e Windows sono inventari preliminari derivati dagli script e da analisi precedenti; non sono state ancora sottoposte alla stessa revisione dettagliata Linux.
@@ -62,6 +62,33 @@ La policy non sostituisce la verifica di compatibilità con il progetto. Per ese
 
 ## 5. Modello JSON: struttura effettiva
 
+### 5.1 Ordine di elaborazione dei gruppi target
+
+Ogni oggetto `platform.<piattaforma>.targets` contiene la proprietà obbligatoria `orders`, distinta da `modules.orders`:
+
+- `targets.orders` ordina i gruppi della piattaforma (per esempio `common`, `desktop`, `web`, `android` o `ios`).
+- `modules.orders` ordina i moduli appartenenti a un singolo gruppo.
+
+Regole di `targets.orders`:
+
+1. Se contiene nomi, questi determinano l'ordine di elaborazione. Ogni gruppo presente in `targets`, esclusa la proprietà `orders`, deve comparire esattamente una volta.
+2. Se è vuoto (`[]`), l'ordine viene generato automaticamente usando l'ordine di dichiarazione dei gruppi nel JSON; se esiste `common`, viene sempre elaborato per primo.
+3. Un nome non corrispondente a un gruppo definito, un duplicato o un gruppo omesso nell'ordine esplicito produce un errore di configurazione. Non si procede all'elaborazione.
+4. `orders` deve essere un array di stringhe non vuote.
+
+Esempio:
+```json
+"targets": {
+  "orders": [],
+  "common": {"enabled": true, "modules": {}},
+  "desktop": {"enabled": true, "modules": {}},
+  "web": {"enabled": true, "modules": {}}
+}
+```
+
+Con ordine esplicito: `"orders": ["common", "web", "desktop"]`. L'ordine automatico e quello esplicito sono risolti dal validatore; il programma Python resta uno scaffold e non esegue ancora installazioni o aggiornamenti.
+
+
 Il modello corrente contiene:
 
 - platform.linux.targets: common, desktop, web, android.
@@ -70,7 +97,7 @@ Il modello corrente contiene:
 
 La struttura dei target e dei moduli non è ancora uniforme fra le tre piattaforme. In particolare, i campi e la profondità di annidamento variano. Non assumere che la presenza della stessa parola (per esempio rust, vscode o sdk) implichi già lo stesso contratto.
 
-### 5.1 Linux common — struttura aggiornata
+### 5.2 Linux common — struttura aggiornata
 
 Il gruppo comune Linux contiene quattro moduli ordinati:
 
@@ -97,13 +124,13 @@ La distinzione è importante:
 - rustfmt e clippy sono componenti della toolchain;
 - i target di compilazione (per esempio wasm32-unknown-unknown) sono una categoria distinta dai componenti.
 
-### 5.2 Linux desktop
+### 5.3 Linux desktop
 
 Il target desktop dichiara pacchetti APT per dipendenze grafiche X11/Wayland e fontconfig. L'analisi deve ancora stabilire quali pacchetti siano esclusivi del desktop e quali siano prerequisiti condivisi con gli altri target.
 
 Pacchetti attualmente elencati: libx11-xcb-dev, xinput, libxcursor-dev, libxkbcommon-x11-dev, libx11-dev, libwayland-dev, libxkbcommon-dev, libfontconfig-dev.
 
-### 5.3 Linux web
+### 5.4 Linux web
 
 Il target web dichiara:
 - target Rust wasm32-unknown-unknown;
@@ -121,7 +148,7 @@ L'uso di sudo per install-deps è un requisito di privilegi da rappresentare esp
 
 Trunk: la documentazione precedente registrava come decisione l'uso della policy latest, mantenendo >=0.22.2 nei manifest del progetto e verificando la build Web dopo ogni aggiornamento effettivo. Il JSON attuale, però, contiene ancora version 0.22.2 e non esprime esplicitamente version_policy o min_version: esiste quindi una discrepanza fra decisione documentata e configurazione. Prima dell'adapter bisogna rappresentare nel JSON la policy latest e il requisito minimo >=0.22.2, senza interpretare il valore 0.22.2 attuale come prova che la policy sia già stata applicata.
 
-### 5.4 Linux Android
+### 5.5 Linux Android
 
 Il target Android elenca:
 - pacchetti host openjdk-17-jdk e unzip;
@@ -146,7 +173,7 @@ La selezione della system image dipende dal file config.ini dell'AVD e dal valor
 
 Gradle viene scaricato dall'URL dichiarato, verificato con SHA-256, estratto nella cache del repository e verificato tramite esecuzione della versione attesa. Il modello contiene già URL, checksum e percorsi, ma la semantica di cache, file temporanei, download interrotto e verifica dell'archivio deve essere definita nel contratto dell'adapter.
 
-### 5.5 macOS
+### 5.6 macOS
 
 La configurazione macOS contiene common, desktop, web e ios, con un elenco orders a livello targets.
 
@@ -173,7 +200,7 @@ iOS:
 
 La configurazione è preliminare. Occorre distinguere ciò che Homebrew può installare/aggiornare da ciò che è gestito esclusivamente da Apple (Xcode, SDK e aggiornamenti macOS). Verificare anche la compatibilità delle formule e dei target con l'architettura host. Lo script Bash include controlli diskutil, selezione Xcode, Homebrew, XcodeGen, Python, OpenSSL, ios-deploy, target Rust, formule obsolete, softwareupdate e il caso repository su SMB con core.filemode=false.
 
-### 5.6 Windows
+### 5.7 Windows
 
 Common:
 - Rust stable, rustfmt, clippy e target WASM;
@@ -288,7 +315,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Area | Stato reale |
 |---|---|
 | Struttura cartella, modello e fixture | PRESENTI |
-| Scaffold Python caricamento/validazione | PRESENTE; non operativo per install/update |
+| Scaffold Python caricamento/validazione | PRESENTE; valida piattaforme, gruppi e ordini; non operativo per install/update |
 | Linux common: separazione Rustup/toolchain/VS Code | STRUTTURA AGGIORNATA NEL MODELLO; semantica da validare |
 | Linux desktop | INVENTARIO PRESENTE; analisi parziale |
 | Linux web | INVENTARIO PRESENTE; analisi parziale |
@@ -296,6 +323,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Revisione Linux Bash rispetto al modello | PRIMA REVISIONE COMPLETATA; lacune registrate |
 | Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
 | Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
+| Semantica `targets.orders` (ordine esplicito/automatico e gruppi sconosciuti) | DEFINITA E VALIDATA DALLO SCAFFOLD |
 | Schema multipiattaforma definitivo | NON DEFINITO |
 | Adapter package manager/eseguibili | NON IMPLEMENTATI |
 | Rilevamento versioni remote | NON IMPLEMENTATO |
@@ -320,7 +348,7 @@ La baseline precedente riportava configurazione valida e 8/8 test automatici PAS
 5. Analizzare Linux Android, iniziando dal bootstrap Command-line Tools/sdkmanager, poi SDK packages, AVD/system image, JDK/NDK, Rust targets e Gradle.
 6. Solo dopo la revisione completa Linux, uniformare e analizzare Windows.
 7. Infine uniformare e analizzare macOS/iOS.
-8. Solo quando il modello è approvato, definire adapter, validatore e test di comportamento.
+8. Completare la revisione semantica dei moduli e delle categorie; solo dopo definire adapter e test di comportamento runtime.
 
 Non saltare al codice Python o ai test mentre si sta ancora decidendo il modello JSON, salvo richiesta esplicita dell'utente.
 
@@ -343,4 +371,4 @@ Non saltare al codice Python o ai test mentre si sta ancora decidendo il modello
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — riallineata la documentazione allo stato effettivo delle tre piattaforme; registrati inventari, differenze con gli script legacy, lacune e sequenza di lavoro. Linux common separa Rustup eseguibile, toolchain/componenti Rust e VS Code applicazione/estensioni. Nessun adapter o aggiornamento runtime è stato implementato.
+**Ultimo aggiornamento:** 2026-12-23 — definito `targets.orders` con ordine esplicito o automatico e validazione dei gruppi; registrati inventari, differenze con gli script legacy, lacune e sequenza di lavoro. Linux common separa Rustup eseguibile, toolchain/componenti Rust e VS Code applicazione/estensioni. Nessun adapter o aggiornamento runtime è stato implementato.

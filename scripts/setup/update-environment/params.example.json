@@ -3,6 +3,7 @@
     "linux": {
       "enabled": true,
       "targets": {
+        "orders": [],
         "common": {
           "enabled": true,
           "modules": {
@@ -313,6 +314,7 @@
     "windows": {
       "enabled": true,
       "targets": {
+        "orders": [],
         "common": {
           "enabled": true,
           "modules": {
