@@ -46,13 +46,13 @@ Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le ba
 5. In assenza di `-path`, il programma cerca `params.json` accanto allo strumento. Non deve ripiegare silenziosamente su `params.example.json`.
 6. Il target selezionato viene elaborato soltanto se piattaforma e target sono abilitati. Se esiste `common`, viene incluso prima del target selezionato quando è abilitato.
 7. I moduli seguono `modules.orders`; ogni `enabled` presente, anche nei componenti annidati, deve essere booleano. Se assente, l'elemento è considerato abilitato.
-4. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
-5. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
-6. Ogni operazione deve essere idempotente: rilevare prima lo stato installato e disponibile, evitare download inutili, intervenire solo quando necessario e verificare il risultato.
-7. Le fonti di versione devono essere quelle ufficiali del componente o del package manager. Non inventare versioni, comandi o fonti.
-8. I privilegi richiesti, le condizioni di bootstrap, i prerequisiti, gli errori e il comportamento in caso di strumenti mancanti devono essere espliciti.
-9. La diagnostica iniziale, le correzioni e la diagnostica finale sono fasi distinte.
-10. Non eseguire aggiornamenti generali del sistema operativo: lo strumento gestisce soltanto i componenti dichiarati per Ciao-GUI.
+8. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
+9. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
+10. Ogni operazione deve essere idempotente: rilevare prima lo stato installato e disponibile, evitare download inutili, intervenire solo quando necessario e verificare il risultato.
+11. Le fonti di versione devono essere quelle ufficiali del componente o del package manager. Non inventare versioni, comandi o fonti.
+12. I privilegi richiesti, le condizioni di bootstrap, i prerequisiti, gli errori e il comportamento in caso di strumenti mancanti devono essere espliciti.
+13. La diagnostica iniziale, le correzioni e la diagnostica finale sono fasi distinte.
+14. Non eseguire aggiornamenti generali del sistema operativo: lo strumento gestisce soltanto i componenti dichiarati per Ciao-GUI.
 
 ### Politiche di versione
 
@@ -358,15 +358,17 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Rilevamento versioni remote | NON IMPLEMENTATO |
 | Installazione/aggiornamento selettivo Python | NON IMPLEMENTATI |
 | Diagnostica equivalente Python | NON IMPLEMENTATA |
-| Test runtime di update-environment Python | NON ESEGUITI; nessun comando di sistema viene invocato dal primo incremento |
+| Rilevamento e test runtime delle toolchain | NON IMPLEMENTATI; il primo incremento non invoca comandi di sistema |
 | Parità Linux | NON RAGGIUNTA |
 | Parità Windows | NON AVVIATA |
 | Parità macOS | NON AVVIATA |
 | Rimozione Bash/PowerShell | NON CONSENTITA FINO ALLA PARITÀ MULTIPIATTAFORMA |
 
-### Test già riportati nella documentazione precedente
+### Test del primo incremento
 
-La baseline precedente riportava configurazione valida e 8/8 test automatici PASS su Kubuntu il 2026-12-23. Questa evidenza riguarda lo scaffold/configurazione, non installazioni o aggiornamenti reali. Il README non attribuisce a questo aggiornamento l'esecuzione di nuovi test.
+- Suite CLI/configurazione: **21/21 PASS** nel runtime Linux di verifica.
+- Kubuntu: suite e CLI non ancora eseguite sull'host; la prova nel container Linux non certifica il target Kubuntu.
+- Nessun test esegue installazioni, aggiornamenti o comandi di sistema.
 
 ## 9. Prossimo lavoro — sequenza
 
@@ -383,7 +385,8 @@ La baseline precedente riportava configurazione valida e 8/8 test automatici PAS
 - Non inventare comandi o versioni. Se un comando non è verificato, registrare la lacuna.
 - Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.
 - Non modificare Python, test o script legacy durante la fase di progettazione JSON senza richiesta esplicita.
-- Non effettuare commit intermedi: il commit viene eseguito soltanto quando l'utente dice che il lavoro è finito.
+- Non convertire le task VS Code agli script Python finché non è raggiunta la parità funzionale del rispettivo host.
+- Effettuare commit quando l'utente lo richiede esplicitamente; non includere file estranei.
 - Dopo ogni commit rileggere i file dal branch remoto e verificare commit, struttura e contenuto.
 - Non dichiarare test o verifiche non eseguiti.
 

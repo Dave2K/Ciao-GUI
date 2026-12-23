@@ -61,10 +61,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 3. `--silent` sopprime l'output ordinario e lascia visibili gli errori.
 4. I flag `enabled` presenti sono booleani; gli elementi senza flag sono abilitati per default.
 5. Il target selezionato include `common` prima del target quando presente e abilitato.
-4. La configurazione effettiva `params.json` non deve essere confusa con il modello versionabile `params.example.json`.
-5. La conversione procede per strumenti; il vecchio launcher non viene rimosso prima che la sostituzione Python abbia coperto responsabilità e verifiche.
-6. La struttura dedicata per codice, test, documentazione e configurazione va applicata durante la riorganizzazione progressiva, senza spostare file in blocco prima di aver aggiornato import, invocazioni e riferimenti.
-7. Le variabili d'ambiente usate per individuare toolchain installate (per esempio `JAVA_HOME`) descrivono l'ambiente tecnico e non sostituiscono il JSON come fonte dei parametri operativi. La build Kubuntu è stata eseguita impostando temporaneamente `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`, perché la variabile preesistente puntava al JBR di Android Studio (Java 25).
+6. La configurazione effettiva `params.json` non deve essere confusa con il modello versionabile `params.example.json`.
+7. La conversione procede per strumenti; il vecchio launcher non viene rimosso prima che la sostituzione Python abbia coperto responsabilità e verifiche.
+8. La struttura dedicata per codice, test, documentazione e configurazione va applicata durante la riorganizzazione progressiva, senza spostare file in blocco prima di aver aggiornato import, invocazioni e riferimenti.
+9. Le variabili d'ambiente usate per individuare toolchain installate (per esempio `JAVA_HOME`) descrivono l'ambiente tecnico e non sostituiscono il JSON come fonte dei parametri operativi. La build Kubuntu è stata eseguita impostando temporaneamente `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`, perché la variabile preesistente puntava al JBR di Android Studio (Java 25).
 
 ## Prossimi passi
 
