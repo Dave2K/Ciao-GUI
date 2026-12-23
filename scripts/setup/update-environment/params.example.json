@@ -4,37 +4,32 @@
     "common": {
       "enabled": true,
       "modules": {
+        "orders": [
+          "apt",
+          "executables"
+        ],
+        "apt": {
+          "enabled": true,
+          "packages": [
+            "git",
+            "curl",
+            "python3"
+          ]
+        },
         "executables": {
           "rust": {
             "enabled": true,
-            "install": {
-              "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
-            },
             "update": {
-              "command": "rustup self update"
+              "commands": [
+                "rustup self update",
+                "rustup update stable"
+              ],
+              "components": [
+                "rustfmt",
+                "clippy"
+              ]
             }
           }
-        },
-        "APT": {
-          "enabled": true,
-          "packages": [
-            "build-essential",
-            "pkg-config",
-            "git",
-            "curl",
-            "python3",
-            "python3-venv",
-            "libx11-xcb-dev",
-            "xinput",
-            "libxcursor-dev",
-            "libxkbcommon-x11-dev",
-            "libx11-dev",
-            "libwayland-dev",
-            "libxkbcommon-dev",
-            "libfontconfig-dev",
-            "openjdk-17-jdk",
-            "unzip"
-          ]
         }
       }
     }
