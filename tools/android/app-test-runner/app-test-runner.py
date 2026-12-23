@@ -210,8 +210,9 @@ def remove_ui_e2e_forward(adb: str, serial: str, *, timeout: float, verbose: boo
     listed = run_process([adb, "forward", "--list"], timeout=timeout, verbose=verbose)
     if listed.returncode != 0:
         raise RunnerError(f"Impossibile verificare il port forwarding ADB: {listed.stdout[-3000:]}")
-    expected = f"{serial} tcp:{UI_E2E_PORT} tcp:{UI_E2E_PORT}"
-    if expected not in listed.stdout.splitlines():
+    expected = (serial, f"tcp:{UI_E2E_PORT}", f"tcp:{UI_E2E_PORT}")
+    mappings = [tuple(line.split()[:3]) for line in listed.stdout.splitlines() if len(line.split()) >= 3]
+    if expected not in mappings:
         return
     removed = run_process(
         [adb, "-s", serial, "forward", "--remove", f"tcp:{UI_E2E_PORT}"],
