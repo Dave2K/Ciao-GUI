@@ -398,4 +398,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target; esecuzioni Kubuntu: prima 25/28 PASS, poi 25/29 PASS; corretti messaggio per target sconosciuti e diagnostica dei target disabilitati. Suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target verificato su Kubuntu: suite 29/29 PASS e invocazione `desktop web android` exit code 0. Nessun adapter o aggiornamento runtime è implementato.
