@@ -147,6 +147,18 @@ def run_process(
     return completed
 
 
+def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
+    return {
+        "profile": config["profile"],
+        "serial": serial,
+        "ui_testing": config["mode"] == "ui_e2e",
+        "adb_timeout": config["adb_timeout"],
+        "build_timeout": config["build_timeout"],
+        "dry_run": False,
+        "verbose": config["verbose"],
+    }
+
+
 def lifecycle_params(config: dict[str, Any], *, serial: str | None, app_mode: str, keep_open: bool) -> dict[str, Any]:
     return {
         "app_name": config["app_name"],
@@ -307,15 +319,7 @@ def main() -> int:
         apk_path: Path | None = None
         mode = config["mode"]
         if mode in ("pipeline", "ui_e2e"):
-            build_file = write_json(temp_root, "build-params.json", {
-                "profile": config["profile"],
-                "serial": serial,
-                "ui_testing": mode == "ui_e2e",
-                "adb_timeout": config["adb_timeout"],
-                "build_timeout": config["build_timeout"],
-                "dry_run": False,
-                "verbose": config["verbose"],
-            })
+            build_file = write_json(temp_root, "build-params.json", builder_params(config, serial))
             built = run_process(
                 [sys.executable, str(BUILDER), "-path", str(build_file)],
                 timeout=config["build_timeout"] * 2 + config["adb_timeout"] * 4 + 60,
