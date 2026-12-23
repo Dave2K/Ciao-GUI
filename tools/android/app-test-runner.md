@@ -136,7 +136,7 @@ Le suite non richiedono un AVD:
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
 Sequenza di verifica:
-1. suite lifecycle aggiornata 27/27, builder 28/28 e orchestratore 14/14 PASS su Kubuntu;
+1. baseline precedente lifecycle 27/27, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; la suite aggiornata dell'orchestratore dopo l'introduzione di `ui_e2e` (22 test) resta da eseguire;
 2. pipeline completa Ciao-GUI ripetuta su AVD Phone con build Debug, installazione, avvio, smoke test e cleanup tutti PASS;
 3. registrare separatamente eventuali prove su dispositivo fisico;
 4. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
