@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è stata eseguita su Kubuntu: 14/14 PASS. Anche la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI è stata eseguita su AVD Phone: build, installazione, avvio e smoke test PASS; cleanup FAIL per una task rimossa dalla UI ma ancora elencata da Android in `mHiddenTasks`. La verifica lifecycle è in correzione; la pipeline non è ancora PASS. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
+**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings e la separazione dei tre file di configurazione. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è PASS 14/14; la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI è stata verificata su AVD Phone con esito **PASS completo**, inclusi build, installazione, avvio, smoke test, cleanup e spegnimento dell'AVD. Il problema di classificazione delle task `mHiddenTasks` è stato corretto e la pipeline è stata ripetuta con successo. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
 
 ## Componenti e responsabilità
 
@@ -128,8 +128,8 @@ Le suite non richiedono un AVD:
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
 Sequenza di verifica:
-1. suite lifecycle baseline 25/25, builder 28/28 e orchestratore 14/14 PASS su Kubuntu; i due test lifecycle aggiunti per `mHiddenTasks` sono da eseguire;
-2. ripetere `pipeline` con Ciao-GUI dopo la verifica della suite: build Debug, installazione, avvio, smoke test e cleanup;
+1. suite lifecycle aggiornata 27/27, builder 28/28 e orchestratore 14/14 PASS su Kubuntu;
+2. pipeline completa Ciao-GUI ripetuta su AVD Phone con build Debug, installazione, avvio, smoke test e cleanup tutti PASS;
 3. registrare separatamente eventuali prove su dispositivo fisico;
 4. solo dopo la parità funzionale, aggiornare task e launcher per usare la pipeline Python al posto del launcher Bash.
 
@@ -137,7 +137,9 @@ Sequenza di verifica:
 
 **Esito runtime 22/12/2026 — Kubuntu, AVD Tablet `Small_Tablet`:** la precedente prova con cleanup FAIL (report `build/android/test-reports/app-test-runner-20261222-221322.json`) è stata superata dopo la correzione delle coordinate Recenti. Nella nuova esecuzione `installed_app`, preflight ADB/AVD, avvio `com.android.settings`, test `test_android_settings.py`, cleanup tramite riconoscimento scheda Recenti e swipe, diagnostica finale (`in_recents=false`, `foreground=false`, `process_running=false`), spegnimento AVD e verifica chiusura sono tutti PASS. Orchestratore `SUCCESS`, report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s.
 
-**Stato test orchestratore:** suite automatica 14/14 PASS su Kubuntu; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline Ciao-GUI: build, installazione, avvio e smoke test PASS; cleanup FAIL per la classificazione errata di una task `mHiddenTasks` come scheda Recenti visibile. Correzione del parser e test di regressione aggiunti; pipeline da ripetere.
+**Stato test orchestratore:** suite automatica 14/14 PASS su Kubuntu; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline Ciao-GUI PASS completo dopo la correzione del parser delle task `mHiddenTasks`.
 
 
-**Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0`:** preflight ADB/AVD PASS; build Cargo/Gradle Debug PASS (ABI x86_64, JDK 17.0.21.1, NDK 30.0.16248370, Gradle 9.3.1); installazione APK PASS; avvio `CiaoActivity` PASS; smoke test PASS (package installato, launcher inviato, processo attivo). Cleanup: swipe eseguito; la diagnostica ha rilevato `in_recents=true`, ma anche `foreground=false`, `process_running=false`, `pid=null`. Il dettaglio `mHiddenTasks` mostra che Android conserva una task non più visibile nella schermata Recenti. Il lifecycle ha classificato erroneamente questa task come scheda ancora presente e ha restituito FAIL. Report `build/android/test-reports/app-test-runner-20261222-222127.json`, durata 44,12 s. La correzione del parser esclude le righe `mHiddenTasks`; suite e pipeline devono essere ripetute prima di dichiarare cleanup e pipeline PASS.
+**Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0` (prima esecuzione):** preflight ADB/AVD, build Cargo/Gradle Debug (ABI x86_64, JDK 17.0.21.1, NDK 30.0.16248370, Gradle 9.3.1), installazione APK, avvio `CiaoActivity` e smoke test PASS. Il cleanup restituì FAIL perché il lifecycle classificò erroneamente una task presente in `mHiddenTasks` come scheda Recenti visibile. Report storico `build/android/test-reports/app-test-runner-20261222-222127.json`, durata 44,12 s. **Questa prova negativa è superata dalla ripetizione seguente.**
+
+**Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0` (ripetizione dopo la correzione):** preflight ADB/AVD, build Cargo/Gradle Debug, installazione APK, avvio `CiaoActivity`, smoke test, cleanup tramite Recenti e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica finale: `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`. Report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s, `APP_TEST_RUNNER_RESULT.result=SUCCESS`. La suite lifecycle aggiornata è stata rieseguita con esito 27/27 PASS.
