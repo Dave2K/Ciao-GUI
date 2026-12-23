@@ -91,7 +91,7 @@ def select_modules(config: dict[str, Any], orders: dict[str, dict[str, tuple[str
         raise ConfigError("--target contiene target duplicati.")
     unknown = [name for name in target_names if name not in orders[platform_name]]
     if unknown:
-        label = "Target non riconosciuto" if len(unknown) == 1 else "Target non riconosciuti"
+        label = "Target non riconosciuto" if len(target_names) == 1 else "Target non riconosciuti"
         raise ConfigError(f"{label} per {platform_name}: " + ", ".join(unknown) + ".")
     if not platform["enabled"]: return f"Piattaforma {platform_name} disabilitata; nessun aggiornamento selezionato.", []
     targets = platform["targets"]
@@ -104,12 +104,13 @@ def select_modules(config: dict[str, Any], orders: dict[str, dict[str, tuple[str
     if "common" in active_targets and not groups:
         groups.append("common")
     selected = []
-    skipped = []
+    skipped = [
+        f"Target {name} disabilitato"
+        for name in target_names
+        if not targets[name].get("enabled", True)
+    ]
     for group_name in groups:
         group = targets[group_name]
-        if not group.get("enabled", True):
-            skipped.append(f"Target {group_name} disabilitato")
-            continue
         modules = group["modules"]
         for name in orders[platform_name][group_name]:
             module = modules[name]
