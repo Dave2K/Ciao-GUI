@@ -18,7 +18,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 - Linux Desktop: `bash scripts/run/run-linuxOS.sh`
 - macOS Desktop: `bash scripts/run/run-macOS.sh`
-- Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1`
+- Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py` DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1`
 - Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
@@ -52,6 +52,10 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 ### Launcher Android Python
 
 `run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. I test isolati del launcher sono 5/5 PASS nel container Linux dell'assistente; il test su Kubuntu è **DA TESTARE**. Il launcher Bash resta il fallback operativo.
+
+### Launcher Native Windows Python
+
+`run/windowsOS-run.py` converte il launcher PowerShell `run/windowsOS-run.ps1`: seleziona Release/Debug (default Release), verifica root Git, directory Cargo e `Cargo.lock`, prepara `CARGO_TARGET_DIR` e `CIAO_GUI_LOG_DIR`, quindi esegue `cargo run --locked -p ciao-gui-native --bin ciao-gui` propagando l'exit code. `py_compile` e **13/13 test unitari PASS nel container Linux dell'assistente**; non è stata eseguita una build Cargo né una prova runtime Windows. **DA TESTARE su Windows**. PowerShell e task VS Code restano il riferimento operativo.
 
 ### Launcher Web Python
 
