@@ -54,7 +54,7 @@ L'orchestratore Python coordina il ciclo completo:
 
     python3 tools/android/app-test-runner/app-test-runner.py
 
-Il modello di configurazione è `tools/android/app-test-runner/params.example.json`; copiare il modello in `tools/android/app-test-runner/params.json` e modificare i parametri. L'unico argomento CLI ammesso è `-path FILE`.
+Il modello generale è `tools/android/app-test-runner/params.example.json`; per UI E2E usare `tools/android/app-test-runner/params.ui-e2e.example.json`. Copiare il modello scelto in `tools/android/app-test-runner/params.json` e modificare i parametri. L'unico argomento CLI ammesso è `-path FILE`.
 
 Le modalità sono:
 - `installed_app`: avvia un'app già installata, esegue il test funzionale e applica il cleanup. La configurazione di esempio usa Android Settings come primo test d'integrazione.
