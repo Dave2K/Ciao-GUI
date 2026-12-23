@@ -14,7 +14,6 @@ import urllib.request
 from typing import Callable, Sequence
 
 BACKEND_URL = "http://127.0.0.1:8081"
-TRUNK_VERSION = "0.22.2"
 
 
 class LauncherError(RuntimeError):
@@ -42,11 +41,8 @@ def health_check(url: str = BACKEND_URL, *, opener=urllib.request.urlopen) -> bo
 
 
 def check_trunk_version(output: str) -> None:
-    if output.strip() != f"trunk {TRUNK_VERSION}":
-        raise LauncherError(
-            f"Versione Trunk richiesta: {TRUNK_VERSION}. Versione trovata: {output.strip()}. "
-            f"Installa con: cargo install trunk --version {TRUNK_VERSION} --locked"
-        )
+    if not output.strip().startswith("trunk "):
+        raise LauncherError(f"Output di trunk --version non riconosciuto: {output.strip()}")
 
 
 def prepare_paths(root: Path, profile: str) -> dict[str, Path]:
