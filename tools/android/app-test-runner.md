@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings, la modalità dedicata `ui_e2e` per la suite Slint MCP e la separazione dei tre file di configurazione. La modalità `ui_e2e` è stata implementata ma non ancora verificata a runtime; il launcher Bash resta il riferimento operativo. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è PASS 14/14; la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI è stata verificata su AVD Phone con esito **PASS completo**, inclusi build, installazione, avvio, smoke test, cleanup e spegnimento dell'AVD. Il problema di classificazione delle task `mHiddenTasks` è stato corretto e la pipeline è stata ripetuta con successo. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
+**Stato corrente:** implementati l'orchestratore, il test d'integrazione Android Settings, la modalità dedicata `ui_e2e` per la suite Slint MCP e la separazione dei file di configurazione. Il nuovo entry point `scripts/run/run-androidOS.py` delega all'orchestratore ed è coperto da 5 test isolati PASS nel container Linux dell'assistente; resta **DA TESTARE su Kubuntu**. La modalità `ui_e2e` resta **DA TESTARE su Kubuntu/AVD**. Fino alla verifica runtime e alla parità, il launcher Bash resta il riferimento operativo. Il runtime `installed_app` con Android Settings è stato verificato con esito PASS completo su AVD Phone e Tablet in Kubuntu, incluso cleanup e spegnimento degli emulatori. La prova Tablet conferma il calcolo del gesto Recenti con UI ruotata tramite bounds UIAutomator. La suite automatica dell'orchestratore è PASS 14/14; la suite del builder è PASS 28/28. La pipeline completa Ciao-GUI è stata verificata su AVD Phone con esito **PASS completo**, inclusi build, installazione, avvio, smoke test, cleanup e spegnimento dell'AVD. Il problema di classificazione delle task `mHiddenTasks` è stato corretto e la pipeline è stata ripetuta con successo. Il launcher Bash resta disponibile fino alla verifica di parità della pipeline Python.
 
 ## Componenti e responsabilità
 
@@ -31,11 +31,17 @@ La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifac
 
 ## Configurazione dell'orchestratore
 
-Percorso modello generale: `tools/android/app-test-runner/params.example.json`. Per la modalità UI E2E usare lo scenario pronto `tools/android/app-test-runner/params.ui-e2e.example.json`, copiandolo in `params.json` nella stessa directory.
+Percorso modello generale: `tools/android/app-test-runner/params.example.json`. Per avviare Ciao-GUI dalla pipeline ordinaria usare `tools/android/app-test-runner/params.ciao-pipeline.example.json`; per UI E2E usare `tools/android/app-test-runner/params.ui-e2e.example.json`. Copiare il modello scelto in `params.json` nella stessa directory.
 
-Avvio dalla root della repository:
+Avvio diretto dell'orchestratore dalla root della repository:
 
     python3 tools/android/app-test-runner/app-test-runner.py
+
+Entry point del launcher Android Linux:
+
+    python3 scripts/run/run-androidOS.py
+
+Il launcher delega all'orchestratore e inoltra l'eventuale `-path FILE`.
 
 Configurazione alternativa:
 
@@ -125,6 +131,7 @@ Le suite non richiedono un AVD:
     python3 tools/android/test_emulator_lifecycle.py
     python3 tools/android/test_android_build.py
     python3 tools/android/app-test-runner/test_app_test_runner.py
+    python3 scripts/run/tests/test_run_android_os.py
 
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
@@ -138,7 +145,7 @@ Sequenza di verifica:
 
 **Esito runtime 22/12/2026 — Kubuntu, AVD Tablet `Small_Tablet`:** la precedente prova con cleanup FAIL (report `build/android/test-reports/app-test-runner-20261222-221322.json`) è stata superata dopo la correzione delle coordinate Recenti. Nella nuova esecuzione `installed_app`, preflight ADB/AVD, avvio `com.android.settings`, test `test_android_settings.py`, cleanup tramite riconoscimento scheda Recenti e swipe, diagnostica finale (`in_recents=false`, `foreground=false`, `process_running=false`), spegnimento AVD e verifica chiusura sono tutti PASS. Orchestratore `SUCCESS`, report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s.
 
-**Stato test orchestratore:** baseline storica suite automatica 14/14 PASS su Kubuntu; la suite aggiornata dopo l'introduzione di `ui_e2e` è **DA ESEGUIRE**. La modalità `ui_e2e` è **DA TESTARE su Kubuntu/AVD**; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline Ciao-GUI PASS completo dopo la correzione del parser delle task `mHiddenTasks`.
+**Stato test orchestratore:** baseline storica suite automatica 14/14 PASS su Kubuntu; la suite aggiornata dopo l'introduzione di `ui_e2e` è **DA ESEGUIRE**. Il launcher `run-androidOS.py` ha superato 5/5 test isolati nel container Linux dell'assistente; test Kubuntu **DA TESTARE**. La modalità `ui_e2e` è **DA TESTARE su Kubuntu/AVD**; suite builder 28/28 PASS; runtime `installed_app` Settings su Phone e Tablet PASS completo; pipeline Ciao-GUI PASS completo dopo la correzione del parser delle task `mHiddenTasks`.
 
 
 **Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0` (prima esecuzione):** preflight ADB/AVD, build Cargo/Gradle Debug (ABI x86_64, JDK 17.0.21.1, NDK 30.0.16248370, Gradle 9.3.1), installazione APK, avvio `CiaoActivity` e smoke test PASS. Il cleanup restituì FAIL perché il lifecycle classificò erroneamente una task presente in `mHiddenTasks` come scheda Recenti visibile. Report storico `build/android/test-reports/app-test-runner-20261222-222127.json`, durata 44,12 s. **Questa prova negativa è superata dalla ripetizione seguente.**
