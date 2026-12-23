@@ -15,15 +15,15 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 
 **Primo incremento Python implementato: selezione della piattaforma e del target, verifica degli abilitatori e visualizzazione della configurazione selezionata.** Non esegue ancora installazioni, aggiornamenti o verifiche runtime delle toolchain.
 
-- La CLI richiede `--platform` e `--target`; accetta `-path FILE` facoltativo e `--silent` facoltativo.
+- La CLI richiede `--platform` e `--target` (uno o più target); accetta `-path FILE` facoltativo e `--silent` facoltativo.
 - Senza `-path`, cerca `params.json` accanto allo script; non usa automaticamente `params.example.json`.
-- Verifica l'esistenza e l'abilitazione della piattaforma e del target selezionati.
-- Quando viene selezionato un target diverso da `common`, include prima `common` se presente e abilitato.
+- Verifica l'esistenza e l'abilitazione della piattaforma e di tutti i target selezionati. La CLI rifiuta target duplicati o sconosciuti.
+- Quando viene selezionato uno o più target diversi da `common`, include `common` una sola volta e per primo, se presente e abilitato; poi elabora i target nell'ordine CLI. I target disabilitati vengono saltati senza bloccare gli altri.
 - Rispetta `modules.orders`, rifiuta riferimenti a moduli inesistenti e applica `enabled` a moduli e componenti annidati. Un campo `enabled` assente equivale a `true`.
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 24 test: **24/24 PASS su Kubuntu il 2026-12-23**, inclusi i tre scenari sulla configurazione reale `params.example.json` per la selezione dei target `desktop`, `web` e `android`.
+- La suite Python contiene 28 test: baseline precedente **24/24 PASS su Kubuntu il 2026-12-23**; quattro test multi-target aggiunti e in attesa di esecuzione su Kubuntu. i tre scenari sulla configurazione reale `params.example.json` per la selezione dei target `desktop`, `web` e `android`.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -40,11 +40,11 @@ Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le ba
 ## 4. Contratto generale e direzioni concordate
 
 1. Le impostazioni e l'inventario dei componenti risiedono nel JSON; la CLI seleziona soltanto il contesto di esecuzione e il livello di output.
-2. `--platform` e `--target` sono obbligatori.
+2. `--platform` e `--target` sono obbligatori; `--target` accetta uno o più nomi nella stessa invocazione.
 3. `-path FILE` è facoltativo e seleziona un file JSON alternativo.
 4. `--silent` è facoltativo e sopprime tutti i messaggi ordinari, lasciando visibili soltanto gli errori su stderr.
 5. In assenza di `-path`, il programma cerca `params.json` accanto allo strumento. Non deve ripiegare silenziosamente su `params.example.json`.
-6. Il target selezionato viene elaborato soltanto se piattaforma e target sono abilitati. Se esiste `common`, viene incluso prima del target selezionato quando è abilitato.
+6. Tutti i target richiesti sono validati prima della selezione; nomi sconosciuti o duplicati producono errore. I target abilitati sono elaborati nell'ordine CLI. Se esiste `common` ed è richiesto almeno un target diverso da `common`, viene incluso una sola volta e prima degli altri target. I target disabilitati sono saltati senza bloccare quelli abilitati.
 7. I moduli seguono `modules.orders`; ogni `enabled` presente, anche nei componenti annidati, deve essere booleano. Se assente, l'elemento è considerato abilitato.
 8. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
 9. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
@@ -73,8 +73,8 @@ update-environment.py --platform PLATFORM --target TARGET [-path FILE] [--silent
 ```
 
 - Piattaforme ammesse: `linux`, `windows`, `macos`.
-- Il target deve essere definito nella piattaforma selezionata.
-- Una piattaforma o un target disabilitato termina senza errore e senza elaborare moduli.
+- Ogni target deve essere definito nella piattaforma selezionata; sono ammessi più target separati da spazi.
+- Una piattaforma disabilitata termina senza errore e senza elaborare moduli. I target disabilitati vengono saltati individualmente; gli altri target richiesti continuano.
 - I moduli disabilitati e i componenti annidati disabilitati vengono esclusi dalla visualizzazione.
 - Una configurazione malformata, un target sconosciuto o un modulo ordinato ma non definito producono errore e codice di uscita 2.
 - La modalità silenziosa non nasconde gli errori.
@@ -85,6 +85,7 @@ Esempi:
 python3 update-environment.py --platform linux --target desktop
 python3 update-environment.py --platform linux --target web --silent
 python3 update-environment.py --platform linux --target android -path /percorso/params.json
+python3 update-environment.py --platform linux --target desktop web android
 ```
 
 L'output descrive esclusivamente la configurazione selezionata. Il rilevamento delle versioni e l'esecuzione delle operazioni restano fuori da questo incremento.
@@ -352,7 +353,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Revisione Linux Bash rispetto al modello | PRIMA REVISIONE COMPLETATA; lacune registrate |
 | Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
 | Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
-| Semantica `targets.orders` e `modules.orders` | IMPLEMENTATA; ordini e riferimenti sconosciuti validati; test inclusi nella suite 21/21 PASS in runtime Linux |
+| Semantica `targets.orders` e `modules.orders` | IMPLEMENTATA; ordini e riferimenti sconosciuti validati; test inclusi nella baseline 24/24 PASS in runtime Linux |
 | Schema multipiattaforma definitivo | NON DEFINITO |
 | Adapter package manager/eseguibili | NON IMPLEMENTATI |
 | Rilevamento versioni remote | NON IMPLEMENTATO |
@@ -366,7 +367,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ### Test del primo incremento
 
-- Suite CLI/configurazione su Kubuntu, 2026-12-23: **21/21 PASS** (`Ran 21 tests` / `OK`), dopo la correzione dell'ordine automatico dei moduli.
+- Suite CLI/configurazione su Kubuntu, 2026-12-23: **24/24 PASS** (`Ran 24 tests` / `OK`), inclusi i test di selezione dei tre target Linux sulla configurazione reale.
 - CLI su Kubuntu, 2026-12-23: `--platform linux --target desktop -path params.example.json` conclusa con exit code 0; selezionati nell'ordine `common/apt`, `common/executables`, `common/components`, `common/vscode`, `desktop/apt`. La modalità di sola visualizzazione ha confermato che non sono state eseguite installazioni o modifiche.
 - Nessun test esegue installazioni, aggiornamenti o comandi di sistema.
 
@@ -397,4 +398,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — suite di selezione Linux estesa ed eseguita su Kubuntu: 24/24 PASS, inclusi `desktop`, `web` e `android` sulla configurazione reale. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target e quattro test dedicati aggiunti; esecuzione della suite aggiornata su Kubuntu ancora da effettuare. Baseline precedente 24/24 PASS. Nessun adapter o aggiornamento runtime è implementato.
