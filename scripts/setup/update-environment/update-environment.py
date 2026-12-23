@@ -83,28 +83,38 @@ def filter_disabled(value: Any) -> Any:
     if isinstance(value, list): return [filtered for child in value if (filtered := filter_disabled(child)) is not None]
     return value
 
-def select_modules(config: dict[str, Any], orders: dict[str, dict[str, tuple[str, ...]]], platform_name: str, target_name: str):
+def select_modules(config: dict[str, Any], orders: dict[str, dict[str, tuple[str, ...]]], platform_name: str, target_names: list[str]):
     platform = config["platform"].get(platform_name)
     if platform is None: raise ConfigError(f"Piattaforma non riconosciuta: {platform_name}.")
-    if target_name not in orders[platform_name]: raise ConfigError(f"Target non riconosciuto per {platform_name}: {target_name}.")
+    if not target_names: raise ConfigError("Specificare almeno un target.")
+    if len(target_names) != len(set(target_names)):
+        raise ConfigError("--target contiene target duplicati.")
+    unknown = [name for name in target_names if name not in orders[platform_name]]
+    if unknown:
+        raise ConfigError(f"Target non riconosciuti per {platform_name}: " + ", ".join(unknown) + ".")
     if not platform["enabled"]: return f"Piattaforma {platform_name} disabilitata; nessun aggiornamento selezionato.", []
     targets = platform["targets"]
-    groups = ["common"] if target_name != "common" and "common" in orders[platform_name] else []
-    groups.append(target_name); selected = []
+    groups = ["common"] if any(name != "common" for name in target_names) and "common" in orders[platform_name] else []
+    groups.extend(name for name in target_names if name != "common")
+    if "common" in target_names and not groups:
+        groups.append("common")
+    selected = []
+    skipped = []
     for group_name in groups:
         group = targets[group_name]
-        if not group.get("enabled", True): continue
+        if not group.get("enabled", True):
+            skipped.append(f"Target {group_name} disabilitato")
+            continue
         modules = group["modules"]
         for name in orders[platform_name][group_name]:
             module = modules[name]
             if module.get("enabled", True): selected.append((group_name, name, module))
-    if not targets[target_name].get("enabled", True): return f"Target {target_name} disabilitato; nessun aggiornamento selezionato.", []
-    return None, selected
+    return ("; ".join(skipped) + "; " if skipped else None), selected
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Seleziona e visualizza gli aggiornamenti Ciao-GUI.")
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
-    parser.add_argument("--target", required=True)
+    parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
     parser.add_argument("-path", dest="params_path", metavar="FILE")
     parser.add_argument("--silent", action="store_true")
     return parser.parse_args(argv)
@@ -120,8 +130,9 @@ def main(argv: list[str] | None = None) -> int:
     except ConfigError as error:
         print(f"ERRORE configurazione: {error}", file=sys.stderr); return 2
     if args.silent: return 0
-    if message: print(message); return 0
-    print(f"Piattaforma: {args.platform}"); print(f"Target: {args.target}")
+    if message and not selected: print(message + "nessun aggiornamento selezionato."); return 0
+    print(f"Piattaforma: {args.platform}"); print("Target: " + ", ".join(args.target))
+    if message: print("Target saltati: " + message.rstrip("; "))
     if not selected: print("Nessun modulo abilitato da visualizzare."); return 0
     print("Moduli abilitati selezionati:")
     for group_name, module_name, module in selected:
