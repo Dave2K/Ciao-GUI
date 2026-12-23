@@ -26,6 +26,10 @@ All'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory bui
 
 Lo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.
 
+## Pulizia dei metadati macOS
+
+La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git`. Linux/macOS usano il Bash e Windows il PowerShell; la conversione Python multipiattaforma `scripts/setup/cleanup-macos-metadata.py` è disponibile ma **DA TESTARE sui tre host** e non è collegata alla task. Dettagli e suite sono registrati in [stato strumenti Python](stato-strumenti.md).
+
 ## Differenza tra fetch e pull
 
 - **Fetch** (`git fetch origin`): aggiorna i riferimenti del remote, ad esempio `origin/da-sistemare`, senza modificare il branch corrente o i file di lavoro.
