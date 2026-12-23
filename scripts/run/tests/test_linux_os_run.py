@@ -25,8 +25,8 @@ class LinuxOSRunTests(unittest.TestCase):
         self.root = Path(self.temp.name) / "Ciao-GUI"
         self.root.mkdir()
         (self.root / "Cargo.lock").write_text("", encoding="utf-8")
-        self.script = self.root / "scripts" / "linuxOS-run.py"
-        self.script.parent.mkdir()
+        self.script = self.root / "scripts" / "run" / "linuxOS-run.py"
+        self.script.parent.mkdir(parents=True)
         self.script.touch()
         helper = self.root / "scripts" / "build" / "linux-native-cargo.py"
         helper.parent.mkdir(parents=True)
@@ -42,7 +42,7 @@ class LinuxOSRunTests(unittest.TestCase):
             launcher.resolve_repository(self.script)
 
     def test_rejects_wrong_repository_name(self):
-        other = Path(self.temp.name) / "Other" / "scripts" / "linuxOS-run.py"
+        other = Path(self.temp.name) / "Other" / "scripts" / "run" / "linuxOS-run.py"
         other.parent.mkdir(parents=True)
         other.touch()
         with self.assertRaisesRegex(launcher.LauncherError, "Root repository inattesa"):
