@@ -26,7 +26,7 @@ Il workspace principale comprende questi cinque package. `robius-android-env` è
 
 ## Copertura verificata
 
-- **Kubuntu:** CONTROL ambiente 30 OK; il 2026-12-23 su Kubuntu 26.10 la build Native Debug e l'avvio/chiusura dell'applicazione sono riusciti (finestra Slint creata e ciclo eventi terminato regolarmente); resta non verificata l'interazione manuale completa. È stato osservato un warning non bloccante sulle categorie del file `.desktop`, registrato nella guida Build. Native Desktop Debug/Release avviati; `native-storage` e `native-logging` superati; il registro operativo riporta UI E2E Desktop e Web Playwright superati.
+- **Kubuntu:** CONTROL ambiente 30 OK; il 2026-12-23 su Kubuntu 26.10 le build Native Debug (6,93 s) e Release (59,14 s) e i rispettivi avvii/chiusure dell'applicazione sono riusciti (finestra Slint creata e ciclo eventi terminato regolarmente); resta non verificata l'interazione manuale completa. È stato osservato un warning non bloccante sulle categorie del file `.desktop`, registrato nella guida Build. Native Desktop Debug/Release avviati; `native-storage` e `native-logging` superati; il registro operativo riporta UI E2E Desktop e Web Playwright superati.
 - **Android AVD:** logger verificato su `Medium_Phone_API_37.0`. Il probe UI del 21/12 è BLOCKED per assenza di dispositivo ADB autorizzato. UI E2E superata il 22/12 su AVD `Medium_Phone_API_37.0`, con build Debug, installazione, scenari UI e persistenza tutti PASS. La pipeline completa Ciao-GUI dell'orchestratore è stata superata su AVD Phone, inclusi build, installazione, avvio, smoke test, cleanup e spegnimento; il precedente errore di cleanup relativo a `mHiddenTasks` è stato corretto e la pipeline ripetuta con SUCCESS. Il bridge Java e il rinnovo token HTTP 401 restano da completare.
 - **Windows:** task 22 con 84/84 test Rust superati e `cargo check` Native completato. E2E Native Desktop Slint (7 scenari) e Web Playwright (15 controlli) superati singolarmente. Anche la suite aggregata `windows-desktop` è stata eseguita il 22/12/2026 con esito PASS=6, FAIL=0, BLOCKED=0, SKIP=1; l'unico SKIP riguarda il controllo della sintassi shell, non disponibile nell'ambiente Windows.
 - **macOS:** controllo ambiente superato; prove Desktop Debug/Release eseguite, senza esito dettagliato conservato. Restano da portare e verificare gli E2E Native Desktop e Web Playwright della baseline Kubuntu. **iOS:** build Debug su dispositivo reale riuscita; restano da definire ed eseguire test UI funzionali automatizzati/adattati, distinguendo Simulator e iPhone reale.
@@ -51,4 +51,4 @@ La sola fonte canonica è [Indice problemi per target](../targets/README.md). No
 - [Roadmap](roadmap.md)
 
 
-**Ultimo aggiornamento:** 2026-12-23 — riconciliati gli esiti Android della pipeline completa e Windows della suite aggregata.
+**Ultimo aggiornamento:** 2026-12-23 — registrata anche la verifica Native Release su Kubuntu 26.10.
