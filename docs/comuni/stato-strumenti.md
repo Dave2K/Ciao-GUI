@@ -41,7 +41,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 ## Evidenze di verifica
 
 - Baseline precedente `scripts/setup/update-environment/tests/test_update_environment.py`: **24/24 test PASS su Kubuntu il 2026-12-23** (`Ran 24 tests` / `OK`, durata 0,963 s).
-- Prima esecuzione della suite multi-target su Kubuntu il 2026-12-23: **25/28 PASS, 3 FAIL**. I fallimenti riguardavano la forma singolare/plurale del messaggio per target sconosciuti e la perdita della diagnostica dei target disabilitati. La correzione è stata applicata; la suite da 29 test deve essere rieseguita.
+- Prima esecuzione della suite multi-target su Kubuntu il 2026-12-23: **25/28 PASS, 3 FAIL**. Seconda esecuzione, dopo l'aggiunta del test dedicato a `common`: **25/29 PASS, 4 FAIL**. I fallimenti della seconda esecuzione riguardavano la forma singolare/plurale del messaggio per target sconosciuti e la perdita della diagnostica dei target disabilitati. Correzioni applicate; nuova esecuzione da effettuare.
 - I tre test sulla configurazione reale invocano la CLI con `scripts/setup/update-environment/params.example.json` e verificano l'elenco completo dei moduli selezionati per Linux `desktop`, `web` e `android`; ogni scenario controlla inoltre che `common/apt` compaia una sola volta e che l'output dichiari la modalità di sola visualizzazione. La baseline 24/24 li aveva superati.
 - CLI `update-environment.py` su Kubuntu, 2026-12-23: eseguita con `--platform linux --target desktop -path scripts/setup/update-environment/params.example.json`; exit code 0. Selezionati nell'ordine `common/apt`, `common/executables`, `common/components`, `common/vscode`, `desktop/apt`. L'output dichiara modalità di sola visualizzazione e nessuna installazione o modifica eseguita.
 - `tools/common/test_config.py`: 13/13 test PASS su Kubuntu, confermati il 2026-12-22.
@@ -76,5 +76,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-23 — `update-environment`: prima esecuzione multi-target 25/28 PASS, 3 FAIL; correzioni applicate e suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. La gestione delle toolchain non è ancora implementata.
+**Ultimo aggiornamento:** 2026-12-23 — `update-environment`: esecuzioni multi-target Kubuntu: 25/28 PASS e poi 25/29 PASS; corretti messaggio per target sconosciuti e diagnostica dei target disabilitati, nuova esecuzione in attesa. La gestione delle toolchain non è ancora implementata.
 
