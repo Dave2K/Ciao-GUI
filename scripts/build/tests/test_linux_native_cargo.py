@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-MODULE_PATH = Path(__file__).with_name("linux-native-cargo.py")
+MODULE_PATH = Path(__file__).resolve().parents[1] / "linux-native-cargo.py"
 SPEC = importlib.util.spec_from_file_location("linux_native_cargo", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 helper = importlib.util.module_from_spec(SPEC)
