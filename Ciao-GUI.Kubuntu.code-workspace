@@ -21,5 +21,29 @@
     },
     "task.quickOpen.history": 0,
     "rust-analyzer.cargo.targetDir": "build/linux/native/cargo/rust-analyzer"
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "05 RUN - Android (Kubuntu)",
+        "type": "process",
+        "command": "bash",
+        "args": [
+          "scripts/run/run-androidOS.sh"
+        ],
+        "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android da Kubuntu/Linux. Può avviare un emulatore e creare un keystore locale di sviluppo per Release.",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false,
+          "focus": true
+        }
+      }
+    ]
   }
 }

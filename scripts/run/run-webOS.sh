@@ -28,7 +28,15 @@ require_command cargo
 require_command rustup
 require_command trunk
 TRUNK_VERSION="$(trunk --version | awk '{print $2}')"
-[[ "$TRUNK_VERSION" == "0.22.2" ]] || fail "Versione Trunk richiesta: 0.22.2. Trovata: $TRUNK_VERSION. Installa con: cargo install trunk --version 0.22.2 --locked"
+if [[ ! "$TRUNK_VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+    fail "Impossibile interpretare la versione Trunk: $TRUNK_VERSION"
+fi
+TRUNK_MAJOR=$((10#${BASH_REMATCH[1]}))
+TRUNK_MINOR=$((10#${BASH_REMATCH[2]}))
+TRUNK_PATCH=$((10#${BASH_REMATCH[3]}))
+if (( TRUNK_MAJOR < 0 || (TRUNK_MAJOR == 0 && TRUNK_MINOR < 22) || (TRUNK_MAJOR == 0 && TRUNK_MINOR == 22 && TRUNK_PATCH < 2) )); then
+    fail "Trunk >=0.22.2 richiesto. Trovata: $TRUNK_VERSION. Aggiorna con: cargo install trunk --locked"
+fi
 rustup target list --installed | grep -Fxq "wasm32-unknown-unknown" || fail "Target WASM mancante. Installa con: rustup target add wasm32-unknown-unknown"
 
 PROFILE="${1:-}"

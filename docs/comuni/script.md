@@ -1,11 +1,46 @@
 # Script del repository
 
-La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione locale. Il codice degli script è la fonte di verità: questa pagina è un indice, non duplica i parametri implementati.
+La directory `scripts/` contiene launcher, build helper, test runner, controlli ambiente, aggiornamenti e configurazione specifici di Ciao-GUI. Gli strumenti generici riutilizzabili, non legati al funzionamento dell'applicazione, sono raccolti in `tools/`. Il codice degli script è la fonte di verità; questa pagina descrive le convenzioni comuni e rimanda alle guide specifiche.
+
+## Strategia di migrazione multipiattaforma
+
+La conversione degli script esistenti in Python procede per fasi, con questo ordine vincolante:
+
+1. **Kubuntu/Linux:** convertire progressivamente la logica degli script in Python e completare qui la prima implementazione funzionante.
+2. **Windows:** riutilizzare la logica Python realizzata su Linux e adattare le sole differenze necessarie per il sistema operativo e i relativi strumenti.
+3. **macOS/iOS:** riutilizzare la stessa base Python e affrontare separatamente le integrazioni specifiche Apple, Xcode, firma, provisioning e toolchain iOS.
+
+Linux è la prima base di implementazione, Windows la seconda fase di adattamento e macOS/iOS la fase successiva. La logica comune non va riscritta tre volte e la compatibilità si dichiara soltanto dopo le verifiche effettive su ciascuna piattaforma.
+
+## Linguaggio e organizzazione
+
+Python è il linguaggio predefinito per la logica degli script, nuovi o convertiti. La logica condivisa deve risiedere in un'unica implementazione, con adattatori limitati alle differenze reali di sistema. Non creare wrapper Python che delegano la logica a Bash o PowerShell.
+
+Gli strumenti generici devono essere autonomi e riutilizzabili anche fuori da Ciao-GUI. La struttura dedicata con codice, test, documentazione e configurazione di esempio viene applicata progressivamente; non spostare o rimuovere componenti funzionanti prima di aver preservato responsabilità, invocazioni e verifiche.
+
+## Configurazione JSON obbligatoria
+
+La configurazione operativa di ogni strumento Python risiede esclusivamente in un file JSON. La convenzione nasce in Ciao-GUI con l'obiettivo di essere riutilizzabile negli strumenti degli altri progetti.
+
+Ogni strumento deve distribuire:
+- `params.json`: configurazione effettiva locale;
+- `params.example.json`: modello versionabile della configurazione.
+
+L'unico argomento CLI ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
+
+Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run, verbose e ogni altra scelta operativa appartengono al JSON. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
+
+Il modulo condiviso e il contratto dettagliato sono descritti in [tools/common/config.md](../../tools/common/config.md). Gli strumenti non ancora migrati mantengono temporaneamente l'interfaccia precedente, esplicitamente registrata come legacy nel [registro di conversione](stato-strumenti.md); non si devono aggiungere nuove opzioni CLI a tali strumenti.
+
+## Registro e tracciabilità
+
+[Stato conversione strumenti Python](stato-strumenti.md) è la fonte canonica dell'avanzamento. Va aggiornato nel repository insieme a ogni fase significativa, indicando implementazione, configurazione JSON, test e risultati, stato distinto per Kubuntu/Linux, Windows e macOS/iOS, attività residue e decisioni aperte. Gli esiti sono PASS, FAIL, NON ESEGUITO e NON APPLICABILE. Un test simulato non sostituisce una prova runtime e un risultato su una piattaforma non certifica le altre.
 
 ## Aree
 
 | Percorso | Responsabilità |
 |---|---|
+| `tools/` | Strumenti autonomi e riutilizzabili, non specifici di Ciao-GUI. |
 | `scripts/run/` | Avvio/build per target desktop, Web, Android e iOS |
 | `scripts/build/` | Helper di compilazione richiamati dai launcher o da Xcode |
 | `scripts/test/` | Suite e verifiche automatizzate |
@@ -15,9 +50,9 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 
 ## Procedura ambiente
 
-La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. Gli script `check-environment.ps1` e `check-environment.sh` sono helper diagnostici invocati dagli script di aggiornamento; non esiste più una task 23 separata.
+La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. I controlli diagnostici iniziali e finali sono integrati direttamente negli script di aggiornamento; non esistono helper autonomi `check-environment` né una task 23 separata.
 
-La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Su Windows, per Playwright il controllo confronta le directory delle revisioni previste dal comando --dry-run con l'inventario --list, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
+La procedura esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Per le estensioni VS Code, tutti gli script interrogano il Marketplace, confrontano le versioni installate e saltano i download non necessari; se il Marketplace non è raggiungibile, non forzano l'aggiornamento delle estensioni già presenti. Su Windows e Linux, per Playwright il controllo confronta le directory delle revisioni previste dal comando `install --dry-run chromium` con quelle presenti nell'inventario `install --list`, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. Su Linux il pacchetto Python è isolato nel virtualenv `build/linux/web-e2e-venv` e le dipendenze di sistema Chromium sono predisposte tramite APT. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
 
 ## Regole di sicurezza
 
@@ -25,4 +60,4 @@ La procedura esegue i controlli iniziali, applica gli interventi previsti per i 
 - Non inserire segreti nei parametri, log, repository o output condivisi.
 - Non eseguire manualmente helper che sono chiamati da Xcode o da un altro launcher.
 - Usare le guide del target per i comandi operativi e le variabili specifiche.
-- Dopo una modifica a uno script, aggiornare solo la guida canonica interessata e verificarne i riferimenti.
+- Dopo una modifica a uno script, aggiornare la guida canonica interessata e il registro di conversione.

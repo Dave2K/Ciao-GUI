@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""Test di configurazione e primitive isolate dell'orchestratore Android."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+SCRIPT = Path(__file__).with_name("app-test-runner.py")
+SPEC = importlib.util.spec_from_file_location("android_app_test_runner", SCRIPT)
+if SPEC is None or SPEC.loader is None:
+    raise RuntimeError(f"Impossibile caricare lo script sotto test: {SCRIPT}")
+RUNNER = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(RUNNER)
+
+DEFAULT_PARAMS = {
+    "mode": "installed_app",
+    "app_name": "Impostazioni Android",
+    "app_package": "com.android.settings",
+    "avd_name": "Medium_Phone_API_37.0",
+    "serial": None,
+    "profile": "Debug",
+    "apk_path": None,
+    "test_script": "tools/android/app-test-runner/test_android_settings.py",
+    "test_args": [],
+    "adb_timeout": 15,
+    "boot_timeout": 120,
+    "build_timeout": 1800,
+    "install_timeout": 120,
+    "app_timeout": 60,
+    "test_timeout": 60,
+    "cleanup_timeout": 120,
+    "wait_time": 5,
+    "keep_app_open": False,
+    "keep_emulator_open": False,
+    "dry_run": False,
+    "verbose": False,
+}
+
+
+class RunnerConfigTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.params_path = Path(self.temp.name) / "params.json"
+
+    def write_params(self, updates: dict | None = None, raw: str | None = None) -> Path:
+        params = dict(DEFAULT_PARAMS)
+        if updates:
+            params.update(updates)
+        self.params_path.write_text(raw if raw is not None else json.dumps(params), encoding="utf-8")
+        return self.params_path
+
+    def load(self, path: Path | None = None):
+        selected = path or self.write_params()
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(selected)]):
+            return RUNNER.load_configuration()
+
+    def test_complete_json_configuration_is_loaded(self):
+        config = self.load()
+        self.assertEqual(config["mode"], "installed_app")
+        self.assertEqual(config["app_package"], "com.android.settings")
+        self.assertEqual(config["boot_timeout"], 120)
+
+    def test_missing_configuration_is_rejected(self):
+        with self.assertRaises(RUNNER.ConfigError):
+            self.load(self.params_path)
+
+    def test_unknown_key_is_rejected(self):
+        self.write_params({"unexpected": True})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "unexpected"):
+            self.load(self.params_path)
+
+    def test_missing_required_key_is_rejected(self):
+        params = dict(DEFAULT_PARAMS)
+        del params["serial"]
+        self.write_params(raw=json.dumps(params))
+        with self.assertRaisesRegex(RUNNER.ConfigError, "serial"):
+            self.load(self.params_path)
+
+    def test_only_supported_modes_are_accepted(self):
+        self.write_params({"mode": "interactive"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "mode"):
+            self.load(self.params_path)
+
+    def test_existing_apk_mode_requires_path(self):
+        self.write_params({"mode": "existing_apk"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_mode_uses_the_dedicated_suite_without_test_script(self):
+        config = self.load(self.write_params({
+            "mode": "ui_e2e",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "keep_emulator_open": True,
+        }))
+        self.assertEqual(config["mode"], "ui_e2e")
+        self.assertIsNone(config["test_script"])
+
+    def test_ui_e2e_mode_rejects_custom_test_script(self):
+        self.write_params({"mode": "ui_e2e"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_mode_rejects_existing_apk(self):
+        self.write_params({"mode": "ui_e2e", "apk_path": "build/app.apk"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_mode_requires_ciao_gui_package(self):
+        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": True})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_mode_requires_emulator_to_remain_open(self):
+        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": False})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
+            self.load(self.params_path)
+
+
+    def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
+        with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
+            RUNNER.start_ui_e2e("adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0], [
+            "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
+            "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
+        ])
+        self.assertEqual(run.call_args_list[1].args[0], [
+            "adb", "-s", "emulator-5554", "forward", "tcp:8091", "tcp:8091",
+        ])
+
+    def test_ui_e2e_forward_cleanup_is_idempotent(self):
+        listed = mock.Mock(returncode=0, stdout="emulator-5554\ttcp:8091\ttcp:8091\n")
+        with mock.patch.object(RUNNER, "run_process", side_effect=[listed, mock.Mock(returncode=0, stdout="")]) as run:
+            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
+        self.assertEqual(run.call_count, 2)
+        absent = mock.Mock(returncode=0, stdout="")
+        with mock.patch.object(RUNNER, "run_process", return_value=absent) as run:
+            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
+        self.assertEqual(run.call_count, 1)
+
+
+    def test_pipeline_mode_rejects_external_apk_override(self):
+        self.write_params({"mode": "pipeline", "apk_path": "old.apk"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "mode=pipeline"):
+            self.load(self.params_path)
+
+    def test_test_script_is_required_when_functional_test_runs(self):
+        self.write_params({"test_script": None})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
+            self.load(self.params_path)
+
+    def test_lifecycle_only_does_not_require_test_script(self):
+        config = self.load(self.write_params({"mode": "lifecycle_only", "test_script": None}))
+        self.assertIsNone(config["test_script"])
+
+    def test_keep_app_requires_keep_emulator(self):
+        self.write_params({"keep_app_open": True})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
+            self.load(self.params_path)
+
+    def test_boolean_parameters_are_strict(self):
+        self.write_params({"verbose": "false"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "verbose"):
+            self.load(self.params_path)
+
+    def test_test_args_must_be_strings(self):
+        self.write_params({"test_args": ["--flag", 2]})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_enables_builder_ui_testing_feature(self):
+        config = dict(DEFAULT_PARAMS)
+        config.update({"mode": "ui_e2e", "keep_emulator_open": True})
+        params = RUNNER.builder_params(config, "emulator-5554")
+        self.assertTrue(params["ui_testing"])
+        self.assertEqual(params["serial"], "emulator-5554")
+        self.assertEqual(params["profile"], "Debug")
+
+    def test_lifecycle_parameters_keep_serial_and_cleanup_policy(self):
+        config = dict(DEFAULT_PARAMS)
+        config["serial"] = "emulator-5554"
+        config["keep_emulator_open"] = True
+        result = RUNNER.lifecycle_params(
+            config, serial="emulator-5554", app_mode="stop", keep_open=True
+        )
+        self.assertEqual(result["serial"], "emulator-5554")
+        self.assertEqual(result["app_mode"], "stop")
+        self.assertTrue(result["keep_emulator_open"])
+
+    def test_diagnostic_line_is_parsed(self):
+        result = RUNNER.extract_diagnostic(
+            'DIAGNOSTICA_FINALE={"result":"SUCCESS","serial":"emulator-5554"}',
+            "DIAGNOSTICA_FINALE=",
+        )
+        self.assertEqual(result["serial"], "emulator-5554")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -14,11 +14,15 @@
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
+### Logging Native Linux
+
+Lo step `native-logging` della suite continua a usare `scripts/test/test-native-logging.sh`, che resta il riferimento operativo. È disponibile la conversione `python3 scripts/test/test-native-logging.py`, con test unitari Python in `scripts/test/tests/test_native_logging.py`. La conversione è **DA TESTARE su Kubuntu**: non è ancora collegata alla suite aggregata e non sostituisce il Bash finché non è stata verificata la parità. I test unitari Python isolati non eseguono Cargo, rustc o la prova runtime del logger.
+
 ## Task e ambiente
 
-Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment.sh` su Linux e macOS e `scripts/setup/update-environment.ps1` su Windows.
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** è in fase di conversione da Bash a Python, iniziando da Linux. Fino alla parità verificata, gli script originali restano disponibili. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
-Su Linux la task 30 installa Playwright e Chromium in `build/linux/web-e2e-venv`, evitando di installare pacchetti Python nel runtime di sistema. I controlli diagnostici dell'ambiente sono integrati nello script di aggiornamento: vengono eseguiti all'inizio e al termine, senza richiamare script separati. Le dipendenze specifiche Linux (APT, Android SDK/NDK) restano nella procedura Linux.
+La conversione dello strumento di aggiornamento deve mantenere la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. Questi dettagli sono tracciati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md); non sono ancora certificati dal nuovo Python.
 
 ## Baseline registrate
 

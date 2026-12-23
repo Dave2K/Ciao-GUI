@@ -9,46 +9,105 @@ command -v rustup >/dev/null 2>&1 || { echo "rustup non trovato: installare prim
 command -v cargo >/dev/null 2>&1 || { echo "Cargo non trovato." >&2; exit 1; }
 
 ROOT="$(cd -- "$(dirname -- "$0")/../.." && pwd -P)"
+[ "$(basename "$ROOT")" = "Ciao-GUI" ] || { echo "Root repository inattesa: $ROOT (attesa Ciao-GUI)." >&2; exit 1; }
 
 ok() { echo "[OK] $*"; PASS=$((PASS+1)); }
 warn() { echo "[AVVISO] $*"; WARN=$((WARN+1)); }
 fail() { echo "[ERRORE] $*"; FAIL=$((FAIL+1)); }
+repairable_issue() { if [ "${CHECK_BEFORE_CORRECTIONS:-0}" -eq 1 ]; then warn "$*"; else fail "$*"; fi; }
 has() { command -v "$1" >/dev/null 2>&1; }
 section() { printf '\n==== %s ====\n' "$*"; }
 
+check_python() {
+  section "Python per gli script di test"
+  if ! has python3; then
+    repairable_issue "Python 3 non trovato nel PATH (richiesto Python 3.11 o superiore)"
+    return
+  fi
+  PYTHON_VERSION="$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || true)"
+  PYTHON_OK="$(python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null && echo yes || echo no)"
+  if [ "$PYTHON_OK" = yes ]; then
+    ok "Python $PYTHON_VERSION (richiesto >= 3.11)"
+  else
+    repairable_issue "Python $PYTHON_VERSION: richiesto Python 3.11 o superiore"
+  fi
+}
+
+check_playwright_browser_state() {
+  "$E2E_PYTHON" - <<'PY'
+import os
+import re
+import subprocess
+import sys
+
+def run(args):
+    result = subprocess.run(args, check=True, capture_output=True, text=True)
+    return result.stdout + result.stderr
+
+plan = run([sys.executable, "-m", "playwright", "install", "--dry-run", "chromium"])
+expected = list(dict.fromkeys(
+    os.path.normpath(path.strip())
+    for path in re.findall(r"^\s*Install location:\s*(.+?)\s*$", plan, re.MULTILINE)
+))
+if not expected:
+    raise SystemExit("Playwright --dry-run non ha restituito le directory delle revisioni richieste.")
+listing = run([sys.executable, "-m", "playwright", "install", "--list"])
+installed = set()
+for line in listing.splitlines():
+    for candidate in re.findall(r"(/[^\s]+)", line):
+        candidate = candidate.rstrip(",;)")
+        normalized = os.path.normpath(candidate)
+        if os.path.isdir(normalized):
+            installed.add(normalized)
+missing = [path for path in expected if path not in installed or not os.path.isdir(path)]
+for path in missing:
+    print(path)
+if missing:
+    raise SystemExit(1)
+print(f"OK: {len(expected)} revisioni/componenti Playwright presenti.")
+PY
+}
+
 check_playwright() {
   section "Playwright e Chromium per Web E2E"
-  case "$(uname -s)" in
-    Linux) E2E_VENV="$ROOT/build/linux/web-e2e-venv" ;;
-    Darwin)
-      echo "Playwright non è ancora prerequisito macOS: web-e2e non è integrato nella suite macOS."
-      return
-      ;;
-    *) warn "Host non supportato per il controllo Playwright"; return ;;
-  esac
+  [ "$(uname -s)" = Linux ] || { echo "Playwright E2E Web non è un prerequisito per questo host."; return; }
+  E2E_VENV="$ROOT/build/linux/web-e2e-venv"
   E2E_PYTHON="$E2E_VENV/bin/python"
   if [ ! -x "$E2E_PYTHON" ]; then
-    fail "Virtualenv E2E non trovato: $E2E_PYTHON (eseguire la task 30 UPDATE)"
+    repairable_issue "Virtualenv E2E non trovato: $E2E_VENV (eseguire la task 30 UPDATE)"
     return
   fi
   PW_VERSION="$("$E2E_PYTHON" -c 'from importlib.metadata import version; print(version("playwright"))' 2>/dev/null || true)"
   if [ -n "$PW_VERSION" ]; then
     ok "Playwright Python $PW_VERSION ($E2E_VENV)"
   else
-    fail "Pacchetto Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
+    repairable_issue "Pacchetto Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
     return
   fi
-  CHROMIUM_PATH="$("$E2E_PYTHON" -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()' 2>/dev/null || true)"
-  if [ -n "$CHROMIUM_PATH" ] && [ -x "$CHROMIUM_PATH" ]; then
-    ok "Chromium Playwright presente: $CHROMIUM_PATH"
+  if BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
+    ok "$BROWSER_STATE"
   else
-    fail "Chromium Playwright mancante nel virtualenv E2E (eseguire la task 30 UPDATE)"
+    repairable_issue "Revisioni Chromium/Headless Shell/componenti ausiliari Playwright mancanti o non coerenti: $(printf '%s' "$BROWSER_STATE" | tr '\n' ' ')"
   fi
 }
 
 check_rust() {
   section "Git, Rust e workspace"
-  has git && ok "$(git --version)" || warn "Git non trovato nel PATH"
+  if has git; then
+    ok "$(git --version)"
+    if GIT_PREFIX="$(git -C "$ROOT" rev-parse --show-prefix 2>/dev/null)"; then
+      [ -z "$GIT_PREFIX" ] && ok "Root Git corretta" || fail "La directory attesa non coincide con la root Git (percorso relativo: $GIT_PREFIX)"
+    else
+      fail "La directory attesa non appartiene a una repository Git: $ROOT"
+    fi
+  else
+    fail "Git non trovato nel PATH"
+  fi
+  if [ -f "$ROOT/Cargo.toml" ] && [ -f "$ROOT/Cargo.lock" ]; then
+    ok "Cargo.toml e Cargo.lock presenti nella root"
+  else
+    fail "Cargo.toml o Cargo.lock non trovato nella root del repository"
+  fi
   if ! has rustup || ! has cargo || ! has rustc; then warn "Rust/rustup incompleto"; return; fi
   RV="$(rustc --version | awk '{print $2}')"
   RV_OK="$(awk -v version="$RV" 'BEGIN { split(version, v, "."); if ((v[1]+0) > 1 || ((v[1]+0) == 1 && (v[2]+0) >= 95)) print "yes"; else print "no" }')"
@@ -65,7 +124,7 @@ check_rust() {
   (cd "$ROOT" && cargo metadata --locked --no-deps --format-version 1 >/dev/null 2>&1) && ok "Workspace Cargo/Cargo.lock coerenti" || fail "cargo metadata --locked non riuscito"
   if has trunk; then
     TV="$(trunk --version 2>&1 | awk '{print $2}')"
-    [ "$TV" = 0.22.2 ] && ok "Trunk 0.22.2" || warn "Trunk $TV; richiesto 0.22.2"
+    [[ "$TV" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && ok "Trunk $TV (policy latest)" || warn "Versione Trunk non riconosciuta: $TV"
   else warn "Trunk non installato"; fi
   if has code; then
     EXTS="$(code --list-extensions 2>/dev/null || true)"
@@ -102,12 +161,12 @@ check_linux() {
   if has journalctl; then
     journalctl --verify >/dev/null 2>&1 && ok "Journal systemd integro" || warn "journalctl --verify segnala errori o non può leggere tutti i journal"
   fi
-  PKGS="build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk"
+  PKGS="build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk unzip"
   MISSING=""
   for PKG in $PKGS; do
     dpkg-query -W -f='${db:Status-Status}' "$PKG" 2>/dev/null | grep -qx installed || MISSING="$MISSING $PKG"
   done
-  [ -z "$MISSING" ] && ok "Pacchetti APT richiesti installati" || warn "Pacchetti APT mancanti:$MISSING"
+  [ -z "$MISSING" ] && ok "Pacchetti APT richiesti installati" || repairable_issue "Pacchetti APT mancanti:$MISSING"
   read -r -a PKG_ARRAY <<< "$PKGS"
   if APT_SIMULATION="$(apt-get -s install --only-upgrade "${PKG_ARRAY[@]}" 2>&1)"; then
     UPGRADES="$(printf '%s\n' "$APT_SIMULATION" | awk '/^Inst / {print $2}')"
@@ -121,59 +180,72 @@ check_linux() {
   SDK="${ANDROID_HOME:-}"
   [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
-  [ -d "$SDK" ] && ok "Android SDK: $SDK" || warn "Android SDK non trovato: $SDK"
+  [ -d "$SDK" ] && ok "Android SDK: $SDK" || repairable_issue "Android SDK non trovato: $SDK"
   NDK="${ANDROID_NDK_ROOT:-}"
   [ -n "$NDK" ] || NDK="${NDK_HOME:-}"
   [ -n "$NDK" ] || NDK="$SDK/ndk/30.0.16248370"
   if [ -f "$NDK/source.properties" ]; then
     NV="$(awk -F ' = ' '/^Pkg.Revision = / {print $2; exit}' "$NDK/source.properties")"
-    [ "$NV" = 30.0.16248370 ] && ok "NDK r30 $NV" || warn "NDK rilevato $NV; riferimento 30.0.16248370"
-  else warn "NDK non trovato: $NDK"; fi
+    [ "$NV" = 30.0.16248370 ] && ok "NDK r30 $NV" || repairable_issue "NDK rilevato $NV; riferimento 30.0.16248370"
+  else repairable_issue "NDK non trovato: $NDK"; fi
   if [ -n "${ANDROID_JAVA_HOME:-}" ]; then JAVA_BIN="$ANDROID_JAVA_HOME/bin/java"; JAVAC_BIN="$ANDROID_JAVA_HOME/bin/javac"; else JAVA_BIN="$(command -v java 2>/dev/null || true)"; JAVAC_BIN="$(command -v javac 2>/dev/null || true)"; fi
   if [ -x "$JAVA_BIN" ] && [ -x "$JAVAC_BIN" ]; then
     JV="$("$JAVA_BIN" -version 2>&1 | awk -F '"' '/version/ {split($2,a,"."); print a[1]}')"
     JCV="$("$JAVAC_BIN" -version 2>&1 | awk '{split($2,a,"."); print a[1]}')"
-    [ "$JV" = 17 ] && [ "$JCV" = 17 ] && ok "JDK 17" || warn "JDK richiesto 17; rilevati java $JV / javac $JCV"
-  else warn "JDK 17 non trovato"; fi
+    [ "$JV" = 17 ] && [ "$JCV" = 17 ] && ok "JDK 17" || repairable_issue "JDK richiesto 17; rilevati java $JV / javac $JCV"
+  else repairable_issue "JDK 17 non trovato"; fi
   ANDROID_CLI="$(command -v android 2>/dev/null || true)"
   [ -n "$ANDROID_CLI" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/android" ] || ANDROID_CLI="$SDK/cmdline-tools/latest/bin/android"
   if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
     ANDROID_CLI="$(find "$SDK/cmdline-tools" -type f -name android -perm /111 -print -quit 2>/dev/null || true)"
   fi
-  SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
-  [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
   if [ -n "$ANDROID_CLI" ]; then
-    ok "Android CLI disponibile"
-  elif [ -n "$SDKMANAGER" ]; then
-    warn "Android CLI non trovato; disponibile solo sdkmanager legacy (deprecato)"
+    ok "Android CLI: $("$ANDROID_CLI" --version 2>&1 | head -n1)"
   else
-    warn "Android CLI e sdkmanager non trovati"
+    repairable_issue "Android CLI non trovato; gestione SDK non disponibile"
   fi
-  [ -f "$SDK/platforms/android-37.0/android.jar" ] && ok "Android SDK Platform 37.0 presente" || warn "Android SDK Platform 37.0 assente (pacchetto Beta richiesto dal manifest)"
-  [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || warn "Build-Tools 37.0.0 assenti"
+  [ -f "$SDK/platforms/android-37.0/android.jar" ] && ok "Android SDK Platform 37.0 presente" || repairable_issue "Android SDK Platform 37.0 assente (pacchetto Beta richiesto dal manifest)"
+  [ -f "$SDK/build-tools/37.0.0/aapt2" ] && ok "Build-Tools 37.0.0 presenti" || repairable_issue "Build-Tools 37.0.0 assenti"
   ADB="$(command -v adb 2>/dev/null || true)"
   [ -n "$ADB" ] || [ ! -x "$SDK/platform-tools/adb" ] || ADB="$SDK/platform-tools/adb"
-  [ -n "$ADB" ] && ok "ADB disponibile" || warn "ADB assente"
+  [ -n "$ADB" ] && ok "ADB disponibile" || repairable_issue "ADB assente"
   EMU="$(command -v emulator 2>/dev/null || true)"
   [ -n "$EMU" ] || [ ! -x "$SDK/emulator/emulator" ] || EMU="$SDK/emulator/emulator"
-  [ -n "$EMU" ] && ok "Emulator disponibile" || warn "Android Emulator assente"
+  [ -n "$EMU" ] && ok "Android Emulator disponibile" || repairable_issue "Android Emulator assente"
   if [ -n "$EMU" ]; then
     AVD="${ANDROID_AVD_NAME:-}"
     [ -n "$AVD" ] || AVD=Medium_Phone_API_37.0
     "$EMU" -list-avds 2>/dev/null | grep -Fxq "$AVD" && ok "AVD $AVD presente" || warn "AVD $AVD assente (impostare ANDROID_AVD_NAME per un AVD alternativo)"
   fi
-  echo "Gradle 9.3.1 viene scaricato e verificato da androidOS-run.sh in build/android/cache/tools/gradle al primo avvio."
-  TARGETS="$(rustup target list --installed 2>/dev/null || true)"
-  ANDROID_TARGETS_PRESENT=""
-  for TARGET in aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android; do
-    if printf '%s\n' "$TARGETS" | grep -Fxq "$TARGET"; then
-      ANDROID_TARGETS_PRESENT="$ANDROID_TARGETS_PRESENT $TARGET"
+  AVD_IMAGE_REL=""
+  AVD_CONFIG="${ANDROID_AVD_HOME:-$HOME/.android/avd}/${AVD:-Medium_Phone_API_37.0}.avd/config.ini"
+  if [ -f "$AVD_CONFIG" ]; then
+    AVD_IMAGE_REL="$(awk -F= '/^image\.sysdir\.1=/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit}' "$AVD_CONFIG")"
+    AVD_IMAGE_REL="${AVD_IMAGE_REL#"$SDK"/}"
+    AVD_IMAGE_REL="${AVD_IMAGE_REL%/}"
+  fi
+  if [[ "$AVD_IMAGE_REL" == system-images/* ]]; then
+    [ -d "$SDK/$AVD_IMAGE_REL" ] && ok "System Image AVD presente: $AVD_IMAGE_REL" || repairable_issue "System Image AVD assente: $AVD_IMAGE_REL"
+  else
+    [ -d "$SDK/system-images/android-37.0/google_apis/x86_64" ] && ok "Google APIs Android 37.0 x86_64 System Image presente" || repairable_issue "System Image Google APIs Android 37.0 x86_64 assente"
+  fi
+  GRADLE_BIN="$ROOT/build/android/cache/tools/gradle/gradle-9.3.1/bin/gradle"
+  if [ -x "$GRADLE_BIN" ] && "$GRADLE_BIN" --version 2>/dev/null | grep -q 'Gradle 9.3.1'; then
+    ok "Gradle 9.3.1 presente e avviabile"
+  else
+    repairable_issue "Gradle 9.3.1 mancante o non valido (eseguire la task 30 UPDATE)"
+  fi
+  TARGETS="$(rustup target list --toolchain stable --installed 2>/dev/null || true)"
+  ANDROID_TARGETS_MISSING=""
+  for TARGET in aarch64-linux-android x86_64-linux-android; do
+    if ! printf '%s\n' "$TARGETS" | grep -Fxq "$TARGET"; then
+      ANDROID_TARGETS_MISSING="$ANDROID_TARGETS_MISSING $TARGET"
     fi
   done
-  if [ -n "$ANDROID_TARGETS_PRESENT" ]; then
-    ok "Target Rust Android installati:$ANDROID_TARGETS_PRESENT (il run script verifica l'ABI selezionata)"
+  if [ -z "$ANDROID_TARGETS_MISSING" ]; then
+    ok "Target Rust Android richiesti presenti (ARM64 e x86_64)"
   else
-    warn "Nessun target Rust Android installato; androidOS-run.sh richiede il target specifico dell'ABI scelta"
+    repairable_issue "Target Rust Android mancanti:$ANDROID_TARGETS_MISSING"
   fi
 }
 
@@ -250,6 +322,7 @@ run_environment_check() {
   FAIL=0
   printf 'Ciao-GUI | controllo ambiente | %s\nRepository: %s\n' "$(date '+%Y-%m-%d %H:%M:%S %Z')" "$ROOT"
   case "$(uname -s)" in Linux) check_linux;; Darwin) check_macos;; *) fail "Sistema non supportato: usare update-environment.sh su Linux o macOS";; esac
+  if [ "$(uname -s)" = Linux ]; then check_python; fi
   check_playwright
   check_rust
   printf '\n==== Riepilogo controllo ambiente ====\nOK: %d | Avvisi: %d | Errori: %d\n' "$PASS" "$WARN" "$FAIL"
@@ -259,6 +332,7 @@ run_environment_check() {
 echo
 echo "==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ===="
 PRECHECK_STATUS=0
+CHECK_BEFORE_CORRECTIONS=1
 run_environment_check || PRECHECK_STATUS=$?
 echo "Verifica iniziale terminata (codice: $PRECHECK_STATUS)."
 
@@ -267,13 +341,14 @@ echo
 if [ "$HOST" = Linux ]; then
   cat <<'PLAN'
 Verranno aggiornati/installati soltanto:
-- pacchetti APT richiesti per Desktop e JDK 17;
+- pacchetti APT richiesti per Desktop, Python 3.11+ e JDK 17;
 - Rust stable, rustfmt, clippy e target WebAssembly;
 - target Rust Android comuni: ARM64 per dispositivi e x86_64 per emulatori su host Intel/AMD;
-- Trunk 0.22.2; Gradle 9.3.1 viene predisposto da run-androidOS.sh in build/android/tools/gradle;
-- estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
-- Android CLI (oppure sdkmanager legacy), platform-tools, emulator, Android API 37.0 dal canale Beta,
-  Build-Tools 37.0.0 e NDK r30 LTS.
+- ultima release stabile di Trunk ed estensioni VS Code raccomandate;
+- Android CLI, SDK Command-line Tools, Platform-Tools/ADB, Emulator, API 37.0 Beta,
+  System Image dell'AVD, Build-Tools 37.0.0 e NDK r30 LTS;
+- target Rust Android ARM64/x86_64 e Gradle 9.3.1 verificato SHA-256;
+- i pacchetti SDK vengono confrontati con l'inventario: i componenti già aggiornati non vengono riscaricati.
 PLAN
 else
   cat <<'PLAN'
@@ -281,7 +356,7 @@ Verranno aggiornati/installati soltanto:
 - formule Homebrew Bash (>= 4), XcodeGen, ios-deploy, Python 3 e OpenSSL;
 - strumenti per test Web: Playwright e Chromium sono predisposti soltanto su Linux, dove lo step E2E è integrato;
 - Rust stable, rustfmt, clippy, WebAssembly e target iOS per la Mac corrente;
-- Trunk 0.22.2;
+- ultima release stabile di Trunk;
 - estensioni VS Code raccomandate dal repository, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile.
 Xcode e gli aggiornamenti di macOS restano gestiti dagli strumenti Apple.
 PLAN
@@ -294,7 +369,7 @@ if [ "$HOST" = Linux ]; then
   echo
   echo "==> Pacchetti APT richiesti da Ciao-GUI"
   sudo apt-get update
-  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk
+  sudo apt-get install -y --no-install-recommends build-essential pkg-config git curl python3 python3-venv libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev openjdk-17-jdk unzip
 else
   command -v brew >/dev/null 2>&1 || { echo "Homebrew non trovato. Installarlo dalla procedura ufficiale https://brew.sh/." >&2; exit 1; }
   echo
@@ -340,46 +415,188 @@ fi
 echo
 echo "==> Rust stable"
 rustup update stable
-rustup component add --toolchain stable rustfmt clippy
-rustup target add --toolchain stable wasm32-unknown-unknown
-echo
-echo "==> Trunk 0.22.2"
-TRUNK_REQUIRED="trunk 0.22.2"
-TRUNK_INSTALLED="$(trunk --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
-if [ "$TRUNK_INSTALLED" = "0.22.2" ]; then
-  echo "Trunk $TRUNK_INSTALLED già installato: nessuna reinstallazione."
+
+STABLE_COMPONENTS="$(rustup component list --toolchain stable --installed)"
+for COMPONENT in rustfmt clippy; do
+  if printf '%s\n' "$STABLE_COMPONENTS" | grep -q "^${COMPONENT}-"; then
+    echo "$COMPONENT già installato: download saltato."
+  else
+    rustup component add --toolchain stable "$COMPONENT"
+  fi
+done
+
+STABLE_TARGETS="$(rustup target list --toolchain stable --installed)"
+if printf '%s\n' "$STABLE_TARGETS" | grep -Fxq wasm32-unknown-unknown; then
+  echo "Target wasm32-unknown-unknown già installato: download saltato."
 else
-  echo "Installazione Trunk 0.22.2 (versione rilevata: ${TRUNK_INSTALLED:-assente})."
-  cargo +stable install --locked --version 0.22.2 --force trunk
+  rustup target add --toolchain stable wasm32-unknown-unknown
 fi
+echo
+echo "==> Trunk: verifica/installazione ultima release stabile"
+TRUNK_INSTALLED="$(trunk --version 2>/dev/null | awk 'NR==1 {print $2}' || true)"
+if [ -n "$TRUNK_INSTALLED" ]; then
+  echo "Trunk $TRUNK_INSTALLED rilevato; Cargo verificherà la release stabile più recente."
+else
+  echo "Trunk non installato: installazione ultima release stabile."
+fi
+cargo +stable install --locked trunk
 
 if [ "$HOST" = Linux ]; then
   echo
   echo "==> Ambiente Playwright per Web E2E Linux"
-  SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
-  REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
-  E2E_VENV="$REPO_DIR/build/linux/web-e2e-venv"
+  E2E_VENV="$ROOT/build/linux/web-e2e-venv"
+  if ! has python3 || ! python3 -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
+    echo "Python 3.11 o superiore non disponibile: impossibile predisporre Playwright." >&2
+    exit 1
+  fi
   python3 -m venv "$E2E_VENV"
-  "$E2E_VENV/bin/python" -m pip install --upgrade pip playwright
-  sudo "$E2E_VENV/bin/python" -m playwright install-deps chromium
-  "$E2E_VENV/bin/python" -m playwright install chromium
+  E2E_PYTHON="$E2E_VENV/bin/python"
+  "$E2E_PYTHON" -m pip install --upgrade pip
+  "$E2E_PYTHON" -m pip install --upgrade playwright
+  sudo "$E2E_PYTHON" -m playwright install-deps chromium
+  if ! BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
+    echo "Revisioni Playwright da installare/aggiornare: $BROWSER_STATE"
+    "$E2E_PYTHON" -m playwright install chromium --no-remove
+    if ! BROWSER_STATE="$(check_playwright_browser_state 2>&1)"; then
+      echo "Installazione Playwright incompleta: $BROWSER_STATE" >&2
+      exit 1
+    fi
+  fi
+  echo "$BROWSER_STATE"
 else
   echo
   echo "Playwright non viene predisposto su macOS: l'E2E Web non è ancora integrato nella suite macOS."
 fi
 
+get_marketplace_extension_versions() {
+  python3 - <<'PY'
+import json
+import urllib.request
+
+extensions = [
+    "openai.chatgpt",
+    "rust-lang.rust-analyzer",
+    "slint.slint",
+    "vadimcn.vscode-lldb",
+    "ms-vscode.wasm-dwarf-debugging",
+]
+payload = {
+    "filters": [
+        {
+            "criteria": [{"filterType": 7, "value": extension}],
+            "pageNumber": 1,
+            "pageSize": 1,
+            "sortBy": 0,
+            "sortOrder": 0,
+        }
+        for extension in extensions
+    ],
+    "assetTypes": [],
+    "flags": 1,
+}
+request = urllib.request.Request(
+    "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery",
+    data=json.dumps(payload).encode(),
+    headers={
+        "Accept": "application/json;api-version=7.2-preview.1",
+        "Content-Type": "application/json",
+    },
+    method="POST",
+)
+with urllib.request.urlopen(request, timeout=30) as response:
+    result = json.load(response)
+for item in result.get("results", []):
+    for extension in item.get("extensions", []):
+        extension_id = (
+            extension.get("publisher", {}).get("publisherName", "")
+            + "."
+            + extension.get("extensionName", "")
+        )
+        versions = extension.get("versions", [])
+        if extension_id and versions:
+            print(f"{extension_id.lower()}|{versions[0].get('version', '')}")
+PY
+}
+
+extension_version_at_least() {
+  python3 - "$1" "$2" <<'PY'
+import re
+import sys
+
+def version(value):
+    match = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?(?:[-+].*)?$", value)
+    return tuple(int(part or 0) for part in match.groups()) if match else None
+
+installed, latest = map(version, sys.argv[1:3])
+if installed is None or latest is None:
+    raise SystemExit(2)
+raise SystemExit(0 if installed >= latest else 1)
+PY
+}
+
+get_extension_version() {
+  printf '%s\n' "$1" | awk -F '|' -v key="$2" 'tolower($1) == key { print $2; exit }'
+}
+
 EXTENSION_FAILURES=0
 if command -v code >/dev/null 2>&1; then
   echo
-  echo "==> Aggiornamento/installazione estensioni VS Code"
-  for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
-    if code --install-extension "$EXT" --force; then
-      echo "Aggiornata/verificata: $EXT"
+  echo "==> Verifica/aggiornamento estensioni VS Code tramite confronto versioni"
+
+  if INSTALLED_OUTPUT="$(code --list-extensions --show-versions 2>&1)"; then
+    MARKETPLACE_OUTPUT=""
+    if command -v python3 >/dev/null 2>&1; then
+      if MARKETPLACE_OUTPUT="$(get_marketplace_extension_versions 2>&1)"; then
+        MARKETPLACE_AVAILABLE=1
+      else
+        MARKETPLACE_AVAILABLE=0
+        echo "AVVISO: Marketplace VS Code non consultabile; non verranno forzati aggiornamenti delle estensioni già installate. $MARKETPLACE_OUTPUT" >&2
+      fi
     else
-      echo "AVVISO: aggiornamento di $EXT non riuscito; si prosegue con gli altri componenti." >&2
-      EXTENSION_FAILURES=1
+      MARKETPLACE_AVAILABLE=0
+      echo "AVVISO: Python 3 non disponibile; impossibile interrogare il Marketplace VS Code." >&2
     fi
-  done
+
+    for EXT in openai.chatgpt rust-lang.rust-analyzer Slint.slint vadimcn.vscode-lldb ms-vscode.wasm-dwarf-debugging; do
+      KEY="$(printf '%s' "$EXT" | tr '[:upper:]' '[:lower:]')"
+      INSTALLED_VERSION="$(printf '%s\n' "$INSTALLED_OUTPUT" | awk -F '@' -v key="$KEY" 'tolower($1) == key { print $2; exit }')"
+      LATEST_VERSION=""
+      if [ "$MARKETPLACE_AVAILABLE" -eq 1 ]; then
+        LATEST_VERSION="$(get_extension_version "$MARKETPLACE_OUTPUT" "$KEY")"
+      fi
+
+      if [ -z "$INSTALLED_VERSION" ]; then
+        if [ -n "$LATEST_VERSION" ]; then
+          echo "==> Installazione $EXT@$LATEST_VERSION (estensione mancante)"
+          code --install-extension "$EXT@$LATEST_VERSION" || EXTENSION_FAILURES=1
+        else
+          echo "==> Installazione $EXT (versione Marketplace non verificata)"
+          code --install-extension "$EXT" || EXTENSION_FAILURES=1
+        fi
+        continue
+      fi
+
+      if [ "$MARKETPLACE_AVAILABLE" -ne 1 ] || [ -z "$LATEST_VERSION" ]; then
+        echo "$EXT $INSTALLED_VERSION già installata; versione Marketplace non verificabile, aggiornamento saltato."
+        continue
+      fi
+
+      if extension_version_at_least "$INSTALLED_VERSION" "$LATEST_VERSION"; then
+        echo "$EXT $INSTALLED_VERSION è già aggiornata (Marketplace: $LATEST_VERSION): download saltato."
+      else
+        STATUS=$?
+        if [ "$STATUS" -eq 1 ]; then
+          echo "==> Aggiornamento $EXT da $INSTALLED_VERSION a $LATEST_VERSION"
+          code --install-extension "$EXT@$LATEST_VERSION" || EXTENSION_FAILURES=1
+        else
+          echo "AVVISO: versione non confrontabile per $EXT (installata: $INSTALLED_VERSION; Marketplace: $LATEST_VERSION); download saltato." >&2
+        fi
+      fi
+    done
+  else
+    EXTENSION_FAILURES=1
+    echo "AVVISO: impossibile leggere le estensioni VS Code installate; aggiornamento estensioni saltato. $INSTALLED_OUTPUT" >&2
+  fi
 else
   echo "AVVISO: CLI code assente; aggiornamento estensioni VS Code saltato." >&2
   EXTENSION_FAILURES=1
@@ -387,44 +604,131 @@ fi
 
 if [ "$HOST" = Linux ]; then
   echo
-  echo "==> Target Rust Android (ABI comuni: ARM64 e x86_64)"
-  rustup target add --toolchain stable aarch64-linux-android x86_64-linux-android
+  echo "==> Target Rust Android (solo quelli mancanti)"
+  STABLE_TARGETS="$(rustup target list --toolchain stable --installed)"
+  MISSING_RUST_TARGETS=()
+  for TARGET in aarch64-linux-android x86_64-linux-android; do
+    if printf '%s\n' "$STABLE_TARGETS" | grep -Fxq "$TARGET"; then
+      echo "Target $TARGET già installato: download saltato."
+    else
+      MISSING_RUST_TARGETS+=("$TARGET")
+    fi
+  done
+  if [ "${#MISSING_RUST_TARGETS[@]}" -gt 0 ]; then
+    rustup target add --toolchain stable "${MISSING_RUST_TARGETS[@]}"
+  fi
+
   SDK="${ANDROID_HOME:-}"
   [ -n "$SDK" ] || SDK="${ANDROID_SDK_ROOT:-}"
   [ -n "$SDK" ] || SDK="$HOME/Android/Sdk"
   ANDROID_CLI="$(command -v android 2>/dev/null || true)"
   [ -n "$ANDROID_CLI" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/android" ] || ANDROID_CLI="$SDK/cmdline-tools/latest/bin/android"
-  if [ -z "$ANDROID_CLI" ] && [ -d "$SDK/cmdline-tools" ]; then
-    ANDROID_CLI="$(find "$SDK/cmdline-tools" -type f -name android -perm /111 -print -quit 2>/dev/null || true)"
+  if [ -z "$ANDROID_CLI" ]; then
+    echo "ERRORE: Android CLI non trovato. Installare il CLI ufficiale Android prima di eseguire UPDATE." >&2
+    exit 1
   fi
-  SDKMANAGER="$(command -v sdkmanager 2>/dev/null || true)"
-  [ -n "$SDKMANAGER" ] || [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ] || SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
 
-  if [ -n "$ANDROID_CLI" ]; then
-    echo
-    echo "==> Aggiornamento Android CLI"
-    "$ANDROID_CLI" update
-    echo
-    echo "==> Gestione pacchetti tramite Android CLI"
-    echo "Il comando sdkmanager --licenses non è necessario con questa CLI."
-    echo
-    echo "==> Installazione/aggiornamento pacchetti Android stabili"
-    "$ANDROID_CLI" --sdk="$SDK" sdk install platform-tools emulator build-tools/37.0.0 ndk/30.0.16248370
-    echo
-    echo "==> Installazione/aggiornamento Android SDK Platform 37.0 (canale Beta)"
-    "$ANDROID_CLI" --sdk="$SDK" sdk install --beta platforms/android-37.0
-    echo
-    echo "==> Aggiornamento Android SDK Command-line Tools"
-    "$ANDROID_CLI" --sdk="$SDK" sdk install cmdline-tools/latest
-  elif [ -n "$SDKMANAGER" ]; then
-    echo
-    echo "AVVISO: Android CLI non trovato; uso sdkmanager legacy, deprecato per la gestione dei pacchetti." >&2
-    "$SDKMANAGER" --sdk_root="$SDK" --licenses
-    "$SDKMANAGER" --sdk_root="$SDK" --install 'cmdline-tools;latest' 'platform-tools' 'emulator' 'build-tools;37.0.0' 'ndk;30.0.16248370'
-    "$SDKMANAGER" --sdk_root="$SDK" --channel=1 --install 'platforms;android-37.0'
-  else
-    echo "AVVISO: Android CLI e sdkmanager non trovati; SDK/NDK non aggiornati. Installare gli Android SDK Command-line Tools e rilanciare." >&2
+  echo
+  echo "==> Aggiornamento Android CLI"
+  "$ANDROID_CLI" update
+
+  AVD_NAME="${ANDROID_AVD_NAME:-Medium_Phone_API_37.0}"
+  AVD_CONFIG="${ANDROID_AVD_HOME:-$HOME/.android/avd}/$AVD_NAME.avd/config.ini"
+  SYSTEM_IMAGE_REL=""
+  if [ -f "$AVD_CONFIG" ]; then
+    SYSTEM_IMAGE_REL="$(awk -F= '/^image\.sysdir\.1=/ {gsub(/^[[:space:]]+|[[:space:]]+$/, "", $2); print $2; exit}' "$AVD_CONFIG")"
+    SYSTEM_IMAGE_REL="${SYSTEM_IMAGE_REL#"$SDK"/}"
+    SYSTEM_IMAGE_REL="${SYSTEM_IMAGE_REL%/}"
   fi
+  if [[ "$SYSTEM_IMAGE_REL" == system-images/* ]]; then
+    SYSTEM_IMAGE_PACKAGE="$SYSTEM_IMAGE_REL"
+  else
+    SYSTEM_IMAGE_PACKAGE="system-images/android-37.0/google_apis/x86_64"
+  fi
+
+  echo
+  echo "==> Inventario Android SDK (include aggiornamenti e canale Beta)"
+  SDK_PACKAGE_LIST="$("$ANDROID_CLI" --sdk="$SDK" sdk list --all --beta 2>&1)"
+  printf '%s\n' "$SDK_PACKAGE_LIST" | sed 's/^/  /'
+
+  sdk_package_state() {
+    local package="$1"
+    printf '%s\n' "$SDK_PACKAGE_LIST" | awk -v wanted="$package" '
+      /Installed packages:/ { section="installed"; next }
+      /Available packages:/ { section="available"; next }
+      section == "installed" && $1 == wanted {
+        installed=$2
+        if ($3 == "->") update=$4
+      }
+      section == "available" && $1 == wanted { available=$2 }
+      END { printf "%s|%s|%s", installed, update, available }
+    '
+  }
+
+  REQUIRED_SDK_PACKAGES=(
+    'cmdline-tools/latest'
+    'platform-tools'
+    'emulator'
+    'platforms/android-37.0'
+    'build-tools/37.0.0'
+    'ndk/30.0.16248370'
+    "$SYSTEM_IMAGE_PACKAGE"
+  )
+  SDK_PACKAGES_TO_INSTALL=()
+  for PACKAGE in "${REQUIRED_SDK_PACKAGES[@]}"; do
+    PACKAGE_STATE="$(sdk_package_state "$PACKAGE")"
+    INSTALLED_VERSION="${PACKAGE_STATE%%|*}"
+    REST="${PACKAGE_STATE#*|}"
+    UPDATE_VERSION="${REST%%|*}"
+    AVAILABLE_VERSION="${REST#*|}"
+    if [ -z "$INSTALLED_VERSION" ]; then
+      [ -n "$AVAILABLE_VERSION" ] || { echo "Pacchetto Android non trovato nei repository: $PACKAGE" >&2; exit 1; }
+      echo "$PACKAGE assente: installazione necessaria (versione disponibile $AVAILABLE_VERSION)."
+      SDK_PACKAGES_TO_INSTALL+=("$PACKAGE")
+    elif [ -n "$UPDATE_VERSION" ]; then
+      echo "$PACKAGE obsoleto ($INSTALLED_VERSION -> $UPDATE_VERSION): aggiornamento necessario."
+      SDK_PACKAGES_TO_INSTALL+=("$PACKAGE")
+    else
+      echo "$PACKAGE già aggiornato ($INSTALLED_VERSION): download saltato."
+    fi
+  done
+  if [ "${#SDK_PACKAGES_TO_INSTALL[@]}" -gt 0 ]; then
+    echo "Pacchetti Android da installare/aggiornare: ${SDK_PACKAGES_TO_INSTALL[*]}"
+    "$ANDROID_CLI" --sdk="$SDK" sdk install --beta "${SDK_PACKAGES_TO_INSTALL[@]}"
+  else
+    echo "SDK Android già conforme: download pacchetti saltato."
+  fi
+
+  echo
+  echo "==> Gradle 9.3.1 per Android"
+  GRADLE_VERSION="9.3.1"
+  GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
+  GRADLE_ROOT="$ROOT/build/android/cache/tools/gradle"
+  GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
+  GRADLE_BIN="$GRADLE_HOME/bin/gradle"
+  GRADLE_ARCHIVE="$ROOT/build/android/cache/downloads/gradle-$GRADLE_VERSION-bin.zip"
+  if [ -x "$GRADLE_BIN" ] && "$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle $GRADLE_VERSION"; then
+    echo "Gradle $GRADLE_VERSION già installato e verificato: download saltato."
+  else
+    mkdir -p "$GRADLE_ROOT" "$(dirname "$GRADLE_ARCHIVE")"
+    if [ -f "$GRADLE_ARCHIVE" ] && printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
+      echo "Archivio Gradle $GRADLE_VERSION già presente e verificato: download saltato."
+    else
+      rm -f "$GRADLE_ARCHIVE" "$GRADLE_ARCHIVE.tmp"
+      echo "Download Gradle $GRADLE_VERSION: installazione assente e archivio verificato non disponibile."
+      curl --fail --location --retry 3 --connect-timeout 20 \
+        "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
+        --output "$GRADLE_ARCHIVE.tmp"
+      printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE.tmp" | sha256sum --check --status || {
+        rm -f "$GRADLE_ARCHIVE.tmp"
+        echo "Checksum Gradle non valido." >&2
+        exit 1
+      }
+      mv "$GRADLE_ARCHIVE.tmp" "$GRADLE_ARCHIVE"
+    fi
+    unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
+  fi
+  [ -x "$GRADLE_BIN" ] || { echo "Gradle $GRADLE_VERSION non predisposto correttamente." >&2; exit 1; }
 else
   echo
   echo "==> Target Rust iOS"
@@ -440,6 +744,7 @@ fi
 echo
 echo "==== Verifica finale ambiente ===="
 POSTCHECK_STATUS=0
+CHECK_BEFORE_CORRECTIONS=0
 run_environment_check || POSTCHECK_STATUS=$?
 echo "Gli aggiornamenti generali del sistema operativo, Xcode e Visual Studio restano separati."
 if [ "$POSTCHECK_STATUS" -ne 0 ]; then echo "ERRORE: la verifica finale ha rilevato errori (codice $POSTCHECK_STATUS)." >&2; exit "$POSTCHECK_STATUS"; fi

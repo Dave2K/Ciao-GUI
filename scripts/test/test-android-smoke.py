@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
@@ -24,21 +25,25 @@ def run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.Comp
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--serial", help="seriale ADB selezionato dall'orchestratore")
+    args = parser.parse_args()
     adb = os.environ.get("ADB", "adb")
-    serial = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+    serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
+    package = os.environ.get("CIAO_GUI_ANDROID_PACKAGE", PACKAGE)
     if not serial:
         print("BLOCKED: CIAO_GUI_ANDROID_SERIAL non impostato.")
         return 2
 
     try:
-        installed = run(adb, serial, "shell", "pm", "path", PACKAGE)
+        installed = run(adb, serial, "shell", "pm", "path", package)
         if installed.returncode != 0 or "package:" not in installed.stdout:
-            print(f"FAIL: {PACKAGE} non risulta installata su {serial}.")
+            print(f"FAIL: {package} non risulta installata su {serial}.")
             print(installed.stdout.strip())
             return 1
         print(f"PASS: pacchetto installato su {serial}.")
 
-        stopped = run(adb, serial, "shell", "am", "force-stop", PACKAGE)
+        stopped = run(adb, serial, "shell", "am", "force-stop", package)
         if stopped.returncode != 0:
             print("FAIL: impossibile arrestare l'app prima dello smoke test.")
             print(stopped.stdout.strip())
@@ -46,7 +51,7 @@ def main() -> int:
         print("PASS: arresto forzato completato.")
 
         launched = run(
-            adb, serial, "shell", "monkey", "-p", PACKAGE,
+            adb, serial, "shell", "monkey", "-p", package,
             "-c", "android.intent.category.LAUNCHER", "1",
         )
         if launched.returncode != 0 or "Events injected: 1" not in launched.stdout:
@@ -57,7 +62,7 @@ def main() -> int:
 
         pid = ""
         for _ in range(20):
-            result = run(adb, serial, "shell", "pidof", PACKAGE)
+            result = run(adb, serial, "shell", "pidof", package)
             pid = result.stdout.strip()
             if result.returncode == 0 and pid:
                 break

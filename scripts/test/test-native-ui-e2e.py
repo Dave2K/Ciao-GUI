@@ -337,18 +337,30 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
         raise BlockedError(f"adb forward fallito: {forward.stdout.strip()}")
 
     def restart() -> None:
-        stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
-        if stopped.returncode:
-            raise RuntimeError("impossibile arrestare Ciao-GUI sull'AVD")
+        # Il flusso E2E chiude prima l'app tramite la voce UI «Esci».
+        # Qui si limita a riaprirla per verificare la persistenza.
         started = adb_run(
             adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
             "--ez", "ciao_gui_ui_testing", "true",
         )
         if started.returncode:
             raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
+        client.android_exit_requested = False  # type: ignore[attr-defined]
 
     client = SlintMcp()
+    client.android_adb = adb  # type: ignore[attr-defined]
+    client.android_serial = serial  # type: ignore[attr-defined]
+    client.android_exit_requested = False  # type: ignore[attr-defined]
+
     def cleanup() -> None:
+        # Se il test si interrompe prima della chiusura finale, tenta l'uscita
+        # tramite la stessa voce UI; non usa mai force-stop.
+        if not client.android_exit_requested:
+            try:
+                _, root = client.connect()
+                quit_app_via_ui(client, root)
+            except Exception as error:
+                print(f"AVVISO: impossibile completare l'uscita UI Android: {error}", file=sys.stderr)
         subprocess.run(
             [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
@@ -505,6 +517,39 @@ def wait_named_text(
     )
 
 
+def quit_app_via_ui(client: SlintMcp, root: dict[str, Any]) -> None:
+    # Su layout stretti la navigazione è inizialmente raccolta.
+    item = navigation_item(client, root, "Esci")
+    if item is None:
+        client.click(client.by_label(root, "Apri navigazione"))
+        item = client.wait_element(
+            root,
+            lambda e: e.get("accessibleLabel") == "Esci"
+            and e.get("accessibleRole") in (1, "Button")
+            and e.get("handle"),
+            "voce navigazione «Esci»",
+        )
+    client.click(item)
+
+    # Attende che Android abbia effettivamente rimosso l'Activity in primo piano.
+    deadline = time.monotonic() + 10.0
+    while time.monotonic() < deadline:
+        activities = adb_run(
+            client.android_adb, client.android_serial,
+            "shell", "dumpsys", "activity", "activities",
+        )
+        resumed = [
+            line for line in activities.stdout.splitlines()
+            if ("mResumedActivity" in line or "topResumedActivity" in line)
+            and PACKAGE in line
+        ]
+        if activities.returncode == 0 and not resumed:
+            client.android_exit_requested = True  # type: ignore[attr-defined]
+            return
+        time.sleep(0.25)
+    raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
+
+
 def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, Any]) -> None:
     stamp = datetime.now().strftime("%H%M%S%f")
     global ACTIVE_TEST_GROUP
@@ -584,31 +629,36 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     # siano stati realmente scritti nello storage dell'applicazione.
     restart_marker = getattr(client, "restart", None)
     if restart_marker:
+        if hasattr(client, "android_serial"):
+            quit_app_via_ui(client, root)
         restart_marker()
-    window, root = wait_server(client)
+        window, root = wait_server(client)
     navigate_to_todo(client, root)
     client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_done,
-        task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"),
+        task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
     )
 
-    client.click_label_scrolling(root, task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_open,
-        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"),
+        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
     )
 
     # La cancellazione dell'attività è distinta dalla cancellazione del gruppo.
-    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
     client.press_return(window)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
         f"controlli attività {task}", present=False,
     )
 
-    restart_marker()
-    window, root = wait_server(client)
+    if restart_marker:
+        if hasattr(client, "android_serial"):
+            quit_app_via_ui(client, root)
+        restart_marker()
+        window, root = wait_server(client)
     navigate_to_todo(client, root)
     client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label, group_label)
@@ -617,16 +667,18 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         f"attività {task} dopo riavvio", present=False,
     )
 
-    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
     client.press_return(window)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                         group_label, present=False)
 
     if restart_marker:
+        if hasattr(client, "android_serial"):
+            quit_app_via_ui(client, root)
         restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
-        client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+        client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
@@ -637,6 +689,9 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     print("PASS: persistenza di gruppo, attività e stato dopo riavvio.")
     print("PASS: eliminazione attività e persistenza dopo riavvio.")
     print("PASS: eliminazione gruppo e persistenza dell'eliminazione dopo riavvio.")
+    if hasattr(client, "android_serial"):
+        quit_app_via_ui(client, root)
+        print("PASS: uscita dall'app tramite la voce UI «Esci»; Activity non più in primo piano.")
 
 
 def main() -> int:
@@ -655,6 +710,14 @@ def main() -> int:
             client, restart, cleanup = run_android(adb)
         client.restart = restart  # type: ignore[attr-defined]
         window, root = wait_server(client)
+        if args.target == "android":
+            # L'APK può essere già aperto (anche prima dell'avvio della suite).
+            # Chiuderlo dalla UI e rilanciarlo: il flusso E2E parte sempre da
+            # un'istanza pulita, senza riutilizzare uno stato precedente.
+            quit_app_via_ui(client, root)
+            restart()
+            window, root = wait_server(client)
+            print("PASS: eventuale istanza Android precedente chiusa tramite UI «Esci»; app riavviata prima degli scenari E2E.")
         functional_flow(client, window, root)
         print(f"ESITO: UI E2E {args.target} superato.")
         return 0

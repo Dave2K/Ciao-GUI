@@ -6,11 +6,16 @@ I workspace versionati sono distinti per host:
 - `Ciao-GUI.Windows.code-workspace`
 - `Ciao-GUI.macOS.code-workspace`
 
-Aprire il workspace corrispondente al sistema sul quale si lavora. Le configurazioni condivise sono in `.vscode/extensions.json`, `.vscode/settings.json`, `.vscode/tasks.json` e `.vscode/launch.json`; questi file versionati sono la fonte di verità.
+Aprire il workspace corrispondente al sistema sul quale si lavora. Le configurazioni condivise sono in `.vscode/extensions.json`, `.vscode/settings.json`, `.vscode/tasks.json` e `.vscode/launch.json`; questi file versionati sono la fonte di verità. Le task comuni restano in `.vscode/tasks.json`; le task esclusive di una piattaforma sono definite nella proprietà `tasks` del relativo file `.code-workspace`.
+
+## Estensioni
+
+Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli script di aggiornamento ambiente ne verificano/installano l'elenco previsto. È ancora **DA SISTEMARE** l'aggiunta dell'estensione ufficiale Python (`ms-python.python`): vedere [K14 — Estensione Python mancante](problemi-trasversali.md#k14--estensione-python-mancante-in-visual-studio-code).
 
 ## Regole
 
 - Le task VS Code richiamano script del repository: per capire gli effetti consultare [Script](script.md) e la guida del target.
+- `.vscode/tasks.json` contiene le task condivise. Le task Android sono definite soltanto in `Ciao-GUI.Kubuntu.code-workspace`; le task iOS soltanto in `Ciao-GUI.macOS.code-workspace`. Il workspace Windows non dichiara task mobile.
 - Usare le configurazioni di debug solo sul target per cui sono state definite.
 - La task `Ciao-GUI: prepara directory build` può essere avviata automaticamente con `folderOpen`.
 - La task unica `30 UPDATE - Verifica e aggiorna ambiente` sostituisce le precedenti task 23 CONTROL e 30 UPDATE. Esegue un controllo diagnostico iniziale, installa i componenti mancanti, aggiorna quelli obsoleti, evita reinstallazioni non necessarie e ripete i controlli al termine. Gli script di controllo restano disponibili come helper interni, non come task separata.

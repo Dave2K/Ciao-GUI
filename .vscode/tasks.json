@@ -242,161 +242,21 @@
       "isBackground": true
     },
     {
-      "label": "05 RUN - Android (Kubuntu)",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/run/run-androidOS.sh"
+      "label": "10 TEST - Esegue tutti i test",
+      "dependsOn": [
+        "11 TEST - ciao-core",
+        "12 TEST - Cloud Native",
+        "13 TEST - Cloud Web",
+        "14 TEST - Desktop",
+        "15 TEST - Web"
       ],
-      "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android da Kubuntu/Linux. Può avviare un emulatore e creare un keystore locale di sviluppo per Release.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'La procedura Android si esegue esclusivamente su Kubuntu/Linux.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
+      "dependsOrder": "sequence",
+      "detail": "Esegue in sequenza i test Rust, la suite desktop prevista per il sistema operativo corrente e i test E2E Web con Playwright. Su Kubuntu include anche manifest, format, Native check, logging, storage e shell. Non include il controllo di compilazione Native autonomo nella task 20.",
       "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": false,
-        "focus": true
-      },
-      "osx": {
-        "command": "bash",
-        "args": [
-          "-lc",
-          "echo 'La procedura Android del progetto è prevista su Kubuntu/Linux.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      }
+      "group": "test"
     },
     {
-      "label": "06 RUN - iOS Debug (macOS)",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/run/run-iOS.sh"
-      ],
-      "detail": "Compila iOS in Debug e apre Xcode per avviare l'app con LLDB. Chiede soltanto il dispositivo o simulatore.",
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CIAO_IOS_PROFILE": "Debug"
-        }
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'Il debug iOS richiede macOS e Xcode.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
-          }
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": false
-      },
-      "linux": {
-        "command": "bash",
-        "args": [
-          "-lc",
-          "echo 'La build iOS richiede macOS e Xcode.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
-        }
-      },
-      "osx": {
-        "command": "bash",
-        "args": [
-          "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-iOS.sh"
-        ]
-      }
-    },
-    {
-      "label": "07 RUN - iOS Release (macOS)",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/run/run-iOS.sh"
-      ],
-      "detail": "Compila iOS Release e installa l'app sul simulatore o sull'iPhone scelto; lo script non avvia l'app sul dispositivo fisico.",
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CIAO_IOS_PROFILE": "Release"
-        }
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Write-Error 'La build iOS Release richiede macOS e Xcode.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/release"
-          }
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": false
-      },
-      "linux": {
-        "command": "bash",
-        "args": [
-          "-lc",
-          "echo 'La build iOS richiede macOS e Xcode.'; exit 1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
-          }
-        }
-      },
-      "osx": {
-        "command": "bash",
-        "args": [
-          "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-iOS.sh"
-        ]
-      }
-    },
-    {
-      "label": "20 CONTROL - Test ciao-core",
+      "label": "11 TEST - ciao-core",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -446,7 +306,189 @@
       "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
     },
     {
-      "label": "21 CONTROL - Check Native",
+      "label": "12 TEST - Cloud Native",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "-p",
+        "ciao-gui-native"
+      ],
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
+            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
+          }
+        }
+      },
+      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google.",
+      "group": "test"
+    },
+    {
+      "label": "13 TEST - Cloud Web",
+      "type": "process",
+      "command": "cargo",
+      "args": [
+        "test",
+        "--locked",
+        "-p",
+        "ciao-gui-web-server"
+      ],
+      "problemMatcher": [
+        "$rustc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
+        }
+      },
+      "windows": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/web/cargo"
+          }
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/web/cargo"
+          }
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
+          }
+        }
+      },
+      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi.",
+      "group": "test"
+    },
+    {
+      "label": "14 TEST - Desktop",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "scripts/test/test-suite.py",
+        "--step",
+        "native-ui-e2e"
+      ],
+      "detail": "Esegue la suite completa dei test desktop prevista per il sistema operativo corrente: linux-desktop su Kubuntu/Linux e UI E2E Native Desktop su Windows.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "native-ui-e2e"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--target",
+          "linux-desktop"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      }
+    },
+    {
+      "label": "15 TEST - Web",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "scripts/test/test-suite.py",
+        "--step",
+        "web-e2e"
+      ],
+      "detail": "Esegue soltanto i test E2E Web con Playwright; non avvia gli altri test della suite.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "web-e2e"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "web-e2e"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      }
+    },
+    {
+      "label": "20 CONTROL - Check Native",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -494,19 +536,6 @@
         "$rustc"
       ],
       "group": "build"
-    },
-    {
-      "label": "22 CONTROL - Verifica test e check Rust",
-      "dependsOn": [
-        "20 CONTROL - Test ciao-core",
-        "24 CONTROL - Test Cloud Native",
-        "25 CONTROL - Test Cloud Web",
-        "21 CONTROL - Check Native"
-      ],
-      "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza i test di ciao-core, Native e Web e il controllo di compilazione Native. Verifica test e compilazione dei package interessati; non esegue né certifica alcuna modularizzazione.",
-      "problemMatcher": [],
-      "group": "test"
     },
     {
       "label": "30 UPDATE - Verifica e aggiorna ambiente",
@@ -597,7 +626,43 @@
       "hide": true
     },
     {
-      "label": "Ciao-GUI: pulisci metadati macOS",
+      "label": "40 SUPPORTO - Prepara directory build",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/setup/setup-build.sh"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "pwsh.exe",
+        "args": [
+          "-NoProfile",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "scripts/setup/setup-build.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": false,
+        "focus": false,
+        "showReuseMessage": false
+      },
+      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build.",
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
+    },
+    {
+      "label": "41 SUPPORTO - Pulisci metadati macOS",
       "type": "process",
       "command": "bash",
       "args": [
@@ -627,178 +692,6 @@
         "clear": false,
         "focus": false,
         "showReuseMessage": false
-      }
-    },
-    {
-      "label": "Ciao-GUI: prepara directory build",
-      "dependsOn": [
-        "Ciao-GUI: crea directory build"
-      ],
-      "dependsOrder": "sequence",
-      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build. La pulizia dei metadati macOS resta disponibile come task manuale separata.",
-      "problemMatcher": [],
-      "runOptions": {
-        "runOn": "folderOpen"
-      }
-    },
-    {
-      "label": "Ciao-GUI: crea directory build",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup/setup-build.sh"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/setup-build.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": false,
-        "focus": false,
-        "showReuseMessage": false
-      }
-    },
-    {
-      "label": "24 CONTROL - Test Cloud Native",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "test",
-        "--locked",
-        "-p",
-        "ciao-gui-native"
-      ],
-      "problemMatcher": [
-        "$rustc"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-        }
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
-        }
-      },
-      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google.",
-      "group": "test"
-    },
-    {
-      "label": "25 CONTROL - Test Cloud Web",
-      "type": "process",
-      "command": "cargo",
-      "args": [
-        "test",
-        "--locked",
-        "-p",
-        "ciao-gui-web-server"
-      ],
-      "problemMatcher": [
-        "$rustc"
-      ],
-      "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
-        }
-      },
-      "windows": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/web/cargo"
-          }
-        }
-      },
-      "osx": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/web/cargo"
-          }
-        }
-      },
-      "linux": {
-        "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
-          }
-        }
-      },
-      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi.",
-      "group": "test"
-    },
-    {
-      "label": "Ciao-GUI: Test Windows desktop (suite completa)",
-      "type": "process",
-      "command": "python",
-      "args": [
-        "scripts/test/test-suite.py",
-        "--target",
-        "windows-desktop"
-      ],
-      "detail": "Esegue la suite completa Windows: controlli Rust, E2E Native Desktop Slint ed E2E Web Playwright. Richiede la VM Windows predisposta con MSVC, Trunk, Playwright e Chromium.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "python",
-        "args": [
-          "scripts/test/test-suite.py",
-          "--target",
-          "windows-desktop"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [],
-      "group": "test",
-      "presentation": {
-        "reveal": "always",
-        "panel": "dedicated",
-        "clear": false
       }
     }
   ]

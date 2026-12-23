@@ -18,7 +18,7 @@ La procedura deve **verificare le versioni installate e quelle richieste/disponi
 ## Vincoli del progetto
 
 Gli aggiornamenti devono rispettare i vincoli dichiarati dai manifest e dalle guide:
-- **Versioni fissate:** mantenere la versione richiesta, senza sostituirla con una versione più recente non compatibile. In particolare Trunk `0.22.2`, Gradle `9.3.1`, Android Gradle Plugin `9.1.1`, NDK `30.0.16248370`, Build-Tools `37.0.0`, SDK Platform Android `37` e JDK `17`.
+- **Versioni e vincoli:** mantenere le versioni esatte quando richieste dai manifest o dalla configurazione; per i componenti con policy `latest`, seguire la release stabile più recente e rispettare il requisito minimo di compatibilità del progetto. In particolare Trunk usa `latest` con requisito minimo `>=0.22.2`; Gradle `9.3.1`, Android Gradle Plugin `9.1.1`, NDK `30.0.16248370`, Build-Tools `37.0.0`, SDK Platform Android `37` e JDK `17` restano vincolati alle versioni dichiarate.
 - **Canali mobili:** per Rust usare il canale stable; per Python rispettare il requisito minimo dichiarato dal target; per Playwright mantenere il pacchetto e le revisioni browser/ausiliarie coerenti tra loro.
 - **Dipendenze applicative:** non aggiornare in blocco le dipendenze del prodotto o i lockfile. Cargo, Gradle e gli altri gestori devono rispettare i lockfile e i vincoli già presenti.
 

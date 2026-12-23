@@ -14,9 +14,9 @@ rustup default stable
 rustup component add rustfmt clippy
 ```
 
-PowerShell 5.1 è sufficiente per gli script Windows del repository. Per predisporre i futuri test browser Web, l'ambiente include Python 3.11 o superiore, il pacchetto Python **Playwright** e il browser **Chromium**. La task VS Code **30 UPDATE - Verifica e aggiorna ambiente** installa/aggiorna Playwright e Chromium nel profilo dell'utente che avvia la procedura e verifica i prerequisiti all'inizio e al termine, integrando i controlli nello script PowerShell.
+PowerShell 5.1 è sufficiente per gli script Windows del repository. Per eseguire i test browser Web, l'ambiente include Python 3.11 o superiore, il pacchetto Python **Playwright** e il browser **Chromium**. La task VS Code **30 UPDATE - Verifica e aggiorna ambiente** installa/aggiorna Playwright e Chromium nel profilo dell'utente che avvia la procedura e verifica i prerequisiti all'inizio e al termine, integrando i controlli nello script PowerShell.
 
-Questi prerequisiti non implicano che l'E2E Web sia già eseguibile su Windows: l'adattamento del test e della suite è un'attività separata, descritta in [Testing — Windows desktop](testing.md).
+L'E2E Web Playwright è integrato nella suite aggregata Windows `windows-desktop` ed è stato verificato con esito PASS su Windows. Per comando, copertura e risultati della suite, vedere [Testing — Windows desktop](testing.md).
 
 Non installare Android Studio/NDK o Xcode nella VM Windows: Android è previsto su Kubuntu e iOS su macOS.
 

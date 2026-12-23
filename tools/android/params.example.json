@@ -1,0 +1,15 @@
+{
+  "app_name": "Ciao-GUI",
+  "app_package": "com.dave2k.ciaogui",
+  "avd_name": "Medium_Phone_API_37.0",
+  "serial": null,
+  "timeout": 10,
+  "adb_timeout": 10,
+  "boot_timeout": 120,
+  "app_timeout": 20,
+  "wait_time": 5,
+  "app_mode": "restart",
+  "keep_emulator_open": false,
+  "dry_run": false,
+  "verbose": false
+}

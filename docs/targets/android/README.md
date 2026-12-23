@@ -13,4 +13,4 @@
 
 Android è un target, non un host autonomo. I dispositivi fisici restano possibili per verifiche aggiuntive, ma gli AVD sono prioritari.
 
-**Ultimo aggiornamento:** 2026-12-21 17:29.
+**Ultimo aggiornamento:** 2026-12-23.

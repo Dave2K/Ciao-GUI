@@ -24,6 +24,30 @@ Google Drive è un trasferimento manuale del backup To Do JSON, non una sincroni
 
 Le credenziali OAuth sono specifiche per host e target; consultare la guida del target prima di configurarle. Gli stati aperti sono registrati in [Problemi trasversali](problemi-trasversali.md) e nelle guide problemi di Android, Windows, macOS e iOS.
 
+### Configurazione OAuth Desktop su macOS
+
+`scripts/configure/google-drive/configure-google-drive-macos.py` è la conversione Python del configuratore Bash Desktop macOS. Salva Client ID e Client Secret in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`, acquisisce il secret senza eco, conserva i valori esistenti con Invio e applica permessi directory `700` e file `600`. Non contatta Google e non modifica portachiavi o refresh token. La suite dedicata contiene 14 test predisposti, non eseguiti; verifica runtime e permessi su macOS **DA TESTARE**. Bash resta il riferimento operativo.
+
+### Configurazione OAuth iOS su macOS
+
+`scripts/configure/google-drive/configure-google-drive-ios-macos.py` è la conversione Python del configuratore Bash e salva il solo Client ID del client OAuth iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`, senza Client Secret. Mantiene il valore esistente con Invio, verifica il suffisso `.apps.googleusercontent.com` e applica permessi directory `700` e file `600`. La suite dedicata contiene 14 test predisposti, non eseguiti; verifica runtime, permessi e parità **DA TESTARE su macOS**. Il Bash ripristinato dalla versione integra della cronologia Git resta il riferimento operativo.
+
+### Configurazione OAuth Desktop su Windows
+
+`scripts/configure/google-drive/configure-google-drive-windows.py` è la conversione Python del configuratore PowerShell Native Windows. Salva Client ID e Client Secret sotto `%APPDATA%/Dave2K/Ciao-GUI/config/`, non mostra il secret, conserva i valori esistenti quando si preme Invio e applica ACL esplicite non ereditate per utente corrente, SYSTEM e Administrators. Non contatta Google né modifica il portachiavi o il refresh token. La suite isolata `scripts/configure/google-drive/tests/test_configure_google_drive_windows.py` ha restituito **14/14 PASS nel container Linux dell'assistente**; i comandi Windows `whoami.exe` e `icacls.exe` sono stati simulati. Verifica delle ACL NTFS reali e confronto con PowerShell **DA TESTARE su Windows**; PowerShell resta il riferimento operativo.
+
+### Configurazione OAuth Web su Windows
+
+`scripts/configure/google-drive/configure-google-drive-web-windows.py` è la conversione Python del configuratore PowerShell Web Windows. Salva le credenziali sotto `%APPDATA%/Dave2K/Ciao-GUI/config/`, verifica il suffisso `.apps.googleusercontent.com` del Client ID, acquisisce il Client Secret senza eco, conserva i valori esistenti con Invio e applica ACL esplicite non ereditate alla directory e ai file per utente corrente, SYSTEM e Administrators. Non contatta Google. La suite dedicata contiene 13 test predisposti, non eseguiti; SID e ACL NTFS reali **DA TESTARE su Windows**. Il PowerShell originale è stato ripristinato da una versione integra della cronologia Git e resta il riferimento operativo.
+
+### Configurazione OAuth Desktop su Linux
+
+Lo script `scripts/configure/google-drive/configure-google-drive-linux.sh` resta il riferimento operativo. È disponibile la conversione `scripts/configure/google-drive/configure-google-drive-linux.py`, che salva le credenziali localmente senza contattare Google, non mostra il Client Secret, applica permessi `700` alla directory e `600` ai file e rispetta `XDG_CONFIG_HOME` quando assoluto. La suite isolata è `scripts/configure/google-drive/tests/test_configure_google_drive_linux.py`; la conversione è **DA TESTARE su Kubuntu** e non sostituisce il Bash prima della verifica di parità.
+
+### Configurazione OAuth Web su Linux
+
+`scripts/configure/google-drive/configure-google-drive-web-linux.py` è la conversione Python del configuratore Bash Linux. Salva Client ID e Client Secret Web nella directory privata `ciao-gui` sotto `XDG_CONFIG_HOME` assoluto oppure `~/.config`; acquisisce il secret senza eco e applica permessi directory `700` e file `600`. Non contatta Google e non avvia il backend. La suite `scripts/configure/google-drive/tests/test_configure_google_drive_web_linux.py` ha restituito **8/8 PASS nel container Linux dell'assistente**. Esecuzione su Kubuntu e confronto di parità con il Bash **DA TESTARE**; il Bash resta il riferimento operativo.
+
 ## Riferimenti
 
 - [Google OAuth 2.0 desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)

@@ -26,6 +26,7 @@ rustc --version
 cargo --version
 ```
 
-La task 30 installa Playwright e Chromium nel virtualenv `build/linux/web-e2e-venv`. I controlli diagnostici di toolchain, workspace, sistema operativo e prerequisiti specifici Linux sono integrati in `scripts/setup/update-environment.sh` e vengono eseguiti prima e dopo gli aggiornamenti. Non è previsto un helper separato di controllo ambiente.
+La preparazione automatizzata dell'ambiente è in fase di conversione da Bash a Python. L'inventario dei componenti, le politiche di versione e le responsabilità previste sono mantenuti nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md). Le istruzioni e le dipendenze specifiche del target restano descritte in questa guida e nelle guide Android/Web collegate.
+
 
 La toolchain e le dipendenze Android sono descritte separatamente in [Android toolchain](../android/toolchain.md). Il target WebAssembly è descritto in [Web toolchain](../web/toolchain.md).

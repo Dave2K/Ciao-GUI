@@ -4,13 +4,40 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 ## Priorità di prodotto e manutenzione
 
-1. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Kubuntu; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
+1. Allineare gli script di Kubuntu e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività aperta e distinta dalla copertura UI E2E.
+2. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Kubuntu; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
 2. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
 3. Completare l'allineamento responsive Native.
 4. Migliorare accessibilità, navigazione da tastiera e gestione degli errori Web.
 5. Valutare la pubblicazione Web con backend HTTPS remoto.
 6. Valutare PWA e funzionalità offline.
 7. Valutare ulteriori lingue oltre all'italiano.
+
+## Fase futura — configurazione e autorizzazione centralizzate
+
+**Prerequisito:** avviare questa fase soltanto dopo aver completato la conversione degli strumenti da Bash/PowerShell a Python e aver consolidato il loro funzionamento sulle piattaforme previste. Non anticipare questa implementazione durante la fase di conversione.
+
+Obiettivo: fare in modo che gli strumenti del progetto si adeguino a una configurazione centrale, senza mantenere nei singoli script elenchi o controlli duplicati relativi alle piattaforme e ai target.
+
+La soluzione prevede due componenti:
+
+1. **Catalogo centrale JSON**
+   - Organizzazione gerarchica: piattaforma host → target → categoria operativa.
+   - Per piattaforme, target e categorie indicare separatamente se il supporto è implementato e se l'utilizzo è abilitato.
+   - Le categorie comprendono le operazioni del progetto, per esempio preparazione/aggiornamento dell'ambiente, setup, compilazione, test, avvio, packaging, distribuzione, diagnostica e pulizia.
+   - Il catalogo è la fonte comune letta dagli strumenti; non contiene la logica specifica per eseguire le operazioni.
+
+2. **Controllore Python comune**
+   - Un unico componente, richiamato dagli strumenti prima di iniziare il lavoro.
+   - Riceve quattro informazioni: piattaforma, target, categoria operativa e nome descrittivo del modulo chiamante (`module_name`).
+   - Legge e valida il catalogo e verifica, in sequenza, che piattaforma, target e categoria siano implementati e abilitati.
+   - Restituisce un risultato strutturato di autorizzazione o diniego, con codice e messaggio diagnostico già composto e identificazione del modulo chiamante.
+   - Non stampa messaggi e non gestisce i log: lo strumento chiamante decide come visualizzare o registrare il messaggio e prosegue soltanto se l'esito è autorizzato.
+   - Il controllo deve essere applicato anche agli avvii diretti degli strumenti, non soltanto alle esecuzioni tramite VS Code Tasks o orchestratori.
+
+La distinzione tra supporto implementato, utilizzo abilitato e ambiente effettivamente pronto deve rimanere esplicita: la disponibilità delle dipendenze è una verifica operativa separata dall'autorizzazione.
+
+**Caso di verifica successivo:** estendere il supporto Android agli host Windows e macOS, dove tecnicamente possibile, usando questa estensione come prova concreta della capacità di configurazione e aggiornamento multipiattaforma degli strumenti comuni. Questa verifica viene affrontata soltanto dopo il completamento e il consolidamento delle fasi precedenti.
 
 ## Idee non pianificate
 
@@ -25,4 +52,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti ai problemi aggiornati all'indice per target.
+**Ultimo aggiornamento:** 2026-12-22 — aggiunta la fase futura di configurazione e autorizzazione centralizzate, subordinata al completamento della conversione Python e del consolidamento multipiattaforma.

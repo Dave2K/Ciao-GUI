@@ -12,9 +12,10 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 - [Android](../android/README.md)
 - [Web](../web/README.md)
 
-## Verifica e aggiornamento ambiente
+## Conversione di update-environment
 
-La task unica `30 UPDATE - Verifica e aggiorna ambiente` integra direttamente negli script di aggiornamento i controlli diagnostici iniziali e finali. I controlli iniziali segnalano lo stato prima delle correzioni; al termine la verifica finale determina l'esito della procedura. Non esistono script o task autonomi `check-environment`. La procedura installa i componenti mancanti, aggiorna quelli obsoleti e lascia invariati quelli già conformi. Le anomalie non correggibili automaticamente vengono segnalate; gli aggiornamenti generali del sistema operativo restano separati.
+Lo strumento di verifica e aggiornamento dell'ambiente è in fase di conversione da Bash a Python. La conversione parte da Linux; gli script originali restano disponibili fino al completamento della parità multipiattaforma. Per dettagli e stato aggiornato consultare la [documentazione specifica di update-environment](../../../scripts/setup/update-environment/README.md).
+
 
 ## Regole
 

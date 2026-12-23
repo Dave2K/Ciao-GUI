@@ -75,7 +75,7 @@ if [[ -z "${ANDROID_NDK_ROOT:-}" && -z "${NDK_HOME:-}" ]]; then
     # Preferiamo una versione stabile e nota: non selezionare automaticamente
     # una beta/preview solo perché il suo numero è più alto.
     NDK_CANDIDATE="$ANDROID_HOME/ndk/30.0.16248370"
-    [[ -d "$NDK_CANDIDATE" ]] || fail "Android NDK r30 (30.0.16248370) non trovato. Installalo con android --sdk=\"$ANDROID_HOME\" sdk install ndk/30.0.16248370 oppure imposta ANDROID_NDK_ROOT su una versione installata e verificata."
+    [[ -d "$NDK_CANDIDATE" ]] || fail "Android NDK r30 (30.0.16248370) non trovato. Esegui prima la task 30 UPDATE oppure imposta ANDROID_NDK_ROOT su una versione già installata e verificata."
     export ANDROID_NDK_ROOT="$NDK_CANDIDATE"
 else
     export ANDROID_NDK_ROOT="${ANDROID_NDK_ROOT:-$NDK_HOME}"
@@ -112,35 +112,14 @@ export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:
 
 require_command adb
 
-# Gradle e AGP sono isolati nella directory build.
-# AGP 9.1.1 richiede Gradle 9.3.1 e JDK 17; la distribuzione è verificata SHA-256.
+# Gradle viene predisposto e aggiornato dalla task 30 UPDATE.
+# La build non scarica toolchain: verifica soltanto che la versione richiesta sia pronta.
 GRADLE_VERSION="9.3.1"
-GRADLE_SHA256="b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
 GRADLE_ROOT="$BUILD_ROOT/android/cache/tools/gradle"
 GRADLE_HOME="$GRADLE_ROOT/gradle-$GRADLE_VERSION"
 GRADLE_BIN="$GRADLE_HOME/bin/gradle"
-require_command curl
-require_command unzip
-require_command sha256sum
-
-if [[ ! -x "$GRADLE_BIN" ]]; then
-    mkdir -p "$GRADLE_ROOT" "$BUILD_ROOT/android/cache/downloads"
-    GRADLE_ARCHIVE="$BUILD_ROOT/android/cache/downloads/gradle-$GRADLE_VERSION-bin.zip"
-    GRADLE_TEMP="$GRADLE_ARCHIVE.tmp"
-    if [[ ! -f "$GRADLE_ARCHIVE" ]] || ! printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_ARCHIVE" | sha256sum --check --status; then
-        rm -f "$GRADLE_ARCHIVE" "$GRADLE_TEMP"
-        echo
-        echo "==> Download Gradle $GRADLE_VERSION (distribuzione ufficiale)"
-        curl --fail --location --retry 3 --connect-timeout 20 \
-            "https://services.gradle.org/distributions/gradle-$GRADLE_VERSION-bin.zip" \
-            --output "$GRADLE_TEMP"
-        printf '%s  %s\n' "$GRADLE_SHA256" "$GRADLE_TEMP" | sha256sum --check --status || \
-            fail "Checksum SHA-256 della distribuzione Gradle non valido."
-        mv "$GRADLE_TEMP" "$GRADLE_ARCHIVE"
-    fi
-    unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_ROOT"
-fi
-[[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non è stato predisposto correttamente."
+[[ -x "$GRADLE_BIN" ]] || fail "Gradle $GRADLE_VERSION non disponibile. Esegui prima la task 30 UPDATE - Verifica e aggiorna ambiente."
+"$GRADLE_BIN" --version 2>/dev/null | grep -q "Gradle $GRADLE_VERSION" || fail "Versione Gradle non valida: attesa $GRADLE_VERSION. Esegui la task 30 UPDATE."
 export GRADLE_USER_HOME="$BUILD_ROOT/android/cache/gradle/user-home"
 export CIAO_GUI_ANDROID_GRADLE_BUILD_DIR="$BUILD_ROOT/android/gradle/build"
 export CIAO_GUI_ANDROID_JNI_LIBS_DIR="$BUILD_ROOT/android/artifacts/jniLibs"
@@ -243,6 +222,7 @@ else
 fi
 
 adb -s "$DEVICE_ID" wait-for-device
+
 
 # L'ABI del dispositivo determina il target Rust da compilare (per esempio arm64).
 ABI_LIST="$(adb -s "$DEVICE_ID" shell getprop ro.product.cpu.abilist | tr -d '\r')"
@@ -377,7 +357,21 @@ echo "APK conservato in: $APK_PATH"
 echo
 echo "==> Installazione APK su $DEVICE_ID"
 adb -s "$DEVICE_ID" install -r "$APK_PATH"
-adb -s "$DEVICE_ID" shell am force-stop "$PACKAGE_ID" >/dev/null 2>&1 || true
+
+# In modalità E2E la chiusura dell'app avviene dalla voce UI «Esci».
+# All'uscita viene rimosso soltanto il port forwarding; l'AVD resta acceso.
+cleanup_ui_testing() {
+    local exit_status=$?
+    trap - EXIT
+    if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" && -n "${DEVICE_ID:-}" ]]; then
+        adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
+    fi
+    exit "$exit_status"
+}
+if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
+    trap cleanup_ui_testing EXIT
+fi
+
 if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
     adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/.CiaoActivity" --ez ciao_gui_ui_testing true >/dev/null
     adb -s "$DEVICE_ID" forward tcp:8091 tcp:8091 >/dev/null

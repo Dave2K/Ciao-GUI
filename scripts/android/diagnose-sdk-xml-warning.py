@@ -188,10 +188,12 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
             lines = read_text(path, 8).replace("\n", " ")
             reporter.write(f"\nFILE {path}")
             reporter.write(lines)
+            metadata_lines = 0
             for line in read_text(path, 40).splitlines():
                 if METADATA_RE.search(line):
                     reporter.write(line)
-                    if sum(1 for _ in ()) > 4:
+                    metadata_lines += 1
+                    if metadata_lines >= 4:
                         break
 
         reporter.write("\n--- XML con dichiarazioni esplicite version/schemaVersion 4 ---")
@@ -283,6 +285,7 @@ def main() -> int:
         print("Questa diagnostica è prevista per Kubuntu/Linux.", file=sys.stderr)
         return 1
     root = ROOT
+    os.chdir(root)
     home = Path.home()
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME") or home / "Android/Sdk").expanduser()
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")

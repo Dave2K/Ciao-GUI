@@ -23,5 +23,66 @@
     },
     "task.quickOpen.history": 0,
     "rust-analyzer.cargo.targetDir": "build/macos/native/cargo/rust-analyzer"
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      {
+        "label": "05 RUN - iOS Debug (macOS)",
+        "type": "process",
+        "command": "bash",
+        "args": [
+          "scripts/run/run-iOS.sh"
+        ],
+        "detail": "Compila iOS in Debug e apre Xcode per avviare l'app con LLDB. Chiede soltanto il dispositivo o simulatore.",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CIAO_IOS_PROFILE": "Debug"
+          }
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "osx": {
+          "command": "bash",
+          "args": [
+            "scripts/lib/with-modern-bash.sh",
+            "scripts/run/run-iOS.sh"
+          ]
+        }
+      },
+      {
+        "label": "06 RUN - iOS Release (macOS)",
+        "type": "process",
+        "command": "bash",
+        "args": [
+          "scripts/run/run-iOS.sh"
+        ],
+        "detail": "Compila iOS Release e installa l'app sul simulatore o sull'iPhone scelto; lo script non avvia l'app sul dispositivo fisico.",
+        "options": {
+          "cwd": "${workspaceFolder}",
+          "env": {
+            "CIAO_IOS_PROFILE": "Release"
+          }
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false
+        },
+        "osx": {
+          "command": "bash",
+          "args": [
+            "scripts/lib/with-modern-bash.sh",
+            "scripts/run/run-iOS.sh"
+          ]
+        }
+      }
+    ]
   }
 }

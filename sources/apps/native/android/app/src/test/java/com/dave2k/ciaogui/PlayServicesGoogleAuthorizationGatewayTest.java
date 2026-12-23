@@ -50,7 +50,7 @@ public final class PlayServicesGoogleAuthorizationGatewayTest {
     }
 
     @Test
-    public void authorizationResultIsReadThroughTheGateway() {
+    public void authorizationResultIsReadThroughTheGateway() throws Exception {
         Intent intent = mock(Intent.class);
         AuthorizationResult expected = mock(AuthorizationResult.class);
         when(client.getAuthorizationResultFromIntent(intent)).thenReturn(expected);

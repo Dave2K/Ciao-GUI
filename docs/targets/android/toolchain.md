@@ -2,9 +2,20 @@
 
 **Host richiesto dal workflow:** Kubuntu/Linux.
 
+La gestione degli strumenti è centralizzata nella task 30 UPDATE del target Kubuntu. È richiesto Android CLI ufficiale (`android`), che UPDATE aggiorna con il suo comando di aggiornamento e usa per confrontare i pacchetti installati con quelli disponibili prima di installarli. Non viene usato `sdkmanager` deprecato.
+
+
+## Gestione tramite UPDATE
+
+La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per installare, aggiornare e verificare la toolchain Android. La procedura gestisce JDK 17, Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370 e la System Image API 37 associata al profilo AVD (Google APIs x86_64 come fallback), target Rust ARM64/x86_64 e Gradle 9.3.1.
+
+Per i pacchetti SDK confronta l'inventario installato con le versioni disponibili prima di installare o aggiornare. I componenti già conformi non vengono riscaricati. Gradle viene predisposto in build/android/cache/tools/gradle e verificato tramite SHA-256. La build verifica la sua presenza senza scaricarlo.
+
+La System Image è ricavata da image.sysdir.1 nel config.ini dell'AVD selezionato e gestita da UPDATE; se il profilo non esiste viene usata Google APIs x86_64 come riferimento. Il profilo nominativo dell'AVD (Medium_Phone_API_37.0) resta una configurazione utente: UPDATE ne controlla la presenza ma non sovrascrive né ricrea AVD esistenti.
+
 ## SDK e NDK
 
-Installare Android SDK Command-line Tools o Android Studio e i componenti:
+La task UPDATE installa e aggiorna i componenti SDK elencati di seguito; non occorre reinstallarli manualmente se sono già conformi:
 - Android SDK Platform 37;
 - Android SDK Build-Tools 37.0.0;
 - Android SDK Platform-Tools (`adb`);
@@ -29,13 +40,7 @@ Lo script controlla che `java` e `javac` siano entrambi major 17. È possibile i
 | `x86_64` | `x86_64-linux-android` |
 | `x86` | `i686-linux-android` |
 
-Per dispositivo ARM64 e AVD x86_64:
-
-```bash
-rustup target add aarch64-linux-android x86_64-linux-android
-```
-
-I target 32 bit sono opzionali e si aggiungono soltanto se necessari.
+UPDATE installa i target Rust ARM64 e x86_64 soltanto quando mancanti. I target 32 bit sono opzionali e si aggiungono soltanto se necessari.
 
 ## Variabili ambiente
 
@@ -53,7 +58,7 @@ NDK r30 è la scelta stabile predefinita. Per selezionare un'altra versione già
 
 ## SDK e packaging
 
-Il manifest dichiara `target_sdk_version = 37`. La procedura usa Gradle 9.3.1 e Android Gradle Plugin 9.1.1; lo script scarica Gradle e verifica il checksum SHA-256. Google Play Services Auth 22.0.0 fornisce `AuthorizationClient`.
+Il manifest dichiara `target_sdk_version = 37`. La procedura usa Gradle 9.3.1 e Android Gradle Plugin 9.1.1; Gradle viene predisposto e verificato dalla task UPDATE, non durante la build. Google Play Services Auth 22.0.0 fornisce `AuthorizationClient`.
 
 Non occorre installare manualmente cargo-apk2. La firma Release locale usa `build/android/cache/signing/debug.keystore` se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`; non è una chiave per distribuire l'app.
 
@@ -67,4 +72,4 @@ Non occorre installare manualmente cargo-apk2. La firma Release locale usa `buil
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — prerequisiti Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-22 — toolchain Android gestita dalla task UPDATE.
