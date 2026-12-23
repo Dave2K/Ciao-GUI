@@ -18,7 +18,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - La CLI richiede `--platform` e `--target` (uno o più target); accetta `-path FILE` facoltativo e `--silent` facoltativo.
 - Senza `-path`, cerca `params.json` accanto allo script; non usa automaticamente `params.example.json`.
 - Verifica l'esistenza e l'abilitazione della piattaforma e di tutti i target selezionati. La CLI rifiuta target duplicati o sconosciuti.
-- Se almeno un target richiesto diverso da `common` è abilitato, include `common` una sola volta e per primo, se presente e abilitato; poi elabora i target abilitati nell'ordine CLI. I target disabilitati vengono saltati senza bloccare gli altri. Se tutti i target richiesti sono disabilitati, non seleziona `common`.
+- Se almeno un target richiesto diverso da `common` è abilitato, include `common` una sola volta e per primo, se presente e abilitato; poi elabora i target abilitati nell'ordine CLI. I target disabilitati vengono sempre riportati come saltati, senza bloccare gli altri. Se tutti i target richiesti sono disabilitati, non seleziona `common`.
 - Rispetta `modules.orders`, rifiuta riferimenti a moduli inesistenti e applica `enabled` a moduli e componenti annidati. Un campo `enabled` assente equivale a `true`.
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
@@ -44,7 +44,7 @@ Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le ba
 3. `-path FILE` è facoltativo e seleziona un file JSON alternativo.
 4. `--silent` è facoltativo e sopprime tutti i messaggi ordinari, lasciando visibili soltanto gli errori su stderr.
 5. In assenza di `-path`, il programma cerca `params.json` accanto allo strumento. Non deve ripiegare silenziosamente su `params.example.json`.
-6. Tutti i target richiesti sono validati prima della selezione; nomi sconosciuti o duplicati producono errore. I target abilitati sono elaborati nell'ordine CLI. Se esiste `common` ed è richiesto almeno un target diverso da `common` effettivamente abilitato, viene incluso una sola volta e prima degli altri target. I target disabilitati sono saltati senza bloccare quelli abilitati; se tutti i target richiesti sono disabilitati, `common` non viene selezionato.
+6. Tutti i target richiesti sono validati prima della selezione; nomi sconosciuti o duplicati producono errore. I target abilitati sono elaborati nell'ordine CLI. Se esiste `common` ed è richiesto almeno un target diverso da `common` effettivamente abilitato, viene incluso una sola volta e prima degli altri target. I target disabilitati sono riportati come saltati senza bloccare quelli abilitati; se tutti i target richiesti sono disabilitati, `common` non viene selezionato.
 7. I moduli seguono `modules.orders`; ogni `enabled` presente, anche nei componenti annidati, deve essere booleano. Se assente, l'elemento è considerato abilitato.
 8. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
 9. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
@@ -398,4 +398,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target; prima esecuzione Kubuntu 25/28 PASS e 3 FAIL, corretti messaggi di errore e selezione di `common` per target disabilitati. Suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target; prima esecuzione Kubuntu 25/29 PASS e 4 FAIL, corretti messaggi di errore e selezione di `common` per target disabilitati. Suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. Nessun adapter o aggiornamento runtime è implementato.
