@@ -25,6 +25,10 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
 - iOS: `bash scripts/run/run-iOS.sh`
 
+### Configurazione OAuth iOS su macOS
+
+`configure/google-drive/configure-google-drive-ios-macos.sh` configura il solo Client ID OAuth di tipo iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`. Mantiene il valore esistente con Invio, valida il suffisso `.apps.googleusercontent.com`, scrive tramite file temporaneo e applica permessi directory `700` e file `600`. Non richiede né salva un Client Secret. Lo script è stato ripristinato dalla versione integra della cronologia Git; non è ancora convertito in Python e resta lo strumento operativo.
+
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
 ### Launcher Native macOS
