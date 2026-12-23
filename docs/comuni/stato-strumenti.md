@@ -35,7 +35,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | `tools/android/emulator-lifecycle.py` | Python lifecycle AVD/app; apertura Recenti tramite gesto verificato; riconoscimento schede Pixel Launcher tramite etichetta accessibile localizzata | JSON implementato; configurazione obbligatoria e solo `-path`; params in `tools/android/params.json` | Suite 27/27 PASS su Kubuntu. Runtime Android Settings Phone/Tablet e pipeline completa Ciao-GUI su AVD Phone PASS | NON ESEGUITO | NON ESEGUITO | Verificare lifecycle, builder e orchestratore su Windows e macOS/iOS |
 | `tools/android/android-build.py` | Builder Python; configurazione dedicata in `tools/android/build/params.json` e modello in `build/params.example.json` | JSON implementato; solo `-path` | PASS: build Debug reale su AVD Phone (ABI x86_64; Cargo e Gradle completati); suite 28/28 PASS | NON ESEGUITO | NON ESEGUITO | Eseguire pipeline Ciao-GUI su Kubuntu; poi verificare Windows e macOS/iOS |
 | `tools/android/app-test-runner/app-test-runner.py` | Orchestratore Python; coordina lifecycle, builder, installazione, avvio, test e cleanup; configurazione dedicata | JSON implementato; solo `-path`; `params.example.json` disponibile | Suite 14/14 PASS; runtime `installed_app` Android Settings su AVD Phone e Tablet PASS completo; pipeline completa Ciao-GUI su AVD Phone PASS (build, install, launch, smoke, cleanup e spegnimento AVD) | NON ESEGUITO | NON ESEGUITO | Verificare orchestratore su Windows e macOS/iOS |
-| `scripts/setup/update-environment` | CLI Python per selezione platform/target, validazione, controlli enabled, inclusione common e visualizzazione dei moduli configurati; nessuna installazione o verifica runtime. | `--platform` e `--target` obbligatori; `-path FILE` opzionale; `--silent` opzionale; `enabled` applicato a piattaforma, target, moduli e componenti annidati; `common` incluso prima del target selezionato quando abilitato | **24/24 test PASS su Kubuntu (2026-12-23)**; copertura CLI/configurazione e selezione reale Linux `desktop`, `web`, `android` | NON ESEGUITO | NON ESEGUITO | Confrontare la copertura Python con Bash su Linux; completare l'analisi common/target; mantenere Bash/PowerShell fino alla parità multipiattaforma |
+| `scripts/setup/update-environment` | CLI Python per selezione platform/target, validazione, controlli enabled, inclusione common e visualizzazione dei moduli configurati; nessuna installazione o verifica runtime. | `--platform` e `--target` obbligatori (`--target` accetta uno o più target); `-path FILE` opzionale; `--silent` opzionale; `enabled` applicato a piattaforma, target, moduli e componenti annidati; `common` incluso prima del target selezionato quando abilitato | Baseline **24/24 test PASS su Kubuntu (2026-12-23)**; quattro nuovi test multi-target aggiunti, esecuzione Kubuntu NON ESEGUITA | NON ESEGUITO | NON ESEGUITO | Confrontare la copertura Python con Bash su Linux; completare l'analisi common/target; mantenere Bash/PowerShell fino alla parità multipiattaforma |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
 ## Evidenze di verifica
@@ -59,7 +59,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Decisioni e limiti
 
-1. Inventario e impostazioni dei componenti risiedono nel JSON; `--platform` e `--target` selezionano il contesto dalla CLI.
+1. Inventario e impostazioni dei componenti risiedono nel JSON; `--platform` e uno o più valori `--target` selezionano il contesto dalla CLI; `common` viene incluso una sola volta prima dei target specificati.
 2. `-path FILE` seleziona un JSON alternativo; in assenza del parametro si usa `params.json` accanto allo strumento.
 3. `--silent` sopprime l'output ordinario e lascia visibili gli errori.
 4. I flag `enabled` presenti sono booleani; gli elementi senza flag sono abilitati per default.
@@ -75,5 +75,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-23 — `update-environment`: suite Linux aggiornata 24/24 PASS su Kubuntu, inclusa selezione reale desktop/web/android. La gestione delle toolchain non è ancora implementata.
+**Ultimo aggiornamento:** 2026-12-23 — `update-environment`: supporto multi-target aggiunto; quattro test nuovi in attesa di esecuzione su Kubuntu. Baseline precedente 24/24 PASS. La gestione delle toolchain non è ancora implementata.
 
