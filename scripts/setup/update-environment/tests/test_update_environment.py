@@ -13,7 +13,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             return subprocess.run([sys.executable, str(SCRIPT), "--platform", "linux", "--target", "desktop", "-path", str(params), *arguments], capture_output=True, text=True, check=False)
     def fixture_config(self) -> dict:
         return json.loads(FIXTURE.read_text(encoding="utf-8"))
-    def run_example(self, target: str) -> subprocess.CompletedProcess[str]:
+    def run_example(self, *targets: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [
                 sys.executable,
@@ -21,7 +21,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "--platform",
                 "linux",
                 "--target",
-                target,
+                *targets,
                 "-path",
                 str(PARAMS_EXAMPLE),
             ],
@@ -129,5 +129,43 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "- android/gradle",
             ],
         )
+
+    def test_seleziona_piu_target_con_common_una_sola_volta(self):
+        result = self.run_example("desktop", "web", "android")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        selected = [line.strip() for line in result.stdout.splitlines() if line.startswith("- ")]
+        self.assertEqual(selected, [
+            "- common/apt", "- common/executables", "- common/components", "- common/vscode",
+            "- desktop/apt", "- web/rust", "- web/cargo", "- web/python",
+            "- android/apt", "- android/rust", "- android/sdk", "- android/gradle",
+        ])
+        self.assertEqual(selected.count("- common/apt"), 1)
+        self.assertIn("Target: desktop, web, android", result.stdout)
+
+    def test_rifiuta_target_multipli_con_duplicati(self):
+        result = self.run_example("desktop", "web", "desktop")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--target contiene target duplicati", result.stderr)
+
+    def test_rifiuta_target_multipli_se_uno_non_riconosciuto(self):
+        result = self.run_example("desktop", "missing")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Target non riconosciuti", result.stderr)
+
+    def test_salta_target_disabilitato_e_prosegue_con_gli_altri(self):
+        config = json.loads(PARAMS_EXAMPLE.read_text(encoding="utf-8"))
+        config["platform"]["linux"]["targets"]["web"]["enabled"] = False
+        with tempfile.TemporaryDirectory() as directory:
+            params = Path(directory) / "params.json"
+            params.write_text(json.dumps(config), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT), "--platform", "linux", "--target", "web", "android", "-path", str(params)],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Target saltati: Target web disabilitato", result.stdout)
+        self.assertIn("- android/sdk", result.stdout)
+        self.assertNotIn("- web/rust", result.stdout)
 
 if __name__ == "__main__": unittest.main()
