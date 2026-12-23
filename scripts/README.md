@@ -14,6 +14,10 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 | `setup/` | Preparazione delle directory `build/` e aggiornamento delle toolchain. |
 | `test/` | Orchestratore e test automatici locali. |
 
+### Wrapper Bash moderno macOS
+
+`lib/with-modern-bash.py` è la conversione Python di `lib/with-modern-bash.sh`: individua Homebrew, risolve `brew --prefix bash`, verifica che l'eseguibile sia Bash major >= 4 e inoltra tutti gli argomenti allo script richiesto tramite `exec`. La suite `python3 scripts/lib/tests/test_with_modern_bash.py -v` contiene 8 test predisposti, **NON ESEGUITI**. Nessuna verifica con Homebrew o Bash installato su macOS è stata effettuata. **DA TESTARE su macOS**. Il wrapper Bash e le task VS Code che lo invocano restano invariati e operativi.
+
 ## Launcher principali
 
 - Linux Desktop: `bash scripts/run/run-linuxOS.sh`
