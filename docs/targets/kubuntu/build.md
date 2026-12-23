@@ -22,7 +22,7 @@ Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-bui
 
 ### Helper diretto con selezione profilo
 
-`bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, ma lo stato è **DA TESTARE su Kubuntu**: non usarla come sostituto finché la verifica reale non è completata. La versione Python continua temporaneamente a delegare a `scripts/build/linux-native-cargo.sh`; anche il nuovo `linux-native-cargo.py` deve essere verificato su Kubuntu prima di sostituire l'helper Bash. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
+`bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, verificata su Kubuntu 26.10 (2026-12-23): `py_compile` e suite `test_linux_native_os_run.py` **16/16 PASS**; runtime Python e Bash confrontati in Debug e Release. Tutti e quattro gli avvii hanno completato Cargo, creato la finestra Slint e terminato regolarmente l'applicazione (exit code 0). La parità di base è confermata per il percorso positivo Debug/Release; il Bash resta il riferimento operativo fino alla verifica degli altri casi limite. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
 
 ## Debug con CodeLLDB
 
@@ -43,6 +43,8 @@ Gli artefatti restano nella directory locale `build/linux/native/`. Non copiarli
 - **2026-12-23 — Kubuntu 26.10, Native Release:** dopo il pull del branch `da-sistemare` al commit `8b1e04e`, `scripts/run/run-linuxOS.sh` ha completato la compilazione Cargo con esito OK (profilo `release`, 59,14 s). La finestra Slint è stata creata, il ciclo eventi è terminato regolarmente e il processo ha registrato la terminazione regolare. Questa prova conferma build e avvio/chiusura; non certifica l'interazione manuale con tutte le funzionalità.
 - Durante l'avvio è stato emesso un warning non bloccante sul campo `Categories` del file `~/.local/share/applications/ciao-gui.desktop` (`Utility;Development;`): il valore contiene più di una categoria principale. L'applicazione si è comunque avviata e terminata regolarmente; la correzione del metadato desktop non è inclusa in questa verifica.
 - **2026-12-23 — Kubuntu 26.10, launcher Python Native Debug:** `py_compile` PASS; suite `test_run_linux_os.py` 20/20 PASS; `run-linuxOS.py` ha completato Cargo Debug (`Finished dev`, 0,37 s), scritto `~/.local/share/applications/ciao-gui.desktop`, eseguito `kbuildsycoca6` e avviato Ciao-GUI. Log applicativo: finestra Slint creata, ciclo eventi terminato regolarmente e applicazione terminata regolarmente. `desktop-file-validate` ha segnalato il warning non bloccante su `Categories=Utility;Development;`. La prova Release e la parità completa con il launcher Bash restano da verificare.
+
+- **2026-12-23 — Kubuntu 26.10, launcher diretto `linux-nativeOS-run.py`:** `py_compile` e suite `test_linux_native_os_run.py` **16/16 PASS**. Confronto runtime sequenziale Python/Bash: Debug e Release entrambi completati con Cargo OK, finestra Slint creata, ciclo eventi e applicazione terminati regolarmente; exit code 0 per tutti e quattro gli avvii. Parità di base confermata per il percorso positivo; non certifica ogni caso limite.
 
 ## Cronologia
 
