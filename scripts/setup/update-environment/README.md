@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 21 test: **21/21 PASS su Kubuntu il 2026-12-23**, dopo la correzione della risoluzione automatica di `modules.orders` vuoto.
+- La suite Python contiene 24 test: i 21 test originari hanno superato Kubuntu il 2026-12-23; sono stati aggiunti tre test che usano `params.example.json` per verificare la selezione reale di `desktop`, `web` e `android`. I tre nuovi test sono **in attesa di esecuzione su Kubuntu**.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -372,7 +372,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ## 9. Prossimo lavoro — sequenza
 
-1. Completare la revisione del modello Linux common e dei target, risolvendo le lacune già elencate.
+1. Eseguire su Kubuntu la suite aggiornata (24 test) e verificare i tre nuovi scenari di selezione sulla configurazione reale; quindi completare la revisione del modello Linux common e dei target, risolvendo le lacune già elencate.
 2. Definire e implementare il rilevamento delle versioni installate/disponibili e la visualizzazione dello stato di aggiornamento.
 3. Solo dopo l'approvazione dei contratti operativi, implementare gli adapter per installazione/aggiornamento/verifica.
 4. Confrontare progressivamente il comportamento Python con Bash su Linux, poi PowerShell su Windows e Bash su macOS; mantenere i legacy fino alla parità.
@@ -397,4 +397,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — CLI e suite verificate su Kubuntu: 21/21 test PASS; selezione dei cinque moduli Linux desktop confermata in modalità di sola visualizzazione, senza installazioni o modifiche. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — aggiunti tre test di selezione sui dati reali Linux (`desktop`, `web`, `android`); esecuzione Kubuntu ancora da effettuare. La baseline precedente resta 21/21 PASS e la CLI desktop è stata verificata in sola visualizzazione. Nessun adapter o aggiornamento runtime è implementato.

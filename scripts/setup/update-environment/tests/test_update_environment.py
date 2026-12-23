@@ -4,6 +4,7 @@ import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[1] / "update-environment.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "params.test.json"
+PARAMS_EXAMPLE = Path(__file__).resolve().parents[1] / "params.example.json"
 
 class UpdateEnvironmentTests(unittest.TestCase):
     def run_config(self, config: dict, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -12,6 +13,39 @@ class UpdateEnvironmentTests(unittest.TestCase):
             return subprocess.run([sys.executable, str(SCRIPT), "--platform", "linux", "--target", "desktop", "-path", str(params), *arguments], capture_output=True, text=True, check=False)
     def fixture_config(self) -> dict:
         return json.loads(FIXTURE.read_text(encoding="utf-8"))
+    def run_example(self, target: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [
+                sys.executable,
+                str(SCRIPT),
+                "--platform",
+                "linux",
+                "--target",
+                target,
+                "-path",
+                str(PARAMS_EXAMPLE),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def assert_linux_target_selection(self, target: str, expected: list[str]) -> None:
+        result = self.run_example(target)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, "")
+        selected = [
+            line.strip()
+            for line in result.stdout.splitlines()
+            if line.startswith("- ")
+        ]
+        self.assertEqual(selected, expected)
+        self.assertEqual(selected.count("- common/apt"), 1)
+        self.assertIn(
+            "Modalità di sola visualizzazione: nessuna installazione o modifica è stata eseguita.",
+            result.stdout,
+        )
+
     def test_accetta_configurazione_con_ordine_automatico(self):
         r=self.run_config(self.fixture_config()); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("Piattaforma: linux",r.stdout); self.assertIn("Target: desktop",r.stdout); self.assertIn("- common/apt",r.stdout)
     def test_accetta_ordine_esplicito(self):
@@ -54,5 +88,46 @@ class UpdateEnvironmentTests(unittest.TestCase):
         r=subprocess.run([sys.executable,str(SCRIPT),"--platform","linux","--target","desktop","-path"],capture_output=True,text=True,check=False); self.assertEqual(r.returncode,2); self.assertIn("argument -path: expected one argument",r.stderr)
     def test_richiede_platform_e_target(self):
         r=subprocess.run([sys.executable,str(SCRIPT)],capture_output=True,text=True,check=False); self.assertEqual(r.returncode,2); self.assertIn("--platform",r.stderr); self.assertIn("--target",r.stderr)
+
+    def test_seleziona_moduli_linux_desktop_dalla_configurazione_reale(self):
+        self.assert_linux_target_selection(
+            "desktop",
+            [
+                "- common/apt",
+                "- common/executables",
+                "- common/components",
+                "- common/vscode",
+                "- desktop/apt",
+            ],
+        )
+
+    def test_seleziona_moduli_linux_web_dalla_configurazione_reale(self):
+        self.assert_linux_target_selection(
+            "web",
+            [
+                "- common/apt",
+                "- common/executables",
+                "- common/components",
+                "- common/vscode",
+                "- web/rust",
+                "- web/cargo",
+                "- web/python",
+            ],
+        )
+
+    def test_seleziona_moduli_linux_android_dalla_configurazione_reale(self):
+        self.assert_linux_target_selection(
+            "android",
+            [
+                "- common/apt",
+                "- common/executables",
+                "- common/components",
+                "- common/vscode",
+                "- android/apt",
+                "- android/rust",
+                "- android/sdk",
+                "- android/gradle",
+            ],
+        )
 
 if __name__ == "__main__": unittest.main()
