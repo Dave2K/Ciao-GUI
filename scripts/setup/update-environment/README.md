@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 29 test. La prima esecuzione Kubuntu della versione a 28 test ha restituito **25/28 PASS**; una seconda esecuzione, dopo l'aggiunta del test per `common`, ha restituito **25/29 PASS**. I quattro fallimenti riguardavano la forma singolare/plurale del messaggio per target sconosciuti e la perdita della diagnostica dei target disabilitati. Le correzioni sono state applicate; la suite da 29 test deve essere rieseguita.
+- La suite Python contiene 29 test. Su Kubuntu il 2026-12-23 la riesecuzione ha restituito **29/29 PASS** (`Ran 29 tests` / `OK`), dopo la correzione della forma singolare/plurale dei messaggi per target sconosciuti e della diagnostica dei target disabilitati. La CLI multi-target reale, invocata con `desktop web android` e `params.example.json`, ha restituito exit code 0 e selezionato `common` una sola volta, seguito dai tre target nell'ordine richiesto. La CLI resta in modalità di sola visualizzazione: non esegue installazioni o modifiche.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
