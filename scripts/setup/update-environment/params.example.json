@@ -6,6 +6,7 @@
       "modules": {
         "executables": {
           "rustup": {
+            "description": "Aggiorna il gestore rustup.",
             "enabled": true,
             "update": {
               "command": "rustup self update"
