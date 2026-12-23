@@ -52,6 +52,24 @@ def validate_config(config: dict[str, Any]) -> None:
             details.append(f"target sconosciuti: {', '.join(unknown)}")
         raise ConfigError("; ".join(details))
 
+    executables = config.get("executables", {})
+    if not isinstance(executables, dict):
+        raise ConfigError("'executables' deve essere un oggetto JSON.")
+    unknown_executables = sorted(set(executables) - {"rustup"})
+    if unknown_executables:
+        raise ConfigError("Eseguibili non riconosciuti: " + ", ".join(unknown_executables) + ".")
+    for executable_name, executable in executables.items():
+        label = f"executables.{executable_name}"
+        if not isinstance(executable, dict):
+            raise ConfigError(f"{label} deve essere un oggetto.")
+        validate_boolean(executable, "enabled")
+        update = executable.get("update")
+        if update is not None:
+            if not isinstance(update, dict):
+                raise ConfigError(f"{label}.update deve essere un oggetto.")
+            command = update.get("command")
+            if not isinstance(command, str) or not command.strip():
+                raise ConfigError(f"{label}.update.command deve essere una stringa non vuota.")
     for target_name in TARGETS:
         target = targets[target_name]
         if not isinstance(target, dict):
@@ -107,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
         config = load_params(
             script_dir,
             params_path,
-            allowed_keys=("platform", "targets", "checks"),
+            allowed_keys=("platform", "targets", "checks", "executables"),
             required_keys=("platform", "targets", "checks"),
         )
         validate_config(config)
