@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 29 test. La prima esecuzione Kubuntu della versione a 28 test ha restituito **25 PASS e 3 FAIL**: due aspettative sui messaggi di errore e la selezione di `common` quando l'unico target richiesto è disabilitato. Le correzioni sono state applicate; la nuova suite da 29 test deve essere rieseguita su Kubuntu.
+- La suite Python contiene 29 test. La prima esecuzione Kubuntu della versione a 28 test ha restituito **25/28 PASS**; una seconda esecuzione, dopo l'aggiunta del test per `common`, ha restituito **25/29 PASS**. I quattro fallimenti riguardavano la forma singolare/plurale del messaggio per target sconosciuti e la perdita della diagnostica dei target disabilitati. Le correzioni sono state applicate; la suite da 29 test deve essere rieseguita.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -398,4 +398,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target; prima esecuzione Kubuntu 25/29 PASS e 4 FAIL, corretti messaggi di errore e selezione di `common` per target disabilitati. Suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target; esecuzioni Kubuntu: prima 25/28 PASS, poi 25/29 PASS; corretti messaggio per target sconosciuti e diagnostica dei target disabilitati. Suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. Nessun adapter o aggiornamento runtime è implementato.
