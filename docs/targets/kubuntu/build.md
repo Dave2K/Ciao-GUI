@@ -14,6 +14,8 @@ Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run 
 
 Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-build.log`; stdout e stderr restano visibili nel terminale.
 
+È disponibile la conversione `python3 scripts/run/run-linuxOS.py`, che mantiene il flusso di selezione, build, registrazione desktop entry Wayland/KDE e avvio. La suite `scripts/run/tests/test_run_linux_os.py` ha restituito **20/20 PASS nel container Linux dell'assistente**; la prova reale su Kubuntu è **DA TESTARE**. La versione Python usa ancora l'helper Bash `scripts/build/linux-native-cargo.sh`; il launcher Bash principale e le task VS Code non sono stati modificati e restano il riferimento operativo.
+
 ### Helper diretto con selezione profilo
 
 `bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, ma lo stato è **DA TESTARE su Kubuntu**: non usarla come sostituto finché la verifica reale non è completata. La versione Python continua temporaneamente a delegare a `scripts/build/linux-native-cargo.sh`; anche il nuovo `linux-native-cargo.py` deve essere verificato su Kubuntu prima di sostituire l'helper Bash. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
