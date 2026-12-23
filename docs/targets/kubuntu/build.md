@@ -10,7 +10,7 @@ Dalla root del clone:
 bash scripts/run/run-linuxOS.sh
 ```
 
-Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run desktop Release` e `Ciao-GUI: run desktop Debug` usano l'helper `scripts/build/linux-native-cargo.sh`. È disponibile la conversione `scripts/build/linux-native-cargo.py`, ma è **DA TESTARE su Kubuntu** e non è ancora collegata ai launcher o alle task; il Bash resta il riferimento operativo.
+Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run desktop Release` e `Ciao-GUI: run desktop Debug` usano l'helper `scripts/build/linux-native-cargo.sh`. È disponibile la conversione `scripts/build/linux-native-cargo.py`, usata dal launcher diretto legacy `scripts/run/linuxOS-run.py`. Su Kubuntu 26.10 ha superato `py_compile`, 11/11 test unitari e un'invocazione reale `cargo --version`; resta da verificare una build reale tramite helper e la parità completa con Bash. Gli altri launcher e le task continuano a usare il Bash come riferimento operativo.
 
 Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-build.log`; stdout e stderr restano visibili nel terminale.
 
