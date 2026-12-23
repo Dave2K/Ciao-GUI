@@ -24,6 +24,10 @@ Google Drive è un trasferimento manuale del backup To Do JSON, non una sincroni
 
 Le credenziali OAuth sono specifiche per host e target; consultare la guida del target prima di configurarle. Gli stati aperti sono registrati in [Problemi trasversali](problemi-trasversali.md) e nelle guide problemi di Android, Windows, macOS e iOS.
 
+### Configurazione OAuth Desktop su Linux
+
+Lo script `scripts/configure/google-drive/configure-google-drive-linux.sh` resta il riferimento operativo. È disponibile la conversione `scripts/configure/google-drive/configure-google-drive-linux.py`, che salva le credenziali localmente senza contattare Google, non mostra il Client Secret, applica permessi `700` alla directory e `600` ai file e rispetta `XDG_CONFIG_HOME` quando assoluto. La suite isolata è `scripts/configure/google-drive/tests/test_configure_google_drive_linux.py`; la conversione è **DA TESTARE su Kubuntu** e non sostituisce il Bash prima della verifica di parità.
+
 ## Riferimenti
 
 - [Google OAuth 2.0 desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)
