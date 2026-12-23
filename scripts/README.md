@@ -32,6 +32,10 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 `build/linux-native-cargo.py` è la conversione Python di `build/linux-native-cargo.sh`: inoltra gli argomenti a Cargo, duplica stdout/stderr nel log cumulativo e nel terminale e propaga l'exit code. È **DA TESTARE su Kubuntu**. Il launcher Python del profilo continua temporaneamente a usare l'helper Bash: il collegamento al nuovo helper avverrà solo dopo la verifica runtime su Kubuntu.
 
+### Diagnostica Android SDK XML
+
+`android/diagnose-sdk-xml-warning.py` è la conversione Python della diagnostica non distruttiva del warning SDK XML versione 4. Raccoglie versioni host/SDK, configurazione Gradle, metadati XML, log Android/Gradle e installazioni Android Studio; salva un report datato sotto `tmp/android-sdk-xml-warning/`. Non installa, aggiorna o modifica componenti. La suite dedicata è `python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py`; l'esito è ancora **DA ESEGUIRE**. Il Bash originale resta disponibile come fallback.
+
 ### Launcher Android Python
 
 `run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. I test isolati del launcher sono 5/5 PASS nel container Linux dell'assistente; il test su Kubuntu è **DA TESTARE**. Il launcher Bash resta il fallback operativo.
