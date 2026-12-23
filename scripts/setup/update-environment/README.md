@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 28 test: la baseline precedente è **24/24 PASS su Kubuntu il 2026-12-23**, inclusi i tre scenari sulla configurazione reale `params.example.json` per `desktop`, `web` e `android`. Quattro nuovi test multi-target sono stati aggiunti e sono in attesa di esecuzione su Kubuntu.
+- La suite Python contiene 29 test. La prima esecuzione Kubuntu della versione a 28 test ha restituito **25 PASS e 3 FAIL**: due aspettative sui messaggi di errore e la selezione di `common` quando l'unico target richiesto è disabilitato. Le correzioni sono state applicate; la nuova suite da 29 test deve essere rieseguita su Kubuntu.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -44,7 +44,7 @@ Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le ba
 3. `-path FILE` è facoltativo e seleziona un file JSON alternativo.
 4. `--silent` è facoltativo e sopprime tutti i messaggi ordinari, lasciando visibili soltanto gli errori su stderr.
 5. In assenza di `-path`, il programma cerca `params.json` accanto allo strumento. Non deve ripiegare silenziosamente su `params.example.json`.
-6. Tutti i target richiesti sono validati prima della selezione; nomi sconosciuti o duplicati producono errore. I target abilitati sono elaborati nell'ordine CLI. Se esiste `common` ed è richiesto almeno un target diverso da `common`, viene incluso una sola volta e prima degli altri target. I target disabilitati sono saltati senza bloccare quelli abilitati.
+6. Tutti i target richiesti sono validati prima della selezione; nomi sconosciuti o duplicati producono errore. I target abilitati sono elaborati nell'ordine CLI. Se esiste `common` ed è richiesto almeno un target diverso da `common` effettivamente abilitato, viene incluso una sola volta e prima degli altri target. I target disabilitati sono saltati senza bloccare quelli abilitati; se tutti i target richiesti sono disabilitati, `common` non viene selezionato.
 7. I moduli seguono `modules.orders`; ogni `enabled` presente, anche nei componenti annidati, deve essere booleano. Se assente, l'elemento è considerato abilitato.
 8. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
 9. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
@@ -398,4 +398,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target e quattro test dedicati aggiunti; esecuzione della suite aggiornata su Kubuntu ancora da effettuare. Baseline precedente 24/24 PASS. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — supporto CLI multi-target; prima esecuzione Kubuntu 25/28 PASS e 3 FAIL, corretti messaggi di errore e selezione di `common` per target disabilitati. Suite aggiornata a 29 test, riesecuzione Kubuntu in attesa. Nessun adapter o aggiornamento runtime è implementato.
