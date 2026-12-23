@@ -167,123 +167,120 @@
     "macos": {
       "enabled": true,
       "targets": {
-        "enabled": true,
-        "modules": {
-          "orders": [
-            "common",
-            "desktop",
-            "web",
-            "ios"
-          ],
-          "common": {
-            "enabled": true,
-            "modules": {
-              "orders": [
-                "homebrew",
-                "rust",
-                "vscode",
-                "requirements"
+        "orders": [
+          "common",
+          "desktop",
+          "web",
+          "ios"
+        ],
+        "common": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "homebrew",
+              "rust",
+              "vscode",
+              "requirements"
+            ],
+            "homebrew": {
+              "update_command": "brew update",
+              "formulas": [
+                "bash",
+                "python"
               ],
-              "homebrew": {
-                "update_command": "brew update",
-                "formulas": [
-                  "bash",
-                  "python"
+              "bash": {
+                "minimum_major_version": 4,
+                "build_from_source_on": "x86_64"
+              }
+            },
+            "rust": {
+              "update": {
+                "commands": [
+                  "rustup self update",
+                  "rustup update stable"
                 ],
-                "bash": {
-                  "minimum_major_version": 4,
-                  "build_from_source_on": "x86_64"
-                }
-              },
-              "rust": {
-                "update": {
-                  "commands": [
-                    "rustup self update",
-                    "rustup update stable"
-                  ],
-                  "components": [
-                    "rustfmt",
-                    "clippy"
-                  ]
-                }
-              },
-              "vscode": {
-                "extensions": [
-                  "openai.chatgpt",
-                  "rust-lang.rust-analyzer",
-                  "Slint.slint",
-                  "vadimcn.vscode-lldb",
-                  "ms-vscode.wasm-dwarf-debugging"
+                "components": [
+                  "rustfmt",
+                  "clippy"
                 ]
-              },
-              "requirements": {
-                "xcode": {
-                  "required": true,
-                  "managed_by": "apple",
-                  "validation_command": "xcode-select -p"
-                }
+              }
+            },
+            "vscode": {
+              "extensions": [
+                "openai.chatgpt",
+                "rust-lang.rust-analyzer",
+                "Slint.slint",
+                "vadimcn.vscode-lldb",
+                "ms-vscode.wasm-dwarf-debugging"
+              ]
+            },
+            "requirements": {
+              "xcode": {
+                "required": true,
+                "managed_by": "apple",
+                "validation_command": "xcode-select -p"
               }
             }
-          },
-          "desktop": {
-            "enabled": true,
-            "modules": {
-              "orders": []
-            }
-          },
-          "web": {
-            "enabled": true,
-            "modules": {
-              "orders": [
-                "rust",
-                "cargo"
-              ],
-              "rust": {
-                "targets": [
-                  "wasm32-unknown-unknown"
-                ]
-              },
-              "cargo": {
-                "trunk": {
-                  "version": "0.22.2",
-                  "install": {
-                    "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
-                  }
+          }
+        },
+        "desktop": {
+          "enabled": true,
+          "modules": {
+            "orders": []
+          }
+        },
+        "web": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "rust",
+              "cargo"
+            ],
+            "rust": {
+              "targets": [
+                "wasm32-unknown-unknown"
+              ]
+            },
+            "cargo": {
+              "trunk": {
+                "version": "0.22.2",
+                "install": {
+                  "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
                 }
-              },
-              "playwright": {
-                "enabled": false,
-                "reason": "Web E2E non ancora integrato nella suite macOS"
               }
+            },
+            "playwright": {
+              "enabled": false,
+              "reason": "Web E2E non ancora integrato nella suite macOS"
             }
-          },
-          "ios": {
-            "enabled": true,
-            "modules": {
-              "orders": [
-                "homebrew",
-                "rust"
+          }
+        },
+        "ios": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "homebrew",
+              "rust"
+            ],
+            "homebrew": {
+              "formulas": [
+                "xcodegen",
+                "ios-deploy",
+                "openssl@3"
               ],
-              "homebrew": {
-                "formulas": [
-                  "xcodegen",
-                  "ios-deploy",
-                  "openssl@3"
-                ],
-                "ios_deploy": {
-                  "required_for_release_ios_major_versions": [
-                    15,
-                    16
-                  ]
-                }
-              },
-              "rust": {
-                "targets": {
-                  "device": "aarch64-apple-ios",
-                  "simulator": {
-                    "x86_64": "x86_64-apple-ios",
-                    "aarch64": "aarch64-apple-ios-sim"
-                  }
+              "ios_deploy": {
+                "required_for_release_ios_major_versions": [
+                  15,
+                  16
+                ]
+              }
+            },
+            "rust": {
+              "targets": {
+                "device": "aarch64-apple-ios",
+                "simulator": {
+                  "x86_64": "x86_64-apple-ios",
+                  "aarch64": "aarch64-apple-ios-sim"
                 }
               }
             }
