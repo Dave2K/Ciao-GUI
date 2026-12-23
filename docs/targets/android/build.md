@@ -49,6 +49,6 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — Gradle e la System Image Android sono gestiti dalla task UPDATE; suite lifecycle 27/27, builder 28/28 e orchestratore 14/14 PASS; runtime `installed_app` Android Settings PASS completo su AVD Phone e Tablet; pipeline Ciao-GUI completa PASS su AVD Phone; launcher Bash ancora operativo.
+- **Ultimo aggiornamento:** 2026-12-23 — aggiunta modalità Python `ui_e2e`, ancora DA TESTARE su Kubuntu/AVD; Gradle e System Image restano gestiti dalla task UPDATE. Le baseline precedenti lifecycle 27/27, builder 28/28 e orchestratore 14/14 PASS e i runtime standard Phone/Tablet restano evidenze storiche; launcher Bash ancora operativo.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
