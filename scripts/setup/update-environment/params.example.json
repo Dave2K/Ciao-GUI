@@ -1,292 +1,431 @@
 {
-  "platform": "linux",
-  "targets": {
-    "common": {
+  "platform": {
+    "linux": {
       "enabled": true,
-      "modules": {
-        "orders": [
-          "apt",
-          "executables"
-        ],
-        "apt": {
-          "enabled": true,
-          "packages": [
-            "build-essential",
-            "pkg-config",
-            "git",
-            "curl",
-            "python3",
-            "python3-venv"
-          ]
-        },
-        "executables": {
-          "rust": {
-            "install": {
-              "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
-            },
-            "update": {
-              "commands": [
-                "rustup self update",
-                "rustup update stable"
-              ],
-              "components": [
-                "rustfmt",
-                "clippy"
-              ]
-            }
-          },
-          "vscode": {
-            "extensions": [
-              "openai.chatgpt",
-              "rust-lang.rust-analyzer",
-              "Slint.slint",
-              "vadimcn.vscode-lldb",
-              "ms-vscode.wasm-dwarf-debugging"
-            ]
-          }
-        }
-      }
-    },
-    "desktop": {
-      "enabled": true,
-      "modules": {
-        "orders": [
-          "apt"
-        ],
-        "apt": {
-          "enabled": true,
-          "packages": [
-            "libx11-xcb-dev",
-            "xinput",
-            "libxcursor-dev",
-            "libxkbcommon-x11-dev",
-            "libx11-dev",
-            "libwayland-dev",
-            "libxkbcommon-dev",
-            "libfontconfig-dev"
-          ]
-        }
-      }
-    },
-    "web": {
-      "enabled": true,
-      "modules": {
-        "orders": [
-          "rust",
-          "cargo",
-          "python"
-        ],
-        "rust": {
-          "targets": [
-            "wasm32-unknown-unknown"
-          ]
-        },
-        "cargo": {
-          "trunk": {
-            "version": "0.22.2",
-            "install": {
-              "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
-            }
-          }
-        },
-        "python": {
-          "playwright": {
-            "enabled_on": [
-              "linux"
-            ],
-            "python_minimum": "3.11",
-            "virtualenv": "build/linux/web-e2e-venv",
-            "packages": [
-              "playwright"
-            ],
-            "browsers": [
-              "chromium"
-            ],
-            "install_commands": [
-              "python3 -m venv build/linux/web-e2e-venv",
-              "build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip",
-              "build/linux/web-e2e-venv/bin/python -m pip install --upgrade playwright",
-              "sudo build/linux/web-e2e-venv/bin/python -m playwright install-deps chromium",
-              "build/linux/web-e2e-venv/bin/python -m playwright install chromium --no-remove"
-            ]
-          }
-        }
-      }
-    },
-    "android": {
-      "enabled": true,
-      "modules": {
-        "orders": [
-          "apt",
-          "rust",
-          "sdk",
-          "gradle"
-        ],
-        "apt": {
-          "packages": [
-            "openjdk-17-jdk",
-            "unzip"
-          ]
-        },
-        "rust": {
-          "targets": [
-            "aarch64-linux-android",
-            "x86_64-linux-android"
-          ]
-        },
-        "sdk": {
-          "cli": {
-            "update_command": "android update"
-          },
-          "packages": [
-            "cmdline-tools/latest",
-            "platform-tools",
-            "emulator",
-            "platforms/android-37.0",
-            "build-tools/37.0.0",
-            "ndk/30.0.16248370"
-          ],
-          "system_image": {
-            "default": "system-images/android-37.0/google_apis/x86_64",
-            "use_avd_config_when_available": true
-          }
-        },
-        "gradle": {
-          "version": "9.3.1",
-          "url": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip",
-          "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
-          "install_directory": "build/android/cache/tools/gradle",
-          "archive": "build/android/cache/downloads/gradle-9.3.1-bin.zip"
-        }
-      }
-    },
-    "platform": {
-      "enabled": true,
-      "modules": {
-        "orders": [
-          "macos"
-        ],
-        "macos": {
+      "targets": {
+        "common": {
           "enabled": true,
           "modules": {
             "orders": [
-              "common",
-              "desktop",
-              "web",
-              "ios"
+              "apt",
+              "executables"
             ],
-            "common": {
+            "apt": {
               "enabled": true,
-              "modules": {
-                "orders": [
-                  "homebrew",
-                  "rust",
-                  "vscode",
-                  "requirements"
-                ],
-                "homebrew": {
-                  "update_command": "brew update",
-                  "formulas": [
-                    "bash",
-                    "python"
+              "packages": [
+                "build-essential",
+                "pkg-config",
+                "git",
+                "curl",
+                "python3",
+                "python3-venv"
+              ]
+            },
+            "executables": {
+              "rust": {
+                "install": {
+                  "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+                },
+                "update": {
+                  "commands": [
+                    "rustup self update",
+                    "rustup update stable"
                   ],
-                  "bash": {
-                    "minimum_major_version": 4,
-                    "build_from_source_on": "x86_64"
-                  }
-                },
-                "rust": {
-                  "update": {
-                    "commands": [
-                      "rustup self update",
-                      "rustup update stable"
-                    ],
-                    "components": [
-                      "rustfmt",
-                      "clippy"
-                    ]
-                  }
-                },
-                "vscode": {
-                  "extensions": [
-                    "openai.chatgpt",
-                    "rust-lang.rust-analyzer",
-                    "Slint.slint",
-                    "vadimcn.vscode-lldb",
-                    "ms-vscode.wasm-dwarf-debugging"
+                  "components": [
+                    "rustfmt",
+                    "clippy"
                   ]
-                },
-                "requirements": {
-                  "xcode": {
-                    "required": true,
-                    "managed_by": "apple",
-                    "validation_command": "xcode-select -p"
-                  }
+                }
+              },
+              "vscode": {
+                "extensions": [
+                  "openai.chatgpt",
+                  "rust-lang.rust-analyzer",
+                  "Slint.slint",
+                  "vadimcn.vscode-lldb",
+                  "ms-vscode.wasm-dwarf-debugging"
+                ]
+              }
+            }
+          }
+        },
+        "desktop": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "apt"
+            ],
+            "apt": {
+              "enabled": true,
+              "packages": [
+                "libx11-xcb-dev",
+                "xinput",
+                "libxcursor-dev",
+                "libxkbcommon-x11-dev",
+                "libx11-dev",
+                "libwayland-dev",
+                "libxkbcommon-dev",
+                "libfontconfig-dev"
+              ]
+            }
+          }
+        },
+        "web": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "rust",
+              "cargo",
+              "python"
+            ],
+            "rust": {
+              "targets": [
+                "wasm32-unknown-unknown"
+              ]
+            },
+            "cargo": {
+              "trunk": {
+                "version": "0.22.2",
+                "install": {
+                  "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
                 }
               }
             },
-            "desktop": {
-              "enabled": true,
-              "modules": {
-                "orders": []
+            "python": {
+              "playwright": {
+                "enabled_on": [
+                  "linux"
+                ],
+                "python_minimum": "3.11",
+                "virtualenv": "build/linux/web-e2e-venv",
+                "packages": [
+                  "playwright"
+                ],
+                "browsers": [
+                  "chromium"
+                ],
+                "install_commands": [
+                  "python3 -m venv build/linux/web-e2e-venv",
+                  "build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip",
+                  "build/linux/web-e2e-venv/bin/python -m pip install --upgrade playwright",
+                  "sudo build/linux/web-e2e-venv/bin/python -m playwright install-deps chromium",
+                  "build/linux/web-e2e-venv/bin/python -m playwright install chromium --no-remove"
+                ]
+              }
+            }
+          }
+        },
+        "android": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "apt",
+              "rust",
+              "sdk",
+              "gradle"
+            ],
+            "apt": {
+              "packages": [
+                "openjdk-17-jdk",
+                "unzip"
+              ]
+            },
+            "rust": {
+              "targets": [
+                "aarch64-linux-android",
+                "x86_64-linux-android"
+              ]
+            },
+            "sdk": {
+              "cli": {
+                "update_command": "android update"
+              },
+              "packages": [
+                "cmdline-tools/latest",
+                "platform-tools",
+                "emulator",
+                "platforms/android-37.0",
+                "build-tools/37.0.0",
+                "ndk/30.0.16248370"
+              ],
+              "system_image": {
+                "default": "system-images/android-37.0/google_apis/x86_64",
+                "use_avd_config_when_available": true
               }
             },
-            "web": {
-              "enabled": true,
-              "modules": {
-                "orders": [
-                  "rust",
-                  "cargo"
+            "gradle": {
+              "version": "9.3.1",
+              "url": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip",
+              "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
+              "install_directory": "build/android/cache/tools/gradle",
+              "archive": "build/android/cache/downloads/gradle-9.3.1-bin.zip"
+            }
+          }
+        }
+      }
+    },
+    "macos": {
+      "enabled": true,
+      "targets": {
+        "enabled": true,
+        "modules": {
+          "orders": [
+            "common",
+            "desktop",
+            "web",
+            "ios"
+          ],
+          "common": {
+            "enabled": true,
+            "modules": {
+              "orders": [
+                "homebrew",
+                "rust",
+                "vscode",
+                "requirements"
+              ],
+              "homebrew": {
+                "update_command": "brew update",
+                "formulas": [
+                  "bash",
+                  "python"
                 ],
-                "rust": {
-                  "targets": [
-                    "wasm32-unknown-unknown"
-                  ]
-                },
-                "cargo": {
-                  "trunk": {
-                    "version": "0.22.2",
-                    "install": {
-                      "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
-                    }
-                  }
-                },
-                "playwright": {
-                  "enabled": false,
-                  "reason": "Web E2E non ancora integrato nella suite macOS"
+                "bash": {
+                  "minimum_major_version": 4,
+                  "build_from_source_on": "x86_64"
                 }
-              }
-            },
-            "ios": {
-              "enabled": true,
-              "modules": {
-                "orders": [
-                  "homebrew",
-                  "rust"
-                ],
-                "homebrew": {
-                  "formulas": [
-                    "xcodegen",
-                    "ios-deploy",
-                    "openssl@3"
+              },
+              "rust": {
+                "update": {
+                  "commands": [
+                    "rustup self update",
+                    "rustup update stable"
                   ],
-                  "ios_deploy": {
-                    "required_for_release_ios_major_versions": [
-                      15,
-                      16
-                    ]
+                  "components": [
+                    "rustfmt",
+                    "clippy"
+                  ]
+                }
+              },
+              "vscode": {
+                "extensions": [
+                  "openai.chatgpt",
+                  "rust-lang.rust-analyzer",
+                  "Slint.slint",
+                  "vadimcn.vscode-lldb",
+                  "ms-vscode.wasm-dwarf-debugging"
+                ]
+              },
+              "requirements": {
+                "xcode": {
+                  "required": true,
+                  "managed_by": "apple",
+                  "validation_command": "xcode-select -p"
+                }
+              }
+            }
+          },
+          "desktop": {
+            "enabled": true,
+            "modules": {
+              "orders": []
+            }
+          },
+          "web": {
+            "enabled": true,
+            "modules": {
+              "orders": [
+                "rust",
+                "cargo"
+              ],
+              "rust": {
+                "targets": [
+                  "wasm32-unknown-unknown"
+                ]
+              },
+              "cargo": {
+                "trunk": {
+                  "version": "0.22.2",
+                  "install": {
+                    "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
                   }
-                },
-                "rust": {
-                  "targets": {
-                    "device": "aarch64-apple-ios",
-                    "simulator": {
-                      "x86_64": "x86_64-apple-ios",
-                      "aarch64": "aarch64-apple-ios-sim"
-                    }
+                }
+              },
+              "playwright": {
+                "enabled": false,
+                "reason": "Web E2E non ancora integrato nella suite macOS"
+              }
+            }
+          },
+          "ios": {
+            "enabled": true,
+            "modules": {
+              "orders": [
+                "homebrew",
+                "rust"
+              ],
+              "homebrew": {
+                "formulas": [
+                  "xcodegen",
+                  "ios-deploy",
+                  "openssl@3"
+                ],
+                "ios_deploy": {
+                  "required_for_release_ios_major_versions": [
+                    15,
+                    16
+                  ]
+                }
+              },
+              "rust": {
+                "targets": {
+                  "device": "aarch64-apple-ios",
+                  "simulator": {
+                    "x86_64": "x86_64-apple-ios",
+                    "aarch64": "aarch64-apple-ios-sim"
                   }
                 }
               }
+            }
+          }
+        }
+      }
+    },
+    "windows": {
+      "enabled": true,
+      "targets": {
+        "common": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "rust",
+              "python",
+              "git",
+              "vscode",
+              "requirements"
+            ],
+            "rust": {
+              "minimum_version": "1.95.0",
+              "toolchain": "stable",
+              "update": {
+                "commands": [
+                  "rustup self update",
+                  "rustup update stable"
+                ],
+                "components": [
+                  "rustfmt",
+                  "clippy"
+                ],
+                "targets": [
+                  "wasm32-unknown-unknown"
+                ]
+              }
+            },
+            "python": {
+              "minimum_version": "3.11.0",
+              "package_manager": "winget",
+              "package_id": "Python.Python.3.11",
+              "install_scope": "user",
+              "update": true
+            },
+            "git": {
+              "package_manager": "winget",
+              "package_id": "Git.Git",
+              "install_if_missing": true,
+              "update": true
+            },
+            "vscode": {
+              "extensions": [
+                "openai.chatgpt",
+                "rust-lang.rust-analyzer",
+                "Slint.slint",
+                "vadimcn.vscode-lldb",
+                "ms-vscode.wasm-dwarf-debugging"
+              ],
+              "compare_marketplace_versions": true,
+              "install_missing": true,
+              "update_outdated": true
+            },
+            "requirements": {
+              "powershell_minimum_version": "5.1",
+              "repository_root_required": true,
+              "required_files": [
+                "Cargo.toml",
+                "Cargo.lock"
+              ],
+              "cargo_validation_command": "cargo metadata --locked --no-deps --format-version 1"
+            }
+          }
+        },
+        "desktop": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "visual_studio"
+            ],
+            "visual_studio": {
+              "required": true,
+              "product_id": "Microsoft.VisualStudio.2022.BuildTools",
+              "required_components": [
+                "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
+              ],
+              "installer": "Visual Studio Installer",
+              "update_existing_instances": true,
+              "update_arguments": [
+                "update",
+                "--passive",
+                "--norestart"
+              ],
+              "windows_sdk": {
+                "required": true,
+                "verification_path": "%ProgramFiles(x86)%/Windows Kits/10/Include",
+                "installation_managed_by": "visual_studio_installer"
+              },
+              "compiler_tools": [
+                "cl.exe",
+                "link.exe"
+              ],
+              "compiler_tools_path_note": "Aprire VS Code da Developer PowerShell for VS se non sono nel PATH."
+            }
+          }
+        },
+        "web": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "trunk",
+              "playwright"
+            ],
+            "trunk": {
+              "version": "0.22.2",
+              "install": {
+                "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
+              }
+            },
+            "playwright": {
+              "enabled": true,
+              "python_minimum_version": "3.11.0",
+              "package": "playwright",
+              "package_manager": "python -m pip",
+              "update_commands": [
+                "python -m pip install --upgrade pip",
+                "python -m pip install --upgrade playwright"
+              ],
+              "browsers": [
+                "chromium"
+              ],
+              "browser_components": [
+                "chromium",
+                "chromium-headless-shell",
+                "auxiliary"
+              ],
+              "browser_path": "%LOCALAPPDATA%/ms-playwright",
+              "install_command": "python -m playwright install chromium --no-remove",
+              "verify_commands": [
+                "python -m playwright install --dry-run chromium",
+                "python -m playwright install --list"
+              ],
+              "verify_installed_revisions": true
             }
           }
         }
