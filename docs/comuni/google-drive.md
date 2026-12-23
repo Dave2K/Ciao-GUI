@@ -28,6 +28,10 @@ Le credenziali OAuth sono specifiche per host e target; consultare la guida del 
 
 Lo script `scripts/configure/google-drive/configure-google-drive-linux.sh` resta il riferimento operativo. È disponibile la conversione `scripts/configure/google-drive/configure-google-drive-linux.py`, che salva le credenziali localmente senza contattare Google, non mostra il Client Secret, applica permessi `700` alla directory e `600` ai file e rispetta `XDG_CONFIG_HOME` quando assoluto. La suite isolata è `scripts/configure/google-drive/tests/test_configure_google_drive_linux.py`; la conversione è **DA TESTARE su Kubuntu** e non sostituisce il Bash prima della verifica di parità.
 
+### Configurazione OAuth Web su Linux
+
+`scripts/configure/google-drive/configure-google-drive-web-linux.py` è la conversione Python del configuratore Bash Linux. Salva Client ID e Client Secret Web nella directory privata `ciao-gui` sotto `XDG_CONFIG_HOME` assoluto oppure `~/.config`; acquisisce il secret senza eco e applica permessi directory `700` e file `600`. Non contatta Google e non avvia il backend. La suite `scripts/configure/google-drive/tests/test_configure_google_drive_web_linux.py` ha restituito **8/8 PASS nel container Linux dell'assistente**. Esecuzione su Kubuntu e confronto di parità con il Bash **DA TESTARE**; il Bash resta il riferimento operativo.
+
 ## Riferimenti
 
 - [Google OAuth 2.0 desktop apps](https://developers.google.com/identity/protocols/oauth2/native-app)
