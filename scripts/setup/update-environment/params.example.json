@@ -34,6 +34,15 @@
                 "clippy"
               ]
             }
+          },
+          "vscode": {
+            "extensions": [
+              "openai.chatgpt",
+              "rust-lang.rust-analyzer",
+              "Slint.slint",
+              "vadimcn.vscode-lldb",
+              "ms-vscode.wasm-dwarf-debugging"
+            ]
           }
         }
       }
@@ -56,6 +65,137 @@
             "libxkbcommon-dev",
             "libfontconfig-dev"
           ]
+        }
+      }
+    },
+    "web": {
+      "enabled": true,
+      "modules": {
+        "orders": [
+          "rust",
+          "cargo",
+          "python"
+        ],
+        "rust": {
+          "targets": [
+            "wasm32-unknown-unknown"
+          ]
+        },
+        "cargo": {
+          "trunk": {
+            "version": "0.22.2",
+            "install": {
+              "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
+            }
+          }
+        },
+        "python": {
+          "playwright": {
+            "enabled_on": [
+              "linux"
+            ],
+            "python_minimum": "3.11",
+            "virtualenv": "build/linux/web-e2e-venv",
+            "packages": [
+              "playwright"
+            ],
+            "browsers": [
+              "chromium"
+            ],
+            "install_commands": [
+              "python3 -m venv build/linux/web-e2e-venv",
+              "build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip",
+              "build/linux/web-e2e-venv/bin/python -m pip install --upgrade playwright",
+              "sudo build/linux/web-e2e-venv/bin/python -m playwright install-deps chromium",
+              "build/linux/web-e2e-venv/bin/python -m playwright install chromium --no-remove"
+            ]
+          }
+        }
+      }
+    },
+    "android": {
+      "enabled": true,
+      "modules": {
+        "orders": [
+          "apt",
+          "rust",
+          "sdk",
+          "gradle"
+        ],
+        "apt": {
+          "packages": [
+            "openjdk-17-jdk",
+            "unzip"
+          ]
+        },
+        "rust": {
+          "targets": [
+            "aarch64-linux-android",
+            "x86_64-linux-android"
+          ]
+        },
+        "sdk": {
+          "cli": {
+            "update_command": "android update"
+          },
+          "packages": [
+            "cmdline-tools/latest",
+            "platform-tools",
+            "emulator",
+            "platforms/android-37.0",
+            "build-tools/37.0.0",
+            "ndk/30.0.16248370"
+          ],
+          "system_image": {
+            "default": "system-images/android-37.0/google_apis/x86_64",
+            "use_avd_config_when_available": true
+          }
+        },
+        "gradle": {
+          "version": "9.3.1",
+          "url": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip",
+          "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
+          "install_directory": "build/android/cache/tools/gradle",
+          "archive": "build/android/cache/downloads/gradle-9.3.1-bin.zip"
+        }
+      }
+    },
+    "platform": {
+      "enabled": true,
+      "modules": {
+        "orders": [
+          "macos"
+        ],
+        "macos": {
+          "enabled": true,
+          "modules": {
+            "orders": [
+              "homebrew",
+              "rust"
+            ],
+            "homebrew": {
+              "formulas": [
+                "bash",
+                "xcodegen",
+                "ios-deploy",
+                "python",
+                "openssl@3"
+              ],
+              "bash": {
+                "minimum_major_version": 4,
+                "build_from_source_on": "x86_64"
+              }
+            },
+            "rust": {
+              "targets": {
+                "device": "aarch64-apple-ios",
+                "simulator": {
+                  "x86_64": "x86_64-apple-ios",
+                  "aarch64": "aarch64-apple-ios-sim"
+                }
+              }
+            }
+          }
         }
       }
     }
