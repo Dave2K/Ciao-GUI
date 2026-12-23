@@ -170,28 +170,121 @@
           "enabled": true,
           "modules": {
             "orders": [
-              "homebrew",
-              "rust"
+              "common",
+              "desktop",
+              "web",
+              "ios"
             ],
-            "homebrew": {
-              "formulas": [
-                "bash",
-                "xcodegen",
-                "ios-deploy",
-                "python",
-                "openssl@3"
-              ],
-              "bash": {
-                "minimum_major_version": 4,
-                "build_from_source_on": "x86_64"
+            "common": {
+              "enabled": true,
+              "modules": {
+                "orders": [
+                  "homebrew",
+                  "rust",
+                  "vscode",
+                  "requirements"
+                ],
+                "homebrew": {
+                  "update_command": "brew update",
+                  "formulas": [
+                    "bash",
+                    "python"
+                  ],
+                  "bash": {
+                    "minimum_major_version": 4,
+                    "build_from_source_on": "x86_64"
+                  }
+                },
+                "rust": {
+                  "update": {
+                    "commands": [
+                      "rustup self update",
+                      "rustup update stable"
+                    ],
+                    "components": [
+                      "rustfmt",
+                      "clippy"
+                    ]
+                  }
+                },
+                "vscode": {
+                  "extensions": [
+                    "openai.chatgpt",
+                    "rust-lang.rust-analyzer",
+                    "Slint.slint",
+                    "vadimcn.vscode-lldb",
+                    "ms-vscode.wasm-dwarf-debugging"
+                  ]
+                },
+                "requirements": {
+                  "xcode": {
+                    "required": true,
+                    "managed_by": "apple",
+                    "validation_command": "xcode-select -p"
+                  }
+                }
               }
             },
-            "rust": {
-              "targets": {
-                "device": "aarch64-apple-ios",
-                "simulator": {
-                  "x86_64": "x86_64-apple-ios",
-                  "aarch64": "aarch64-apple-ios-sim"
+            "desktop": {
+              "enabled": true,
+              "modules": {
+                "orders": []
+              }
+            },
+            "web": {
+              "enabled": true,
+              "modules": {
+                "orders": [
+                  "rust",
+                  "cargo"
+                ],
+                "rust": {
+                  "targets": [
+                    "wasm32-unknown-unknown"
+                  ]
+                },
+                "cargo": {
+                  "trunk": {
+                    "version": "0.22.2",
+                    "install": {
+                      "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
+                    }
+                  }
+                },
+                "playwright": {
+                  "enabled": false,
+                  "reason": "Web E2E non ancora integrato nella suite macOS"
+                }
+              }
+            },
+            "ios": {
+              "enabled": true,
+              "modules": {
+                "orders": [
+                  "homebrew",
+                  "rust"
+                ],
+                "homebrew": {
+                  "formulas": [
+                    "xcodegen",
+                    "ios-deploy",
+                    "openssl@3"
+                  ],
+                  "ios_deploy": {
+                    "required_for_release_ios_major_versions": [
+                      15,
+                      16
+                    ]
+                  }
+                },
+                "rust": {
+                  "targets": {
+                    "device": "aarch64-apple-ios",
+                    "simulator": {
+                      "x86_64": "x86_64-apple-ios",
+                      "aarch64": "aarch64-apple-ios-sim"
+                    }
+                  }
                 }
               }
             }
