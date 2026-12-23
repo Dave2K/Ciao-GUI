@@ -18,7 +18,7 @@ La suite `python scripts/configure/google-drive/tests/test_configure_google_driv
 
 ### Test isolati configuratore OAuth Web Python
 
-La suite `python scripts/configure/google-drive/tests/test_configure_google_drive_web_windows.py -v` contiene 12 test unitari predisposti per directory APPDATA, validazione Client ID/Secret, lettura valori esistenti, parsing SID, comandi ACL per directory/file, error handling, scrittura staged, cleanup, mantenimento dei valori e mancata esposizione del secret. **NON ESEGUITI**. Le chiamate a `whoami.exe` e `icacls.exe` sono simulate nei test; eseguire la suite su Windows e confrontare il comportamento con il PowerShell ripristinato prima di considerare la conversione equivalente.
+La suite `python scripts/configure/google-drive/tests/test_configure_google_drive_web_windows.py -v` contiene 13 test unitari predisposti per directory APPDATA, validazione Client ID/Secret, lettura valori esistenti, parsing SID, comandi ACL per directory/file, error handling, scrittura staged, cleanup, mantenimento dei valori e mancata esposizione del secret. **NON ESEGUITI**. Le chiamate a `whoami.exe` e `icacls.exe` sono simulate nei test; eseguire la suite su Windows e confrontare il comportamento con il PowerShell ripristinato prima di considerare la conversione equivalente.
 
 ### Collaudo ACL OAuth Google Drive
 
