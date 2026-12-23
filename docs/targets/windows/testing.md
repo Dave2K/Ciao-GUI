@@ -42,4 +42,4 @@ La preparazione Windows tramite task 30 installa e verifica Python, Playwright e
 - Il controllo ambiente non è un test funzionale UI né una verifica E2E.
 - DISM `/ScanHealth` ha riportato «L'archivio dei componenti è ripristinabile» pur terminando con codice 0; non è stata eseguita una riparazione. SFC `/verifyonly` non ha rilevato violazioni.
 
-Non interpretare il controllo ambiente o i test Rust come certificazione completa dell'applicazione. Gli E2E Native Desktop Slint e Web Playwright sono inclusi nella suite aggregata `windows-desktop` e nella task VS Code; il PASS aggregato su Windows resta da raccogliere.
+Non interpretare il controllo ambiente o i test Rust come certificazione completa dell'applicazione. Gli E2E Native Desktop Slint e Web Playwright sono inclusi nella suite aggregata `windows-desktop` e nella task VS Code. La suite aggregata Windows del 2026-12-22 è stata effettivamente eseguita e ha restituito PASS=6, FAIL=0, BLOCKED=0, SKIP=1; il solo SKIP riguarda il controllo della sintassi shell, non disponibile nell'ambiente Windows.
