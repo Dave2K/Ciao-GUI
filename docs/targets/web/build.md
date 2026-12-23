@@ -11,6 +11,8 @@ bash scripts/run/run-webOS.sh --release
 
 Senza parametro lo script propone una scelta interattiva, Release predefinito. Debug usa `Trunk.debug.toml`; Release usa `Trunk.toml`.
 
+È disponibile la conversione `python3 scripts/run/run-webOS.py --debug` oppure `--release`. `py_compile` e 17/17 test unitari sono PASS nel container Linux dell'assistente. Il launcher Python conserva il backend automatico Google Drive su Linux e il solo frontend su macOS. Esecuzione runtime e confronto di parità su Kubuntu, oltre alla verifica su macOS, sono **DA TESTARE**. Le task VS Code continuano a usare il Bash (su macOS tramite `with-modern-bash.sh`); non sostituirlo prima della verifica.
+
 ## Windows
 
 ```powershell
@@ -29,6 +31,6 @@ Non avviare contemporaneamente due server sulla porta 8080. Interrompere la task
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Web separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-23 — documentata la conversione Python del launcher Web Linux/macOS e il suo stato DA TESTARE.
 
 I prerequisiti sono in [toolchain.md](toolchain.md); i test in [testing.md](testing.md).
