@@ -53,7 +53,9 @@ L'orchestratore interattivo generale per selezionare e avviare gli strumenti sar
 
 ## Suite di test
 
-L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
+L'entry point aggregato è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
+
+`test/test-native-logging.py` è la conversione Python del controllo mirato Native Logging Linux. Esegue i test Rust dei package condivisi/Native, i controlli statici MessageBox/logger, i test write/flush e una prova runtime su file e stderr. La suite Python dedicata è `python3 scripts/test/tests/test_native_logging.py -v`. La conversione è **DA TESTARE su Kubuntu** e non è ancora collegata a `test-suite.py`; `test/test-native-logging.sh` resta il riferimento operativo fino alla verifica di parità.
 
 ## Strumenti Android
 
