@@ -95,13 +95,12 @@ Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, ch
 
 1. Carica e valida integralmente il JSON prima di avviare processi.
 2. Invoca il lifecycle in modalità `none` per selezionare/avviare l'AVD e attenderne il boot.
-3. Per `pipeline` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
-4. Per `ui_e2e`, avvia l'Activity con l'extra MCP e prepara il port forwarding; per le altre modalità usa il lifecycle per l'avvio standard.
-5. Per `existing_apk`, verifica il file APK configurato.
-6. Installa l'APK quando previsto.
-7. Per le modalità standard invoca il lifecycle per avviare l'app e verificarne l'apertura.
-8. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`.
-9. Nel blocco `finally`, le modalità standard invocano il lifecycle per chiudere l'app e gestire l'AVD. `ui_e2e` conserva invece l'AVD acceso, lascia alla suite la chiusura UI dell'app e rimuove il solo port forwarding MCP residuo.
+3. Per `existing_apk`, verifica il file APK configurato.
+4. Per `pipeline` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
+5. Installa l'APK quando previsto.
+6. Per `ui_e2e`, avvia l'Activity con l'extra MCP e prepara il port forwarding; per le altre modalità usa il lifecycle per l'avvio standard.
+7. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`.
+8. Nel blocco `finally`, le modalità standard invocano il lifecycle per chiudere l'app e gestire l'AVD. `ui_e2e` conserva invece l'AVD acceso, lascia alla suite la chiusura UI dell'app e rimuove il solo port forwarding MCP residuo.
 
 Il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale, inclusi errori di build, installazione, avvio e test. Se il boot va in timeout dopo che il seriale è stato rilevato, viene tentato ugualmente. Un errore di cleanup resta distinto dall'errore primario e non trasforma un test fallito in PASS. Se il dispositivo non è mai comparso su ADB, non esiste ancora un seriale su cui effettuare il cleanup.
 
@@ -117,7 +116,7 @@ Il report JSON viene salvato in `build/android/test-reports/` e distingue:
 - errore primario e errore cleanup;
 - durata, host, seriale, modalità e profilo.
 
-Codice di uscita 0 indica pipeline completata; 1 indica errore operativo o cleanup fallito. `DRY_RUN` è un esito distinto dalla pipeline reale.
+Codice di uscita 0 indica pipeline completata; 1 indica errore operativo o cleanup fallito. `DRY_RUN` è un esito distinto dalla pipeline reale. Per `ui_e2e`, il timeout della suite deve essere dimensionato sul tempo complessivo degli scenari (consigliati almeno 300 secondi).
 
 ## Test automatici e piano di verifica
 
