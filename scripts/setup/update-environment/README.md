@@ -18,7 +18,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - La CLI richiede `--platform` e `--target` (uno o più target); accetta `-path FILE` facoltativo e `--silent` facoltativo.
 - Senza `-path`, cerca `params.json` accanto allo script; non usa automaticamente `params.example.json`.
 - Verifica l'esistenza e l'abilitazione della piattaforma e di tutti i target selezionati. La CLI rifiuta target duplicati o sconosciuti.
-- Quando viene selezionato uno o più target diversi da `common`, include `common` una sola volta e per primo, se presente e abilitato; poi elabora i target nell'ordine CLI. I target disabilitati vengono saltati senza bloccare gli altri.
+- Se almeno un target richiesto diverso da `common` è abilitato, include `common` una sola volta e per primo, se presente e abilitato; poi elabora i target abilitati nell'ordine CLI. I target disabilitati vengono saltati senza bloccare gli altri. Se tutti i target richiesti sono disabilitati, non seleziona `common`.
 - Rispetta `modules.orders`, rifiuta riferimenti a moduli inesistenti e applica `enabled` a moduli e componenti annidati. Un campo `enabled` assente equivale a `true`.
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
