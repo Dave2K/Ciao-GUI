@@ -166,6 +166,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         root = repository_root(__file__)
+        if not (root / "Cargo.lock").is_file():
+            raise RunMacOSError("Cargo.lock non trovato.")
         require_commands(("cargo", "sips", "iconutil", "open", "plutil", "file"))
         icon_source = root / "sources" / "assets" / "branding" / "Robot italiano sorridente in primo piano ritagliato.png"
         if not icon_source.is_file():
