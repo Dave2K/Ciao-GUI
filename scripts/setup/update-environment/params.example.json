@@ -3,14 +3,15 @@
   "targets": {
     "common": {
       "enabled": true,
-      "modules": {}
-    }
-  },
-  "executables": {
-    "rustup": {
-      "enabled": true,
-      "update": {
-        "command": "rustup self update"
+      "modules": {
+        "executables": {
+          "rustup": {
+            "enabled": true,
+            "update": {
+              "command": "rustup self update"
+            }
+          }
+        }
       }
     }
   }
