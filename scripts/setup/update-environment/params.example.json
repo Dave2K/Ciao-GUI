@@ -8,6 +8,9 @@
           "rustup": {
             "description": "Aggiorna il gestore rustup.",
             "enabled": true,
+            "install": {
+              "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+            },
             "update": {
               "command": "rustup self update"
             }
