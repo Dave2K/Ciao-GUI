@@ -30,7 +30,7 @@ Le credenziali OAuth sono specifiche per host e target; consultare la guida del 
 
 ### Configurazione OAuth iOS su macOS
 
-`scripts/configure/google-drive/configure-google-drive-ios-macos.py` è la conversione Python del configuratore Bash e salva il solo Client ID del client OAuth iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`, senza Client Secret. Mantiene il valore esistente con Invio, verifica il suffisso `.apps.googleusercontent.com` e applica permessi directory `700` e file `600`. La suite dedicata contiene 13 test predisposti, non eseguiti; verifica runtime, permessi e parità **DA TESTARE su macOS**. Il Bash ripristinato dalla versione integra della cronologia Git resta il riferimento operativo.
+`scripts/configure/google-drive/configure-google-drive-ios-macos.py` è la conversione Python del configuratore Bash e salva il solo Client ID del client OAuth iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`, senza Client Secret. Mantiene il valore esistente con Invio, verifica il suffisso `.apps.googleusercontent.com` e applica permessi directory `700` e file `600`. La suite dedicata contiene 14 test predisposti, non eseguiti; verifica runtime, permessi e parità **DA TESTARE su macOS**. Il Bash ripristinato dalla versione integra della cronologia Git resta il riferimento operativo.
 
 ### Configurazione OAuth Desktop su Windows
 
