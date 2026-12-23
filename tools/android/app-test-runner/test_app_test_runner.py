@@ -138,7 +138,7 @@ class RunnerConfigTests(unittest.TestCase):
         ])
 
     def test_ui_e2e_forward_cleanup_is_idempotent(self):
-        listed = mock.Mock(returncode=0, stdout="emulator-5554 tcp:8091 tcp:8091\\n")
+        listed = mock.Mock(returncode=0, stdout="emulator-5554 tcp:8091 tcp:8091\n")
         with mock.patch.object(RUNNER, "run_process", side_effect=[listed, mock.Mock(returncode=0, stdout="")]) as run:
             RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
         self.assertEqual(run.call_count, 2)
