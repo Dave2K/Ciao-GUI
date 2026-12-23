@@ -20,7 +20,11 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
 
-## Preparazione delle directory build\n\nAll'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory build` continua a usare `scripts/setup/setup-build.sh` su Linux/macOS e `scripts/setup/setup-build.ps1` su Windows. È disponibile la conversione Python multipiattaforma `scripts/setup/setup-build.py`, che crea le stesse directory senza compilare né cancellare file; resta **DA TESTARE sugli host reali** e non è ancora collegata alla task. Stato e copertura sono registrati in [stato strumenti Python](stato-strumenti.md).\n\nLo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.\n\n## Differenza tra fetch e pull
+## Preparazione delle directory build
+
+All'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory build` continua a usare `scripts/setup/setup-build.sh` su Linux/macOS e `scripts/setup/setup-build.ps1` su Windows. È disponibile la conversione Python multipiattaforma `scripts/setup/setup-build.py`, che crea le stesse directory senza compilare né cancellare file; resta **DA TESTARE sugli host reali** e non è ancora collegata alla task. Stato e copertura sono registrati in [stato strumenti Python](stato-strumenti.md).\n\nLo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.
+
+## Differenza tra fetch e pull
 
 - **Fetch** (`git fetch origin`): aggiorna i riferimenti del remote, ad esempio `origin/da-sistemare`, senza modificare il branch corrente o i file di lavoro.
 - **Pull** (`git pull --ff-only origin da-sistemare`): scarica e integra gli aggiornamenti nel branch locale, solo se è possibile avanzare senza creare un merge.
