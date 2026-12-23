@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Test isolato del configuratore OAuth Google Drive Desktop per Windows.
-
-Usa credenziali fittizie e APPDATA temporanea; non contatta Google.
-"""
+"""Test isolato del configuratore OAuth Google Drive Desktop per Windows."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -12,12 +10,12 @@ import platform
 import subprocess
 import sys
 import tempfile
-import importlib.util
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 HELPER = SCRIPT_DIR.parent / "configure" / "google-drive" / "configure-google-drive-windows.py"
 CLIENT_ID = "123456789012-abcdefghijklmnopqrstuvwxyz.apps.googleusercontent.com"
 CLIENT_SECRET = "K03-Test-Only-Fake-Secret-123"
+
 spec = importlib.util.spec_from_file_location("configure_google_drive_windows", HELPER)
 if spec is None or spec.loader is None:
     raise RuntimeError(f"Impossibile caricare il configuratore Python: {HELPER}")
@@ -30,8 +28,6 @@ class TestFailure(RuntimeError):
 
 
 def read_acl(path: Path) -> list[dict[str, object]]:
-    # Get-Acl è usato soltanto come lettore delle ACL NTFS; configurazione e
-    # applicazione delle ACL restano responsabilità del configuratore Python.
     command = [
         "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
         "$ErrorActionPreference='Stop'; "
@@ -71,7 +67,7 @@ def verify_acl(path: Path, expected_sids: set[str]) -> None:
 
 def main() -> int:
     if platform.system() != "Windows" or os.environ.get("OS") != "Windows_NT":
-        print("SKIP/ERRORE: questo test va eseguito su Windows.", file=sys.stderr)
+        print("ERRORE: questo test va eseguito su Windows.", file=sys.stderr)
         return 2
     if not HELPER.is_file():
         print(f"ERRORE: helper non trovato: {HELPER}", file=sys.stderr)
@@ -83,26 +79,25 @@ def main() -> int:
             os.environ["APPDATA"] = temp
             prompt_values = iter([CLIENT_ID])
             secret_values = iter([CLIENT_SECRET])
-            with patch("builtins.input", side_effect=lambda _prompt: next(prompt_values)), \
-                 patch("getpass.getpass", side_effect=lambda _prompt: next(secret_values)):
-                id_path, secret_path = module.configure(system="Windows")
+            id_path, secret_path = module.configure(
+                system="Windows",
+                input_fn=lambda _prompt: next(prompt_values),
+                secret_fn=lambda _prompt: next(secret_values),
+            )
 
-            expected = {
-                id_path: CLIENT_ID,
-                secret_path: CLIENT_SECRET,
-            }
-            for path, value in expected.items():
-                if not path.is_file():
-                    raise TestFailure(f"File non creato: {path}")
-                if path.read_text(encoding="utf-8").strip() != value:
-                    raise TestFailure(f"Contenuto inatteso: {path.name}")
-                print(f"[OK] Contenuto verificato: {path.name}")
+            expected = {id_path: CLIENT_ID, secret_path: CLIENT_SECRET}
+            for credential_path, value in expected.items():
+                if not credential_path.is_file():
+                    raise TestFailure(f"File non creato: {credential_path}")
+                if credential_path.read_text(encoding="utf-8").strip() != value:
+                    raise TestFailure(f"Contenuto inatteso: {credential_path.name}")
+                print(f"[OK] Contenuto verificato: {credential_path.name}")
 
             current_sid = module.current_user_sid()
             expected_sids = {current_sid, "S-1-5-18", "S-1-5-32-544"}
-            for path in expected:
-                verify_acl(path, expected_sids)
-                print(f"[OK] Contenuto e ACL NTFS verificati: {path.name}")
+            for credential_path in expected:
+                verify_acl(credential_path, expected_sids)
+                print(f"[OK] Contenuto e ACL NTFS verificati: {credential_path.name}")
 
             print("PASS — helper OAuth Windows: file fittizi e ACL attese.")
             return 0
