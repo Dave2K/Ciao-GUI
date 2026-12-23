@@ -8,11 +8,15 @@
 bash scripts/run/run-iOS.sh
 ```
 
+La conversione Python è disponibile con `python3 scripts/run/run-iOS.py`, ma resta **DA TESTARE su macOS**. Fino alla verifica di parità, usare il Bash come riferimento operativo e mantenere invariate le task VS Code.
+
 Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode viene generato da `sources/apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera `Ciao-GUI.xcodeproj` e prepara lo scheme Debug.
 
 ## Configurazione OAuth Google Drive
 
 Prima del test Google Drive, configurare il Client ID OAuth di tipo iOS con `python3 scripts/configure/google-drive/configure-google-drive-ios-macos.py` (conversione Python, **DA TESTARE su macOS**) oppure usare il Bash di riferimento `bash scripts/configure/google-drive/configure-google-drive-ios-macos.sh`. Il Client Secret non è richiesto. Il file viene salvato nella directory Application Support dell'utente macOS con permessi privati. Il flusso Google Drive end-to-end resta da verificare su iPhone reale (problema K07).
+
+La conversione Python dispone della suite isolata `python3 scripts/run/tests/test_run_ios.py -v` (23 test predisposti, **NON ESEGUITI**). Non sono state verificate build Xcode, firma, provisioning, Simulator, installazione su iPhone o export IPA.
 
 ## Profili
 
@@ -24,7 +28,7 @@ Entrambe sono definite soltanto nel workspace macOS.
 
 ## Simulatore
 
-Lo script elenca i simulatori, consente la selezione e avvia quello scelto se non è già Booted.
+Entrambe le versioni dello script elencano i simulatori, consente la selezione e avvia quello scelto se non è già Booted.
 - Debug: apre il progetto in Xcode; selezionare lo scheme `Ciao-GUI (Debug)` e premere Run per LLDB.
 - Release: installa il bundle nel simulatore e apre Simulator, senza avviare automaticamente l'app.
 
