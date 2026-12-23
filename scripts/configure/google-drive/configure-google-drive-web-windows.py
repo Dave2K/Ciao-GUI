@@ -87,8 +87,8 @@ def stage_file(directory: Path, filename: str, value: str) -> Path:
     fd, temporary_name = tempfile.mkstemp(prefix=f".{filename}.", suffix=".tmp", dir=directory)
     temporary = Path(temporary_name)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\\n") as stream:
-            stream.write(value + "\\n")
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(value + "\n")
             stream.flush()
             os.fsync(stream.fileno())
     except BaseException:
@@ -134,11 +134,11 @@ def configure(*, appdata: str | Path | None = None,
     secret_path = directory / CLIENT_SECRET_NAME
     existing_id, existing_secret = read_existing(id_path), read_existing(secret_path)
 
-    output("\\nConfigurazione Google Drive Web per Ciao-GUI (Windows)")
-    output(f"Cartella: {directory}\\n")
+    output("\nConfigurazione Google Drive Web per Ciao-GUI (Windows)")
+    output(f"Cartella: {directory}\n")
     output("Inserisci le credenziali del client OAuth di tipo Applicazione web.")
     output("Invio senza digitare un valore mantiene il dato già salvato.")
-    output("Le credenziali non vengono verificate con Google: puoi inserire valori errati per i test.\\n")
+    output("Le credenziali non vengono verificate con Google: puoi inserire valori errati per i test.\n")
 
     id_prompt = ("Client ID già presente. Nuovo Client ID (Invio per mantenere quello attuale): "
                  if existing_id else "Client ID OAuth Web: ")
@@ -149,12 +149,12 @@ def configure(*, appdata: str | Path | None = None,
 
     sid = current_user_sid(runner=runner)
     id_path, secret_path = save_credentials(directory, client_id, client_secret, sid, runner=runner)
-    output("\\nCredenziali OAuth Web salvate correttamente.")
+    output("\nCredenziali OAuth Web salvate correttamente.")
     output(f"Client ID:     {id_path}")
     output(f"Client Secret: {secret_path}")
     output("ACL: accesso completo consentito soltanto all'utente corrente, a SYSTEM e agli amministratori locali.")
     output("Il Client Secret non è stato mostrato né aggiunto al repository.")
-    output("Il backend Google Drive Web viene avviato dal launcher Web Windows.\\n")
+    output("Il backend Google Drive Web viene avviato dal launcher Web Windows.\n")
     return id_path, secret_path
 
 
