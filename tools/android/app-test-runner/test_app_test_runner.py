@@ -177,6 +177,14 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
             self.load(self.params_path)
 
+    def test_ui_e2e_enables_builder_ui_testing_feature(self):
+        config = dict(DEFAULT_PARAMS)
+        config.update({"mode": "ui_e2e", "keep_emulator_open": True})
+        params = RUNNER.builder_params(config, "emulator-5554")
+        self.assertTrue(params["ui_testing"])
+        self.assertEqual(params["serial"], "emulator-5554")
+        self.assertEqual(params["profile"], "Debug")
+
     def test_lifecycle_parameters_keep_serial_and_cleanup_policy(self):
         config = dict(DEFAULT_PARAMS)
         config["serial"] = "emulator-5554"
