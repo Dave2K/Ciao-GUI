@@ -15,6 +15,25 @@ Gli esiti ammessi sono:
 
 Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubuntu non certifica Windows o macOS.
 
+## Regole della fase di conversione
+
+Durante la migrazione Bash → Python, ogni conversione include automaticamente e nello stesso intervento:
+1. implementazione Python e test automatici pertinenti;
+2. aggiornamento della documentazione tecnica canonica dello strumento;
+3. aggiornamento di questo inventario/trace con copertura, risultati effettivamente ottenuti e verifiche ancora da eseguire;
+4. indicazione **DA TESTARE** per ogni piattaforma o target reale non ancora verificato.
+
+I test eseguiti nell'ambiente di sviluppo dell'assistente sono registrati separatamente dalle verifiche sugli host reali. Fino alla verifica della parità, gli script Bash/PowerShell originali restano il riferimento operativo e non si spostano task o launcher sulla versione Python.
+
+### Orchestratore interattivo generale
+
+È prevista la realizzazione di un orchestratore interattivo generale per selezionare e avviare gli strumenti convertiti. La sua progettazione e implementazione sono **rinviate** fino a quando:
+- le conversioni degli script pianificati sono completate;
+- le verifiche di compatibilità e runtime sono state eseguite su tutte le piattaforme e su tutti i target pertinenti;
+- gli esiti e le eventuali eccezioni sono stati consolidati nella documentazione.
+
+L'orchestratore generale non va confuso con `tools/android/app-test-runner/`, che è specifico della pipeline di test Android e resta indipendente da questa decisione.
+
 ## Standard comune
 
 | Requisito | Stato |
@@ -82,5 +101,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-23 — registrata la conversione Python del selettore profilo Native Linux (DA TESTARE); resta parcheggiata la conversione di update-environment.
+**Ultimo aggiornamento:** 2026-12-23 — definite la procedura automatica di aggiornamento documentazione/trace per ogni conversione e la fase differita dell'orchestratore interattivo generale.
 
