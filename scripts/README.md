@@ -4,7 +4,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 | Directory | Contenuto |
 |---|---|
-| `build/` | Helper di compilazione condivisi, come `linux-native-cargo.sh`. |
+| `build/` | Helper di compilazione condivisi, come `linux-native-cargo.sh` e la conversione `linux-native-cargo.py`. |
 | `check/` | Controlli non distruttivi dell'ambiente Linux/macOS e Windows. |
 | `configure/google-drive/` | Helper locali per credenziali OAuth Desktop, Web e iOS. |
 | `diagnostics/` | Raccolta di report e informazioni per incidenti di test. |
