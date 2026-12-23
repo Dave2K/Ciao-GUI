@@ -23,7 +23,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
 - Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
-- La suite Python contiene 21 test. Ultima esecuzione su Kubuntu: 18 PASS e 3 FAIL; la causa individuata è la mancata selezione automatica dei moduli quando `modules.orders` è vuoto. La correzione è in attesa di verifica su Kubuntu.
+- La suite Python contiene 21 test: **21/21 PASS su Kubuntu il 2026-12-23**, dopo la correzione della risoluzione automatica di `modules.orders` vuoto.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
@@ -366,16 +366,16 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ### Test del primo incremento
 
-- Suite CLI/configurazione su Kubuntu: **18/21 PASS, 3 FAIL** nell'ultima esecuzione comunicata il 2026-12-23. I tre errori sono riconducibili alla mancata risoluzione automatica di `modules.orders` vuoto e alla conseguente mancata validazione del modulo non enumerato. Correzione applicata al codice; riesecuzione ancora necessaria.
+- Suite CLI/configurazione su Kubuntu, 2026-12-23: **21/21 PASS** (`Ran 21 tests` / `OK`), dopo la correzione dell'ordine automatico dei moduli.
+- CLI su Kubuntu, 2026-12-23: `--platform linux --target desktop -path params.example.json` conclusa con exit code 0; selezionati nell'ordine `common/apt`, `common/executables`, `common/components`, `common/vscode`, `desktop/apt`. La modalità di sola visualizzazione ha confermato che non sono state eseguite installazioni o modifiche.
 - Nessun test esegue installazioni, aggiornamenti o comandi di sistema.
 
 ## 9. Prossimo lavoro — sequenza
 
-1. Eseguire la suite e provare la CLI sul target Kubuntu, verificando il JSON operativo locale.
-2. Completare la revisione del modello Linux common e dei target, risolvendo le lacune già elencate.
-3. Definire e implementare il rilevamento delle versioni installate/disponibili e la visualizzazione dello stato di aggiornamento.
-4. Solo dopo l'approvazione dei contratti operativi, implementare gli adapter per installazione/aggiornamento/verifica.
-5. Confrontare progressivamente il comportamento Python con Bash su Linux, poi PowerShell su Windows e Bash su macOS; mantenere i legacy fino alla parità.
+1. Completare la revisione del modello Linux common e dei target, risolvendo le lacune già elencate.
+2. Definire e implementare il rilevamento delle versioni installate/disponibili e la visualizzazione dello stato di aggiornamento.
+3. Solo dopo l'approvazione dei contratti operativi, implementare gli adapter per installazione/aggiornamento/verifica.
+4. Confrontare progressivamente il comportamento Python con Bash su Linux, poi PowerShell su Windows e Bash su macOS; mantenere i legacy fino alla parità.
 
 ## 10. Regole di lavoro
 
@@ -397,4 +397,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — implementata la CLI di selezione platform/target, i controlli enabled, l'inclusione di common, la visualizzazione dei moduli e la modalità silent. Ultima suite Kubuntu: 18/21 PASS e 3 FAIL; correzione della risoluzione automatica di `modules.orders` in attesa di riesecuzione. Nessun adapter o aggiornamento runtime è implementato.
+**Ultimo aggiornamento:** 2026-12-23 — CLI e suite verificate su Kubuntu: 21/21 test PASS; selezione dei cinque moduli Linux desktop confermata in modalità di sola visualizzazione, senza installazioni o modifiche. Nessun adapter o aggiornamento runtime è implementato.
