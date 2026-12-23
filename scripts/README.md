@@ -25,6 +25,10 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
 - iOS: `bash scripts/run/run-iOS.sh`
 
+### Configurazione OAuth Desktop su macOS
+
+`configure/google-drive/configure-google-drive-macos.py` è la conversione Python del configuratore Bash macOS. Salva Client ID e Client Secret in `~/Library/Application Support/com.Dave2K.Ciao-GUI/`, acquisisce il secret senza eco, mantiene i valori esistenti con Invio e applica permessi directory `700` e file `600`. Non contatta Google e non modifica il portachiavi o il refresh token. Sono predisposti 14 test unitari, **NON ESEGUITI**; nessun test o controllo permessi su macOS reale è stato eseguito. **DA TESTARE su macOS**. Il Bash resta il riferimento operativo fino alla verifica di parità.
+
 ### Configurazione OAuth iOS su macOS
 
 `configure/google-drive/configure-google-drive-ios-macos.sh` configura il solo Client ID OAuth di tipo iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`. Mantiene il valore esistente con Invio, valida il suffisso `.apps.googleusercontent.com`, scrive tramite file temporaneo e applica permessi directory `700` e file `600`. Non richiede né salva un Client Secret. Lo script è stato ripristinato dalla versione integra della cronologia Git; non è ancora convertito in Python e resta lo strumento operativo.
