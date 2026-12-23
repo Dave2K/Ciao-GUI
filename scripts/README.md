@@ -29,6 +29,12 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 `run/linux-nativeOS-run.py` è la conversione Python del selettore Debug/Release del precedente `linux-nativeOS-run.sh`. È **DA TESTARE su Kubuntu** e non è collegato al launcher principale `run-linuxOS.sh`; lo script Bash originale resta il riferimento operativo. La versione Python delega ancora l'esecuzione a `build/linux-native-cargo.sh`.
 
+## Fase di conversione e orchestratore generale
+
+Durante la conversione Bash → Python, ogni script viene accompagnato automaticamente dall'aggiornamento della documentazione tecnica e dello stato/trace, con distinzione esplicita tra test automatici e verifiche reali ancora **DA TESTARE**. Gli script originali restano operativi fino alla verifica della parità.
+
+L'orchestratore interattivo generale per selezionare e avviare gli strumenti sarà progettato e realizzato soltanto dopo il completamento delle conversioni e dei test su tutte le piattaforme e i target pertinenti. Non va confuso con l'orchestratore dedicato ai test Android. La sequenza e i criteri sono definiti in [Stato della conversione degli strumenti Python](../docs/comuni/stato-strumenti.md).
+
 ## Suite di test
 
 L'entry point unico è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
