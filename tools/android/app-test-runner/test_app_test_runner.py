@@ -93,6 +93,49 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.params_path)
 
+    def test_ui_e2e_mode_uses_the_dedicated_suite_without_test_script(self):
+        config = self.load(self.write_params({
+            "mode": "ui_e2e",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+        }))
+        self.assertEqual(config["mode"], "ui_e2e")
+        self.assertIsNone(config["test_script"])
+
+    def test_ui_e2e_mode_rejects_custom_test_script(self):
+        self.write_params({"mode": "ui_e2e"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_mode_rejects_existing_apk(self):
+        self.write_params({"mode": "ui_e2e", "apk_path": "build/app.apk"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
+            self.load(self.params_path)
+
+    def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
+        with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
+            RUNNER.start_ui_e2e("adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0], [
+            "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
+            "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
+        ])
+        self.assertEqual(run.call_args_list[1].args[0], [
+            "adb", "-s", "emulator-5554", "forward", "tcp:8091", "tcp:8091",
+        ])
+
+    def test_ui_e2e_forward_cleanup_is_idempotent(self):
+        listed = mock.Mock(returncode=0, stdout="emulator-5554 tcp:8091 tcp:8091\\n")
+        with mock.patch.object(RUNNER, "run_process", side_effect=[listed, mock.Mock(returncode=0, stdout="")]) as run:
+            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
+        self.assertEqual(run.call_count, 2)
+        absent = mock.Mock(returncode=0, stdout="")
+        with mock.patch.object(RUNNER, "run_process", return_value=absent) as run:
+            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
+        self.assertEqual(run.call_count, 1)
+
+
     def test_pipeline_mode_rejects_external_apk_override(self):
         self.write_params({"mode": "pipeline", "apk_path": "old.apk"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "mode=pipeline"):
