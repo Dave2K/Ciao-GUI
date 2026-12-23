@@ -24,6 +24,10 @@ Google Drive è un trasferimento manuale del backup To Do JSON, non una sincroni
 
 Le credenziali OAuth sono specifiche per host e target; consultare la guida del target prima di configurarle. Gli stati aperti sono registrati in [Problemi trasversali](problemi-trasversali.md) e nelle guide problemi di Android, Windows, macOS e iOS.
 
+### Configurazione OAuth Desktop su Windows
+
+`scripts/configure/google-drive/configure-google-drive-windows.py` è la conversione Python del configuratore PowerShell Native Windows. Salva Client ID e Client Secret sotto `%APPDATA%/Dave2K/Ciao-GUI/config/`, non mostra il secret, conserva i valori esistenti quando si preme Invio e applica ACL esplicite non ereditate per utente corrente, SYSTEM e Administrators. Non contatta Google né modifica il portachiavi o il refresh token. La suite isolata `scripts/configure/google-drive/tests/test_configure_google_drive_windows.py` ha restituito **14/14 PASS nel container Linux dell'assistente**; i comandi Windows `whoami.exe` e `icacls.exe` sono stati simulati. Verifica delle ACL NTFS reali e confronto con PowerShell **DA TESTARE su Windows**; PowerShell resta il riferimento operativo.
+
 ### Configurazione OAuth Desktop su Linux
 
 Lo script `scripts/configure/google-drive/configure-google-drive-linux.sh` resta il riferimento operativo. È disponibile la conversione `scripts/configure/google-drive/configure-google-drive-linux.py`, che salva le credenziali localmente senza contattare Google, non mostra il Client Secret, applica permessi `700` alla directory e `600` ai file e rispetta `XDG_CONFIG_HOME` quando assoluto. La suite isolata è `scripts/configure/google-drive/tests/test_configure_google_drive_linux.py`; la conversione è **DA TESTARE su Kubuntu** e non sostituisce il Bash prima della verifica di parità.
