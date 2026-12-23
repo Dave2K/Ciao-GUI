@@ -10,6 +10,10 @@ bash scripts/run/run-iOS.sh
 
 Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode viene generato da `sources/apps/native/ios/project.yml`; il progetto generato non è la fonte di configurazione. Lo script rigenera `Ciao-GUI.xcodeproj` e prepara lo scheme Debug.
 
+## Configurazione OAuth Google Drive
+
+Prima del test Google Drive, configurare il Client ID OAuth di tipo iOS con `bash scripts/configure/google-drive/configure-google-drive-ios-macos.sh`. Il Client Secret non è richiesto. Il file viene salvato nella directory Application Support dell'utente macOS con permessi privati. Il flusso Google Drive end-to-end resta da verificare su iPhone reale (problema K07).
+
 ## Profili
 
 Senza `CIAO_IOS_PROFILE`, lo script propone Release (predefinito) o Debug. Le task VS Code sono:
