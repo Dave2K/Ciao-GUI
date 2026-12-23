@@ -82,6 +82,13 @@ def build(root: Path, profile_dir: str, *, runner=subprocess.run) -> Path:
     return executable
 
 
+def run_output(args: list[str], *, cwd: Path | None = None, runner=subprocess.run) -> str:
+    result = runner(args, cwd=cwd, check=False, capture_output=True, text=True, encoding="utf-8")
+    if result.returncode:
+        raise RunMacOSError(f"Comando fallito ({result.returncode}): {' '.join(args)}")
+    return result.stdout or ""
+
+
 def bundle_info_plist() -> str:
     return """<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -130,11 +137,11 @@ def create_bundle(root: Path, executable: Path, icon_source: Path, *, runner=sub
     app_executable.chmod(0o755)
     (app_bundle / "Contents" / "Info.plist").write_text(bundle_info_plist(), encoding="utf-8")
     (app_bundle / "Contents" / "PkgInfo").write_bytes(b"APPL????")
-    run(["plutil", "-lint", str(app_bundle / "Contents" / "Info.plist")], runner=runner)
-    icon_type = run(["file", str(icon_file)], runner=runner).stdout or ""
+    run_output(["plutil", "-lint", str(app_bundle / "Contents" / "Info.plist")], runner=runner)
+    icon_type = run_output(["file", str(icon_file)], runner=runner)
     if "Mac OS X icon" not in icon_type:
         raise RunMacOSError(f"Il file generato non è riconosciuto come icona macOS: {icon_file}")
-    executable_type = run(["file", str(app_executable)], runner=runner).stdout or ""
+    executable_type = run_output(["file", str(app_executable)], runner=runner)
     if "Mach-O" not in executable_type:
         raise RunMacOSError(f"L'eseguibile nel bundle non è un binario Mach-O: {app_executable}")
     return app_bundle
