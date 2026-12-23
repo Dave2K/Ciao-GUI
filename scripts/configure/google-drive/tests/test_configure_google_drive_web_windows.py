@@ -25,7 +25,7 @@ class ConfigureWebWindowsTests(unittest.TestCase):
 
     def test_validate_secret(self):
         self.assertEqual(module.validate_value("secret", "secret"), "secret")
-        for value in ("", "secret value", "secret\\nvalue"):
+        for value in ("", "secret value", "secret\nvalue"):
             with self.assertRaises(module.ConfigurationError):
                 module.validate_value("secret", value)
 
@@ -33,12 +33,12 @@ class ConfigureWebWindowsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "credential"
             self.assertEqual(module.read_existing(path), "")
-            path.write_text("value\\n", encoding="utf-8")
+            path.write_text("value\n", encoding="utf-8")
             self.assertEqual(module.read_existing(path), "value")
 
     def test_current_user_sid(self):
         def runner(*args, **kwargs):
-            return subprocess.CompletedProcess(args[0], 0, '"DOMAIN\\\\user","S-1-5-21-1-2-3-1001"\\n', "")
+            return subprocess.CompletedProcess(args[0], 0, '"DOMAIN\\\\user","S-1-5-21-1-2-3-1001"\n', "")
         self.assertEqual(module.current_user_sid(runner=runner), "S-1-5-21-1-2-3-1001")
 
     def test_current_user_sid_failure(self):
@@ -68,7 +68,7 @@ class ConfigureWebWindowsTests(unittest.TestCase):
     def test_stage_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = module.stage_file(Path(tmp), "secret", "value")
-            self.assertEqual(path.read_text(encoding="utf-8"), "value\\n")
+            self.assertEqual(path.read_text(encoding="utf-8"), "value\n")
             path.unlink()
 
     def test_save_credentials_and_cleanup(self):
@@ -79,8 +79,8 @@ class ConfigureWebWindowsTests(unittest.TestCase):
                 return subprocess.CompletedProcess(args, 0, "", "")
             directory = Path(tmp) / "config"
             id_path, secret_path = module.save_credentials(directory, "id.apps.googleusercontent.com", "secret", "S-1-5-21-1", runner=runner)
-            self.assertEqual(id_path.read_text(), "id.apps.googleusercontent.com\\n")
-            self.assertEqual(secret_path.read_text(), "secret\\n")
+            self.assertEqual(id_path.read_text(), "id.apps.googleusercontent.com\n")
+            self.assertEqual(secret_path.read_text(), "secret\n")
             self.assertEqual(len(calls), 3)
             self.assertEqual(sorted(p.name for p in directory.iterdir()),
                              sorted([module.CLIENT_ID_NAME, module.CLIENT_SECRET_NAME]))
@@ -94,12 +94,12 @@ class ConfigureWebWindowsTests(unittest.TestCase):
             prompts, outputs, calls = [], [], []
             def runner(args, **kwargs):
                 calls.append(args)
-                return subprocess.CompletedProcess(args, 0, '"DOMAIN\\\\user","S-1-5-21-1"\\n', "")
+                return subprocess.CompletedProcess(args, 0, '"DOMAIN\\\\user","S-1-5-21-1"\n', "")
             module.configure(appdata=tmp, input_fn=lambda p: prompts.append(p) or "",
                              secret_fn=lambda p: prompts.append(p) or "", system="Windows",
                              runner=runner, output=outputs.append)
             self.assertEqual(len(prompts), 2)
-            self.assertNotIn("old-secret", "\\n".join(outputs))
+            self.assertNotIn("old-secret", "\n".join(outputs))
             self.assertEqual(len(calls), 4)
 
     def test_invalid_id_preserves_existing_files(self):
