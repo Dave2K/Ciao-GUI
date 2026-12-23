@@ -12,6 +12,10 @@ L'E2E Web Playwright è invocabile singolarmente su Windows con `python scripts/
 
 Comando aggregato della suite completa: `python scripts/test/test-suite.py --target windows-desktop`. La task VS Code `10 TEST - Esegue tutti i test` non richiama questo comando aggregato: esegue in sequenza i test distinti 11–15, evitando di ripetere gli stessi controlli. Le task `14 TEST - Windows desktop` e `15 TEST - Web` invocano rispettivamente `--step native-ui-e2e` e `--step web-e2e`. Per una verifica circoscritta usare `--step <nome>`.
 
+### Test isolati configuratore OAuth Desktop Python
+
+La suite `python scripts/configure/google-drive/tests/test_configure_google_drive_windows.py -v` verifica il configuratore Python in modo isolato. I test unitari coprono APPDATA, validazione e conservazione dei valori, scrittura/sostituzione staged, parsing del SID e costruzione/gestione errori del comando ACL. **14/14 PASS nel container Linux dell'assistente**; `whoami.exe` e `icacls.exe` sono simulati. Questo risultato non verifica le ACL NTFS reali: eseguire la stessa suite su Windows e confrontare il comportamento con il PowerShell prima di considerare la conversione equivalente.
+
 ### Collaudo ACL OAuth Google Drive
 
 Per verificare in modo isolato l'helper OAuth Native Windows, eseguire dalla root del repository in PowerShell:
