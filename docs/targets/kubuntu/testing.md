@@ -14,6 +14,10 @@
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
+### Logging Native Linux
+
+Lo step `native-logging` della suite continua a usare `scripts/test/test-native-logging.sh`, che resta il riferimento operativo. È disponibile la conversione `python3 scripts/test/test-native-logging.py`, con test unitari Python in `scripts/test/tests/test_native_logging.py`. La conversione è **DA TESTARE su Kubuntu**: non è ancora collegata alla suite aggregata e non sostituisce il Bash finché non è stata verificata la parità. I test unitari Python isolati non eseguono Cargo, rustc o la prova runtime del logger.
+
 ## Task e ambiente
 
 Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** è in fase di conversione da Bash a Python, iniziando da Linux. Fino alla parità verificata, gli script originali restano disponibili. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
