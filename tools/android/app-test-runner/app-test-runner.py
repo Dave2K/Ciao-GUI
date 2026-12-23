@@ -260,8 +260,8 @@ def main() -> int:
             print(f"  modalità: {config['mode']}")
             print(f"  AVD/seriale: {config['serial'] or config['avd_name']}")
             print(f"  app: {config['app_name']} ({config['app_package']})")
-            print(f"  build: {'sì' if config['mode'] == 'pipeline' else 'no'}")
-            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'existing_apk') else 'no'}")
+            print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e') else 'no'}")
+            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'existing_apk') else 'no'}")
             test_label = "suite android-ui-e2e" if config["mode"] == "ui_e2e" else (config["test_script"] or "nessuno")
             cleanup_label = "port forwarding MCP; AVD lasciato acceso" if config["mode"] == "ui_e2e" else "policy app/AVD configurata"
             print(f"  test: {test_label}")
@@ -306,7 +306,7 @@ def main() -> int:
 
         apk_path: Path | None = None
         mode = config["mode"]
-        if mode == "pipeline":
+        if mode in ("pipeline", "ui_e2e"):
             build_file = write_json(temp_root, "build-params.json", {
                 "profile": config["profile"],
                 "serial": serial,
