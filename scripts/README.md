@@ -23,7 +23,11 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
 - Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
 - Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
-- iOS: `bash scripts/run/run-iOS.sh`
+- iOS: `bash scripts/run/run-iOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-iOS.py` **DA TESTARE su macOS**.
+
+### Launcher iOS Python
+
+`run/run-iOS.py` è la conversione Python del launcher `run/run-iOS.sh`. Gestisce build Debug/Release per Simulator e iPhone, generazione progetto Xcode da `project.yml`, scheme LLDB, selezione dispositivi, provisioning profile e Team ID, archive/export IPA per Release su iPhone e installazione senza avvio. Il Bash e le task VS Code restano invariati e operativi. La suite `python3 scripts/run/tests/test_run_ios.py -v` contiene 23 test predisposti, **NON ESEGUITI**. Nessuna esecuzione Xcode, build Rust, firma, installazione o verifica Simulator/iPhone è stata eseguita. **DA TESTARE su macOS**, separatamente su Simulator e iPhone reale.
 
 ### Configurazione OAuth Desktop su macOS
 
