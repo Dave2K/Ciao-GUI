@@ -70,7 +70,11 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 `run/run-webOS.py` converte `run/run-webOS.sh` per Linux e macOS: controlla Trunk e il target WASM, seleziona Debug/Release, avvia Trunk e registra il log. Su Linux compila e avvia il backend locale Google Drive se non è già attivo, poi lo arresta quando termina Trunk; su macOS, come il Bash, non avvia il backend. `py_compile` e **17/17 test unitari PASS nel container Linux dell'assistente**. Esecuzione runtime su Kubuntu e confronto con il Bash **DA TESTARE**; compatibilità macOS **DA TESTARE**. Le task VS Code continuano a richiamare gli script Bash, che restano il riferimento operativo.
 
-### Preparazione directory build
+#### Pulizia metadati macOS
+
+`setup/cleanup-macos-metadata.py` è la conversione Python multipiattaforma degli script `setup/cleanup-macos-metadata.sh` e `setup/cleanup-macos-metadata.ps1`. Rimuove esclusivamente file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git` e i collegamenti/reparse point; accetta `-path DIRECTORY` oppure usa la root Git Ciao-GUI. Suite predisposta: `python scripts/setup/tests/test_cleanup_macos_metadata.py -v` (**8 test, NON ESEGUITI**). Bash e PowerShell restano i riferimenti operativi; la conversione è **DA TESTARE su Kubuntu, Windows e macOS**.
+
+## Preparazione directory build
 
 `setup/setup-build.py` è la conversione Python multipiattaforma di `setup/setup-build.sh` e `setup-build.ps1`. Predispone le 70 directory locali `build/` per Linux, macOS, Windows, Android e iOS, senza compilare o rimuovere file. È **DA TESTARE sugli host reali**; la task VS Code `40 SUPPORTO - Prepara directory build` continua a usare gli script originali. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script.
 
