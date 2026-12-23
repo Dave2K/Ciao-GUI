@@ -37,6 +37,27 @@
           }
         }
       }
+    },
+    "desktop": {
+      "enabled": true,
+      "modules": {
+        "orders": [
+          "apt"
+        ],
+        "apt": {
+          "enabled": true,
+          "packages": [
+            "libx11-xcb-dev",
+            "xinput",
+            "libxcursor-dev",
+            "libxkbcommon-x11-dev",
+            "libx11-dev",
+            "libwayland-dev",
+            "libxkbcommon-dev",
+            "libfontconfig-dev"
+          ]
+        }
+      }
     }
   }
 }
