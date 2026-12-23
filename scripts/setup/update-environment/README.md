@@ -13,17 +13,19 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 
 ## 2. Stato in breve — 2026-12-23
 
-**Il progetto è in fase di progettazione del modello JSON. Non è pronto per l'implementazione degli adapter.**
+**Primo incremento Python implementato: selezione della piattaforma e del target, verifica degli abilitatori e visualizzazione della configurazione selezionata.** Non esegue ancora installazioni, aggiornamenti o verifiche runtime delle toolchain.
 
-- Il modello contiene configurazioni Linux, macOS e Windows. Ogni piattaforma dichiara `targets.orders`, che definisce la sequenza dei gruppi; `[]` attiva l'ordine automatico.
-- Linux è la piattaforma di partenza. È stato confrontato lo script Bash con il modello nella prima revisione; sono emerse lacune e incoerenze ancora da risolvere.
-- Linux common è stato riordinato in questo aggiornamento: Rustup eseguibile, toolchain/componenti Rust e VS Code sono categorie distinte.
-- Le configurazioni macOS e Windows sono inventari preliminari derivati dagli script e da analisi precedenti; non sono state ancora sottoposte alla stessa revisione dettagliata Linux.
-- Il Python è soltanto uno scaffold per caricamento e validazione JSON. Non installa, aggiorna o verifica le toolchain.
-- Bash e PowerShell sono ancora gli strumenti operativi effettivi.
-- Non è stata eseguita in questa fase alcuna installazione o aggiornamento runtime.
+- La CLI richiede `--platform` e `--target`; accetta `-path FILE` facoltativo e `--silent` facoltativo.
+- Senza `-path`, cerca `params.json` accanto allo script; non usa automaticamente `params.example.json`.
+- Verifica l'esistenza e l'abilitazione della piattaforma e del target selezionati.
+- Quando viene selezionato un target diverso da `common`, include prima `common` se presente e abilitato.
+- Rispetta `modules.orders`, rifiuta riferimenti a moduli inesistenti e applica `enabled` a moduli e componenti annidati. Un campo `enabled` assente equivale a `true`.
+- `--silent` sopprime l'output ordinario; gli errori restano su stderr.
+- Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
+- Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
+- La suite Python contiene 21 test: 21/21 PASS nel runtime Linux di verifica; il target Kubuntu non è ancora stato verificato.
 
-Non confondere mai: presenza di una chiave nel JSON, comando verificato nello script legacy, decisione progettuale approvata e funzionalità implementata nel Python. Sono quattro stati diversi.
+Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
 
 ## 3. File e responsabilità
 
@@ -37,9 +39,13 @@ Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le ba
 
 ## 4. Contratto generale e direzioni concordate
 
-1. I parametri operativi devono risiedere nel JSON, non essere distribuiti fra argomenti CLI e variabili ambientali arbitrarie.
-2. L'unico argomento CLI previsto è -path FILE, facoltativo, per selezionare un file JSON alternativo.
-3. In assenza di -path, il programma cerca params.json accanto allo strumento. Non deve ripiegare silenziosamente su params.example.json.
+1. Le impostazioni e l'inventario dei componenti risiedono nel JSON; la CLI seleziona soltanto il contesto di esecuzione e il livello di output.
+2. `--platform` e `--target` sono obbligatori.
+3. `-path FILE` è facoltativo e seleziona un file JSON alternativo.
+4. `--silent` è facoltativo e sopprime tutti i messaggi ordinari, lasciando visibili soltanto gli errori su stderr.
+5. In assenza di `-path`, il programma cerca `params.json` accanto allo strumento. Non deve ripiegare silenziosamente su `params.example.json`.
+6. Il target selezionato viene elaborato soltanto se piattaforma e target sono abilitati. Se esiste `common`, viene incluso prima del target selezionato quando è abilitato.
+7. I moduli seguono `modules.orders`; ogni `enabled` presente, anche nei componenti annidati, deve essere booleano. Se assente, l'elemento è considerato abilitato.
 4. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
 5. Le dipendenze condivise non devono essere collocate sotto un target che può essere disabilitato mentre un altro target che le richiede resta attivo.
 6. Ogni operazione deve essere idempotente: rilevare prima lo stato installato e disponibile, evitare download inutili, intervenire solo quando necessario e verificare il risultato.
@@ -59,6 +65,29 @@ Sono state definite tre politiche concettuali:
 | range | Mantiene una versione nell'intervallo inclusivo min_version–max_version; entrambi gli estremi sono obbligatori. Se non esiste una versione compatibile, segnala errore senza installarne una fuori intervallo. |
 
 La policy non sostituisce la verifica di compatibilità con il progetto. Per esempio, una release più recente di Trunk può essere installabile ma deve comunque superare la build Web prima di essere considerata compatibile.
+
+### 4.1 Interfaccia CLI implementata
+
+```text
+update-environment.py --platform PLATFORM --target TARGET [-path FILE] [--silent]
+```
+
+- Piattaforme ammesse: `linux`, `windows`, `macos`.
+- Il target deve essere definito nella piattaforma selezionata.
+- Una piattaforma o un target disabilitato termina senza errore e senza elaborare moduli.
+- I moduli disabilitati e i componenti annidati disabilitati vengono esclusi dalla visualizzazione.
+- Una configurazione malformata, un target sconosciuto o un modulo ordinato ma non definito producono errore e codice di uscita 2.
+- La modalità silenziosa non nasconde gli errori.
+
+Esempi:
+
+```bash
+python3 update-environment.py --platform linux --target desktop
+python3 update-environment.py --platform linux --target web --silent
+python3 update-environment.py --platform linux --target android -path /percorso/params.json
+```
+
+L'output descrive esclusivamente la configurazione selezionata. Il rilevamento delle versioni e l'esecuzione delle operazioni restano fuori da questo incremento.
 
 ## 5. Modello JSON: struttura effettiva
 
@@ -315,7 +344,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Area | Stato reale |
 |---|---|
 | Struttura cartella, modello e fixture | PRESENTI |
-| Scaffold Python caricamento/validazione | PRESENTE; valida piattaforme, gruppi e ordini; non operativo per install/update |
+| CLI Python e selezione configurazione | IMPLEMENTATE; seleziona platform/target, applica enabled, visualizza moduli; non operativo per install/update |
 | Linux common: separazione Rustup/toolchain/VS Code | STRUTTURA AGGIORNATA NEL MODELLO; semantica da validare |
 | Linux desktop | INVENTARIO PRESENTE; analisi parziale |
 | Linux web | INVENTARIO PRESENTE; analisi parziale |
@@ -323,13 +352,13 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 | Revisione Linux Bash rispetto al modello | PRIMA REVISIONE COMPLETATA; lacune registrate |
 | Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
 | Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
-| Semantica `targets.orders` (ordine esplicito/automatico e gruppi sconosciuti) | IMPLEMENTATA NEL VALIDATORE; test non eseguiti |
+| Semantica `targets.orders` e `modules.orders` | IMPLEMENTATA; ordini e riferimenti sconosciuti validati; test inclusi nella suite 21/21 PASS in runtime Linux |
 | Schema multipiattaforma definitivo | NON DEFINITO |
 | Adapter package manager/eseguibili | NON IMPLEMENTATI |
 | Rilevamento versioni remote | NON IMPLEMENTATO |
 | Installazione/aggiornamento selettivo Python | NON IMPLEMENTATI |
 | Diagnostica equivalente Python | NON IMPLEMENTATA |
-| Test runtime di update-environment Python | NON ESEGUITI |
+| Test runtime di update-environment Python | NON ESEGUITI; nessun comando di sistema viene invocato dal primo incremento |
 | Parità Linux | NON RAGGIUNTA |
 | Parità Windows | NON AVVIATA |
 | Parità macOS | NON AVVIATA |
@@ -339,18 +368,13 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 La baseline precedente riportava configurazione valida e 8/8 test automatici PASS su Kubuntu il 2026-12-23. Questa evidenza riguarda lo scaffold/configurazione, non installazioni o aggiornamenti reali. Il README non attribuisce a questo aggiornamento l'esecuzione di nuovi test.
 
-## 9. Prossimo lavoro — sequenza obbligatoria
+## 9. Prossimo lavoro — sequenza
 
-1. Riesaminare Linux common e approvare il significato preciso delle categorie appena separate: apt, executables, components e vscode. Verificare bootstrap Rustup e repository APT VS Code.
-2. Completare Linux common: dipendenze condivise, abilitazione, ordine, privilegi, install/update/verify e controlli.
-3. Analizzare Linux desktop confrontando ogni pacchetto e controllo Bash.
-4. Analizzare Linux web, includendo virtualenv, Python, pip, Playwright, dipendenze host, revisioni browser e Trunk.
-5. Analizzare Linux Android, iniziando dal bootstrap Command-line Tools/sdkmanager, poi SDK packages, AVD/system image, JDK/NDK, Rust targets e Gradle.
-6. Solo dopo la revisione completa Linux, uniformare e analizzare Windows.
-7. Infine uniformare e analizzare macOS/iOS.
-8. Completare la revisione semantica dei moduli e delle categorie; solo dopo definire adapter e test di comportamento runtime.
-
-Non saltare al codice Python o ai test mentre si sta ancora decidendo il modello JSON, salvo richiesta esplicita dell'utente.
+1. Eseguire la suite e provare la CLI sul target Kubuntu, verificando il JSON operativo locale.
+2. Completare la revisione del modello Linux common e dei target, risolvendo le lacune già elencate.
+3. Definire e implementare il rilevamento delle versioni installate/disponibili e la visualizzazione dello stato di aggiornamento.
+4. Solo dopo l'approvazione dei contratti operativi, implementare gli adapter per installazione/aggiornamento/verifica.
+5. Confrontare progressivamente il comportamento Python con Bash su Linux, poi PowerShell su Windows e Bash su macOS; mantenere i legacy fino alla parità.
 
 ## 10. Regole di lavoro
 
@@ -371,4 +395,4 @@ Non saltare al codice Python o ai test mentre si sta ancora decidendo il modello
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — definito e implementato nel validatore `targets.orders`: ordine esplicito completo oppure automatico con `common` primo; gruppi sconosciuti, duplicati o mancanti generano errore. La suite aggiornata è stata aggiunta ma non ancora eseguita. Nessun adapter o aggiornamento runtime è stato implementato.
+**Ultimo aggiornamento:** 2026-12-23 — implementata la CLI di selezione platform/target, i controlli enabled, l'inclusione di common, la visualizzazione dei moduli e la modalità silent. Suite 21/21 PASS nel runtime Linux di verifica; Kubuntu non ancora verificato. Nessun adapter o aggiornamento runtime è implementato.

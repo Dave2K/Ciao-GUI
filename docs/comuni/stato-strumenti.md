@@ -18,10 +18,10 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 | Requisito | Stato |
 |---|---|
-| Parametri operativi esclusivamente in JSON | DECISO |
+| Configurazione componenti in JSON; selezione platform/target e modalità output via CLI | IMPLEMENTATO IN update-environment |
 | Un `params.json` effettivo per ogni strumento | DA APPLICARE |
 | `params.example.json` per ogni strumento | DA APPLICARE |
-| Unico argomento CLI `-path` | IMPLEMENTATO NEL MODULO COMUNE; INTEGRATO IN `update-environment` e negli strumenti Android elencati sotto; altri strumenti da verificare |
+| Argomenti CLI `--platform`, `--target`, `-path`, `--silent` | IMPLEMENTATI IN update-environment; gli altri strumenti mantengono il proprio contratto |
 | Ricerca predefinita nella cartella dello strumento | IMPLEMENTATA NEL MODULO COMUNE; integrata in `update-environment` |
 | Validazione rigorosa e diagnostica | IMPLEMENTATA NEL MODULO COMUNE |
 | Test automatici del modulo comune | `config.py`: 13/13 PASS su Kubuntu; `interaction.py`: 11/11 PASS su Kubuntu (suite legacy) |
@@ -35,7 +35,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | `tools/android/emulator-lifecycle.py` | Python lifecycle AVD/app; apertura Recenti tramite gesto verificato; riconoscimento schede Pixel Launcher tramite etichetta accessibile localizzata | JSON implementato; configurazione obbligatoria e solo `-path`; params in `tools/android/params.json` | Suite 27/27 PASS su Kubuntu. Runtime Android Settings Phone/Tablet e pipeline completa Ciao-GUI su AVD Phone PASS | NON ESEGUITO | NON ESEGUITO | Verificare lifecycle, builder e orchestratore su Windows e macOS/iOS |
 | `tools/android/android-build.py` | Builder Python; configurazione dedicata in `tools/android/build/params.json` e modello in `build/params.example.json` | JSON implementato; solo `-path` | PASS: build Debug reale su AVD Phone (ABI x86_64; Cargo e Gradle completati); suite 28/28 PASS | NON ESEGUITO | NON ESEGUITO | Eseguire pipeline Ciao-GUI su Kubuntu; poi verificare Windows e macOS/iOS |
 | `tools/android/app-test-runner/app-test-runner.py` | Orchestratore Python; coordina lifecycle, builder, installazione, avvio, test e cleanup; configurazione dedicata | JSON implementato; solo `-path`; `params.example.json` disponibile | Suite 14/14 PASS; runtime `installed_app` Android Settings su AVD Phone e Tablet PASS completo; pipeline completa Ciao-GUI su AVD Phone PASS (build, install, launch, smoke, cleanup e spegnimento AVD) | NON ESEGUITO | NON ESEGUITO | Verificare orchestratore su Windows e macOS/iOS |
-| `scripts/setup/update-environment` | Scaffold Python per caricamento/validazione del modello multipiattaforma; risolve `targets.orders` in ordine esplicito o automatico e rifiuta gruppi non riconosciuti; gestione toolchain non ancora convertita. CLI `-path FILE` esplicita il JSON alternativo, altrimenti usa `params.json` accanto allo strumento; stampa il percorso caricato. | Modello multipiattaforma; `targets.orders` obbligatorio per piattaforma, `[]` = ordine automatico (common primo), ordine esplicito completo senza duplicati; comportamento `-path`/default integrato | NON ESEGUITO: suite aggiornata per il nuovo modello e per `targets.orders`. Il precedente 8/8 riguardava lo scaffold con schema precedente e non certifica la versione corrente. | NON ESEGUITO | NON ESEGUITO | Completare la revisione del modello per categorie di componenti ed eseguibili, separando installazione e aggiornamento; completare l'inventario dal Bash e verificare i comandi effettivi prima di implementare adapter; mantenere Bash/PowerShell fino alla parità multipiattaforma |
+| `scripts/setup/update-environment` | CLI Python per selezione platform/target, validazione, controlli enabled, inclusione common e visualizzazione dei moduli configurati; nessuna installazione o verifica runtime. | `--platform` e `--target` obbligatori; `-path FILE` opzionale; `--silent` opzionale; `enabled` applicato a piattaforma, target, moduli e componenti annidati; `common` incluso prima del target selezionato quando abilitato | Suite 21/21 PASS nel runtime Linux di verifica; Kubuntu non ancora verificato | NON ESEGUITO | NON ESEGUITO | Eseguire suite e CLI su Kubuntu; implementare in fasi successive rilevamento versioni e adapter; mantenere Bash/PowerShell fino alla parità multipiattaforma |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
 ## Evidenze di verifica
@@ -56,9 +56,11 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Decisioni e limiti
 
-1. La configurazione operativa risiede nel JSON, non nella CLI o in parametri operativi ambientali.
-2. `-path` è l'unico argomento CLI e seleziona un file JSON alternativo.
-3. Il JSON predefinito è cercato nella cartella dello strumento.
+1. Inventario e impostazioni dei componenti risiedono nel JSON; `--platform` e `--target` selezionano il contesto dalla CLI.
+2. `-path FILE` seleziona un JSON alternativo; in assenza del parametro si usa `params.json` accanto allo strumento.
+3. `--silent` sopprime l'output ordinario e lascia visibili gli errori.
+4. I flag `enabled` presenti sono booleani; gli elementi senza flag sono abilitati per default.
+5. Il target selezionato include `common` prima del target quando presente e abilitato.
 4. La configurazione effettiva `params.json` non deve essere confusa con il modello versionabile `params.example.json`.
 5. La conversione procede per strumenti; il vecchio launcher non viene rimosso prima che la sostituzione Python abbia coperto responsabilità e verifiche.
 6. La struttura dedicata per codice, test, documentazione e configurazione va applicata durante la riorganizzazione progressiva, senza spostare file in blocco prima di aver aggiornato import, invocazioni e riferimenti.
@@ -70,5 +72,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-23 — `update-environment` valida il nuovo modello multipiattaforma e risolve `targets.orders` in ordine esplicito o automatico. La suite aggiornata per il nuovo schema è stata aggiunta ma non ancora eseguita; il precedente esito 8/8 riguarda il vecchio schema. La gestione delle toolchain non è ancora implementata.
+**Ultimo aggiornamento:** 2026-12-23 — `update-environment` seleziona piattaforma e target da CLI, applica gli abilitatori, visualizza i moduli configurati e supporta la modalità silenziosa. Suite 21/21 PASS nel runtime Linux di verifica; Kubuntu non ancora verificato. La gestione delle toolchain non è ancora implementata.
 
