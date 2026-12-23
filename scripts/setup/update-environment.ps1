@@ -566,7 +566,7 @@ Write-Host @'
 Operazioni previste:
   - aggiornare Rust stable e rustfmt/clippy;
   - garantire il target WebAssembly;
-  - installare/aggiornare Trunk 0.22.2;
+  - installare/aggiornare l'ultima release stabile di Trunk;
   - installare/aggiornare Playwright per Python e il browser Chromium richiesto dagli E2E Web;
   - installare/aggiornare le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
   - aggiornare Git tramite winget, se disponibile;
@@ -601,13 +601,12 @@ if (Test-Command 'trunk') {
     }
 }
 
-if ($trunkVersion -eq '0.22.2') {
-    Write-Host 'Trunk 0.22.2 è già installato: compilazione non necessaria.' -ForegroundColor Green
+if ($trunkVersion) {
+    Write-Host "Trunk $trunkVersion rilevato; Cargo verificherà la release stabile più recente." -ForegroundColor Cyan
 } else {
-    $detectedTrunkVersion = if ($trunkVersion) { $trunkVersion } else { 'assente o non riconosciuta' }
-    Write-Host "==> Installazione/aggiornamento Trunk 0.22.2 (versione rilevata: $detectedTrunkVersion)" -ForegroundColor Cyan
-    Invoke-Checked 'cargo' @('+stable', 'install', '--locked', '--version', '0.22.2', '--force', 'trunk')
+    Write-Host 'Trunk non installato; installazione dell’ultima release stabile.' -ForegroundColor Cyan
 }
+Invoke-Checked 'cargo' @('+stable', 'install', '--locked', 'trunk')
 
 # Python 3.11 è il runtime richiesto per gli script di test del repository.
 $pythonVersion = $null
