@@ -54,7 +54,7 @@ L'orchestratore Python coordina il ciclo completo:
 
     python3 tools/android/app-test-runner/app-test-runner.py
 
-Il modello generale è `tools/android/app-test-runner/params.example.json`; per UI E2E usare `tools/android/app-test-runner/params.ui-e2e.example.json`. Copiare il modello scelto in `tools/android/app-test-runner/params.json` e modificare i parametri. L'unico argomento CLI ammesso è `-path FILE`.
+Il modello generale è `tools/android/app-test-runner/params.example.json`; per la pipeline Ciao-GUI usare `tools/android/app-test-runner/params.ciao-pipeline.example.json`, per UI E2E `tools/android/app-test-runner/params.ui-e2e.example.json`. Copiare il modello scelto in `tools/android/app-test-runner/params.json` e modificare i parametri. L'unico argomento CLI ammesso è `-path FILE`.
 
 Le modalità sono:
 - `installed_app`: avvia un'app già installata, esegue il test funzionale e applica il cleanup. La configurazione di esempio usa Android Settings come primo test d'integrazione.
@@ -67,9 +67,10 @@ Il builder ha configurazione separata in `tools/android/build/params.json`; il l
 
 Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. Il cleanup ordinario viene tentato dopo ogni errore successivo alla selezione del seriale; `ui_e2e` rimuove il port forwarding e lascia acceso l'AVD. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
 
-Suite automatica dell'orchestratore:
+Suite automatiche dell'orchestratore e del launcher:
 
     python3 tools/android/app-test-runner/test_app_test_runner.py
+    python3 scripts/run/tests/test_run_android_os.py
 
 La suite verifica configurazione e primitive isolate; non sostituisce la prova runtime su AVD.
 
@@ -78,6 +79,7 @@ La suite verifica configurazione e primitive isolate; non sostituisce la prova r
 - **22/12/2026 — suite Android Builder:** `python3 tools/android/test_android_build.py`, eseguita su Kubuntu: **PASS 28/28** (`Ran 28 tests` / `OK`). La suite copre ABI, validazione JSON, preparazione build, host e rilevamento toolchain; non esegue una build reale.
 - **22/12/2026 — suite App Test Runner:** `python3 tools/android/app-test-runner/test_app_test_runner.py`, eseguita su Kubuntu: **PASS 14/14** (`Ran 14 tests` / `OK`). La suite copre configurazione, modalità e primitive dell'orchestratore; non avvia ADB/AVD e non sostituisce la prova runtime.
 
+- **23/12/2026 — launcher Android Python:** `scripts/run/run-androidOS.py` delega ad `app-test-runner.py` e inoltra `-path`; `test_run_android_os.py` ha restituito **5/5 PASS nel container Linux dell'assistente** (incluso `py_compile`). Test su Kubuntu **DA TESTARE**; launcher Bash ancora operativo.
 - **23/12/2026 — modalità orchestratore `ui_e2e`:** aggiunti test di configurazione, selezione feature builder, avvio Activity MCP e cleanup idempotente del port forwarding. La suite aggiornata contiene 22 test complessivi, ma **NON ESEGUITA** in questa fase; la modalità è **DA TESTARE** su Kubuntu/AVD. Non attribuire alla nuova versione l'esito storico 14/14.
 
 - **22/12/2026 — lifecycle automatico:** suite aggiornata **27/27 PASS** su Kubuntu dopo la correzione dei fixture; la copertura resta limitata a primitive isolate e non sostituisce il runtime su AVD.
@@ -93,7 +95,7 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-23 — aggiunta modalità orchestratore `ui_e2e`; suite aggiornata e runtime AVD ancora DA TESTARE. Baseline precedenti: builder 28/28, orchestratore 14/14 e lifecycle 27/27 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline completa Ciao-GUI PASS su AVD Phone.
+- **Ultimo aggiornamento:** 2026-12-23 — aggiunto launcher Android Python e documentata la configurazione della pipeline; test launcher 5/5 nel container Linux, Kubuntu DA TESTARE. Modalità orchestratore `ui_e2e` e runtime AVD ancora DA TESTARE. Baseline precedenti: builder 28/28, orchestratore 14/14 e lifecycle 27/27 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline completa Ciao-GUI PASS su AVD Phone.
 
 
 ## Pipeline completa Ciao-GUI — 22/12/2026
