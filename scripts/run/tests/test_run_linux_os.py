@@ -37,12 +37,13 @@ class RunLinuxOSTests(unittest.TestCase):
         self.assertEqual(runner.resolve_profile(input_fn=lambda: ""), ("release", "Release", ["--release"]))
         self.assertEqual(runner.resolve_profile(input_fn=lambda: "2"), ("debug", "Debug", []))
 
-    def test_invalid_profile_and_eof_default(self):
+    def test_invalid_profile_and_eof(self):
         with self.assertRaises(runner.RunnerError):
             runner.resolve_profile(input_fn=lambda: "3")
         def eof():
             raise EOFError
-        self.assertEqual(runner.resolve_profile(input_fn=eof)[0], "release")
+        with self.assertRaisesRegex(runner.RunnerError, "Input terminato"):
+            runner.resolve_profile(input_fn=eof)
 
     def test_repository_root(self):
         self.assertEqual(runner.resolve_repository(self.script), self.repo)
@@ -177,8 +178,11 @@ class RunLinuxOSTests(unittest.TestCase):
             status = runner.run(script_path=self.script, input_fn=lambda: "2", runner=fake, which=lambda _: None)
         self.assertEqual(status, 31)
 
-    def test_main_rejects_arguments(self):
-        self.assertEqual(runner.main(["debug"]), 1)
+    def test_command_start_error_is_reported(self):
+        def fail(*args, **kwargs):
+            raise FileNotFoundError("missing executable")
+        with self.assertRaisesRegex(runner.RunnerError, "Impossibile avviare"):
+            runner.run_command(["missing"], cwd=self.repo, env=os.environ.copy(), runner=fail)
 
 
 if __name__ == "__main__":
