@@ -14,6 +14,10 @@ Lo script propone Release (predefinito) o Debug. Le task VS Code `Ciao-GUI: run 
 
 Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-build.log`; stdout e stderr restano visibili nel terminale.
 
+### Helper diretto con selezione profilo
+
+`bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, ma lo stato è **DA TESTARE su Kubuntu**: non usarla come sostituto finché la verifica reale non è completata. La versione Python continua a delegare a `scripts/build/linux-native-cargo.sh`. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
+
 ## Debug con CodeLLDB
 
 In VS Code:
