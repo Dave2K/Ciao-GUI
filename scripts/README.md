@@ -51,7 +51,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Launcher Native Linux principale
 
-`run/run-linuxOS.py` è la conversione Python del launcher `run/run-linuxOS.sh`: seleziona Release/Debug, compila tramite l'helper Bash `build/linux-native-cargo.sh`, verifica l'eseguibile, registra la desktop entry Wayland/KDE, aggiorna la cache KDE quando disponibile e avvia l'app. La suite `python3 scripts/run/tests/test_run_linux_os.py -v` ha **20/20 test PASS nel container Linux dell'assistente**. È **DA TESTARE su Kubuntu**; non è collegato alle task VS Code e il Bash resta il riferimento operativo fino alla verifica di parità.
+`run/run-linuxOS.py` è la conversione Python del launcher `run/run-linuxOS.sh`: seleziona Release/Debug, compila tramite l'helper Bash `build/linux-native-cargo.sh`, verifica l'eseguibile, registra la desktop entry Wayland/KDE, aggiorna la cache KDE quando disponibile e avvia l'app. Su Kubuntu 26.10, il 2026-12-23, `py_compile` e la suite `python3 scripts/run/tests/test_run_linux_os.py -v` sono risultati PASS (20/20); anche la prova runtime Debug ha completato build Cargo, registrazione desktop, aggiornamento cache KDE e avvio/chiusura regolari dell'app. Rimane un warning non bloccante di `desktop-file-validate` su `Categories=Utility;Development;`. **DA VERIFICARE:** profilo Release e parità completa con il launcher Bash. La versione Python non è collegata alle task VS Code; Bash e task restano invariati e operativi.
 
 ### Helper Native Linux
 
