@@ -258,8 +258,8 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     
     if (Test-Command 'trunk') {
         $trunkOutput = (& trunk --version 2>&1 | Out-String).Trim()
-        if ($trunkOutput -match '^trunk\s+\d+\.\d+\.\d+
-    
+        if ($trunkOutput -match '^trunk\s+\d+\.\d+\.\d+$') { Write-Ok "Trunk disponibile: $trunkOutput (policy latest)" } else { Write-Warn "Versione Trunk non riconosciuta: '$trunkOutput'." }
+    } else { Write-Warn 'Trunk non installato (richiesto per Web).' }
     Write-Section 'Visual Studio, MSVC e Windows SDK'
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
     $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
