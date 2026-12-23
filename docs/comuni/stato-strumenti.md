@@ -10,6 +10,7 @@ Gli esiti ammessi sono:
 - **PASS** — prova eseguita e superata, con evidenza disponibile;
 - **FAIL** — prova eseguita e non superata;
 - **NON ESEGUITO** — prova non ancora effettuata;
+- **DA TESTARE** — conversione disponibile, ma verifica sul target reale ancora da completare;
 - **NON APPLICABILE** — prova non pertinente allo strumento o alla piattaforma.
 
 Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubuntu non certifica Windows o macOS.
@@ -36,10 +37,12 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 | `tools/android/android-build.py` | Builder Python; configurazione dedicata in `tools/android/build/params.json` e modello in `build/params.example.json` | JSON implementato; solo `-path` | PASS: build Debug reale su AVD Phone (ABI x86_64; Cargo e Gradle completati); suite 28/28 PASS | NON ESEGUITO | NON ESEGUITO | Eseguire pipeline Ciao-GUI su Kubuntu; poi verificare Windows e macOS/iOS |
 | `tools/android/app-test-runner/app-test-runner.py` | Orchestratore Python; coordina lifecycle, builder, installazione, avvio, test e cleanup; configurazione dedicata | JSON implementato; solo `-path`; `params.example.json` disponibile | Suite 14/14 PASS; runtime `installed_app` Android Settings su AVD Phone e Tablet PASS completo; pipeline completa Ciao-GUI su AVD Phone PASS (build, install, launch, smoke, cleanup e spegnimento AVD) | NON ESEGUITO | NON ESEGUITO | Verificare orchestratore su Windows e macOS/iOS |
 | `scripts/setup/update-environment` | CLI Python per selezione platform/target, validazione, controlli enabled, inclusione common e visualizzazione dei moduli configurati; nessuna installazione o verifica runtime. | `--platform` e `--target` obbligatori (`--target` accetta uno o più target); `-path FILE` opzionale; `--silent` opzionale; `enabled` applicato a piattaforma, target, moduli e componenti annidati; `common` incluso una sola volta prima dei target selezionati quando abilitato | **PASS: 29/29 test su Kubuntu (2026-12-23)**; CLI multi-target `desktop web android` exit code 0, selezione `common` una volta e ordine target corretto; sola visualizzazione | NON ESEGUITO | NON ESEGUITO | PARCHEGGIATO (2026-12-23, su richiesta utente: non al PC). Alla ripresa: definire il contratto diagnostico e le dipendenze Linux common; poi implementare gli adapter Python per gruppi, mantenendo Bash/PowerShell fino alla parità |
+| `scripts/run/linux-nativeOS-run.py` | Conversione Python del selettore profilo Native Linux; delega ancora a `linux-native-cargo.sh` | N/A | **DA TESTARE**: 16/16 test unitari/integrati nel container Linux; test Kubuntu non eseguito | NON APPLICABILE | NON APPLICABILE | Verificare su Kubuntu; mantenere Bash come riferimento fino alla verifica |
 | `scripts/run/run-androidOS.sh` | Launcher Bash operativo esistente | NON APPLICABILE FINO ALLA CONVERSIONE | NON ESEGUITO COME SOSTITUTO PYTHON | NON ESEGUITO | NON ESEGUITO | Convertire la logica in Python e mantenere il launcher fino a parità |
 
 ## Evidenze di verifica
 
+- `scripts/run/linux-nativeOS-run.py` — conversione del selettore profilo Debug/Release. `py_compile` completato e **16/16 test PASS** nel container Linux dell'assistente (2026-12-23), inclusa un'integrazione con helper Cargo simulato che verifica directory, argomenti e propagazione dell'exit code. **DA TESTARE su Kubuntu**: nessun avvio Cargo reale né verifica sul workspace dell'utente. Il Bash originale resta il riferimento operativo; il Python delega ancora a `scripts/build/linux-native-cargo.sh`.
 - Baseline precedente `scripts/setup/update-environment/tests/test_update_environment.py`: **24/24 test PASS su Kubuntu il 2026-12-23** (`Ran 24 tests` / `OK`, durata 0,963 s).
 - Le prime due esecuzioni multi-target su Kubuntu il 2026-12-23 avevano restituito rispettivamente **25/28 PASS** e **25/29 PASS**. Dopo la correzione della forma singolare/plurale dei messaggi per target sconosciuti e della diagnostica dei target disabilitati, la riesecuzione della suite `scripts/setup/update-environment/tests/test_update_environment.py -v` ha restituito **29/29 PASS** (`Ran 29 tests` / `OK`).
 - I tre test sulla configurazione reale invocano la CLI con `scripts/setup/update-environment/params.example.json` e verificano l'elenco completo dei moduli selezionati per Linux `desktop`, `web` e `android`; ogni scenario controlla inoltre che `common/apt` compaia una sola volta e che l'output dichiari la modalità di sola visualizzazione. La baseline 24/24 li aveva superati.
@@ -79,5 +82,5 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-23 — `update-environment`: confronto funzionale statico Bash/Python Linux completato, parità non raggiunta; attività parcheggiata su richiesta utente in attesa della disponibilità del PC.
+****Ultimo aggiornamento:** 2026-12-23 — registrata la conversione Python del selettore profilo Native Linux, in stato DA TESTARE.nvironment`: confronto funzionale statico Bash/Python Linux completato, parità non raggiunta; attività parcheggiata su richiesta utente in attesa della disponibilità del PC.
 
