@@ -4,13 +4,15 @@
     "common": {
       "enabled": true,
       "modules": {
-        "rust": {
-          "enabled": true,
-          "install": {
-            "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
-          },
-          "update": {
-            "command": "rustup self update"
+        "executables": {
+          "rust": {
+            "enabled": true,
+            "install": {
+              "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+            },
+            "update": {
+              "command": "rustup self update"
+            }
           }
         },
         "APT": {
