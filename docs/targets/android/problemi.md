@@ -16,11 +16,12 @@
 ## K13 — Warning Android SDK XML versione 4
 
 - **Creato:** non ricostruibile.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-23.
 - **Cronologia introdotta:** 2026-12-21 17:14.
 - **Stato:** DA SISTEMARE.
 - **Target:** Android.
 - **Gravità/Priorità:** S4/P4.
 - **Problema:** warning Android SDK XML versione 4.
-- **Prossimo passo:** diagnosi differibile; non rallentare i test automatici Windows, macOS e iOS né ripetere build già superate.
+- **Diagnostica disponibile:** `scripts/android/diagnose-sdk-xml-warning.py` raccoglie in modo non distruttivo versioni host/SDK, metadati XML, log Gradle/Android e installazioni Android Studio; report in `tmp/android-sdk-xml-warning/`. La conversione Python è implementata, ma la suite dedicata non è ancora eseguita; `diagnose-sdk-xml-warning.sh` resta fallback.
+- **Prossimo passo:** quando utile, eseguire la diagnostica su Kubuntu e analizzare il report; non rallentare i test automatici Windows, macOS e iOS né ripetere build già superate.
 - **Cronologia:** 2026-12-21 17:14 — voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
