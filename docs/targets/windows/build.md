@@ -10,7 +10,9 @@ Aprire PowerShell nella root del clone:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1
 ```
 
-Lo script propone Release o Debug; Invio seleziona Release. Il terminale deve essere configurato per MSVC e individuare linker e librerie Windows SDK.
+Lo script PowerShell propone Release o Debug; Invio seleziona Release. Il terminale deve essere configurato per MSVC e individuare linker e librerie Windows SDK.
+
+È disponibile la conversione Python `scripts/run/windowsOS-run.py`, invocabile con `python scripts/run/windowsOS-run.py` oppure `--profile Release|Debug`. Mantiene gli stessi controlli, directory di build/log e comando Cargo. **DA TESTARE su Windows**: la build e l'avvio reali non sono stati verificati con Python. PowerShell resta il riferimento operativo e non è stato sostituito.
 
 Le task VS Code `02 RUN - Desktop Release` e `01 RUN - Desktop Debug` selezionano direttamente il profilo e usano la directory `build/<host>/native/cargo`.
 
