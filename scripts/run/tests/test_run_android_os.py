@@ -68,9 +68,6 @@ class AndroidLauncherTests(unittest.TestCase):
             self.assertEqual(LAUNCHER.main([]), 1)
 
 
-if __all__ if False else False:
-    pass
-
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
