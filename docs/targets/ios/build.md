@@ -12,7 +12,7 @@ Richiede Xcode completo, XcodeGen, Python 3 e OpenSSL. Il progetto Xcode viene g
 
 ## Configurazione OAuth Google Drive
 
-Prima del test Google Drive, configurare il Client ID OAuth di tipo iOS con `bash scripts/configure/google-drive/configure-google-drive-ios-macos.sh`. Il Client Secret non è richiesto. Il file viene salvato nella directory Application Support dell'utente macOS con permessi privati. Il flusso Google Drive end-to-end resta da verificare su iPhone reale (problema K07).
+Prima del test Google Drive, configurare il Client ID OAuth di tipo iOS con `python3 scripts/configure/google-drive/configure-google-drive-ios-macos.py` (conversione Python, **DA TESTARE su macOS**) oppure usare il Bash di riferimento `bash scripts/configure/google-drive/configure-google-drive-ios-macos.sh`. Il Client Secret non è richiesto. Il file viene salvato nella directory Application Support dell'utente macOS con permessi privati. Il flusso Google Drive end-to-end resta da verificare su iPhone reale (problema K07).
 
 ## Profili
 
