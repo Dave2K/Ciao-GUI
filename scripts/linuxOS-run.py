@@ -38,9 +38,9 @@ def resolve_profile(
         print("  2) Debug", file=stdout)
         try:
             choice = input_fn("Seleziona [1/2]: ")
-        except EOFError:
-            choice = ""
-    selected = choice.strip() or "1"
+        except EOFError as error:
+            raise LauncherError("Impossibile leggere la scelta del profilo.") from error
+    selected = choice or "1"
     if selected == "1":
         return "release"
     if selected == "2":
