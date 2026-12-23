@@ -108,9 +108,10 @@
             },
             "cargo": {
               "trunk": {
-                "version": "0.22.2",
+                "version": "latest",
+                "minimum_version": "0.22.2",
                 "install": {
-                  "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
+                  "command": "cargo +stable install --locked trunk"
                 }
               }
             },
@@ -266,9 +267,10 @@
             },
             "cargo": {
               "trunk": {
-                "version": "0.22.2",
+                "version": "latest",
+                "minimum_version": "0.22.2",
                 "install": {
-                  "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
+                  "command": "cargo +stable install --locked trunk"
                 }
               }
             },
@@ -418,10 +420,11 @@
               "playwright"
             ],
             "trunk": {
-              "version": "0.22.2",
-              "install": {
-                "command": "cargo +stable install --locked --version 0.22.2 --force trunk"
-              }
+              "version": "latest",
+                "minimum_version": "0.22.2",
+                "install": {
+                  "command": "cargo +stable install --locked trunk"
+                }
             },
             "playwright": {
               "enabled": true,
