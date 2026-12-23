@@ -27,6 +27,10 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
+### Launcher Native macOS
+
+`run/run-macOS.py` è la conversione Python del launcher `run/run-macOS.sh`: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Sono predisposti 18 test unitari; **NON ESEGUITI**. Nessuna build Cargo, generazione bundle o verifica runtime macOS è stata eseguita. **DA TESTARE su macOS**. Bash e task VS Code restano invariati e operativi.
+
 ### Launcher Native Linux principale
 
 `run/run-linuxOS.py` è la conversione Python del launcher `run/run-linuxOS.sh`: seleziona Release/Debug, compila tramite l'helper Bash `build/linux-native-cargo.sh`, verifica l'eseguibile, registra la desktop entry Wayland/KDE, aggiorna la cache KDE quando disponibile e avvia l'app. La suite `python3 scripts/run/tests/test_run_linux_os.py -v` ha **20/20 test PASS nel container Linux dell'assistente**. È **DA TESTARE su Kubuntu**; non è collegato alle task VS Code e il Bash resta il riferimento operativo fino alla verifica di parità.
