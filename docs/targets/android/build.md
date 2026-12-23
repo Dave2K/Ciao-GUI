@@ -16,17 +16,16 @@ bash scripts/run/run-androidOS.sh
 
 La task VS Code `05 RUN - Android (Kubuntu)` è definita nel workspace Kubuntu.
 
-La procedura:
-1. propone Release o Debug (predefinito Release);
+La procedura Python usa i parametri di `tools/android/app-test-runner/params.json`:
+1. legge dal JSON il profilo Debug/Release, l'AVD oppure il seriale USB e la modalità (`pipeline` o `ui_e2e`);
 2. individua Android SDK/NDK e richiede JDK 17;
 3. verifica Gradle 9.3.1 già predisposto dalla task 30 UPDATE; la build non scarica né installa la toolchain;
-4. chiede emulatore o dispositivo USB;
-5. avvia l'AVD configurato se non ne trova uno attivo;
-6. legge l'ABI e seleziona il target Rust;
-7. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
-8. installa e avvia `com.dave2k.ciaogui`, verifica il processo e raccoglie logcat in caso di errore.
+4. seleziona o avvia l'AVD configurato, oppure collega il dispositivo indicato dal seriale;
+5. legge l'ABI e seleziona il target Rust;
+6. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
+7. installa e avvia `com.dave2k.ciaogui`, esegue lo smoke test oppure la suite UI E2E e applica la policy di cleanup configurata.
 
-La modalità ordinaria lascia l'app aperta. Con `CIAO_GUI_UI_TESTING=1`, lo script compila e installa l'APK di test, quindi avvia una nuova istanza con il server MCP Slint. Non tenta di collegarsi o riavviare un'eventuale istanza precedente: il preflight è assente perché una build ordinaria non espone MCP. La suite gestisce la chiusura dell'istanza di test esclusivamente tramite la voce UI **Esci**, anche prima degli scenari, nei riavvii interni usati per verificare la persistenza e al termine; rimuove il port forwarding ADB e lascia acceso l'AVD.
+Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py`, `keep_app_open=true` e `keep_emulator_open=true`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, avvia `CiaoActivity` con l'extra MCP, inoltra la porta 8091 e lascia alla suite la chiusura UI tramite **Esci**; il runner rimuove il port forwarding e lascia acceso l'AVD. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
 
 ## Nuova pipeline Python
 
@@ -36,11 +35,11 @@ L'orchestratore Python supporta anche la modalità `ui_e2e`: abilita la feature 
 
 È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è separata in `tools/android/app-test-runner/params.json`; il modello e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
 
-La pipeline Python è implementata. Le suite automatiche del builder (28/28) e dell'orchestratore (14/14) sono state superate su Kubuntu il 2026-12-22. La modalità `installed_app` è stata verificata su AVD Phone e Tablet con Android Settings: preflight, avvio, test funzionale, chiusura dell'app da Recenti e spegnimento AVD tutti PASS. La prova Tablet `Small_Tablet` conferma anche il calcolo del gesto Recenti in UI ruotata tramite bounds UIAutomator; report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s. La pipeline completa Ciao-GUI su AVD Phone `Medium_Phone_API_37.0` ha restituito `APP_TEST_RUNNER_RESULT.result=SUCCESS`: build Cargo/Gradle Debug (ABI x86_64), installazione, avvio, smoke test, cleanup dell'app e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica finale app `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`; report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s. La suite lifecycle aggiornata è stata rieseguita dopo la correzione dei fixture: 27/27 PASS su Kubuntu. Fino al completamento delle prove di parità multipiattaforma, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche residue.
+La pipeline Python è implementata. La suite del builder (28/28) e la baseline dell'orchestratore (14/14, precedente all'aggiunta della modalità `ui_e2e`) sono state superate su Kubuntu il 2026-12-22; la suite aggiornata dell'orchestratore è **DA ESEGUIRE**. La modalità `installed_app` è stata verificata su AVD Phone e Tablet con Android Settings: preflight, avvio, test funzionale, chiusura dell'app da Recenti e spegnimento AVD tutti PASS. La prova Tablet `Small_Tablet` conferma anche il calcolo del gesto Recenti in UI ruotata tramite bounds UIAutomator; report `build/android/test-reports/app-test-runner-20261222-221635.json`, durata 41,52 s. La pipeline completa Ciao-GUI su AVD Phone `Medium_Phone_API_37.0` ha restituito `APP_TEST_RUNNER_RESULT.result=SUCCESS`: build Cargo/Gradle Debug (ABI x86_64), installazione, avvio, smoke test, cleanup dell'app e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica finale app `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`; report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s. La suite lifecycle aggiornata è stata rieseguita dopo la correzione dei fixture: 27/27 PASS su Kubuntu. Fino al completamento delle prove di parità multipiattaforma, la task VS Code e il launcher Bash descritti sopra restano il punto di ingresso operativo. Non rimuovere o sostituire il launcher prima di aver superato le verifiche residue.
 
 ## AVD e dispositivo
 
-Il nome AVD predefinito è `Medium_Phone_API_37.0`; cambiarlo con `ANDROID_AVD_NAME`. La task 30 UPDATE installa/aggiorna la System Image API 37 associata al profilo AVD selezionato (Google APIs x86_64 come fallback) e verifica la presenza dell'AVD. Lo script non crea né ricrea AVD: il profilo va creato una volta in Android Studio Device Manager, così da preservare le impostazioni personali. Se è già attivo un emulatore ADB, lo script lo riutilizza; con più dispositivi propone una scelta.
+Il nome AVD predefinito nel modello JSON è `Medium_Phone_API_37.0`; modificarlo in `avd_name` in `params.json`. Per un dispositivo fisico impostare `serial` al seriale ADB e lasciare `avd_name` valorizzato (viene ignorato quando il seriale è esplicito). La task 30 UPDATE installa/aggiorna la System Image API 37 associata al profilo AVD selezionato (Google APIs x86_64 come fallback) e verifica la presenza dell'AVD. Lo script non crea né ricrea AVD: il profilo va creato una volta in Android Studio Device Manager, così da preservare le impostazioni personali.
 
 Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supportata.
 
@@ -48,7 +47,7 @@ Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supporta
 
 Debug usa il profilo Cargo predefinito; Release usa `--release`. Se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script usa `build/android/cache/signing/debug.keystore` per installazioni locali di test. Non è una chiave di distribuzione. Non inserire keystore personali o password nel repository.
 
-Variabili principali: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_NDK_ROOT`, `NDK_HOME`, `ANDROID_JAVA_HOME`, `ANDROID_AVD_NAME`, `CARGO_APK_RELEASE_KEYSTORE`.
+Variabili tecniche principali: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_NDK_ROOT`, `NDK_HOME`, `ANDROID_JAVA_HOME`, `CARGO_APK_RELEASE_KEYSTORE`. `ANDROID_AVD_NAME` è usata soltanto dal launcher Bash legacy; il launcher Python legge `avd_name` dal JSON.
 
 ## Output
 
