@@ -166,10 +166,10 @@ def run(command: list[str], *, env: dict | None = None, check: bool = True,
         ) from exc
 
 
-def stream_to_log(command: list[str], log_path: Path) -> None:
+def stream_to_log(command: list[str], log_path: Path, *, append: bool = False) -> None:
     log_path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with log_path.open("w", encoding="utf-8") as log:
+        with log_path.open("a" if append else "w", encoding="utf-8") as log:
             process = subprocess.Popen(
                 command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                 text=True, bufsize=1,
@@ -416,7 +416,7 @@ def main() -> int:
                 "xcodebuild", "-exportArchive", "-archivePath", str(archive),
                 "-exportPath", str(export_dir), "-exportOptionsPlist",
                 str(export_options), "-allowProvisioningUpdates",
-            ], log_path)
+            ], log_path, append=True)
             ipa_files = [p for p in export_dir.glob("*.ipa") if p.is_file() and p.stat().st_size]
             if not ipa_files:
                 raise LauncherError(f"Xcode non ha prodotto un file IPA in: {export_dir}")
