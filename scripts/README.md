@@ -20,7 +20,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - macOS Desktop: `bash scripts/run/run-macOS.sh`
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py` DA TESTARE.
-- Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1`
+- Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
 - Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
 - Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
 - iOS: `bash scripts/run/run-iOS.sh`
@@ -52,6 +52,10 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 ### Launcher Android Python
 
 `run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. I test isolati del launcher sono 5/5 PASS nel container Linux dell'assistente; il test su Kubuntu è **DA TESTARE**. Il launcher Bash resta il fallback operativo.
+
+### Launcher Web Windows Python
+
+`run/webOS-run.py` converte il launcher PowerShell `run/webOS-run.ps1`: controlla Trunk 0.22.2, Cargo, Rustup e target WASM, prepara gli output Windows, verifica/avvia il backend Google Drive locale, avvia Trunk in Debug/Release e gestisce log e cleanup del backend avviato. **Test automatici predisposti: 14; esecuzione non ancora effettuata.** Nessuna build Cargo, prova HTTP o sessione Trunk reale è stata eseguita. **DA TESTARE su Windows**. PowerShell e task VS Code restano il riferimento operativo.
 
 ### Launcher Native Windows Python
 
