@@ -12,7 +12,7 @@ bash scripts/run/run-macOS.sh
 
 Lo script propone Release o Debug; Invio seleziona Release. L'output è separato in `build/<host>/native/cargo`.
 
-È disponibile la conversione Python `python3 scripts/run/run-macOS.py`, con la stessa selezione del profilo e la generazione del bundle `.app`. La conversione e i suoi 18 test unitari sono **NON ESEGUITI**; nessuna build o prova di avvio è stata effettuata su macOS. Bash resta il riferimento operativo fino alla verifica di parità.
+È disponibile la conversione Python `python3 scripts/run/run-macOS.py`, con la stessa selezione del profilo e la generazione del bundle `.app`. La conversione e i suoi 19 test unitari sono **NON ESEGUITI**; nessuna build o prova di avvio è stata effettuata su macOS. Bash resta il riferimento operativo fino alla verifica di parità.
 
 ## Debug
 
