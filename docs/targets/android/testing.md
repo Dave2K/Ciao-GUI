@@ -54,7 +54,7 @@ L'orchestratore Python coordina il ciclo completo:
 
     python3 tools/android/app-test-runner/app-test-runner.py
 
-Il modello generale è `tools/android/app-test-runner/params.example.json`; per la pipeline Ciao-GUI usare `tools/android/app-test-runner/params.ciao-pipeline.example.json`, per UI E2E `tools/android/app-test-runner/params.ui-e2e.example.json`. Copiare il modello scelto in `tools/android/app-test-runner/params.json` e modificare i parametri. L'unico argomento CLI ammesso è `-path FILE`.
+Il modello generale è `tools/android/app-test-runner/params.example.json`; per la pipeline Ciao-GUI usare `tools/android/app-test-runner/params.ciao-pipeline.example.json`, per UI E2E `tools/android/app-test-runner/params.ui-e2e.example.json`. È possibile passare direttamente il modello scelto con `-path FILE`, senza sovrascrivere il `params.json` locale. L'unico argomento CLI ammesso è `-path FILE`.
 
 Le modalità sono:
 - `installed_app`: avvia un'app già installata, esegue il test funzionale e applica il cleanup. La configurazione di esempio usa Android Settings come primo test d'integrazione.
