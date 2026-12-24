@@ -674,7 +674,7 @@
       "args": [
         "scripts/setup/cleanup-macos-metadata.sh"
       ],
-      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo .git.",
+      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo tutte le directory .git e i link/reparse point. Usa Python su Kubuntu/Linux, Bash su macOS e PowerShell su Windows.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -686,6 +686,15 @@
           "Bypass",
           "-File",
           "scripts/setup/cleanup-macos-metadata.ps1"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/setup/cleanup-macos-metadata.py"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
