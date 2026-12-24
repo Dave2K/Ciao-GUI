@@ -411,11 +411,13 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ## 9. Prossimo lavoro — sequenza
 
-**Stato: ATTIVITÀ PARCHEGGIATA su richiesta dell'utente (2026-12-23).** L'utente non è al PC; non sono richieste né previste verifiche sul clone locale o sull'ambiente Kubuntu in questa fase. La ricognizione statica Bash/Python Linux è completata e documentata; nessun codice operativo è stato modificato. Riprendere da qui quando l'utente torna al PC, senza ripetere il confronto già concluso:
+**Stato: IN ATTESA DI UNA VM LINUX VERGINE.** L'utente ha deciso di riprendere questa conversione quando avrà disponibile una VM Linux pulita, necessaria per verificare in condizioni iniziali controllate diagnostica, installazioni e aggiornamenti. Fino ad allora non avviare l'implementazione operativa né i test runtime di `update-environment`. La ricognizione statica Bash/Python Linux già documentata resta valida; la parità funzionale non è raggiunta e Bash resta il percorso operativo.
 
-- definire il contratto diagnostico (precheck/postcheck, severità e risultati);
-- risolvere le discrepanze tra Bash e JSON e le dipendenze del gruppo Linux `common`;
-- quindi implementare e testare gli adapter Python, mantenendo Bash come baseline operativa.
+Alla disponibilità della VM, riprendere da:
+
+1. definire il contratto diagnostico (precheck/postcheck, severità e risultati) e risolvere le discrepanze tra Bash e JSON e le dipendenze Linux `common`;
+2. implementare e testare gli adapter Python del gruppo `common`;
+3. convertire separatamente Linux `desktop`, `web` e `android`, verificando idempotenza, selezione target e parità con Bash.
 
 1. Definire il contratto di diagnostica (precheck/postcheck, severità e risultati) e le dipendenze del gruppo Linux `common`, risolvendo prima le discrepanze tra Bash e JSON.
 2. Convertire il gruppo Linux `common` in adapter Python testabili, senza introdurre un rilevamento universale delle versioni: ogni componente deve avere una strategia specifica e verificabile.
@@ -442,4 +444,4 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-23 — confronto statico funzionale Bash/Python Linux completato; parità non raggiunta. Attività successiva parcheggiata su richiesta dell'utente in attesa della disponibilità del PC; ripresa dal contratto diagnostico Linux common.
+**Ultimo aggiornamento:** 2026-12-24 — conversione operativa sospesa in attesa di una VM Linux vergine per le verifiche runtime; parità non raggiunta.
