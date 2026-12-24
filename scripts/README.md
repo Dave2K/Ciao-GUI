@@ -20,7 +20,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 
 ## Launcher principali
 
-- Linux Desktop: `bash scripts/run/run-linuxOS.sh`
+- Linux Desktop: `python3 scripts/run/run-linuxOS.py`
 - macOS Desktop: `bash scripts/run/run-macOS.sh`
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py`: su Kubuntu 26.10 `py_compile` e 17/17 test unitari PASS. Runtime Python/Bash Debug e Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS per tutti (backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Kubuntu 26.10; macOS DA TESTARE.
@@ -102,7 +102,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ## Preparazione directory build
 
-`setup/setup-build.py` è la conversione Python multipiattaforma di `setup/setup-build.sh` e `setup-build.ps1`. Predispone le 70 directory locali `build/` per Linux, macOS, Windows, Android e iOS, senza compilare o rimuovere file. È **DA TESTARE sugli host reali**; la task VS Code `40 SUPPORTO - Prepara directory build` continua a usare gli script originali. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script.
+`setup/setup-build.py` è il preparatore Python multipiattaforma delle directory `build/`; il coordinatore `setup/workspace-startup.py` lo invoca come STEP 2/2. Predispone le directory per Linux, macOS, Windows, Android e iOS senza compilare o rimuovere file. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script.
 
 ## Fase di conversione e orchestratore generale
 
