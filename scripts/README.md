@@ -23,7 +23,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Linux Desktop: `bash scripts/run/run-linuxOS.sh`
 - macOS Desktop: `bash scripts/run/run-macOS.sh`
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
-- Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py` DA TESTARE.
+- Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py`: su Kubuntu 26.10 `py_compile`, 17/17 test unitari e runtime Python Debug PASS; runtime Bash Debug ha completato build backend/client e avviato Trunk, con browser e cleanup ancora da confermare. Confronto Debug/Release incompleto.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
 - Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
 - Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
