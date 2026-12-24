@@ -484,7 +484,7 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
             time.sleep(0.5)
     raise BlockedError(
         f"server MCP Slint non disponibile su {URL}: {last_error}. "
-        "Android: avviare prima CIAO_GUI_UI_TESTING=1 bash scripts/run/run-androidOS.sh."
+        "Android: avviare prima CIAO_GUI_UI_TESTING=1 python3 scripts/run/run-androidOS.py."
     )
 
 
