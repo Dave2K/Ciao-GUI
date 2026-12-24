@@ -91,7 +91,7 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         command, env = runner.build_invocation(self.repo, "debug")
         self.assertEqual(
             command,
-            ["bash", "scripts/build/linux-native-cargo.py", "run", "--locked", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
+            [os.sys.executable, str(self.repo / "scripts/build/linux-native-cargo.py"), "run", "--locked", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
         )
         self.assertEqual(env["CARGO_TARGET_DIR"], str(self.repo / "build/linux/native/cargo"))
         self.assertEqual(env["CIAO_GUI_LOG_DIR"], str(self.repo / "build/linux/native/logs/debug"))
@@ -100,7 +100,7 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         command, env = runner.build_invocation(self.repo, "release")
         self.assertEqual(
             command,
-            ["bash", "scripts/build/linux-native-cargo.py", "run", "--locked", "--release", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
+            [os.sys.executable, str(self.repo / "scripts/build/linux-native-cargo.py"), "run", "--locked", "--release", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
         )
         self.assertEqual(env["CIAO_GUI_LOG_DIR"], str(self.repo / "build/linux/native/logs/release"))
 
