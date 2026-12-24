@@ -664,6 +664,14 @@ def main() -> int:
     if serial:
         states = {device: state for device, state in device_rows(adb)}
         if serial not in states:
+            if args.shutdown_avd and serial.startswith("emulator-"):
+                FINAL_DIAGNOSTICS.update({
+                    "result": "SUCCESS", "exit_code": 0, "stage": "AVD già arrestato",
+                    "serial": serial, "device_type": "emulator", "avd_started_by_script": False,
+                })
+                print(f"AVD {serial} già disconnesso: nessuna chiusura necessaria.")
+                print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False))
+                return 0
             fail(f"Dispositivo {serial} non trovato. Dispositivi ADB: {states}")
         if states[serial] != "device":
             fail(f"Dispositivo {serial} non pronto o non autorizzato: stato ADB={states[serial]}.")
