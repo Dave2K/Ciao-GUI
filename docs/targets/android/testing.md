@@ -94,7 +94,7 @@ Genera un report datato in `tmp/android-sdk-xml-warning/` senza modificare SDK, 
 
     python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py
 
-La conversione e la suite sono ancora da verificare su Kubuntu; il Bash `scripts/android/diagnose-sdk-xml-warning.sh` resta disponibile come fallback.
+La conversione e la suite sono ancora da verificare su Kubuntu; il Bash `scripts/android/diagnose-sdk-xml-warning.py` resta disponibile come fallback.
 
 ## Esiti documentati
 
