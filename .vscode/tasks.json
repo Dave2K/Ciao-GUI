@@ -47,9 +47,9 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/build/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.py",
           "run",
           "--locked",
           "--package",
@@ -109,9 +109,9 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
           }
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/build/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.py",
           "run",
           "--locked",
           "--release",
@@ -571,7 +571,24 @@
           "cwd": "${workspaceFolder}"
         }
       },
-      "problemMatcher": []
+      "problemMatcher": [],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/setup/update-environment/update-environment.py",
+          "--platform",
+          "linux",
+          "--target",
+          "desktop",
+          "web",
+          "android",
+          "-path",
+          "scripts/setup/update-environment/params.example.json"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      }
     },
     {
       "label": "Ciao-GUI: build desktop Debug",
@@ -619,9 +636,9 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/build/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.py",
           "build",
           "--locked",
           "--package",
