@@ -110,8 +110,10 @@ def run(
         env["XDG_DATA_HOME"] = str(repo_dir / env["XDG_DATA_HOME"])
     Path(env["CIAO_GUI_LOG_DIR"]).mkdir(parents=True, exist_ok=True)
     print(f"Compilazione Ciao-GUI Linux ({profile_name})", file=stdout)
-    helper = repo_dir / "scripts/build/linux-native-cargo.sh"
-    build_command = ["bash", str(helper), "build", "--locked", *profile_args,
+    helper = repo_dir / "scripts/build/linux-native-cargo.py"
+    if not helper.is_file():
+        raise RunnerError(f"Helper Cargo Python non trovato: {helper}")
+    build_command = [sys.executable, str(helper), "build", "--locked", *profile_args,
                      "--package", "ciao-gui-native", "--bin", "ciao-gui"]
     status = run_command(build_command, cwd=repo_dir, env=env, runner=runner)
     if status:
