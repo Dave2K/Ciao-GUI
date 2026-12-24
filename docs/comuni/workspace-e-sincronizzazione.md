@@ -37,6 +37,18 @@ La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file Apple
 
 Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
 
+## Utility check-pull per Kubuntu
+
+Nella root del repository è disponibile `chk-pull.sh`, una utility eseguibile per controllare e sincronizzare il clone Kubuntu. Può essere avviata dalla root con:
+
+```bash
+./chk-pull.sh
+```
+
+Lo script individua la root Git dalla propria posizione e verifica il repository `Dave2K/Ciao-GUI`, il branch `da-sistemare`, il remote `origin` e la working tree pulita. Solo dopo questi controlli esegue `git pull --ff-only origin da-sistemare`; infine confronta `HEAD` con `origin/da-sistemare` e ricontrolla la working tree. In caso di modifiche locali, branch errato, remote inatteso o divergenza, si arresta senza effettuare stash, reset o altre operazioni distruttive.
+
+La utility automatizza i controlli descritti sotto, ma non sostituisce la gestione manuale delle modifiche locali: prima di avviarla la working tree deve essere pulita.
+
 ## Pull da terminale
 
 Prima di ogni pull, controllare il branch e lo stato delle modifiche locali. Se ci sono modifiche non salvate, fermarsi e gestirle prima di proseguire. Il comando `--ff-only` impedisce di creare automaticamente un merge se il branch locale e quello remoto sono divergenti.
