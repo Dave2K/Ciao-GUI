@@ -190,6 +190,15 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
 
 
 def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
+    # NativeActivity usa launchMode=singleTop: am start può riutilizzare
+    # un'istanza esistente e saltare onCreate(), dove viene impostata
+    # SLINT_MCP_PORT. Forziamo un avvio pulito per la modalità UI E2E.
+    stopped = run_process(
+        [adb, "-s", serial, "shell", "am", "force-stop", package],
+        timeout=timeout, verbose=verbose,
+    )
+    if stopped.returncode != 0:
+        raise RunnerError(f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}")
     started = run_process(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
          "--ez", "ciao_gui_ui_testing", "true"],
