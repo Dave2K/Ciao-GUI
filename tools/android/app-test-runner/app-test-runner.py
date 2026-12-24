@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,7 @@ PARAM_KEYS = {
 }
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 UI_E2E_PORT = 8091
+LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 
 
@@ -144,6 +146,46 @@ def run_process(
         print(f"[DEBUG] exit={completed.returncode}")
     return completed
 
+
+
+def collect_failure_logcat(
+    serial: str, *, profile: str, timeout: float, verbose: bool, max_lines: int,
+) -> dict[str, Any]:
+    """Salva le righe Logcat pertinenti in caso di avvio o UI E2E falliti."""
+    try:
+        adb = find_adb()
+        captured = run_process(
+            [adb, "-s", serial, "logcat", "-d", "-t", "800"],
+            timeout=timeout,
+            verbose=verbose,
+        )
+        if captured.returncode != 0:
+            raise RunnerError(
+                f"Logcat non disponibile (exit {captured.returncode}): {captured.stdout[-3000:]}"
+            )
+        matched = [
+            line for line in captured.stdout.splitlines()
+            if LOGCAT_FILTER.search(line)
+        ][-max_lines:]
+        log_dir = ROOT / "build" / "android" / "logs" / profile.lower()
+        log_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        serial_label = "".join(
+            char if char.isalnum() or char in "-_" else "_" for char in serial
+        )
+        log_path = log_dir / f"android-failure-{timestamp}-{serial_label}.log"
+        content = (
+            "\n".join(matched)
+            if matched else "Nessuna riga Logcat corrispondente ai filtri diagnostici."
+        )
+        log_path.write_text(content + "\n", encoding="utf-8")
+        return {
+            "status": "SAVED",
+            "path": str(log_path.relative_to(ROOT)),
+            "matched_lines": len(matched),
+        }
+    except (RunnerError, OSError, ValueError) as error:
+        return {"status": "UNAVAILABLE", "error": str(error)}
 
 def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
     return {
@@ -470,6 +512,36 @@ def main() -> int:
         print(f"ERRORE ORCHESTRAZIONE ANDROID: {primary_error}", file=sys.stderr)
 
     finally:
+        launch_failed = report["phases"].get("launch", {}).get("status") == "FAIL"
+        ui_e2e_failed = (
+            config is not None
+            and config["mode"] == "ui_e2e"
+            and (
+                report["phases"].get("test", {}).get("status") == "FAIL"
+                or (
+                    primary_error is not None
+                    and report["phases"].get("install", {}).get("status") == "PASS"
+                    and "launch" not in report["phases"]
+                )
+            )
+        )
+        if config is not None and serial and not config["dry_run"] and (launch_failed or ui_e2e_failed):
+            logcat_diagnostic = collect_failure_logcat(
+                serial,
+                profile=config["profile"],
+                timeout=config["adb_timeout"],
+                verbose=config["verbose"],
+                max_lines=160 if ui_e2e_failed else 120,
+            )
+            report["failure_diagnostics"] = {"logcat": logcat_diagnostic}
+            if logcat_diagnostic["status"] == "SAVED":
+                print(f"Logcat Android salvato: {logcat_diagnostic['path']}", file=sys.stderr)
+            else:
+                print(
+                    f"AVVISO: raccolta Logcat non riuscita: {logcat_diagnostic['error']}",
+                    file=sys.stderr,
+                )
+
         if config is not None and serial and not config["dry_run"] and config["mode"] == "ui_e2e":
             try:
                 remove_ui_e2e_forward(find_adb(), serial,

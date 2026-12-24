@@ -26,7 +26,7 @@ Interpretazione: non è stato eseguito alcun test UI e non sono stati acquisiti 
 4. Se sono presenti più emulatori, selezionare quello desiderato tramite `CIAO_GUI_ANDROID_SERIAL`.
 5. Ripetere lo step UI probe e controllare screenshot e gerarchia acquisiti.
 
-Il probe accetta soltanto emulatori (proprietà `ro.kernel.qemu=1`). La verifica funzionale E2E è separata: il driver MCP integrato in Slint è stato implementato, ma la documentazione di automazione lo indica ancora in attesa di verifica runtime.
+Il probe accetta soltanto emulatori (proprietà `ro.kernel.qemu=1`). La verifica funzionale E2E è separata. Il runtime UI E2E Android ha superato la suite il 22/12/2026; una regressione successiva nel riavvio interno dell'Activity ha bloccato le prove del 24/12. Il runner è stato corretto con `am force-stop` prima dei riavvii interni; la nuova verifica runtime dopo questa correzione resta da eseguire.
 
 ## Cronologia
 

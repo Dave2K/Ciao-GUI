@@ -135,6 +135,52 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "ui_e2e")
 
 
+    def test_failure_logcat_saves_only_relevant_lines(self):
+        output = (
+            "irrelevant background message\n"
+            "E AndroidRuntime: FATAL EXCEPTION: main\n"
+            "I Ciao-GUI: app diagnostic\n"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            with (
+                mock.patch.object(RUNNER, "ROOT", Path(folder)),
+                mock.patch.object(RUNNER, "find_adb", return_value="adb"),
+                mock.patch.object(
+                    RUNNER, "run_process",
+                    return_value=mock.Mock(returncode=0, stdout=output),
+                ) as run,
+            ):
+                result = RUNNER.collect_failure_logcat(
+                    "emulator-5554", profile="Debug", timeout=15,
+                    verbose=False, max_lines=120,
+                )
+            self.assertEqual(result["status"], "SAVED")
+            saved = Path(folder) / result["path"]
+            content = saved.read_text(encoding="utf-8")
+            self.assertIn("FATAL EXCEPTION", content)
+            self.assertIn("Ciao-GUI", content)
+            self.assertNotIn("irrelevant background", content)
+            run.assert_called_once_with(
+                ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "800"],
+                timeout=15,
+                verbose=False,
+            )
+
+    def test_failure_logcat_reports_unavailable_without_masking_original_failure(self):
+        with (
+            mock.patch.object(RUNNER, "find_adb", return_value="adb"),
+            mock.patch.object(
+                RUNNER, "run_process",
+                return_value=mock.Mock(returncode=1, stdout="device offline"),
+            ),
+        ):
+            result = RUNNER.collect_failure_logcat(
+                "emulator-5554", profile="Debug", timeout=15,
+                verbose=False, max_lines=120,
+            )
+        self.assertEqual(result["status"], "UNAVAILABLE")
+        self.assertIn("device offline", result["error"])
+
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
         with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
             RUNNER.start_ui_e2e("adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False)
