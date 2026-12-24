@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Seleziona il profilo Native Linux e delega l'avvio all'helper Cargo Bash."""
+"""Seleziona il profilo Native Linux e delega l'avvio all'helper Cargo Python."""
 
 from __future__ import annotations
 
@@ -67,7 +67,8 @@ def build_invocation(repo_dir: Path, profile: str) -> tuple[list[str], dict[str,
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(repo_dir / "build/linux/native/cargo")
     env["CIAO_GUI_LOG_DIR"] = str(repo_dir / f"build/linux/native/logs/{profile}")
-    command = ["bash", "scripts/build/linux-native-cargo.sh", *cargo_args]
+    helper = repo_dir / "scripts/build/linux-native-cargo.py"
+    command = [sys.executable, str(helper), *cargo_args]
     return command, env
 
 
