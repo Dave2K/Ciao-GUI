@@ -13,6 +13,15 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AndroidRestartTests(unittest.TestCase):
+    def test_stop_android_app_uses_package_force_stop(self):
+        with mock.patch.object(
+            MODULE, "adb_run", return_value=mock.Mock(returncode=0, stdout="")
+        ) as run:
+            MODULE.stop_android_app("adb", "emulator-5554")
+        run.assert_called_once_with(
+            "adb", "emulator-5554", "shell", "am", "force-stop", MODULE.PACKAGE
+        )
+
     def test_restart_force_stops_old_process_before_starting_activity(self):
         with mock.patch.object(
             MODULE,
