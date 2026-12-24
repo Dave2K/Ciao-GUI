@@ -66,6 +66,11 @@ class RunLinuxOSTests(unittest.TestCase):
         with self.assertRaisesRegex(runner.RunnerError, "Directory build assente"):
             runner.run(script_path=self.script, input_fn=lambda: "1")
 
+    def test_requires_python_cargo_helper(self):
+        (self.repo / "scripts/build/linux-native-cargo.py").unlink()
+        with self.assertRaisesRegex(runner.RunnerError, "Helper Cargo Python non trovato"):
+            runner.run(script_path=self.script, input_fn=lambda: "1")
+
     def test_requires_cargo_lock(self):
         (self.repo / "Cargo.lock").unlink()
         with self.assertRaisesRegex(runner.RunnerError, "Cargo.lock"):
