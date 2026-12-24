@@ -14,7 +14,7 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 
 ## Conversione di update-environment
 
-Lo strumento di verifica e aggiornamento dell'ambiente è in fase di conversione da Bash a Python. La conversione parte da Linux; gli script originali restano disponibili fino al completamento della parità multipiattaforma. Per dettagli e stato aggiornato consultare la [documentazione specifica di update-environment](../../../scripts/setup/update-environment/README.md).
+Lo strumento Linux di verifica e aggiornamento dell'ambiente è implementato in Python in `scripts/setup/update-environment/update-environment.py`; la revisione della copertura e la migrazione dei riferimenti operativi sono in corso. Le implementazioni macOS/Windows restano fuori dal target Linux. Per dettagli e stato aggiornato consultare la [documentazione specifica di update-environment](../../../scripts/setup/update-environment/README.md).
 
 
 ## Regole
