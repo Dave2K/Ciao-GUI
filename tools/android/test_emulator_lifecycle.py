@@ -37,6 +37,8 @@ DEFAULT_PARAMS = {
     "wait_time": 5,
     "app_mode": "restart",
     "keep_emulator_open": False,
+    "defer_emulator_shutdown": False,
+    "shutdown_avd": False,
     "dry_run": False,
     "verbose": False,
 }
@@ -208,6 +210,48 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
             with self.assertRaises(LIFECYCLE.LifecycleError):
                 LIFECYCLE.main()
         find_sdk.assert_not_called()
+
+
+class EmulatorOwnershipPolicyTests(unittest.TestCase):
+    def test_preexisting_avd_is_never_shutdown_implicitly(self):
+        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=False,
+            defer_shutdown=False, shutdown_requested=False,
+        ))
+
+    def test_avd_started_by_script_is_shutdown_at_end(self):
+        self.assertTrue(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=True,
+            defer_shutdown=False, shutdown_requested=False,
+        ))
+
+    def test_runner_can_defer_shutdown_until_final_cleanup(self):
+        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=True,
+            defer_shutdown=True, shutdown_requested=False,
+        ))
+
+    def test_explicit_shutdown_request_applies_only_to_emulators(self):
+        self.assertTrue(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=False,
+            defer_shutdown=False, shutdown_requested=True,
+        ))
+        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=False, started_by_script=True,
+            defer_shutdown=False, shutdown_requested=True,
+        ))
+
+    def test_error_cleanup_honors_runner_shutdown_request(self):
+        with (
+            mock.patch.object(LIFECYCLE, "AVD_STARTED_BY_SCRIPT", False),
+            mock.patch.object(LIFECYCLE, "DEFER_EMULATOR_SHUTDOWN", False),
+            mock.patch.object(LIFECYCLE, "SHUTDOWN_AVD_REQUESTED", True),
+            mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", "emulator-5554"),
+            mock.patch.object(LIFECYCLE.subprocess, "run", return_value=completed()) as run,
+        ):
+            LIFECYCLE.cleanup_owned_emulator_on_error()
+        self.assertEqual(run.call_args.args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
 
 
 class EmulatorLifecycleRecentsTests(unittest.TestCase):

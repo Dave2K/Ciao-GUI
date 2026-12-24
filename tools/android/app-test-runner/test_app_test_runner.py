@@ -125,15 +125,14 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
             self.load(self.params_path)
 
-    def test_ui_e2e_mode_requires_emulator_to_remain_open(self):
-        self.write_params({
+    def test_ui_e2e_accepts_legacy_keep_emulator_open_false(self):
+        config = self.load(self.write_params({
             "mode": "ui_e2e",
             "app_package": "com.dave2k.ciaogui",
             "test_script": None,
             "keep_emulator_open": False,
-        })
-        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
-            self.load(self.params_path)
+        }))
+        self.assertEqual(config["mode"], "ui_e2e")
 
 
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
@@ -176,10 +175,13 @@ class RunnerConfigTests(unittest.TestCase):
         config = self.load(self.write_params({"mode": "lifecycle_only", "test_script": None}))
         self.assertIsNone(config["test_script"])
 
-    def test_keep_app_requires_keep_emulator(self):
-        self.write_params({"keep_app_open": True})
-        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
-            self.load(self.params_path)
+    def test_app_keep_policy_is_independent_from_avd_ownership(self):
+        config = self.load(self.write_params({
+            "keep_app_open": True,
+            "keep_emulator_open": False,
+        }))
+        self.assertTrue(config["keep_app_open"])
+        self.assertFalse(config["keep_emulator_open"])
 
     def test_boolean_parameters_are_strict(self):
         self.write_params({"verbose": "false"})
@@ -209,6 +211,8 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(result["serial"], "emulator-5554")
         self.assertEqual(result["app_mode"], "stop")
         self.assertTrue(result["keep_emulator_open"])
+        self.assertTrue(result["defer_emulator_shutdown"])
+        self.assertFalse(result["shutdown_avd"])
 
     def test_diagnostic_line_is_parsed(self):
         result = RUNNER.extract_diagnostic(

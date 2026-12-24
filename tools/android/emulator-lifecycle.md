@@ -36,7 +36,9 @@ L'unico argomento CLI ammesso è -path FILE. Qualsiasi altra opzione, compreso -
 | app_timeout | numero | sì | Maggiore di zero; avvio e verifica dell'app |
 | wait_time | numero | sì | Maggiore o uguale a zero; attese programmate |
 | app_mode | stringa | sì | restart, start, keep, stop oppure none |
-| keep_emulator_open | booleano | sì | Mantiene acceso l'AVD al termine |
+| keep_emulator_open | booleano | sì | Campo legacy mantenuto per compatibilità; non determina lo spegnimento |
+| defer_emulator_shutdown | booleano | no | Se true, rinvia lo spegnimento al coordinatore; default false |
+| shutdown_avd | booleano | no | Richiesta esplicita di spegnimento, usata dal coordinatore soltanto per un AVD di sua proprietà; default false |
 | dry_run | booleano | sì | Mostra il piano senza eseguire operazioni ADB o UI |
 | verbose | booleano | sì | Mostra comandi e dettagli diagnostici |
 
@@ -54,6 +56,8 @@ Esempio completo:
       "wait_time": 5,
       "app_mode": "restart",
       "keep_emulator_open": false,
+      "defer_emulator_shutdown": false,
+      "shutdown_avd": false,
       "dry_run": false,
       "verbose": false
     }
@@ -100,11 +104,11 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
-8. Spegne l'AVD al termine, salvo keep_emulator_open=true. I dispositivi fisici non vengono spenti.
+8. Applica la policy di ownership: un AVD già acceso all'ingresso viene sempre lasciato acceso; un AVD avviato dallo script viene spento al termine. In caso di errore viene tentato il cleanup dell'AVD di proprietà. Il coordinatore può differire lo spegnimento con defer_emulator_shutdown e richiederlo esplicitamente con shutdown_avd. I dispositivi fisici non vengono mai spenti. keep_emulator_open resta soltanto per compatibilità e non decide l'ownership.
 
 ## Test automatici dello strumento
 
-La suite test_emulator_lifecycle.py contiene 27 test di configurazione e primitive isolate. Verifica caricamento e validazione JSON, rifiuto delle opzioni CLI legacy, rilevamento SDK, costruzione dei comandi ADB, gestione timeout e dry-run, riconoscimento delle schede Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
+La suite test_emulator_lifecycle.py copre configurazione, primitive isolate e policy di ownership AVD (AVD preesistente, AVD avviato dallo script, shutdown differito e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android. La nuova copertura di ownership è NON ESEGUITA su Kubuntu fino al collaudo locale.
 
 Esecuzione dalla root della repository:
 

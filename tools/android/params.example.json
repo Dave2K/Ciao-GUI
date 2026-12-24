@@ -10,6 +10,8 @@
   "wait_time": 5,
   "app_mode": "restart",
   "keep_emulator_open": false,
+  "defer_emulator_shutdown": false,
+  "shutdown_avd": false,
   "dry_run": false,
   "verbose": false
 }

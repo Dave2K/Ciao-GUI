@@ -40,7 +40,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite aggiornata contiene 27 test di configurazione e primitive isolate: caricamento e validazione JSON, chiavi mancanti/duplicate/sconosciute, tipi e limiti, rifiuto delle opzioni CLI legacy, rilevamento SDK, comandi ADB, timeout, dry-run, riconoscimento della scheda Pixel Launcher e apertura gestuale verificata di Recenti. Non avvia ADB o emulatori e non modifica dispositivi Android.
+La suite lifecycle include test della policy di ownership (AVD preesistente non spento, AVD avviato dallo script spento, shutdown differito e dispositivo fisico mai spento), oltre a configurazione e primitive isolate. La nuova suite aggiornata è NON ESEGUITA su Kubuntu; i precedenti 27/27 PASS sono una baseline storica e non verificano questa modifica.
 
 **Esito 22/12/2026 — Kubuntu:** dopo la correzione dei fixture, la suite aggiornata è stata rieseguita: **27/27 PASS** (`Ran 27 tests` / `OK`). I fixture dei test task nascosta e task visibile usano `LIFECYCLE.APP_PACKAGE`, coerentemente con il `setUp` della classe. Il messaggio argparse `unrecognized arguments: --serial emulator-5554` è output atteso del test `test_only_path_cli_argument_is_accepted`, che verifica il rifiuto delle opzioni CLI diverse da `-path`; il test termina `ok`. La suite è isolata: non avvia ADB o AVD e non sostituisce le prove runtime.
 
@@ -61,11 +61,11 @@ Le modalità sono:
 - `pipeline`: esegue lifecycle, build Cargo/Gradle, installazione APK, avvio, test e cleanup.
 - `existing_apk`: installa un APK esistente, avvia, testa e pulisce.
 - `lifecycle_only`: verifica ADB/AVD senza avviare l'app.
-- `ui_e2e`: build con feature `ui-testing`, arresto dell'eventuale istanza precedente, avvio pulito di CiaoActivity con MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]`, `keep_app_open=false` e `keep_emulator_open=true`. La suite chiude l'app tramite UI «Esci»; l'AVD resta acceso.
+- `ui_e2e`: build con feature `ui-testing`, arresto dell'eventuale istanza precedente, avvio pulito di CiaoActivity con MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]` e `keep_app_open=false`. Il valore legacy `keep_emulator_open` non condiziona più la modalità. La suite e il cleanup arrestano l'app e rimuovono il port forwarding. L'AVD viene spento soltanto se avviato dal runner; se era già acceso prima dell'esecuzione resta acceso.
 
 Il builder ha configurazione separata in `tools/android/build/params.json`; il lifecycle usa `tools/android/params.json`. Non copiare lo stesso JSON tra i tre strumenti: ogni `params.example.json` ha uno schema distinto.
 
-Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. Il cleanup ordinario viene tentato dopo ogni errore successivo alla selezione del seriale; `ui_e2e` rimuove il port forwarding e lascia acceso l'AVD. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
+Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. L'orchestratore registra se l'AVD era già acceso o se lo ha avviato; soltanto nel secondo caso ne richiede lo spegnimento. Il cleanup dell'app resta indipendente dall'ownership dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
 
 Suite automatiche dell'orchestratore, del launcher e del riavvio UI E2E:
 

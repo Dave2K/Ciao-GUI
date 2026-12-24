@@ -20,12 +20,13 @@ La procedura Python usa i parametri di `tools/android/app-test-runner/params.jso
 1. legge dal JSON il profilo Debug/Release, l'AVD oppure il seriale USB e la modalità (`pipeline` o `ui_e2e`);
 2. individua Android SDK/NDK e richiede JDK 17;
 3. verifica Gradle 9.3.1 già predisposto dalla task 30 UPDATE; la build non scarica né installa la toolchain;
-4. seleziona o avvia l'AVD configurato, oppure collega il dispositivo indicato dal seriale;
+4. rileva se l'AVD configurato è già acceso; soltanto se è spento lo avvia e ne acquisisce l'ownership;
 5. legge l'ABI e seleziona il target Rust;
 6. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
-7. installa e avvia `com.dave2k.ciaogui`, esegue lo smoke test oppure la suite UI E2E e applica la policy di cleanup configurata.
+7. installa e avvia `com.dave2k.ciaogui`, esegue lo smoke test oppure la suite UI E2E e applica il cleanup dell'app;
+8. spegne l'AVD soltanto se lo ha avviato il runner; lascia acceso un AVD preesistente e non spegne mai dispositivi fisici.
 
-Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py`, `keep_app_open=true` e `keep_emulator_open=true`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, arresta un'eventuale istanza precedente, avvia `CiaoActivity` con l'extra MCP e inoltra la porta 8091. La suite chiude l'Activity tramite **Esci**; prima di ogni riavvio interno termina il processo Android con `am force-stop`, così il listener MCP precedente viene rilasciato prima di riaprire Slint; al termine arresta anche il processo residuo dopo l'uscita UI. Il runner rimuove il port forwarding e lascia acceso l'AVD. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
+Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py` e la policy app desiderata tramite `keep_app_open`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, arresta un'eventuale istanza precedente, avvia `CiaoActivity` con l'extra MCP e inoltra la porta 8091. La suite chiude l'Activity tramite **Esci**; prima di ogni riavvio interno termina il processo Android con `am force-stop`, così il listener MCP precedente viene rilasciato prima di riaprire Slint; al termine arresta anche il processo residuo dopo l'uscita UI. Il runner rimuove il port forwarding e applica la policy di ownership: AVD già acceso lasciato acceso; AVD avviato dal runner spento al termine, anche in caso di errore. I dispositivi fisici non vengono mai spenti. `keep_emulator_open` è legacy e non controlla più questa policy. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
 
 ## Nuova pipeline Python
 

@@ -42,6 +42,12 @@ FINAL_DIAGNOSTICS: dict[str, object] = {}
 POLL_INTERVAL = 0.2
 REMOTE_UI_XML = "/sdcard/ciao-gui-recents.xml"
 ACTIVE_DEADLINE: float | None = None
+ACTIVE_ADB: str | None = None
+ACTIVE_SERIAL: str | None = None
+ACTIVE_AVD_NAME: str | None = None
+AVD_STARTED_BY_SCRIPT = False
+DEFER_EMULATOR_SHUTDOWN = False
+SHUTDOWN_AVD_REQUESTED = False
 
 
 class LifecycleError(RuntimeError):
@@ -62,6 +68,40 @@ def debug(message: str) -> None:
 
 def fail(message: str) -> None:
     raise LifecycleError(message)
+
+
+def should_shutdown_emulator(
+    *, is_emulator: bool, started_by_script: bool,
+    defer_shutdown: bool, shutdown_requested: bool,
+) -> bool:
+    if not is_emulator or defer_shutdown:
+        return False
+    return shutdown_requested or started_by_script
+
+
+def cleanup_owned_emulator_on_error() -> None:
+    """Arresta soltanto l'AVD avviato da questa esecuzione, in caso di errore."""
+    global AVD_STARTED_BY_SCRIPT
+    if not (AVD_STARTED_BY_SCRIPT or SHUTDOWN_AVD_REQUESTED) or DEFER_EMULATOR_SHUTDOWN or not ACTIVE_ADB:
+        return
+    serial = ACTIVE_SERIAL
+    try:
+        if not serial and ACTIVE_AVD_NAME:
+            serial = find_running_avd(ACTIVE_ADB, ACTIVE_AVD_NAME)
+        if not serial or not serial.startswith("emulator-"):
+            return
+        result = subprocess.run(
+            [ACTIVE_ADB, "-s", serial, "emu", "kill"],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            timeout=max(ADB_TIMEOUT, 5.0), check=False,
+        )
+        if result.returncode == 0:
+            AVD_STARTED_BY_SCRIPT = False
+            print(f"Cleanup di emergenza: AVD {ACTIVE_AVD_NAME} ({serial}) arrestato.", flush=True)
+        else:
+            print(f"AVVISO: cleanup di emergenza AVD non riuscito: {result.stdout.strip()}", file=sys.stderr)
+    except (OSError, subprocess.TimeoutExpired, LifecycleError) as error:
+        print(f"AVVISO: cleanup di emergenza AVD non riuscito: {error}", file=sys.stderr)
 
 
 def find_sdk() -> Path:
@@ -482,13 +522,15 @@ def load_configuration() -> SimpleNamespace:
     allowed = {
         "app_name", "app_package", "avd_name", "serial", "timeout",
         "adb_timeout", "boot_timeout", "app_timeout", "wait_time",
-        "app_mode", "keep_emulator_open", "dry_run", "verbose",
+        "app_mode", "keep_emulator_open", "defer_emulator_shutdown",
+        "shutdown_avd", "dry_run", "verbose",
     }
+    optional_keys = {"defer_emulator_shutdown", "shutdown_avd"}
     params = load_params(
         Path(__file__).resolve().parent,
         parse_params_path(),
         allowed_keys=allowed,
-        required_keys=allowed,
+        required_keys=allowed - optional_keys,
     )
     text_values: dict[str, str] = {}
     for key in ("app_name", "app_package", "avd_name"):
@@ -513,6 +555,10 @@ def load_configuration() -> SimpleNamespace:
         wait_time=validate_number(params, "wait_time", minimum=0, allow_zero=True),
         app_mode=validate_choice(params, "app_mode", ("restart", "start", "keep", "stop", "none")),
         keep_emulator_open=validate_boolean(params, "keep_emulator_open"),
+        defer_emulator_shutdown=validate_boolean(params, "defer_emulator_shutdown")
+            if "defer_emulator_shutdown" in params else False,
+        shutdown_avd=validate_boolean(params, "shutdown_avd")
+            if "shutdown_avd" in params else False,
         dry_run=validate_boolean(params, "dry_run"),
         verbose=validate_boolean(params, "verbose"),
     )
@@ -521,6 +567,8 @@ def load_configuration() -> SimpleNamespace:
 def main() -> int:
     global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
     global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
+    global ACTIVE_ADB, ACTIVE_SERIAL, ACTIVE_AVD_NAME, AVD_STARTED_BY_SCRIPT
+    global DEFER_EMULATOR_SHUTDOWN, SHUTDOWN_AVD_REQUESTED
 
     try:
         args = load_configuration()
@@ -537,10 +585,16 @@ def main() -> int:
     WAIT_TIME = args.wait_time
     DRY_RUN = args.dry_run
     VERBOSE = args.verbose
+    DEFER_EMULATOR_SHUTDOWN = args.defer_emulator_shutdown
+    SHUTDOWN_AVD_REQUESTED = args.shutdown_avd
+    AVD_STARTED_BY_SCRIPT = False
+    ACTIVE_SERIAL = None
+    ACTIVE_AVD_NAME = AVD_NAME
 
     sdk = find_sdk()
     executable_suffix = ".exe" if sys.platform == "win32" else ""
     adb = find_tool("ADB", sdk, "platform-tools", f"adb{executable_suffix}")
+    ACTIVE_ADB = adb
     emulator = None
     if not args.serial or str(args.serial).startswith("emulator-"):
         emulator = find_tool("EMULATOR", sdk, "emulator", f"emulator{executable_suffix}")
@@ -556,7 +610,9 @@ def main() -> int:
     print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
     print(f"  SERIAL={args.serial or 'automatico'}")
     print(f"  APP_MODE={args.app_mode}")
-    print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open}")
+    print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open} (legacy; non determina l'ownership)")
+    print(f"  DEFER_EMULATOR_SHUTDOWN={args.defer_emulator_shutdown}")
+    print(f"  SHUTDOWN_AVD={args.shutdown_avd}")
     print(f"  DRY_RUN={args.dry_run}")
     print(f"  VERBOSE={args.verbose}")
     print(f"  Android SDK={sdk}")
@@ -572,10 +628,7 @@ def main() -> int:
         print("[DRY-RUN] Nessun comando ADB o input UI verrà eseguito.")
         print(f"[DRY-RUN] Dispositivo: {args.serial or 'AVD ' + AVD_NAME}.")
         print(f"[DRY-RUN] Modalità app: {args.app_mode}.")
-        dry_run_will_close = not args.keep_emulator_open and (
-            not args.serial or str(args.serial).startswith("emulator-")
-        )
-        print(f"[DRY-RUN] Chiusura emulatore: {dry_run_will_close}.")
+        print("[DRY-RUN] Chiusura AVD: dipende dall'ownership rilevata durante l'esecuzione reale.")
         print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False))
         return 0
 
@@ -634,6 +687,8 @@ def main() -> int:
             )
         except OSError as error:
             fail(f"Avvio dell'AVD '{AVD_NAME}' non riuscito: {error}")
+        AVD_STARTED_BY_SCRIPT = True
+        FINAL_DIAGNOSTICS["avd_started_by_script"] = True
         print(f"Richiesto avvio dell'AVD {AVD_NAME}.")
 
     show_step(5, "Verifica collegamento emulatore")
@@ -648,7 +703,9 @@ def main() -> int:
         wait_for(f"collegamento ADB dell'AVD {AVD_NAME}", connected, timeout=BOOT_TIMEOUT)
         serial = find_running_avd(adb, AVD_NAME)
         is_emulator = bool(serial)
+    ACTIVE_SERIAL = serial
     FINAL_DIAGNOSTICS["serial"] = serial
+    FINAL_DIAGNOSTICS["avd_started_by_script"] = AVD_STARTED_BY_SCRIPT
     FINAL_DIAGNOSTICS["device_type"] = "emulator" if is_emulator else "physical"
     FINAL_DIAGNOSTICS["avd_name"] = AVD_NAME if is_emulator else None
     print(f"Dispositivo collegato: {serial}.")
@@ -772,11 +829,16 @@ def main() -> int:
     else:
         print("SKIP: modalità none.")
 
-    if args.keep_emulator_open or not is_emulator:
+    if not should_shutdown_emulator(
+        is_emulator=is_emulator,
+        started_by_script=AVD_STARTED_BY_SCRIPT,
+        defer_shutdown=DEFER_EMULATOR_SHUTDOWN,
+        shutdown_requested=SHUTDOWN_AVD_REQUESTED,
+    ):
         show_step(14, "Chiusura emulatore")
-        print("SKIP: dispositivo fisico oppure richiesta di mantenere acceso l'emulatore.")
+        print("SKIP: AVD preesistente, shutdown differito o dispositivo fisico.")
         show_step(15, "Verifica chiusura emulatore")
-        print("SKIP: l'emulatore deve rimanere disponibile.")
+        print("SKIP: nessuna chiusura richiesta per questo dispositivo.")
     else:
         show_step(14, "Chiusura emulatore")
         killed = adb_command(adb, "emu", "kill", serial=serial, timeout=ADB_TIMEOUT)
@@ -791,6 +853,7 @@ def main() -> int:
             return not still_present, f"serial {serial}; dispositivi ADB={rows}"
 
         wait_for(f"chiusura dell'emulatore {serial}", emulator_stopped, timeout=BOOT_TIMEOUT)
+        AVD_STARTED_BY_SCRIPT = False
         print(f"Emulatore {AVD_NAME} ({serial}) chiuso.")
 
     FINAL_DIAGNOSTICS.update({"result": "SUCCESS", "exit_code": 0, "stage": "completato"})
@@ -803,6 +866,7 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except LifecycleError as error:
+        cleanup_owned_emulator_on_error()
         FINAL_DIAGNOSTICS.update({
             "result": "ERROR", "exit_code": 1, "stage": CURRENT_STAGE,
             "error": str(error),
