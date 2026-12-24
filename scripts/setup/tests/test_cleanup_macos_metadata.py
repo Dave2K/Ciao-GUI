@@ -37,6 +37,20 @@ class CleanupMacOSMetadataTests(unittest.TestCase):
             self.assertEqual(module.cleanup(root, output=lambda _: None), 1)
             self.assertTrue((git / ".DS_Store").exists())
 
+    def test_excludes_nested_git_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested_git = root / "nested" / ".git"
+            nested_git.mkdir(parents=True)
+            protected = nested_git / ".DS_Store"
+            protected.write_text("x")
+            ordinary = root / "nested" / "._ordinary"
+            ordinary.write_text("x")
+
+            self.assertEqual(module.cleanup(root, output=lambda _: None), 1)
+            self.assertTrue(protected.exists())
+            self.assertFalse(ordinary.exists())
+
     def test_skips_symbolic_links(self):
         if not hasattr(os, "symlink"):
             self.skipTest("symlink non disponibile")
