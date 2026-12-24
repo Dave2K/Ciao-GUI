@@ -322,6 +322,19 @@ def choose_avd(adb: str) -> str:
     return avds[0]
 
 
+def restart_android_app(adb: str, serial: str) -> None:
+    stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
+    if stopped.returncode:
+        raise RuntimeError(f"arresto processo Android prima del riavvio fallito: {stopped.stdout.strip()}")
+
+    started = adb_run(
+        adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
+        "--ez", "ciao_gui_ui_testing", "true",
+    )
+    if started.returncode:
+        raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
+
+
 def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
     serial = choose_avd(adb)
     installed = adb_run(adb, serial, "shell", "pm", "path", PACKAGE)
@@ -337,14 +350,10 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
         raise BlockedError(f"adb forward fallito: {forward.stdout.strip()}")
 
     def restart() -> None:
-        # Il flusso E2E chiude prima l'app tramite la voce UI «Esci».
-        # Qui si limita a riaprirla per verificare la persistenza.
-        started = adb_run(
-            adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
-            "--ez", "ciao_gui_ui_testing", "true",
-        )
-        if started.returncode:
-            raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
+        # La chiusura UI termina Activity e loop Slint, ma il processo Android
+        # può restare vivo con il listener MCP ancora associato alla porta 8091.
+        # Termina quindi il processo prima di creare una nuova NativeActivity.
+        restart_android_app(adb, serial)
         client.android_exit_requested = False  # type: ignore[attr-defined]
 
     client = SlintMcp()
