@@ -123,3 +123,5 @@ Gli strumenti generici e riutilizzabili sono raccolti in [`tools/`](../tools/REA
 ## Regole per i percorsi
 
 Gli script sono annidati almeno un livello sotto `scripts/`. Gli script che individuano autonomamente la root del repository devono risalire due livelli dalla propria directory (`scripts/<categoria>/..`). Gli strumenti generici sotto `tools/<categoria>/` devono risalire due livelli (`tools/<categoria>/..`). I chiamanti devono riferirsi ai percorsi versionati completi, non a vecchi nomi o percorsi piatti sotto `scripts/`.
+
+Verifica task VS Code Web su Kubuntu (2026-12-24): `03 RUN - Web Debug` e `04 RUN - Web Release` eseguiti con esito positivo per invocazione del launcher Python, build client e avvio Trunk/backend. Arresto manuale con Ctrl+C (exit code 130 atteso); questa prova non costituisce una nuova verifica browser o cleanup.
