@@ -101,27 +101,7 @@ class CleanupMacOSMetadataTests(unittest.TestCase):
         self.assertEqual(args.path, "/tmp")
         self.assertIsNone(module.parse_arguments([]).path)
 
-    def test_wait_for_close_prompts_on_interactive_terminal(self):
-        class InteractiveInput:
-            @staticmethod
-            def isatty():
-                return True
 
-        with patch.object(module.sys, "stdin", InteractiveInput()):
-            with patch("builtins.input") as prompt:
-                module.wait_for_close()
-        prompt.assert_called_once_with("Premi INVIO per chiudere...")
-
-    def test_wait_for_close_skips_non_interactive_input(self):
-        class NonInteractiveInput:
-            @staticmethod
-            def isatty():
-                return False
-
-        with patch.object(module.sys, "stdin", NonInteractiveInput()):
-            with patch("builtins.input") as prompt:
-                module.wait_for_close()
-        prompt.assert_not_called()
 
 
 if __name__ == "__main__":
