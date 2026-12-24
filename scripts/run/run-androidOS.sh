@@ -32,6 +32,10 @@ cleanup_android() {
                 fi
                 sleep 1
             done
+            if kill -0 "$AVD_LAUNCH_PID" 2>/dev/null; then
+                echo "AVVISO: ADB non ha confermato la chiusura; termino il processo AVD di proprietà."
+                kill "$AVD_LAUNCH_PID" >/dev/null 2>&1 || true
+            fi
             wait "$AVD_LAUNCH_PID" 2>/dev/null || true
         elif [[ -n "$AVD_LAUNCH_PID" ]]; then
             echo "Cleanup: arresto processo AVD avviato da questo script."
