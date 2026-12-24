@@ -638,21 +638,17 @@
     {
       "label": "40 SUPPORTO - Prepara directory build",
       "type": "process",
-      "command": "bash",
+      "command": "python3",
       "args": [
-        "scripts/setup/setup-build.sh"
+        "scripts/setup/setup-build.py"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "pwsh.exe",
+        "command": "python",
         "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/setup-build.ps1"
+          "scripts/setup/setup-build.py"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
