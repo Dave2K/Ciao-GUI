@@ -40,10 +40,10 @@ Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere 
 
 ## Utility check-pull per Kubuntu
 
-L'utility eseguibile è collocata in `scripts/chk-pull.sh`. Avviata senza parametri, mantiene il comportamento ordinario e sincronizza `da-sistemare`:
+L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza `da-sistemare`:
 
 ```bash
-./scripts/chk-pull.sh
+python3 scripts/chk-pull.py
 ```
 
 Per passare a un altro branch remoto e sincronizzarlo:
@@ -58,7 +58,7 @@ La sequenza è: verifica del repository e del remote `origin`; controllo della w
 
 Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia.
 
-Il collaudo su Kubuntu 26.10 ha verificato con esito positivo la sincronizzazione standard su `da-sistemare`, la selezione del branch locale esistente, il rifiuto di un branch remoto inesistente e di un nome branch non valido, il blocco con working tree sporca, l'help `--help` (exit code 0) e la sintassi Bash tramite `bash -n` (exit code 0). Dopo i test il branch è rimasto `da-sistemare`, allineato a `origin/da-sistemare`, con working tree pulita. Il collaudo copre Kubuntu/Linux; non costituisce verifica su Windows o macOS.
+Il collaudo su Kubuntu 26.10 ha verificato con esito positivo la sincronizzazione standard su `da-sistemare`, la selezione del branch locale esistente, il rifiuto di un branch remoto inesistente e di un nome branch non valido, il blocco con working tree sporca, l'help `--help` (exit code 0) e la sintassi Bash tramite `. Dopo i test il branch è rimasto `da-sistemare`, allineato a `origin/da-sistemare`, con working tree pulita. Il collaudo copre Kubuntu/Linux; non costituisce verifica su Windows o macOS.
 
 ## Procedura di avvio Kubuntu
 
@@ -70,7 +70,7 @@ cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
 ./scripts/chk-pull.sh
 ```
 
-La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.sh`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata, da includere nelle future procedure dedicate allo sviluppo e alle attività da terminale.
+La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata, da includere nelle future procedure dedicate allo sviluppo e alle attività da terminale.
 
 ## Pull da terminale
 
