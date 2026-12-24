@@ -322,11 +322,14 @@ def choose_avd(adb: str) -> str:
     return avds[0]
 
 
-def restart_android_app(adb: str, serial: str) -> None:
+def stop_android_app(adb: str, serial: str) -> None:
     stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
     if stopped.returncode:
-        raise RuntimeError(f"arresto processo Android prima del riavvio fallito: {stopped.stdout.strip()}")
+        raise RuntimeError(f"arresto processo Android fallito: {stopped.stdout.strip()}")
 
+
+def restart_android_app(adb: str, serial: str) -> None:
+    stop_android_app(adb, serial)
     started = adb_run(
         adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
         "--ez", "ciao_gui_ui_testing", "true",
@@ -370,6 +373,12 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
                 quit_app_via_ui(client, root)
             except Exception as error:
                 print(f"AVVISO: impossibile completare l'uscita UI Android: {error}", file=sys.stderr)
+        # Anche dopo Esci il thread del server MCP può mantenere vivo il processo.
+        # Chiude il processo residuo e rilascia sempre la porta prima di uscire.
+        try:
+            stop_android_app(adb, serial)
+        except RuntimeError as error:
+            print(f"AVVISO: arresto finale processo Android non riuscito: {error}", file=sys.stderr)
         subprocess.run(
             [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
