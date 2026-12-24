@@ -453,12 +453,23 @@ def main() -> int:
             print("[BLOCKED] UI E2E Android: step supportato su Kubuntu/Linux.")
         else:
             run_command(
-                "UI E2E Android AVD Slint",
-                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "android"],
+                "Test unitari restart UI E2E Android",
+                [
+                    sys.executable, "-m", "unittest", "discover",
+                    "-s", str(ROOT / "scripts" / "test" / "tests"),
+                    "-p", "test_native_ui_e2e.py", "-v",
+                ],
                 base_env,
                 results,
-                blocked_codes=(2,),
             )
+            if results[-1]["status"] == "PASS":
+                run_command(
+                    "UI E2E Android AVD Slint",
+                    [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "android"],
+                    base_env,
+                    results,
+                    blocked_codes=(2,),
+                )
 
     if args.step == "android-ui-probe":
         if host != "linux":
