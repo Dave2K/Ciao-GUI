@@ -15,7 +15,7 @@ Gli esiti ammessi sono:
 
 Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubuntu non certifica Windows o macOS.
 
-## Regole della fase di conversione
+## Utility di supporto Kubuntu\n\n- `scripts/chk-pull.sh` — utility Bash per sincronizzare il clone Ciao-GUI. Senza parametri usa `da-sistemare`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. Implementazione e procedura documentate in [workspace e sincronizzazione Git](workspace-e-sincronizzazione.md). Verifiche runtime su Kubuntu **DA ESEGUIRE**.\n\n## Regole della fase di conversione
 
 Durante la migrazione Bash → Python, ogni conversione include automaticamente e nello stesso intervento:
 1. implementazione Python e test automatici pertinenti;
