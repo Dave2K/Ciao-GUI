@@ -17,7 +17,7 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 - Le task VS Code richiamano script del repository: per capire gli effetti consultare [Script](script.md) e la guida del target.
 - `.vscode/tasks.json` contiene le task condivise. Le task Android sono definite soltanto in `Ciao-GUI.Kubuntu.code-workspace`; le task iOS soltanto in `Ciao-GUI.macOS.code-workspace`. Il workspace Windows non dichiara task mobile.
 - Usare le configurazioni di debug solo sul target per cui sono state definite.
-- La task `40 SUPPORTO - Prepara directory build` viene avviata automaticamente con `folderOpen`.
+- La task unica `40 SUPPORTO - Avvio workspace` viene avviata automaticamente con `folderOpen`: coordina pulizia metadati e preparazione directory build in sequenza, quindi gestisce una sola pausa finale. Non esiste una task 41 separata per i due script.
 - La task unica `30 UPDATE - Verifica e aggiorna ambiente` sostituisce le precedenti task 23 CONTROL e 30 UPDATE. Esegue un controllo diagnostico iniziale, installa i componenti mancanti, aggiorna quelli obsoleti, evita reinstallazioni non necessarie e ripete i controlli al termine. Gli script di controllo restano disponibili come helper interni, non come task separata.
 - Su Windows l'aggiornamento usa UAC e apre Windows Terminal elevato; su Kubuntu e macOS usa i rispettivi gestori di pacchetti e strumenti di piattaforma.
 - Non duplicare qui i comandi di build/test: sono nelle cartelle dei target.
