@@ -45,6 +45,7 @@ ACTIVE_DEADLINE: float | None = None
 ACTIVE_ADB: str | None = None
 ACTIVE_SERIAL: str | None = None
 ACTIVE_AVD_NAME: str | None = None
+ACTIVE_EMULATOR_PROCESS: subprocess.Popen | None = None
 AVD_STARTED_BY_SCRIPT = False
 DEFER_EMULATOR_SHUTDOWN = False
 SHUTDOWN_AVD_REQUESTED = False
@@ -80,26 +81,35 @@ def should_shutdown_emulator(
 
 
 def cleanup_owned_emulator_on_error() -> None:
-    """Arresta soltanto l'AVD avviato da questa esecuzione, in caso di errore."""
+    """Arresta l'AVD posseduto o affidato dal coordinatore quando la procedura fallisce."""
     global AVD_STARTED_BY_SCRIPT
-    if not (AVD_STARTED_BY_SCRIPT or SHUTDOWN_AVD_REQUESTED) or DEFER_EMULATOR_SHUTDOWN or not ACTIVE_ADB:
+    if not (AVD_STARTED_BY_SCRIPT or SHUTDOWN_AVD_REQUESTED) or not ACTIVE_ADB:
         return
     serial = ACTIVE_SERIAL
     try:
         if not serial and ACTIVE_AVD_NAME:
             serial = find_running_avd(ACTIVE_ADB, ACTIVE_AVD_NAME)
-        if not serial or not serial.startswith("emulator-"):
-            return
-        result = subprocess.run(
-            [ACTIVE_ADB, "-s", serial, "emu", "kill"],
-            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=max(ADB_TIMEOUT, 5.0), check=False,
-        )
-        if result.returncode == 0:
+        if serial and serial.startswith("emulator-"):
+            result = subprocess.run(
+                [ACTIVE_ADB, "-s", serial, "emu", "kill"],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                timeout=max(ADB_TIMEOUT, 5.0), check=False,
+            )
+            if result.returncode == 0:
+                AVD_STARTED_BY_SCRIPT = False
+                print(f"Cleanup di emergenza: AVD {ACTIVE_AVD_NAME} ({serial}) arrestato.", flush=True)
+                return
+            print(f"AVVISO: adb emu kill non riuscito: {result.stdout.strip()}", file=sys.stderr)
+        process = ACTIVE_EMULATOR_PROCESS
+        if AVD_STARTED_BY_SCRIPT and process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
             AVD_STARTED_BY_SCRIPT = False
-            print(f"Cleanup di emergenza: AVD {ACTIVE_AVD_NAME} ({serial}) arrestato.", flush=True)
-        else:
-            print(f"AVVISO: cleanup di emergenza AVD non riuscito: {result.stdout.strip()}", file=sys.stderr)
+            print(f"Cleanup di emergenza: processo AVD {ACTIVE_AVD_NAME} terminato.", flush=True)
     except (OSError, subprocess.TimeoutExpired, LifecycleError) as error:
         print(f"AVVISO: cleanup di emergenza AVD non riuscito: {error}", file=sys.stderr)
 
@@ -567,7 +577,7 @@ def load_configuration() -> SimpleNamespace:
 def main() -> int:
     global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
     global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
-    global ACTIVE_ADB, ACTIVE_SERIAL, ACTIVE_AVD_NAME, AVD_STARTED_BY_SCRIPT
+    global ACTIVE_ADB, ACTIVE_SERIAL, ACTIVE_AVD_NAME, ACTIVE_EMULATOR_PROCESS, AVD_STARTED_BY_SCRIPT
     global DEFER_EMULATOR_SHUTDOWN, SHUTDOWN_AVD_REQUESTED
 
     try:
@@ -590,6 +600,7 @@ def main() -> int:
     AVD_STARTED_BY_SCRIPT = False
     ACTIVE_SERIAL = None
     ACTIVE_AVD_NAME = AVD_NAME
+    ACTIVE_EMULATOR_PROCESS = None
 
     sdk = find_sdk()
     executable_suffix = ".exe" if sys.platform == "win32" else ""
@@ -669,6 +680,15 @@ def main() -> int:
         else:
             print(f"AVD {AVD_NAME} non avviato: verrà avviato al passaggio successivo.")
 
+    if args.shutdown_avd and not serial and not args.serial:
+        FINAL_DIAGNOSTICS.update({
+            "result": "SUCCESS", "exit_code": 0, "stage": "AVD già arrestato",
+            "serial": None, "device_type": "none", "avd_started_by_script": False,
+        })
+        print(f"AVD {AVD_NAME} non attivo: nessuna chiusura necessaria.")
+        print("DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False))
+        return 0
+
     show_step(4, "Avvio emulatore")
     if serial:
         print("Saltato: il dispositivo selezionato è già collegato.")
@@ -677,7 +697,7 @@ def main() -> int:
         if sys.platform == "win32":
             creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
-            subprocess.Popen(
+            ACTIVE_EMULATOR_PROCESS = subprocess.Popen(
                 [str(emulator), "-avd", AVD_NAME],
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,

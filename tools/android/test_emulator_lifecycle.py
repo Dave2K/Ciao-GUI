@@ -254,6 +254,23 @@ class EmulatorOwnershipPolicyTests(unittest.TestCase):
         self.assertEqual(run.call_args.args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
 
 
+    def test_error_cleanup_terminates_started_process_without_adb_serial(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        with (
+            mock.patch.object(LIFECYCLE, "AVD_STARTED_BY_SCRIPT", True),
+            mock.patch.object(LIFECYCLE, "SHUTDOWN_AVD_REQUESTED", False),
+            mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", None),
+            mock.patch.object(LIFECYCLE, "ACTIVE_AVD_NAME", "Test_AVD"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_EMULATOR_PROCESS", process),
+            mock.patch.object(LIFECYCLE, "find_running_avd", return_value=""),
+        ):
+            LIFECYCLE.cleanup_owned_emulator_on_error()
+        process.terminate.assert_called_once_with()
+        process.wait.assert_called_once_with(timeout=5)
+
+
 class EmulatorLifecycleRecentsTests(unittest.TestCase):
     def test_hidden_task_is_not_reported_as_visible_in_recents(self):
         output = f"""Recent tasks:
