@@ -365,8 +365,8 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
     client.android_exit_requested = False  # type: ignore[attr-defined]
 
     def cleanup() -> None:
-        # Se il test si interrompe prima della chiusura finale, tenta l'uscita
-        # tramite la stessa voce UI; non usa mai force-stop.
+        # Se il test si interrompe prima della chiusura finale, tenta prima
+        # l'uscita tramite la stessa voce UI; il force-stop finale è un fallback.
         if not client.android_exit_requested:
             try:
                 _, root = client.connect()
