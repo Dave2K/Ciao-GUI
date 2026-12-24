@@ -24,6 +24,10 @@ Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-bui
 
 `bash scripts/run/linux-nativeOS-run.sh [debug|release]` resta il riferimento operativo per l'avvio diretto tramite `cargo run`. È disponibile anche la conversione `python3 scripts/run/linux-nativeOS-run.py [debug|release]`, verificata su Kubuntu 26.10 (2026-12-23): `py_compile` e suite `test_linux_native_os_run.py` **16/16 PASS**; runtime Python e Bash confrontati in Debug e Release. Tutti e quattro gli avvii hanno completato Cargo, creato la finestra Slint e terminato regolarmente l'applicazione (exit code 0). La parità di base è confermata per il percorso positivo Debug/Release; il Bash resta il riferimento operativo fino alla verifica degli altri casi limite. Questo helper è distinto dal launcher principale `run-linuxOS.sh` e non ne modifica il flusso.
 
+## Launcher Web Linux/macOS
+
+`scripts/run/run-webOS.py` è la conversione Python di `scripts/run/run-webOS.sh`. Su Kubuntu 26.10 (2026-12-24), `py_compile` e la suite `scripts/run/tests/test_run_web_os.py` sono **PASS (17/17)**. Il runtime Python Debug ha compilato il backend Google Drive, avviato il backend su `127.0.0.1:8081`, compilato e servito il client Leptos/WASM con Trunk 0.22.3 su `127.0.0.1:8080`; la pagina è stata verificata manualmente nel browser e il launcher è stato interrotto con Ctrl+C. La verifica del cleanup relativa a questa esecuzione e il confronto con Bash Debug e Python/Bash Release sono ancora da completare. Il Bash e le task VS Code restano il riferimento operativo. macOS resta DA TESTARE.
+
 ## Debug con CodeLLDB
 
 In VS Code:
