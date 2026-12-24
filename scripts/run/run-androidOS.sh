@@ -10,6 +10,39 @@ REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
 BUILD_ROOT="$REPO_DIR/build"
 export CARGO_TARGET_DIR="$BUILD_ROOT/android/cargo"
 PACKAGE_ID="com.dave2k.ciaogui"
+AVD_STARTED_BY_SCRIPT=0
+AVD_LAUNCH_PID=""
+DEVICE_ID=""
+
+cleanup_android() {
+    local exit_status=$?
+    trap - EXIT
+
+    if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" && -n "${DEVICE_ID:-}" ]] && command -v adb >/dev/null 2>&1; then
+        adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
+    fi
+
+    if [[ "$AVD_STARTED_BY_SCRIPT" == "1" ]]; then
+        if [[ -n "${DEVICE_ID:-}" && "$DEVICE_ID" == emulator-* ]] && command -v adb >/dev/null 2>&1; then
+            echo "Cleanup: arresto AVD avviato da questo script ($DEVICE_ID)."
+            adb -s "$DEVICE_ID" emu kill >/dev/null 2>&1 || true
+            for _ in {1..30}; do
+                if ! adb devices | awk -v serial="$DEVICE_ID" 'NR > 1 && $1 == serial {found=1} END {exit found ? 0 : 1}'; then
+                    break
+                fi
+                sleep 1
+            done
+            wait "$AVD_LAUNCH_PID" 2>/dev/null || true
+        elif [[ -n "$AVD_LAUNCH_PID" ]]; then
+            echo "Cleanup: arresto processo AVD avviato da questo script."
+            kill "$AVD_LAUNCH_PID" >/dev/null 2>&1 || true
+            wait "$AVD_LAUNCH_PID" 2>/dev/null || true
+        fi
+    fi
+
+    exit "$exit_status"
+}
+trap cleanup_android EXIT
 
 fail() {
     echo "ERRORE: $*" >&2
@@ -168,10 +201,11 @@ case "$DEVICE_KIND" in
         DEVICE_ID=""
         if ! find_selected_avd_device; then
             echo "Avvio emulatore: $AVD_NAME"
-            # Stacca l'emulatore dalla sessione della task VS Code: deve restare attivo
-            # anche quando lo script termina. Quick Boot resta abilitato.
-            require_command setsid
-            setsid -f emulator -avd "$AVD_NAME" </dev/null >/dev/null 2>&1
+            # Avvia l'AVD in background e conserva il PID per il cleanup anche
+            # se il dispositivo non arriva mai a comparire su ADB.
+            nohup emulator -avd "$AVD_NAME" </dev/null >/dev/null 2>&1 &
+            AVD_LAUNCH_PID=$!
+            AVD_STARTED_BY_SCRIPT=1
 
             # Attende che proprio l'AVD selezionato compaia su ADB.
             for _ in {1..60}; do
@@ -359,18 +393,7 @@ echo "==> Installazione APK su $DEVICE_ID"
 adb -s "$DEVICE_ID" install -r "$APK_PATH"
 
 # In modalità E2E la chiusura dell'app avviene dalla voce UI «Esci».
-# All'uscita viene rimosso soltanto il port forwarding; l'AVD resta acceso.
-cleanup_ui_testing() {
-    local exit_status=$?
-    trap - EXIT
-    if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" && -n "${DEVICE_ID:-}" ]]; then
-        adb -s "$DEVICE_ID" forward --remove tcp:8091 >/dev/null 2>&1 || true
-    fi
-    exit "$exit_status"
-}
-if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
-    trap cleanup_ui_testing EXIT
-fi
+# Il trap generale rimuove il port forwarding e applica la policy ownership AVD.
 
 if [[ "${CIAO_GUI_UI_TESTING:-0}" == "1" ]]; then
     adb -s "$DEVICE_ID" shell am start -n "$PACKAGE_ID/.CiaoActivity" --ez ciao_gui_ui_testing true >/dev/null
