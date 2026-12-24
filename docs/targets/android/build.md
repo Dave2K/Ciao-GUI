@@ -57,7 +57,7 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-24 — launcher `run-androidOS.py` verificato su Kubuntu con 5/5 test; orchestratore 22/22, lifecycle 33/33 e Native UI E2E 4/4 test unitari PASS; sintassi Bash PASS. Policy ownership del runner verificata a runtime in modalità `lifecycle_only` (2/2 scenari PASS); nessuna build o prova applicativa inclusa. Runtime UI E2E dopo la correzione MCP ancora da eseguire. Confronto statico Bash/Python completato; diagnostica Logcat allineata nel runner Python. I 2 nuovi test unitari Logcat sono da eseguire. Gradle e System Image restano gestiti dalla task UPDATE. Launcher Bash ancora operativo.
+- **Ultimo aggiornamento:** 2026-12-24 — launcher `run-androidOS.py` verificato su Kubuntu con 5/5 test; orchestratore 24/24, lifecycle 33/33 e Native UI E2E 4/4 test unitari PASS; sintassi Bash PASS. Policy ownership del runner verificata a runtime in modalità `lifecycle_only` (2/2 scenari PASS); nessuna build o prova applicativa inclusa. Il tentativo UI E2E successivo è stato bloccato prima della build dal JDK 25; cleanup PASS. Confronto statico Bash/Python completato; diagnostica Logcat allineata e coperta dai 24 test orchestratore. Gradle e System Image restano gestiti dalla task UPDATE. Launcher Bash ancora operativo.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
 
