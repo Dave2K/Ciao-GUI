@@ -16,7 +16,7 @@ Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
 ### Logging Native Linux
 
-Lo step `native-logging` della suite continua a usare `scripts/test/test-native-logging.sh`, che resta il riferimento operativo. È disponibile la conversione `python3 scripts/test/test-native-logging.py`, con test unitari Python in `scripts/test/tests/test_native_logging.py`. La conversione è **DA TESTARE su Kubuntu**: non è ancora collegata alla suite aggregata e non sostituisce il Bash finché non è stata verificata la parità. I test unitari Python isolati non eseguono Cargo, rustc o la prova runtime del logger.
+Lo step `native-logging` della suite continua a usare `scripts/test/test-native-logging.sh`, che resta il riferimento operativo. È disponibile la conversione `python3 scripts/test/test-native-logging.py`, con test unitari Python in `scripts/test/tests/test_native_logging.py`. Su Kubuntu 26.10 (2026-12-24), `py_compile` e la suite Python dedicata sono **PASS (7/7)**. Il runner completo è stato eseguito: test Rust workspace **52/52 PASS** (24 `ciao-core`, 24 `ciao-gui-native`, 4 `ciao-i18n`); controlli statici MessageBox/logger PASS; test Rust write/flush **4/4 PASS**; runtime logger su file e stderr PASS, inclusi fallback su stderr quando il file non è apribile. Restano da verificare manualmente l'apertura visiva del MessageBox, il rendering grafico e il comportamento reale del filesystem nei casi di errore write/flush. UI E2E non eseguito. Il Bash resta il riferimento operativo e la conversione non è ancora collegata alla suite aggregata.
 
 ## Task e ambiente
 
@@ -32,3 +32,6 @@ La conversione dello strumento di aggiornamento deve mantenere la gestione dell'
 - **21/12/2026:** UI E2E Native Desktop e Web Playwright sono riportati come superati nel registro operativo sintetico; collegare il report specifico prima di usare questa baseline come certificazione. Questi scenari costituiscono la baseline funzionale da allineare su Windows e macOS; per iOS/Android occorre adattare l'automazione al target mobile mantenendo, dove pertinenti, gli stessi scenari applicativi.
 
 Non ripetere prove già verificate senza una modifica pertinente. Le prove su Kubuntu non certificano Windows o macOS.
+
+
+- **2026-12-24 — Kubuntu 26.10, Native Logging Python:** `py_compile` PASS; suite Python dedicata **7/7 PASS**; runner completo PASS con 52 test Rust workspace, controlli statici MessageBox/logger, 4 test Rust write/flush e runtime logger su file/stderr con fallback su stderr. Restano le conferme manuali di MessageBox/rendering e filesystem per gli errori write/flush; UI E2E non eseguito.
