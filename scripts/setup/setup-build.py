@@ -182,7 +182,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.")
     print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s")
     print("[CIAO-GUI STARTUP] STEP 2/2 COMPLETATO")
-    print(" CIAO-GUI WORKSPACE STARTUP COMPLETATO")
     return 0
 
 
