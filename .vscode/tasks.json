@@ -636,11 +636,11 @@
       "hide": true
     },
     {
-      "label": "40 SUPPORTO - Prepara directory build",
+      "label": "40 SUPPORTO - Avvio workspace",
       "type": "process",
       "command": "python3",
       "args": [
-        "scripts/setup/setup-build.py"
+        "scripts/setup/workspace-startup.py"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -648,7 +648,7 @@
       "windows": {
         "command": "python",
         "args": [
-          "scripts/setup/setup-build.py"
+          "scripts/setup/workspace-startup.py"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -662,51 +662,9 @@
         "focus": false,
         "showReuseMessage": false
       },
-      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build.",
+      "detail": "All'apertura del workspace coordina in sequenza pulizia metadati e preparazione delle directory build; mostra un'unica pausa finale.",
       "runOptions": {
         "runOn": "folderOpen"
-      }
-    },
-    {
-      "label": "41 SUPPORTO - Pulisci metadati macOS",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup/cleanup-macos-metadata.sh"
-      ],
-      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo tutte le directory .git e i link/reparse point. Usa Python su Kubuntu/Linux, Bash su macOS e PowerShell su Windows.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/cleanup-macos-metadata.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "linux": {
-        "command": "python3",
-        "args": [
-          "scripts/setup/cleanup-macos-metadata.py"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": false,
-        "focus": false,
-        "showReuseMessage": false
       }
     }
   ]
