@@ -113,7 +113,7 @@ Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari 
 - **AVD già acceso all'ingresso:** runner `SUCCESS`, `avd_started_by_runner=false`; cleanup ha saltato lo shutdown e la verifica ADB ha confermato che l'AVD è rimasto acceso.
 - **AVD spento all'ingresso:** runner `SUCCESS`, `avd_started_by_runner=true`; il runner ha avviato l'AVD e lo ha arrestato nel cleanup. La verifica ADB ha confermato la disconnessione.
 
-**Esito: 2/2 scenari runtime PASS.** La prova dimostra la conservazione dell'AVD preesistente e lo spegnimento dell'AVD avviato dal runner. È una verifica del solo lifecycle: non sono state eseguite build, installazione APK, avvio dell'app o prove funzionali/UI. La pipeline applicativa e il runtime UI E2E restano da verificare separatamente.
+**Esito: 2/2 scenari runtime PASS.** Commit del codice testato: `615b9db` (branch `da-sistemare`). Procedura: `app-test-runner.py`, modalità `lifecycle_only`, `APP_MODE=none`; evidenza: output di esecuzione Kubuntu riportato dall'utente. La prova dimostra la conservazione dell'AVD preesistente e lo spegnimento dell'AVD avviato dal runner. È una verifica del solo lifecycle: non sono state eseguite build, installazione APK, avvio dell'app o prove funzionali/UI. La pipeline applicativa e il runtime UI E2E restano da verificare separatamente.
 
 ## Test automatici dello strumento
 

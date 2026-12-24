@@ -82,7 +82,7 @@ Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari 
 - **AVD preesistente:** trovato già collegato (`emulator-5554`); runner `SUCCESS`, `avd_started_by_runner=false`; shutdown saltato e AVD verificato ancora acceso.
 - **AVD inizialmente spento:** runner `SUCCESS`, `avd_started_by_runner=true`; AVD avviato dal runner e arrestato nel cleanup; disconnessione verificata.
 
-**Esito runtime: 2/2 scenari PASS.** La verifica copre esclusivamente avvio/rilevamento, ownership e shutdown dell'AVD. La configurazione `lifecycle_only` con `APP_MODE=none` non esegue build, installazione APK, avvio app, smoke test o UI E2E. Non va quindi interpretata come verifica runtime della pipeline applicativa.
+**Esito runtime: 2/2 scenari PASS.** Commit del codice testato: `615b9db` (branch `da-sistemare`). Procedura: `app-test-runner.py`, modalità `lifecycle_only`, `APP_MODE=none`; evidenza: output di esecuzione Kubuntu riportato dall'utente. La verifica copre esclusivamente avvio/rilevamento, ownership e shutdown dell'AVD. La configurazione `lifecycle_only` con `APP_MODE=none` non esegue build, installazione APK, avvio app, smoke test o UI E2E. Non va quindi interpretata come verifica runtime della pipeline applicativa.
 
 ## Diagnostica warning SDK XML
 
