@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).parents[1] / "configure_google_drive_web_linux.py"
+MODULE_PATH = Path(__file__).parents[1] / "configure-google-drive-web-linux.py"
 spec = importlib.util.spec_from_file_location("configure_google_drive_web_linux", MODULE_PATH)
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
