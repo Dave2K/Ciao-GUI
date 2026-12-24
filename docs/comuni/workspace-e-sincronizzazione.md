@@ -15,7 +15,7 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 1. Ogni piattaforma modifica esclusivamente il proprio clone locale.
 2. Sincronizzare tramite Git: commit, push e pull.
 3. Prima di un pull verificare e salvaguardare le modifiche locali.
-4. Usare `git pull --ff-only origin da-sistemare`; non creare merge impliciti.
+4. Usare `git pull --ff-only origin da-sistemare` per la sincronizzazione ordinaria; non creare merge impliciti.
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
@@ -39,28 +39,40 @@ Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere 
 
 ## Utility check-pull per Kubuntu
 
-Nella root del repository è disponibile `chk-pull.sh`, una utility eseguibile per controllare e sincronizzare il clone Kubuntu. Può essere avviata dalla root con:
+L'utility eseguibile è collocata in `scripts/chk-pull.sh`. Avviata senza parametri, mantiene il comportamento ordinario e sincronizza `da-sistemare`:
 
 ```bash
-./chk-pull.sh
+./scripts/chk-pull.sh
 ```
 
-Lo script individua la root Git dalla propria posizione e verifica il repository `Dave2K/Ciao-GUI`, il branch `da-sistemare`, il remote `origin` e la working tree pulita. Solo dopo questi controlli esegue `git pull --ff-only origin da-sistemare`; infine confronta `HEAD` con `origin/da-sistemare` e ricontrolla la working tree. In caso di modifiche locali, branch errato, remote inatteso o divergenza, si arresta senza effettuare stash, reset o altre operazioni distruttive.
+Per passare a un altro branch remoto e sincronizzarlo:
 
-La utility automatizza i controlli descritti sotto, ma non sostituisce la gestione manuale delle modifiche locali: prima di avviarla la working tree deve essere pulita.
+```bash
+./scripts/chk-pull.sh -b nome-branch
+# oppure
+./scripts/chk-pull.sh --branch nome-branch
+```
 
-## Pull da terminale
+La sequenza è: verifica del repository e del remote `origin`; controllo della working tree (inclusi i file non tracciati); `git fetch origin`; verifica dell'esistenza di `origin/BRANCH`; passaggio al branch locale esistente oppure creazione del branch locale con tracking del remoto; `git pull --ff-only`; verifica finale di branch, HEAD e working tree. Il parametro accetta soltanto nomi branch validi. Un branch remoto inesistente, una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
 
-Prima di ogni pull, controllare il branch e lo stato delle modifiche locali. Se ci sono modifiche non salvate, fermarsi e gestirle prima di proseguire. Il comando `--ff-only` impedisce di creare automaticamente un merge se il branch locale e quello remoto sono divergenti.
+Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia.
 
-### Kubuntu
+## Procedura di avvio Kubuntu
+
+Per una sessione ordinaria, dalla shell:
 
 ```bash
 clear
 cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
-git status --short --branch
-git pull --ff-only origin da-sistemare
+./scripts/chk-pull.sh
+code Ciao-GUI.Kubuntu.code-workspace
 ```
+
+Il pull viene completato prima di aprire il workspace VS Code. L'apertura del workspace attiva le task configurate con trigger `folderOpen`, tra cui la preparazione delle directory build. L'avvio dell'applicazione resta un'azione successiva e dipende dal target di lavoro; non viene lanciata automaticamente da questa procedura.
+
+## Pull da terminale
+
+Per gli altri host, prima di ogni pull controllare branch e modifiche locali. Se ci sono modifiche non salvate, fermarsi e gestirle prima di proseguire.
 
 ### Windows — PowerShell
 
@@ -81,11 +93,9 @@ git status --short --branch
 git pull --ff-only origin da-sistemare
 ```
 
-Se `git status` mostra modifiche locali, non eseguire il pull alla cieca: salvare o mettere da parte le modifiche prima. Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
+Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
 
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
 - **Registrato il:** 2026-12-21 18:50 — abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
-
-Non duplicare questi percorsi in altri documenti: usare un collegamento a questa pagina.
