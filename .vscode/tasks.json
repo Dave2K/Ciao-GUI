@@ -133,7 +133,7 @@
         "scripts/run/run-webOS.sh",
         "--debug"
       ],
-      "detail": "Avvia Trunk Debug con simboli DWARF nella directory Web isolata per il sistema operativo corrente.",
+      "detail": "Su Kubuntu/Linux avvia il launcher Python run-webOS.py in Debug; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -166,7 +166,12 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "python3",
+        "args": [
+          "scripts/run/run-webOS.py",
+          "--debug"
+        ]
       },
       "problemMatcher": {
         "base": "$rustc",
@@ -191,7 +196,7 @@
         "scripts/run/run-webOS.sh",
         "--release"
       ],
-      "detail": "Avvia Trunk Release nella directory Web isolata per il sistema operativo corrente.",
+      "detail": "Su Kubuntu/Linux avvia il launcher Python run-webOS.py in Release; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -224,7 +229,12 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "python3",
+        "args": [
+          "scripts/run/run-webOS.py",
+          "--release"
+        ]
       },
       "problemMatcher": {
         "base": "$rustc",
