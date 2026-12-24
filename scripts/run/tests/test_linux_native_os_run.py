@@ -91,7 +91,7 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         command, env = runner.build_invocation(self.repo, "debug")
         self.assertEqual(
             command,
-            ["bash", "scripts/build/linux-native-cargo.sh", "run", "--locked", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
+            ["bash", "scripts/build/linux-native-cargo.py", "run", "--locked", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
         )
         self.assertEqual(env["CARGO_TARGET_DIR"], str(self.repo / "build/linux/native/cargo"))
         self.assertEqual(env["CIAO_GUI_LOG_DIR"], str(self.repo / "build/linux/native/logs/debug"))
@@ -100,7 +100,7 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         command, env = runner.build_invocation(self.repo, "release")
         self.assertEqual(
             command,
-            ["bash", "scripts/build/linux-native-cargo.sh", "run", "--locked", "--release", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
+            ["bash", "scripts/build/linux-native-cargo.py", "run", "--locked", "--release", "--package", "ciao-gui-native", "--bin", "ciao-gui"],
         )
         self.assertEqual(env["CIAO_GUI_LOG_DIR"], str(self.repo / "build/linux/native/logs/release"))
 
@@ -110,12 +110,14 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         self.assertEqual(env["RUNNER_TEST_VALUE"], "preserved")
 
     def test_cli_delegates_to_helper_and_propagates_exit_code(self) -> None:
-        helper = self.repo / "scripts/build/linux-native-cargo.sh"
+        helper = self.repo / "scripts/build/linux-native-cargo.py"
         helper.parent.mkdir(parents=True)
         helper.write_text(
-            "#!/usr/bin/env bash\n"
-            "printf '%s\\n' \"$CARGO_TARGET_DIR\" \"$CIAO_GUI_LOG_DIR\" \"$*\"\n"
-            "exit 23\n",
+            "import os, sys\\n"
+            "print(os.environ['CARGO_TARGET_DIR'])\\n"
+            "print(os.environ['CIAO_GUI_LOG_DIR'])\\n"
+            "print(' '.join(sys.argv[1:]))\\n"
+            "raise SystemExit(23)\\n",
             encoding="utf-8",
         )
         self.script.write_bytes(MODULE_PATH.read_bytes())
@@ -144,7 +146,7 @@ class LinuxNativeOsRunTests(unittest.TestCase):
                 runner.run(["Release"], script_path=self.script, exec_fn=fake_exec)
         finally:
             os.chdir(original_cwd)
-        self.assertEqual(captured["file"], "bash")
+        self.assertEqual(captured["file"], os.sys.executable)
         self.assertEqual(captured["argv"][2:5], ["run", "--locked", "--release"])
         self.assertEqual(captured["env"]["CIAO_GUI_LOG_DIR"], str(self.repo / "build/linux/native/logs/release"))
 
