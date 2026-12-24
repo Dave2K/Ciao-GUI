@@ -184,7 +184,7 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
         web_log_root = build_root / host_os / "web" / "logs"
 
         if not cargo_target_dir.is_dir() or not trunk_build_dist.is_dir():
-            raise LauncherError("Directory Web assenti. Esegui prima: bash scripts/setup/setup-build.sh")
+            raise LauncherError("Directory Web assenti. Esegui prima: python3 scripts/setup/setup-build.py")
         if not (repo_dir / "Cargo.lock").is_file():
             raise LauncherError("Cargo.lock non trovato.")
         if not web_dir.is_dir():
