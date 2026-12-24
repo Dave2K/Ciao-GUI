@@ -411,7 +411,7 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ## 9. Prossimo lavoro — sequenza
 
-**Decisione aggiornata:** il test di installazione e aggiornamento su una VM Linux vergine è escluso dai criteri di completamento e non costituisce più un prerequisito. Non attendere la disponibilità di una VM pulita per proseguire. La parità funzionale Linux resta NON RAGGIUNTA e Bash resta il percorso operativo fino alla verifica della copertura.
+**Verifica su VM Linux vergine: IN SOSPESO fino alla disponibilità della VM.** Il test reale di installazione e aggiornamento in un ambiente pulito resta previsto e dovrà essere eseguito quando l'utente avrà preparato la VM. Non è un'attività da considerare eliminata o superata. Nel frattempo si può proseguire con gli altri script Python e con le attività di conversione che non richiedono tale ambiente. La parità funzionale Linux di `update-environment` resta NON RAGGIUNTA e Bash resta il percorso operativo.
 
 Procedere per incrementi verificabili:
 
@@ -441,4 +441,4 @@ Procedere per incrementi verificabili:
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-24 — escluso il requisito della VM Linux vergine; conversione da proseguire per incrementi con test automatici e verifiche mirate su Kubuntu.
+**Ultimo aggiornamento:** 2026-12-24 — ripristinata la verifica reale su VM Linux vergine come attività IN SOSPESO fino alla disponibilità della VM; nel frattempo proseguono gli altri script Python.
