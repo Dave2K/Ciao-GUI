@@ -123,7 +123,7 @@ Non aggiungere automaticamente questo package all'elenco dei membri del workspac
 | Web / Leptos | \`sources/apps/web/build.rs\`, \`Trunk.toml\`, \`index.html\` | Compilazione Rust in WebAssembly e assemblaggio degli asset statici |
 | Web backend | `sources/apps/web-server/src/main.rs` | Binario host per OAuth e API Google Drive su loopback; non viene incorporato nel bundle WASM |
 | iOS | \`sources/apps/native/ios/project.yml\` | Generazione del progetto Xcode tramite XcodeGen, secondo gli script iOS |
-| Android | `sources/apps/native/android/` e `scripts/run/run-androidOS.sh` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
+| Android | `sources/apps/native/android/` e `scripts/run/run-androidOS.py` | Gradle genera l'APK; Cargo compila la libreria Slint/Rust inclusa sotto `jniLibs` |
 
 Gli output generati e le cache non fanno parte del grafo dei package: sono collocati nella directory locale `build/` alla root del repository, esclusa da Git. La loro organizzazione è descritta in [Gestione degli artefatti](../comuni/artefatti-build.md).
 
