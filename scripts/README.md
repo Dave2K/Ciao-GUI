@@ -94,7 +94,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Launcher Web Python
 
-`run/run-webOS.py` converte `run/run-webOS.sh` per Linux e macOS: controlla Trunk e il target WASM, seleziona Debug/Release, avvia Trunk e registra il log. Su Linux compila e avvia il backend locale Google Drive se non è già attivo, poi lo arresta quando termina Trunk; su macOS, come il Bash, non avvia il backend. `py_compile` e **17/17 test unitari PASS nel container Linux dell'assistente**. Esecuzione runtime su Kubuntu e confronto con il Bash **DA TESTARE**; compatibilità macOS **DA TESTARE**. Le task VS Code continuano a richiamare gli script Bash, che restano il riferimento operativo.
+`run/run-webOS.py` converte `run/run-webOS.sh` per Linux e macOS: controlla Trunk e il target WASM, seleziona Debug/Release, avvia Trunk e registra il log. Su Linux compila e avvia il backend locale Google Drive se non è già attivo, poi lo arresta quando termina Trunk; su macOS, come il Bash, non avvia il backend. `py_compile` e **17/17 test unitari PASS su Kubuntu 26.10 (2026-12-24)**. Runtime Python Debug: backend Google Drive compilato e avviato, client Leptos/WASM compilato con Trunk 0.22.3 e pagina verificata nel browser; Ctrl+C ha interrotto il launcher. Cleanup di questa esecuzione e confronto runtime Bash Debug/Python Release/Bash Release **DA COMPLETARE**; compatibilità macOS **DA TESTARE**. Le task VS Code continuano a richiamare gli script Bash, che restano il riferimento operativo.
 
 #### Pulizia metadati macOS
 
@@ -114,7 +114,7 @@ L'orchestratore interattivo generale per selezionare e avviare gli strumenti sar
 
 L'entry point aggregato è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
 
-`test/test-native-logging.py` è la conversione Python del controllo mirato Native Logging Linux. Esegue i test Rust dei package condivisi/Native, i controlli statici MessageBox/logger, i test write/flush e una prova runtime su file e stderr. La suite Python dedicata è `python3 scripts/test/tests/test_native_logging.py -v`. La conversione è **DA TESTARE su Kubuntu** e non è ancora collegata a `test-suite.py`; `test/test-native-logging.sh` resta il riferimento operativo fino alla verifica di parità.
+`test/test-native-logging.py` è la conversione Python del controllo mirato Native Logging Linux. Esegue i test Rust dei package condivisi/Native, i controlli statici MessageBox/logger, i test write/flush e una prova runtime su file e stderr. La suite Python dedicata è `python3 scripts/test/tests/test_native_logging.py -v`. La conversione è stata eseguita su Kubuntu 26.10 il 2026-12-24 e non è ancora collegata a `test-suite.py`; `test/test-native-logging.sh` resta il riferimento operativo fino alla verifica di parità.
 
 ## Strumenti Android
 
