@@ -411,18 +411,15 @@ Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON
 
 ## 9. Prossimo lavoro — sequenza
 
-**Stato: IN ATTESA DI UNA VM LINUX VERGINE.** L'utente ha deciso di riprendere questa conversione quando avrà disponibile una VM Linux pulita, necessaria per verificare in condizioni iniziali controllate diagnostica, installazioni e aggiornamenti. Fino ad allora non avviare l'implementazione operativa né i test runtime di `update-environment`. La ricognizione statica Bash/Python Linux già documentata resta valida; la parità funzionale non è raggiunta e Bash resta il percorso operativo.
+**Decisione aggiornata:** il test di installazione e aggiornamento su una VM Linux vergine è escluso dai criteri di completamento e non costituisce più un prerequisito. Non attendere la disponibilità di una VM pulita per proseguire. La parità funzionale Linux resta NON RAGGIUNTA e Bash resta il percorso operativo fino alla verifica della copertura.
 
-Alla disponibilità della VM, riprendere da:
+Procedere per incrementi verificabili:
 
-1. definire il contratto diagnostico (precheck/postcheck, severità e risultati) e risolvere le discrepanze tra Bash e JSON e le dipendenze Linux `common`;
-2. implementare e testare gli adapter Python del gruppo `common`;
-3. convertire separatamente Linux `desktop`, `web` e `android`, verificando idempotenza, selezione target e parità con Bash.
-
-1. Definire il contratto di diagnostica (precheck/postcheck, severità e risultati) e le dipendenze del gruppo Linux `common`, risolvendo prima le discrepanze tra Bash e JSON.
-2. Convertire il gruppo Linux `common` in adapter Python testabili, senza introdurre un rilevamento universale delle versioni: ogni componente deve avere una strategia specifica e verificabile.
-3. Convertire separatamente Linux `desktop`, `web` e `android`, mantenendo selezione target, dipendenze condivise, idempotenza e verifica finale.
-4. Confrontare test simulati e poi runtime con Bash su Kubuntu; mantenere Bash operativo fino alla parità funzionale verificata. Affrontare Windows e macOS secondo la sequenza di migrazione.
+1. definire il contratto di diagnostica (precheck/postcheck, severità e risultati) e risolvere le discrepanze tra Bash e JSON e le dipendenze Linux `common`;
+2. implementare gli adapter Python del gruppo `common`, con test automatici e comandi esterni simulati;
+3. convertire separatamente Linux `desktop`, `web` e `android`, mantenendo selezione target, dipendenze condivise e idempotenza;
+4. confrontare i comportamenti Python e Bash con test automatici e verifiche runtime mirate sull'ambiente Kubuntu disponibile, senza eseguire aggiornamenti/installazioni invasive sull'host di lavoro;
+5. mantenere Bash operativo fino alla parità funzionale dimostrata; affrontare Windows e macOS secondo la sequenza di migrazione.
 
 ## 10. Regole di lavoro
 
@@ -444,4 +441,4 @@ Alla disponibilità della VM, riprendere da:
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-24 — conversione operativa sospesa in attesa di una VM Linux vergine per le verifiche runtime; parità non raggiunta.
+**Ultimo aggiornamento:** 2026-12-24 — escluso il requisito della VM Linux vergine; conversione da proseguire per incrementi con test automatici e verifiche mirate su Kubuntu.
