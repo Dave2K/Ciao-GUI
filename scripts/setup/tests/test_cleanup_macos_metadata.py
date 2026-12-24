@@ -41,19 +41,19 @@ class CleanupMacOSMetadataTests(unittest.TestCase):
         if not hasattr(os, "symlink"):
             self.skipTest("symlink non disponibile")
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            outside = root / "outside"
-            outside.mkdir()
-            protected = outside / ".DS_Store"
-            protected.write_text("x")
-            link = root / "._linked"
-            try:
-                link.symlink_to(protected)
-            except (OSError, NotImplementedError):
-                self.skipTest("creazione symlink non consentita")
-            self.assertEqual(module.cleanup(root, output=lambda _: None), 0)
-            self.assertTrue(protected.exists())
-            self.assertTrue(link.is_symlink())
+            root = Path(tmp) / "repository"
+            root.mkdir()
+            with tempfile.TemporaryDirectory() as external_tmp:
+                protected = Path(external_tmp) / ".DS_Store"
+                protected.write_text("x")
+                link = root / "._linked"
+                try:
+                    link.symlink_to(protected)
+                except (OSError, NotImplementedError):
+                    self.skipTest("creazione symlink non consentita")
+                self.assertEqual(module.cleanup(root, output=lambda _: None), 0)
+                self.assertTrue(protected.exists())
+                self.assertTrue(link.is_symlink())
 
     def test_resolve_explicit_path(self):
         with tempfile.TemporaryDirectory() as tmp:
