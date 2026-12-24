@@ -325,7 +325,7 @@ def main() -> int:
         else:
             run_command(
                 "Test logging Native Linux",
-                ["bash", str(ROOT / "scripts" / "test" / "test-native-logging.sh")],
+                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-logging.py")],
                 base_env,
                 results,
             )
