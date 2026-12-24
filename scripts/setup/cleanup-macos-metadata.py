@@ -75,20 +75,11 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def wait_for_close() -> None:
-    """Mantiene visibile l'esito quando lo script gira in un terminale interattivo."""
-    if sys.stdin.isatty():
-        try:
-            input("Premi INVIO per chiudere...")
-        except EOFError:
-            pass
-
-
 def main(argv: list[str] | None = None) -> int:
     started = time.perf_counter()
     print("\n=========================================")
-    print(" CIAO-GUI SUPPORT TASK | CLEANUP METADATA")
-    print(" VS CODE task 41 -> cleanup script")
+    print(" CIAO-GUI WORKSPACE STARTUP | STEP 1/2")
+    print(" Python cleanup metadata")
     print("=========================================")
     try:
         args = parse_arguments(argv)
@@ -96,16 +87,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Directory da pulire: {target}")
         removed = cleanup(target)
         print(f"Pulizia metadati macOS completata: {removed} file rimossi.")
-        print(f"[CIAO-GUI TASK 41] Durata [Pulizia metadati macOS]: {(time.perf_counter() - started) * 1000:.0f} ms")
-        print("[CIAO-GUI TASK 41] COMPLETATA")
+        print(f"[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: {(time.perf_counter() - started) * 1000:.0f} ms")
+        print("[CIAO-GUI STARTUP] STEP 1/2 COMPLETATO")
         return 0
     except (CleanupError, OSError, UnicodeError, subprocess.SubprocessError) as error:
         print(f"ERRORE: {error}", file=sys.stderr)
-        print(f"[CIAO-GUI TASK 41] Durata [Pulizia metadati macOS]: {(time.perf_counter() - started) * 1000:.0f} ms (fallito)")
-        print("[CIAO-GUI TASK 41] FALLITA", file=sys.stderr)
+        print(f"[CIAO-GUI STARTUP] Durata [Pulizia metadati macOS]: {(time.perf_counter() - started) * 1000:.0f} ms (fallito)")
+        print("[CIAO-GUI STARTUP] STEP 1/2 FALLITO", file=sys.stderr)
         return 1
-    finally:
-        wait_for_close()
 
 
 if __name__ == "__main__":
