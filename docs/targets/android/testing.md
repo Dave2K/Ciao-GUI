@@ -67,10 +67,11 @@ Il builder ha configurazione separata in `tools/android/build/params.json`; il l
 
 Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. Il cleanup ordinario viene tentato dopo ogni errore successivo alla selezione del seriale; `ui_e2e` rimuove il port forwarding e lascia acceso l'AVD. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`.
 
-Suite automatiche dell'orchestratore e del launcher:
+Suite automatiche dell'orchestratore, del launcher e del riavvio UI E2E:
 
     python3 tools/android/app-test-runner/test_app_test_runner.py
     python3 scripts/run/tests/test_run_android_os.py
+    python3 -m unittest discover -s scripts/test/tests -p 'test_native_ui_e2e.py' -v
 
 La suite verifica configurazione e primitive isolate; non sostituisce la prova runtime su AVD.
 
@@ -92,7 +93,7 @@ La conversione e la suite sono ancora da verificare su Kubuntu; il Bash `scripts
 - **22/12/2026 — suite App Test Runner:** `python3 tools/android/app-test-runner/test_app_test_runner.py`, eseguita su Kubuntu: **PASS 14/14** (`Ran 14 tests` / `OK`). La suite copre configurazione, modalità e primitive dell'orchestratore; non avvia ADB/AVD e non sostituisce la prova runtime.
 
 - **24/12/2026 — launcher Android Python:** `scripts/run/run-androidOS.py` delega ad `app-test-runner.py` e inoltra `-path`; su Kubuntu `py_compile` e `test_run_android_os.py` hanno restituito **5/5 PASS**. I test coprono costruzione comando, inoltro argomenti, rifiuto host non Linux, runner mancante, propagazione exit code ed errore di avvio. Runtime AVD e confronto operativo Bash/Python non ancora eseguiti; launcher Bash ancora operativo.
-- **24/12/2026 — orchestratore Android aggiornato:** `py_compile` di `app-test-runner.py` e `test_app_test_runner.py` PASS su Kubuntu; suite aggiornata **22/22 PASS**. Sono inclusi i test di validazione `ui_e2e`, selezione feature builder, avvio Activity MCP e cleanup idempotente del port forwarding. L'esito riguarda test automatici isolati: prima prova runtime `ui_e2e` su AVD del 24/12 BLOCKED per timeout MCP (report `build/android/test-reports/app-test-runner-20261224-195412.json`). L'orchestratore è stato aggiornato per eseguire `am force-stop` prima di `am start`, evitando il riuso dell'Activity `singleTop` e garantendo l'esecuzione di `onCreate()`, dove viene impostata `SLINT_MCP_PORT`; il rilancio runtime è in attesa. La precedente baseline 14/14 non rappresenta la suite aggiornata.
+- **24/12/2026 — orchestratore Android aggiornato:** `py_compile` di `app-test-runner.py` e `test_app_test_runner.py` PASS su Kubuntu; suite aggiornata **22/22 PASS**. Sono inclusi i test di validazione `ui_e2e`, selezione feature builder, avvio Activity MCP e cleanup idempotente del port forwarding. L'esito riguarda test automatici isolati: prima prova runtime `ui_e2e` su AVD del 24/12 BLOCKED per timeout MCP (report `build/android/test-reports/app-test-runner-20261224-195412.json`). La seconda prova runtime UI E2E è stata ancora BLOCKED. La diagnostica Logcat ha mostrato `Slint MCP server listening` seguito dalla chiusura della NativeActivity; la suite riavviava quindi l'Activity nello stesso processo Android e la nuova istanza falliva il bind con `Address already in use`. Il `force-stop` iniziale dell'orchestratore non copriva questi riavvii interni. È stato corretto `test-native-ui-e2e.py` per terminare il processo con `am force-stop` prima di ogni riavvio; sono stati aggiunti tre test unitari e il runner esegue questi test prima di avviare il runtime AVD. Test unitari e nuova prova runtime sono ancora in attesa. La precedente baseline 14/14 non rappresenta la suite aggiornata.
 
 - **22/12/2026 — lifecycle automatico:** suite aggiornata **27/27 PASS** su Kubuntu dopo la correzione dei fixture; la copertura resta limitata a primitive isolate e non sostituisce il runtime su AVD.
 - **22/12/2026 — prima prova runtime Android Settings su AVD Tablet `Small_Tablet`:** preflight, avvio app e test funzionale PASS; cleanup FAIL perché il gesto Recenti usava dimensioni fisiche non coerenti con la rotazione (`wm size=1920x1200`, `mRotation=3`, UI/task 1200x1920). Report storico `build/android/test-reports/app-test-runner-20261222-221322.json`, durata 14,01 s, risultato `FAIL`. Il difetto è stato corretto usando i bounds UIAutomator correnti. **Questa prova negativa è superata** dalla successiva esecuzione completa PASS descritta sotto.
@@ -107,7 +108,7 @@ Preferire AVD; i dispositivi fisici non sono vietati ma non sostituiscono automa
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-24 — launcher Android Python 5/5 e orchestratore aggiornato 22/22 PASS su Kubuntu; runtime AVD e confronto operativo Bash/Python ancora DA TESTARE. Baseline precedenti: builder 28/28, orchestratore 14/14 e lifecycle 27/27 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline completa Ciao-GUI PASS su AVD Phone.
+- **Ultimo aggiornamento:** 2026-12-24 — launcher Android Python 5/5 e orchestratore aggiornato 22/22 PASS su Kubuntu. Runtime UI E2E AVD BLOCKED per listener MCP residuo dopo il riavvio interno della NativeActivity; correzione con `am force-stop` prima di ogni riapertura applicata, tre test unitari aggiunti e nuova prova runtime in attesa. Confronto operativo Bash/Python ancora DA TESTARE. Baseline precedenti: builder 28/28, orchestratore 14/14 e lifecycle 27/27 PASS su Kubuntu; runtime Android Settings `installed_app` PASS completo su AVD Phone e Tablet; pipeline completa Ciao-GUI PASS su AVD Phone.
 
 
 ## Pipeline completa Ciao-GUI — 22/12/2026
