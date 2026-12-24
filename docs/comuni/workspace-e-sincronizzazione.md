@@ -57,6 +57,8 @@ La sequenza è: verifica del repository e del remote `origin`; controllo della w
 
 Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia.
 
+Il collaudo su Kubuntu 26.10 ha verificato con esito positivo la sincronizzazione standard su `da-sistemare`, la selezione del branch locale esistente, il rifiuto di un branch remoto inesistente e di un nome branch non valido, il blocco con working tree sporca, l'help `--help` (exit code 0) e la sintassi Bash tramite `bash -n` (exit code 0). Dopo i test il branch è rimasto `da-sistemare`, allineato a `origin/da-sistemare`, con working tree pulita. Il collaudo copre Kubuntu/Linux; non costituisce verifica su Windows o macOS.
+
 ## Procedura di avvio Kubuntu
 
 Per una sessione ordinaria, dalla shell:
