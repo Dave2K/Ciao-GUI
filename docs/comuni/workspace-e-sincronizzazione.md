@@ -28,7 +28,7 @@ Lo script non usa `-path`: non carica un JSON né un percorso esterno, ma determ
 
 ## Pulizia dei metadati macOS
 
-La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file AppleDouble (`._*`) e `.DS_Store`. Linux/macOS usano il Bash e Windows il PowerShell; la conversione Python multipiattaforma `scripts/setup/cleanup-macos-metadata.py` non è collegata alla task. Il confronto operativo su Kubuntu ha rilevato un difetto nel Bash: elimina i metadati anche dentro `.git` annidate. Python esclude correttamente tutte le directory `.git`; questo comportamento è quello atteso e viene protetto da un test di regressione. La nuova suite Python da 9 test è **DA ESEGUIRE su Kubuntu**. Dettagli e stato sono registrati in [stato strumenti Python](stato-strumenti.md).
+La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file AppleDouble (`._*`) e `.DS_Store`. Linux/macOS usano il Bash e Windows il PowerShell; la conversione Python multipiattaforma `scripts/setup/cleanup-macos-metadata.py` non è collegata alla task. Il confronto operativo su Kubuntu ha rilevato un difetto nel Bash: elimina i metadati anche dentro `.git` annidate. Python esclude correttamente tutte le directory `.git`; questo comportamento è protetto da un test di regressione. Su Kubuntu, `py_compile` e la suite Python aggiornata hanno superato le verifiche (**9/9 test PASS**, 2026-12-24). La verifica runtime operativa Python e i test sugli altri host restano da eseguire. Dettagli e stato sono registrati in [stato strumenti Python](stato-strumenti.md).
 
 ## Differenza tra fetch e pull
 
