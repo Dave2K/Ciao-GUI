@@ -46,19 +46,17 @@ L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza 
 python3 scripts/chk-pull.py
 ```
 
-Per passare a un altro branch remoto e sincronizzarlo:
+Per passare a un altro branch remoto:
 
 ```bash
-./scripts/chk-pull.sh -b nome-branch
+python3 scripts/chk-pull.py -b nome-branch
 # oppure
-./scripts/chk-pull.sh --branch nome-branch
+python3 scripts/chk-pull.py --branch nome-branch
 ```
 
-La sequenza è: verifica del repository e del remote `origin`; controllo della working tree (inclusi i file non tracciati); `git fetch origin`; verifica dell'esistenza di `origin/BRANCH`; passaggio al branch locale esistente oppure creazione del branch locale con tracking del remoto; `git pull --ff-only`; verifica finale di branch, HEAD e working tree. Il parametro accetta soltanto nomi branch validi. Un branch remoto inesistente, una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
+La sequenza è: verifica del repository e del remote `origin`; controllo della working tree (inclusi i file non tracciati); `git fetch origin`; verifica dell'esistenza di `origin/BRANCH`; passaggio al branch locale esistente oppure creazione del branch locale con tracking del remoto; `git pull --ff-only`; verifica finale di branch, HEAD e working tree. Un branch remoto inesistente, una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
 
-Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia.
-
-Il collaudo su Kubuntu 26.10 ha verificato con esito positivo la sincronizzazione standard su `da-sistemare`, la selezione del branch locale esistente, il rifiuto di un branch remoto inesistente e di un nome branch non valido, il blocco con working tree sporca, l'help `--help` (exit code 0) e la sintassi Bash tramite `. Dopo i test il branch è rimasto `da-sistemare`, allineato a `origin/da-sistemare`, con working tree pulita. Il collaudo copre Kubuntu/Linux; non costituisce verifica su Windows o macOS.
+Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia. Il precedente collaudo Bash è una baseline storica e non certifica la nuova implementazione Python, che sarà verificata nel giro di test successivo.
 
 ## Procedura di avvio Kubuntu
 
@@ -67,10 +65,10 @@ Per una sessione ordinaria, dalla shell:
 ```bash
 clear
 cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
-./scripts/chk-pull.sh
+python3 scripts/chk-pull.py
 ```
 
-La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata, da includere nelle future procedure dedicate allo sviluppo e alle attività da terminale.
+La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata.
 
 ## Pull da terminale
 
