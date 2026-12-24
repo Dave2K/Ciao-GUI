@@ -133,7 +133,7 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
 
     section(reporter, "STRUMENTI HOST")
     commands = [
-        ["bash", "--version"], ["java", "-version"], ["javac", "-version"],
+        ["python3", "--version"], ["java", "-version"], ["javac", "-version"],
         ["python3", "--version"], ["git", "--version"],
     ]
     for command in commands:
@@ -158,7 +158,7 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
         "sources/apps/native/android/app/build.gradle",
         "sources/apps/native/android/app/build.gradle.kts",
         "docs/development/toolchains.md",
-        "scripts/androidOS-run.sh",
+        "scripts/run/run-androidOS.py",
     ):
         show_file(reporter, root / relative)
 
