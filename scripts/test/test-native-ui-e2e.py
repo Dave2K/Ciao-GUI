@@ -24,6 +24,12 @@ PORT = 8091
 URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
 
+# La lista mobile è condivisa da gruppi e attività; mantenere un solo insieme di ID.
+TODO_LIST_HINTS = (
+    "group_list", "group-list", "task_list", "task-list",
+    "mobile_rows_list", "mobile-rows-list",
+)
+
 
 class BlockedError(RuntimeError):
     """Prerequisito esterno non disponibile: il test non è stato eseguito."""
@@ -626,7 +632,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     group_label = f"Seleziona gruppo: {group}"
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == group_label,
-        group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"),
+        group_label, TODO_LIST_HINTS,
     )
 
     # add_group seleziona già il nuovo gruppo e lo espande; su mobile un ulteriore
@@ -636,10 +642,10 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     task_open = f"Completa attività: {task}"
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_open,
-        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"),
+        task_open, TODO_LIST_HINTS,
     )
 
-    client.click_label_scrolling(root, task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, task_open, TODO_LIST_HINTS)
     task_done = f"Riapri attività: {task}"
     client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
 
@@ -652,20 +658,20 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
     navigate_to_todo(client, root)
-    client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, group_label, TODO_LIST_HINTS)
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_done,
-        task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
+        task_done, TODO_LIST_HINTS,
     )
 
-    client.click_label_scrolling(root, task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
+    client.click_label_scrolling(root, task_done, TODO_LIST_HINTS)
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_open,
-        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
+        task_open, TODO_LIST_HINTS,
     )
 
     # La cancellazione dell'attività è distinta dalla cancellazione del gruppo.
-    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
+    client.click_label_scrolling(root, f"Elimina attività: {task}", TODO_LIST_HINTS)
     client.press_return(window)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
@@ -678,14 +684,14 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
     navigate_to_todo(client, root)
-    client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, group_label, TODO_LIST_HINTS)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label, group_label)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
         f"attività {task} dopo riavvio", present=False,
     )
 
-    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
+    client.click_label_scrolling(root, f"Elimina gruppo: {group}", TODO_LIST_HINTS)
     client.press_return(window)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                         group_label, present=False)
@@ -696,7 +702,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
-        client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
+        client.scroll_list_to_end(root, TODO_LIST_HINTS)
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
@@ -756,7 +762,7 @@ def main() -> int:
                             delete_label = f"Elimina gruppo: {ACTIVE_TEST_GROUP}"
                             delete_control = client.wait_element_scrolling(
                                 root, lambda e: e.get("accessibleLabel") == delete_label,
-                                delete_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"), timeout=3.0,
+                                delete_label, TODO_LIST_HINTS, timeout=3.0,
                             )
                             if delete_control:
                                 client.click(delete_control)
