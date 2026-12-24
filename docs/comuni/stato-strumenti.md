@@ -17,7 +17,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Utility di supporto Kubuntu
 
-- `scripts/chk-pull.sh` — utility Bash per sincronizzare il clone Ciao-GUI. Senza parametri usa `da-sistemare`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. Implementazione e procedura documentate in [workspace e sincronizzazione Git](workspace-e-sincronizzazione.md). Verifiche runtime su Kubuntu **DA ESEGUIRE**.
+- `scripts/chk-pull.sh` — utility Bash per sincronizzare il clone Ciao-GUI. Senza parametri usa `da-sistemare`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. **Collaudo su Kubuntu 26.10 PASS:** sincronizzazione standard, branch locale esistente, rifiuto branch remoto inesistente, rifiuto nome branch non valido, blocco working tree sporca, `--help` (exit code 0) e `bash -n` (exit code 0); stato finale `da-sistemare` allineato a `origin/da-sistemare`, working tree pulita. Verifiche limitate a Kubuntu/Linux; Windows e macOS non testati. Implementazione e procedura documentate in [workspace e sincronizzazione Git](workspace-e-sincronizzazione.md).
 
 ## Regole della fase di conversione
 
