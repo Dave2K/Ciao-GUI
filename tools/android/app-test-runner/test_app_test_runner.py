@@ -110,7 +110,13 @@ class RunnerConfigTests(unittest.TestCase):
             self.load(self.params_path)
 
     def test_ui_e2e_mode_rejects_existing_apk(self):
-        self.write_params({"mode": "ui_e2e", "apk_path": "build/app.apk"})
+        self.write_params({
+            "mode": "ui_e2e",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "keep_emulator_open": True,
+            "apk_path": "build/app.apk",
+        })
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.params_path)
 
@@ -120,7 +126,12 @@ class RunnerConfigTests(unittest.TestCase):
             self.load(self.params_path)
 
     def test_ui_e2e_mode_requires_emulator_to_remain_open(self):
-        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": False})
+        self.write_params({
+            "mode": "ui_e2e",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "keep_emulator_open": False,
+        })
         with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
             self.load(self.params_path)
 
