@@ -139,12 +139,15 @@ class RunnerConfigTests(unittest.TestCase):
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
         with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
             RUNNER.start_ui_e2e("adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False)
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 3)
         self.assertEqual(run.call_args_list[0].args[0], [
+            "adb", "-s", "emulator-5554", "shell", "am", "force-stop", "com.dave2k.ciaogui",
+        ])
+        self.assertEqual(run.call_args_list[1].args[0], [
             "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
             "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
         ])
-        self.assertEqual(run.call_args_list[1].args[0], [
+        self.assertEqual(run.call_args_list[2].args[0], [
             "adb", "-s", "emulator-5554", "forward", "tcp:8091", "tcp:8091",
         ])
 
