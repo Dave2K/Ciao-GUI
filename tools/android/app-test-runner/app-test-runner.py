@@ -521,7 +521,6 @@ def main() -> int:
                 or (
                     primary_error is not None
                     and report["phases"].get("install", {}).get("status") == "PASS"
-                    and "launch" not in report["phases"]
                 )
             )
         )
