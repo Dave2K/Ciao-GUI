@@ -115,4 +115,4 @@ fi
 printf '\n%s\n' "=== ULTIMI COMMIT ==="
 git log -3 --oneline --decorate
 
-printf '\nCHECK-PULL COMPLETATO"
+printf '\nCHECK-PULL COMPLETATO\n'
