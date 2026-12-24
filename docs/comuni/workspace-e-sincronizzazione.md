@@ -20,15 +20,16 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
 
-## Preparazione delle directory build
+## Avvio automatico del workspace VS Code
 
-All'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory build` esegue `scripts/setup/setup-build.py`: usa `python3` su Linux/macOS e `python` su Windows, con trigger `folderOpen`. Lo script predispone le 70 directory senza compilare né cancellare o spostare file. Gli script Bash e PowerShell restano disponibili come riferimento/fallback. Stato e copertura sono registrati in [stato strumenti Python](stato-strumenti.md).
+All'apertura del workspace, la task unica `40 SUPPORTO - Avvio workspace` (trigger `folderOpen`) esegue `scripts/setup/workspace-startup.py`. Il coordinatore richiama in sequenza:
 
-Lo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.
+1. `scripts/setup/cleanup-macos-metadata.py`: rimuove i metadati AppleDouble/Finder (`._*`, `.DS_Store`), escludendo tutte le directory `.git` e i link/reparse point;
+2. `scripts/setup/setup-build.py`: predispone le 70 directory build senza compilare né cancellare o spostare file.
 
-## Pulizia dei metadati macOS
+Se il primo passaggio fallisce, il secondo non viene avviato. Il coordinatore mostra l'esito complessivo e gestisce una sola pausa finale `Premi INVIO per chiudere...` nel terminale interattivo. Gli script figli non gestiscono pause proprie. La task 41 separata è stata rimossa: i due script sono componenti interni della sequenza di startup, non task indipendenti.
 
-La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file AppleDouble (`._*`) e `.DS_Store`. Su Kubuntu/Linux usa `python3 scripts/setup/cleanup-macos-metadata.py`; macOS mantiene lo script Bash e Windows lo script PowerShell. Il confronto operativo su Kubuntu ha rilevato un difetto nel Bash: elimina i metadati anche dentro `.git` annidate. Python esclude correttamente tutte le directory `.git`; questo comportamento è protetto da un test di regressione. Su Kubuntu, `py_compile`, la suite Python aggiornata (**9/9 test PASS**) e il test runtime operativo su repository temporanea sono PASS (2026-12-24): rimossi esattamente 4 metadati; conservati `.git` principale e annidata, file ordinari, symlink e file esterni. L'utente ha confermato l'esecuzione della task 41 in VS Code su Kubuntu: l'output precedente riporta la pulizia completata. Lo script Python identifica ora esplicitamente la task 41 e, su terminale interattivo, attende INVIO prima di terminare; la nuova pausa è coperta da test unitari e resta da confermare nel terminale VS Code. I test sugli altri host restano da eseguire. Dettagli e stato sono registrati in [stato strumenti Python](stato-strumenti.md).
+La preparazione delle directory è idempotente e locale al clone. Stato e copertura degli script sono registrati in [stato strumenti Python](stato-strumenti.md).
 
 ## Differenza tra fetch e pull
 
