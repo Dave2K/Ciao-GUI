@@ -97,7 +97,7 @@ def run(
     build_root = repo_dir / "build"
     cargo_target_dir = build_root / "linux/native/cargo"
     if not cargo_target_dir.is_dir():
-        raise RunnerError("Directory build assente. Esegui prima: bash scripts/setup/setup-build.sh")
+        raise RunnerError("Directory build assente. Esegui prima: python3 scripts/setup/setup-build.py")
     if not (repo_dir / "Cargo.lock").is_file():
         raise RunnerError("Cargo.lock non trovato.")
     icon_source = repo_dir / "sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
