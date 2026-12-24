@@ -65,10 +65,9 @@ Per una sessione ordinaria, dalla shell:
 clear
 cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
 ./scripts/chk-pull.sh
-code Ciao-GUI.Kubuntu.code-workspace
 ```
 
-Il pull viene completato prima di aprire il workspace VS Code. L'apertura del workspace attiva le task configurate con trigger `folderOpen`, tra cui la preparazione delle directory build. L'avvio dell'applicazione resta un'azione successiva e dipende dal target di lavoro; non viene lanciata automaticamente da questa procedura.
+La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.sh`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata, da includere nelle future procedure dedicate allo sviluppo e alle attività da terminale.
 
 ## Pull da terminale
 
