@@ -61,3 +61,7 @@ Per i test vedere [testing.md](testing.md); per i prerequisiti [toolchain.md](to
 
 
 - **2026-12-23 — helper Cargo Python, Kubuntu 26.10:** dopo la modifica per allineare SIGTERM e propagazione degli errori `tee`, `py_compile` e suite `test_linux_native_cargo.py` **14/14 PASS**. Confronto runtime con Bash: SIGTERM restituisce 143 per entrambi; `tee` con exit 31 restituisce 31 per entrambi. Insieme alle prove precedenti su stream misto, byte UTF-8 non validi e apertura log impossibile, gli scenari confrontati risultano equivalenti. Dopo la modifica, sono state ripetute con esito positivo anche le build runtime Debug e Release tramite il launcher Python: entrambe hanno avviato Ciao-GUI e terminato regolarmente (exit code 0). La parità resta limitata agli scenari effettivamente confrontati.
+
+### Task VS Code Web — verifica launcher Python (2026-12-24)
+
+I task `03 RUN - Web Debug` e `04 RUN - Web Release` sono stati eseguiti su Kubuntu. Entrambi hanno avviato `scripts/run/run-webOS.py` con il profilo richiesto, compilato il client e avviato Trunk su `127.0.0.1:8080`; il backend Google Drive è stato avviato su `127.0.0.1:8081`. Entrambi i processi sono stati interrotti manualmente con Ctrl+C (exit code 130, atteso). Questa prova conferma l'invocazione dei launcher dai task VS Code e l'avvio dei servizi; non aggiunge una nuova verifica browser né un controllo cleanup finale.
