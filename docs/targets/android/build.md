@@ -29,7 +29,7 @@ Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-
 
 ## Nuova pipeline Python
 
-Il nuovo entry point `scripts/run/run-androidOS.py` delega all'orchestratore Android condiviso, senza replicare lifecycle, toolchain, build, installazione, test o cleanup. La configurazione JSON seleziona profilo, AVD/seriale, modalità ordinaria o UI E2E e policy di cleanup. Il launcher è implementato e ha superato 5/5 test isolati nel container Linux dell'assistente; resta **DA TESTARE su Kubuntu**. Il launcher Bash non è stato sostituito.
+Il nuovo entry point `scripts/run/run-androidOS.py` delega all'orchestratore Android condiviso, senza replicare lifecycle, toolchain, build, installazione, test o cleanup. La configurazione JSON seleziona profilo, AVD/seriale, modalità ordinaria o UI E2E e policy di cleanup. Il launcher è implementato; su Kubuntu ha superato `py_compile` e **5/5 test unitari**. Runtime AVD e confronto operativo Bash/Python restano da eseguire. Il launcher Bash non è stato sostituito.
 
 L'orchestratore Python supporta anche la modalità `ui_e2e`: abilita la feature Slint `ui-testing` nel builder, avvia `CiaoActivity` con l'extra MCP, inoltra la porta 8091 e richiama `scripts/test/test-suite.py --step android-ui-e2e`. La suite gestisce l'uscita dall'app tramite la voce UI **Esci**; il runner rimuove il port forwarding e lascia acceso l'AVD. La modalità è implementata ma **DA TESTARE** su Kubuntu/AVD; fino alla verifica di parità il launcher Bash resta il punto di ingresso operativo.
 
