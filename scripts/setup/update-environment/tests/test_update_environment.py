@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import ANY, call, patch
+from unittest.mock import ANY, MagicMock, call, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "update-environment.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "params.test.json"
@@ -300,6 +300,32 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "apt_install") as install:
             MODULE.update_vscode_package()
         install.assert_called_once_with(["code"])
+
+    def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"#!/bin/sh\\nexit 0\\n"
+        with patch.object(MODULE, "has", side_effect=[False, True]), \\
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \\
+             patch.object(MODULE, "command") as run, \\
+             patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
+            MODULE.ensure_rustup({})
+        download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
+        self.assertEqual(run.call_args_list, [
+            call(
+                ["sh", "-s", "--", "-y", "--profile", "minimal",
+                 "--default-toolchain", "stable", "--no-modify-path"],
+                capture=False, input_text="#!/bin/sh\\nexit 0\\n",
+            ),
+            call(["rustup", "self", "update"], capture=False),
+        ])
+
+    def test_ensure_rustup_non_reinstalla_se_gia_presente(self):
+        with patch.object(MODULE, "has", return_value=True), \\
+             patch.object(MODULE, "command") as run, \\
+             patch.object(MODULE.urllib.request, "urlopen") as download:
+            MODULE.ensure_rustup({})
+        download.assert_not_called()
+        run.assert_called_once_with(["rustup", "self", "update"], capture=False)
 
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
