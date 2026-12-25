@@ -2,14 +2,14 @@
 
 ## 1. Scopo
 
-Convertire progressivamente in Python lo strumento specifico Ciao-GUI che oggi aggiorna e verifica l'ambiente di sviluppo:
+Gestire con Python lo strumento Ciao-GUI che aggiorna e verifica l'ambiente di sviluppo:
 
 - Linux: scripts/setup/update-environment/update-environment.py; macOS: scripts/setup/update-environment-macos.sh
 - Windows: scripts/setup/update-environment.ps1
 
 Ordine di migrazione deciso: **Kubuntu/Linux → Windows → macOS**. Linux usa la versione Python; macOS mantiene il proprio script dedicato e Windows il proprio PowerShell.
 
-Questa cartella è la fonte canonica per il progetto update-environment: modello JSON, analisi, decisioni, inventario, lacune e stato reale. Questo README deve permettere di riprendere il lavoro anche dopo un reset della memoria: descrive esplicitamente cosa esiste, cosa è stato analizzato, cosa è soltanto una proposta e qual è il prossimo passo.
+Questa cartella è la fonte canonica per update-environment: modello JSON, implementazione Linux, test automatici, decisioni e stato reale. Le implementazioni macOS e Windows restano specifiche di piattaforma.
 
 ## 2. Stato in breve — 2026-12-25
 
