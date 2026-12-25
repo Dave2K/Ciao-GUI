@@ -325,7 +325,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             MODULE.update_vscode_package({"repository": repository})
         ensure.assert_called_once_with(repository)
         self.assertEqual(run.call_args_list, [
-            call(["dpkg-query", "-W", "-f=\${db:Status-Status}", "code"], check=False),
+            call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
             call(["sudo", "apt-get", "update"], capture=False),
             call(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False),
         ])
