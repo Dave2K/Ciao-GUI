@@ -26,7 +26,7 @@ Copertura implementata:
 
 La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FILE`, `--silent` e `--check-only`. La task seleziona `desktop web android` usando `params.example.json`. Le dipendenze condivise `common` vengono selezionate una sola volta prima dei target attivi.
 
-**La suite automatica `setup-environment` è stata eseguita su VM Ubuntu il 2026-12-25: PASS (31/31 test unitari; riepilogo orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0).** La suite usa comandi esterni simulati: non certifica il runtime su Kubuntu né installazioni/aggiornamenti reali. La precedente baseline 29/29 resta riferita al vecchio scaffold.
+**Baseline precedente alla correzione Rustup:** suite `setup-environment` eseguita su VM Ubuntu il 2026-12-25, PASS (31/31 test unitari; orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0). La suite usa comandi esterni simulati e non certifica installazioni reali. Sono stati aggiunti due test di regressione per il bootstrap Rustup; la suite aggiornata deve ancora essere eseguita. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
 La VM Ubuntu vergine è ora disponibile; la prima esecuzione reale si è arrestata in `common/executables` perché il bootstrap di Rustup non era implementato. Il bootstrap è ora incluso nel modello e nell'implementazione; la ripetizione della prova reale resta **DA ESEGUIRE**.
 
@@ -286,7 +286,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 ## 7. Lacune e decisioni ancora aperte
 
 ### Linux
-- Suite automatica `setup-environment`: **PASS su VM Ubuntu, 31/31 test unitari**; non equivale a verifica runtime.
+- Suite automatica `setup-environment`: baseline precedente **PASS 31/31** su VM Ubuntu; due test di regressione Rustup aggiunti e da eseguire. I test unitari non equivalgono a verifica runtime.
 - Verifica runtime su Kubuntu di diagnostica, installazioni/aggiornamenti selettivi, Marketplace, Playwright, Android SDK/NDK e Gradle: DA ESEGUIRE.
 - Verifica reale di installazione/aggiornamento su VM Ubuntu vergine: VM DISPONIBILE, prova DA ESEGUIRE.
 - Verificare su Kubuntu che l'installazione di VS Code tramite APT sia coerente con la repository Microsoft già configurata.
@@ -315,10 +315,10 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 
 ## 9. Prossimo lavoro — sequenza
 
-1. **COMPLETATO su VM Ubuntu (2026-12-25):** step `setup-environment`, 31/31 test unitari PASS; riepilogo orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0. I comandi esterni sono simulati; nessuna installazione/aggiornamento reale è stata eseguita.
-2. Eseguire la verifica runtime su Kubuntu per diagnostica e aggiornamenti selettivi.
-3. Completare le prove runtime pertinenti su Kubuntu e registrare gli esiti.
-4. Ripetere la verifica reale di installazione/aggiornamento sulla VM Ubuntu vergine dopo il bootstrap automatico di Rustup.
+1. **Baseline completata su VM Ubuntu (2026-12-25):** step `setup-environment`, 31/31 test unitari PASS; i due test aggiunti per il bootstrap Rustup sono ancora da eseguire. I comandi esterni sono simulati.
+2. Eseguire sulla VM Ubuntu la suite aggiornata e ripetere la prima installazione reale, verificando il bootstrap Rustup.
+3. Completare sulla VM Ubuntu l'installazione e la verifica dei componenti dichiarati, correggendo gli eventuali prerequisiti mancanti.
+4. Solo dopo, eseguire su Kubuntu la verifica runtime e gli aggiornamenti selettivi.
 
 ## 10. Regole di lavoro
 
