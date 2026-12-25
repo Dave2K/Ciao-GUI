@@ -14,6 +14,8 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 | `setup/` | Preparazione delle directory `build/` e aggiornamento delle toolchain. |
 | `test/` | Orchestratore e test automatici locali. |
 
+La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel terminale una sola riga con esito e percorso.
+
 ### Wrapper Bash moderno macOS
 
 `lib/with-modern-bash.py` è la conversione Python di `lib/with-modern-bash.sh`: individua Homebrew, risolve `brew --prefix bash`, verifica che l'eseguibile sia Bash major >= 4 e inoltra tutti gli argomenti allo script richiesto tramite `exec`. La suite `python3 scripts/lib/tests/test_with_modern_bash.py -v` ha restituito **8/8 PASS nel container Linux dell'assistente** (`py_compile` incluso). I comandi Homebrew/Bash sono simulati: nessuna verifica con Homebrew o Bash installato su macOS è stata effettuata. **DA TESTARE su macOS**. Il wrapper Bash e le task VS Code che lo invocano restano invariati e operativi.
