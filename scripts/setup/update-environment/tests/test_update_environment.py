@@ -179,9 +179,15 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Piattaforma: linux", output)
         self.assertIn("Target: desktop, web, android", output)
+        expected_packages = [
+            "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
+            "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
+            "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
+            "openjdk-17-jdk", "unzip",
+        ]
         self.assertEqual(diagnostic.call_args_list, [
-            call(strict=False, selected_targets={"desktop", "web", "android"}),
-            call(strict=True, selected_targets={"desktop", "web", "android"}),
+            call(strict=False, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages),
+            call(strict=True, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages),
         ])
         selected = apply.call_args.args[0]
         self.assertEqual([name for group, name, _ in selected].count("apt"), 2)
@@ -191,7 +197,15 @@ class UpdateEnvironmentTests(unittest.TestCase):
             self.example_config(), "desktop", extra=("--check-only",)
         )
         self.assertEqual(code, 0)
-        diagnostic.assert_called_once_with(strict=True, selected_targets={"desktop"})
+        diagnostic.assert_called_once_with(
+            strict=True,
+            selected_targets={"desktop"},
+            apt_packages=[
+                "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
+                "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
+                "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
+            ],
+        )
         apply.assert_not_called()
 
     def test_main_silent_sopprime_output_ordinario(self):
