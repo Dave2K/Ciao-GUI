@@ -92,7 +92,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
@@ -108,7 +108,7 @@ def main() -> int:
     os.chdir(ROOT)
     host = host_name()
     target_steps = {
-        "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
+        "linux-desktop": ("manifest", "format", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
         "web": ("web-tests", "wasm", "web-e2e"),
         "android": ("android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "android-ui-e2e"),
         "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
@@ -182,6 +182,18 @@ def main() -> int:
     base_env = os.environ.copy()
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
+
+    if args.step in ("all", "setup-environment"):
+        run_command(
+            "Test unitari update-environment Linux",
+            [
+                sys.executable, "-m", "unittest", "discover",
+                "-s", str(ROOT / "scripts" / "setup" / "update-environment" / "tests"),
+                "-p", "test_update_environment.py", "-v",
+            ],
+            base_env,
+            results,
+        )
 
     if args.step in ("all", "manifest"):
         run_command(
