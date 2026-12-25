@@ -301,10 +301,10 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 |---|---|
 | Implementazione operativa Linux Python | IMPLEMENTATA |
 | Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica `setup-environment` PASS (38/38) su VM Ubuntu; runtime Kubuntu non verificato |
-| APT comune/Desktop/Android | IMPLEMENTATO secondo target selezionati; test unitari PASS su VM Ubuntu; aggiornamenti reali non verificati |
-| Rust stable/componenti/target | IMPLEMENTATO; suite automatica PASS su VM Ubuntu; aggiornamento runtime non verificato |
-| Trunk e Playwright/Chromium | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; runtime non verificato |
-| Marketplace VS Code | IMPLEMENTATO; suite automatica PASS su VM Ubuntu; runtime non verificato |
+| APT comune/Desktop/Android | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
+| Rust stable/componenti/target | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
+| Trunk e Playwright/Chromium | IMPLEMENTATI; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
+| Marketplace VS Code | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
 | Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; aggiornamento reale multi-target riuscito dopo workaround manuale Gradle; nuova estrazione senza workaround DA VERIFICARE |
 | Task VS Code Kubuntu | COLLEGATA alla CLI Python |
 | Script Bash Linux | RIMOSSO |
@@ -341,4 +341,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-25 10:54 (Europe/Rome) — suite `setup-environment` 38/38 PASS su VM Ubuntu; prova reale multi-target completata dopo workaround Gradle; test runtime della nuova estrazione Gradle senza workaround ancora da eseguire. Verifica runtime Kubuntu e prova reale di installazione/aggiornamento su VM Ubuntu ancora da eseguire.
+**Ultimo aggiornamento:** 2026-12-25 10:54 (Europe/Rome) — suite `setup-environment` 38/38 PASS su VM Ubuntu; aggiornamento reale multi-target completato dopo workaround Gradle; resta da verificare la nuova estrazione Gradle senza workaround. La verifica runtime su host Kubuntu resta distinta e da eseguire.
