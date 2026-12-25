@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
-# Avvia il backend Google Drive locale (Linux) e il server Trunk per il client Web.
+# Avvia il server Trunk per il client Web su macOS.
 set -Eeuo pipefail
 
 fail() { echo "ERRORE: $*" >&2; exit 1; }
 require_command() { command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non trovato."; }
 
-case "$(uname -s)" in
-    Linux) HOST_OS="linux" ;;
-    Darwin) HOST_OS="macos" ;;
-    *) fail "Sistema non supportato. Su Windows usa scripts/run/webOS-run.ps1." ;;
-esac
+[[ "$(uname -s)" == "Darwin" ]] || fail "Script riservato a macOS. Su Kubuntu/Linux usare: python3 scripts/run/run-webOS.py"
+HOST_OS="macos"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 REPO_DIR="$(cd -- "$SCRIPT_DIR/../.." && pwd -P)"
