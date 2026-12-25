@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import ANY, call, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "update-environment.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "params.test.json"
@@ -186,8 +186,8 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "openjdk-17-jdk", "unzip",
         ]
         self.assertEqual(diagnostic.call_args_list, [
-            call(strict=False, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages),
-            call(strict=True, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages),
+            call(strict=False, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages, selected_modules=ANY),
+            call(strict=True, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages, selected_modules=ANY),
         ])
         selected = apply.call_args.args[0]
         self.assertEqual([name for group, name, _ in selected].count("apt"), 3)
@@ -205,6 +205,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
                 "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
             ],
+            selected_modules=ANY,
         )
         apply.assert_not_called()
 
