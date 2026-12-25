@@ -75,7 +75,7 @@ La policy non sostituisce la verifica di compatibilità con il progetto. Per ese
 update-environment.py --platform linux --target TARGET [TARGET ...] [-path FILE] [--silent] [--check-only]
 ```
 
-- Piattaforme ammesse: `linux`, `windows`, `macos`.
+- Piattaforma ammessa: `linux`. macOS e Windows usano gli strumenti dedicati.
 - Ogni target deve essere definito nella piattaforma selezionata; sono ammessi più target separati da spazi.
 - Una piattaforma disabilitata termina senza errore e senza elaborare moduli. I target disabilitati vengono saltati individualmente; gli altri target richiesti continuano.
 - I moduli disabilitati e i componenti annidati disabilitati vengono esclusi dalla visualizzazione.
