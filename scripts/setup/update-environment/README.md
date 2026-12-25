@@ -119,7 +119,7 @@ Esempio:
 }
 ```
 
-Con ordine esplicito: `"orders": ["common", "web", "desktop"]`. L'ordine automatico e quello esplicito sono risolti dal validatore; il programma Python resta uno scaffold e non esegue ancora installazioni o aggiornamenti.
+Con ordine esplicito: `"orders": ["common", "web", "desktop"]`. L'ordine automatico e quello esplicito sono risolti dal validatore; l'ordine determina la sequenza degli adapter Python di diagnostica e aggiornamento.
 
 
 Il modello corrente contiene:
@@ -339,6 +339,6 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Script Windows: ../update-environment.ps1
 - Registro conversioni: ../../../docs/comuni/stato-strumenti.md
 - Configurazione JSON: params.example.json
-- Scaffold Python: update-environment.py
+- Implementazione Python Linux: update-environment.py
 
 **Ultimo aggiornamento:** 2026-12-25 — completata la conversione operativa Linux in Python; il vecchio script Bash Linux è stato rimosso. I test della nuova implementazione sono rinviati al giro successivo alla conversione completa degli altri script Linux.
