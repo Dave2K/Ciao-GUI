@@ -26,16 +26,16 @@ Copertura implementata:
 
 La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FILE`, `--silent` e `--check-only`. La task seleziona `desktop web android` usando `params.example.json`. Le dipendenze condivise `common` vengono selezionate una sola volta prima dei target attivi.
 
-**Baseline precedente alla correzione Rustup:** suite `setup-environment` eseguita su VM Ubuntu il 2026-12-25, PASS (31/31 test unitari; orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0). La suite usa comandi esterni simulati e non certifica installazioni reali. Sono stati aggiunti due test di regressione per il bootstrap Rustup; la suite aggiornata deve ancora essere eseguita. La precedente baseline 29/29 resta riferita al vecchio scaffold.
+**Suite automatica aggiornata:** su VM Ubuntu, il 2026-12-25 alle 10:54 (Europe/Rome), `setup-environment` ha restituito **38/38 test unitari PASS** e orchestratore `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La suite include il test di regressione che verifica il ripristino dei permessi Unix nell'estrazione ZIP di Gradle. I comandi esterni sono simulati: il risultato non certifica da solo l'installazione runtime. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
-La VM Ubuntu vergine è ora disponibile; la prima esecuzione reale si è arrestata in `common/executables` perché il bootstrap di Rustup non era implementato. Il bootstrap è ora incluso nel modello e nell'implementazione; la ripetizione della prova reale resta **DA ESEGUIRE**.
+La prova reale multi-target su VM Ubuntu ha completato l'aggiornamento dei componenti dopo un intervento manuale sul permesso eseguibile di Gradle (`chmod u+x .../bin/gradle`): la seconda esecuzione è terminata con esito OK. L'errore iniziale era `Permission denied` sul binario Gradle estratto dall'archivio ZIP. La correzione ora ripristina i permessi Unix durante l'estrazione. **Resta da verificare una nuova estrazione reale senza workaround**, rimuovendo soltanto la directory installata di Gradle e rieseguendo l'aggiornamento.
 
 ## 3. File e responsabilità
 
 - `params.example.json`: modello versionato della configurazione Linux.
 - `params.json`: configurazione operativa locale, non versionata.
 - `update-environment.py`: implementazione operativa Python Linux.
-- `tests/`: test unitari aggiornati per selezione, dispatch, diagnostica simulata e funzioni di supporto; non sono ancora stati eseguiti sulla nuova implementazione.
+- `tests/`: test unitari per selezione, dispatch, diagnostica simulata e funzioni di supporto; suite aggiornata eseguita con 38/38 PASS su VM Ubuntu il 2026-12-25.
 - `README.md`: contratto operativo, copertura e stato della conversione.
 
 macOS usa `scripts/setup/update-environment-macos.sh`; Windows usa `scripts/setup/update-environment.ps1`. Sono implementazioni specifiche dei rispettivi host e non sono fallback per Linux.
@@ -204,7 +204,7 @@ sdkmanager è fornito dal pacchetto Android SDK Command-line Tools. È il gestor
 
 La selezione della system image dipende dal file config.ini dell'AVD e dal valore image.sysdir.1. Il fallback dichiarato è Google APIs Android 37.0 x86_64. Il modello deve descrivere come individuare l'AVD selezionato e come gestire un'immagine diversa dal fallback.
 
-Gradle viene scaricato dall'URL dichiarato, verificato con SHA-256, estratto nella cache del repository e verificato tramite esecuzione della versione attesa. Il modello contiene già URL, checksum e percorsi, ma la semantica di cache, file temporanei, download interrotto e verifica dell'archivio deve essere definita nel contratto dell'adapter.
+Gradle viene scaricato dall'URL dichiarato, verificato con SHA-256, estratto nella cache del repository e verificato tramite esecuzione della versione attesa. L'estrazione ripristina i permessi POSIX memorizzati negli entry ZIP creati su Unix; le directory vengono ripristinate per ultime, così da non impedire la scrittura durante l'estrazione. Il test unitario verifica il bit eseguibile del launcher e i permessi di un file ordinario. La nuova estrazione runtime senza workaround resta da eseguire.
 
 ### 5.6 macOS
 
@@ -286,9 +286,10 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 ## 7. Lacune e decisioni ancora aperte
 
 ### Linux
-- Suite automatica `setup-environment`: baseline precedente **PASS 31/31** su VM Ubuntu; due test di regressione Rustup aggiunti e da eseguire. I test unitari non equivalgono a verifica runtime.
-- Verifica runtime su Kubuntu di diagnostica, installazioni/aggiornamenti selettivi, Marketplace, Playwright, Android SDK/NDK e Gradle: DA ESEGUIRE.
-- Verifica reale di installazione/aggiornamento su VM Ubuntu vergine: VM DISPONIBILE, prova DA ESEGUIRE.
+- Suite automatica `setup-environment`: **38/38 PASS** su VM Ubuntu (2026-12-25); i comandi esterni sono simulati.
+- Prova reale multi-target su VM Ubuntu completata dopo workaround manuale del permesso eseguibile Gradle; la correzione automatica dei permessi è coperta dai test unitari.
+- **DA ESEGUIRE:** nuova estrazione e verifica runtime di Gradle senza workaround, rimuovendo la sola directory `gradle-9.3.1` installata e mantenendo l'archivio ZIP verificato.
+- Verifica runtime su Kubuntu di diagnostica, installazioni/aggiornamenti selettivi e coerenza host: DA ESEGUIRE.
 - Verificare su Kubuntu che l'installazione di VS Code tramite APT sia coerente con la repository Microsoft già configurata.
 
 ### macOS e Windows
@@ -299,25 +300,25 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Area | Stato reale |
 |---|---|
 | Implementazione operativa Linux Python | IMPLEMENTATA |
-| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica `setup-environment` PASS (31/31) su VM Ubuntu; runtime Kubuntu non verificato |
+| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica `setup-environment` PASS (38/38) su VM Ubuntu; runtime Kubuntu non verificato |
 | APT comune/Desktop/Android | IMPLEMENTATO secondo target selezionati; test unitari PASS su VM Ubuntu; aggiornamenti reali non verificati |
 | Rust stable/componenti/target | IMPLEMENTATO; suite automatica PASS su VM Ubuntu; aggiornamento runtime non verificato |
 | Trunk e Playwright/Chromium | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; runtime non verificato |
 | Marketplace VS Code | IMPLEMENTATO; suite automatica PASS su VM Ubuntu; runtime non verificato |
-| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; runtime non verificato |
+| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; aggiornamento reale multi-target riuscito dopo workaround manuale Gradle; nuova estrazione senza workaround DA VERIFICARE |
 | Task VS Code Kubuntu | COLLEGATA alla CLI Python |
 | Script Bash Linux | RIMOSSO |
 | Verifica runtime su Kubuntu | DA ESEGUIRE |
-| VM Ubuntu vergine | DISPONIBILE; verifica reale installazione/aggiornamento DA ESEGUIRE |
+| VM Ubuntu | Suite 38/38 PASS; aggiornamento reale multi-target completato dopo workaround Gradle; verifica della correzione su estrazione pulita DA ESEGUIRE |
 | Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
 La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e non certifica l'implementazione operativa descritta in questo README.
 
 ## 9. Prossimo lavoro — sequenza
 
-1. **Baseline completata su VM Ubuntu (2026-12-25):** step `setup-environment`, 31/31 test unitari PASS; i due test aggiunti per il bootstrap Rustup sono ancora da eseguire. I comandi esterni sono simulati.
-2. Eseguire sulla VM Ubuntu la suite aggiornata e ripetere la prima installazione reale, verificando il bootstrap Rustup.
-3. Completare sulla VM Ubuntu l'installazione e la verifica dei componenti dichiarati, correggendo gli eventuali prerequisiti mancanti.
+1. **Suite automatica completata su VM Ubuntu (2026-12-25):** `setup-environment`, 38/38 test unitari PASS; orchestratore PASS. I comandi esterni sono simulati.
+2. **Prova reale multi-target completata con workaround manuale Gradle:** gli altri componenti sono stati aggiornati e la verifica finale ha restituito OK.
+3. **Prossimo test:** verificare l'estrazione reale di Gradle senza workaround, partendo da una directory installata assente e riutilizzando l'archivio ZIP già verificato.
 4. Solo dopo, eseguire su Kubuntu la verifica runtime e gli aggiornamenti selettivi.
 
 ## 10. Regole di lavoro
@@ -340,4 +341,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-25 — conversione operativa Linux Python completata; step `setup-environment` superato su VM Ubuntu (31/31 test unitari). Verifica runtime Kubuntu e prova reale di installazione/aggiornamento su VM Ubuntu ancora da eseguire.
+**Ultimo aggiornamento:** 2026-12-25 10:54 (Europe/Rome) — suite `setup-environment` 38/38 PASS su VM Ubuntu; prova reale multi-target completata dopo workaround Gradle; test runtime della nuova estrazione Gradle senza workaround ancora da eseguire. Verifica runtime Kubuntu e prova reale di installazione/aggiornamento su VM Ubuntu ancora da eseguire.
