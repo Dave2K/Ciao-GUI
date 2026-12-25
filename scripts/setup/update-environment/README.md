@@ -28,7 +28,7 @@ La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FIL
 
 **Suite automatica aggiornata:** su VM Ubuntu, il 2026-12-25 alle 10:54 (Europe/Rome), `setup-environment` ha restituito **38/38 test unitari PASS** e orchestratore `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La suite include il test di regressione che verifica il ripristino dei permessi Unix nell'estrazione ZIP di Gradle. I comandi esterni sono simulati: il risultato non certifica da solo l'installazione runtime. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
-La prova reale multi-target su VM Ubuntu ha completato l'aggiornamento dei componenti dopo un intervento manuale sul permesso eseguibile di Gradle (`chmod u+x .../bin/gradle`): la seconda esecuzione è terminata con esito OK. L'errore iniziale era `Permission denied` sul binario Gradle estratto dall'archivio ZIP. La correzione ora ripristina i permessi Unix durante l'estrazione. **Resta da verificare una nuova estrazione reale senza workaround**, rimuovendo soltanto la directory installata di Gradle e rieseguendo l'aggiornamento.
+La prova reale multi-target su VM Ubuntu è stata completata. La prima esecuzione era stata superata dopo un workaround manuale (`chmod u+x .../bin/gradle`); la successiva prova del 2026-12-25 alle 10:57–10:58 ha rimosso la sola directory installata `gradle-9.3.1` e ha ripetuto l'aggiornamento senza modifiche manuali ai permessi. L'estrazione pulita è riuscita e la diagnostica finale ha rilevato Gradle 9.3.1, Rustup, Cargo e Rustc presenti e validi. L'aggiornamento ha quindi anche risolto i prerequisiti Rust inizialmente mancanti. Restano l'avviso non bloccante `apport-autoreport.service` e l'AVD `Medium_Phone_API_37.0` non configurato; il controllo segnala che è possibile usare un dispositivo fisico.
 
 ## 3. File e responsabilità
 
@@ -204,7 +204,7 @@ sdkmanager è fornito dal pacchetto Android SDK Command-line Tools. È il gestor
 
 La selezione della system image dipende dal file config.ini dell'AVD e dal valore image.sysdir.1. Il fallback dichiarato è Google APIs Android 37.0 x86_64. Il modello deve descrivere come individuare l'AVD selezionato e come gestire un'immagine diversa dal fallback.
 
-Gradle viene scaricato dall'URL dichiarato, verificato con SHA-256, estratto nella cache del repository e verificato tramite esecuzione della versione attesa. L'estrazione ripristina i permessi POSIX memorizzati negli entry ZIP creati su Unix; le directory vengono ripristinate per ultime, così da non impedire la scrittura durante l'estrazione. Il test unitario verifica il bit eseguibile del launcher e i permessi di un file ordinario. La nuova estrazione runtime senza workaround resta da eseguire.
+Gradle viene scaricato dall'URL dichiarato, verificato con SHA-256, estratto nella cache del repository e verificato tramite esecuzione della versione attesa. L'estrazione ripristina i permessi POSIX memorizzati negli entry ZIP creati su Unix; le directory vengono ripristinate per ultime, così da non impedire la scrittura durante l'estrazione. Il test unitario verifica il bit eseguibile del launcher e i permessi di un file ordinario. La nuova estrazione runtime pulita è stata verificata su VM Ubuntu il 2026-12-25: Gradle 9.3.1 è stato eseguito e riconosciuto dalla diagnostica finale senza `chmod` manuale.
 
 ### 5.6 macOS
 
@@ -287,8 +287,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 
 ### Linux
 - Suite automatica `setup-environment`: **38/38 PASS** su VM Ubuntu (2026-12-25); i comandi esterni sono simulati.
-- Prova reale multi-target su VM Ubuntu completata dopo workaround manuale del permesso eseguibile Gradle; la correzione automatica dei permessi è coperta dai test unitari.
-- **DA ESEGUIRE:** nuova estrazione e verifica runtime di Gradle senza workaround, rimuovendo la sola directory `gradle-9.3.1` installata e mantenendo l'archivio ZIP verificato.
+- Prova reale multi-target su VM Ubuntu completata; estrazione pulita di Gradle 9.3.1 e verifica runtime **PASS il 2026-12-25**, senza workaround manuale. La directory installata è stata rimossa e ricreata dall'archivio ZIP verificato.
 - Verifica runtime su Kubuntu di diagnostica, installazioni/aggiornamenti selettivi e coerenza host: DA ESEGUIRE.
 - Verificare su Kubuntu che l'installazione di VS Code tramite APT sia coerente con la repository Microsoft già configurata.
 
@@ -300,26 +299,26 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Area | Stato reale |
 |---|---|
 | Implementazione operativa Linux Python | IMPLEMENTATA |
-| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica `setup-environment` PASS (38/38) su VM Ubuntu; runtime Kubuntu non verificato |
+| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica 38/38 PASS e diagnostica runtime finale PASS su VM Ubuntu; runtime Kubuntu non verificato |
 | APT comune/Desktop/Android | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
 | Rust stable/componenti/target | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
 | Trunk e Playwright/Chromium | IMPLEMENTATI; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
 | Marketplace VS Code | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
-| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; aggiornamento reale multi-target riuscito dopo workaround manuale Gradle; nuova estrazione senza workaround DA VERIFICARE |
+| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS e installazione reale multi-target PASS su VM Ubuntu; estrazione pulita e verifica Gradle 9.3.1 PASS senza workaround |
 | Task VS Code Kubuntu | COLLEGATA alla CLI Python |
 | Script Bash Linux | RIMOSSO |
 | Verifica runtime su Kubuntu | DA ESEGUIRE |
-| VM Ubuntu | Suite 38/38 PASS; aggiornamento reale multi-target completato dopo workaround Gradle; verifica della correzione su estrazione pulita DA ESEGUIRE |
+| VM Ubuntu | Suite 38/38 PASS; aggiornamento reale multi-target e reinstallazione pulita Gradle 9.3.1 PASS senza workaround (2026-12-25) |
 | Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
 La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e non certifica l'implementazione operativa descritta in questo README.
 
 ## 9. Prossimo lavoro — sequenza
 
-1. **Suite automatica completata su VM Ubuntu (2026-12-25):** `setup-environment`, 38/38 test unitari PASS; orchestratore PASS. I comandi esterni sono simulati.
-2. **Prova reale multi-target completata con workaround manuale Gradle:** gli altri componenti sono stati aggiornati e la verifica finale ha restituito OK.
-3. **Prossimo test:** verificare l'estrazione reale di Gradle senza workaround, partendo da una directory installata assente e riutilizzando l'archivio ZIP già verificato.
-4. Solo dopo, eseguire su Kubuntu la verifica runtime e gli aggiornamenti selettivi.
+1. **Suite automatica su VM Ubuntu:** `setup-environment`, 38/38 test unitari PASS; orchestratore PASS. I comandi esterni sono simulati.
+2. **Prova runtime multi-target su VM Ubuntu:** aggiornamenti completati e diagnostica finale senza errori bloccanti; Rustup/Cargo/Rustc inizialmente assenti sono stati installati.
+3. **Regressione permessi Gradle:** estrazione da directory installata assente e verifica di Gradle 9.3.1 completate con PASS, senza `chmod` manuale.
+4. **Prossimo lavoro:** verifica runtime distinta su host Kubuntu, inclusa la coerenza dell'installazione VS Code tramite APT.
 
 ## 10. Regole di lavoro
 
@@ -341,4 +340,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-25 10:54 (Europe/Rome) — suite `setup-environment` 38/38 PASS su VM Ubuntu; aggiornamento reale multi-target completato dopo workaround Gradle; resta da verificare la nuova estrazione Gradle senza workaround. La verifica runtime su host Kubuntu resta distinta e da eseguire.
+**Ultimo aggiornamento:** 2026-12-25 10:58 (Europe/Rome) — suite `setup-environment` 38/38 PASS e prova runtime multi-target su VM Ubuntu PASS; estrazione pulita e verifica di Gradle 9.3.1 riuscite senza workaround. La verifica runtime su host Kubuntu resta distinta e da eseguire.
