@@ -47,7 +47,7 @@ Configurazione alternativa:
 
     python3 tools/android/app-test-runner/app-test-runner.py -path /percorso/params.json
 
-L'unico argomento CLI ammesso è `-path FILE`. I parametri operativi sono definiti nel JSON; `avd_name` è facoltativo e non impone un profilo. Durante un'esecuzione reale, prima di avviare il lifecycle l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede la scelta dell'utente. Il menu viene eseguito nel processo principale, così la richiesta resta visibile anche quando il lifecycle è lanciato come processo figlio. Non sono ammessi override CLI o parametri operativi tramite variabili d'ambiente. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+L'unico argomento CLI ammesso è `-path FILE`. I parametri operativi sono definiti nel JSON; `avd_name` è facoltativo e non impone un profilo. Durante un'esecuzione reale, prima di avviare il lifecycle l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede la scelta dell'utente. Se l'elenco è vuoto, comunica che non esiste alcun AVD installato e interrompe l'esecuzione prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Il menu viene eseguito nel processo principale, così la richiesta resta visibile anche quando il lifecycle è lanciato come processo figlio. Non sono ammessi override CLI o parametri operativi tramite variabili d'ambiente. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|

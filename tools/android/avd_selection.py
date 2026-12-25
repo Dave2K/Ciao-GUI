@@ -82,7 +82,7 @@ def choose_avd(
     available = list_available_avds(emulator)
     if not available:
         raise AvdSelectionError(
-            "Nessun AVD installato. Creare un dispositivo virtuale da Android Studio Device Manager."
+            "Nessun AVD installato. Esecuzione interrotta; nessun AVD viene creato automaticamente."
         )
     try:
         return choose_value(

@@ -32,10 +32,18 @@ class AvailableAvdTests(unittest.TestCase):
             with self.assertRaisesRegex(AVD.AvdSelectionError, "SDK error"):
                 AVD.list_available_avds("emulator")
 
-    def test_missing_avd_list_is_reported_before_prompt(self):
-        with mock.patch.object(AVD, "list_available_avds", return_value=[]):
-            with self.assertRaisesRegex(AVD.AvdSelectionError, "Nessun AVD installato"):
-                AVD.choose_avd("emulator", interactive=True)
+    def test_missing_avd_list_stops_without_prompt_or_creation(self):
+        output: list[str] = []
+        with (
+            mock.patch.object(AVD, "list_available_avds", return_value=[]),
+            mock.patch.object(AVD, "choose_value", side_effect=AssertionError("non deve chiedere una scelta")),
+        ):
+            with self.assertRaisesRegex(
+                AVD.AvdSelectionError,
+                "Nessun AVD installato. Esecuzione interrotta; nessun AVD viene creato automaticamente.",
+            ):
+                AVD.choose_avd("emulator", interactive=True, output_fn=output.append)
+        self.assertEqual(output, [])
 
     def test_installed_avd_selection_shows_list_and_uses_numeric_choice(self):
         output: list[str] = []
