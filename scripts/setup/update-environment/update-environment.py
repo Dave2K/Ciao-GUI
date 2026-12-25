@@ -118,7 +118,7 @@ def check_playwright() -> bool:
     return False
 
 
-def check_rust(selected_targets: set[str], *, strict: bool = False) -> bool:
+def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str]) -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
@@ -149,22 +149,19 @@ def check_rust(selected_targets: set[str], *, strict: bool = False) -> bool:
     if has("rustup"):
         active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
         say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active or 'non rilevata'}")
-        components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
-        for item in ("rustfmt", "clippy"):
-            present = any(line.startswith(item + "-") for line in components)
-            say(f"[OK] {item} installato" if present else f"[AVVISO] {item} mancante")
-            ok = ok and (present or not strict)
-        installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
-        expected = []
-        if "web" in selected_targets:
-            expected.append("wasm32-unknown-unknown")
-        if "android" in selected_targets:
-            expected.extend(("aarch64-linux-android", "x86_64-linux-android"))
-        for target in expected:
-            present = target in installed
-            say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
-            ok = ok and (present or not strict)
-    if "web" in selected_targets:
+        if check_components:
+            components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+            for item in ("rustfmt", "clippy"):
+                present = any(line.startswith(item + "-") for line in components)
+                say(f"[OK] {item} installato" if present else f"[AVVISO] {item} mancante")
+                ok = ok and (present or not strict)
+        if rust_targets:
+            installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+            for target in rust_targets:
+                present = target in installed
+                say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
+                ok = ok and (present or not strict)
+    if check_trunk:
         if has("trunk"):
             trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
             parsed = version_tuple(trunk_version)
@@ -174,16 +171,16 @@ def check_rust(selected_targets: set[str], *, strict: bool = False) -> bool:
         else:
             say("[AVVISO] Trunk non installato")
             ok = ok and not strict
-    if has("code"):
+    if check_vscode and has("code"):
         installed_extensions = command(["code", "--list-extensions"], check=False).stdout.lower().splitlines()
         for extension in EXTENSIONS:
             say(f"[OK] Estensione {extension}" if extension.lower() in installed_extensions else f"[AVVISO] Estensione VS Code mancante: {extension}")
-    else:
+    elif check_vscode:
         say("[AVVISO] CLI code assente: estensioni VS Code non controllate")
     return ok
 
 
-def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str]) -> bool:
+def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool) -> bool:
     section("Integrità Kubuntu/Linux")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
@@ -220,7 +217,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
         upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
         say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
 
-    if "android" in selected_targets:
+    if check_android_sdk:
         section("Android SDK, NDK e JDK")
         sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
         ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
@@ -275,6 +272,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
                 errors += not image_ok and strict
         else:
             say(f"[AVVISO] AVD {avd_name} non configurato; è possibile usare un dispositivo fisico")
+    if check_gradle:
         gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
         gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
         gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {GRADLE_VERSION}" in gradle_result.stdout)
@@ -283,7 +281,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
     return errors == 0
 
 
-def check_environment(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str]) -> bool:
+def check_environment(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], selected_modules: list[tuple[str, str, dict[str, Any]]]) -> bool:
     section("Verifica ambiente")
     say(f"Ciao-GUI | controllo ambiente | {datetime.now().astimezone().isoformat(timespec='seconds')}")
     say(f"Repository: {ROOT}")
@@ -291,9 +289,36 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
         return False
     python_ok = check_python() is not None
-    linux_ok = check_linux(strict=strict, selected_targets=selected_targets, apt_packages=apt_packages)
-    playwright_ok = check_playwright() if "web" in selected_targets else True
-    rust_ok = check_rust(selected_targets, strict=strict)
+    check_components = any(
+        group == "common" and name == "components" and module.get("rust", {}).get("enabled", True)
+        for group, name, module in selected_modules
+    )
+    check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
+    check_trunk = any(
+        group == "web" and name == "cargo" and module.get("trunk", {}).get("enabled", True)
+        for group, name, module in selected_modules
+    )
+    check_playwright_required = any(
+        group == "web" and name == "python" and module.get("playwright", {}).get("enabled", True)
+        for group, name, module in selected_modules
+    )
+    check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
+    check_gradle = any(group == "android" and name == "gradle" for group, name, _ in selected_modules)
+    rust_targets = [
+        target
+        for group, name, module in selected_modules
+        if name == "rust"
+        for target in module.get("targets", [])
+    ]
+    linux_ok = check_linux(
+        strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
+        check_android_sdk=check_android_sdk, check_gradle=check_gradle,
+    )
+    playwright_ok = check_playwright() if check_playwright_required else True
+    rust_ok = check_rust(
+        strict=strict, check_components=check_components, check_trunk=check_trunk,
+        check_vscode=check_vscode, rust_targets=rust_targets,
+    )
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
     return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
@@ -685,9 +710,9 @@ def main(argv: list[str] | None = None) -> int:
             say("Nessun modulo abilitato nei target richiesti: nessun aggiornamento selezionato.")
             return 0
         if args.check_only:
-            return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages) else 1
+            return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected) else 1
         section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
-        check_environment(strict=False, selected_targets=selected_targets, apt_packages=apt_packages)
+        check_environment(strict=False, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected)
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
         section("Verifica finale ambiente")
