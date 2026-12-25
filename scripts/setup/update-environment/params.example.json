@@ -181,7 +181,13 @@
             },
             "sdk": {
               "cli": {
-                "update_command": "android update"
+                "install": {
+                  "url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh",
+                  "arm64_url": "https://dl.google.com/android/cli/latest/linux_arm64/install.sh"
+                },
+                "update": {
+                  "command": "android update"
+                }
               },
               "packages": [
                 "cmdline-tools/latest",
@@ -440,10 +446,10 @@
             ],
             "trunk": {
               "version": "latest",
-                "minimum_version": "0.22.2",
-                "install": {
-                  "command": "cargo +stable install --locked trunk"
-                }
+              "minimum_version": "0.22.2",
+              "install": {
+                "command": "cargo +stable install --locked trunk"
+              }
             },
             "playwright": {
               "enabled": true,
