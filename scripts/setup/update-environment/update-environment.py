@@ -22,7 +22,7 @@ from typing import Any, Sequence
 ROOT = Path(__file__).resolve().parents[3]
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
-PLATFORMS = ("linux", "macos", "windows")
+PLATFORMS = ("linux",)
 ANDROID_NDK_VERSION = "30.0.16248370"
 ANDROID_PLATFORM = "37.0"
 BUILD_TOOLS_VERSION = "37.0.0"
