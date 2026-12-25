@@ -244,7 +244,7 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
         reporter.write(str(path))
 
     section(reporter, "LOG BUILD ANDROID: CONTESTO DEL WARNING")
-    for path in iter_files(root / "build/android/logs", "*.log", limit=10000):
+    for path in iter_files(root / "build/android/logs", "*.log", limit=100):
         matches = grep_file(path, WARNING_RE, 18, 24, 220)
         if matches:
             reporter.write(f"\n--- {path} ---")
