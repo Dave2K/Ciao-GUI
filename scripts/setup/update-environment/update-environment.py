@@ -176,7 +176,7 @@ def check_rust(selected_targets: set[str]) -> bool:
     return ok
 
 
-def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
+def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str]) -> bool:
     section("Integrità Kubuntu/Linux")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
@@ -198,12 +198,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
         journal = command(["journalctl", "--verify"], check=False)
         say("[OK] Journal systemd integro" if journal.returncode == 0 else "[AVVISO] journalctl --verify segnala errori o accesso incompleto")
 
-    packages = ["build-essential", "pkg-config", "git", "curl", "python3", "python3-venv"]
-    if "desktop" in selected_targets:
-        packages.extend(("libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
-                         "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev"))
-    if "android" in selected_targets:
-        packages.extend(("openjdk-17-jdk", "unzip"))
+    packages = list(dict.fromkeys(apt_packages))
     missing = []
     if has("dpkg-query"):
         missing = [name for name in packages if command(
@@ -213,7 +208,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
         missing = list(packages)
     say("[OK] Pacchetti APT richiesti installati" if not missing else f"[{issue}] Pacchetti APT mancanti: " + " ".join(missing))
     errors += bool(missing and strict)
-    if has("apt-get"):
+    if packages and has("apt-get"):
         simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
         upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
         say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
@@ -281,7 +276,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
     return errors == 0
 
 
-def check_environment(*, strict: bool = False, selected_targets: set[str]) -> bool:
+def check_environment(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str]) -> bool:
     section("Verifica ambiente")
     say(f"Ciao-GUI | controllo ambiente | {datetime.now().astimezone().isoformat(timespec='seconds')}")
     say(f"Repository: {ROOT}")
@@ -289,7 +284,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str]) -> bo
         say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
         return False
     python_ok = check_python() is not None
-    linux_ok = check_linux(strict=strict, selected_targets=selected_targets)
+    linux_ok = check_linux(strict=strict, selected_targets=selected_targets, apt_packages=apt_packages)
     playwright_ok = check_playwright() if "web" in selected_targets else True
     rust_ok = check_rust(selected_targets)
     say("\n==== Riepilogo controllo ambiente ====")
@@ -562,9 +557,11 @@ def update_gradle(module: dict[str, Any]) -> None:
     archive = ROOT / module.get("archive", f"build/android/cache/downloads/gradle-{version}-bin.zip")
     home = root / f"gradle-{version}"
     binary = home / "bin/gradle"
-    if binary.is_file() and command([binary, "--version"], check=False).returncode == 0:
-        say(f"[OK] Gradle {version} già installato")
-        return
+    if binary.is_file():
+        installed = command([binary, "--version"], check=False)
+        if installed.returncode == 0 and f"Gradle {version}" in installed.stdout:
+            say(f"[OK] Gradle {version} già installato")
+            return
     archive.parent.mkdir(parents=True, exist_ok=True)
     root.mkdir(parents=True, exist_ok=True)
     if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
@@ -580,6 +577,9 @@ def update_gradle(module: dict[str, Any]) -> None:
         package.extractall(root)
     if not binary.is_file():
         raise OperationError(f"Gradle {version} non predisposto correttamente.")
+    installed = command([binary, "--version"], check=False)
+    if installed.returncode or f"Gradle {version}" not in installed.stdout:
+        raise OperationError(f"Verifica versione Gradle {version} non superata.")
 
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
@@ -639,6 +639,12 @@ def main(argv: list[str] | None = None) -> int:
             raise ConfigError("La radice della configurazione JSON deve essere un oggetto.")
         order = validate_config(config)
         selected = select_modules(config, order, args.target)
+        apt_packages = list(dict.fromkeys(
+            package
+            for group, name, module in selected
+            if name == "apt"
+            for package in module.get("packages", [])
+        ))
         selected_targets = set()
         linux_config = config["platform"]["linux"]
         if linux_config.get("enabled", True):
@@ -652,9 +658,9 @@ def main(argv: list[str] | None = None) -> int:
             for group, name, _ in selected:
                 say(f"- {group}/{name}")
         if args.check_only:
-            return 0 if check_environment(strict=True, selected_targets=selected_targets) else 1
+            return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages) else 1
         section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
-        check_environment(strict=False, selected_targets=selected_targets)
+        check_environment(strict=False, selected_targets=selected_targets, apt_packages=apt_packages)
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
         section("Verifica finale ambiente")
