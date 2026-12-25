@@ -20,9 +20,9 @@ Lo step `native-logging` della suite invoca `scripts/test/test-native-logging.py
 
 ## Task e ambiente
 
-Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** è in fase di conversione da Bash a Python, iniziando da Linux. Fino alla parità verificata, gli script originali restano disponibili. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** invoca su Kubuntu `scripts/setup/update-environment/update-environment.py`; il corrispondente Bash Linux è stato rimosso. macOS usa lo script dedicato `scripts/setup/update-environment-macos.sh`, Windows il PowerShell. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
-La conversione dello strumento di aggiornamento deve mantenere la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. Questi dettagli sono tracciati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md); non sono ancora certificati dal nuovo Python.
+La versione Python implementa anche la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. La nuova implementazione non è ancora stata testata; la regressione è inclusa nel giro successivo alla conversione completa.
 
 ## Baseline registrate
 
