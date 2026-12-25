@@ -50,7 +50,7 @@ class DiagnosticTests(unittest.TestCase):
                 reporter = DIAG.Reporter(path)
                 reporter.write("diagnostic line")
                 reporter.close()
-            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\\n")
+            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\n")
             self.assertEqual(output.getvalue(), "")
 
     def test_reporter_verbose_prints_details_and_writes_report(self):
@@ -61,8 +61,8 @@ class DiagnosticTests(unittest.TestCase):
                 reporter = DIAG.Reporter(path, verbose=True)
                 reporter.write("diagnostic line")
                 reporter.close()
-            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\\n")
-            self.assertEqual(output.getvalue(), "diagnostic line\\n")
+            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\n")
+            self.assertEqual(output.getvalue(), "diagnostic line\n")
 
     def test_reporter_sections_show_only_progress_by_default(self):
         with tempfile.TemporaryDirectory() as temporary:
