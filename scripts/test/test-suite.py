@@ -529,34 +529,31 @@ def main() -> int:
                 "reason": "gli script Bash rimanenti sono specifici macOS/iOS e non vengono testati su Linux/Windows",
             })
             print("[SKIP] Sintassi shell macOS/iOS: test riservato a macOS.")
-            bash = None
         else:
             bash = shutil.which("bash")
-        shell_files = sorted(
-            path for path in (ROOT / "scripts").rglob("*.sh")
-            if not path.name.startswith("._")
-        )
-        shell_files += sorted(
-            path for path in (ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash")
-            if not path.name.startswith("._")
-        )
-        if bash:
-            for path in shell_files:
-                run_command(
-                    f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
-                    [bash, "-n", str(path)],
-                    base_env,
-                    results,
-                )
-        else:
-            results.append(
-                {
+            shell_files = sorted(
+                path for path in (ROOT / "scripts").rglob("*.sh")
+                if not path.name.startswith("._")
+            )
+            shell_files += sorted(
+                path for path in (ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash")
+                if not path.name.startswith("._")
+            )
+            if bash:
+                for path in shell_files:
+                    run_command(
+                        f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
+                        [bash, "-n", str(path)],
+                        base_env,
+                        results,
+                    )
+            else:
+                results.append({
                     "name": "Sintassi script Bash",
                     "status": "SKIP",
-                    "reason": "Bash non installato su questo host",
-                }
-            )
-            print("[SKIP] Sintassi script Bash: Bash non disponibile.")
+                    "reason": "Bash non installato su macOS",
+                })
+                print("[SKIP] Sintassi script Bash: Bash non disponibile.")
 
     counts = {
         status: sum(1 for item in results if item["status"] == status)
