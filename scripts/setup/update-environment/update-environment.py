@@ -214,7 +214,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
     errors += bool(missing and strict)
     if has("apt-get"):
         simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
-        upgrades = re.findall(r"^Inst (\\S+)", simulation.stdout or "", re.M)
+        upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
         say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
 
     if "android" in selected_targets:
@@ -228,13 +228,13 @@ def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
             say(f"[{issue}] Android CLI non trovato: {android_cli}")
             errors += strict
         else:
-            cli_result = command([android_cli, "--version"], check=False)
+            cli_result = command([android_cli, "sdk", "list", "--all", "--beta"], check=False)
             say(f"[OK] Android CLI: {android_cli}" if cli_result.returncode == 0 else f"[{issue}] Android CLI non risponde correttamente")
             errors += cli_result.returncode != 0 and strict
         source = ndk / "source.properties"
         ndk_version = ""
         if source.is_file():
-            match = re.search(r"^Pkg.Revision\\s*=\\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
+            match = re.search(r"^Pkg.Revision\s*=\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
             ndk_version = match.group(1).strip() if match else ""
         say(f"[OK] NDK {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
         errors += ndk_version != ANDROID_NDK_VERSION and strict
@@ -264,7 +264,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
         avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
         avd_config = avd_home / f"{avd_name}.avd/config.ini"
         if avd_config.is_file():
-            image_match = re.search(r"^image\\.sysdir\\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
+            image_match = re.search(r"^image\.sysdir\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
             if image_match:
                 image_dir = sdk / image_match.group(1).strip().strip("/")
                 image_ok = image_dir.is_dir()
@@ -291,7 +291,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str]) -> bo
     linux_ok = check_linux(strict=strict, selected_targets=selected_targets)
     playwright_ok = check_playwright() if "web" in selected_targets else True
     rust_ok = check_rust(selected_targets)
-    say("\\n==== Riepilogo controllo ambiente ====")
+    say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
     return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
 
@@ -359,7 +359,11 @@ def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
         unknown = [name for name in names if name not in modules]
         if unknown:
             raise ConfigError(f"Moduli non riconosciuti in {target}: " + ", ".join(unknown))
+        if not isinstance(group, dict):
+            raise ConfigError(f"platform.linux.targets.{target} deve essere un oggetto.")
         for name in names:
+            if not isinstance(modules[name], dict):
+                raise ConfigError(f"platform.linux.targets.{target}.modules.{name} deve essere un oggetto.")
             validate_enabled(modules[name], f"{target}.{name}")
         result[target] = tuple(names)
     return result
@@ -503,7 +507,9 @@ def update_vscode_extensions() -> None:
         if current_tuple is None or remote_tuple is None:
             say(f"[AVVISO] Versioni non confrontabili per {extension}; aggiornamento saltato")
         elif current_tuple < remote_tuple:
-            command(["code", "--install-extension", f"{extension}@{remote}"], capture=False, check=False)
+            result = command(["code", "--install-extension", f"{extension}@{remote}"], capture=False, check=False)
+            if result.returncode:
+                say(f"[AVVISO] Aggiornamento estensione non riuscito: {extension}")
         else:
             say(f"[OK] {extension} {current} già aggiornata")
 
@@ -626,6 +632,8 @@ def main(argv: list[str] | None = None) -> int:
         if not params_path.is_file():
             raise ConfigError(f"Configurazione non trovata: {params_path}. Copiare params.example.json in params.json o usare -path.")
         config = json.loads(params_path.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            raise ConfigError("La radice della configurazione JSON deve essere un oggetto.")
         order = validate_config(config)
         selected = select_modules(config, order, args.target)
         selected_targets = set()
@@ -641,7 +649,7 @@ def main(argv: list[str] | None = None) -> int:
             for group, name, _ in selected:
                 say(f"- {group}/{name}")
         if args.check_only:
-            return 0 if check_environment() else 1
+            return 0 if check_environment(strict=True, selected_targets=selected_targets) else 1
         section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
         check_environment(strict=False, selected_targets=selected_targets)
         section("Aggiornamento componenti selezionati")
