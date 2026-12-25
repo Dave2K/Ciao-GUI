@@ -303,10 +303,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"#!/bin/sh\\nexit 0\\n"
-        with patch.object(MODULE, "has", side_effect=[False, True]), \\
-             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \\
-             patch.object(MODULE, "command") as run, \\
+        response.__enter__.return_value.read.return_value = b"#!/bin/sh\nexit 0\n"
+        with patch.object(MODULE, "has", side_effect=[False, True]), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
             MODULE.ensure_rustup({})
         download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
@@ -314,14 +314,14 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(
                 ["sh", "-s", "--", "-y", "--profile", "minimal",
                  "--default-toolchain", "stable", "--no-modify-path"],
-                capture=False, input_text="#!/bin/sh\\nexit 0\\n",
+                capture=False, input_text="#!/bin/sh\nexit 0\n",
             ),
             call(["rustup", "self", "update"], capture=False),
         ])
 
     def test_ensure_rustup_non_reinstalla_se_gia_presente(self):
-        with patch.object(MODULE, "has", return_value=True), \\
-             patch.object(MODULE, "command") as run, \\
+        with patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE, "command") as run, \
              patch.object(MODULE.urllib.request, "urlopen") as download:
             MODULE.ensure_rustup({})
         download.assert_not_called()
