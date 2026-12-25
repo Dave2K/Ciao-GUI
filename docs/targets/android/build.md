@@ -57,9 +57,11 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-24 — 68 test automatici PASS; pipeline ordinaria e UI E2E Android runtime PASS su Kubuntu con JDK 17. Report UI E2E `app-test-runner-20261224-235005.json`. Launcher Bash ancora operativo.
+- **Ultimo aggiornamento:** 2026-12-25 — policy `ui_e2e` aggiornata: AVD sempre acceso, anche se avviato dal runner e in caso di errore. Suite unitaria della nuova policy da eseguire; build UI E2E bloccata prima di Gradle nel tentativo del 25/12 per JDK 25 invece di JDK 17.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
 
+
+**Tentativo UI E2E — 25/12/2026, Kubuntu:** selezione AVD e preflight lifecycle riusciti; build interrotta prima dell'avvio di Gradle perché `java` e `javac` rilevati erano major 25, mentre il builder richiede JDK 17. La suite UI E2E non è partita. Report `build/android/test-reports/app-test-runner-20261225-114446.json`; il cleanup applicato in quel tentativo seguiva la vecchia policy e ha spento l'AVD avviato dal runner. La policy è stata modificata per mantenere l'AVD acceso in tutte le esecuzioni `ui_e2e`.
 
 **Pipeline Android ordinaria — 24/12/2026, Kubuntu 26.10:** `ANDROID_JAVA_HOME` e `JAVA_HOME` impostati a `/usr/lib/jvm/java-17-openjdk-amd64`. Il runner ha completato build Cargo per `x86_64-linux-android`, Gradle 9.3.1 (`BUILD SUCCESSFUL`), installazione APK, avvio `CiaoActivity` in foreground, smoke test Android e cleanup. Risultato `SUCCESS`, exit code 0, durata 51,06 s; report `build/android/test-reports/app-test-runner-20261224-232533.json`. Il report dichiara `mode=pipeline`, `ui_testing=false` e usa `scripts/test/test-android-smoke.py`: è prova della pipeline ordinaria, non della suite UI E2E. La precedente interruzione per JDK 25 è risolta per questa esecuzione.

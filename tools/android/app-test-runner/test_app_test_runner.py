@@ -260,6 +260,26 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(params["serial"], "emulator-5554")
         self.assertEqual(params["profile"], "Debug")
 
+    def test_ui_e2e_cleanup_always_keeps_avd_open(self):
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("ui_e2e", avd_started_by_runner=True),
+            {"defer_shutdown": True, "shutdown_avd": False},
+        )
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("ui_e2e", avd_started_by_runner=False),
+            {"defer_shutdown": True, "shutdown_avd": False},
+        )
+
+    def test_standard_cleanup_shuts_down_only_runner_owned_avd(self):
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("pipeline", avd_started_by_runner=True),
+            {"defer_shutdown": False, "shutdown_avd": True},
+        )
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("pipeline", avd_started_by_runner=False),
+            {"defer_shutdown": False, "shutdown_avd": False},
+        )
+
     def test_lifecycle_parameters_keep_serial_and_cleanup_policy(self):
         config = dict(DEFAULT_PARAMS)
         config["serial"] = "emulator-5554"

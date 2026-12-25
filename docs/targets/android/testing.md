@@ -101,6 +101,7 @@ La diagnostica Python `scripts/android/diagnose-sdk-xml-warning.py` è il percor
 - **22/12/2026 — suite Android Builder:** `python3 tools/android/test_android_build.py`, eseguita su Kubuntu: **PASS 28/28** (`Ran 28 tests` / `OK`). La suite copre ABI, validazione JSON, preparazione build, host e rilevamento toolchain; non esegue una build reale.
 - **22/12/2026 — suite App Test Runner:** `python3 tools/android/app-test-runner/test_app_test_runner.py`, eseguita su Kubuntu: **PASS 14/14** (`Ran 14 tests` / `OK`). La suite copre configurazione, modalità e primitive dell'orchestratore; non avvia ADB/AVD e non sostituisce la prova runtime.
 
+- **25/12/2026 — tentativo UI E2E su Kubuntu:** preflight lifecycle PASS e AVD `Medium_Phone_API_37.0` avviato. Build bloccata dal controllo preventivo del builder: rilevati Java/Javac 25, mentre la toolchain corrente richiede major 17; Gradle e la suite UI non sono stati eseguiti. Report `build/android/test-reports/app-test-runner-20261225-114446.json`. Il cleanup della vecchia implementazione ha spento l'AVD avviato dal runner; la nuova policy `ui_e2e` lo manterrà acceso anche in caso di errore.
 - **24/12/2026 — launcher Android Python:** su Kubuntu `py_compile` e `test_run_android_os.py` **5/5 PASS**. Suite automatiche aggiornate: orchestratore 24/24, lifecycle 33/33, Native UI E2E 6/6; totale **68 test PASS**. Pipeline ordinaria runtime PASS con JDK 17 (report `app-test-runner-20261224-232533.json`). UI E2E dedicata runtime PASS con JDK 17 (report `app-test-runner-20261224-235005.json`).
 - **24/12/2026 — orchestratore Android:** `py_compile` e suite aggiornata **24/24 PASS**. Copertura: validazione `ui_e2e`, feature builder, avvio Activity MCP, raccolta Logcat e cleanup idempotente del port forwarding. I test unitari Native UI E2E sono **6/6 PASS**, inclusi i due test di regressione per l'identificatore canonico `TodoPage::mobile-rows-list`. La successiva prova runtime su AVD ha superato tutti gli scenari funzionali e il cleanup.
 
@@ -120,7 +121,7 @@ I test Android previsti dalle suite usano esclusivamente AVD installati e pronti
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-24 — su Kubuntu 26.10: **68 test automatici PASS** (orchestratore 24/24, lifecycle 33/33, launcher 5/5, Native UI E2E 6/6); `bash -n` PASS; ownership AVD runtime 2/2 PASS. Pipeline ordinaria runtime PASS e UI E2E Android dedicata runtime PASS con JDK 17; report UI E2E `app-test-runner-20261224-235005.json`.
+- **Ultimo aggiornamento:** 2026-12-25 — policy `ui_e2e` aggiornata per lasciare sempre acceso l'AVD; aggiunti due test unitari della policy, esecuzione ancora da raccogliere. Ultimo tentativo runtime UI E2E bloccato prima di Gradle per JDK 25 (richiesto JDK 17), report `app-test-runner-20261225-114446.json`.
 
 
 ## Pipeline completa Ciao-GUI — 22/12/2026

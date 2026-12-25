@@ -229,6 +229,13 @@ def lifecycle_params(
     }
 
 
+def cleanup_avd_policy(mode: str, avd_started_by_runner: bool) -> dict[str, bool]:
+    """La UI E2E lascia acceso l'AVD; gli altri mode applicano l'ownership."""
+    if mode == "ui_e2e":
+        return {"defer_shutdown": True, "shutdown_avd": False}
+    return {"defer_shutdown": False, "shutdown_avd": avd_started_by_runner}
+
+
 def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
     for line in reversed(output.splitlines()):
         if line.startswith(marker):
@@ -577,8 +584,8 @@ def main() -> int:
                 temp_root, "lifecycle-cleanup.json",
                 lifecycle_params(
                     config, serial=serial, app_mode=cleanup_mode,
-                    keep_open=True, defer_shutdown=False,
-                    shutdown_avd=avd_started_by_runner,
+                    keep_open=True,
+                    **cleanup_avd_policy(config["mode"], avd_started_by_runner),
                 ),
             )
             try:
@@ -593,7 +600,9 @@ def main() -> int:
                     "status": "PASS" if cleanup_ok else "FAIL",
                     "diagnostic": cleanup_diag,
                     "avd_policy": (
-                        "spento: avviato dal runner" if avd_started_by_runner
+                        "mantenuto: policy UI E2E"
+                        if config["mode"] == "ui_e2e"
+                        else "spento: avviato dal runner" if avd_started_by_runner
                         else "mantenuto: AVD preesistente o dispositivo fisico"
                     ),
                     "port_forwarding": "rimosso" if config["mode"] == "ui_e2e" else "non applicabile",

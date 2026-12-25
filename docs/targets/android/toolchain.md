@@ -72,4 +72,4 @@ Non occorre installare manualmente cargo-apk2. La firma Release locale usa `buil
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — prerequisiti Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — toolchain Android gestita dalla task UPDATE.
+- **Ultimo aggiornamento:** 2026-12-25 — motivazione del pin JDK 17 documentata rispetto a AGP 9.1.1 e Gradle 9.3.1.
