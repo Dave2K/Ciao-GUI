@@ -72,7 +72,7 @@ class DiagnosticTests(unittest.TestCase):
                 reporter = DIAG.Reporter(path)
                 reporter.section("IDENTIFICAZIONE")
                 reporter.close()
-            self.assertIn("[01] IDENTIFICAZIONE", output.getvalue())
+            self.assertEqual(output.getvalue(), "")
             self.assertIn("IDENTIFICAZIONE", path.read_text(encoding="utf-8"))
 
     def test_grep_file_includes_requested_context(self):
