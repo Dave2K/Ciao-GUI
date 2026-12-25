@@ -4,10 +4,10 @@
 
 Convertire progressivamente in Python lo strumento specifico Ciao-GUI che oggi aggiorna e verifica l'ambiente di sviluppo:
 
-- Linux e macOS: scripts/setup/update-environment.sh
+- Linux: scripts/setup/update-environment/update-environment.py; macOS: scripts/setup/update-environment-macos.sh
 - Windows: scripts/setup/update-environment.ps1
 
-Ordine di migrazione deciso: **Kubuntu/Linux → Windows → macOS**. Gli script originali restano operativi e non vanno rimossi finché il programma Python non avrà raggiunto la parità funzionale e la verifica su ciascuna piattaforma.
+Ordine di migrazione deciso: **Kubuntu/Linux → Windows → macOS**. Linux usa la versione Python; macOS mantiene il proprio script dedicato e Windows il proprio PowerShell.
 
 Questa cartella è la fonte canonica per il progetto update-environment: modello JSON, analisi, decisioni, inventario, lacune e stato reale. Questo README deve permettere di riprendere il lavoro anche dopo un reset della memoria: descrive esplicitamente cosa esiste, cosa è stato analizzato, cosa è soltanto una proposta e qual è il prossimo passo.
 
@@ -22,7 +22,7 @@ Questa cartella è la fonte canonica per il progetto update-environment: modello
 - Rispetta `modules.orders`, rifiuta riferimenti a moduli inesistenti e applica `enabled` a moduli e componenti annidati. Un campo `enabled` assente equivale a `true`.
 - `--silent` sopprime l'output ordinario; gli errori restano su stderr.
 - Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
-- Bash e PowerShell restano gli strumenti operativi delle task VS Code fino alla parità funzionale multipiattaforma.
+- La task VS Code su Linux invoca Python; macOS e Windows usano le implementazioni specifiche dei rispettivi host.
 - La suite Python contiene 29 test. Su Kubuntu il 2026-12-23 la riesecuzione ha restituito **29/29 PASS** (`Ran 29 tests` / `OK`), dopo la correzione della forma singolare/plurale dei messaggi per target sconosciuti e della diagnostica dei target disabilitati. La CLI multi-target reale, invocata con `desktop web android` e `params.example.json`, ha restituito exit code 0 e selezionato `common` una sola volta, seguito dai tre target nell'ordine richiesto. La CLI resta in modalità di sola visualizzazione: non esegue installazioni o modifiche.
 
 Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
@@ -35,7 +35,7 @@ Non confondere la visualizzazione della configurazione dichiarata con il rilevam
 - tests/: test dello scaffold. I test di configurazione non certificano l'installazione delle toolchain.
 - README.md: registro canonico e memoria operativa del lavoro.
 
-Lo script Bash e quello PowerShell restano fuori da questa cartella e sono le baseline comportamentali da confrontare.
+Lo script macOS e quello PowerShell restano implementazioni specifiche di piattaforma.
 
 ## 4. Contratto generale e direzioni concordate
 
