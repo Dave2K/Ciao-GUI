@@ -27,6 +27,17 @@
             "executables": {
               "rust": {
                 "enabled": true,
+                "install": {
+                  "url": "https://sh.rustup.rs",
+                  "args": [
+                    "-y",
+                    "--profile",
+                    "minimal",
+                    "--default-toolchain",
+                    "stable",
+                    "--no-modify-path"
+                  ]
+                },
                 "update": {
                   "command": "rustup self update"
                 }
