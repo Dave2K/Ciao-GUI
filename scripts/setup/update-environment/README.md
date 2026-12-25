@@ -318,7 +318,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 
 1. Eseguire la suite automatica aggiornata, con comandi esterni simulati e copertura di ogni target.
 2. Eseguire la verifica runtime su Kubuntu per diagnostica e aggiornamenti selettivi.
-3. Dopo la conversione completa degli altri script Linux, eseguire il giro di test su Kubuntu.
+3. Completare le prove runtime pertinenti su Kubuntu e registrare gli esiti.
 4. Eseguire la verifica reale di installazione/aggiornamento su VM Linux vergine quando sarà disponibile.
 
 ## 10. Regole di lavoro
