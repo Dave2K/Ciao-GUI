@@ -98,11 +98,11 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 #### Pulizia metadati macOS
 
-`setup/cleanup-macos-metadata.py` è l'implementazione Python multipiattaforma usata dal coordinatore workspace; il corrispondente Bash è stato rimosso. Rimuove esclusivamente file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git` e i collegamenti/reparse point; accetta `-path DIRECTORY` oppure usa la root Git Ciao-GUI. Suite predisposta: `python scripts/setup/tests/test_cleanup_macos_metadata.py -v` (**8 test, NON ESEGUITI**). Il coordinatore workspace usa la versione Python; la regressione multipiattaforma resta da verificare sui rispettivi host.
+`setup/cleanup-macos-metadata.py` è l'implementazione Python multipiattaforma usata dal coordinatore workspace; il corrispondente Bash è stato rimosso. Rimuove esclusivamente file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git` e i collegamenti/reparse point; accetta `-path DIRECTORY` oppure usa la root Git Ciao-GUI. Su Kubuntu 26.10 (2026-12-25), `py_compile` e la suite `python3 scripts/setup/tests/test_cleanup_macos_metadata.py -v` sono risultati **PASS (9/9)**; l'esecuzione reale dal coordinatore ha completato lo STEP 1/2. La prova isolata precedente su directory temporanea ha verificato la rimozione dei soli metadati previsti e la protezione di `.git`, file ordinari, symlink e file esterni. Windows/reparse point e macOS/symlink restano da verificare sui rispettivi host.
 
 ## Preparazione directory build
 
-`setup/setup-build.py` è il preparatore Python multipiattaforma delle directory `build/`; il coordinatore `setup/workspace-startup.py` lo invoca come STEP 2/2. Predispone le directory per Linux, macOS, Windows, Android e iOS senza compilare o rimuovere file. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script.
+`setup/setup-build.py` è il preparatore Python multipiattaforma delle directory `build/`; il coordinatore `setup/workspace-startup.py` lo invoca come STEP 2/2. Predispone le directory per Linux, macOS, Windows, Android e iOS senza compilare o rimuovere file. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script. Su Kubuntu 26.10 (2026-12-25), `py_compile`, suite dedicata **14/14 PASS** ed esecuzione coordinata STEP 2/2 sono state verificate; la task VS Code `folderOpen` resta da verificare.
 
 ## Fase di conversione e orchestratore generale
 
