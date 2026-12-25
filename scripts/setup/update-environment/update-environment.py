@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 ROOT = Path(__file__).resolve().parents[3]
+SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux", "macos", "windows")
 ANDROID_NDK_VERSION = "30.0.16248370"
@@ -46,8 +47,8 @@ def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
     try:
         result = subprocess.run(
             [str(value) for value in args], cwd=cwd, text=True,
-            stdout=subprocess.PIPE if capture else None,
-            stderr=subprocess.STDOUT if capture else None,
+            stdout=subprocess.PIPE if capture else (subprocess.DEVNULL if SILENT else None),
+            stderr=subprocess.STDOUT if capture else (subprocess.DEVNULL if SILENT else None),
             input=input_text, check=False, timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -70,7 +71,8 @@ def require(name: str) -> str:
 
 
 def say(message: str = "") -> None:
-    print(message, flush=True)
+    if not SILENT:
+        print(message, flush=True)
 
 
 def section(title: str) -> None:
@@ -115,19 +117,20 @@ def check_playwright() -> bool:
     return False
 
 
-def check_rust() -> bool:
+def check_rust(selected_targets: set[str]) -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
         if has(name):
-            say(f"[OK] {command([name, "--version"]).stdout.strip().splitlines()[0]}")
+            result = command([name, "--version"], check=False)
+            say(f"[OK] {result.stdout.strip().splitlines()[0]}" if result.stdout else f"[AVVISO] Versione {name} non leggibile")
         else:
             say(f"[ERRORE] {name} non trovato")
             ok = False
     if not (ROOT / "Cargo.toml").is_file() or not (ROOT / "Cargo.lock").is_file():
         say("[ERRORE] Cargo.toml o Cargo.lock non trovato nella root")
         ok = False
-    else:
+    elif has("cargo"):
         metadata = command(["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"], check=False)
         if metadata.returncode:
             say("[ERRORE] cargo metadata --locked non riuscito")
@@ -135,37 +138,44 @@ def check_rust() -> bool:
         else:
             say("[OK] Workspace Cargo/Cargo.lock coerenti")
     if has("rustc"):
-        rust_version = command(["rustc", "--version"]).stdout.strip()
+        rust_version = command(["rustc", "--version"], check=False).stdout.strip()
         found = version_tuple(rust_version)
         if found and found >= (1, 95, 0):
-            say(f"[OK] {rust_version} (MSRV 1.95)")
+            say(f"[OK] {rust_version} (richiesto >= 1.95)")
         else:
-            say(f"[ERRORE] {rust_version}: inferiore alla MSRV 1.95")
+            say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: inferiore alla MSRV 1.95")
             ok = False
     if has("rustup"):
         active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
-        say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active}")
-        components = command(["rustup", "component", "list", "--installed"], check=False).stdout.splitlines()
+        say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active or 'non rilevata'}")
+        components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
         for item in ("rustfmt", "clippy"):
             say(f"[OK] {item} installato" if any(line.startswith(item + "-") for line in components) else f"[AVVISO] {item} mancante")
-        targets = command(["rustup", "target", "list", "--installed"], check=False).stdout.splitlines()
-        say("[OK] Target WebAssembly presente" if "wasm32-unknown-unknown" in targets else "[AVVISO] Target WebAssembly mancante")
-    if has("trunk"):
-        trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
-        parsed = version_tuple(trunk_version)
-        say(f"[OK] Trunk {trunk_version}" if parsed and parsed >= (0, 22, 2) else f"[AVVISO] Trunk non conforme: {trunk_version}")
-    else:
-        say("[AVVISO] Trunk non installato")
+        installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+        expected = []
+        if "web" in selected_targets:
+            expected.append("wasm32-unknown-unknown")
+        if "android" in selected_targets:
+            expected.extend(("aarch64-linux-android", "x86_64-linux-android"))
+        for target in expected:
+            say(f"[OK] Target Rust {target}" if target in installed else f"[AVVISO] Target Rust {target} mancante")
+    if "web" in selected_targets:
+        if has("trunk"):
+            trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
+            parsed = version_tuple(trunk_version)
+            say(f"[OK] Trunk {trunk_version}" if parsed and parsed >= (0, 22, 2) else f"[AVVISO] Trunk non conforme: {trunk_version}")
+        else:
+            say("[AVVISO] Trunk non installato")
     if has("code"):
-        installed = command(["code", "--list-extensions"], check=False).stdout.lower().splitlines()
+        installed_extensions = command(["code", "--list-extensions"], check=False).stdout.lower().splitlines()
         for extension in EXTENSIONS:
-            say(f"[OK] Estensione {extension}" if extension.lower() in installed else f"[AVVISO] Estensione VS Code mancante: {extension}")
+            say(f"[OK] Estensione {extension}" if extension.lower() in installed_extensions else f"[AVVISO] Estensione VS Code mancante: {extension}")
     else:
         say("[AVVISO] CLI code assente: estensioni VS Code non controllate")
     return ok
 
 
-def check_linux(*, strict: bool = False) -> bool:
+def check_linux(*, strict: bool = False, selected_targets: set[str]) -> bool:
     section("Integrità Kubuntu/Linux")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
@@ -186,12 +196,13 @@ def check_linux(*, strict: bool = False) -> bool:
     if has("journalctl"):
         journal = command(["journalctl", "--verify"], check=False)
         say("[OK] Journal systemd integro" if journal.returncode == 0 else "[AVVISO] journalctl --verify segnala errori o accesso incompleto")
-    packages = (
-        "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
-        "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
-        "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
-        "openjdk-17-jdk", "unzip",
-    )
+
+    packages = ["build-essential", "pkg-config", "git", "curl", "python3", "python3-venv"]
+    if "desktop" in selected_targets:
+        packages.extend(("libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
+                         "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev"))
+    if "android" in selected_targets:
+        packages.extend(("openjdk-17-jdk", "unzip"))
     missing = []
     if has("dpkg-query"):
         missing = [name for name in packages if command(
@@ -203,50 +214,73 @@ def check_linux(*, strict: bool = False) -> bool:
     errors += bool(missing and strict)
     if has("apt-get"):
         simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
-        upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
+        upgrades = re.findall(r"^Inst (\\S+)", simulation.stdout or "", re.M)
         say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
-    section("Android SDK, NDK e JDK")
-    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
-    ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
-    say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
-    errors += not sdk.is_dir() and strict
-    source = ndk / "source.properties"
-    ndk_version = ""
-    if source.is_file():
-        match = re.search(r"^Pkg.Revision\s*=\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
-        ndk_version = match.group(1).strip() if match else ""
-    say(f"[OK] NDK r30 {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
-    errors += ndk_version != ANDROID_NDK_VERSION and strict
-    java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
-    java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
-    javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
-    if java.is_file() and javac.is_file():
-        jv = command([java, "-version"], check=False).stdout
-        jcv = command([javac, "-version"], check=False).stdout
-        jdk_ok = bool(re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv))
-        say("[OK] JDK 17" if jdk_ok else f"[{issue}] JDK 17 richiesto")
-        errors += not jdk_ok and strict
-    else:
-        say(f"[{issue}] JDK 17 non trovato")
-        errors += strict
-    required_files = (
-        sdk / "platforms/android-37.0/android.jar",
-        sdk / "build-tools/37.0.0/aapt2",
-        sdk / "platform-tools/adb",
-        sdk / "emulator/emulator",
-    )
-    for item in required_files:
-        present = item.exists()
-        say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
-        errors += not present and strict
-    gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
-    gradle_ok = gradle.is_file() and command([gradle, "--version"], check=False).returncode == 0
-    say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[{issue}] Gradle {GRADLE_VERSION} mancante o non valido")
-    errors += not gradle_ok and strict
+
+    if "android" in selected_targets:
+        section("Android SDK, NDK e JDK")
+        sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
+        ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
+        say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
+        errors += not sdk.is_dir() and strict
+        android_cli = shutil.which("android") or str(sdk / "cmdline-tools/latest/bin/android")
+        if not Path(android_cli).is_file() and not shutil.which("android"):
+            say(f"[{issue}] Android CLI non trovato: {android_cli}")
+            errors += strict
+        else:
+            cli_result = command([android_cli, "--version"], check=False)
+            say(f"[OK] Android CLI: {android_cli}" if cli_result.returncode == 0 else f"[{issue}] Android CLI non risponde correttamente")
+            errors += cli_result.returncode != 0 and strict
+        source = ndk / "source.properties"
+        ndk_version = ""
+        if source.is_file():
+            match = re.search(r"^Pkg.Revision\\s*=\\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
+            ndk_version = match.group(1).strip() if match else ""
+        say(f"[OK] NDK {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
+        errors += ndk_version != ANDROID_NDK_VERSION and strict
+        java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
+        java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
+        javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
+        if java.is_file() and javac.is_file():
+            jv = command([java, "-version"], check=False).stdout
+            jcv = command([javac, "-version"], check=False).stdout
+            jdk_ok = bool(re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv))
+            say("[OK] JDK 17" if jdk_ok else f"[{issue}] JDK 17 richiesto")
+            errors += not jdk_ok and strict
+        else:
+            say(f"[{issue}] JDK 17 non trovato")
+            errors += strict
+        required_files = (
+            sdk / "platforms/android-37.0/android.jar",
+            sdk / "build-tools/37.0.0/aapt2",
+            sdk / "platform-tools/adb",
+            sdk / "emulator/emulator",
+        )
+        for item in required_files:
+            present = item.exists()
+            say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
+            errors += not present and strict
+        avd_name = os.environ.get("ANDROID_AVD_NAME", "Medium_Phone_API_37.0")
+        avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
+        avd_config = avd_home / f"{avd_name}.avd/config.ini"
+        if avd_config.is_file():
+            image_match = re.search(r"^image\\.sysdir\\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
+            if image_match:
+                image_dir = sdk / image_match.group(1).strip().strip("/")
+                image_ok = image_dir.is_dir()
+                say(f"[OK] System image AVD: {image_dir}" if image_ok else f"[{issue}] System image AVD assente: {image_dir}")
+                errors += not image_ok and strict
+        else:
+            say(f"[AVVISO] AVD {avd_name} non configurato; è possibile usare un dispositivo fisico")
+        gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
+        gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
+        gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {GRADLE_VERSION}" in gradle_result.stdout)
+        say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[{issue}] Gradle {GRADLE_VERSION} mancante o non valido")
+        errors += not gradle_ok and strict
     return errors == 0
 
 
-def check_environment(*, strict: bool = False) -> bool:
+def check_environment(*, strict: bool = False, selected_targets: set[str]) -> bool:
     section("Verifica ambiente")
     say(f"Ciao-GUI | controllo ambiente | {datetime.now().astimezone().isoformat(timespec='seconds')}")
     say(f"Repository: {ROOT}")
@@ -254,12 +288,12 @@ def check_environment(*, strict: bool = False) -> bool:
         say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
         return False
     python_ok = check_python() is not None
-    linux_ok = check_linux(strict=strict)
-    playwright_ok = check_playwright()
-    rust_ok = check_rust()
-    say("\n==== Riepilogo controllo ambiente ====")
+    linux_ok = check_linux(strict=strict, selected_targets=selected_targets)
+    playwright_ok = check_playwright() if "web" in selected_targets else True
+    rust_ok = check_rust(selected_targets)
+    say("\\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
-    return python_ok and linux_ok and rust_ok and (playwright_ok if strict else True)
+    return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
 
 
 def resolve_target_order(targets: dict[str, Any]) -> tuple[str, ...]:
@@ -378,14 +412,14 @@ def apt_install(packages: Sequence[str]) -> None:
     command(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *packages], capture=False)
 
 
-def update_rust(targets: Sequence[str]) -> None:
+def update_rust(targets: Sequence[str], *, update_toolchain: bool = False) -> None:
     require("rustup")
-    command(["rustup", "self", "update"], capture=False, check=False)
-    command(["rustup", "update", "stable"], capture=False)
-    installed_components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"]).stdout
-    for component in ("rustfmt", "clippy"):
-        if not any(line.startswith(component + "-") for line in installed_components.splitlines()):
-            command(["rustup", "component", "add", "--toolchain", "stable", component], capture=False)
+    if update_toolchain:
+        command(["rustup", "update", "stable"], capture=False)
+        installed_components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"]).stdout
+        for component in ("rustfmt", "clippy"):
+            if not any(line.startswith(component + "-") for line in installed_components.splitlines()):
+                command(["rustup", "component", "add", "--toolchain", "stable", component], capture=False)
     installed_targets = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"]).stdout.splitlines()
     missing = [target for target in targets if target not in installed_targets]
     if missing:
@@ -541,12 +575,9 @@ def update_gradle(module: dict[str, Any]) -> None:
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     apt_packages: list[str] = []
-    rust_targets: list[str] = []
     for group, name, module in selected:
         if group in ("common", "desktop", "android") and name == "apt":
             apt_packages.extend(module.get("packages", []))
-        if name == "rust":
-            rust_targets.extend(module.get("targets", []))
     if apt_packages:
         section("Pacchetti APT richiesti da Ciao-GUI")
         apt_install(list(dict.fromkeys(apt_packages)))
@@ -562,7 +593,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
         elif group == "common" and name == "components":
             rust = module.get("rust", {})
             if rust.get("enabled", True):
-                update_rust(())
+                update_rust((), update_toolchain=True)
         elif group == "common" and name == "vscode":
             update_vscode_extensions()
         elif group == "web":
@@ -597,9 +628,14 @@ def main(argv: list[str] | None = None) -> int:
         config = json.loads(params_path.read_text(encoding="utf-8"))
         order = validate_config(config)
         selected = select_modules(config, order, args.target)
-        if args.silent:
-            pass
-        else:
+        selected_targets = set()
+        linux_config = config["platform"]["linux"]
+        if linux_config.get("enabled", True):
+            selected_targets = {name for name in args.target
+                                if name != "common" and linux_config["targets"][name].get("enabled", True)}
+        global SILENT
+        SILENT = args.silent
+        if not args.silent:
             say(f"Piattaforma: linux\nTarget: {', '.join(args.target)}")
             say("Moduli selezionati:")
             for group, name, _ in selected:
@@ -607,11 +643,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.check_only:
             return 0 if check_environment() else 1
         section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
-        check_environment(strict=False)
+        check_environment(strict=False, selected_targets=selected_targets)
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
         section("Verifica finale ambiente")
-        if not check_environment(strict=True):
+        if not check_environment(strict=True, selected_targets=selected_targets):
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
         return 0
