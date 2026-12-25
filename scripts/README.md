@@ -26,7 +26,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 - Web Linux/macOS: `bash scripts/run/run-webOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-webOS.py`: su Kubuntu 26.10 `py_compile` e 17/17 test unitari PASS. Runtime Python/Bash Debug e Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS per tutti (backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Kubuntu 26.10; macOS DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
 - Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
-- Android Bash: `bash scripts/run/run-androidOS.sh` (fallback operativo fino alla verifica di parità).
+
 - iOS: `bash scripts/run/run-iOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-iOS.py` **DA TESTARE su macOS**.
 
 ### Launcher iOS Python
@@ -63,7 +63,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Diagnostica Android SDK XML
 
-`android/diagnose-sdk-xml-warning.py` è la conversione Python della diagnostica non distruttiva del warning SDK XML versione 4. Raccoglie versioni host/SDK, configurazione Gradle, metadati XML, log Android/Gradle e installazioni Android Studio; salva un report datato sotto `tmp/android-sdk-xml-warning/`. Non installa, aggiorna o modifica componenti. La suite dedicata è `python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py`; l'esito è ancora **DA ESEGUIRE**. Il Bash originale resta disponibile come fallback.
+`android/diagnose-sdk-xml-warning.py` è la conversione Python della diagnostica non distruttiva del warning SDK XML versione 4. Raccoglie versioni host/SDK, configurazione Gradle, metadati XML, log Android/Gradle e installazioni Android Studio; salva un report datato sotto `tmp/android-sdk-xml-warning/`. Non installa, aggiorna o modifica componenti. La suite dedicata è `python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py`; l'esito è ancora **DA ESEGUIRE**. La versione Python è l'implementazione Linux prevista.
 
 ### Configurazione Google Drive Desktop su Windows
 
