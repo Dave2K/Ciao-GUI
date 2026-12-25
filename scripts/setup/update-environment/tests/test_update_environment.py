@@ -269,7 +269,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         playwright.assert_not_called()
 
     def test_version_tuple(self):
-        self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0))
+        self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
         self.assertIsNone(MODULE.version_tuple("version unknown"))
 
     def test_apt_install_usa_sudo_e_non_shell(self):
