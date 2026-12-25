@@ -20,6 +20,8 @@ LIFECYCLE = TOOLS_ANDROID / "emulator-lifecycle.py"
 BUILDER = TOOLS_ANDROID / "android-build.py"
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from config import ConfigError, load_params, parse_params_path, validate_boolean, validate_choice, validate_number  # noqa: E402
+sys.path.insert(0, str(TOOLS_ANDROID))
+from avd_selection import AvdSelectionError, avd_name_for_serial, choose_avd, resolve_emulator_path  # noqa: E402
 
 PARAM_KEYS = {
     "mode", "app_name", "app_package", "avd_name", "serial", "profile",
@@ -50,13 +52,13 @@ def load_configuration() -> dict[str, Any]:
         Path(__file__).resolve().parent,
         parse_params_path(),
         allowed_keys=PARAM_KEYS,
-        required_keys=PARAM_KEYS,
+        required_keys=PARAM_KEYS - {"avd_name"},
     )
     result: dict[str, Any] = {
         "mode": validate_choice(params, "mode", MODES),
         "app_name": required_text(params, "app_name"),
         "app_package": required_text(params, "app_package"),
-        "avd_name": required_text(params, "avd_name"),
+        "avd_name": params.get("avd_name"),
         "serial": params["serial"],
         "profile": validate_choice(params, "profile", ("Debug", "Release")),
         "apk_path": params["apk_path"],
@@ -71,6 +73,10 @@ def load_configuration() -> dict[str, Any]:
     for key in ("adb_timeout", "boot_timeout", "build_timeout", "install_timeout",
                 "app_timeout", "test_timeout", "cleanup_timeout"):
         result[key] = validate_number(params, key, minimum=0)
+    avd_name = result["avd_name"]
+    if avd_name is not None and (not isinstance(avd_name, str) or not avd_name.strip()):
+        raise ConfigError("Il parametro 'avd_name' deve essere null oppure una stringa non vuota.")
+    result["avd_name"] = avd_name.strip() if isinstance(avd_name, str) else None
     serial = result["serial"]
     if serial is not None and (not isinstance(serial, str) or not serial.strip()):
         raise ConfigError("Il parametro 'serial' deve essere null oppure una stringa non vuota.")
@@ -207,6 +213,7 @@ def lifecycle_params(
         "app_name": config["app_name"],
         "app_package": config["app_package"],
         "avd_name": config["avd_name"],
+        "avd_selection_confirmed": bool(config["avd_name"]),
         "serial": serial,
         "timeout": max(config["adb_timeout"], config["app_timeout"]),
         "adb_timeout": config["adb_timeout"],
@@ -326,7 +333,7 @@ def main() -> int:
         if config["dry_run"]:
             print("PIANO DRY-RUN:")
             print(f"  modalità: {config['mode']}")
-            print(f"  AVD/seriale: {config['serial'] or config['avd_name']}")
+            print(f"  AVD/seriale: {config['serial'] or 'da scegliere dall’elenco AVD'}")
             print(f"  app: {config['app_name']} ({config['app_package']})")
             print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e') else 'no'}")
             print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'existing_apk') else 'no'}")
@@ -346,7 +353,20 @@ def main() -> int:
             print(f"Report salvato: {dry_report_path}")
             return 0
 
-        # Il lifecycle seleziona/avvia il dispositivo e restituisce il seriale effettivo.
+        # Ogni test funzionale usa un AVD presente nell'elenco SDK.
+        try:
+            if config["serial"]:
+                config["avd_name"] = avd_name_for_serial(
+                    find_adb(), resolve_emulator_path(), config["serial"]
+                )
+            else:
+                config["avd_name"] = choose_avd(resolve_emulator_path())
+        except AvdSelectionError as error:
+            raise RunnerError(str(error)) from error
+        report["avd_name"] = config["avd_name"]
+        print(f"AVD selezionato: {config['avd_name']}", flush=True)
+
+        # Il lifecycle avvia/riutilizza l'AVD scelto e restituisce il seriale effettivo.
         preflight_file = write_json(
             temp_root, "lifecycle-preflight.json",
             lifecycle_params(

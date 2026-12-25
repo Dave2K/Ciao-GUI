@@ -266,18 +266,29 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             present = item.exists()
             say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
             errors += not present and strict
-        avd_name = os.environ.get("ANDROID_AVD_NAME", "Medium_Phone_API_37.0")
         avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
-        avd_config = avd_home / f"{avd_name}.avd/config.ini"
-        if avd_config.is_file():
-            image_match = re.search(r"^image\.sysdir\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
-            if image_match:
-                image_dir = sdk / image_match.group(1).strip().strip("/")
-                image_ok = image_dir.is_dir()
-                say(f"[OK] System image AVD: {image_dir}" if image_ok else f"[{issue}] System image AVD assente: {image_dir}")
-                errors += not image_ok and strict
+        avd_names = installed_avd_names(sdk)
+        if avd_names:
+            say(f"[OK] AVD installati ({len(avd_names)}): " + ", ".join(avd_names))
+            configs = [avd_home / f"{name}.avd/config.ini" for name in avd_names]
+            for avd_name, avd_config in zip(avd_names, configs):
+                if not avd_config.is_file():
+                    say(f"[AVVISO] Configurazione AVD non trovata: {avd_config}")
+                    continue
+                image_match = re.search(
+                    r"^image[.]sysdir[.]1=(.+)$",
+                    avd_config.read_text(encoding="utf-8", errors="replace"), re.M,
+                )
+                if image_match:
+                    image_dir = sdk / image_match.group(1).strip().strip("/")
+                    image_ok = image_dir.is_dir()
+                    say(
+                        f"[OK] System image {avd_name}: {image_dir}"
+                        if image_ok else f"[{issue}] System image AVD assente ({avd_name}): {image_dir}"
+                    )
+                    errors += not image_ok and strict
         else:
-            say(f"[AVVISO] AVD {avd_name} non configurato; è possibile usare un dispositivo fisico")
+            say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds.")
     if check_gradle:
         gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
         gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
@@ -285,6 +296,41 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
         say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[{issue}] Gradle {GRADLE_VERSION} mancante o non valido")
         errors += not gradle_ok and strict
     return errors == 0
+
+
+def installed_avd_names(sdk: Path) -> list[str]:
+    """Legge tutti i profili AVD installati senza imporre un nome predefinito."""
+    executable = sdk / "emulator" / ("emulator.exe" if os.name == "nt" else "emulator")
+    if not executable.is_file():
+        return []
+    result = command([executable, "-list-avds"], check=False)
+    if result.returncode != 0:
+        return []
+    return list(dict.fromkeys(
+        line.strip() for line in (result.stdout or "").splitlines() if line.strip()
+    ))
+
+
+def avd_system_image_paths(sdk: Path, avd_names: Sequence[str], avd_home: Path) -> list[Path]:
+    """Restituisce le System Image referenziate da tutti gli AVD installati."""
+    images: list[Path] = []
+    for avd_name in avd_names:
+        config = avd_home / f"{avd_name}.avd" / "config.ini"
+        if not config.is_file():
+            continue
+        match = re.search(
+            r"^image[.]sysdir[.]1=(.+)$",
+            config.read_text(encoding="utf-8", errors="replace"),
+            re.M,
+        )
+        if not match:
+            continue
+        relative = match.group(1).strip().strip("/")
+        if relative.startswith("system-images/"):
+            path = sdk / relative
+            if path not in images:
+                images.append(path)
+    return images
 
 
 def check_environment(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], selected_modules: list[tuple[str, str, dict[str, Any]]]) -> bool:
@@ -694,16 +740,19 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
 def update_android_sdk(module: dict[str, Any]) -> None:
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
     android_cli = ensure_android_cli(module)
-    avd_name = os.environ.get("ANDROID_AVD_NAME", "Medium_Phone_API_37.0")
-    avd_config = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")) / f"{avd_name}.avd/config.ini"
-    image = module.get("system_image", {}).get("default", "system-images/android-37.0/google_apis/x86_64")
-    if module.get("system_image", {}).get("use_avd_config_when_available") and avd_config.is_file():
-        match = re.search(r"^image\.sysdir\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
-        if match:
-            candidate = match.group(1).strip().strip("/")
-            if candidate.startswith("system-images/"):
-                image = candidate
-    packages = list(module.get("packages", [])) + [image]
+    avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
+    image_config = module.get("system_image", {})
+    images: list[str] = []
+    if image_config.get("use_avd_config_when_available"):
+        for image_path in avd_system_image_paths(sdk, installed_avd_names(sdk), avd_home):
+            relative = image_path.relative_to(sdk).as_posix()
+            if relative not in images:
+                images.append(relative)
+    if not images:
+        images = [image_config.get(
+            "default", "system-images/android-37.0/google_apis/x86_64"
+        )]
+    packages = list(dict.fromkeys(list(module.get("packages", [])) + images))
     if packages:
         command(
             [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],

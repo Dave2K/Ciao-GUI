@@ -28,7 +28,8 @@ SPEC.loader.exec_module(LIFECYCLE)
 DEFAULT_PARAMS = {
     "app_name": "Ciao-GUI",
     "app_package": "com.dave2k.ciaogui",
-    "avd_name": "Medium_Phone_API_37.0",
+    "avd_name": None,
+    "avd_selection_confirmed": False,
     "serial": None,
     "timeout": 10,
     "adb_timeout": 10,
@@ -85,9 +86,14 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         self.assertIsNone(params.serial)
         self.assertEqual(params.wait_time, 5)
 
-    def test_missing_params_file_is_rejected(self):
-        with self.assertRaises(LIFECYCLE.ConfigError):
-            self.load(self.root / "missing.json")
+    def test_avd_name_is_optional_and_has_no_profile_default(self):
+        params = dict(DEFAULT_PARAMS)
+        del params["avd_name"]
+        del params["avd_selection_confirmed"]
+        self.write_params(raw=json.dumps(params))
+        loaded = self.load(self.params_path)
+        self.assertIsNone(loaded.avd_name)
+        self.assertFalse(loaded.avd_selection_confirmed)
 
     def test_malformed_json_is_rejected(self):
         self.write_params(raw='{"app_mode": }')

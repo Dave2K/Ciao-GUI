@@ -2,7 +2,7 @@
   "mode": "pipeline",
   "app_name": "Ciao-GUI",
   "app_package": "com.dave2k.ciaogui",
-  "avd_name": "Medium_Phone_API_37.0",
+  "avd_name": null,
   "serial": null,
   "profile": "Release",
   "apk_path": null,

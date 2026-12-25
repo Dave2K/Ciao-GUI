@@ -433,6 +433,47 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "system-images/android-37.0/google_apis/x86_64",
         ], capture=False)
 
+    def test_update_android_sdk_installa_tutte_le_system_image_degli_avd(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sdk = root / "sdk"
+            emulator = sdk / "emulator" / "emulator"
+            emulator.parent.mkdir(parents=True)
+            emulator.touch()
+            avd_home = root / "avd"
+            for name, image in (
+                ("Pixel", "system-images/android-35/google_apis/x86_64"),
+                ("Tablet", "system-images/android-36/google_apis_playstore/x86_64"),
+            ):
+                config = avd_home / f"{name}.avd" / "config.ini"
+                config.parent.mkdir(parents=True)
+                config.write_text("image.sysdir.1=" + image + chr(10), encoding="utf-8")
+
+            outputs = [
+                subprocess.CompletedProcess([], 0, "Pixel" + chr(10) + "Tablet" + chr(10), ""),
+                subprocess.CompletedProcess([], 0, "", ""),
+            ]
+            module = {
+                "packages": ["cmdline-tools/latest", "platform-tools"],
+                "system_image": {
+                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "use_avd_config_when_available": True,
+                },
+            }
+            with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \\
+                 patch.object(MODULE, "command", side_effect=outputs) as run, \\
+                 patch.dict(MODULE.os.environ, {
+                     "ANDROID_HOME": str(sdk),
+                     "ANDROID_AVD_HOME": str(avd_home),
+                 }):
+                MODULE.update_android_sdk(module)
+
+            self.assertEqual(run.call_args_list[0].args[0], [emulator, "-list-avds"])
+            install_args = run.call_args_list[1].args[0]
+            self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
+            self.assertIn("system-images/android-36/google_apis_playstore/x86_64", install_args)
+            self.assertNotIn("system-images/android-37.0/google_apis/x86_64", install_args)
+
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),

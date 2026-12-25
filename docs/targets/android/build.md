@@ -17,10 +17,10 @@ python3 scripts/run/run-androidOS.py
 La task VS Code `05 RUN - Android (Kubuntu)` è definita nel workspace Kubuntu.
 
 La procedura Python usa i parametri di `tools/android/app-test-runner/params.json`:
-1. legge dal JSON il profilo Debug/Release, l'AVD oppure il seriale USB e la modalità (`pipeline` o `ui_e2e`);
+1. legge dal JSON il profilo Debug/Release e la modalità (`pipeline` o `ui_e2e`), poi mostra l'elenco `emulator -list-avds` e chiede quale AVD utilizzare; un eventuale seriale esplicito deve appartenere a un AVD già avviato;
 2. individua Android SDK/NDK e richiede JDK 17;
 3. verifica Gradle 9.3.1 già predisposto dalla task 30 UPDATE; la build non scarica né installa la toolchain;
-4. rileva se l'AVD configurato è già acceso; soltanto se è spento lo avvia e ne acquisisce l'ownership;
+4. rileva se l'AVD scelto è già acceso; soltanto se è spento lo avvia e ne acquisisce l'ownership;
 5. legge l'ABI e seleziona il target Rust;
 6. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
 7. installa e avvia `com.dave2k.ciaogui`, esegue lo smoke test oppure la suite UI E2E e applica il cleanup dell'app;
@@ -40,7 +40,7 @@ La pipeline Python è implementata e verificata su Kubuntu 26.10. Suite automati
 
 ## AVD e dispositivo
 
-Il nome AVD predefinito nel modello JSON è `Medium_Phone_API_37.0`; modificarlo in `avd_name` in `params.json`. Per un dispositivo fisico impostare `serial` al seriale ADB e lasciare `avd_name` valorizzato (viene ignorato quando il seriale è esplicito). La task 30 UPDATE installa/aggiorna la System Image API 37 associata al profilo AVD selezionato (Google APIs x86_64 come fallback) e verifica la presenza dell'AVD. Lo script non crea né ricrea AVD: il profilo va creato una volta in Android Studio Device Manager, così da preservare le impostazioni personali.
+Non esiste un profilo AVD predefinito nel JSON: per ogni esecuzione reale l'orchestratore mostra tutti i profili restituiti da `emulator -list-avds` e richiede una scelta. Il valore scelto viene passato al lifecycle come configurazione temporanea. La pipeline di test accetta soltanto un AVD; un seriale USB fisico non è un target di test. La task 30 UPDATE rileva i profili AVD installati e gestisce tutte le System Image indicate nei rispettivi `config.ini`, installando l'immagine predefinita solo quando nessun profilo fornisce un'immagine. UPDATE non crea, ricrea o sovrascrive i profili AVD esistenti.
 
 Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supportata.
 
@@ -48,7 +48,7 @@ Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supporta
 
 Debug usa il profilo Cargo predefinito; Release usa `--release`. Se non viene specificato `CARGO_APK_RELEASE_KEYSTORE`, lo script usa `build/android/cache/signing/debug.keystore` per installazioni locali di test. Non è una chiave di distribuzione. Non inserire keystore personali o password nel repository.
 
-Variabili tecniche principali: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_NDK_ROOT`, `NDK_HOME`, `ANDROID_JAVA_HOME`, `CARGO_APK_RELEASE_KEYSTORE`. `ANDROID_AVD_NAME` è usata soltanto dal launcher Bash legacy; il launcher Python legge `avd_name` dal JSON.
+Variabili tecniche principali: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, `ANDROID_NDK_ROOT`, `NDK_HOME`, `ANDROID_JAVA_HOME`, `CARGO_APK_RELEASE_KEYSTORE`. I test Android Python non usano `ANDROID_AVD_NAME`: il profilo viene selezionato dal menu degli AVD installati.
 
 ## Output
 

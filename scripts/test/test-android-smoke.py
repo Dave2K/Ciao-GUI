@@ -8,7 +8,11 @@ import os
 import subprocess
 import sys
 import time
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "android"))
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 PACKAGE = "com.dave2k.ciaogui"
 
@@ -31,11 +35,11 @@ def main() -> int:
     adb = os.environ.get("ADB", "adb")
     serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
     package = os.environ.get("CIAO_GUI_ANDROID_PACKAGE", PACKAGE)
-    if not serial:
-        print("BLOCKED: CIAO_GUI_ANDROID_SERIAL non impostato.")
-        return 2
-
     try:
+        serial = choose_running_avd(
+            adb, resolve_emulator_path(), requested_serial=serial or None
+        )
+        print(f"AVD selezionato: {serial}")
         installed = run(adb, serial, "shell", "pm", "path", package)
         if installed.returncode != 0 or "package:" not in installed.stdout:
             print(f"FAIL: {package} non risulta installata su {serial}.")
@@ -86,6 +90,9 @@ def main() -> int:
         print(f"PASS: processo attivo (PID {pid}).")
         print("ESITO: smoke test Android superato; nessun dato app cancellato o modificato intenzionalmente.")
         return 0
+    except AvdSelectionError as error:
+        print(f"BLOCKED: selezione AVD: {error}")
+        return 2
     except subprocess.TimeoutExpired as error:
         print(f"FAIL: timeout durante il test ADB: {error.cmd}")
         return 1

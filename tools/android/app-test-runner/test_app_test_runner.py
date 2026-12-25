@@ -22,7 +22,7 @@ DEFAULT_PARAMS = {
     "mode": "installed_app",
     "app_name": "Impostazioni Android",
     "app_package": "com.android.settings",
-    "avd_name": "Medium_Phone_API_37.0",
+    "avd_name": None,
     "serial": None,
     "profile": "Debug",
     "apk_path": None,
@@ -66,6 +66,19 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "installed_app")
         self.assertEqual(config["app_package"], "com.android.settings")
         self.assertEqual(config["boot_timeout"], 120)
+
+    def test_avd_name_is_optional_and_has_no_profile_default(self):
+        config = self.load(self.write_params())
+        self.assertIsNone(config["avd_name"])
+        params = dict(DEFAULT_PARAMS)
+        params.pop("avd_name")
+        config = self.load(self.write_params(raw=json.dumps(params)))
+        self.assertIsNone(config["avd_name"])
+
+    def test_invalid_non_string_avd_name_is_rejected(self):
+        self.write_params({"avd_name": 12})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "avd_name"):
+            self.load(self.params_path)
 
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
@@ -259,6 +272,16 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertTrue(result["keep_emulator_open"])
         self.assertTrue(result["defer_emulator_shutdown"])
         self.assertFalse(result["shutdown_avd"])
+        self.assertFalse(result["avd_selection_confirmed"])
+
+    def test_lifecycle_parameters_confirm_selected_avd(self):
+        config = dict(DEFAULT_PARAMS)
+        config["avd_name"] = "Tablet_API"
+        params = RUNNER.lifecycle_params(
+            config, serial=None, app_mode="none", keep_open=True
+        )
+        self.assertEqual(params["avd_name"], "Tablet_API")
+        self.assertTrue(params["avd_selection_confirmed"])
 
     def test_diagnostic_line_is_parsed(self):
         result = RUNNER.extract_diagnostic(

@@ -23,7 +23,7 @@ Interpretazione: non è stato eseguito alcun test UI e non sono stati acquisiti 
 1. Avviare un AVD da Android Studio Device Manager.
 2. Attendere il completamento dell'avvio.
 3. Verificare che `adb devices -l` mostri l'emulatore come `device`.
-4. Se sono presenti più emulatori, selezionare quello desiderato tramite `CIAO_GUI_ANDROID_SERIAL`.
+4. Il probe mostra l'elenco degli AVD installati e già pronti su ADB, quindi richiede di scegliere quello desiderato. Per una selezione automatizzata è possibile impostare `CIAO_GUI_ANDROID_SERIAL`, che deve comunque identificare un AVD installato e collegato.
 5. Ripetere lo step UI probe e controllare screenshot e gerarchia acquisiti.
 
 Il probe accetta soltanto emulatori (proprietà `ro.kernel.qemu=1`). La verifica funzionale E2E è separata. Il runtime UI E2E Android ha superato la suite il 22/12/2026; una regressione successiva nel riavvio interno dell'Activity ha bloccato le prove del 24/12. Il runner è stato corretto con `am force-stop` prima dei riavvii interni; la nuova verifica runtime dopo questa correzione resta da eseguire.

@@ -18,6 +18,8 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "android"))
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 
 def host_name() -> str:
@@ -401,41 +403,21 @@ def main() -> int:
                 {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
             )
             print("[BLOCKED] Smoke test Android: step supportato solo su Kubuntu/Linux.")
-        elif shutil.which("adb") is None:
+        elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
             )
             print("[BLOCKED] Smoke test Android: adb non disponibile.")
         else:
-            device_result = subprocess.run(
-                ["adb", "devices"],
-                cwd=ROOT, env=base_env, text=True,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
-            )
-            online_devices = [
-                line.split()[0]
-                for line in device_result.stdout.splitlines()[1:]
-                if len(line.split()) >= 2 and line.split()[1] == "device"
-            ]
-            selected_device = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-            if device_result.returncode != 0:
-                results.append(
-                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": device_result.stderr.strip() or "adb devices fallito"}
+            try:
+                selected_device = choose_running_avd(
+                    base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
                 )
-                print("[BLOCKED] Smoke test Android: impossibile interrogare ADB.")
-            elif selected_device and selected_device not in online_devices:
-                results.append(
-                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": f"seriale selezionato non disponibile: {selected_device}"}
-                )
-                print(f"[BLOCKED] Dispositivo Android non disponibile: {selected_device}.")
-            elif not selected_device and len(online_devices) != 1:
-                reason = "nessun dispositivo ADB autorizzato" if not online_devices else "più dispositivi ADB: impostare CIAO_GUI_ANDROID_SERIAL"
-                results.append(
-                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": reason}
-                )
-                print(f"[BLOCKED] Smoke test Android: {reason}.")
+            except AvdSelectionError as error:
+                results.append({"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": str(error)})
+                print(f"[BLOCKED] Smoke test Android: {error}")
             else:
-                selected_device = selected_device or online_devices[0]
                 android_env = base_env.copy()
                 android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
                 run_command(
@@ -489,41 +471,21 @@ def main() -> int:
                 {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
             )
             print("[BLOCKED] Probe UI Android: step supportato solo su Kubuntu/Linux.")
-        elif shutil.which("adb") is None:
+        elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
             )
             print("[BLOCKED] Probe UI Android: adb non disponibile.")
         else:
-            device_result = subprocess.run(
-                ["adb", "devices"],
-                cwd=ROOT, env=base_env, text=True,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
-            )
-            online_devices = [
-                line.split()[0]
-                for line in device_result.stdout.splitlines()[1:]
-                if len(line.split()) >= 2 and line.split()[1] == "device"
-            ]
-            selected_device = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-            if device_result.returncode != 0:
-                results.append(
-                    {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": device_result.stderr.strip() or "adb devices fallito"}
+            try:
+                selected_device = choose_running_avd(
+                    base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
                 )
-                print("[BLOCKED] Probe UI Android: impossibile interrogare ADB.")
-            elif selected_device and selected_device not in online_devices:
-                results.append(
-                    {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": f"seriale selezionato non disponibile: {selected_device}"}
-                )
-                print(f"[BLOCKED] Dispositivo Android non disponibile: {selected_device}.")
-            elif not selected_device and len(online_devices) != 1:
-                reason = "nessun dispositivo ADB autorizzato" if not online_devices else "più dispositivi ADB: impostare CIAO_GUI_ANDROID_SERIAL"
-                results.append(
-                    {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": reason}
-                )
-                print(f"[BLOCKED] Probe UI Android: {reason}.")
+            except AvdSelectionError as error:
+                results.append({"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": str(error)})
+                print(f"[BLOCKED] Probe UI Android: {error}")
             else:
-                selected_device = selected_device or online_devices[0]
                 android_env = base_env.copy()
                 android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
                 run_command(

@@ -47,14 +47,14 @@ Configurazione alternativa:
 
     python3 tools/android/app-test-runner/app-test-runner.py -path /percorso/params.json
 
-L'unico argomento CLI ammesso è `-path FILE`. Tutti i parametri operativi sono obbligatori nel JSON. Non sono ammessi prompt, override CLI o parametri operativi da variabili d'ambiente. Le variabili d'ambiente tecniche possono essere usate per individuare SDK e ADB.
+L'unico argomento CLI ammesso è `-path FILE`. I parametri operativi sono definiti nel JSON; `avd_name` è facoltativo e non impone un profilo. Durante un'esecuzione reale, prima di avviare il lifecycle l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede la scelta dell'utente. Il menu viene eseguito nel processo principale, così la richiesta resta visibile anche quando il lifecycle è lanciato come processo figlio. Non sono ammessi override CLI o parametri operativi tramite variabili d'ambiente. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
 | `mode` | stringa | `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
 | `app_name`, `app_package` | stringhe | Nome e package Android |
-| `avd_name` | stringa | AVD da avviare se non è indicato un seriale |
-| `serial` | stringa/null | Dispositivo esplicito; null seleziona l'AVD per nome |
+| `avd_name` | stringa/null | Campo interno per il profilo scelto dal menu; nei JSON di esempio è null |
+| `serial` | stringa/null | Serial ADB esplicito; null mostra la lista degli AVD installati e avvia quello scelto |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
 | `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio salvo `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
@@ -71,7 +71,7 @@ L'unico argomento CLI ammesso è `-path FILE`. Tutti i parametri operativi sono 
 | `keep_emulator_open` | booleano | Non spegne l'AVD al cleanup |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
-Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale può essere null o una stringa non vuota. I tipi booleani sono rigorosi.
+Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale può essere null o una stringa non vuota. Se è specificato, deve appartenere a un AVD installato e già pronto su ADB; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
 
 ## Modalità operative
 
@@ -126,8 +126,11 @@ Codice di uscita 0 indica pipeline completata; 1 indica errore operativo o clean
 
 ## Test automatici e piano di verifica
 
-Le suite non richiedono un AVD:
+Il test runner seleziona e avvia un profilo AVD dall'elenco installato. Gli step autonomi smoke, probe UI ed E2E selezionano invece un AVD già avviato e pronto tramite un menu. Un seriale esplicito deve corrispondere a uno degli AVD installati e collegati; i dispositivi fisici non vengono usati come fallback.
 
+Le suite unitarie non richiedono un AVD:
+
+    python3 tools/android/test_avd_selection.py
     python3 tools/android/test_emulator_lifecycle.py
     python3 tools/android/test_android_build.py
     python3 tools/android/app-test-runner/test_app_test_runner.py

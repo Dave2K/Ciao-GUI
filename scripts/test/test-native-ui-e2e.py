@@ -19,6 +19,9 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "android"))
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
+
 PACKAGE = "com.dave2k.ciaogui"
 PORT = 8091
 URL = f"http://127.0.0.1:{PORT}/mcp"
@@ -292,40 +295,13 @@ def adb_run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.
 
 
 def choose_avd(adb: str) -> str:
-    result = subprocess.run(
-        [adb, "devices"],
-        cwd=ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        timeout=15,
-        check=False,
-    )
-    if result.returncode:
-        raise BlockedError(f"adb devices fallito: {result.stdout.strip()}")
-    online = [
-        line.split()[0]
-        for line in result.stdout.splitlines()[1:]
-        if len(line.split()) >= 2 and line.split()[1] == "device"
-    ]
-    requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-    if requested:
-        if requested not in online:
-            raise BlockedError(f"AVD selezionato non disponibile: {requested}")
-        candidates = [requested]
-    else:
-        candidates = online
-    avds = []
-    for serial in candidates:
-        result = adb_run(adb, serial, "shell", "getprop", "ro.kernel.qemu")
-        if result.returncode == 0 and result.stdout.strip() == "1":
-            avds.append(serial)
-    if len(avds) != 1:
-        raise BlockedError(
-            "nessun AVD autorizzato" if not avds
-            else "più AVD autorizzati: impostare CIAO_GUI_ANDROID_SERIAL"
+    requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
+    try:
+        return choose_running_avd(
+            adb, resolve_emulator_path(), requested_serial=requested
         )
-    return avds[0]
+    except AvdSelectionError as error:
+        raise BlockedError(str(error)) from error
 
 
 def stop_android_app(adb: str, serial: str) -> None:

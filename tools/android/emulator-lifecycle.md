@@ -4,13 +4,13 @@ Documentazione dello strumento generico multipiattaforma emulator-lifecycle.py.
 
 ## Scopo
 
-Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Può selezionare un AVD per nome oppure un dispositivo tramite seriale ADB. Il rilevamento dell'SDK supporta Linux, Windows e macOS.
+Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Se non viene specificato un seriale, mostra l'elenco completo restituito da `emulator -list-avds` e richiede di scegliere un profilo. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico: la selezione degli AVD è comunque convalidata rispetto ai profili installati. Il rilevamento dell'SDK supporta Linux, Windows e macOS.
 
 Lo strumento è autonomo e riutilizzabile: Ciao-GUI è soltanto il valore predefinito di app e package.
 
 ## Configurazione obbligatoria
 
-Tutti i parametri operativi risiedono in tools/android/params.json. Il file deve contenere tutte le chiavi previste; non vengono applicati valori predefiniti a parametri mancanti. Il modello versionabile è tools/android/params.example.json.
+Tutti i parametri operativi risiedono in tools/android/params.json. Il file deve contenere tutte le chiavi obbligatorie previste; `avd_name` e `avd_selection_confirmed` sono facoltative. Non vengono applicati valori predefiniti ai parametri obbligatori mancanti. Il modello versionabile è tools/android/params.example.json.
 
 Avvio dalla root della repository:
 
@@ -28,8 +28,9 @@ L'unico argomento CLI ammesso è -path FILE. Qualsiasi altra opzione, compreso -
 |---|---|---:|---|
 | app_name | stringa | sì | Non vuota; nome visuale usato nei messaggi e in Recenti |
 | app_package | stringa | sì | Non vuota; package Android da verificare e avviare |
-| avd_name | stringa | sì | Non vuota; AVD da riutilizzare o avviare |
-| serial | stringa o null | sì | null seleziona l'AVD per nome; una stringa seleziona un dispositivo ADB |
+| avd_name | stringa o null | no | Nome del profilo AVD scelto; normalmente viene selezionato dal menu e passato dall'orchestratore |
+| avd_selection_confirmed | booleano | no | Conferma interna della selezione già effettuata dall'orchestratore; default false |
+| serial | stringa o null | sì | null mostra il menu degli AVD installati; una stringa seleziona un dispositivo ADB |
 | timeout | numero | sì | Maggiore di zero; timeout generale per le verifiche non coperte da timeout specifici |
 | adb_timeout | numero | sì | Maggiore di zero; timeout dei comandi ADB |
 | boot_timeout | numero | sì | Maggiore di zero; collegamento, boot e arresto AVD |
@@ -47,7 +48,8 @@ Esempio completo:
     {
       "app_name": "Ciao-GUI",
       "app_package": "com.dave2k.ciaogui",
-      "avd_name": "Medium_Phone_API_37.0",
+      "avd_name": null,
+      "avd_selection_confirmed": false,
       "serial": null,
       "timeout": 10,
       "adb_timeout": 10,
@@ -100,7 +102,7 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 1. Carica e valida l'intero params.json.
 2. Individua Android SDK, ADB ed Emulator.
 3. Avvia e verifica il server ADB.
-4. Seleziona il seriale indicato oppure riutilizza/avvia l'AVD richiesto.
+4. Se non è indicato un seriale, mostra tutti i nomi restituiti da `emulator -list-avds` e richiede una scelta; riutilizza l'AVD scelto se è già acceso oppure lo avvia. Un seriale esplicito viene verificato prima dell'uso.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
@@ -117,10 +119,11 @@ Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari 
 
 ## Test automatici dello strumento
 
-La suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di ownership AVD (AVD preesistente, AVD avviato dallo script, shutdown differito e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
+La suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di ownership AVD (AVD preesistente, AVD avviato dallo script, shutdown differito e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
 
 Esecuzione dalla root della repository:
 
+    python3 tools/android/test_avd_selection.py
     python3 tools/android/test_emulator_lifecycle.py
 
 **Baseline 22/12/2026 — Kubuntu:** la suite aveva superato **27/27 test** (`Ran 27 tests` / `OK`). **Verifica aggiornata 24/12/2026 — Kubuntu 26.10:** dopo le modifiche alla policy ownership e al cleanup, la suite ha superato **33/33 test** (`Ran 33 tests` / `OK`). I test `test_hidden_task_is_not_reported_as_visible_in_recents` e `test_visible_task_is_reported_as_present_in_recents` verificano rispettivamente l'esclusione delle task nascoste e il riconoscimento di una task visibile usando il package configurato dal test. Il messaggio argparse `unrecognized arguments: --serial emulator-5554` compare intenzionalmente nel test che verifica il rifiuto delle opzioni CLI diverse da `-path`; il test termina `ok` e non rappresenta un errore della suite. La pipeline completa Ciao-GUI su AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`) ha restituito `SUCCESS`: preflight, build Cargo/Gradle Debug (ABI x86_64), installazione APK, avvio, smoke test, cleanup dell'app e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica cleanup: `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`. Report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s.
