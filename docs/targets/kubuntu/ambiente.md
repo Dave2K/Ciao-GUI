@@ -14,7 +14,7 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 
 ## Conversione di update-environment
 
-Lo strumento Linux di verifica e aggiornamento dell'ambiente è implementato in Python in `scripts/setup/update-environment/update-environment.py`; la conversione degli script Linux e dei relativi riferimenti operativi è completata; il giro di test della nuova implementazione è il passaggio successivo. Le implementazioni macOS/Windows restano fuori dal target Linux. Per dettagli e stato aggiornato consultare la [documentazione specifica di update-environment](../../../scripts/setup/update-environment/README.md).
+Lo strumento Linux di verifica e aggiornamento dell'ambiente è implementato in Python in `scripts/setup/update-environment/update-environment.py`; la conversione degli script Linux è completata; la suite `setup-environment` è PASS (31/31 unit test) su VM Ubuntu. La prova reale sulla VM ha evidenziato il bootstrap Rustup mancante, ora corretto; la ripetizione della prova reale resta da eseguire. Le implementazioni macOS/Windows restano fuori dal target Linux. Per dettagli e stato aggiornato consultare la [documentazione specifica di update-environment](../../../scripts/setup/update-environment/README.md).
 
 
 ## Regole
