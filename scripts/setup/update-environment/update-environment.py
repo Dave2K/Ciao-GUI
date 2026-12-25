@@ -665,7 +665,8 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
         if not platform_name:
             raise OperationError(f"Architettura Linux non supportata da Android CLI: {machine}")
         url = install_config.get(
-            "url", f"https://dl.google.com/android/cli/latest/{platform_name}/install.sh"
+            "arm64_url" if platform_name == "linux_arm64" else "url",
+            f"https://dl.google.com/android/cli/latest/{platform_name}/install.sh",
         )
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
@@ -695,7 +696,7 @@ def update_android_sdk(module: dict[str, Any]) -> None:
     avd_config = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")) / f"{avd_name}.avd/config.ini"
     image = module.get("system_image", {}).get("default", "system-images/android-37.0/google_apis/x86_64")
     if module.get("system_image", {}).get("use_avd_config_when_available") and avd_config.is_file():
-        match = re.search(r"^image\\.sysdir\\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
+        match = re.search(r"^image\.sysdir\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
         if match:
             candidate = match.group(1).strip().strip("/")
             if candidate.startswith("system-images/"):
