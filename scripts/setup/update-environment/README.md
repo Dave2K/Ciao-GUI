@@ -149,7 +149,7 @@ Responsabilità:
 
 Per VS Code il modello dichiara apt-get update prima dell'installazione/aggiornamento e apt-get install code per installare; --only-upgrade evita di installare il pacchetto se assente durante la fase di solo aggiornamento. **Prerequisito da verificare:** il repository APT ufficiale di Microsoft e la relativa chiave devono essere già configurati. Questi comandi non configurano da soli la sorgente Microsoft. apt-get update aggiorna gli indici APT dell'host, non aggiorna tutti i pacchetti installati.
 
-Per Rustup non è dichiarato un comando install nel modello. Lo script Bash legacy si interrompe se rustup non è presente e indica di installare Rust dalla fonte ufficiale. Il comando standard di bootstrap via rustup-init era presente in una precedente bozza JSON, ma non fa parte del comportamento verificato dello script legacy e non va trattato come decisione approvata. L'installazione iniziale di Rustup resta quindi una lacuna da decidere esplicitamente.
+Per Rustup non è dichiarato un comando install nel modello. L'implementazione Python si interrompe se rustup non è presente e indica di installare Rust dalla fonte ufficiale. Il comando standard di bootstrap via rustup-init era presente in una precedente bozza JSON, ma non fa parte del comportamento operativo ereditato e non va trattato come decisione approvata. L'installazione iniziale di Rustup resta quindi una lacuna da decidere esplicitamente.
 
 La distinzione è importante:
 - rustup self update aggiorna il gestore Rustup;
@@ -175,7 +175,7 @@ Il target web dichiara:
 - installazione delle dipendenze host Chromium tramite playwright install-deps;
 - installazione browser con playwright install chromium --no-remove.
 
-Il Bash confronta le directory/revisioni richieste da playwright install --dry-run con l'inventario playwright install --list e verifica che le directory esistano. Non basta controllare che il pacchetto Python Playwright o un generico eseguibile Chromium sia presente.
+L'implementazione Python confronta le directory/revisioni richieste da playwright install --dry-run con l'inventario playwright install --list e verifica che le directory esistano. Non basta controllare che il pacchetto Python Playwright o un generico eseguibile Chromium sia presente.
 
 L'uso di sudo per install-deps è un requisito di privilegi da rappresentare esplicitamente. La creazione del virtualenv e l'installazione pip devono essere operazioni distinte. Va inoltre chiarito se Python host è un prerequisito comune o un prerequisito del solo target Web.
 
@@ -194,7 +194,7 @@ Il target Android elenca:
 - system image Google APIs Android 37.0 x86_64 come fallback;
 - Gradle 9.3.1 con URL ufficiale e SHA-256.
 
-Il modello attuale ha una voce cli con update_command android update, ma questo non descrive in modo sufficiente il bootstrap. Lo script Bash cerca un eseguibile android già presente nel SDK e termina con errore se non lo trova. Solo dopo il bootstrap del CLI può interrogare l'inventario SDK e installare/aggiornare i pacchetti. La CLI moderna effettivamente disponibile e i comandi SDK vanno verificati prima di definire la configurazione definitiva: non presumere che android update sia il comando corretto per aggiornare Command-line Tools.
+Il modello attuale ha una voce cli con update_command android update, ma questo non descrive in modo sufficiente il bootstrap. L'implementazione Python cerca un eseguibile android già presente nel SDK e termina con errore se non lo trova. Solo dopo la disponibilità del CLI può interrogare l'inventario SDK e installare/aggiornare i pacchetti. La CLI moderna effettivamente disponibile e i comandi SDK vanno verificati prima di definire la configurazione definitiva: non presumere che android update sia il comando corretto per aggiornare Command-line Tools.
 
 sdkmanager è fornito dal pacchetto Android SDK Command-line Tools. È il gestore dei pacchetti SDK, ma non risolve da solo il proprio bootstrap o il proprio aggiornamento. La procedura deve distinguere:
 1. reperimento/installazione iniziale dei Command-line Tools;
@@ -277,7 +277,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 
 ### Limiti e prerequisiti esterni
 
-- Rustup/Cargo devono essere già installati; il precedente flusso Bash richiedeva gli stessi prerequisiti.
+- Rustup/Cargo devono essere già installati; l'implementazione Python mantiene gli stessi prerequisiti del flusso precedente.
 - La CLI Android deve essere già presente e accessibile come comando `android` o nel percorso `cmdline-tools/latest/bin/android`; la conversione non inventa un bootstrap alternativo.
 - Per VS Code, la repository APT e la CLI `code` devono essere disponibili sul sistema.
 - La configurazione AVD è facoltativa se si usa un dispositivo fisico; se è presente, viene verificata la system image dichiarata.
@@ -329,7 +329,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.
 - Non eseguire test prima del completamento della conversione di tutti gli script Linux; una volta completata la conversione, avviare il giro di test richiesto dall'utente.
 - Le task Linux devono invocare soltanto Python; non reintrodurre fallback Bash.
-- Effettuare commit quando l'utente lo richiede esplicitamente; non includere file estranei.
+- Effettuare commit secondo l'autorizzazione operativa documentata in `docs/assistente/comportamento.md`; non includere file estranei.
 - Dopo ogni commit rileggere i file dal branch remoto e verificare commit, struttura e contenuto.
 - Non dichiarare test o verifiche non eseguiti.
 
