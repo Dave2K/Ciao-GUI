@@ -714,17 +714,19 @@ def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None
     """Estrae un archivio ZIP ripristinando i permessi Unix memorizzati negli entry."""
     with zipfile.ZipFile(archive) as package:
         members = package.infolist()
-        package.extractall(destination)
+        extracted_members = [
+            (member, Path(package.extract(member, destination)))
+            for member in members
+        ]
 
         directories: list[tuple[Path, int]] = []
-        for member in members:
+        for member, path in extracted_members:
             if member.create_system != 3:
                 continue
             mode = member.external_attr >> 16
             permissions = stat.S_IMODE(mode)
             if not permissions:
                 continue
-            path = destination / member.filename
             if path.is_symlink():
                 continue
             if member.is_dir():
