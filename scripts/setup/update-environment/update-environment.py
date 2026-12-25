@@ -165,9 +165,10 @@ def check_rust() -> bool:
     return ok
 
 
-def check_linux() -> bool:
+def check_linux(*, strict: bool = False) -> bool:
     section("Integrità Kubuntu/Linux")
     errors = 0
+    issue = "ERRORE" if strict else "AVVISO"
     if has("dpkg"):
         audit = command(["dpkg", "--audit"], check=False).stdout.strip()
         say("[OK] dpkg senza pacchetti incompleti" if not audit else f"[ERRORE] dpkg: {audit}")
@@ -191,10 +192,15 @@ def check_linux() -> bool:
         "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
         "openjdk-17-jdk", "unzip",
     )
-    missing = [name for name in packages if command(
-        ["dpkg-query", "-W", "-f=${db:Status-Status}", name], check=False
-    ).stdout.strip() != "installed"]
-    say("[OK] Pacchetti APT richiesti installati" if not missing else "[AVVISO] Pacchetti APT mancanti: " + " ".join(missing))
+    missing = []
+    if has("dpkg-query"):
+        missing = [name for name in packages if command(
+            ["dpkg-query", "-W", "-f=${db:Status-Status}", name], check=False
+        ).stdout.strip() != "installed"]
+    else:
+        missing = list(packages)
+    say("[OK] Pacchetti APT richiesti installati" if not missing else f"[{issue}] Pacchetti APT mancanti: " + " ".join(missing))
+    errors += bool(missing and strict)
     if has("apt-get"):
         simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
         upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
@@ -202,22 +208,27 @@ def check_linux() -> bool:
     section("Android SDK, NDK e JDK")
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
     ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
-    say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[AVVISO] Android SDK non trovato: {sdk}")
+    say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
+    errors += not sdk.is_dir() and strict
     source = ndk / "source.properties"
     ndk_version = ""
     if source.is_file():
         match = re.search(r"^Pkg.Revision\s*=\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
         ndk_version = match.group(1).strip() if match else ""
-    say(f"[OK] NDK r30 {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[AVVISO] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
+    say(f"[OK] NDK r30 {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
+    errors += ndk_version != ANDROID_NDK_VERSION and strict
     java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
     java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
     javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
     if java.is_file() and javac.is_file():
         jv = command([java, "-version"], check=False).stdout
         jcv = command([javac, "-version"], check=False).stdout
-        say("[OK] JDK 17" if re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv) else "[AVVISO] JDK 17 richiesto")
+        jdk_ok = bool(re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv))
+        say("[OK] JDK 17" if jdk_ok else f"[{issue}] JDK 17 richiesto")
+        errors += not jdk_ok and strict
     else:
-        say("[AVVISO] JDK 17 non trovato")
+        say(f"[{issue}] JDK 17 non trovato")
+        errors += strict
     required_files = (
         sdk / "platforms/android-37.0/android.jar",
         sdk / "build-tools/37.0.0/aapt2",
@@ -225,14 +236,17 @@ def check_linux() -> bool:
         sdk / "emulator/emulator",
     )
     for item in required_files:
-        say(f"[OK] {item.relative_to(sdk)} presente" if item.exists() else f"[AVVISO] {item.relative_to(sdk)} assente")
+        present = item.exists()
+        say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
+        errors += not present and strict
     gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
     gradle_ok = gradle.is_file() and command([gradle, "--version"], check=False).returncode == 0
-    say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[AVVISO] Gradle {GRADLE_VERSION} mancante o non valido")
+    say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[{issue}] Gradle {GRADLE_VERSION} mancante o non valido")
+    errors += not gradle_ok and strict
     return errors == 0
 
 
-def check_environment() -> bool:
+def check_environment(*, strict: bool = False) -> bool:
     section("Verifica ambiente")
     say(f"Ciao-GUI | controllo ambiente | {datetime.now().astimezone().isoformat(timespec='seconds')}")
     say(f"Repository: {ROOT}")
@@ -240,12 +254,12 @@ def check_environment() -> bool:
         say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
         return False
     python_ok = check_python() is not None
-    linux_ok = check_linux()
+    linux_ok = check_linux(strict=strict)
     playwright_ok = check_playwright()
     rust_ok = check_rust()
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
-    return python_ok and linux_ok and rust_ok
+    return python_ok and linux_ok and rust_ok and (playwright_ok if strict else True)
 
 
 def resolve_target_order(targets: dict[str, Any]) -> tuple[str, ...]:
@@ -548,7 +562,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
         elif group == "common" and name == "components":
             rust = module.get("rust", {})
             if rust.get("enabled", True):
-                update_rust(rust_targets)
+                update_rust(())
         elif group == "common" and name == "vscode":
             update_vscode_extensions()
         elif group == "web":
@@ -593,11 +607,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.check_only:
             return 0 if check_environment() else 1
         section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
-        check_environment()
+        check_environment(strict=False)
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
         section("Verifica finale ambiente")
-        if not check_environment():
+        if not check_environment(strict=True):
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
         return 0
