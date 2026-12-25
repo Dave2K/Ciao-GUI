@@ -17,7 +17,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Utility di supporto Kubuntu
 
-- `scripts/chk-pull.py` — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `da-sistemare`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La baseline di collaudo precedente riguarda la versione Bash e non certifica ancora la versione Python; verifica Python da eseguire nel giro successivo.
+- `scripts/chk-pull.py` — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `da-sistemare`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Kubuntu; la suite e la sincronizzazione reale saranno verificate nel giro di test successivo.
 
 ## Regole della fase di conversione
 
@@ -154,17 +154,17 @@ L'orchestratore generale non va confuso con `tools/android/app-test-runner/`, ch
 4. I flag `enabled` presenti sono booleani; gli elementi senza flag sono abilitati per default.
 5. I target abilitati sono elaborati nell'ordine CLI; `common`, se presente e abilitato e se è richiesto almeno un altro target effettivamente abilitato, viene incluso una sola volta per primo. I target disabilitati sono saltati individualmente; se tutti i target richiesti sono disabilitati, `common` non viene selezionato.
 6. La configurazione effettiva `params.json` non deve essere confusa con il modello versionabile `params.example.json`.
-7. La conversione procede per strumenti; il vecchio launcher non viene rimosso prima che la sostituzione Python abbia coperto responsabilità e verifiche.
+7. La conversione procede per strumenti; il launcher Bash viene rimosso dopo aver trasferito in Python tutte le responsabilità operative. I test complessivi iniziano soltanto dopo la conversione di tutti gli script Linux.
 8. La struttura dedicata per codice, test, documentazione e configurazione va applicata durante la riorganizzazione progressiva, senza spostare file in blocco prima di aver aggiornato import, invocazioni e riferimenti.
 9. Le variabili d'ambiente usate per individuare toolchain installate (per esempio `JAVA_HOME`) descrivono l'ambiente tecnico e non sostituiscono il JSON come fonte dei parametri operativi. La build Kubuntu è stata eseguita impostando temporaneamente `JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64`, perché la variabile preesistente puntava al JBR di Android Studio (Java 25).
 
 ## Prossimi passi
 
-1. Confrontare la copertura degli strumenti Python con il launcher Bash, mantenendo quest'ultimo fino alla parità verificata.
+1. Conversione Linux Bash → Python completata a livello di inventario: nel branch non restano file `.sh` destinati a Linux/Kubuntu. Avviare il giro di test complessivo sulle implementazioni Python; i sette file `.sh` rimasti sono dedicati a macOS/iOS o al wrapper Bash macOS.
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-24 — pipeline Android ordinaria e UI E2E runtime PASS su Kubuntu con JDK 17; 68 test automatici e ownership AVD runtime 2/2 PASS. Report UI E2E `app-test-runner-20261224-235005.json`.
+**Ultimo aggiornamento:** 2026-12-25 — pipeline Android ordinaria e UI E2E runtime PASS su Kubuntu con JDK 17; 68 test automatici e ownership AVD runtime 2/2 PASS. Report UI E2E `app-test-runner-20261224-235005.json`. Inventario repository: nessuno script `.sh` Linux/Kubuntu residuo; restano soltanto script Bash specifici macOS/iOS.
 
 
 
