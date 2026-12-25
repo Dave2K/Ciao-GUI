@@ -108,10 +108,10 @@ def main() -> int:
     os.chdir(ROOT)
     host = host_name()
     target_steps = {
-        "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e", "shell"),
+        "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
         "web": ("web-tests", "wasm", "web-e2e"),
         "android": ("android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "android-ui-e2e"),
-        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e", "shell"),
+        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
     if args.target:
@@ -521,8 +521,17 @@ def main() -> int:
                     results,
                 )
 
-    if args.step in ("all", "shell"):
-        bash = shutil.which("bash")
+    if args.step == "shell":
+        if host != "macos":
+            results.append({
+                "name": "Sintassi shell macOS/iOS",
+                "status": "SKIP",
+                "reason": "gli script Bash rimanenti sono specifici macOS/iOS e non vengono testati su Linux/Windows",
+            })
+            print("[SKIP] Sintassi shell macOS/iOS: test riservato a macOS.")
+            bash = None
+        else:
+            bash = shutil.which("bash")
         shell_files = sorted(
             path for path in (ROOT / "scripts").rglob("*.sh")
             if not path.name.startswith("._")
