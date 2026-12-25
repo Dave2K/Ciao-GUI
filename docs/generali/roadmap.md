@@ -25,6 +25,8 @@ Obiettivo: fare in modo che gli strumenti del progetto si adeguino a una configu
 
 La soluzione prevede due componenti:
 
+**Impatto su `update-environment`:** lo script Python Linux è stato verificato su una VM Ubuntu vergine, inclusa la predisposizione delle directory necessarie. La versione attuale resta però intermedia rispetto all'architettura centralizzata: quando verrà ripreso e definito il file di configurazione globale, `update-environment` dovrà essere rivisto per consumare la configurazione comune e non mantenere una configurazione autonoma parallela. Questa integrazione appartiene a questa fase futura e non va anticipata durante la chiusura della conversione Bash → Python.
+
 1. **Catalogo centrale JSON**
    - Organizzazione gerarchica: piattaforma host → target → categoria operativa.
    - Per piattaforme, target e categorie indicare separatamente se il supporto è implementato e se l'utilizzo è abilitato.

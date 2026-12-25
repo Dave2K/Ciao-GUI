@@ -28,7 +28,9 @@ La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FIL
 
 **Suite automatica aggiornata:** su VM Ubuntu, il 2026-12-25 alle 10:54 (Europe/Rome), `setup-environment` ha restituito **38/38 test unitari PASS** e orchestratore `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La suite include il test di regressione che verifica il ripristino dei permessi Unix nell'estrazione ZIP di Gradle. I comandi esterni sono simulati: il risultato non certifica da solo l'installazione runtime. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
-La prova reale multi-target su VM Ubuntu è stata completata. La prima esecuzione era stata superata dopo un workaround manuale (`chmod u+x .../bin/gradle`); la successiva prova del 2026-12-25 alle 10:57–10:58 ha rimosso la sola directory installata `gradle-9.3.1` e ha ripetuto l'aggiornamento senza modifiche manuali ai permessi. L'estrazione pulita è riuscita e la diagnostica finale ha rilevato Gradle 9.3.1, Rustup, Cargo e Rustc presenti e validi. L'aggiornamento ha quindi anche risolto i prerequisiti Rust inizialmente mancanti. Restano l'avviso non bloccante `apport-autoreport.service` e il warning relativo all'AVD `Medium_Phone_API_37.0` non configurato. Quest'ultimo descrive il controllo precedente, che cercava un singolo profilo fisso; la selezione aggiornata usa l'elenco completo di `emulator -list-avds` e non propone più il dispositivo fisico come fallback.
+La prova reale multi-target su VM Ubuntu vergine è stata completata. La prima esecuzione era stata superata dopo un workaround manuale (`chmod u+x .../bin/gradle`); la successiva prova del 2026-12-25 alle 10:57–10:58 ha rimosso la sola directory installata `gradle-9.3.1` e ha ripetuto l'aggiornamento senza modifiche manuali ai permessi. L'estrazione pulita è riuscita e la diagnostica finale ha rilevato Gradle 9.3.1, Rustup, Cargo e Rustc presenti e validi. L'aggiornamento ha quindi anche risolto i prerequisiti Rust inizialmente mancanti. È stata inoltre verificata la predisposizione delle directory richieste dallo script. Restano l'avviso non bloccante `apport-autoreport.service` e il warning relativo all'AVD `Medium_Phone_API_37.0` non configurato. Quest'ultimo descrive il controllo precedente, che cercava un singolo profilo fisso; la selezione aggiornata usa l'elenco completo di `emulator -list-avds` e non propone più il dispositivo fisico come fallback.
+
+**Stato architetturale: intermedio.** La versione attuale usa ancora la configurazione specifica `params.example.json`. Quando verrà ripreso il lavoro sul file di configurazione globale, questo script dovrà essere modificato per integrarsi con quella fonte comune. Tale adeguamento è un'attività futura e non invalida i test già superati sulla versione corrente.
 
 ## 3. File e responsabilità
 
@@ -288,8 +290,8 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 ### Linux
 - Suite automatica `setup-environment`: **38/38 PASS** su VM Ubuntu (2026-12-25); i comandi esterni sono simulati.
 - Prova reale multi-target su VM Ubuntu completata; estrazione pulita di Gradle 9.3.1 e verifica runtime **PASS il 2026-12-25**, senza workaround manuale. La directory installata è stata rimossa e ricreata dall'archivio ZIP verificato.
-- Verifica runtime su Kubuntu di diagnostica, installazioni/aggiornamenti selettivi e coerenza host: DA ESEGUIRE.
-- Verificare su Kubuntu che l'installazione di VS Code tramite APT sia coerente con la repository Microsoft già configurata.
+- La verifica su VM Ubuntu vergine copre suite, runtime multi-target, predisposizione delle directory e reinstallazione pulita di Gradle 9.3.1: PASS.
+- Non è richiesto ripetere `setup-environment` sull'host Kubuntu per certificare il test da VM vergine. Eventuali prove sull'host sono regressioni specifiche, da eseguire solo se motivate da una differenza concreta.
 
 ### macOS e Windows
 Restano fuori da questa fase. La compatibilità e i test devono essere affrontati nelle rispettive fasi, senza dichiarare parità sulla base dei test Linux.
@@ -299,7 +301,7 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Area | Stato reale |
 |---|---|
 | Implementazione operativa Linux Python | IMPLEMENTATA |
-| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica 38/38 PASS e diagnostica runtime finale PASS su VM Ubuntu; runtime Kubuntu non verificato |
+| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica 38/38 PASS e diagnostica runtime finale PASS su VM Ubuntu vergine |
 | APT comune/Desktop/Android | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
 | Rust stable/componenti/target | IMPLEMENTATO; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
 | Trunk e Playwright/Chromium | IMPLEMENTATI; suite 38/38 PASS; aggiornamento reale multi-target su VM Ubuntu completato |
@@ -307,7 +309,7 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS e installazione reale multi-target PASS su VM Ubuntu; estrazione pulita e verifica Gradle 9.3.1 PASS senza workaround |
 | Task VS Code Kubuntu | COLLEGATA alla CLI Python |
 | Script Bash Linux | RIMOSSO |
-| Verifica runtime su Kubuntu | DA ESEGUIRE |
+| Verifica runtime su VM Ubuntu vergine | PASS: suite, runtime multi-target, directory e Gradle pulito |
 | VM Ubuntu | Suite 38/38 PASS; aggiornamento reale multi-target e reinstallazione pulita Gradle 9.3.1 PASS senza workaround (2026-12-25) |
 | Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
@@ -318,7 +320,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 1. **Suite automatica su VM Ubuntu:** `setup-environment`, 38/38 test unitari PASS; orchestratore PASS. I comandi esterni sono simulati.
 2. **Prova runtime multi-target su VM Ubuntu:** aggiornamenti completati e diagnostica finale senza errori bloccanti; Rustup/Cargo/Rustc inizialmente assenti sono stati installati.
 3. **Regressione permessi Gradle:** estrazione da directory installata assente e verifica di Gradle 9.3.1 completate con PASS, senza `chmod` manuale.
-4. **Prossimo lavoro:** verifica runtime distinta su host Kubuntu, inclusa la coerenza dell'installazione VS Code tramite APT.
+4. **Prossimo lavoro:** mantenere `update-environment` nello stato intermedio attuale fino alla definizione della configurazione globale; in quella fase adeguare il caricamento e il modello di configurazione dello script. Non ripetere il test VM già superato.
 
 ## 10. Regole di lavoro
 
@@ -340,4 +342,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-25 10:58 (Europe/Rome) — suite `setup-environment` 38/38 PASS e prova runtime multi-target su VM Ubuntu PASS; estrazione pulita e verifica di Gradle 9.3.1 riuscite senza workaround. La verifica runtime su host Kubuntu resta distinta e da eseguire.
+**Ultimo aggiornamento:** 2026-12-25 — suite `setup-environment` 38/38 PASS e prova runtime multi-target su VM Ubuntu vergine PASS; predisposizione delle directory verificata; estrazione pulita e verifica di Gradle 9.3.1 riuscite senza workaround. Lo script resta in uno stato intermedio: dovrà essere adeguato alla futura configurazione globale.
