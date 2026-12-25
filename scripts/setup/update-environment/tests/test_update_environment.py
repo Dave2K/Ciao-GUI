@@ -269,7 +269,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
+            subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
+            subprocess.CompletedProcess([], 0, ""),
         ]
         with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
             MODULE.update_rust(["aarch64-linux-android"], update_toolchain=True)
