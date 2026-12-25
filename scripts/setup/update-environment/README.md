@@ -35,7 +35,7 @@ La verifica su VM Linux vergine resta **IN SOSPESO** fino alla disponibilità de
 - `params.example.json`: modello versionato della configurazione Linux.
 - `params.json`: configurazione operativa locale, non versionata.
 - `update-environment.py`: implementazione operativa Python Linux.
-- `tests/`: test automatici della CLI e delle funzioni di configurazione; la suite esistente va riallineata alla nuova implementazione prima di essere considerata valida.
+- `tests/`: test unitari aggiornati per selezione, dispatch, diagnostica simulata e funzioni di supporto; non sono ancora stati eseguiti sulla nuova implementazione.
 - `README.md`: contratto operativo, copertura e stato della conversione.
 
 macOS usa `scripts/setup/update-environment-macos.sh`; Windows usa `scripts/setup/update-environment.ps1`. Sono implementazioni specifiche dei rispettivi host e non sono fallback per Linux.
@@ -317,7 +317,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 ## 9. Prossimo lavoro — sequenza
 
 1. Completare la revisione statica di `update-environment.py`, `params.example.json` e task VS Code.
-2. Allineare i test automatici alla nuova implementazione operativa, con comandi esterni simulati e copertura di ogni target.
+2. Eseguire la suite automatica aggiornata, con comandi esterni simulati e copertura di ogni target.
 3. Dopo la conversione completa degli altri script Linux, eseguire il giro di test su Kubuntu.
 4. Eseguire la verifica reale di installazione/aggiornamento su VM Linux vergine quando sarà disponibile.
 
