@@ -64,7 +64,7 @@ class DiagnosticTests(unittest.TestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\n")
             self.assertEqual(output.getvalue(), "diagnostic line\n")
 
-    def test_reporter_sections_show_only_progress_by_default(self):
+    def test_reporter_sections_are_silent_by_default(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "report.txt"
             output = StringIO()
