@@ -10,7 +10,7 @@ from pathlib import Path
 
 def main() -> int:
     repo = Path(__file__).resolve().parent.parent
-    launcher = repo / "scripts/run/linux-nativeOS-run.py"
+    launcher = repo / "scripts/run/linuxOS-run.py"
     if not launcher.is_file():
         print(f"ERRORE: launcher Python non trovato: {launcher}", file=sys.stderr)
         return 1
