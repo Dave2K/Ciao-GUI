@@ -26,9 +26,9 @@ Copertura implementata:
 
 La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FILE`, `--silent` e `--check-only`. La task seleziona `desktop web android` usando `params.example.json`. Le dipendenze condivise `common` vengono selezionate una sola volta prima dei target attivi.
 
-**I test della nuova implementazione operativa non sono ancora stati eseguiti.** La precedente baseline 29/29 certifica soltanto il vecchio scaffold di selezione e non viene attribuita al codice operativo attuale. Il giro di test parte dopo la revisione completa della conversione Linux.
+**La suite automatica `setup-environment` è stata eseguita su VM Ubuntu il 2026-12-25: PASS (31/31 test unitari; riepilogo orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0).** La suite usa comandi esterni simulati: non certifica il runtime su Kubuntu né installazioni/aggiornamenti reali. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
-La verifica su VM Linux vergine resta **IN SOSPESO** fino alla disponibilità della VM; non blocca il completamento della conversione né il giro di test sull'ambiente Kubuntu disponibile.
+La VM Ubuntu vergine è ora disponibile; la verifica reale di installazione/aggiornamento resta **DA ESEGUIRE**. Non blocca la verifica runtime prevista su Kubuntu.
 
 ## 3. File e responsabilità
 
@@ -286,10 +286,9 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 ## 7. Lacune e decisioni ancora aperte
 
 ### Linux
-- Giro di test automatici e verifica runtime su Kubuntu; la revisione statica della conversione è completata.
-- Allineamento della suite automatica esistente alla nuova implementazione operativa; non attribuire alla nuova versione i 29 test della precedente CLI scaffold.
-- Verifica Kubuntu di diagnostica, installazioni/aggiornamenti selettivi, Marketplace, Playwright, Android SDK/NDK e Gradle.
-- Verifica su VM Linux vergine **IN SOSPESO** fino alla disponibilità della VM.
+- Suite automatica `setup-environment`: **PASS su VM Ubuntu, 31/31 test unitari**; non equivale a verifica runtime.
+- Verifica runtime su Kubuntu di diagnostica, installazioni/aggiornamenti selettivi, Marketplace, Playwright, Android SDK/NDK e Gradle: DA ESEGUIRE.
+- Verifica reale di installazione/aggiornamento su VM Ubuntu vergine: VM DISPONIBILE, prova DA ESEGUIRE.
 - Verificare su Kubuntu che l'installazione di VS Code tramite APT sia coerente con la repository Microsoft già configurata.
 
 ### macOS e Windows
@@ -300,26 +299,26 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Area | Stato reale |
 |---|---|
 | Implementazione operativa Linux Python | IMPLEMENTATA |
-| Diagnostica iniziale/finale | IMPLEMENTATA; test della nuova versione NON ESEGUITI |
-| APT comune/Desktop/Android | IMPLEMENTATO secondo target selezionati; test NON ESEGUITI |
-| Rust stable/componenti/target | IMPLEMENTATO; test NON ESEGUITI |
-| Trunk e Playwright/Chromium | IMPLEMENTATI; test NON ESEGUITI |
-| Marketplace VS Code | IMPLEMENTATO; test NON ESEGUITI |
-| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; test NON ESEGUITI |
+| Diagnostica iniziale/finale | IMPLEMENTATA; suite automatica `setup-environment` PASS (31/31) su VM Ubuntu; runtime Kubuntu non verificato |
+| APT comune/Desktop/Android | IMPLEMENTATO secondo target selezionati; test unitari PASS su VM Ubuntu; aggiornamenti reali non verificati |
+| Rust stable/componenti/target | IMPLEMENTATO; suite automatica PASS su VM Ubuntu; aggiornamento runtime non verificato |
+| Trunk e Playwright/Chromium | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; runtime non verificato |
+| Marketplace VS Code | IMPLEMENTATO; suite automatica PASS su VM Ubuntu; runtime non verificato |
+| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; suite automatica PASS su VM Ubuntu; runtime non verificato |
 | Task VS Code Kubuntu | COLLEGATA alla CLI Python |
 | Script Bash Linux | RIMOSSO |
-| Verifica su Kubuntu | DA ESEGUIRE nel giro di test successivo |
-| VM Linux vergine | IN SOSPESO fino alla disponibilità della VM |
+| Verifica runtime su Kubuntu | DA ESEGUIRE |
+| VM Ubuntu vergine | DISPONIBILE; verifica reale installazione/aggiornamento DA ESEGUIRE |
 | Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
 La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e non certifica l'implementazione operativa descritta in questo README.
 
 ## 9. Prossimo lavoro — sequenza
 
-1. Eseguire la suite automatica aggiornata, con comandi esterni simulati e copertura di ogni target.
+1. **COMPLETATO su VM Ubuntu (2026-12-25):** step `setup-environment`, 31/31 test unitari PASS; riepilogo orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0. I comandi esterni sono simulati; nessuna installazione/aggiornamento reale è stata eseguita.
 2. Eseguire la verifica runtime su Kubuntu per diagnostica e aggiornamenti selettivi.
 3. Completare le prove runtime pertinenti su Kubuntu e registrare gli esiti.
-4. Eseguire la verifica reale di installazione/aggiornamento su VM Linux vergine quando sarà disponibile.
+4. Eseguire la verifica reale di installazione/aggiornamento sulla VM Ubuntu vergine, ora disponibile.
 
 ## 10. Regole di lavoro
 
@@ -341,4 +340,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-25 — completata la conversione operativa Linux in Python; il vecchio script Bash Linux è stato rimosso. I test della nuova implementazione sono rinviati al giro successivo alla conversione completa degli altri script Linux.
+**Ultimo aggiornamento:** 2026-12-25 — conversione operativa Linux Python completata; step `setup-environment` superato su VM Ubuntu (31/31 test unitari). Verifica runtime Kubuntu e prova reale di installazione/aggiornamento su VM Ubuntu ancora da eseguire.
