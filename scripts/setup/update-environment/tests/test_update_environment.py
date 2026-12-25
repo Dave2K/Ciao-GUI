@@ -190,7 +190,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(strict=True, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages),
         ])
         selected = apply.call_args.args[0]
-        self.assertEqual([name for group, name, _ in selected].count("apt"), 2)
+        self.assertEqual([name for group, name, _ in selected].count("apt"), 3)
 
     def test_main_check_only_non_esegue_aggiornamenti(self):
         code, _, diagnostic, apply = self.invoke_main(
