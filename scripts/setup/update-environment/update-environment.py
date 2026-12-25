@@ -568,8 +568,8 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
             capture=False,
         )
         source_definition.write_text(
-            f"Types: deb\nURIs: {uri}\\nSuites: {suite}\nComponents: {component}\\n"
-            f"Architectures: {architecture}\nSigned-By: {keyring}\\n",
+            f"Types: deb\nURIs: {uri}\nSuites: {suite}\nComponents: {component}\n"
+            f"Architectures: {architecture}\nSigned-By: {keyring}\n",
             encoding="utf-8",
         )
         command(
