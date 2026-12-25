@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.request
 import zipfile
@@ -528,9 +529,59 @@ def marketplace_versions() -> dict[str, str]:
     return versions
 
 
-def update_vscode_package() -> None:
+def ensure_vscode_repository(repository: dict[str, Any]) -> None:
+    """Configura in modo ripetibile la sorgente APT ufficiale Microsoft per VS Code."""
+    require("sudo")
+    require("dpkg")
+    if not has("gpg"):
+        apt_install(["gpg"])
+    require("gpg")
+    architecture = command(["dpkg", "--print-architecture"]).stdout.strip()
+    if architecture not in ("amd64", "arm64"):
+        raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
+
+    key_url = repository.get("key_url", "https://packages.microsoft.com/keys/microsoft.asc")
+    keyring = Path(repository.get("keyring", "/usr/share/keyrings/microsoft.gpg"))
+    sources_file = Path(repository.get("sources_file", "/etc/apt/sources.list.d/vscode.sources"))
+    uri = repository.get("uri", "https://packages.microsoft.com/repos/code")
+    suite = repository.get("suite", "stable")
+    component = repository.get("component", "main")
+    try:
+        with urllib.request.urlopen(key_url, timeout=30) as response:
+            signing_key = response.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise OperationError(f"Download chiave APT Microsoft non riuscito: {error}") from error
+    if not signing_key.strip():
+        raise OperationError("Chiave APT Microsoft vuota: configurazione VS Code annullata.")
+
+    with tempfile.TemporaryDirectory(prefix="ciao-vscode-") as temporary:
+        temporary_path = Path(temporary)
+        key_source = temporary_path / "microsoft.asc"
+        key_binary = temporary_path / "microsoft.gpg"
+        source_definition = temporary_path / "vscode.sources"
+        key_source.write_text(signing_key, encoding="utf-8")
+        command(["gpg", "--dearmor", "--yes", "--output", str(key_binary), str(key_source)])
+        if not key_binary.is_file() or key_binary.stat().st_size == 0:
+            raise OperationError("Conversione della chiave APT Microsoft non riuscita.")
+        command(
+            ["sudo", "install", "-D", "-m", "0644", str(key_binary), str(keyring)],
+            capture=False,
+        )
+        source_definition.write_text(
+            f"Types: deb\\nURIs: {uri}\\nSuites: {suite}\\nComponents: {component}\\n"
+            f"Architectures: {architecture}\\nSigned-By: {keyring}\\n",
+            encoding="utf-8",
+        )
+        command(
+            ["sudo", "install", "-D", "-m", "0644", str(source_definition), str(sources_file)],
+            capture=False,
+        )
+
+
+def update_vscode_package(module: dict[str, Any] | None = None) -> None:
     require("apt-get")
     require("sudo")
+    ensure_vscode_repository((module or {}).get("repository", {}))
     status = command(
         ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
         check=False,
@@ -667,7 +718,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 ensure_rustup(rust)
             vscode = module.get("vscode", {})
             if vscode.get("enabled", True):
-                update_vscode_package()
+                update_vscode_package(vscode)
         elif group == "common" and name == "components":
             rust = module.get("rust", {})
             if rust.get("enabled", True):
