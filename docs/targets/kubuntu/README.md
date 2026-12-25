@@ -11,7 +11,7 @@
 
 ## Conversione di update-environment
 
-**Stato: conversione Linux Bash → Python completata.** Launcher, helper e utility Linux usano Python; i corrispondenti script Bash e i riferimenti operativi sono stati rimossi. La suite automatica `setup-environment` è PASS (31/31 unit test nella baseline precedente su VM Ubuntu; due test di regressione Rustup aggiunti e da eseguire; la prova reale di installazione si è arrestata per il bootstrap Rustup mancante, ora corretto. La ripetizione della prova reale è il passaggio successivo. Architettura, configurazione, inventario, avanzamento e verifiche sono documentati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
+**Stato: conversione Linux Bash → Python completata.** Launcher, helper e utility Linux usano Python; i corrispondenti script Bash e i riferimenti operativi sono stati rimossi. La baseline della suite `setup-environment` è PASS (31/31 unit test su VM Ubuntu); sono stati aggiunti due test di regressione per il bootstrap Rustup, ancora da eseguire. La prima prova reale di installazione si è arrestata perché mancava il bootstrap Rustup; la correzione è ora implementata e la ripetizione della prova reale è il passaggio successivo. Architettura, configurazione, inventario, avanzamento e verifiche sono documentati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
 
 Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.
