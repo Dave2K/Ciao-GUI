@@ -216,6 +216,20 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(output, "")
 
+    def test_main_ctrl_c_restituisce_130_senza_traceback(self):
+        path = self.write_config(self.example_config())
+        output = __import__("io").StringIO()
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_environment", return_value=True), \
+             patch.object(MODULE, "apply_selected", side_effect=KeyboardInterrupt), \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = MODULE.main([
+                "--platform", "linux", "--target", "desktop", "-path", str(path)
+            ])
+        self.assertEqual(code, 130)
+        self.assertIn("Ctrl+C", output.getvalue())
+        self.assertNotIn("Traceback", output.getvalue())
+
     def test_main_rifiuta_target_sconosciuto(self):
         path = self.write_config(self.example_config())
         output = __import__("io").StringIO()
@@ -311,6 +325,51 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertIn("Architectures: amd64", source_text["value"])
         self.assertIn("Signed-By: " + str(Path(temporary) / "microsoft.gpg"), source_text["value"])
         self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+
+    def test_ensure_vscode_repository_migra_la_vecchia_sorgente_duplicata(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+        source_text = {}
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        keyring = Path(temporary.name) / "microsoft.gpg"
+        sources_file = Path(temporary.name) / "vscode.sources"
+        legacy_file = Path(temporary.name) / "vscode.list"
+        legacy_file.write_text(
+            "deb [arch=amd64,arm64,armhf signed-by=" + str(keyring) +
+            "] https://packages.microsoft.com/repos/code stable main\n",
+            encoding="utf-8",
+        )
+
+        def fake_command(args, **kwargs):
+            if args[0] == "dpkg":
+                return subprocess.CompletedProcess(args, 0, "amd64")
+            if args[0] == "gpg":
+                output = Path(args[args.index("--output") + 1])
+                output.write_bytes(b"dearmored-key")
+            if args[0] == "sudo" and args[1] == "install" and str(args[-1]).endswith(".sources"):
+                source_text["value"] = Path(args[-2]).read_text(encoding="utf-8")
+            if args[:2] == ["sudo", "rm"]:
+                Path(args[-1]).unlink()
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command", side_effect=fake_command) as run:
+            MODULE.ensure_vscode_repository({
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": str(keyring),
+                "sources_file": str(sources_file),
+            })
+
+        download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
+        self.assertIn("URIs: https://packages.microsoft.com/repos/code", source_text["value"])
+        self.assertIn("Architectures: amd64,arm64,armhf", source_text["value"])
+        self.assertIn("Signed-By: " + str(keyring), source_text["value"])
+        self.assertFalse(legacy_file.exists())
+        self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+        self.assertTrue(any(item.args[0][:2] == ["sudo", "rm"] for item in run.call_args_list))
 
     def test_update_vscode_package_aggiorna_pacchetto_installato(self):
         outputs = [

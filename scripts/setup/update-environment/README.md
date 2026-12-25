@@ -277,6 +277,12 @@ La conversione Python sostituisce il flusso Linux del precedente script Bash. Il
 
 Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo. APT aggiorna soltanto l'indice e installa/aggiorna i pacchetti dichiarati; gli altri strumenti sono aggiornati tramite i rispettivi gestori.
 
+### Regressioni Linux — APT Microsoft e interruzione utente
+
+La configurazione VS Code migra la vecchia sorgente dedicata vscode.list nel file Deb822 vscode.sources quando la definizione è una singola voce Microsoft esatta e usa la stessa chiave, suite e componente. Le architetture dichiarate dalla voce legacy vengono conservate. Il file legacy viene rimosso soltanto dopo la scrittura riuscita della nuova sorgente; se contiene altre voci o una definizione non equivalente, lo script si arresta senza modificarlo per evitare la rimozione di repository estranei.
+
+Un'interruzione tramite Ctrl+C viene gestita come annullamento esplicito: messaggio sintetico su stderr e codice di uscita 130, senza traceback. L'interruzione non equivale a completamento e non avvia automaticamente una ripresa.
+
 ### Limiti e prerequisiti esterni
 
 - Rustup viene installato automaticamente dalla fonte ufficiale se assente; la disponibilità di Cargo/Rustc viene verificata nella diagnostica finale.
@@ -291,7 +297,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 - Suite automatica `setup-environment`: **38/38 PASS** su VM Ubuntu (2026-12-25); i comandi esterni sono simulati.
 - Prova reale multi-target su VM Ubuntu completata; estrazione pulita di Gradle 9.3.1 e verifica runtime **PASS il 2026-12-25**, senza workaround manuale. La directory installata è stata rimossa e ricreata dall'archivio ZIP verificato.
 - La verifica su VM Ubuntu vergine copre suite, runtime multi-target, predisposizione delle directory e reinstallazione pulita di Gradle 9.3.1: PASS.
-- Non è richiesto ripetere `setup-environment` sull'host Kubuntu per certificare il test da VM vergine. Eventuali prove sull'host sono regressioni specifiche, da eseguire solo se motivate da una differenza concreta.
+- Non è richiesto ripetere `setup-environment` sull'host Kubuntu per certificare il test da VM vergine. Il runtime host del 2026-12-26 è stato però interrotto con Ctrl+C durante l'aggiornamento Rust e la diagnostica finale, dopo aver rilevato una sorgente APT VS Code duplicata; non costituisce PASS. La regressione host va completata dopo la verifica della correzione, senza ripetere il collaudo VM.
 
 ### macOS e Windows
 Restano fuori da questa fase. La compatibilità e i test devono essere affrontati nelle rispettive fasi, senza dichiarare parità sulla base dei test Linux.

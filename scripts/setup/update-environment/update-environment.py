@@ -581,7 +581,7 @@ def marketplace_versions() -> dict[str, str]:
 
 
 def ensure_vscode_repository(repository: dict[str, Any]) -> None:
-    """Configura in modo ripetibile la sorgente APT ufficiale Microsoft per VS Code."""
+    """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
     require("sudo")
     require("dpkg")
     if not has("gpg"):
@@ -594,9 +594,47 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     key_url = repository.get("key_url", "https://packages.microsoft.com/keys/microsoft.asc")
     keyring = Path(repository.get("keyring", "/usr/share/keyrings/microsoft.gpg"))
     sources_file = Path(repository.get("sources_file", "/etc/apt/sources.list.d/vscode.sources"))
+    legacy_list = sources_file.with_name("vscode.list")
     uri = repository.get("uri", "https://packages.microsoft.com/repos/code")
     suite = repository.get("suite", "stable")
     component = repository.get("component", "main")
+
+    architectures = [architecture]
+    remove_legacy_list = False
+    if legacy_list.is_file():
+        active_lines = [
+            line.strip() for line in legacy_list.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        matching_lines = [line for line in active_lines if uri in line]
+        if matching_lines:
+            if len(active_lines) != 1 or len(matching_lines) != 1:
+                raise OperationError(
+                    f"La sorgente {legacy_list} contiene più definizioni; "
+                    "non viene modificata per evitare di rimuovere repository estranei."
+                )
+            match = re.fullmatch(r"deb\s+\[([^]]+)\]\s+(\S+)\s+(\S+)\s+(.+)", matching_lines[0])
+            if not match:
+                raise OperationError(f"Formato della vecchia sorgente VS Code non riconosciuto: {legacy_list}")
+            options = dict(
+                item.split("=", 1) for item in match.group(1).split()
+                if "=" in item
+            )
+            old_components = match.group(4).split()
+            if (
+                match.group(2) != uri
+                or match.group(3) != suite
+                or old_components != [component]
+                or options.get("signed-by") != str(keyring)
+            ):
+                raise OperationError(
+                    f"La vecchia sorgente {legacy_list} punta allo stesso URI ma usa "
+                    "suite, componenti o chiave differenti; intervento manuale richiesto."
+                )
+            old_architectures = options.get("arch", "").split(",")
+            architectures = list(dict.fromkeys([*old_architectures, architecture]))
+            remove_legacy_list = True
+
     try:
         with urllib.request.urlopen(key_url, timeout=30) as response:
             signing_key = response.read().decode("utf-8")
@@ -620,13 +658,15 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
         )
         source_definition.write_text(
             f"Types: deb\nURIs: {uri}\nSuites: {suite}\nComponents: {component}\n"
-            f"Architectures: {architecture}\nSigned-By: {keyring}\n",
+            f"Architectures: {','.join(architectures)}\nSigned-By: {keyring}\n",
             encoding="utf-8",
         )
         command(
             ["sudo", "install", "-D", "-m", "0644", str(source_definition), str(sources_file)],
             capture=False,
         )
+        if remove_legacy_list:
+            command(["sudo", "rm", "--", str(legacy_list)], capture=False)
 
 
 def update_vscode_package(module: dict[str, Any] | None = None) -> None:
@@ -919,6 +959,9 @@ def main(argv: list[str] | None = None) -> int:
     except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:
         print(f"ERRORE: {error}", file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print("INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C).", file=sys.stderr)
+        return 130
 
 
 if __name__ == "__main__":
