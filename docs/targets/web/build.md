@@ -5,8 +5,8 @@
 ## Kubuntu e macOS
 
 ```bash
-bash scripts/run/run-webOS.sh --debug
-bash scripts/run/run-webOS.sh --release
+python3 scripts/run/run-webOS.py --debug
+python3 scripts/run/run-webOS.py --release
 ```
 
 Senza parametro lo script propone una scelta interattiva, Release predefinito. Debug usa `Trunk.debug.toml`; Release usa `Trunk.toml`.
