@@ -20,7 +20,7 @@ Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-bui
 
 ### Launcher diretto legacy con selezione profilo
 
-`python3 scripts/linuxOS-run.py` è l'entry point diretto Native Linux: delega al launcher Python `scripts/run/linuxOS-run.py`, che propone Release (predefinito) o Debug e usa l'helper Python `scripts/build/linux-native-cargo.py`. La suite `scripts/run/tests/test_linux_os_run.py` ha restituito **14/14 PASS su Kubuntu 26.10** (`py_compile` incluso). Le prove runtime Debug e Release su Kubuntu hanno completato la build tramite `scripts/build/linux-native-cargo.py`, creato la finestra Slint e terminato regolarmente il ciclo eventi; helper e launcher hanno restituito exit code 0. Il confronto runtime storico con il launcher Bash ha coperto il percorso positivo Debug/Release. Il launcher diretto non registra la desktop entry Wayland/KDE: per il flusso desktop completo usare `python3 scripts/run/run-linuxOS.py`.
+`python3 scripts/linuxOS-run.py` è l'entry point diretto Native Linux: delega al launcher Python `scripts/run/linuxOS-run.py`, che propone Release (predefinito) o Debug e usa l'helper Python `scripts/build/linux-native-cargo.py`. Su Kubuntu 26.10 (2026-12-25), `py_compile` e la suite `scripts/run/tests/test_linux_os_run.py` sono risultati **PASS (14/14)**; la suite helper `scripts/build/tests/test_linux_native_cargo.py` è risultata **PASS (14/14)**. I runtime Debug e Release sono entrambi **PASS**: build Cargo completate, finestra Slint creata e cicli eventi/app terminati regolarmente (exit code 0). Il launcher diretto non registra la desktop entry Wayland/KDE: per il flusso desktop completo usare `python3 scripts/run/run-linuxOS.py`.
 
 ### Helper diretto con selezione profilo
 
