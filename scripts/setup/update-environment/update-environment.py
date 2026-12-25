@@ -10,6 +10,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -709,6 +710,33 @@ def update_android_sdk(module: dict[str, Any]) -> None:
             capture=False,
         )
 
+def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None:
+    """Estrae un archivio ZIP ripristinando i permessi Unix memorizzati negli entry."""
+    with zipfile.ZipFile(archive) as package:
+        members = package.infolist()
+        package.extractall(destination)
+
+        directories: list[tuple[Path, int]] = []
+        for member in members:
+            if member.create_system != 3:
+                continue
+            mode = member.external_attr >> 16
+            permissions = stat.S_IMODE(mode)
+            if not permissions:
+                continue
+            path = destination / member.filename
+            if path.is_symlink():
+                continue
+            if member.is_dir():
+                directories.append((path, permissions))
+            elif path.is_file():
+                path.chmod(permissions)
+
+        # Ripristina le directory per ultime, dal livello più profondo.
+        for path, permissions in sorted(directories, key=lambda item: len(item[0].parts), reverse=True):
+            path.chmod(permissions)
+
+
 def update_gradle(module: dict[str, Any]) -> None:
     version = str(module.get("version", GRADLE_VERSION))
     checksum = str(module.get("sha256", GRADLE_SHA256))
@@ -732,8 +760,7 @@ def update_gradle(module: dict[str, Any]) -> None:
             temporary.unlink(missing_ok=True)
             raise OperationError(f"Checksum SHA-256 Gradle {version} non valido.")
         temporary.replace(archive)
-    with zipfile.ZipFile(archive) as package:
-        package.extractall(root)
+    extract_zip_preserving_permissions(archive, root)
     if not binary.is_file():
         raise OperationError(f"Gradle {version} non predisposto correttamente.")
     installed = command([binary, "--version"], check=False)
