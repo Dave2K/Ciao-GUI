@@ -480,6 +480,20 @@ def marketplace_versions() -> dict[str, str]:
     return versions
 
 
+def update_vscode_package() -> None:
+    require("apt-get")
+    require("sudo")
+    status = command(
+        ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
+        check=False,
+    ).stdout.strip()
+    if status == "installed":
+        command(["sudo", "apt-get", "update"], capture=False)
+        command(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False)
+    else:
+        apt_install(["code"])
+
+
 def update_vscode_extensions() -> None:
     if not has("code"):
         say("[AVVISO] CLI code assente: aggiornamento estensioni saltato")
@@ -605,7 +619,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 command(["rustup", "self", "update"], capture=False, check=False)
             vscode = module.get("vscode", {})
             if vscode.get("enabled", True):
-                apt_install(["code"])
+                update_vscode_package()
         elif group == "common" and name == "components":
             rust = module.get("rust", {})
             if rust.get("enabled", True):
