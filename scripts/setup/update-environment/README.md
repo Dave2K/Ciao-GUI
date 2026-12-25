@@ -28,7 +28,7 @@ La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FIL
 
 **La suite automatica `setup-environment` è stata eseguita su VM Ubuntu il 2026-12-25: PASS (31/31 test unitari; riepilogo orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0).** La suite usa comandi esterni simulati: non certifica il runtime su Kubuntu né installazioni/aggiornamenti reali. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
-La VM Ubuntu vergine è ora disponibile; la verifica reale di installazione/aggiornamento resta **DA ESEGUIRE**. Non blocca la verifica runtime prevista su Kubuntu.
+La VM Ubuntu vergine è ora disponibile; la prima esecuzione reale si è arrestata in `common/executables` perché il bootstrap di Rustup non era implementato. Il bootstrap è ora incluso nel modello e nell'implementazione; la ripetizione della prova reale resta **DA ESEGUIRE**.
 
 ## 3. File e responsabilità
 
@@ -142,14 +142,14 @@ Il gruppo comune Linux contiene quattro moduli ordinati:
 Responsabilità:
 
 - apt: pacchetti di sistema condivisi (build-essential, pkg-config, git, curl, python3, python3-venv).
-- executables.rust: aggiornamento dell'eseguibile Rustup tramite rustup self update.
+- executables.rust: bootstrap automatico di Rustup dalla fonte ufficiale se assente, quindi aggiornamento tramite `rustup self update`.
 - components.rust: toolchain stable e componenti rustfmt e clippy; l'aggiornamento della toolchain è distinto dall'aggiornamento del gestore Rustup.
 - executables.vscode: installazione/aggiornamento del pacchetto VS Code tramite APT.
 - vscode.extensions: elenco delle estensioni richieste dal progetto, separato dall'installazione dell'applicazione VS Code.
 
 Per VS Code il modello dichiara apt-get update prima dell'installazione/aggiornamento e apt-get install code per installare; --only-upgrade evita di installare il pacchetto se assente durante la fase di solo aggiornamento. **Prerequisito da verificare:** il repository APT ufficiale di Microsoft e la relativa chiave devono essere già configurati. Questi comandi non configurano da soli la sorgente Microsoft. apt-get update aggiorna gli indici APT dell'host, non aggiorna tutti i pacchetti installati.
 
-Per Rustup non è dichiarato un comando install nel modello. L'implementazione Python si interrompe se rustup non è presente e indica di installare Rust dalla fonte ufficiale. Il comando standard di bootstrap via rustup-init era presente in una precedente bozza JSON, ma non fa parte del comportamento operativo ereditato e non va trattato come decisione approvata. L'installazione iniziale di Rustup resta quindi una lacuna da decidere esplicitamente.
+Per Rustup il modello dichiara il bootstrap tramite lo script ufficiale `https://sh.rustup.rs`, con profilo minimal e toolchain stable. Se `rustup` è assente, l'implementazione scarica lo script via HTTPS, lo esegue con `sh` e verifica che sia disponibile; aggiunge `~/.cargo/bin` al `PATH` del processo corrente affinché i moduli successivi possano usare `cargo` e `rustc`. Aggiorna poi Rustup. Se Rustup è già presente, non viene reinstallato.
 
 La distinzione è importante:
 - rustup self update aggiorna il gestore Rustup;
@@ -263,7 +263,7 @@ La conversione Python sostituisce il flusso Linux del precedente script Bash. Il
 
 | Area | Implementazione Python |
 |---|---|
-| Prerequisiti e root | Verifica host Linux, root Ciao-GUI, Git, Cargo, Rustup, Rustc, manifest e lockfile. Rustup e Cargo restano prerequisiti: non viene introdotto un bootstrap non presente nel comportamento precedente. |
+| Prerequisiti e root | Verifica host Linux, root Ciao-GUI, Git, Cargo, Rustup, Rustc, manifest e lockfile. Se Rustup manca, viene installato dalla fonte ufficiale prima degli altri moduli Rust. |
 | Diagnostica host | dpkg audit, APT check, systemd failed units, journal verify e pacchetti richiesti. |
 | Rust | Rust stable, MSRV 1.95, componenti rustfmt/clippy e target WASM/Android in base ai target selezionati. |
 | Desktop | Pacchetti APT per librerie Native Linux. |
@@ -277,7 +277,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 
 ### Limiti e prerequisiti esterni
 
-- Rustup/Cargo devono essere già installati; l'implementazione Python mantiene gli stessi prerequisiti del flusso precedente.
+- Rustup viene installato automaticamente dalla fonte ufficiale se assente; la disponibilità di Cargo/Rustc viene verificata nella diagnostica finale.
 - La CLI Android deve essere già presente e accessibile come comando `android` o nel percorso `cmdline-tools/latest/bin/android`; la conversione non inventa un bootstrap alternativo.
 - Per VS Code, la repository APT e la CLI `code` devono essere disponibili sul sistema.
 - La configurazione AVD è facoltativa se si usa un dispositivo fisico; se è presente, viene verificata la system image dichiarata.
@@ -318,7 +318,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 1. **COMPLETATO su VM Ubuntu (2026-12-25):** step `setup-environment`, 31/31 test unitari PASS; riepilogo orchestratore PASS=1, FAIL=0, BLOCKED=0, SKIP=0. I comandi esterni sono simulati; nessuna installazione/aggiornamento reale è stata eseguita.
 2. Eseguire la verifica runtime su Kubuntu per diagnostica e aggiornamenti selettivi.
 3. Completare le prove runtime pertinenti su Kubuntu e registrare gli esiti.
-4. Eseguire la verifica reale di installazione/aggiornamento sulla VM Ubuntu vergine, ora disponibile.
+4. Ripetere la verifica reale di installazione/aggiornamento sulla VM Ubuntu vergine dopo il bootstrap automatico di Rustup.
 
 ## 10. Regole di lavoro
 
