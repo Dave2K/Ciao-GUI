@@ -30,7 +30,6 @@ class Reporter:
     def __init__(self, path: Path, verbose: bool = False) -> None:
         self.path = path
         self.verbose = verbose
-        self.section_count = 0
         self.stream = path.open("w", encoding="utf-8", errors="replace")
 
     def write(self, value: str = "") -> None:
@@ -45,9 +44,6 @@ class Reporter:
         self.stream.flush()
         if self.verbose:
             print(header, flush=True)
-        else:
-            self.section_count += 1
-            print(f"[{self.section_count:02d}] {title}", flush=True)
 
     def close(self) -> None:
         self.stream.close()
@@ -364,11 +360,9 @@ def main() -> int:
     reporter = Reporter(output, verbose=args.verbose)
     try:
         collect(reporter, root, home, sdk)
-        reporter.write(f"Report completo: {output}")
     finally:
         reporter.close()
-    print(f"\nReport completo: {output}", flush=True)
-    print("DIAGNOSTICA COMPLETATA", flush=True)
+    print(f"DIAGNOSTICA COMPLETATA — report: {output}", flush=True)
     return 0
 
 
