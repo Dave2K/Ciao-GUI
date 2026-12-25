@@ -11,7 +11,7 @@
 
 ## Conversione di update-environment
 
-**Stato: implementazione Python Linux in completamento.** La CLI Python copre diagnostica e aggiornamento selettivo dei componenti Linux; la revisione complessiva e la rimozione dei riferimenti Bash sono ancora in corso. Architettura, configurazione, inventario, avanzamento e verifiche sono documentati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
+**Stato: conversione Linux Bash → Python completata.** Launcher, helper e utility Linux usano Python; i corrispondenti script Bash e i riferimenti operativi sono stati rimossi. I test della nuova implementazione sono il passaggio successivo. Architettura, configurazione, inventario, avanzamento e verifiche sono documentati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
 
 Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.
