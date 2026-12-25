@@ -113,11 +113,11 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         helper = self.repo / "scripts/build/linux-native-cargo.py"
         helper.parent.mkdir(parents=True)
         helper.write_text(
-            "import os, sys\\n"
-            "print(os.environ['CARGO_TARGET_DIR'])\\n"
-            "print(os.environ['CIAO_GUI_LOG_DIR'])\\n"
-            "print(' '.join(sys.argv[1:]))\\n"
-            "raise SystemExit(23)\\n",
+            "import os, sys\n"
+            "print(os.environ['CARGO_TARGET_DIR'])\n"
+            "print(os.environ['CIAO_GUI_LOG_DIR'])\n"
+            "print(' '.join(sys.argv[1:]))\n"
+            "raise SystemExit(23)\n",
             encoding="utf-8",
         )
         self.script.write_bytes(MODULE_PATH.read_bytes())
