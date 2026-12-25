@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 import zipfile
 from datetime import datetime
@@ -350,6 +351,8 @@ def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
     result: dict[str, tuple[str, ...]] = {}
     for target in order:
         group = targets[target]
+        if not isinstance(group, dict):
+            raise ConfigError(f"platform.linux.targets.{target} deve essere un oggetto.")
         modules = group.get("modules")
         if not isinstance(modules, dict) or not isinstance(modules.get("orders"), list):
             raise ConfigError(f"platform.linux.targets.{target}.modules.orders non valido.")
@@ -359,8 +362,8 @@ def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
         unknown = [name for name in names if name not in modules]
         if unknown:
             raise ConfigError(f"Moduli non riconosciuti in {target}: " + ", ".join(unknown))
-        if not isinstance(group, dict):
-            raise ConfigError(f"platform.linux.targets.{target} deve essere un oggetto.")
+        if any(not isinstance(name, str) or not name.strip() for name in names):
+            raise ConfigError(f"modules.orders non valido in {target}: sono richiesti nomi non vuoti.")
         for name in names:
             if not isinstance(modules[name], dict):
                 raise ConfigError(f"platform.linux.targets.{target}.modules.{name} deve essere un oggetto.")
