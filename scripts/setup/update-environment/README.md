@@ -11,31 +11,34 @@ Ordine di migrazione deciso: **Kubuntu/Linux → Windows → macOS**. Linux usa 
 
 Questa cartella è la fonte canonica per il progetto update-environment: modello JSON, analisi, decisioni, inventario, lacune e stato reale. Questo README deve permettere di riprendere il lavoro anche dopo un reset della memoria: descrive esplicitamente cosa esiste, cosa è stato analizzato, cosa è soltanto una proposta e qual è il prossimo passo.
 
-## 2. Stato in breve — 2026-12-23
+## 2. Stato in breve — 2026-12-25
 
-**Primo incremento Python implementato: selezione della piattaforma e del target, verifica degli abilitatori e visualizzazione della configurazione selezionata.** Non esegue ancora installazioni, aggiornamenti o verifiche runtime delle toolchain.
+**Conversione operativa Linux implementata in Python.** Il programma esegue diagnostica iniziale, aggiornamenti selettivi e diagnostica finale per i target attivi. Il vecchio script Linux Bash è stato rimosso; la task VS Code Kubuntu invoca esclusivamente Python.
 
-- La CLI richiede `--platform` e `--target` (uno o più target); accetta `-path FILE` facoltativo e `--silent` facoltativo.
-- Senza `-path`, cerca `params.json` accanto allo script; non usa automaticamente `params.example.json`.
-- Verifica l'esistenza e l'abilitazione della piattaforma e di tutti i target selezionati. La CLI rifiuta target duplicati o sconosciuti.
-- Se almeno un target richiesto diverso da `common` è abilitato, include `common` una sola volta e per primo, se presente e abilitato; poi elabora i target abilitati nell'ordine CLI. I target disabilitati vengono sempre riportati come saltati, senza bloccare gli altri. Se tutti i target richiesti sono disabilitati, non seleziona `common`.
-- Rispetta `modules.orders`, rifiuta riferimenti a moduli inesistenti e applica `enabled` a moduli e componenti annidati. Un campo `enabled` assente equivale a `true`.
-- `--silent` sopprime l'output ordinario; gli errori restano su stderr.
-- Il Python visualizza i moduli e i dettagli dichiarati nel JSON, ma non rileva ancora versioni installate/disponibili e non esegue comandi.
-- La task VS Code su Linux invoca Python; macOS e Windows usano le implementazioni specifiche dei rispettivi host.
-- La suite Python contiene 29 test. Su Kubuntu il 2026-12-23 la riesecuzione ha restituito **29/29 PASS** (`Ran 29 tests` / `OK`), dopo la correzione della forma singolare/plurale dei messaggi per target sconosciuti e della diagnostica dei target disabilitati. La CLI multi-target reale, invocata con `desktop web android` e `params.example.json`, ha restituito exit code 0 e selezionato `common` una sola volta, seguito dai tre target nell'ordine richiesto. La CLI resta in modalità di sola visualizzazione: non esegue installazioni o modifiche.
+Copertura implementata:
+- prerequisiti Linux, integrità dpkg/APT, servizi systemd e journal;
+- pacchetti APT comuni e pacchetti specifici Desktop/Android in base ai target;
+- Rust stable, componenti `rustfmt`/`clippy` e target WASM/Android;
+- Trunk e Playwright/Chromium per Web;
+- confronto Marketplace e aggiornamento selettivo delle estensioni VS Code;
+- Android SDK/NDK/JDK, CLI Android, system image configurata e Gradle con verifica SHA-256;
+- diagnostica iniziale non bloccante e verifica finale con severità bloccante per i prerequisiti richiesti dal target.
 
-Non confondere la visualizzazione della configurazione dichiarata con il rilevamento di aggiornamenti effettivamente disponibili o con l'esecuzione di un aggiornamento.
+La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FILE`, `--silent` e `--check-only`. La task seleziona `desktop web android` usando `params.example.json`. Le dipendenze condivise `common` vengono selezionate una sola volta prima dei target attivi.
+
+**I test della nuova implementazione operativa non sono ancora stati eseguiti.** La precedente baseline 29/29 certifica soltanto il vecchio scaffold di selezione e non viene attribuita al codice operativo attuale. Il giro di test parte dopo la revisione completa della conversione Linux.
+
+La verifica su VM Linux vergine resta **IN SOSPESO** fino alla disponibilità della VM; non blocca il completamento della conversione né il giro di test sull'ambiente Kubuntu disponibile.
 
 ## 3. File e responsabilità
 
-- params.example.json: modello versionato in revisione.
-- params.json: configurazione operativa locale, non versionata. Non deve essere aggiunta a Git.
-- update-environment.py: scaffold Python di caricamento/validazione; non è ancora il sostituto operativo.
-- tests/: test dello scaffold. I test di configurazione non certificano l'installazione delle toolchain.
-- README.md: registro canonico e memoria operativa del lavoro.
+- `params.example.json`: modello versionato della configurazione Linux.
+- `params.json`: configurazione operativa locale, non versionata.
+- `update-environment.py`: implementazione operativa Python Linux.
+- `tests/`: test automatici della CLI e delle funzioni di configurazione; la suite esistente va riallineata alla nuova implementazione prima di essere considerata valida.
+- `README.md`: contratto operativo, copertura e stato della conversione.
 
-Lo script macOS e quello PowerShell restano implementazioni specifiche di piattaforma.
+macOS usa `scripts/setup/update-environment-macos.sh`; Windows usa `scripts/setup/update-environment.ps1`. Sono implementazioni specifiche dei rispettivi host e non sono fallback per Linux.
 
 ## 4. Contratto generale e direzioni concordate
 
@@ -69,7 +72,7 @@ La policy non sostituisce la verifica di compatibilità con il progetto. Per ese
 ### 4.1 Interfaccia CLI implementata
 
 ```text
-update-environment.py --platform PLATFORM --target TARGET [TARGET ...] [-path FILE] [--silent]
+update-environment.py --platform linux --target TARGET [TARGET ...] [-path FILE] [--silent] [--check-only]
 ```
 
 - Piattaforme ammesse: `linux`, `windows`, `macos`.
@@ -88,7 +91,7 @@ python3 update-environment.py --platform linux --target android -path /percorso/
 python3 update-environment.py --platform linux --target desktop web android
 ```
 
-L'output descrive esclusivamente la configurazione selezionata. Il rilevamento delle versioni e l'esecuzione delle operazioni restano fuori da questo incremento.
+La selezione determina quali controlli e aggiornamenti eseguire. La diagnostica iniziale segnala le anomalie riparabili; la diagnostica finale restituisce errore se i prerequisiti del target restano mancanti.
 
 ## 5. Modello JSON: struttura effettiva
 
@@ -254,172 +257,69 @@ Web:
 
 Anche questa configurazione è preliminare. Lo script PowerShell contiene comportamenti più dettagliati del JSON, tra cui confronto delle versioni Marketplace, gestione di winget, Python e Playwright, controllo delle istanze Visual Studio e codice di uscita 3010 che segnala riavvio richiesto. Questi comportamenti devono essere mappati uno per uno prima di dichiarare la copertura completa.
 
-## 6. Inventario dei comportamenti legacy da preservare
+## 6. Inventario dei comportamenti Linux convertiti
 
-### Linux/macOS Bash
+La conversione Python sostituisce il flusso Linux del precedente script Bash. Il comportamento operativo è suddiviso in funzioni Python e comandi di sistema invocati senza shell.
 
-Lo script Bash:
-- rifiuta sistemi diversi da Linux/macOS e richiede rustup e cargo già presenti;
-- verifica la root Ciao-GUI e i file Cargo.toml/Cargo.lock;
-- esegue diagnostica iniziale non bloccante, poi aggiornamenti mirati e diagnostica finale;
-- su Linux gestisce APT, Python, Rust stable, componenti Rust, target WASM e Android, Trunk, Playwright/Chromium, estensioni VS Code, Android SDK/NDK/JDK, Gradle;
-- su macOS gestisce Homebrew, Bash moderno, XcodeGen, ios-deploy, Python, OpenSSL, target Rust iOS e verifica Xcode;
-- non esegue aggiornamenti generali del sistema operativo;
-- confronta lo stato installato prima di scaricare o aggiornare;
-- verifica checksum Gradle e revisioni browser Playwright;
-- tratta le estensioni VS Code con confronto della versione installata e Marketplace, saltando aggiornamenti se il Marketplace non è consultabile o le versioni non sono confrontabili;
-- su repository macOS montato via SMB controlla core.filemode.
+| Area | Implementazione Python |
+|---|---|
+| Prerequisiti e root | Verifica host Linux, root Ciao-GUI, Git, Cargo, Rustup, Rustc, manifest e lockfile. Rustup e Cargo restano prerequisiti: non viene introdotto un bootstrap non presente nel comportamento precedente. |
+| Diagnostica host | dpkg audit, APT check, systemd failed units, journal verify e pacchetti richiesti. |
+| Rust | Rust stable, MSRV 1.95, componenti rustfmt/clippy e target WASM/Android in base ai target selezionati. |
+| Desktop | Pacchetti APT per librerie Native Linux. |
+| Web | Trunk, target WASM, virtualenv Python, Playwright, Chromium/Headless Shell e dipendenze host. |
+| VS Code | Controllo CLI e versioni estensioni; query Marketplace; install/update soltanto se necessario. |
+| Android | JDK 17, Android CLI/SDK, platform 37, build-tools 37, ADB, Emulator, NDK 30, system image configurata e Gradle 9.3.1 con SHA-256. |
+| Sequenza | Diagnostica iniziale non bloccante, aggiornamento dei soli moduli selezionati, diagnostica finale. |
+| Errori | Codice 2 per configurazione non valida; codice 1 per errori operativi o prerequisiti finali mancanti. Gli errori delle estensioni VS Code restano avvisi, come nel comportamento precedente. |
 
-La revisione puntuale Linux ha rilevato che il Bash non installa Rustup quando manca: termina prima della fase di correzione. Questo è diverso dal comando curl | sh presente in una precedente bozza del JSON.
+Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo. APT aggiorna soltanto l'indice e installa/aggiorna i pacchetti dichiarati; gli altri strumenti sono aggiornati tramite i rispettivi gestori.
 
-### Confronto funzionale Linux: Bash legacy e Python
+### Limiti e prerequisiti esterni
 
-**Esito della revisione statica del branch `da-sistemare` (2026-12-23): parità non raggiunta.** Il confronto riguarda `scripts/setup/update-environment.sh`, `scripts/setup/update-environment/update-environment.py`, `params.example.json` e i test Python. Non è stata eseguita la task Bash né sono state eseguite installazioni durante questa revisione.
-
-| Area / fase | Bash Linux attuale | Python attuale | Esito |
-|---|---|---|---|
-| Prerequisiti e bootstrap | Verifica host Linux/macOS, richiede `rustup` e `cargo` già nel PATH; individua la root Git e controlla `Cargo.toml`/`Cargo.lock`. | Carica e valida JSON; non controlla host, PATH, root Git, file Cargo o prerequisiti runtime. | ASSENTE in Python |
-| Diagnostica iniziale/finale | Esegue precheck non bloccante, conteggia OK/avvisi/errori e ripete i controlli dopo le correzioni. | Nessuna diagnostica runtime o riepilogo. | ASSENTE in Python |
-| APT e integrità host | Controlla dpkg, dipendenze APT, systemd/journal, pacchetti richiesti e aggiornamenti simulati; poi esegue `apt-get update` e installa il set Linux esplicito. | Visualizza i dati JSON dei gruppi `common/apt`, `desktop/apt` e `android/apt`; non interroga né modifica APT. | Solo inventario/selezione |
-| Rustup e Rust stable | Aggiorna Rustup (senza bootstrap se assente), esegue `rustup update stable`, controlla MSRV 1.95, toolchain attiva e workspace Cargo. | Il JSON descrive `rustup self update` e `rustup update stable`; Python non esegue né verifica questi comandi. | Solo inventario/selezione |
-| Componenti e target Rust | Verifica e installa se mancanti `rustfmt`, `clippy`, WASM e i target Android ARM64/x86_64. | Filtra `enabled` e visualizza le liste dichiarate; non interroga rustup né installa componenti/target. | Solo inventario/selezione |
-| Trunk | Rileva la versione installata e chiede a Cargo la release stabile più recente, senza pin esatto né `--force`. | JSON descrive la policy latest e il requisito minimo `>=0.22.2`; nessun rilevamento o comando eseguito da Python. | Solo inventario/selezione |
-| Playwright e browser | Solo Linux: verifica Python >=3.11, virtualenv, versione Playwright, revisioni Chromium/Headless Shell/componenti ausiliari con `--dry-run` e `--list`; installa/aggiorna e ricontrolla. | JSON dichiara virtualenv, pacchetto, browser e comandi; nessuna verifica revisioni, privilegi o installazione. | Solo inventario/selezione |
-| Estensioni VS Code | Legge versioni installate, interroga Marketplace, confronta versioni e installa/aggiorna selettivamente; non forza l'aggiornamento se il Marketplace non è verificabile. | JSON elenca gli ID; nessuna interrogazione Marketplace, confronto o installazione. | Solo inventario/selezione |
-| Pacchetto VS Code | Bash verifica la CLI `code` e le estensioni, ma non installa il pacchetto VS Code tramite APT. | JSON contiene anche comandi APT di install/update per `code` in `common/executables.vscode`. | DISCREPANZA: il JSON propone un'operazione non presente nel Bash |
-| Android SDK/JDK/NDK/Gradle | Verifica JDK 17, SDK, CLI Android, ADB, Emulator, AVD e system image; aggiorna CLI e pacchetti SDK confrontando inventario installed/available; verifica Gradle 9.3.1 e SHA-256 prima del download/estrazione. | JSON descrive JDK/unzip, SDK, CLI, pacchetti, system image e Gradle con checksum/percorsi; Python non rileva, scarica, verifica o installa nulla. | Solo inventario/selezione; bootstrap CLI da definire |
-| Gestione errori e privilegi | Usa `sudo` per APT e dipendenze Playwright; interrompe le fasi critiche, mantiene avvisi per estensioni e controlla la diagnostica finale. | Gestisce errori di parsing/configurazione e codice 2; non gestisce privilegi, errori dei comandi o risultati parziali. | ASSENTE in Python |
-| Selezione dei target | Non espone `--platform`/`--target`: su Linux esegue il flusso completo Desktop, Web e Android. | Seleziona uno o più target, applica `enabled` e ordina i gruppi; nessun adapter operativo è collegato. | Nuovo comportamento Python, non equivalente al flusso Bash |
-
-#### Disallineamenti di modello da risolvere
-
-1. Il Bash Linux installa in un'unica operazione APT il set comune, desktop e Android (inclusi JDK 17 e unzip); il JSON li separa per gruppo. La selezione per target deve preservare le dipendenze effettivamente condivise senza installare componenti di target non richiesti.
-2. Bash aggiorna le estensioni VS Code se la CLI è disponibile, ma non installa il pacchetto `code`; il JSON contiene invece comandi APT per installarlo/aggiornarlo. Non implementare questi comandi come comportamento legacy senza una decisione esplicita.
-3. Il Bash installa la release stabile più recente di Trunk senza pin esatto; le configurazioni del progetto mantengono il requisito minimo `>=0.22.2`. Il comportamento di aggiornamento è allineato alla policy comune `latest`.
-4. Il Bash usa l'eseguibile `android` e i sottocomandi `update` e `sdk list/install`; la configurazione dichiara `android update` ma non formalizza bootstrap, identificazione della CLI, formato dell'inventario e aggiornamento dei Command-line Tools. Questi aspetti non sono ancora un contratto verificato.
-5. Il Bash esegue sempre tutti i controlli e tutte le correzioni Linux, indipendentemente da un target selezionato perché non dispone di selezione target. Il nuovo comportamento multi-target deve invece limitare controlli e operazioni ai target abilitati richiesti e alle loro dipendenze.
-6. Il precheck Bash considera alcuni problemi riparabili come avvisi e li rivaluta come errori nel postcheck; la CLI Python non ha ancora un modello di severità o stato delle operazioni.
-
-**Conclusione:** i 29 test PASS certificano soltanto parsing, validazione, selezione, ordinamento e visualizzazione del JSON. Non certificano alcuna delle responsabilità operative elencate sopra. La parità Linux è **NON RAGGIUNTA**.
-
-#### Ordine di conversione proposto
-
-1. Definire il contratto di diagnostica e il modello dei risultati (OK, avviso, errore, riparabile, non applicabile), inclusa la distinzione precheck/postcheck.
-2. Completare il gruppo Linux `common`: prerequisiti/root, Git e workspace, APT comune, Rustup/Rust stable, componenti Rust e VS Code extensions. Separare esplicitamente l'installazione del pacchetto VS Code, che non è comportamento del Bash.
-3. Convertire `desktop`, `web` e `android` come adapter isolati, rispettando selezione target, dipendenze e ordine CLI.
-4. Aggiungere test con comandi esterni simulati e verifiche runtime controllate; confrontare output, decisioni di aggiornamento e codici di uscita con Bash.
-5. Eseguire il flusso reale su Kubuntu solo dopo il completamento dei test simulati; mantenere Bash come percorso operativo fino alla parità verificata.
-
-### Windows PowerShell
-
-Lo script PowerShell:
-- richiede rustup e cargo già presenti;
-- verifica Python 3.11+ e può installare/aggiornare Python con winget;
-- aggiorna Rust stable, rustfmt, clippy e target WASM;
-- installa/aggiorna ultima release stabile di Trunk;
-- aggiorna Playwright e Chromium, verificando le revisioni richieste;
-- richiede PLAYWRIGHT_BROWSERS_PATH configurato;
-- consulta Marketplace per installare/aggiornare le estensioni VS Code;
-- installa/aggiorna Git tramite winget;
-- aggiorna le istanze Visual Studio con MSVC usando Visual Studio Installer;
-- riconosce 3010 come aggiornamento riuscito che richiede riavvio;
-- esegue verifica finale e segnala errori.
-
-Non c'è ancora una mappatura completa di ogni funzione PowerShell verso il JSON.
+- Rustup/Cargo devono essere già installati; il precedente flusso Bash richiedeva gli stessi prerequisiti.
+- La CLI Android deve essere già presente e accessibile come comando `android` o nel percorso `cmdline-tools/latest/bin/android`; la conversione non inventa un bootstrap alternativo.
+- Per VS Code, la repository APT e la CLI `code` devono essere disponibili sul sistema.
+- La configurazione AVD è facoltativa se si usa un dispositivo fisico; se è presente, viene verificata la system image dichiarata.
+- L'aggiornamento Gradle scarica soltanto l'archivio della versione configurata e ne verifica il checksum prima dell'estrazione.
 
 ## 7. Lacune e decisioni ancora aperte
 
-### Bloccanti per la definizione dello schema
+### Linux
+- Revisione statica finale dei comandi e delle condizioni d'errore rispetto allo script Bash rimosso.
+- Allineamento della suite automatica esistente alla nuova implementazione operativa; non attribuire alla nuova versione i 29 test della precedente CLI scaffold.
+- Verifica Kubuntu di diagnostica, installazioni/aggiornamenti selettivi, Marketplace, Playwright, Android SDK/NDK e Gradle.
+- Verifica su VM Linux vergine **IN SOSPESO** fino alla disponibilità della VM.
+- Verificare su Kubuntu che l'installazione di VS Code tramite APT sia coerente con la repository Microsoft già configurata.
 
-1. Definire un contratto uniforme per piattaforma, target, modulo, categoria, ordine di esecuzione e abilitazione. In particolare, stabilire dove risiede l'abilitazione della piattaforma e come i controlli diagnostici rispettano i target disabilitati.
-2. Definire in modo coerente categorie distinte per package manager, eseguibili, toolchain/componenti, target di compilazione, estensioni e requisiti esterni.
-3. Definire dipendenze e prerequisiti condivisi: Git, curl, Python, Rust stable, JDK, unzip e librerie host non devono dipendere accidentalmente dal target Desktop.
-4. Definire bootstrap dei gestori: Rustup, Homebrew, winget, Android Command-line Tools/sdkmanager e repository APT VS Code.
-5. Definire install, update, verify e uninstall solo dove realmente necessario; non presumere che ogni componente supporti tutte le operazioni.
-6. Definire privilegi, elevazione, richiesta password, non-interattività e comportamento in assenza di sudo/UAC.
-7. Definire gestione errori: operazione non disponibile, fonte remota irraggiungibile, versione non confrontabile, riavvio richiesto, checksum errato, installazione parziale e rollback/cleanup.
-8. Definire come rappresentare cache, download temporanei, checksum, percorsi per host/architettura e variabili d'ambiente usate per individuare installazioni esistenti.
-9. Separare prerequisito minimo da versione desiderata e policy di aggiornamento. Esempio: Python >=3.11 non significa necessariamente fissare Python 3.11.
-10. Separare il controllo della presenza di un componente dal controllo di compatibilità con il progetto.
-
-### Lacune Linux
-
-- Stabilire se Rustup deve essere installato automaticamente o se resta un prerequisito esterno; non confondere bootstrap con self-update.
-- Completare il contratto di toolchain stable, componenti rustfmt/clippy e target WASM/Android.
-- Spostare/centralizzare i pacchetti APT condivisi e chiarire il requisito Python host.
-- Verificare la sorgente APT VS Code, la chiave e il bootstrap della repository Microsoft.
-- Definire l'installazione delle estensioni VS Code separatamente dall'applicazione e il confronto Marketplace.
-- Definire il bootstrap Android Command-line Tools e il comando effettivo sdkmanager; chiarire che sdkmanager non aggiorna automaticamente se stesso.
-- Separare Android CLI, Command-line Tools e pacchetti SDK.
-- Esplicitare privilegi Playwright install-deps.
-- Completare la selezione AVD/system image e i casi di fallback.
-- Formalizzare cache, download, checksum e verifica Gradle.
-- Completare i controlli diagnostici: pacchetti APT, Rust MSRV, toolchain, componenti, target per ogni target attivo, Trunk, estensioni, revisioni Playwright, SDK, NDK, JDK, ADB, Emulator, AVD, system image, Gradle.
-- Verificare che ogni check rispetti gli abilitatori, evitando controlli Web/Android quando quei target sono disabilitati.
-
-### Lacune macOS
-
-- Verificare bootstrap Homebrew e comportamento su Intel/Apple Silicon.
-- Definire aggiornamento/installazione Bash, Python e formule Homebrew.
-- Distinguere strumenti gestibili da Homebrew da Xcode e componenti Apple.
-- Definire la matrice target Rust simulator/device in base all'architettura.
-- Analizzare i requisiti iOS 15/16 per ios-deploy.
-- Decidere se e come integrare Web E2E.
-- Formalizzare controlli filesystem e repository SMB.
-
-### Lacune Windows
-
-- Verificare bootstrap e disponibilità winget.
-- Definire comportamento Python installato per utente e aggiornamento del package ID.
-- Distinguere installazione VS Code, CLI code ed estensioni.
-- Definire gestione di PATH dopo installazione Python e riapertura terminale.
-- Formalizzare PLAYWRIGHT_BROWSERS_PATH e directory browser.
-- Definire installazione iniziale di Visual Studio Build Tools, non soltanto aggiornamento delle istanze esistenti.
-- Verificare Windows SDK e percorsi per architetture/configurazioni differenti.
-- Mappare tutti i controlli PowerShell e i codici di uscita.
+### macOS e Windows
+Restano fuori da questa fase. La compatibilità e i test devono essere affrontati nelle rispettive fasi, senza dichiarare parità sulla base dei test Linux.
 
 ## 8. Stato delle attività
 
 | Area | Stato reale |
 |---|---|
-| Struttura cartella, modello e fixture | PRESENTI |
-| CLI Python e selezione configurazione | IMPLEMENTATE; seleziona platform/target, applica enabled, visualizza moduli; non operativo per install/update |
-| Linux common: separazione Rustup/toolchain/VS Code | STRUTTURA AGGIORNATA NEL MODELLO; semantica da validare |
-| Linux desktop | INVENTARIO PRESENTE; analisi parziale |
-| Linux web | INVENTARIO PRESENTE; analisi parziale |
-| Linux Android | INVENTARIO PRESENTE; bootstrap e CLI incompleti |
-| Revisione Linux Bash rispetto al modello | CONFRONTO FUNZIONALE STATICO COMPLETATO; differenze Bash/Python e ordine di conversione registrati; parità NON RAGGIUNTA |
-| Revisione PowerShell rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
-| Revisione macOS Bash rispetto al modello | INVENTARIO INIZIALE; confronto dettagliato da completare |
-| Semantica `targets.orders` e `modules.orders` | IMPLEMENTATA; ordini e riferimenti sconosciuti validati; test inclusi nella baseline 24/24 PASS in runtime Linux |
-| Schema multipiattaforma definitivo | NON DEFINITO |
-| Adapter package manager/eseguibili | NON IMPLEMENTATI |
-| Rilevamento versioni remote | NON IMPLEMENTATO |
-| Installazione/aggiornamento selettivo Python | NON IMPLEMENTATI |
-| Diagnostica equivalente Python | NON IMPLEMENTATA |
-| Rilevamento e test runtime delle toolchain | NON IMPLEMENTATI; il primo incremento non invoca comandi di sistema |
-| Parità Linux | NON RAGGIUNTA |
-| Parità Windows | NON AVVIATA |
-| Parità macOS | NON AVVIATA |
-| Rimozione Bash/PowerShell | NON CONSENTITA FINO ALLA PARITÀ MULTIPIATTAFORMA |
+| Implementazione operativa Linux Python | IMPLEMENTATA |
+| Diagnostica iniziale/finale | IMPLEMENTATA; test della nuova versione NON ESEGUITI |
+| APT comune/Desktop/Android | IMPLEMENTATO secondo target selezionati; test NON ESEGUITI |
+| Rust stable/componenti/target | IMPLEMENTATO; test NON ESEGUITI |
+| Trunk e Playwright/Chromium | IMPLEMENTATI; test NON ESEGUITI |
+| Marketplace VS Code | IMPLEMENTATO; test NON ESEGUITI |
+| Android SDK/NDK/JDK/Gradle | IMPLEMENTATI; test NON ESEGUITI |
+| Task VS Code Kubuntu | COLLEGATA alla CLI Python |
+| Script Bash Linux | RIMOSSO |
+| Verifica su Kubuntu | DA ESEGUIRE nel giro di test successivo |
+| VM Linux vergine | IN SOSPESO fino alla disponibilità della VM |
+| Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
-### Test del primo incremento
-
-- Suite CLI/configurazione su Kubuntu, 2026-12-23: **24/24 PASS** (`Ran 24 tests` / `OK`), inclusi i test di selezione dei tre target Linux sulla configurazione reale.
-- CLI su Kubuntu, 2026-12-23: `--platform linux --target desktop -path params.example.json` conclusa con exit code 0; selezionati nell'ordine `common/apt`, `common/executables`, `common/components`, `common/vscode`, `desktop/apt`. La modalità di sola visualizzazione ha confermato che non sono state eseguite installazioni o modifiche.
-- Nessun test esegue installazioni, aggiornamenti o comandi di sistema.
+La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e non certifica l'implementazione operativa descritta in questo README.
 
 ## 9. Prossimo lavoro — sequenza
 
-**Verifica su VM Linux vergine: IN SOSPESO fino alla disponibilità della VM.** Il test reale di installazione e aggiornamento in un ambiente pulito resta previsto e dovrà essere eseguito quando l'utente avrà preparato la VM. Non è un'attività da considerare eliminata o superata. Nel frattempo si può proseguire con gli altri script Python e con le attività di conversione che non richiedono tale ambiente. La parità funzionale Linux di `update-environment` resta NON RAGGIUNTA e Bash resta il percorso operativo.
-
-Procedere per incrementi verificabili:
-
-1. definire il contratto di diagnostica (precheck/postcheck, severità e risultati) e risolvere le discrepanze tra Bash e JSON e le dipendenze Linux `common`;
-2. implementare gli adapter Python del gruppo `common`, con test automatici e comandi esterni simulati;
-3. convertire separatamente Linux `desktop`, `web` e `android`, mantenendo selezione target, dipendenze condivise e idempotenza;
-4. confrontare i comportamenti Python e Bash con test automatici e verifiche runtime mirate sull'ambiente Kubuntu disponibile, senza eseguire aggiornamenti/installazioni invasive sull'host di lavoro;
-5. mantenere Bash operativo fino alla parità funzionale dimostrata; affrontare Windows e macOS secondo la sequenza di migrazione.
+1. Completare la revisione statica di `update-environment.py`, `params.example.json` e task VS Code.
+2. Allineare i test automatici alla nuova implementazione operativa, con comandi esterni simulati e copertura di ogni target.
+3. Dopo la conversione completa degli altri script Linux, eseguire il giro di test su Kubuntu.
+4. Eseguire la verifica reale di installazione/aggiornamento su VM Linux vergine quando sarà disponibile.
 
 ## 10. Regole di lavoro
 
@@ -427,18 +327,18 @@ Procedere per incrementi verificabili:
 - Procedere un gruppo alla volta. Non considerare completato un gruppo solo perché compare nel JSON.
 - Non inventare comandi o versioni. Se un comando non è verificato, registrare la lacuna.
 - Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.
-- Modificare Python e test soltanto su richiesta esplicita dell'utente; la fase CLI/selezione è stata autorizzata.
-- Non convertire le task VS Code agli script Python finché non è raggiunta la parità funzionale del rispettivo host.
+- Non eseguire test prima del completamento della conversione di tutti gli script Linux; una volta completata la conversione, avviare il giro di test richiesto dall'utente.
+- Le task Linux devono invocare soltanto Python; non reintrodurre fallback Bash.
 - Effettuare commit quando l'utente lo richiede esplicitamente; non includere file estranei.
 - Dopo ogni commit rileggere i file dal branch remoto e verificare commit, struttura e contenuto.
 - Non dichiarare test o verifiche non eseguiti.
 
 ## 11. Riferimenti
 
-- Script Linux/macOS: ../update-environment.sh
+- Script Linux: update-environment.py\n- Script macOS: ../../update-environment-macos.sh
 - Script Windows: ../update-environment.ps1
 - Registro conversioni: ../../../docs/comuni/stato-strumenti.md
 - Configurazione JSON: params.example.json
 - Scaffold Python: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-24 — ripristinata la verifica reale su VM Linux vergine come attività IN SOSPESO fino alla disponibilità della VM; nel frattempo proseguono gli altri script Python.
+**Ultimo aggiornamento:** 2026-12-25 — completata la conversione operativa Linux in Python; il vecchio script Bash Linux è stato rimosso. I test della nuova implementazione sono rinviati al giro successivo alla conversione completa degli altri script Linux.
