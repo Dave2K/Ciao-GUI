@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import json
 import subprocess
+import stat
 import tempfile
 import unittest
 from pathlib import Path
@@ -393,6 +394,27 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertEqual(result, "/usr/bin/android")
         download.assert_not_called()
         run.assert_called_once_with(["/usr/bin/android", "update"], capture=False)
+
+    def test_estrazione_gradle_ripristina_permesso_esecuzione_unix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive = Path(temporary) / "gradle-test.zip"
+            destination = Path(temporary) / "extracted"
+            executable = MODULE.zipfile.ZipInfo("gradle-test/bin/gradle")
+            executable.create_system = 3
+            executable.external_attr = (MODULE.stat.S_IFREG | 0o755) << 16
+            regular = MODULE.zipfile.ZipInfo("gradle-test/README")
+            regular.create_system = 3
+            regular.external_attr = (MODULE.stat.S_IFREG | 0o644) << 16
+            with MODULE.zipfile.ZipFile(archive, "w") as package:
+                package.writestr(executable, "#!/bin/sh\\nexit 0\\n")
+                package.writestr(regular, "Gradle test")
+
+            MODULE.extract_zip_preserving_permissions(archive, destination)
+
+            gradle = destination / "gradle-test/bin/gradle"
+            readme = destination / "gradle-test/README"
+            self.assertTrue(gradle.stat().st_mode & 0o111)
+            self.assertEqual(readme.stat().st_mode & 0o777, 0o644)
 
     def test_update_android_sdk_installa_i_pacchetti_configurati(self):
         module = {
