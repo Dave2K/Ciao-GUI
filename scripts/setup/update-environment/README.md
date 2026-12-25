@@ -286,7 +286,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 ## 7. Lacune e decisioni ancora aperte
 
 ### Linux
-- Revisione statica finale dei comandi e delle condizioni d'errore rispetto allo script Bash rimosso.
+- Giro di test automatici e verifica runtime su Kubuntu; la revisione statica della conversione è completata.
 - Allineamento della suite automatica esistente alla nuova implementazione operativa; non attribuire alla nuova versione i 29 test della precedente CLI scaffold.
 - Verifica Kubuntu di diagnostica, installazioni/aggiornamenti selettivi, Marketplace, Playwright, Android SDK/NDK e Gradle.
 - Verifica su VM Linux vergine **IN SOSPESO** fino alla disponibilità della VM.
@@ -316,8 +316,8 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 
 ## 9. Prossimo lavoro — sequenza
 
-1. Completare la revisione statica di `update-environment.py`, `params.example.json` e task VS Code.
-2. Eseguire la suite automatica aggiornata, con comandi esterni simulati e copertura di ogni target.
+1. Eseguire la suite automatica aggiornata, con comandi esterni simulati e copertura di ogni target.
+2. Eseguire la verifica runtime su Kubuntu per diagnostica e aggiornamenti selettivi.
 3. Dopo la conversione completa degli altri script Linux, eseguire il giro di test su Kubuntu.
 4. Eseguire la verifica reale di installazione/aggiornamento su VM Linux vergine quando sarà disponibile.
 
