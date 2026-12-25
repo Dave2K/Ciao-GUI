@@ -4,7 +4,7 @@
 set -Eeuo pipefail
 
 HOST="$(uname -s)"
-[ "$HOST" = Darwin ] || { echo "Questo script è riservato a macOS; su Linux usare update-environment/update-environment.py." >&2; exit 1; }
+[ "$HOST" = Darwin ] || { echo "Questo script è riservato a macOS; su Linux usare: python3 scripts/setup/update-environment/update-environment.py." >&2; exit 1; }
 HOST_LABEL="macOS"
 command -v rustup >/dev/null 2>&1 || { echo "rustup non trovato: installare prima Rust dal sito ufficiale https://rustup.rs/." >&2; exit 1; }
 command -v cargo >/dev/null 2>&1 || { echo "Cargo non trovato." >&2; exit 1; }
