@@ -243,6 +243,27 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a", "pkg-b"], capture=False),
         ])
 
+    def test_update_vscode_package_aggiorna_pacchetto_installato(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, "installed"),
+            subprocess.CompletedProcess([], 0, ""),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package()
+        self.assertEqual(run.call_args_list, [
+            call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
+            call(["sudo", "apt-get", "update"], capture=False),
+            call(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False),
+        ])
+
+    def test_update_vscode_package_installa_pacchetto_mancante(self):
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
+             patch.object(MODULE, "apt_install") as install:
+            MODULE.update_vscode_package()
+        install.assert_called_once_with(["code"])
+
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
