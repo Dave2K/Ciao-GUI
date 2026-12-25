@@ -367,7 +367,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_android_cli_installa_da_fonte_ufficiale_se_assente(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"#!/bin/bash\\necho install\\n"
+        response.__enter__.return_value.read.return_value = b"#!/bin/bash\necho install\n"
         with patch.object(MODULE, "android_cli_path", side_effect=[None, "/home/test/.local/bin/android"]), \\
              patch.object(MODULE.platform, "machine", return_value="x86_64"), \\
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \\
@@ -381,7 +381,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh", timeout=30
         )
         self.assertEqual(run.call_args_list, [
-            call(["bash", "-s"], capture=False, input_text="#!/bin/bash\\necho install\\n"),
+            call(["bash", "-s"], capture=False, input_text="#!/bin/bash\necho install\n"),
             call(["/home/test/.local/bin/android", "update"], capture=False),
         ])
 
