@@ -186,7 +186,9 @@
                   "arm64_url": "https://dl.google.com/android/cli/latest/linux_arm64/install.sh"
                 },
                 "update": {
-                  "command": "android update"
+                  "args": [
+                    "update"
+                  ]
                 }
               },
               "packages": [
