@@ -98,7 +98,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 #### Pulizia metadati macOS
 
-`setup/cleanup-macos-metadata.py` è la conversione Python multipiattaforma degli script `setup/cleanup-macos-metadata.sh` e `setup/cleanup-macos-metadata.ps1`. Rimuove esclusivamente file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git` e i collegamenti/reparse point; accetta `-path DIRECTORY` oppure usa la root Git Ciao-GUI. Suite predisposta: `python scripts/setup/tests/test_cleanup_macos_metadata.py -v` (**8 test, NON ESEGUITI**). Il coordinatore workspace usa la versione Python; la regressione multipiattaforma resta da verificare sui rispettivi host.
+`setup/cleanup-macos-metadata.py` è l'implementazione Python multipiattaforma usata dal coordinatore workspace; il corrispondente Bash è stato rimosso. Rimuove esclusivamente file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git` e i collegamenti/reparse point; accetta `-path DIRECTORY` oppure usa la root Git Ciao-GUI. Suite predisposta: `python scripts/setup/tests/test_cleanup_macos_metadata.py -v` (**8 test, NON ESEGUITI**). Il coordinatore workspace usa la versione Python; la regressione multipiattaforma resta da verificare sui rispettivi host.
 
 ## Preparazione directory build
 
