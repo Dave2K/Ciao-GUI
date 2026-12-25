@@ -59,14 +59,13 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 
 ## 5. Test, verifiche ed evidenze
 
-7. **Gestione AVD assente.** Quando un test Android richiede un AVD e la ricognizione non ne rileva alcuno installato, comunicare chiaramente che l'AVD non è disponibile e interrompere l'attività. Non creare profili AVD, non installare immagini o componenti e non modificare l'SDK o l'ambiente per rimediare, salvo richiesta esplicita dell'utente.
-
 1. Distinguere tra modifica applicata, comando o test avviato, test concluso, esito positivo e conferma manuale dell'utente.
 2. Dichiarare un test superato soltanto quando esiste un risultato osservabile che lo dimostra.
 3. Specificare, quando rilevante, ambiente, target, scenario e comando o procedura utilizzati.
 4. Non estendere l'esito di un test a piattaforme, configurazioni o scenari che non sono stati verificati.
 5. Segnalare esplicitamente test non eseguiti, interrotti, bloccati o con esito non determinato.
 6. Non ripetere verifiche già superate senza una ragione concreta, come una modifica pertinente o una regressione sospetta.
+7. **Gestione AVD assente.** Quando un test Android richiede un AVD e la ricognizione non ne rileva alcuno installato, comunicare chiaramente che l'AVD non è disponibile e interrompere l'attività. Non creare profili AVD, non installare immagini o componenti e non modificare l'SDK o l'ambiente per rimediare, salvo richiesta esplicita dell'utente.
 
 ## 6. Comunicazione con l'utente
 
