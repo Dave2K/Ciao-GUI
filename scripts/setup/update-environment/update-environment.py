@@ -224,14 +224,18 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
         ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
         say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
         errors += not sdk.is_dir() and strict
-        android_cli = shutil.which("android") or str(sdk / "cmdline-tools/latest/bin/android")
-        if not Path(android_cli).is_file() and not shutil.which("android"):
-            say(f"[{issue}] Android CLI non trovato: {android_cli}")
+        android_cli = android_cli_path()
+        if not android_cli:
+            say(f"[{issue}] Android CLI non trovata nel PATH o nelle directory locali standard")
             errors += strict
         else:
-            cli_result = command([android_cli, "sdk", "list", "--all", "--beta"], check=False)
+            cli_result = command(
+                [android_cli, f"--sdk={sdk}", "sdk", "list", ".*", "--all", "--beta"],
+                check=False,
+            )
             say(f"[OK] Android CLI: {android_cli}" if cli_result.returncode == 0 else f"[{issue}] Android CLI non risponde correttamente")
             errors += cli_result.returncode != 0 and strict
+
         source = ndk / "source.properties"
         ndk_version = ""
         if source.is_file():
@@ -632,43 +636,76 @@ def update_vscode_extensions() -> None:
             say(f"[OK] {extension} {current} già aggiornata")
 
 
+def android_cli_path() -> str | None:
+    installed = shutil.which("android")
+    if installed:
+        return installed
+    for candidate in (
+        Path.home() / ".local/bin/android",
+        Path.home() / ".android/bin/android",
+        Path.home() / "bin/android",
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def ensure_android_cli(module: dict[str, Any]) -> str:
+    """Installa Android CLI ufficiale per l'utente se assente e la aggiorna."""
+    android_cli = android_cli_path()
+    cli_config = module.get("cli", {})
+    install_config = cli_config.get("install", {})
+    if not android_cli:
+        machine = platform.machine().lower()
+        architectures = {
+            "x86_64": "linux_x86_64", "amd64": "linux_x86_64",
+            "aarch64": "linux_arm64", "arm64": "linux_arm64",
+        }
+        platform_name = architectures.get(machine)
+        if not platform_name:
+            raise OperationError(f"Architettura Linux non supportata da Android CLI: {machine}")
+        url = install_config.get(
+            "url", f"https://dl.google.com/android/cli/latest/{platform_name}/install.sh"
+        )
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                installer = response.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise OperationError(f"Download Android CLI non riuscito: {error}") from error
+        if not installer.strip():
+            raise OperationError("Installer Android CLI vuoto: installazione annullata.")
+        command(["bash", "-s"], capture=False, input_text=installer)
+        android_cli = android_cli_path()
+        if not android_cli:
+            local_bin = Path.home() / ".local/bin"
+            if local_bin.is_dir():
+                os.environ["PATH"] = str(local_bin) + os.pathsep + os.environ.get("PATH", "")
+                android_cli = android_cli_path()
+        if not android_cli:
+            raise OperationError("Installer Android CLI terminato, ma il comando android non è stato trovato.")
+        os.environ["PATH"] = str(Path(android_cli).parent) + os.pathsep + os.environ.get("PATH", "")
+    command([android_cli, "update"], capture=False)
+    return android_cli
+
+
 def update_android_sdk(module: dict[str, Any]) -> None:
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
-    android_cli = shutil.which("android")
-    if not android_cli:
-        candidate = sdk / "cmdline-tools/latest/bin/android"
-        if candidate.is_file():
-            android_cli = str(candidate)
-    if not android_cli:
-        raise OperationError("Android CLI non trovato. Installare prima il CLI Android ufficiale.")
-    command([android_cli, "update"], capture=False)
+    android_cli = ensure_android_cli(module)
     avd_name = os.environ.get("ANDROID_AVD_NAME", "Medium_Phone_API_37.0")
     avd_config = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")) / f"{avd_name}.avd/config.ini"
     image = module.get("system_image", {}).get("default", "system-images/android-37.0/google_apis/x86_64")
     if module.get("system_image", {}).get("use_avd_config_when_available") and avd_config.is_file():
-        match = re.search(r"^image\.sysdir\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
+        match = re.search(r"^image\\.sysdir\\.1=(.+)$", avd_config.read_text(encoding="utf-8", errors="replace"), re.M)
         if match:
             candidate = match.group(1).strip().strip("/")
             if candidate.startswith("system-images/"):
                 image = candidate
     packages = list(module.get("packages", [])) + [image]
-    inventory = command([android_cli, f"--sdk={sdk}", "sdk", "list", "--all", "--beta"], check=False).stdout
-    missing = []
-    for package in packages:
-        installed_section = inventory.split("Available packages:", 1)[0]
-        available_section = inventory.split("Available packages:", 1)[-1]
-        installed = re.search(rf"^{re.escape(package)}\s+(\S+)", installed_section, re.M)
-        available = re.search(rf"^{re.escape(package)}\s+(\S+)", available_section, re.M)
-        update = re.search(rf"^{re.escape(package)}\s+\S+\s+->\s+(\S+)", installed_section, re.M)
-        if not installed or update:
-            if not available and not update:
-                raise OperationError(f"Pacchetto Android non trovato nei repository: {package}")
-            missing.append(package)
-        else:
-            say(f"[OK] {package} già aggiornato")
-    if missing:
-        command([android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *missing], capture=False)
-
+    if packages:
+        command(
+            [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
+            capture=False,
+        )
 
 def update_gradle(module: dict[str, Any]) -> None:
     version = str(module.get("version", GRADLE_VERSION))
