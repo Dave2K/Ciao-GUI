@@ -232,6 +232,42 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("radice", output.getvalue())
 
+    def test_diagnostics_respect_nested_enabled_flags(self):
+        selected = [
+            ("common", "components", {"rust": {"enabled": False}}),
+            ("common", "vscode", {}),
+            ("web", "cargo", {"trunk": {"enabled": False}}),
+            ("web", "python", {"playwright": {"enabled": False}}),
+            ("android", "gradle", {}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
+             patch.object(MODULE, "check_linux", return_value=True) as linux, \
+             patch.object(MODULE, "check_rust", return_value=True) as rust, \
+             patch.object(MODULE, "check_playwright") as playwright:
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"web", "android"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        linux.assert_called_once_with(
+            strict=True,
+            selected_targets={"web", "android"},
+            apt_packages=[],
+            check_android_sdk=False,
+            check_gradle=True,
+        )
+        rust.assert_called_once_with(
+            strict=True,
+            check_components=False,
+            check_trunk=False,
+            check_vscode=True,
+            rust_targets=[],
+        )
+        playwright.assert_not_called()
+
     def test_version_tuple(self):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0))
         self.assertIsNone(MODULE.version_tuple("version unknown"))
