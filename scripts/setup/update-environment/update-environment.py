@@ -716,7 +716,7 @@ def main(argv: list[str] | None = None) -> int:
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
         section("Verifica finale ambiente")
-        if not check_environment(strict=True, selected_targets=selected_targets):
+        if not check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected):
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
         return 0
