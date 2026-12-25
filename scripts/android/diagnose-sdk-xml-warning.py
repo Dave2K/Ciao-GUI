@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import platform
 import re
@@ -22,16 +23,29 @@ VERSION_RE = re.compile(r'"(name|version|buildNumber|productCode)"\s*:\s*"([^"]+
 
 
 class Reporter:
-    """Scrive ogni riga sia sul terminale sia nel report."""
+    """Scrive il report completo e mantiene conciso l'output del terminale."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, verbose: bool = False) -> None:
         self.path = path
+        self.verbose = verbose
+        self.section_count = 0
         self.stream = path.open("w", encoding="utf-8", errors="replace")
 
     def write(self, value: str = "") -> None:
-        print(value, flush=True)
+        if self.verbose:
+            print(value, flush=True)
         self.stream.write(value + "\n")
         self.stream.flush()
+
+    def section(self, title: str) -> None:
+        header = f"\\n\\n========== {title} =========="
+        self.stream.write(header + "\n")
+        self.stream.flush()
+        if self.verbose:
+            print(header, flush=True)
+        else:
+            self.section_count += 1
+            print(f"[{self.section_count:02d}] {title}", flush=True)
 
     def close(self) -> None:
         self.stream.close()
@@ -67,7 +81,7 @@ def run(reporter: Reporter, command: Sequence[str], timeout: int = 30) -> None:
 
 
 def section(reporter: Reporter, title: str) -> None:
-    reporter.write(f"\n\n========== {title} ==========")
+    reporter.section(title)
 
 
 def read_text(path: Path, limit: int = 240) -> str:
@@ -281,6 +295,12 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra sul terminale anche tutti i dettagli salvati nel report",
+    )
+    args = parser.parse_args()
     if not sys.platform.startswith("linux"):
         print("Questa diagnostica è prevista per Kubuntu/Linux.", file=sys.stderr)
         return 1
@@ -291,12 +311,14 @@ def main() -> int:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     output = root / "tmp" / "android-sdk-xml-warning" / f"{stamp}.txt"
     output.parent.mkdir(parents=True, exist_ok=True)
-    reporter = Reporter(output)
+    reporter = Reporter(output, verbose=args.verbose)
     try:
         collect(reporter, root, home, sdk)
         reporter.write(f"Report completo: {output}")
     finally:
         reporter.close()
+    print(f"\\nReport completo: {output}", flush=True)
+    print("DIAGNOSTICA COMPLETATA", flush=True)
     return 0
 
 
