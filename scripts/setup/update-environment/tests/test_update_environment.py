@@ -280,25 +280,63 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a", "pkg-b"], capture=False),
         ])
 
+    def test_ensure_vscode_repository_configura_chiave_e_sorgente_ufficiali(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+        source_text = {}
+
+        def fake_command(args, **kwargs):
+            if args[0] == "dpkg":
+                return subprocess.CompletedProcess(args, 0, "amd64")
+            if args[0] == "gpg":
+                output = Path(args[args.index("--output") + 1])
+                output.write_bytes(b"dearmored-key")
+            if args[0] == "sudo" and args[1] == "install" and str(args[-1]).endswith(".sources"):
+                source_text["value"] = Path(args[-2]).read_text(encoding="utf-8")
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(MODULE, "require"), \
+             patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command", side_effect=fake_command) as run:
+            MODULE.ensure_vscode_repository({
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": str(Path(temporary) / "microsoft.gpg"),
+                "sources_file": str(Path(temporary) / "vscode.sources"),
+            })
+
+        download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
+        self.assertIn("URIs: https://packages.microsoft.com/repos/code", source_text["value"])
+        self.assertIn("Architectures: amd64", source_text["value"])
+        self.assertIn("Signed-By: " + str(Path(temporary) / "microsoft.gpg"), source_text["value"])
+        self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+
     def test_update_vscode_package_aggiorna_pacchetto_installato(self):
         outputs = [
             subprocess.CompletedProcess([], 0, "installed"),
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, ""),
         ]
-        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
-            MODULE.update_vscode_package()
+        repository = {"keyring": "/tmp/microsoft.gpg"}
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
+             patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package({"repository": repository})
+        ensure.assert_called_once_with(repository)
         self.assertEqual(run.call_args_list, [
-            call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
+            call(["dpkg-query", "-W", "-f=\${db:Status-Status}", "code"], check=False),
             call(["sudo", "apt-get", "update"], capture=False),
             call(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False),
         ])
 
     def test_update_vscode_package_installa_pacchetto_mancante(self):
         with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
              patch.object(MODULE, "apt_install") as install:
             MODULE.update_vscode_package()
+        ensure.assert_called_once_with({})
         install.assert_called_once_with(["code"])
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
