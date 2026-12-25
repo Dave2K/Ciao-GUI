@@ -90,11 +90,13 @@ La raccolta non distruttiva è disponibile in Python:
 
     python3 scripts/android/diagnose-sdk-xml-warning.py
 
-Genera un report datato in `tmp/android-sdk-xml-warning/` senza modificare SDK, toolchain o configurazioni. Test isolati:
+Genera un report datato in `tmp/android-sdk-xml-warning/` senza modificare SDK, toolchain o configurazioni. La ricerca log legge al massimo 100 log di build Android e 20 file `daemon-*.out.log` nelle directory Gradle note, con un limite di 2 MiB per file. Non scandisce ricorsivamente tutti i file di `build/android/`, `~/.gradle/` o `~/.android/`.
+
+Test isolati:
 
     python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py
 
-La diagnostica Python `scripts/android/diagnose-sdk-xml-warning.py` è il percorso Linux previsto; la suite dedicata e la raccolta report reale restano da eseguire.
+La suite è stata estesa per verificare il limite di lettura e la selezione mirata dei log daemon; l'esecuzione su Kubuntu e la raccolta report reale restano da verificare.
 
 ## Esiti documentati
 

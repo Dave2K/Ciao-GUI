@@ -20,6 +20,8 @@ WARNING_RE = re.compile(r"SDK processing|only understands SDK XML versions|SDK X
 SCHEMA_RE = re.compile(r"(schemaVersion|version)\s*=\s*[\"']4(?:[.\"'][^\s]*)?[\"']", re.I)
 METADATA_RE = re.compile(r"xmlns(?::[A-Za-z0-9_-]+)?=|schemaVersion=|<localPackage|<repository")
 VERSION_RE = re.compile(r'"(name|version|buildNumber|productCode)"\s*:\s*"([^"]+)"')
+MAX_LOG_FILE_BYTES = 2 * 1024 * 1024
+MAX_GRADLE_DAEMON_LOGS = 20
 
 
 class Reporter:
@@ -114,11 +116,61 @@ def iter_files(directory: Path, pattern: str, limit: int | None = None) -> Itera
         return
 
 
-def grep_file(path: Path, expression: re.Pattern[str], before: int, after: int, limit: int) -> list[str]:
+def iter_gradle_daemon_logs(
+    root: Path,
+    home: Path,
+    limit: int = MAX_GRADLE_DAEMON_LOGS,
+) -> Iterable[Path]:
+    """Elenca soltanto i log daemon nelle directory Gradle note, senza scansioni ricorsive."""
+    if limit <= 0:
+        return
+    directories = (
+        root / "build/android/cache/gradle/user-home/daemon",
+        home / ".gradle/daemon",
+    )
+    seen: set[Path] = set()
+    count = 0
+    for directory in directories:
+        try:
+            version_directories = sorted(
+                (path for path in directory.iterdir() if path.is_dir()),
+                key=lambda path: path.name,
+            )
+        except OSError:
+            continue
+        for version_directory in version_directories:
+            try:
+                candidates = sorted(version_directory.glob("daemon-*.out.log"))
+            except OSError:
+                continue
+            for path in candidates:
+                if not path.is_file() or path in seen:
+                    continue
+                seen.add(path)
+                yield path
+                count += 1
+                if count >= limit:
+                    return
+
+
+def grep_file(
+    path: Path,
+    expression: re.Pattern[str],
+    before: int,
+    after: int,
+    limit: int,
+    max_bytes: int | None = MAX_LOG_FILE_BYTES,
+) -> list[str]:
+    """Cerca nel prefisso limitato del file, senza caricarlo interamente in memoria."""
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except (OSError, UnicodeError):
+        with path.open("rb") as stream:
+            content = stream.read() if max_bytes is None else stream.read(max_bytes + 1)
+    except OSError:
         return []
+    truncated = max_bytes is not None and len(content) > max_bytes
+    if truncated:
+        content = content[:max_bytes]
+    lines = content.decode("utf-8", errors="replace").splitlines()
     matches: list[str] = []
     selected: set[int] = set()
     for index, line in enumerate(lines):
@@ -128,6 +180,8 @@ def grep_file(path: Path, expression: re.Pattern[str], before: int, after: int, 
                 break
     for index in sorted(selected)[:limit]:
         matches.append(f"{index + 1}: {lines[index]}")
+    if truncated and matches:
+        matches.append(f"[contenuto limitato ai primi {max_bytes} byte]")
     return matches
 
 
@@ -251,22 +305,18 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
             for line in matches:
                 reporter.write(line)
 
-    section(reporter, "RICERCA DEL MESSAGGIO NEI LOG LOCALI")
+    section(reporter, "LOG DEMON GRADLE: RICERCA MIRATA DEL WARNING")
     expression = re.compile(r"SDK processing|only understands SDK XML versions", re.I)
-    for directory in (root / "build/android", home / ".gradle/daemon", home / ".android"):
-        if not directory.is_dir():
-            continue
-        candidates = []
-        for path in iter_files(directory, "*", limit=100000):
-            if path.suffix.lower() in {".jar", ".class"}:
-                continue
-            if grep_file(path, expression, 5, 8, 60):
-                candidates.append(path)
-            if len(candidates) >= 100:
-                break
-        for path in candidates:
+    daemon_logs = list(iter_gradle_daemon_logs(root, home))
+    reporter.write(
+        f"Log daemon selezionati: {len(daemon_logs)} "
+        f"(massimo {MAX_GRADLE_DAEMON_LOGS}; {MAX_LOG_FILE_BYTES} byte per file)"
+    )
+    for path in daemon_logs:
+        matches = grep_file(path, expression, 3, 5, 60)
+        if matches:
             reporter.write(f"--- {path} ---")
-            for line in grep_file(path, expression, 5, 8, 60):
+            for line in matches:
                 reporter.write(line)
 
     section(reporter, "INSTALLAZIONI ANDROID STUDIO RILEVABILI")

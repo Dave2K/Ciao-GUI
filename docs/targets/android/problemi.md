@@ -22,6 +22,6 @@
 - **Target:** Android.
 - **Gravità/Priorità:** S4/P4.
 - **Problema:** warning Android SDK XML versione 4.
-- **Diagnostica disponibile:** `scripts/android/diagnose-sdk-xml-warning.py` raccoglie in modo non distruttivo versioni host/SDK, metadati XML, log Gradle/Android e installazioni Android Studio; report in `tmp/android-sdk-xml-warning/`. La conversione Python è implementata, ma la suite dedicata non è ancora eseguita; `diagnose-sdk-xml-warning.sh` resta fallback.
-- **Prossimo passo:** quando utile, eseguire la diagnostica su Kubuntu e analizzare il report; non rallentare i test automatici Windows, macOS e iOS né ripetere build già superate.
+- **Diagnostica disponibile:** `scripts/android/diagnose-sdk-xml-warning.py` raccoglie in modo non distruttivo versioni host/SDK, metadati XML, log Android/Gradle e installazioni Android Studio; report in `tmp/android-sdk-xml-warning/`. La ricerca log è circoscritta a un massimo di 100 log di build e 20 file daemon Gradle nelle directory note, con lettura massima di 2 MiB per file. È stata rimossa la scansione ricorsiva generica di `build/android/`, `~/.gradle/` e `~/.android/`. La suite dedicata è stata estesa per verificare limiti e percorsi, ma l'esecuzione su Kubuntu è ancora da raccogliere.
+- **Prossimo passo:** eseguire la suite unitaria su Kubuntu; se supera i test, eseguire una sola raccolta diagnostica e analizzare il report. Non ripetere build già superate né rallentare i test automatici Windows, macOS e iOS.
 - **Cronologia:** 2026-12-21 17:14 — voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.

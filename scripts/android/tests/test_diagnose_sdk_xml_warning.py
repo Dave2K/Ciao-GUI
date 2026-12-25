@@ -91,6 +91,14 @@ class DiagnosticTests(unittest.TestCase):
                 [],
             )
 
+    def test_grep_file_limits_bytes_read(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "large.log"
+            path.write_text("warning SDK XML\n" + "x" * 100, encoding="utf-8")
+            matches = DIAG.grep_file(path, DIAG.WARNING_RE, 0, 0, 10, max_bytes=20)
+            self.assertEqual(matches[0], "1: warning SDK XML")
+            self.assertIn("[contenuto limitato ai primi 20 byte]", matches)
+
     def test_iter_files_limits_results_and_ignores_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -100,6 +108,31 @@ class DiagnosticTests(unittest.TestCase):
             files = list(DIAG.iter_files(root, "*.xml", limit=1))
             self.assertEqual(len(files), 1)
             self.assertTrue(files[0].is_file())
+
+    def test_iter_gradle_daemon_logs_uses_known_paths_and_honors_limit(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "repo"
+            home = Path(temporary) / "home"
+            build_daemon = root / "build/android/cache/gradle/user-home/daemon/9.3.1"
+            home_daemon = home / ".gradle/daemon/9.3.1"
+            nested = build_daemon / "nested"
+            nested.mkdir(parents=True)
+            home_daemon.mkdir(parents=True)
+            build_log = build_daemon / "daemon-1.out.log"
+            home_log = home_daemon / "daemon-2.out.log"
+            build_log.write_text("build daemon", encoding="utf-8")
+            home_log.write_text("home daemon", encoding="utf-8")
+            (home_daemon / "unrelated.log").write_text("ignore", encoding="utf-8")
+            (nested / "daemon-3.out.log").write_text("ignore nested", encoding="utf-8")
+
+            self.assertEqual(
+                list(DIAG.iter_gradle_daemon_logs(root, home, limit=1)),
+                [build_log],
+            )
+            self.assertEqual(
+                list(DIAG.iter_gradle_daemon_logs(root, home, limit=20)),
+                [build_log, home_log],
+            )
 
     def test_show_file_omits_missing_file(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -127,6 +160,11 @@ class DiagnosticTests(unittest.TestCase):
                 "starting\nSDK processing warning: only understands SDK XML versions up to 3\nfinished\n",
                 encoding="utf-8",
             )
+            daemon_dir = root / "build/android/cache/gradle/user-home/daemon/9.3.1"
+            daemon_dir.mkdir(parents=True)
+            (daemon_dir / "daemon-123.out.log").write_text(
+                "daemon SDK processing warning\n", encoding="utf-8"
+            )
             (root / "sources/apps/native/android").mkdir(parents=True)
             report_path = Path(temporary) / "report.txt"
             reporter = DIAG.Reporter(report_path)
@@ -139,6 +177,8 @@ class DiagnosticTests(unittest.TestCase):
             self.assertIn("Pkg.Revision=37.0", report)
             self.assertIn("schemaVersion=\"4\"", report)
             self.assertIn("only understands SDK XML versions", report)
+            self.assertIn("daemon SDK processing warning", report)
+            self.assertIn("LOG DEMON GRADLE: RICERCA MIRATA DEL WARNING", report)
             self.assertIn("Nessuna configurazione o componente è stato modificato.", report)
 
 
