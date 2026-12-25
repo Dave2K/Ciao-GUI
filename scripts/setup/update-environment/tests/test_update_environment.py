@@ -405,7 +405,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             regular.create_system = 3
             regular.external_attr = (MODULE.stat.S_IFREG | 0o644) << 16
             with MODULE.zipfile.ZipFile(archive, "w") as package:
-                package.writestr(executable, "#!/bin/sh\\nexit 0\\n")
+                package.writestr(executable, "gradle")
                 package.writestr(regular, "Gradle test")
 
             MODULE.extract_zip_preserving_permissions(archive, destination)
