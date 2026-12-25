@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import importlib.util
 import tempfile
+from contextlib import redirect_stdout
+from io import StringIO
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -40,13 +42,38 @@ class DiagnosticTests(unittest.TestCase):
         self.assertIn("partial", output)
         self.assertIn("Timeout", output)
 
-    def test_reporter_writes_terminal_and_file(self):
+    def test_reporter_keeps_details_off_terminal_by_default(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "report.txt"
-            reporter = DIAG.Reporter(path)
-            reporter.write("diagnostic line")
-            reporter.close()
-            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\n")
+            output = StringIO()
+            with redirect_stdout(output):
+                reporter = DIAG.Reporter(path)
+                reporter.write("diagnostic line")
+                reporter.close()
+            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\\n")
+            self.assertEqual(output.getvalue(), "")
+
+    def test_reporter_verbose_prints_details_and_writes_report(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "report.txt"
+            output = StringIO()
+            with redirect_stdout(output):
+                reporter = DIAG.Reporter(path, verbose=True)
+                reporter.write("diagnostic line")
+                reporter.close()
+            self.assertEqual(path.read_text(encoding="utf-8"), "diagnostic line\\n")
+            self.assertEqual(output.getvalue(), "diagnostic line\\n")
+
+    def test_reporter_sections_show_only_progress_by_default(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "report.txt"
+            output = StringIO()
+            with redirect_stdout(output):
+                reporter = DIAG.Reporter(path)
+                reporter.section("IDENTIFICAZIONE")
+                reporter.close()
+            self.assertIn("[01] IDENTIFICAZIONE", output.getvalue())
+            self.assertIn("IDENTIFICAZIONE", path.read_text(encoding="utf-8"))
 
     def test_grep_file_includes_requested_context(self):
         with tempfile.TemporaryDirectory() as temporary:
