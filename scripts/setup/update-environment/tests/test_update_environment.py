@@ -365,6 +365,53 @@ class UpdateEnvironmentTests(unittest.TestCase):
         download.assert_not_called()
         run.assert_called_once_with(["rustup", "self", "update"], capture=False)
 
+    def test_ensure_android_cli_installa_da_fonte_ufficiale_se_assente(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"#!/bin/bash\\necho install\\n"
+        with patch.object(MODULE, "android_cli_path", side_effect=[None, "/home/test/.local/bin/android"]), \\
+             patch.object(MODULE.platform, "machine", return_value="x86_64"), \\
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \\
+             patch.object(MODULE, "command") as run, \\
+             patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
+            result = MODULE.ensure_android_cli({
+                "cli": {"install": {"url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh"}}
+            })
+        self.assertEqual(result, "/home/test/.local/bin/android")
+        download.assert_called_once_with(
+            "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh", timeout=30
+        )
+        self.assertEqual(run.call_args_list, [
+            call(["bash", "-s"], capture=False, input_text="#!/bin/bash\\necho install\\n"),
+            call(["/home/test/.local/bin/android", "update"], capture=False),
+        ])
+
+    def test_ensure_android_cli_non_reinstalla_se_gia_presente(self):
+        with patch.object(MODULE, "android_cli_path", return_value="/usr/bin/android"), \\
+             patch.object(MODULE.urllib.request, "urlopen") as download, \\
+             patch.object(MODULE, "command") as run:
+            result = MODULE.ensure_android_cli({})
+        self.assertEqual(result, "/usr/bin/android")
+        download.assert_not_called()
+        run.assert_called_once_with(["/usr/bin/android", "update"], capture=False)
+
+    def test_update_android_sdk_installa_i_pacchetti_configurati(self):
+        module = {
+            "packages": ["cmdline-tools/latest", "platform-tools"],
+            "system_image": {
+                "default": "system-images/android-37.0/google_apis/x86_64",
+                "use_avd_config_when_available": False,
+            },
+        }
+        with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \\
+             patch.object(MODULE, "command") as run, \\
+             patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
+            MODULE.update_android_sdk(module)
+        run.assert_called_once_with([
+            "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install", "--beta",
+            "cmdline-tools/latest", "platform-tools",
+            "system-images/android-37.0/google_apis/x86_64",
+        ], capture=False)
+
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
