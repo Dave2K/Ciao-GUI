@@ -27,7 +27,7 @@ Durante la migrazione Bash → Python, ogni conversione include automaticamente 
 3. aggiornamento di questo inventario/trace con copertura, risultati effettivamente ottenuti e verifiche ancora da eseguire;
 4. indicazione **DA TESTARE** per ogni piattaforma o target reale non ancora verificato.
 
-I test eseguiti nell'ambiente di sviluppo dell'assistente sono registrati separatamente dalle verifiche sugli host reali. Per Linux, quando la conversione Python è completata, gli script Bash corrispondenti vengono rimossi e le task/guide puntano soltanto a Python: non si mantengono fallback Bash. Le implementazioni specifiche macOS/iOS e Windows restano separate fino alle rispettive fasi.
+I test eseguiti nell'ambiente di sviluppo dell'assistente sono registrati separatamente dalle verifiche sugli host reali. Per Linux, la conversione Python sostituisce gli script Bash corrispondenti; gli script sono stati rimossi e task/guide puntano soltanto a Python. Non si mantengono fallback Bash. Le implementazioni specifiche macOS/iOS e Windows restano separate fino alle rispettive fasi.
 
 ### Orchestratore interattivo generale
 
