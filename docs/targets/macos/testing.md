@@ -10,7 +10,7 @@ Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. 
 
 ## Task e ambiente
 
-Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment.sh` su macOS e Linux e `scripts/setup/update-environment.ps1` su Windows. I controlli diagnostici iniziali e finali sono integrati negli script di aggiornamento; non esistono script autonomi `check-environment`. La procedura macOS gestisce Xcode, Homebrew, i target Rust iOS e gli strumenti Apple; non installa Playwright perché l'E2E Web non è ancora integrato nella suite macOS.
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment-macos.sh` su macOS e Linux e `scripts/setup/update-environment.ps1` su Windows. I controlli diagnostici iniziali e finali sono integrati negli script di aggiornamento; non esistono script autonomi `check-environment`. La procedura macOS gestisce Xcode, Homebrew, i target Rust iOS e gli strumenti Apple; non installa Playwright perché l'E2E Web non è ancora integrato nella suite macOS.
 
 ## Copertura da allineare
 
