@@ -65,7 +65,7 @@ Le modalità sono:
 
 Il builder ha configurazione separata in `tools/android/build/params.json`; il lifecycle usa `tools/android/params.json`. Non copiare lo stesso JSON tra i tre strumenti: ogni `params.example.json` ha uno schema distinto.
 
-Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. L'orchestratore registra se l'AVD era già acceso o se lo ha avviato; soltanto nel secondo caso ne richiede lo spegnimento. Il cleanup dell'app resta indipendente dall'ownership dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`. Il launcher Bash legacy applica la stessa policy ownership tramite il trap EXIT. Su Kubuntu 26.10, il 24/12/2026, `bash -n scripts/run/run-androidOS.sh` è PASS; la prova runtime ownership 2/2 documentata sotto riguarda il runner Python, non il launcher Bash.
+Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. L'orchestratore registra se l'AVD era già acceso o se lo ha avviato; soltanto nel secondo caso ne richiede lo spegnimento. Il cleanup dell'app resta indipendente dall'ownership dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`. Il launcher Linux è Python e delega la policy ownership all'orchestratore. La prova runtime ownership 2/2 documentata sotto riguarda il runner Python.
 
 Suite automatiche dell'orchestratore, del launcher e del riavvio UI E2E:
 
@@ -94,7 +94,7 @@ Genera un report datato in `tmp/android-sdk-xml-warning/` senza modificare SDK, 
 
     python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py
 
-La conversione e la suite sono ancora da verificare su Kubuntu; il Bash `scripts/android/diagnose-sdk-xml-warning.py` resta disponibile come fallback.
+La diagnostica Python `scripts/android/diagnose-sdk-xml-warning.py` è il percorso Linux previsto; la suite dedicata e la raccolta report reale restano da eseguire.
 
 ## Esiti documentati
 
