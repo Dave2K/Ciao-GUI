@@ -13,6 +13,10 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 6. Valutare PWA e funzionalità offline.
 7. Valutare ulteriori lingue oltre all'italiano.
 
+## Manutenzione della documentazione dell'assistente
+
+- **Introdurre un livello di astrazione per le direttive dell'assistente.** Definire una fonte di livello superiore che raccolga principi fondamentali, gerarchia e regole comuni, da cui derivino in modo coerente `docs/assistente/comportamento.md` e `docs/assistente/ruolo-e-procedure.md`. Chiarire responsabilità e confini dei tre livelli, eliminare sovrapposizioni e duplicazioni e aggiornare i rimandi tra i documenti. Valutare in questa progettazione se e come una configurazione globale dell'assistente debba essere separata dalla configurazione centralizzata degli strumenti di progetto già descritta più avanti.
+
 ## Fase futura — configurazione e autorizzazione centralizzate
 
 **Prerequisito:** avviare questa fase soltanto dopo aver completato la conversione degli strumenti da Bash/PowerShell a Python e aver consolidato il loro funzionamento sulle piattaforme previste. Non anticipare questa implementazione durante la fase di conversione.
