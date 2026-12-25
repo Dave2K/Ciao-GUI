@@ -460,12 +460,14 @@ class UpdateEnvironmentTests(unittest.TestCase):
                     "use_avd_config_when_available": True,
                 },
             }
-            with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \\
-                 patch.object(MODULE, "command", side_effect=outputs) as run, \\
-                 patch.dict(MODULE.os.environ, {
-                     "ANDROID_HOME": str(sdk),
-                     "ANDROID_AVD_HOME": str(avd_home),
-                 }):
+            with (
+                patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
+                patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.dict(MODULE.os.environ, {
+                    "ANDROID_HOME": str(sdk),
+                    "ANDROID_AVD_HOME": str(avd_home),
+                }),
+            ):
                 MODULE.update_android_sdk(module)
 
             self.assertEqual(run.call_args_list[0].args[0], [emulator, "-list-avds"])

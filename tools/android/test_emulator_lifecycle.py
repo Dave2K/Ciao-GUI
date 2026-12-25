@@ -198,13 +198,16 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
             mock.patch.object(LIFECYCLE, "find_sdk", return_value=self.root),
             mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
             mock.patch.object(LIFECYCLE, "command") as command,
+            mock.patch.object(LIFECYCLE, "list_available_avds", return_value=["Test_AVD"]) as list_avds,
             mock.patch.object(LIFECYCLE.subprocess, "Popen") as popen,
             contextlib.redirect_stdout(output),
         ):
             self.assertEqual(LIFECYCLE.main(), 0)
         command.assert_not_called()
+        list_avds.assert_called_once_with("/fake/emulator")
         popen.assert_not_called()
         self.assertIn('"result": "DRY_RUN"', output.getvalue())
+        self.assertIn("[DRY-RUN] AVD installati: Test_AVD", output.getvalue())
 
     def test_invalid_configuration_stops_before_sdk_detection(self):
         self.write_params({"app_mode": "invalid"})
