@@ -118,7 +118,7 @@ def check_playwright() -> bool:
     return False
 
 
-def check_rust(selected_targets: set[str]) -> bool:
+def check_rust(selected_targets: set[str], *, strict: bool = False) -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
@@ -151,7 +151,9 @@ def check_rust(selected_targets: set[str]) -> bool:
         say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active or 'non rilevata'}")
         components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
         for item in ("rustfmt", "clippy"):
-            say(f"[OK] {item} installato" if any(line.startswith(item + "-") for line in components) else f"[AVVISO] {item} mancante")
+            present = any(line.startswith(item + "-") for line in components)
+            say(f"[OK] {item} installato" if present else f"[AVVISO] {item} mancante")
+            ok = ok and (present or not strict)
         installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
         expected = []
         if "web" in selected_targets:
@@ -159,14 +161,19 @@ def check_rust(selected_targets: set[str]) -> bool:
         if "android" in selected_targets:
             expected.extend(("aarch64-linux-android", "x86_64-linux-android"))
         for target in expected:
-            say(f"[OK] Target Rust {target}" if target in installed else f"[AVVISO] Target Rust {target} mancante")
+            present = target in installed
+            say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
+            ok = ok and (present or not strict)
     if "web" in selected_targets:
         if has("trunk"):
             trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
             parsed = version_tuple(trunk_version)
-            say(f"[OK] Trunk {trunk_version}" if parsed and parsed >= (0, 22, 2) else f"[AVVISO] Trunk non conforme: {trunk_version}")
+            trunk_ok = bool(parsed and parsed >= (0, 22, 2))
+            say(f"[OK] Trunk {trunk_version}" if trunk_ok else f"[AVVISO] Trunk non conforme: {trunk_version}")
+            ok = ok and (trunk_ok or not strict)
         else:
             say("[AVVISO] Trunk non installato")
+            ok = ok and not strict
     if has("code"):
         installed_extensions = command(["code", "--list-extensions"], check=False).stdout.lower().splitlines()
         for extension in EXTENSIONS:
@@ -286,7 +293,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     python_ok = check_python() is not None
     linux_ok = check_linux(strict=strict, selected_targets=selected_targets, apt_packages=apt_packages)
     playwright_ok = check_playwright() if "web" in selected_targets else True
-    rust_ok = check_rust(selected_targets)
+    rust_ok = check_rust(selected_targets, strict=strict)
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
     return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
