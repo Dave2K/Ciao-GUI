@@ -23,7 +23,7 @@ Lo step `native-logging` della suite invoca `scripts/test/test-native-logging.py
 
 Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** invoca su Kubuntu `scripts/setup/update-environment/update-environment.py`; il corrispondente Bash Linux è stato rimosso. macOS usa lo script dedicato `scripts/setup/update-environment-macos.sh`, Windows il PowerShell. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
-La versione Python implementa anche la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. La nuova implementazione non è ancora stata testata; la regressione è inclusa nel giro successivo alla conversione completa.
+La versione Python implementa anche la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. La suite automatica `setup-environment` è PASS (31/31 unit test) su VM Ubuntu; i comandi esterni sono simulati. La prima prova reale sulla VM si è arrestata per l'assenza del bootstrap Rustup; la correzione è stata implementata e la ripetizione della prova reale resta da eseguire.
 
 ## Baseline registrate
 
