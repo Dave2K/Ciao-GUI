@@ -655,7 +655,9 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
             if name == "rust":
                 update_rust(module.get("targets", []))
             elif name == "cargo" and "trunk" in module:
-                update_trunk()
+                trunk = module["trunk"]
+                if trunk.get("enabled", True):
+                    update_trunk()
             elif name == "python" and "playwright" in module:
                 playwright = module["playwright"]
                 if playwright.get("enabled", True):
