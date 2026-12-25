@@ -20,7 +20,7 @@ CARGO_TARGET_DIR="$BUILD_ROOT/$HOST_OS/web/cargo"
 TRUNK_BUILD_DIST="$BUILD_ROOT/$HOST_OS/web/artifacts/dist"
 WEB_LOG_ROOT="$BUILD_ROOT/$HOST_OS/web/logs"
 
-[[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: bash scripts/setup/setup-build.sh"
+[[ -d "$CARGO_TARGET_DIR" && -d "$TRUNK_BUILD_DIST" ]] || fail "Directory Web assenti. Esegui prima: python3 scripts/setup/setup-build.py"
 [[ -f "$REPO_DIR/Cargo.lock" ]] || fail "Cargo.lock non trovato."
 export CARGO_TARGET_DIR TRUNK_BUILD_DIST
 
