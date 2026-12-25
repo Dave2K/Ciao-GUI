@@ -6,7 +6,7 @@
 
 | Step | Comando | Scopo |
 |---|---|---|
-| Test Rust e Native | `python3 scripts/test/test-suite.py --step native-tests` | `ciao-core`, `ciao-i18n`, `ciao-gui-native` |
+| Test updater ambiente | `python3 scripts/test/test-suite.py --step setup-environment` | Test unitari CLI, selezione target e dispatch updater; nessuna installazione reale |\n| Test Rust e Native | `python3 scripts/test/test-suite.py --step native-tests` | `ciao-core`, `ciao-i18n`, `ciao-gui-native` |
 | Check Native | `python3 scripts/test/test-suite.py --step native-check` | Compilabilità Native sull'host |
 | Logging Native Linux | `python3 scripts/test/test-suite.py --step native-logging` | Helper e logging Linux |
 | Storage To Do Native Linux | `python3 scripts/test/test-suite.py --step native-storage` | Modulo storage Native |
