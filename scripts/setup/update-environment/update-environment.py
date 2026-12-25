@@ -446,6 +446,29 @@ def apt_install(packages: Sequence[str]) -> None:
     command(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *packages], capture=False)
 
 
+def ensure_rustup(module: dict[str, Any]) -> None:
+    cargo_bin = Path.home() / ".cargo" / "bin"
+    os.environ["PATH"] = str(cargo_bin) + os.pathsep + os.environ.get("PATH", "")
+    if not has("rustup"):
+        install = module.get("install", {})
+        url = install.get("url", "https://sh.rustup.rs")
+        arguments = install.get("args", [
+            "-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path",
+        ])
+        say("Rustup non presente: avvio l'installazione dalla fonte ufficiale.")
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                installer = response.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise OperationError(f"Download installer Rustup non riuscito: {error}") from error
+        if not installer.strip():
+            raise OperationError("Installer Rustup vuoto: installazione annullata.")
+        command(["sh", "-s", "--", *arguments], capture=False, input_text=installer)
+        if not has("rustup"):
+            raise OperationError("Installazione Rustup terminata, ma rustup non è disponibile in ~/.cargo/bin.")
+    command(["rustup", "self", "update"], capture=False)
+
+
 def update_rust(targets: Sequence[str], *, update_toolchain: bool = False) -> None:
     require("rustup")
     if update_toolchain:
@@ -641,7 +664,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
         if group == "common" and name == "executables":
             rust = module.get("rust", {})
             if rust.get("enabled", True):
-                command(["rustup", "self", "update"], capture=False, check=False)
+                ensure_rustup(rust)
             vscode = module.get("vscode", {})
             if vscode.get("enabled", True):
                 update_vscode_package()
