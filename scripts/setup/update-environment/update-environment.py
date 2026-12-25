@@ -359,13 +359,13 @@ def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
         if not isinstance(modules, dict) or not isinstance(modules.get("orders"), list):
             raise ConfigError(f"platform.linux.targets.{target}.modules.orders non valido.")
         names = modules["orders"]
+        if any(not isinstance(name, str) or not name.strip() for name in names):
+            raise ConfigError(f"modules.orders non valido in {target}: sono richiesti nomi non vuoti.")
         if len(names) != len(set(names)):
             raise ConfigError(f"Moduli duplicati in {target}.")
         unknown = [name for name in names if name not in modules]
         if unknown:
             raise ConfigError(f"Moduli non riconosciuti in {target}: " + ", ".join(unknown))
-        if any(not isinstance(name, str) or not name.strip() for name in names):
-            raise ConfigError(f"modules.orders non valido in {target}: sono richiesti nomi non vuoti.")
         for name in names:
             if not isinstance(modules[name], dict):
                 raise ConfigError(f"platform.linux.targets.{target}.modules.{name} deve essere un oggetto.")
@@ -664,6 +664,12 @@ def main(argv: list[str] | None = None) -> int:
             say("Moduli selezionati:")
             for group, name, _ in selected:
                 say(f"- {group}/{name}")
+        if linux_config.get("enabled", True) is False:
+            say("Piattaforma linux disabilitata: nessun aggiornamento selezionato.")
+            return 0
+        if not selected:
+            say("Nessun modulo abilitato nei target richiesti: nessun aggiornamento selezionato.")
+            return 0
         if args.check_only:
             return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages) else 1
         section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
