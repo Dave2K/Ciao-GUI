@@ -685,7 +685,8 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
         if not android_cli:
             raise OperationError("Installer Android CLI terminato, ma il comando android non è stato trovato.")
         os.environ["PATH"] = str(Path(android_cli).parent) + os.pathsep + os.environ.get("PATH", "")
-    command([android_cli, "update"], capture=False)
+    update_args = cli_config.get("update", {}).get("args", ["update"])
+    command([android_cli, *update_args], capture=False)
     return android_cli
 
 
