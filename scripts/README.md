@@ -63,7 +63,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Diagnostica Android SDK XML
 
-`android/diagnose-sdk-xml-warning.py` è la conversione Python della diagnostica non distruttiva del warning SDK XML versione 4. Raccoglie versioni host/SDK, configurazione Gradle, metadati XML, log Android/Gradle e installazioni Android Studio; salva un report datato sotto `tmp/android-sdk-xml-warning/`. Non installa, aggiorna o modifica componenti. La suite dedicata è `python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py`; l'esito è ancora **DA ESEGUIRE**. La versione Python è l'implementazione Linux prevista.
+`android/diagnose-sdk-xml-warning.py` è la diagnostica Python non distruttiva del warning Android SDK XML versione 4. Raccoglie versioni host/SDK, configurazione Gradle, metadati XML, log Android/Gradle e installazioni Android Studio; salva il report completo e datato sotto `tmp/android-sdk-xml-warning/`. Per impostazione predefinita il terminale mostra soltanto l'avanzamento delle sezioni e il percorso del report; `--verbose` abilita la stampa integrale. Non installa, aggiorna o modifica componenti. La suite dedicata è `python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py`; l'esito runtime della versione con output conciso è **DA ESEGUIRE su Kubuntu**. La versione Python è l'implementazione Linux prevista.
 
 ### Configurazione Google Drive Desktop su Windows
 
