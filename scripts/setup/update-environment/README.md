@@ -335,7 +335,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 
 ## 11. Riferimenti
 
-- Script Linux: update-environment.py\n- Script macOS: ../../update-environment-macos.sh
+- Script Linux: update-environment.py\n- Script macOS: ../update-environment-macos.sh
 - Script Windows: ../update-environment.ps1
 - Registro conversioni: ../../../docs/comuni/stato-strumenti.md
 - Configurazione JSON: params.example.json
