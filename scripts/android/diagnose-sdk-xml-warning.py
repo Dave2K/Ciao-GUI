@@ -38,7 +38,7 @@ class Reporter:
         self.stream.flush()
 
     def section(self, title: str) -> None:
-        header = f"\\n\\n========== {title} =========="
+        header = f"\n\n========== {title} =========="
         self.stream.write(header + "\n")
         self.stream.flush()
         if self.verbose:
@@ -317,7 +317,7 @@ def main() -> int:
         reporter.write(f"Report completo: {output}")
     finally:
         reporter.close()
-    print(f"\\nReport completo: {output}", flush=True)
+    print(f"\nReport completo: {output}", flush=True)
     print("DIAGNOSTICA COMPLETATA", flush=True)
     return 0
 
