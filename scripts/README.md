@@ -12,6 +12,7 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 | `lib/` | Helper riutilizzabili da task e launcher, ad esempio Bash moderno su macOS. |
 | `run/` | Launcher per Desktop Linux/macOS/Windows, Web, Android e iOS. |
 | `setup/` | Preparazione delle directory `build/` e aggiornamento delle toolchain. |
+| `project-config/` | Validazione strutturale e semantica della configurazione descrittiva del progetto. |
 | `test/` | Orchestratore e test automatici locali. |
 
 La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel terminale una sola riga con esito e percorso.
@@ -129,3 +130,14 @@ Gli strumenti generici e riutilizzabili sono raccolti in [`tools/`](../tools/REA
 Gli script sono annidati almeno un livello sotto `scripts/`. Gli script che individuano autonomamente la root del repository devono risalire due livelli dalla propria directory (`scripts/<categoria>/..`). Gli strumenti generici sotto `tools/<categoria>/` devono risalire due livelli (`tools/<categoria>/..`). I chiamanti devono riferirsi ai percorsi versionati completi, non a vecchi nomi o percorsi piatti sotto `scripts/`.
 
 Verifica task VS Code Web su Kubuntu (2026-12-24): `03 RUN - Web Debug` e `04 RUN - Web Release` eseguiti con esito positivo per invocazione del launcher Python, build client e avvio Trunk/backend. Arresto manuale con Ctrl+C (exit code 130 atteso); questa prova non costituisce una nuova verifica browser o cleanup.
+
+
+### Validatore della configurazione del progetto
+
+Il validatore legge lo schema Draft 2020-12 da \`schemas/project.schema.json\`, controlla i vincoli strutturali e applica le regole semantiche su identificatori, riferimenti, cardinalità e relazioni. La dipendenza Python è dichiarata in \`scripts/project-config/requirements.txt\`.
+
+- Validazione: \`python3 scripts/project-config/validate-project.py -path project.json\`
+- Test unitari: \`python3 scripts/project-config/tests/test_validate_project.py -v\`
+- Se \`-path\` è omesso, viene usato \`project.json\` nella root del repository.
+
+Gli esempi sintetici del contratto v1 sono in \`schemas/examples/\`. Non costituiscono la configurazione reale di Ciao-GUI.
