@@ -23,9 +23,15 @@ Per una voce nel registro problemi usare:
 
 **VERIFICATO** è un esito di controllo, non uno stato di problema: significa che il controllo non ha rilevato anomalie e non è stata necessaria una correzione. Non sostituisce TESTATO E VERIFICATO.
 
-## Suite
+## Suite e messaggistica
 
-La suite locale è `scripts/test/test-suite.py`. I comandi per host/target sono riportati nelle guide specifiche. I comandi aggregati `--target` eseguono tutti gli step previsti; gli step singoli evitano prove non pertinenti.
+La suite locale è `scripts/test/test-suite.py`. La modalità predefinita è **essenziale**: mostra una riga per ogni controllo (`[PASS]`, `[FAIL]`, `[BLOCKED]`, `[SKIP]`), senza riversare nel terminale l'output dei processi figli. Per `FAIL` e `BLOCKED` mostra anche una breve motivazione diagnostica.
+
+Per ottenere l'output completo dei comandi, dei test e della diagnostica usare `--verbose`, per esempio `python3 scripts/test/test-suite.py --step native-tests --verbose` oppure `python3 scripts/test/test-suite.py --target linux-desktop --verbose`. I task VS Code usano la modalità essenziale; per una diagnosi dettagliata si rilancia lo stesso step aggiungendo `--verbose`.
+
+Entrambe le modalità eseguono gli stessi controlli e producono gli stessi codici di uscita e report JSON. L'output integrale dei processi figli viene conservato nei file `.log` sotto `build/<host>/test-reports/`; la modalità verbosa lo mostra anche nel terminale. La modalità essenziale non sopprime la motivazione degli esiti negativi.
+
+I comandi per host/target sono riportati nelle guide specifiche. I comandi aggregati `--target` eseguono tutti gli step previsti; gli step singoli evitano prove non pertinenti.
 
 ## Registrazione obbligatoria
 
