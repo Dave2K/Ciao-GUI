@@ -250,7 +250,7 @@ def main() -> int:
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
 
-    if args.step == "test-runner":
+    if args.step in ("all", "test-runner"):
         run_command(
             "Test automatici del runner e della messaggistica",
             [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts" / "test" / "tests"), "-p", "test_test_suite_output.py"],
