@@ -80,3 +80,24 @@ python3 -m unittest discover -s scripts/test/tests -p 'test_native_ui_e2e.py' -v
 ```
 
 Esito: **6/6 test PASS**. Verificati i test unitari di riavvio dell'app Android (force-stop, avvio Activity e gestione dei fallimenti) e i controlli condivisi della lista TODO (hint canonici di scroll e identificatore della lista mobile). Sono test unitari con dipendenze simulate: non avviano l'app, non interagiscono con un dispositivo e non costituiscono una verifica UI E2E runtime. L'esito è limitato a questi sei test su Kubuntu.
+
+## Target Linux desktop aggregato — 2026-12-26
+
+Su Kubuntu, dopo `check-pull` sul branch operativo `main`, con working tree pulita e HEAD locale/remoto coincidenti al commit `38ee18c512d984df0a4da7ad5af789d92f9142c3`, l'utente ha eseguito il target aggregato Linux desktop.
+
+Esito: **PASS=10, FAIL=0, BLOCKED=0, SKIP=0**. Tutti i dieci controlli risultano superati:
+
+- Manifest Cargo.
+- Formattazione Rust.
+- Test automatici del runner e della messaggistica.
+- Test del branch predefinito di `chk-pull`.
+- Test unitari `update-environment` Linux.
+- Test Rust Native e crate condivisi.
+- Controllo di compilazione Native Linux.
+- Test Native Logging Linux.
+- Test Native Storage To Do Linux.
+- UI E2E Native Desktop Slint.
+
+Report aggregato: `build/linux/test-reports/test-suite-target-linux-desktop.json`.
+
+Questa esecuzione costituisce la verifica aggregata del target Native Linux desktop su Kubuntu per il commit indicato. Non certifica gli host Windows/macOS né i target Android/iOS/Web.
