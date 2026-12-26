@@ -299,7 +299,7 @@ Le relazioni tra componenti devono avere un tipo esplicito, per esempio dipenden
 
 La relazione operativa «questo host può compilare o verificare questo target» non è una relazione strutturale del progetto: appartiene alla configurazione operativa degli strumenti, che deve tenere conto anche di toolchain, prerequisiti e abilitazioni effettive.
 
-Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni nel futuro formato: lo schema concreto dovrà evitare duplicazioni e definire una sola rappresentazione canonica per ciascun legame.
+Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni: lo schema v1 usa una sola rappresentazione canonica per ciascun legame e il validatore rifiuta i duplicati.
 
 ## Supporto, implementazione e verifica
 
@@ -324,78 +324,66 @@ Il catalogo operativo degli strumenti non sostituisce la configurazione del prog
 
 ## Applicazione del modello a Ciao-GUI
 
-Ciao-GUI è il primo caso di verifica. La seguente mappatura è ricavata dalla documentazione generale corrente e serve a verificare la capacità espressiva del modello; non è ancora una configurazione formale né sostituisce i manifest e le guide tecniche.
+La mappatura concreta è registrata in `project.json`. Le fonti canoniche per verificarla sono [Architettura](architettura.md), [Workspace Cargo](workspace-cargo.md), [Moduli](moduli.md) e le guide dei target.
 
-| Entità | Istanza concettuale | Osservazioni |
+### Entità rappresentate
+
+| Entità | Istanza | Criterio |
 |---|---|---|
-| Project | Ciao-GUI | Identità del progetto, distinta da `Dave2K/Ciao-GUI` |
-| Product | Applicazione Ciao-GUI | Un solo prodotto, realizzato tramite due applicazioni distinte: Native e Web |
-| Component | `ciao-core` | Libreria Rust di dominio condivisa |
-| Component | `ciao-i18n` | Libreria Rust di localizzazione condivisa |
-| Component | Native | Applicazione Rust/Slint |
-| Component | Web | Applicazione Rust/Leptos/WebAssembly |
-| Component | Web Server | Servizio host locale per OAuth e trasferimenti Google Drive |
-| Component | Asset condivisi | Da modellare come Component soltanto se acquisiscono responsabilità e ciclo di manutenzione autonomi; altrimenti restano risorse associate alle applicazioni |
-| Repository | `Dave2K/Ciao-GUI` | Repository attualmente documentata; contiene i componenti elencati |
-| Technology | Rust, Slint, Leptos, WebAssembly, HTML/CSS, Cargo, Trunk | Tecnologie con ruoli differenti; non sono un elenco omogeneo |
-| Platform | Linux, Windows, macOS, Android, iOS, Web Browser | Famiglie/ambienti di esecuzione documentati |
-| Host | Kubuntu/Linux, Windows, macOS | Host di sviluppo distinti; il dettaglio operativo è mantenuto altrove |
-| Target | Native Desktop, Android, iOS, Web | Destinazioni da associare ai componenti effettivamente pertinenti |
+| Project | Ciao-GUI | Identità del progetto, distinta dalla repository Git |
+| Product | Ciao-GUI | Un prodotto con interfacce Native e Web |
+| Component | `ciao-core`, `ciao-i18n` | Librerie condivise |
+| Component | Native, Web | Applicazioni distinte |
+| Component | Web Server | Servizio locale di supporto, non terza applicazione UI |
+| Repository | `Dave2K/Ciao-GUI` | Unica repository attualmente documentata |
+| Technology | Rust, Slint, Leptos, WebAssembly, HTML/CSS, Cargo, Trunk, IndexedDB, Google Drive API, Gradle, Android SDK, Xcode | Associate ai componenti secondo il ruolo effettivo |
+| Platform | Linux, Windows, macOS, Android, iOS, Web Browser | Piattaforme di esecuzione |
+| Host | Kubuntu/Linux, Windows, macOS | Sistemi di sviluppo/build/test distinti |
+| Target | Native Linux/Windows/macOS Desktop, Native Android/iOS, Web Browser, Web Server Linux/Windows | Profili di destinazione separati |
+| Artifact | Eseguibile desktop, APK, bundle iOS, bundle Web statico, eseguibile Web Server | Tipi logici, non singoli output di build |
 
-### Relazioni candidate tra i componenti
+Gli asset SVG condivisi restano risorse delle applicazioni: non sono modellati come Component autonomo perché la documentazione non attribuisce loro un ciclo di responsabilità indipendente.
 
-La documentazione architetturale consente di formulare questa prima mappa delle relazioni. È una vista concettuale, non un grafo di dipendenze completo né un dato già pronto per la configurazione.
+### Dipendenze e comunicazioni rappresentate
 
-| Elemento | Relazione | Elemento collegato |
+- `ciao-i18n` dipende da `ciao-core`.
+- Native dipende da `ciao-core` e `ciao-i18n`.
+- Web dipende da `ciao-core` e `ciao-i18n`.
+- Web Server dipende da `ciao-core`.
+- Web comunica con Web Server tramite HTTP su loopback (`127.0.0.1:8081)); il verso è bidirezionale perché il client invia richieste e riceve risposte.
+
+Le dipendenze interne sono state ricavate dai manifest Cargo e confermate dalla documentazione architetturale. Le dipendenze esterne sono rappresentate come Technology, non come Component del progetto.
+
+### Associazione tra componenti e target
+
+| Componente | Target | Stato registrato |
 |---|---|---|
-| Prodotto Ciao-GUI | è realizzato tramite | Applicazione Native |
-| Prodotto Ciao-GUI | è realizzato tramite | Applicazione Web |
-| Applicazione Native | usa | `ciao-core` |
-| Applicazione Native | usa | `ciao-i18n` |
-| Applicazione Native | usa | Asset condivisi |
-| Applicazione Web | usa | `ciao-core` |
-| Applicazione Web | usa | `ciao-i18n` |
-| Applicazione Web | usa | Asset condivisi |
-| Web Server | usa | `ciao-core` |
-| `ciao-i18n` | dipende da | `ciao-core` |
-| Applicazione Web | comunica a runtime con | Web Server |
-| Repository `Dave2K/Ciao-GUI` | contiene | I componenti elencati in questa mappa |
+| Native | Linux Desktop | verified |
+| Native | Windows Desktop | verified |
+| Native | macOS Desktop | implemented |
+| Native | Android | verified |
+| Native | iOS | implemented |
+| Web | Web Browser | verified |
+| Web Server | Linux | implemented |
+| Web Server | Windows | implemented |
 
-Le tecnologie vanno associate ai componenti, non soltanto al progetto nel suo insieme: Rust è condiviso dai componenti applicativi e dalle librerie; Slint caratterizza Native; Leptos e WebAssembly caratterizzano Web; Cargo e Trunk sono strumenti della toolchain con ruoli differenti. La configurazione dovrà poter esprimere queste associazioni senza appiattirle in una lista indistinta.
+Gli stati `verified` hanno riferimenti alle guide che documentano le prove. `implemented` indica che l'implementazione è presente ma che le evidenze disponibili non giustificano una dichiarazione di verifica completa. In particolare, la build iOS su dispositivo non equivale a una copertura funzionale completa; per macOS desktop la documentazione non conserva l'esito dettagliato dei profili.
 
-### Associazione preliminare tra componenti e target
+La relazione Host–Platform descrive soltanto i tre host documentati. Non codifica automaticamente quali operazioni siano abilitate su ciascun host: la matrice operativa resta nelle guide e negli strumenti dedicati.
 
-| Componente | Target da rappresentare | Nota |
+### Tipi di Artifact
+
+| Artifact | Produttore | Target |
 |---|---|---|
-| Applicazione Native | Linux Desktop, Windows Desktop, macOS Desktop, Android, iOS | La documentazione descrive questi target Native; lo stato di verifica va mantenuto nelle rispettive guide |
-| Applicazione Web | Web Browser | Client CSR/WebAssembly eseguito nel browser |
-| Web Server | Host Linux/Windows per lo sviluppo e l'integrazione documentati | È un servizio host separato dal bundle WebAssembly; non dedurre supporto macOS dalla sola presenza del codice |
+| Eseguibile Native desktop | Native | Linux, Windows, macOS Desktop |
+| Android APK | Native | Android |
+| Bundle applicativo iOS | Native | iOS |
+| Bundle statico HTML/CSS/WebAssembly | Web | Web Browser |
+| Eseguibile Web Server | Web Server | Linux, Windows |
 
-Questa tabella non definisce la relazione host-target operativa: distingue i target applicativi dai sistemi sui quali i servizi di supporto vengono eseguiti. La disponibilità di build, test e avvio su ciascun host resta nella configurazione operativa e nelle evidenze specifiche.
+Sono tipi logici candidati formalizzati nella configurazione, non riferimenti a file generati. Gli output concreti, inclusi APK, IPA, DerivedData, directory Trunk e binari, restano nella directory locale `build/` secondo [Artefatti di build](../comuni/artefatti-build.md).
 
-La mappatura mette in evidenza che:
-- il prodotto Ciao-GUI è unico e comprende due applicazioni distinte, Native e Web; il Web Server è un servizio di supporto, non una terza applicazione del prodotto;
-- il prodotto può avere tipi di artefatto differenti per target e modalità di distribuzione;
-- i componenti condivisi sono collegati a più applicazioni;
-- una singola repository può contenere componenti con ruoli e tecnologie differenti;
-- Kubuntu è un host, mentre Android e Web sono target raggiungibili da quell'host;
-- la lista delle piattaforme non equivale automaticamente a una dichiarazione di supporto verificato per ogni combinazione.
-
-Prima di trasformare questa mappatura in dati strutturati, verificare le associazioni puntuali tra componenti, target e tecnologie contro architettura, workspace Cargo e documentazione dei singoli target.
-
-### Tipi di artefatto candidati per Ciao-GUI
-
-| Prodotto/componente | Target | Tipo di Artifact candidato | Nota |
-|---|---|---|---|
-| Applicazione Native | Linux, Windows, macOS Desktop | Eseguibile desktop | Il formato concreto dipende dal sistema e dal packaging |
-| Applicazione Native | Android | APK | Tipo di pacchetto applicativo Android |
-| Applicazione Native | iOS | Pacchetto applicativo iOS | Il formato di packaging e distribuzione concreto resta specifico della toolchain Apple |
-| Applicazione Web | Web Browser | Bundle statico HTML/CSS/WebAssembly | Il bundle non coincide con una singola directory o build istanziata |
-| Web Server | Host supportati dal relativo contesto operativo | Binario host | Servizio separato dal bundle Web |
-
-Questi sono tipi logici candidati, non una dichiarazione uniforme di supporto verificato per ogni piattaforma o profilo. La verifica effettiva resta nelle guide dei target e nelle procedure di build. Gli output concreti, inclusi APK, IPA, DerivedData, directory Trunk e binari generati, restano nella directory locale `build/` secondo [Artefatti di build](../comuni/artefatti-build.md) e non entrano nella configurazione statica.
-
-I canali come store, sito di pubblicazione e registry restano fuori dal modello iniziale. Non sono sinonimi di target né di Artifact: potranno essere introdotti come Distribution Channel in una fase successiva, quando esisteranno requisiti concreti di pubblicazione.
+I canali come store, sito di pubblicazione e registry restano fuori dal modello v1. Non sono sinonimi di Target né di Artifact: potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione.
 
 ## Verifica di robustezza del modello
 
@@ -419,26 +407,22 @@ La verifica fa emergere i seguenti confini da preservare:
 
 ### Fase 1 — Modello del progetto
 
-- Validare le entità e le relazioni descritte in questo documento.
-- Verificare che il modello rappresenti progetti piccoli, progetti multi-prodotto e progetti distribuiti su più repository.
-- Applicare il modello a Ciao-GUI e correggere le ambiguità emerse.
-- Consolidare le regole concettuali per Artifact e identificatori stabili.
-- Identificare le informazioni che appartengono al progetto, quelle proprie di una repository e quelle condivise.
+- **Completata:** formalizzazione delle entità, relazioni, cardinalità e identificatori stabili.
+- **Completata:** verifica concettuale con esempi CLI, multi-prodotto, multi-repository e library-only.
+- **Completata:** applicazione del modello all'architettura e ai manifest Cargo di Ciao-GUI.
 
 ### Fase 2 — Rappresentazione concreta
 
-- Solo dopo aver consolidato il modello concettuale, scegliere formato, schema e collocazione del file di configurazione.
-- Tradurre le regole sugli identificatori stabili in una rappresentazione concreta e definire come collegare Artifact a Product, Component e Target.
-- Valutare come rappresentare identificatori e relazioni senza duplicare le fonti canoniche.
-- Definire validazione, compatibilità/versionamento e modalità di mantenimento coerenti con le repository descritte.
-
-La scelta di un file come `project.json` è un'ipotesi di formato, non una decisione già assunta.
+- **Completata:** formato JSON, schema Draft 2020-12 e collocazione root `project.json`.
+- **Completata:** rappresentazione delle entità e relazioni con identificatori stabili.
+- **Completata:** validatore strutturale e semantico, esempi e suite automatica.
+- **In chiusura:** eseguire il validatore sul `project.json` reale nel clone Kubuntu e rivedere le associazioni con l'output effettivo.
 
 ### Fase 3 — Sistema documentale
 
 Dopo aver consolidato il modo di descrivere e organizzare un progetto concreto, affrontare separatamente l'astrazione del sistema documentale: organizzazione dei file, livelli di istruzioni, comportamento dell'assistente, documentazione, decisioni, trace, evidenze, regole di aggiornamento e ciclo di vita.
 
-Questa fase non deve anticipare o condizionare la definizione del modello del progetto. Il modello documentale dovrà poter essere applicato a un progetto già descritto, senza confondersi con i suoi dati.
+Questa fase è indipendente dalla configurazione del progetto e potrà essere affrontata dopo la chiusura della validazione del file reale.
 
 ## Stato
 
@@ -447,14 +431,14 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 - Relazioni e cardinalità: catalogo v1 formalizzato; i vincoli tra più entità richiedono il validatore semantico.
 - Identificatori: sintassi v1, prefissi tipizzati e unicità globale definiti; il non riuso richiede uno storico esterno.
 - Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; componenti, dipendenze, tecnologie, target e tipi di Artifact rappresentati in `project.json`. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate.
-- Contratto dei dati v1: specificato in questa sezione e da verificare con JSON Schema e validatore semantico.
+- Contratto dei dati v1: specificato in questa sezione e implementato in JSON Schema e validatore semantico.
 - JSON Schema Draft 2020-12: presente in `schemas/project.schema.json`; il meta-schema è verificato dalla suite dedicata.
 - Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; suite dedicata eseguita su Kubuntu il 2026-12-26, 14/14 test PASS.
-- Configurazione concreta di Ciao-GUI: presente in `project.json`; la validazione locale del file e la revisione delle associazioni sono il passaggio conclusivo.
+- Configurazione concreta di Ciao-GUI: presente in `project.json`; validazione locale del file e revisione conclusiva delle associazioni ancora da completare.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
 
 ## Manutenzione
 
-Aggiornare questo documento quando vengono prese decisioni sul modello concettuale. Quando il modello sarà consolidato, trasferire le decisioni stabili nella configurazione e nella documentazione canonica appropriate, evitando di mantenere qui copie discordanti.
+Aggiornare questo documento quando cambiano le decisioni sul modello concettuale. La configurazione concreta e le relazioni correnti hanno come fonte dati `project.json`; mantenere qui soltanto spiegazioni, criteri e rimandi, evitando copie discordanti.
 
-**Ultimo aggiornamento:** 2026-12-26 — formalizzato il contratto dati v1, aggiunti JSON Schema, validatore semantico Python ed esempi strutturali.
+**Ultimo aggiornamento:** 2026-12-26 — completata la prima mappatura concreta di Ciao-GUI in `project.json`; validazione locale del file ancora da completare.
