@@ -104,7 +104,7 @@ La suite è stata estesa per verificare il limite di lettura e la selezione mira
 - **22/12/2026 — suite Android Builder:** `python3 tools/android/test_android_build.py`, eseguita su Kubuntu: **PASS 28/28** (`Ran 28 tests` / `OK`). La suite copre ABI, validazione JSON, preparazione build, host e rilevamento toolchain; non esegue una build reale.
 - **22/12/2026 — suite App Test Runner:** `python3 tools/android/app-test-runner/test_app_test_runner.py`, eseguita su Kubuntu: **PASS 14/14** (`Ran 14 tests` / `OK`). La suite copre configurazione, modalità e primitive dell'orchestratore; non avvia ADB/AVD e non sostituisce la prova runtime.
 
-- **25/12/2026 — tentativo UI E2E su Kubuntu:** preflight lifecycle PASS e AVD `Medium_Phone_API_37.0` avviato. Build bloccata dal controllo preventivo del builder: rilevati Java/Javac 25, mentre la toolchain corrente richiede major 17; Gradle e la suite UI non sono stati eseguiti. Report `build/android/test-reports/app-test-runner-20261225-114446.json`. Il cleanup della vecchia implementazione ha spento l'AVD avviato dal runner; la nuova policy `ui_e2e` lo manterrà acceso anche in caso di errore.
+- **25/12/2026 — tentativo UI E2E su Kubuntu (superato dalla verifica del 26/12):** preflight lifecycle PASS e AVD `Medium_Phone_API_37.0` avviato. Build bloccata dal controllo preventivo del builder: rilevati Java/Javac 25, mentre la toolchain corrente richiede major 17; Gradle e la suite UI non sono stati eseguiti. Report `build/android/test-reports/app-test-runner-20261225-114446.json`.
 - **24/12/2026 — launcher Android Python:** su Kubuntu `py_compile` e `test_run_android_os.py` **5/5 PASS**. Suite automatiche aggiornate: orchestratore 24/24, lifecycle 33/33, Native UI E2E 6/6; totale **68 test PASS**. Pipeline ordinaria runtime PASS con JDK 17 (report `app-test-runner-20261224-232533.json`). UI E2E dedicata runtime PASS con JDK 17 (report `app-test-runner-20261224-235005.json`).
 - **24/12/2026 — orchestratore Android:** `py_compile` e suite aggiornata **24/24 PASS**. Copertura: validazione `ui_e2e`, feature builder, avvio Activity MCP, raccolta Logcat e cleanup idempotente del port forwarding. I test unitari Native UI E2E sono **6/6 PASS**, inclusi i due test di regressione per l'identificatore canonico `TodoPage::mobile-rows-list`. La successiva prova runtime su AVD ha superato tutti gli scenari funzionali e il cleanup.
 
@@ -124,9 +124,14 @@ I test Android previsti dalle suite usano esclusivamente AVD installati e pronti
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — comandi e stato Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-25 — policy `ui_e2e` aggiornata per lasciare sempre acceso l'AVD; aggiunti due test unitari della policy, esecuzione ancora da raccogliere. Ultimo tentativo runtime UI E2E bloccato prima di Gradle per JDK 25 (richiesto JDK 17), report `app-test-runner-20261225-114446.json`.
+- **Ultimo aggiornamento:** 2026-12-26 — registrato il superamento del target Android aggregato e aggiornato lo stato dei test UI E2E, smoke e probe.
 
 
 ## Pipeline completa Ciao-GUI — 22/12/2026
 
 Su Kubuntu, AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`), la pipeline `pipeline` ha restituito `APP_TEST_RUNNER_RESULT.result=SUCCESS`. Preflight ADB/AVD, build Cargo/Gradle Debug (ABI x86_64), installazione APK, avvio di `CiaoActivity`, smoke test, cleanup tramite Recenti e spegnimento/verifica chiusura AVD tutti PASS. La diagnostica finale dell'app conferma `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`. Report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s. La suite lifecycle aggiornata è stata rieseguita dopo la correzione dei fixture e ha restituito 27/27 PASS.
+
+
+## Target Android aggregato — 26/12/2026
+
+Su Kubuntu, commit `f01343f70e50c00d44eaf470be0ceaad54c7c8f1`, `python3 scripts/test/test-suite.py --target android` ha restituito **PASS=5 FAIL=0 BLOCKED=0 SKIP=0**. `android-cloud-auth` e `android-auth-bridge` PASS; `android-ui-e2e` PASS con build Rust Android x86_64, Gradle `:app:assembleDebug`, installazione APK, avvio Activity/MCP e scenari funzionali Slint; `android-smoke` PASS; `android-ui-probe` PASS. L'AVD `Medium_Phone_API_37.0` era già attivo (`emulator-5554`) e non è stato avviato dal runner in questa esecuzione. Cleanup app e port forwarding PASS; AVD mantenuto acceso. La probe ha acquisito screenshot e gerarchia UI a 2 nodi: è diagnostica e non certifica l'interazione dei singoli controlli Slint. L'autostart da AVD spento non è stato verificato in questa esecuzione; la policy ownership dispone di una precedente prova runtime 2/2 del 24/12.
