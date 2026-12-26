@@ -366,6 +366,10 @@ def main() -> int:
                 config["avd_name"] = avd_name_for_serial(
                     find_adb(), resolve_emulator_path(), config["serial"]
                 )
+            elif config["avd_name"]:
+                config["avd_name"] = choose_avd(
+                    resolve_emulator_path(), selected=config["avd_name"], interactive=False
+                )
             else:
                 config["avd_name"] = choose_avd(resolve_emulator_path())
         except AvdSelectionError as error:
