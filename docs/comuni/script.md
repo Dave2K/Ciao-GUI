@@ -55,6 +55,7 @@ La convenzione si applica alle conversioni future di script Bash/PowerShell che 
 | `scripts/test/` | Suite e verifiche automatizzate |
 | `scripts/configure/` | Configurazioni locali, incluse credenziali OAuth |
 | `scripts/setup/` | Preparazione directory `build/` e aggiornamento toolchain |
+| `scripts/project-config/` | Validazione della configurazione descrittiva del progetto tramite JSON Schema e controlli semantici |
 | `scripts/setup/update-environment/update-environment.py` | Diagnostica e aggiornamento selettivo dei componenti Linux; macOS e Windows mantengono le implementazioni specifiche di piattaforma |
 
 ## Procedura ambiente
