@@ -78,8 +78,8 @@ def main() -> int:
             print(f"FAIL: {executable} non disponibile", file=sys.stderr)
             return 1
     branch = subprocess.run(["git", "branch", "--show-current"], cwd=ROOT, text=True, capture_output=True, check=False)
-    if branch.returncode or branch.stdout.strip() != "da-sistemare":
-        print("FAIL: eseguire sul branch da-sistemare", file=sys.stderr)
+    if branch.returncode or branch.stdout.strip() != "main":
+        print("FAIL: eseguire sul branch main", file=sys.stderr)
         return 1
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(ROOT / "build/linux/native/cargo")

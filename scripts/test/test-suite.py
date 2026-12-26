@@ -258,6 +258,12 @@ def main() -> int:
             base_env,
             results,
         )
+        run_command(
+            "Test default branch dell'utility check-pull",
+            [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts" / "test" / "tests"), "-p", "test_chk_pull.py"],
+            base_env,
+            results,
+        )
 
     if args.step in ("all", "setup-environment"):
         run_command(

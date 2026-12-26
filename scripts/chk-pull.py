@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-DEFAULT_BRANCH = "da-sistemare"
+DEFAULT_BRANCH = "main"
 EXPECTED_REPOSITORY = "Dave2K/Ciao-GUI"
 
 
