@@ -1,0 +1,710 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "project.ciao-gui",
+    "name": "Ciao-GUI",
+    "description": "Applicazione software multipiattaforma con interfacce Native e Web, dominio condiviso e servizio locale di supporto Google Drive."
+  },
+  "products": [
+    {
+      "id": "product.ciao-gui",
+      "name": "Ciao-GUI",
+      "description": "Prodotto software con applicazione Native e applicazione Web."
+    }
+  ],
+  "components": [
+    {
+      "id": "component.ciao-core",
+      "name": "ciao-core",
+      "description": "Libreria Rust condivisa per dominio, modelli, regole e validazione JSON.",
+      "kind": "library"
+    },
+    {
+      "id": "component.ciao-i18n",
+      "name": "ciao-i18n",
+      "description": "Libreria Rust condivisa per il catalogo dei messaggi applicativi.",
+      "kind": "library"
+    },
+    {
+      "id": "component.native",
+      "name": "Ciao-GUI Native",
+      "description": "Applicazione Rust con interfaccia Slint e adattatori specifici per piattaforma.",
+      "kind": "application"
+    },
+    {
+      "id": "component.web",
+      "name": "Ciao-GUI Web",
+      "description": "Applicazione Rust/Leptos CSR compilata in WebAssembly per l'esecuzione nel browser.",
+      "kind": "application"
+    },
+    {
+      "id": "component.web-server",
+      "name": "Ciao-GUI Web Server",
+      "description": "Servizio host locale per OAuth e trasferimenti Google Drive; non è una terza applicazione UI.",
+      "kind": "service"
+    }
+  ],
+  "repositories": [
+    {
+      "id": "repository.ciao-gui",
+      "name": "Dave2K/Ciao-GUI",
+      "description": "Repository Git che contiene il workspace Cargo, le applicazioni e le librerie del progetto.",
+      "url": "https://github.com/Dave2K/Ciao-GUI",
+      "vcs": "git"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "technology.rust",
+      "name": "Rust",
+      "kind": "language"
+    },
+    {
+      "id": "technology.slint",
+      "name": "Slint",
+      "kind": "framework"
+    },
+    {
+      "id": "technology.leptos",
+      "name": "Leptos",
+      "kind": "framework"
+    },
+    {
+      "id": "technology.webassembly",
+      "name": "WebAssembly",
+      "kind": "runtime"
+    },
+    {
+      "id": "technology.html-css",
+      "name": "HTML e CSS",
+      "kind": "other"
+    },
+    {
+      "id": "technology.cargo",
+      "name": "Cargo",
+      "kind": "build_tool"
+    },
+    {
+      "id": "technology.trunk",
+      "name": "Trunk",
+      "kind": "build_tool"
+    },
+    {
+      "id": "technology.indexeddb",
+      "name": "IndexedDB",
+      "kind": "database"
+    },
+    {
+      "id": "technology.google-drive",
+      "name": "Google Drive API",
+      "kind": "integration"
+    },
+    {
+      "id": "technology.gradle",
+      "name": "Gradle",
+      "kind": "build_tool"
+    },
+    {
+      "id": "technology.android-sdk",
+      "name": "Android SDK",
+      "kind": "toolchain"
+    },
+    {
+      "id": "technology.xcode",
+      "name": "Xcode",
+      "kind": "toolchain"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "platform.linux",
+      "name": "Linux",
+      "kind": "operating_system"
+    },
+    {
+      "id": "platform.windows",
+      "name": "Windows",
+      "kind": "operating_system"
+    },
+    {
+      "id": "platform.macos",
+      "name": "macOS",
+      "kind": "operating_system"
+    },
+    {
+      "id": "platform.android",
+      "name": "Android",
+      "kind": "mobile_os"
+    },
+    {
+      "id": "platform.ios",
+      "name": "iOS",
+      "kind": "mobile_os"
+    },
+    {
+      "id": "platform.web-browser",
+      "name": "Web Browser",
+      "kind": "browser"
+    }
+  ],
+  "hosts": [
+    {
+      "id": "host.kubuntu",
+      "name": "Kubuntu / Linux",
+      "description": "Host principale di sviluppo; compila e testa Native Linux e Android e supporta sviluppo/test Web.",
+      "roles": [
+        "development",
+        "build",
+        "test"
+      ]
+    },
+    {
+      "id": "host.windows",
+      "name": "Windows",
+      "description": "Host Windows per sviluppo, build e test Native Windows e Web.",
+      "roles": [
+        "development",
+        "build",
+        "test"
+      ]
+    },
+    {
+      "id": "host.macos",
+      "name": "macOS",
+      "description": "Host macOS per sviluppo, build e test Native macOS, iOS e Web.",
+      "roles": [
+        "development",
+        "build",
+        "test"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "target.native-linux-desktop",
+      "name": "Native Linux Desktop",
+      "kind": "desktop"
+    },
+    {
+      "id": "target.native-windows-desktop",
+      "name": "Native Windows Desktop",
+      "kind": "desktop"
+    },
+    {
+      "id": "target.native-macos-desktop",
+      "name": "Native macOS Desktop",
+      "kind": "desktop"
+    },
+    {
+      "id": "target.native-android",
+      "name": "Native Android",
+      "kind": "mobile"
+    },
+    {
+      "id": "target.native-ios",
+      "name": "Native iOS",
+      "kind": "mobile"
+    },
+    {
+      "id": "target.web-browser",
+      "name": "Web Browser",
+      "kind": "web"
+    },
+    {
+      "id": "target.web-server-linux",
+      "name": "Web Server Linux",
+      "kind": "server"
+    },
+    {
+      "id": "target.web-server-windows",
+      "name": "Web Server Windows",
+      "kind": "server"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "artifact.native-desktop-executable",
+      "name": "Native desktop executable",
+      "kind": "executable"
+    },
+    {
+      "id": "artifact.android-apk",
+      "name": "Android APK",
+      "kind": "package"
+    },
+    {
+      "id": "artifact.ios-app-bundle",
+      "name": "iOS application bundle",
+      "kind": "application_bundle"
+    },
+    {
+      "id": "artifact.web-static-bundle",
+      "name": "Web static HTML/CSS/WebAssembly bundle",
+      "kind": "static_bundle"
+    },
+    {
+      "id": "artifact.web-server-executable",
+      "name": "Web Server host executable",
+      "kind": "executable"
+    }
+  ],
+  "relations": [
+    {
+      "type": "repository_component",
+      "from": "repository.ciao-gui",
+      "to": "component.ciao-core"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.ciao-gui",
+      "to": "component.ciao-i18n"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.ciao-gui",
+      "to": "component.native"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.ciao-gui",
+      "to": "component.web"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.ciao-gui",
+      "to": "component.web-server"
+    },
+    {
+      "type": "product_component",
+      "from": "product.ciao-gui",
+      "to": "component.ciao-core"
+    },
+    {
+      "type": "product_component",
+      "from": "product.ciao-gui",
+      "to": "component.ciao-i18n"
+    },
+    {
+      "type": "product_component",
+      "from": "product.ciao-gui",
+      "to": "component.native"
+    },
+    {
+      "type": "product_component",
+      "from": "product.ciao-gui",
+      "to": "component.web"
+    },
+    {
+      "type": "product_component",
+      "from": "product.ciao-gui",
+      "to": "component.web-server"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.ciao-i18n",
+      "to": "component.ciao-core",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.native",
+      "to": "component.ciao-core",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.native",
+      "to": "component.ciao-i18n",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.web",
+      "to": "component.ciao-core",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.web",
+      "to": "component.ciao-i18n",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.web-server",
+      "to": "component.ciao-core",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_communication",
+      "from": "component.web",
+      "to": "component.web-server",
+      "mechanism": "HTTP su loopback (127.0.0.1:8081)",
+      "direction": "bidirectional"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.ciao-core",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.ciao-i18n",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.slint",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.cargo",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.gradle",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.android-sdk",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.xcode",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.leptos",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.webassembly",
+      "role": "runtime"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.html-css",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.cargo",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.trunk",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.indexeddb",
+      "role": "runtime"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.google-drive",
+      "role": "integration"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web-server",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web-server",
+      "to": "technology.cargo",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web-server",
+      "to": "technology.google-drive",
+      "role": "integration"
+    },
+    {
+      "type": "host_platform",
+      "from": "host.kubuntu",
+      "to": "platform.linux"
+    },
+    {
+      "type": "host_platform",
+      "from": "host.windows",
+      "to": "platform.windows"
+    },
+    {
+      "type": "host_platform",
+      "from": "host.macos",
+      "to": "platform.macos"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.native-linux-desktop",
+      "to": "platform.linux"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.native-windows-desktop",
+      "to": "platform.windows"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.native-macos-desktop",
+      "to": "platform.macos"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.native-android",
+      "to": "platform.android"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.native-ios",
+      "to": "platform.ios"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.web-browser",
+      "to": "platform.web-browser"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.web-server-linux",
+      "to": "platform.linux"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.web-server-windows",
+      "to": "platform.windows"
+    },
+    {
+      "type": "product_target",
+      "from": "product.ciao-gui",
+      "to": "target.native-linux-desktop",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/kubuntu/build.md",
+        "docs/targets/kubuntu/testing.md"
+      ]
+    },
+    {
+      "type": "product_target",
+      "from": "product.ciao-gui",
+      "to": "target.native-windows-desktop",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/windows/testing.md"
+      ]
+    },
+    {
+      "type": "product_target",
+      "from": "product.ciao-gui",
+      "to": "target.native-macos-desktop",
+      "support": "implemented"
+    },
+    {
+      "type": "product_target",
+      "from": "product.ciao-gui",
+      "to": "target.native-android",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/android/build.md",
+        "docs/targets/android/testing.md"
+      ]
+    },
+    {
+      "type": "product_target",
+      "from": "product.ciao-gui",
+      "to": "target.native-ios",
+      "support": "implemented",
+      "evidence_refs": [
+        "docs/targets/ios/testing.md",
+        "docs/targets/ios/build.md"
+      ]
+    },
+    {
+      "type": "product_target",
+      "from": "product.ciao-gui",
+      "to": "target.web-browser",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/web/testing.md",
+        "docs/targets/kubuntu/build.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.native",
+      "to": "target.native-linux-desktop",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/kubuntu/build.md",
+        "docs/targets/kubuntu/testing.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.native",
+      "to": "target.native-windows-desktop",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/windows/testing.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.native",
+      "to": "target.native-macos-desktop",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.native",
+      "to": "target.native-android",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/android/build.md",
+        "docs/targets/android/testing.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.native",
+      "to": "target.native-ios",
+      "support": "implemented",
+      "evidence_refs": [
+        "docs/targets/ios/testing.md",
+        "docs/targets/ios/build.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.web",
+      "to": "target.web-browser",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/web/testing.md",
+        "docs/targets/kubuntu/build.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.web-server",
+      "to": "target.web-server-linux",
+      "support": "implemented",
+      "evidence_refs": [
+        "docs/generali/architettura.md",
+        "docs/generali/workspace-cargo.md"
+      ]
+    },
+    {
+      "type": "component_target",
+      "from": "component.web-server",
+      "to": "target.web-server-windows",
+      "support": "implemented",
+      "evidence_refs": [
+        "docs/generali/architettura.md",
+        "docs/generali/workspace-cargo.md"
+      ]
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.native",
+      "to": "artifact.native-desktop-executable"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.native-desktop-executable",
+      "to": "target.native-linux-desktop"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.native-desktop-executable",
+      "to": "target.native-windows-desktop"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.native-desktop-executable",
+      "to": "target.native-macos-desktop"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.native",
+      "to": "artifact.android-apk"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.android-apk",
+      "to": "target.native-android"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.native",
+      "to": "artifact.ios-app-bundle"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.ios-app-bundle",
+      "to": "target.native-ios"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.web",
+      "to": "artifact.web-static-bundle"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.web-static-bundle",
+      "to": "target.web-browser"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.web-server",
+      "to": "artifact.web-server-executable"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.web-server-executable",
+      "to": "target.web-server-linux"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.web-server-executable",
+      "to": "target.web-server-windows"
+    }
+  ]
+}
