@@ -43,6 +43,16 @@ Non ripetere prove già verificate senza una modifica pertinente. Le prove su Ku
 - **2026-12-26 — Kubuntu, Native Logging:** runner `python3 scripts/test/test-suite.py --step native-logging` **PASS=1, FAIL=0, BLOCKED=0, SKIP=0**. Suite Python del runner **7/7**; test Rust workspace **52/52** (24 `ciao-core`, 24 `ciao-gui-native`, 4 `ciao-i18n`); controlli statici MessageBox/logger PASS; test Rust write/flush **4/4**; prova runtime logger su file e stderr PASS, incluso fallback su stderr. Restano fuori da questa automazione la conferma visiva del MessageBox/rendering e il comportamento reale del filesystem in caso di errore write/flush; UI E2E non eseguito.
 
 
+## Verifica runner, check-pull e Native Logging — 2026-12-26
+
+Su Kubuntu, dopo la sincronizzazione del branch operativo `main` al commit `7536fe0388ca9defea2dc10b550fccc5e8d32fd9`, l'utente ha eseguito:
+
+- `python3 scripts/chk-pull.py`: **PASS**, branch richiesto `main`, working tree pulita, HEAD locale e remoto coincidenti.
+- `python3 scripts/test/test-suite.py --step test-runner`: **PASS=2, FAIL=0, BLOCKED=0, SKIP=0**. Superati i test automatici del runner/messaggistica e il test del branch predefinito di `chk-pull`.
+- `python3 scripts/test/test-suite.py --step native-logging`: **PASS=1, FAIL=0, BLOCKED=0, SKIP=0**. Superato il collaudo Native Logging Linux, che comprende i test unitari Python dedicati, i test Rust, i controlli statici MessageBox/logger, i test write/flush e la prova runtime del logger.
+
+Report: `build/linux/test-reports/test-suite-test-runner.json` e `build/linux/test-reports/test-suite-native-logging.json`. Questi risultati certificano gli step indicati su Kubuntu; non costituiscono una verifica dell'intera suite Linux desktop né di altri host.
+
 ## UI E2E Native Desktop — 2026-12-24
 
 Su Kubuntu, la suite `python3 scripts/test/test-suite.py --step native-ui-e2e` ha restituito **PASS=1, FAIL=0, BLOCKED=0, SKIP=0** (32,168 s; exit code 0). Il runner ha invocato `scripts/test/test-native-ui-e2e.py --target desktop`. Scenari superati: vittoria a Indovinello in 7 tentativi con verifica del messaggio e del conteggio; navigazione Ciao/Indovinello/To Do e invio dei moduli; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione dell'attività e persistenza; eliminazione del gruppo e persistenza dell'eliminazione. Report: `build/linux/test-reports/test-suite-native-ui-e2e.json`. Questa evidenza certifica gli scenari UI E2E Native Desktop eseguiti su Kubuntu; non certifica Windows, macOS, Android o iOS.
