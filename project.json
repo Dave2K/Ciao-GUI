@@ -392,6 +392,12 @@
     },
     {
       "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.google-drive",
+      "role": "integration"
+    },
+    {
+      "type": "component_technology",
       "from": "component.web",
       "to": "technology.rust",
       "role": "implementation"
@@ -431,12 +437,6 @@
       "from": "component.web",
       "to": "technology.indexeddb",
       "role": "runtime"
-    },
-    {
-      "type": "component_technology",
-      "from": "component.web",
-      "to": "technology.google-drive",
-      "role": "integration"
     },
     {
       "type": "component_technology",
@@ -550,11 +550,7 @@
       "type": "product_target",
       "from": "product.ciao-gui",
       "to": "target.native-ios",
-      "support": "implemented",
-      "evidence_refs": [
-        "docs/targets/ios/testing.md",
-        "docs/targets/ios/build.md"
-      ]
+      "support": "implemented"
     },
     {
       "type": "product_target",
@@ -605,11 +601,7 @@
       "type": "component_target",
       "from": "component.native",
       "to": "target.native-ios",
-      "support": "implemented",
-      "evidence_refs": [
-        "docs/targets/ios/testing.md",
-        "docs/targets/ios/build.md"
-      ]
+      "support": "implemented"
     },
     {
       "type": "component_target",
