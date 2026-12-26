@@ -109,3 +109,16 @@ Esito: **PASS=10, FAIL=0, BLOCKED=0, SKIP=0**. Tutti i dieci controlli risultano
 Report aggregato: `build/linux/test-reports/test-suite-target-linux-desktop.json`.
 
 Questa esecuzione costituisce la verifica aggregata del target Native Linux desktop su Kubuntu per il commit indicato. Non certifica gli host Windows/macOS né i target Android/iOS/Web.
+
+
+## Discovery test unitari Python — 2026-12-26
+
+Su Kubuntu, dopo `check-pull` sul branch operativo `main`, con working tree pulita e HEAD locale/remoto coincidenti al commit `7f18af2bd21ad490e4ed4bbe5495106a7f1357a3`, l'utente ha eseguito:
+
+```bash
+python3 scripts/test/test-suite.py --target python-unit-tests
+```
+
+Esito: **PASS=11, FAIL=0, BLOCKED=0, SKIP=0**. Tutti gli 11 gruppi di discovery sono stati eseguiti con esito PASS: scripts/android, scripts/build, scripts/configure/google-drive, scripts/lib, scripts/run, scripts/setup, scripts/setup/update-environment, scripts/test, tools/android/app-test-runner, tools/android e tools/common. Il report è `build/linux/test-reports/test-suite-target-python-unit-tests.json`.
+
+Questa evidenza certifica le suite unitarie Python censite e incluse nel target sul commit indicato. Non certifica test runtime, UI E2E, AVD, browser, OAuth reale o l'esecuzione su host Windows/macOS.
