@@ -3,14 +3,14 @@
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
 
 - **Creato:** non ricostruibile.
-- **Ultimo aggiornamento:** 2026-12-22.
+- **Ultimo aggiornamento:** 2026-12-26.
 - **Cronologia introdotta:** 2026-12-21 17:14.
 - **Stato:** DA SISTEMARE.
 - **Target:** Android (host Kubuntu/Linux).
 - **Gravità/Priorità:** S2/P2.
 - **Problema:** bridge AuthorizationClient e rinnovo token in seguito a HTTP 401.
-- **Correzione applicata:** il gateway dichiara e propaga `ApiException` da `getAuthorizationResultFromIntent`; il chiamante Activity gestisce già l'eccezione tramite il proprio blocco `catch (Exception)`. Il test JVM del gateway dichiara l'eccezione.
-- **Prossimo passo:** verificare la compilazione APK e i test JVM su Kubuntu; poi completare i casi Activity/PendingIntent, annullamento, errori Task e retry 401. Eseguire UI E2E su AVD. Non usare token reali.
+- **Correzione applicata:** il gateway dichiara e propaga `ApiException` da `getAuthorizationResultFromIntent`; il chiamante Activity gestisce già l'eccezione tramite il proprio blocco `catch (Exception)`. Il test JVM usa un proxy locale per `AuthorizationClient` e oggetti Google costruiti tramite API pubbliche, senza Mockito né mock strumentali di classi Android/Play Services. La correzione del test harness è in attesa di esecuzione su Kubuntu.
+- **Prossimo passo:** eseguire il test JVM aggiornato e verificare la compilazione APK su Kubuntu; poi completare i casi Activity/PendingIntent, annullamento ed errori Task. La logica retry 401 ha già superato i 3 test deterministici riportati nel report Android del 2026-12-26. Eseguire UI E2E su AVD quando disponibile. Non usare token reali.
 - **Cronologia:** 2026-12-21 17:14 — voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
 
 ## K13 — Warning Android SDK XML versione 4
