@@ -386,7 +386,7 @@ def main() -> int:
             android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
             android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
             run_command(
-                "Test JVM Google Authorization gateway (mock Play Services)",
+                "Test JVM Google Authorization gateway (proxy Play Services)",
                 [
                     str(gradle), "--no-daemon", "--console=plain",
                     "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
