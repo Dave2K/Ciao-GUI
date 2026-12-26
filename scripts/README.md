@@ -134,10 +134,10 @@ Verifica task VS Code Web su Kubuntu (2026-12-24): `03 RUN - Web Debug` e `04 RU
 
 ### Validatore della configurazione del progetto
 
-Il validatore legge lo schema Draft 2020-12 da \`schemas/project.schema.json\`, controlla i vincoli strutturali e applica le regole semantiche su identificatori, riferimenti, cardinalità e relazioni. La dipendenza Python è dichiarata in \`scripts/project-config/requirements.txt\`.
+Il validatore legge lo schema Draft 2020-12 da `schemas/project.schema.json`, controlla i vincoli strutturali e applica le regole semantiche su identificatori, riferimenti, cardinalità e relazioni. La dipendenza Python è dichiarata in `scripts/project-config/requirements.txt`.
 
-- Validazione: \`python3 scripts/project-config/validate-project.py -path project.json\`
-- Test unitari: \`python3 scripts/project-config/tests/test_validate_project.py -v\`
-- Se \`-path\` è omesso, viene usato \`project.json\` nella root del repository.
+- Validazione: `python3 scripts/project-config/validate-project.py -path project.json`
+- Test unitari: `python3 scripts/project-config/tests/test_validate_project.py -v`
+- Se `-path` è omesso, viene usato `project.json` nella root del repository.
 
-Gli esempi sintetici del contratto v1 sono in \`schemas/examples/\`. Non costituiscono la configurazione reale di Ciao-GUI.
+Gli esempi sintetici del contratto v1 sono in `schemas/examples/`. Non costituiscono la configurazione reale di Ciao-GUI.
