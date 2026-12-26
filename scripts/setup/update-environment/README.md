@@ -297,7 +297,7 @@ Un'interruzione tramite Ctrl+C viene gestita come annullamento esplicito: messag
 - Suite automatica `setup-environment`: **38/38 PASS** su VM Ubuntu (2026-12-25); i comandi esterni sono simulati.
 - Prova reale multi-target su VM Ubuntu completata; estrazione pulita di Gradle 9.3.1 e verifica runtime **PASS il 2026-12-25**, senza workaround manuale. La directory installata è stata rimossa e ricreata dall'archivio ZIP verificato.
 - La verifica su VM Ubuntu vergine copre suite, runtime multi-target, predisposizione delle directory e reinstallazione pulita di Gradle 9.3.1: PASS.
-- Su Kubuntu il 2026-12-26 la suite host ha superato **41/41 test** e il runtime multi-target è terminato correttamente. È però emerso che il primo `apt-get update` veniva eseguito prima della migrazione di `vscode.list`, producendo warning di duplicazione; il successivo aggiornamento APT, dopo la migrazione, non li ha più mostrati. La correzione anticipa la migrazione prima del primo refresh. La nuova suite (42 test) e il runtime host devono essere ripetuti per verificare questa regressione corretta; il collaudo VM vergine non va ripetuto.
+- Su Kubuntu il 2026-12-26 la suite host aggiornata ha superato **42/42 test** e il runtime multi-target (`desktop`, `web`, `android`) è terminato correttamente. Nel runtime successivo alla correzione, gli aggiornamenti APT non hanno più segnalato la sorgente VS Code duplicata; la migrazione preventiva è inoltre coperta dal test di sequenza `test_apply_selected_migra_vscode_prima_di_apt_update`. Diagnostica finale Linux, Rust/workspace, Playwright e Android SDK: OK. Resta un avviso non bloccante per il file `config.ini` mancante dell'AVD `Medium_Phone_API_37.0`; non ha impedito il completamento dell'aggiornamento. La prova VM Ubuntu vergine resta PASS e non va ripetuta.
 
 ### macOS e Windows
 Restano fuori da questa fase. La compatibilità e i test devono essere affrontati nelle rispettive fasi, senza dichiarare parità sulla base dei test Linux.
@@ -317,7 +317,7 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Script Bash Linux | RIMOSSO |
 | Verifica runtime su VM Ubuntu vergine | PASS: suite, runtime multi-target, directory e Gradle pulito |
 | VM Ubuntu | Suite 38/38 PASS; aggiornamento reale multi-target e reinstallazione pulita Gradle 9.3.1 PASS senza workaround (2026-12-25) |
-| Kubuntu host | Suite 41/41 PASS e runtime multi-target completato (2026-12-26); regressione sull'ordine della migrazione APT corretta nel codice, nuova suite 42 test e runtime da ripetere |
+| Kubuntu host | **42/42 test PASS** e runtime multi-target completato su Kubuntu (2026-12-26); nessun warning APT per la sorgente VS Code duplicata nel runtime successivo alla correzione. Diagnostica finale OK; resta l'avviso non bloccante per `config.ini` dell'AVD `Medium_Phone_API_37.0` assente |
 | Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
 La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e non certifica l'implementazione operativa descritta in questo README.
@@ -349,4 +349,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-26 — suite e runtime multi-target Kubuntu completati; corretta la sequenza per migrare la sorgente APT VS Code prima del primo aggiornamento degli indici. La suite aggiornata (42 test) e il runtime Kubuntu devono ancora confermare la correzione. La prova VM Ubuntu vergine resta PASS. Lo script resta in uno stato intermedio: dovrà essere adeguato alla futura configurazione globale.
+**Ultimo aggiornamento:** 2026-12-26 — su Kubuntu, suite aggiornata 42/42 PASS e runtime multi-target completato; nessun warning APT per la sorgente VS Code duplicata dopo la correzione della sequenza di migrazione preventiva. Diagnostica finale OK, con il solo avviso non bloccante relativo al `config.ini` dell'AVD `Medium_Phone_API_37.0`. La prova VM Ubuntu vergine resta PASS. Lo script resta in uno stato intermedio: dovrà essere adeguato alla futura configurazione globale.
