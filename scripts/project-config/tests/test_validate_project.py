@@ -23,6 +23,7 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
             path.stem: json.loads(path.read_text(encoding="utf-8"))
             for path in (ROOT / "schemas" / "examples").glob("*.json")
         }
+        cls.project = json.loads((ROOT / "project.json").read_text(encoding="utf-8"))
 
     def setUp(self):
         self.document = copy.deepcopy(self.examples["cli"])
@@ -49,6 +50,12 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
                     validate_project.validate_document(document, self.schema),
                     [],
                 )
+
+    def test_repository_project_configuration_passes_schema_and_semantics(self):
+        self.assertEqual(
+            validate_project.validate_document(self.project, self.schema),
+            [],
+        )
 
     def test_schema_is_valid_draft_2020_12(self):
         validate_project.Draft202012Validator.check_schema(self.schema)
