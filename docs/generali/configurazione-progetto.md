@@ -95,11 +95,13 @@ Il modello del progetto può elencare gli host di riferimento, ma non deve regis
 
 ### Target — Destinazione
 
-Rappresenta una destinazione concreta di compilazione, esecuzione o distribuzione per un prodotto o componente.
+Rappresenta un profilo di destinazione concreto per un prodotto o componente: ambiente di esecuzione o distribuzione e, quando pertinente, profilo di compilazione.
 
-Esempi: Native Desktop Linux, Android, iOS e Web Browser. Un target è associato a una piattaforma e può specificare architettura, formato o profilo di distribuzione quando necessario.
+Esempi: Native Desktop, Android, iOS e Web Browser. Un target può corrispondere a più piattaforme (per esempio Native Desktop può comprendere Linux, Windows e macOS) e può specificare architettura, ABI, runtime, formato o profilo di distribuzione.
 
-Un target non è un host: Kubuntu può essere host di sviluppo per un target Android o Web.
+Il target logico del progetto non va confuso con il target triple di una toolchain, come `x86_64-unknown-linux-gnu` o `wasm32-unknown-unknown`: quest'ultimo è un dettaglio tecnico di compilazione, eventualmente associato al profilo di destinazione.
+
+Un target non è un host: Kubuntu può essere host di sviluppo per target Native Linux, Android e Web.
 
 ## Relazioni e cardinalità
 
@@ -115,11 +117,12 @@ Le cardinalità seguenti sono regole concettuali iniziali. Le relazioni opzional
 | Component ↔ Technology | N:M | Un componente può usare più tecnologie e una tecnologia può essere condivisa |
 | Component ↔ Component | N:M | I componenti possono dipendere o integrarsi tra loro |
 | Component/Product ↔ Target | N:M | Più componenti o prodotti possono essere destinati a più target |
-| Target → Platform | N:1 | Ogni target identifica la piattaforma di destinazione principale |
-| Host → Platform | N:1 | Ogni host è descritto tramite la propria piattaforma |
-| Host ↔ Target | N:M | Un host può produrre o verificare più target; un target può essere gestito da più host |
+| Target ↔ Platform | N:M | Un profilo di destinazione può comprendere più piattaforme e una piattaforma può essere usata da più target |
+| Host → Platform | N:1 (profilo principale) | Ogni host è descritto tramite la propria piattaforma principale |
 
 Le relazioni tra componenti devono avere un tipo esplicito, per esempio dipendenza, integrazione o inclusione. Non basta un collegamento generico se il significato è rilevante per comprendere l'architettura.
+
+La relazione operativa «questo host può compilare o verificare questo target» non è una relazione strutturale del progetto: appartiene alla configurazione operativa degli strumenti, che deve tenere conto anche di toolchain, prerequisiti e abilitazioni effettive.
 
 Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni nel futuro formato: lo schema concreto dovrà evitare duplicazioni e definire una sola rappresentazione canonica per ciascun legame.
 
@@ -173,6 +176,23 @@ La mappatura mette in evidenza che:
 
 Prima di trasformare questa mappatura in dati strutturati, verificare le associazioni puntuali tra componenti, target e tecnologie contro architettura, workspace Cargo e documentazione dei singoli target.
 
+## Verifica di robustezza del modello
+
+Il modello viene sottoposto a casi astratti diversi da Ciao-GUI per evitare che le entità siano modellate soltanto sulle caratteristiche del primo progetto.
+
+| Caso | Struttura rappresentabile | Esito concettuale |
+|---|---|---|
+| Applicazione CLI semplice | Un progetto, un prodotto, un componente principale, una repository, un host e un target | Coperto; le entità non richiedono molteplicità artificiale |
+| Progetto multi-prodotto | Più prodotti che condividono librerie e componenti, anche con target diversi | Coperto dalle relazioni N:M tra Product, Component e Target |
+| Progetto multi-repository | Componenti distribuiti tra repository diverse e dipendenze tra componenti | Coperto dalle relazioni N:M e dai legami tipizzati tra componenti |
+| Progetto di sole librerie | Nessun prodotto distribuibile autonomamente, componenti pubblicabili o riutilizzabili | Coperto consentendo zero Product; resta da chiarire in una fase successiva come descrivere pacchetti e canali di pubblicazione |
+
+La verifica fa emergere due confini da preservare:
+- il target è un profilo logico di destinazione, non necessariamente una singola piattaforma o un target triple di compilazione;
+- la compatibilità operativa tra host e target non va codificata nella descrizione strutturale del progetto.
+
+Pacchetti pubblicabili, artefatti prodotti e canali di distribuzione potrebbero richiedere un concetto aggiuntivo. Non vengono introdotti ora: prima occorre stabilire se siano parte del modello del prodotto oppure se debbano appartenere a una successiva estensione dedicata alla distribuzione.
+
 ## Sequenza di progettazione
 
 ### Fase 1 — Modello del progetto
@@ -200,7 +220,7 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 
 - Impostazione concettuale: in validazione.
 - Entità iniziali: Project, Product, Component, Repository, Technology, Platform, Host e Target.
-- Relazioni e cardinalità: prima proposta documentata, da verificare su casi ulteriori.
+- Relazioni e cardinalità: prima proposta documentata e verificata concettualmente su casi semplici, multi-prodotto, multi-repository e librerie.
 - Formato e schema: non definiti.
 - Configurazione concreta di Ciao-GUI: non ancora creata.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
