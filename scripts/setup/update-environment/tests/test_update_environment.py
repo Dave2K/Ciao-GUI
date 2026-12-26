@@ -333,6 +333,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         keyring = Path(temporary.name) / "microsoft.gpg"
+        keyring.write_bytes(b"existing-keyring")
         sources_file = Path(temporary.name) / "vscode.sources"
         legacy_file = Path(temporary.name) / "vscode.list"
         legacy_file.write_text(
@@ -370,6 +371,33 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertFalse(legacy_file.exists())
         self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
         self.assertTrue(any(item.args[0][:2] == ["sudo", "rm"] for item in run.call_args_list))
+        calls = [item.args[0] for item in run.call_args_list]
+        source_install = next(
+            index for index, args in enumerate(calls)
+            if args[:2] == ["sudo", "install"] and str(args[-1]).endswith(".sources")
+        )
+        legacy_remove = next(index for index, args in enumerate(calls) if args[:2] == ["sudo", "rm"])
+        gpg_conversion = next(index for index, args in enumerate(calls) if args[0] == "gpg")
+        self.assertLess(source_install, legacy_remove)
+        self.assertLess(legacy_remove, gpg_conversion)
+
+    def test_apply_selected_migra_vscode_prima_di_apt_update(self):
+        events = []
+        selected = [
+            ("common", "apt", {"packages": ["curl"]}),
+            ("common", "executables", {
+                "rust": {"enabled": False},
+                "vscode": {"enabled": True, "repository": {"uri": "https://packages.microsoft.com/repos/code"}},
+            }),
+        ]
+        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository: events.append("repository")), \
+             patch.object(MODULE, "apt_install", side_effect=lambda packages: events.append("apt")), \
+             patch.object(MODULE, "update_vscode_package", side_effect=lambda *args, **kwargs: events.append(("package", kwargs))), \
+             patch.object(MODULE, "section"):
+            MODULE.apply_selected(selected)
+        self.assertEqual(events, [
+            "repository", "apt", ("package", {"repository_ready": True}),
+        ])
 
     def test_update_vscode_package_aggiorna_pacchetto_installato(self):
         outputs = [

@@ -279,7 +279,7 @@ Le funzioni di aggiornamento non eseguono upgrade generali del sistema operativo
 
 ### Regressioni Linux — APT Microsoft e interruzione utente
 
-La configurazione VS Code migra la vecchia sorgente dedicata vscode.list nel file Deb822 vscode.sources quando la definizione è una singola voce Microsoft esatta e usa la stessa chiave, suite e componente. Le architetture dichiarate dalla voce legacy vengono conservate. Il file legacy viene rimosso soltanto dopo la scrittura riuscita della nuova sorgente; se contiene altre voci o una definizione non equivalente, lo script si arresta senza modificarlo per evitare la rimozione di repository estranei.
+La configurazione VS Code migra la vecchia sorgente dedicata vscode.list nel file Deb822 vscode.sources quando la definizione è una singola voce Microsoft esatta e usa la stessa chiave, suite e componente. Le architetture dichiarate dalla voce legacy vengono conservate. Se il keyring esistente è disponibile, la migrazione viene eseguita in preflight prima del primo aggiornamento degli indici APT; il file legacy viene rimosso soltanto dopo la scrittura riuscita della nuova sorgente. Se il keyring manca, la voce legacy resta presente finché la nuova chiave non è stata preparata. Se il file contiene altre voci o una definizione non equivalente, lo script si arresta senza modificarlo per evitare la rimozione di repository estranei.
 
 Un'interruzione tramite Ctrl+C viene gestita come annullamento esplicito: messaggio sintetico su stderr e codice di uscita 130, senza traceback. L'interruzione non equivale a completamento e non avvia automaticamente una ripresa.
 
@@ -297,7 +297,7 @@ Un'interruzione tramite Ctrl+C viene gestita come annullamento esplicito: messag
 - Suite automatica `setup-environment`: **38/38 PASS** su VM Ubuntu (2026-12-25); i comandi esterni sono simulati.
 - Prova reale multi-target su VM Ubuntu completata; estrazione pulita di Gradle 9.3.1 e verifica runtime **PASS il 2026-12-25**, senza workaround manuale. La directory installata è stata rimossa e ricreata dall'archivio ZIP verificato.
 - La verifica su VM Ubuntu vergine copre suite, runtime multi-target, predisposizione delle directory e reinstallazione pulita di Gradle 9.3.1: PASS.
-- Non è richiesto ripetere `setup-environment` sull'host Kubuntu per certificare il test da VM vergine. Il runtime host del 2026-12-26 è stato però interrotto con Ctrl+C durante l'aggiornamento Rust e la diagnostica finale, dopo aver rilevato una sorgente APT VS Code duplicata; non costituisce PASS. La regressione host va completata dopo la verifica della correzione, senza ripetere il collaudo VM.
+- Su Kubuntu il 2026-12-26 la suite host ha superato **41/41 test** e il runtime multi-target è terminato correttamente. È però emerso che il primo `apt-get update` veniva eseguito prima della migrazione di `vscode.list`, producendo warning di duplicazione; il successivo aggiornamento APT, dopo la migrazione, non li ha più mostrati. La correzione anticipa la migrazione prima del primo refresh. La nuova suite (42 test) e il runtime host devono essere ripetuti per verificare questa regressione corretta; il collaudo VM vergine non va ripetuto.
 
 ### macOS e Windows
 Restano fuori da questa fase. La compatibilità e i test devono essere affrontati nelle rispettive fasi, senza dichiarare parità sulla base dei test Linux.
@@ -317,6 +317,7 @@ Restano fuori da questa fase. La compatibilità e i test devono essere affrontat
 | Script Bash Linux | RIMOSSO |
 | Verifica runtime su VM Ubuntu vergine | PASS: suite, runtime multi-target, directory e Gradle pulito |
 | VM Ubuntu | Suite 38/38 PASS; aggiornamento reale multi-target e reinstallazione pulita Gradle 9.3.1 PASS senza workaround (2026-12-25) |
+| Kubuntu host | Suite 41/41 PASS e runtime multi-target completato (2026-12-26); regressione sull'ordine della migrazione APT corretta nel codice, nuova suite 42 test e runtime da ripetere |
 | Windows e macOS | NON MODIFICATI oltre alla separazione del launcher macOS; fasi successive |
 
 La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e non certifica l'implementazione operativa descritta in questo README.
@@ -348,4 +349,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione JSON: params.example.json
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-25 — suite `setup-environment` 38/38 PASS e prova runtime multi-target su VM Ubuntu vergine PASS; predisposizione delle directory verificata; estrazione pulita e verifica di Gradle 9.3.1 riuscite senza workaround. Lo script resta in uno stato intermedio: dovrà essere adeguato alla futura configurazione globale.
+**Ultimo aggiornamento:** 2026-12-26 — suite e runtime multi-target Kubuntu completati; corretta la sequenza per migrare la sorgente APT VS Code prima del primo aggiornamento degli indici. La suite aggiornata (42 test) e il runtime Kubuntu devono ancora confermare la correzione. La prova VM Ubuntu vergine resta PASS. Lo script resta in uno stato intermedio: dovrà essere adeguato alla futura configurazione globale.

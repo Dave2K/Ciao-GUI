@@ -584,9 +584,6 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
     require("sudo")
     require("dpkg")
-    if not has("gpg"):
-        apt_install(["gpg"])
-    require("gpg")
     architecture = command(["dpkg", "--print-architecture"]).stdout.strip()
     if architecture not in ("amd64", "arm64"):
         raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
@@ -635,6 +632,27 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
             architectures = list(dict.fromkeys([*old_architectures, architecture]))
             remove_legacy_list = True
 
+    # Se la chiave esiste già, migra la sorgente prima di qualsiasi apt-get update.
+    # Se manca, conserva la voce legacy finché la chiave non è stata preparata.
+    if remove_legacy_list and keyring.is_file():
+        with tempfile.TemporaryDirectory(prefix="ciao-vscode-source-") as temporary:
+            source_definition = Path(temporary) / "vscode.sources"
+            source_definition.write_text(
+                f"Types: deb\nURIs: {uri}\nSuites: {suite}\nComponents: {component}\n"
+                f"Architectures: {','.join(architectures)}\nSigned-By: {keyring}\n",
+                encoding="utf-8",
+            )
+            command(
+                ["sudo", "install", "-D", "-m", "0644", str(source_definition), str(sources_file)],
+                capture=False,
+            )
+        command(["sudo", "rm", "--", str(legacy_list)], capture=False)
+        remove_legacy_list = False
+
+    if not has("gpg"):
+        apt_install(["gpg"])
+    require("gpg")
+
     try:
         with urllib.request.urlopen(key_url, timeout=30) as response:
             signing_key = response.read().decode("utf-8")
@@ -669,10 +687,13 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
             command(["sudo", "rm", "--", str(legacy_list)], capture=False)
 
 
-def update_vscode_package(module: dict[str, Any] | None = None) -> None:
+def update_vscode_package(
+    module: dict[str, Any] | None = None, *, repository_ready: bool = False
+) -> None:
     require("apt-get")
     require("sudo")
-    ensure_vscode_repository((module or {}).get("repository", {}))
+    if not repository_ready:
+        ensure_vscode_repository((module or {}).get("repository", {}))
     status = command(
         ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
         check=False,
@@ -860,6 +881,14 @@ def update_gradle(module: dict[str, Any]) -> None:
 
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
+    vscode_repository_ready = False
+    for group, name, module in selected:
+        if group == "common" and name == "executables":
+            vscode = module.get("vscode", {})
+            if vscode.get("enabled", True):
+                ensure_vscode_repository(vscode.get("repository", {}))
+                vscode_repository_ready = True
+
     apt_packages: list[str] = []
     for group, name, module in selected:
         if group in ("common", "desktop", "android") and name == "apt":
@@ -875,7 +904,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 ensure_rustup(rust)
             vscode = module.get("vscode", {})
             if vscode.get("enabled", True):
-                update_vscode_package(vscode)
+                update_vscode_package(vscode, repository_ready=vscode_repository_ready)
         elif group == "common" and name == "components":
             rust = module.get("rust", {})
             if rust.get("enabled", True):
