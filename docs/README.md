@@ -48,4 +48,4 @@ Per attività trasversali consultare separatamente i target coinvolti e registra
 
 Quando cambia una procedura, aggiornare la sua fonte canonica e soltanto gli indici o i riferimenti coinvolti. Prima di rimuovere un documento, verificare che contenuto utile e link siano stati migrati.
 
-**Ultimo aggiornamento:** 2026-12-21 17:58.
+**Ultimo aggiornamento:** 2026-12-26 — consolidato il trace generale unico e riallineati i riferimenti documentali.

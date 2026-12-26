@@ -98,4 +98,5 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
-- **Registrato il:** 2026-12-21 18:50 — abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
+- **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
+- **2026-12-26:** confermato `main` come branch operativo e allineata la sincronizzazione senza parametri di `chk-pull.py`.

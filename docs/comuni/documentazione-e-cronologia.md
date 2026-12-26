@@ -49,4 +49,4 @@ Consultare `generali/`, `comuni/` e soltanto `targets/{target}/` del target atti
 
 I file omologhi mantengono lo stesso nome nei diversi target (ad esempio `ambiente.md`, `toolchain.md`, `build.md`, `testing.md`, `problemi.md`, `cronologia.md`) quando l'argomento è pertinente. Non creare file vuoti per uniformità. Ogni informazione ha una sola fonte canonica; gli altri documenti contengono soltanto collegamenti.
 
-**Ultimo aggiornamento:** 2026-12-21 20:06 (Europe/Rome) — semplificata la cronologia: conservare stato, decisioni e prove utili, non il diario delle modifiche completate.
+**Ultimo aggiornamento:** 2026-12-26 (Europe/Rome) — definita la separazione tra trace generale unico, trace dedicati e archivio storico.

@@ -21,4 +21,4 @@ Questi documenti descrivono il progetto complessivo. Non inserirvi procedure spe
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — fonti architetturali e di prodotto riclassificate nella cartella generale.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-26 — aggiunto il trace generale unico.

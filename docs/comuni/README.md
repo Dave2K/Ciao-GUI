@@ -24,4 +24,4 @@ Contiene regole e procedure applicabili a tutti i target. Le istruzioni specific
 
 Consultare soltanto le guide comuni pertinenti al lavoro corrente. I dettagli di installazione, build, test e problemi di un sistema sono esclusivamente nella cartella del target.
 
-**Cronologia introdotta:** 2026-12-21 17:29 — indice comune completato e aggiornato.
+**Ultimo aggiornamento:** 2026-12-26 — rimosso il riferimento al vecchio trace generale, ora consolidato in `docs/generali/trace-generale.md`.

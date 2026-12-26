@@ -19,4 +19,4 @@ Runbook comune per ricostruire il progetto dopo formattazione, reinstallazione h
 
 Il ripristino è concluso solo quando il clone è sul branch corretto, le toolchain richieste sono presenti, gli script di controllo hanno esito noto, le build/test pertinenti sono eseguiti e i dati locali necessari sono ripristinati. Non dichiarare ripristinato un target sulla base del solo fatto che il repository è stato clonato.
 
-**Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
+**Ultimo aggiornamento:** 2026-12-26 — branch operativo e pull di ripristino allineati a `main`.
