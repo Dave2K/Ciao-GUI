@@ -69,3 +69,14 @@ Su Kubuntu, sul commit cc0f8d23f6a46a346f141e6313c7f59383b03df9, l'utente ha ese
 - --step cloud-web-tests: **PASS** (ciao-gui-web-server).
 
 Tutti i comandi hanno restituito PASS=1 FAIL=0 BLOCKED=0 SKIP=0. Report generati in build/linux/test-reports/test-suite-{test-runner,core-tests,cloud-native-tests,cloud-web-tests}.json; per il runner è stato generato anche il log dettagliato test-suite-test-runner.log. Questa verifica copre gli step indicati, non equivale all'esecuzione dell'intero target linux-desktop.
+
+
+## Test unitari Native UI E2E — 2026-12-26
+
+Su Kubuntu, dopo la sincronizzazione di `main` al commit `d7191518ad79f83323a47b10d2f723ec8f9b1d2e`, l'utente ha eseguito:
+
+```bash
+python3 -m unittest discover -s scripts/test/tests -p 'test_native_ui_e2e.py' -v
+```
+
+Esito: **6/6 test PASS**. Verificati i test unitari di riavvio dell'app Android (force-stop, avvio Activity e gestione dei fallimenti) e i controlli condivisi della lista TODO (hint canonici di scroll e identificatore della lista mobile). Sono test unitari con dipendenze simulate: non avviano l'app, non interagiscono con un dispositivo e non costituiscono una verifica UI E2E runtime. L'esito è limitato a questi sei test su Kubuntu.
