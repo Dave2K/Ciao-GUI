@@ -46,3 +46,16 @@ Non ripetere prove già verificate senza una modifica pertinente. Le prove su Ku
 ## UI E2E Native Desktop — 2026-12-24
 
 Su Kubuntu, la suite `python3 scripts/test/test-suite.py --step native-ui-e2e` ha restituito **PASS=1, FAIL=0, BLOCKED=0, SKIP=0** (32,168 s; exit code 0). Il runner ha invocato `scripts/test/test-native-ui-e2e.py --target desktop`. Scenari superati: vittoria a Indovinello in 7 tentativi con verifica del messaggio e del conteggio; navigazione Ciao/Indovinello/To Do e invio dei moduli; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione dell'attività e persistenza; eliminazione del gruppo e persistenza dell'eliminazione. Report: `build/linux/test-reports/test-suite-native-ui-e2e.json`. Questa evidenza certifica gli scenari UI E2E Native Desktop eseguiti su Kubuntu; non certifica Windows, macOS, Android o iOS.
+
+## Verifica runner e crate condivisi — 2026-12-26
+
+Su Kubuntu, sul commit cc0f8d23f6a46a346f141e6313c7f59383b03df9, l'utente ha eseguito:
+
+- py_compile di scripts/test/test-suite.py e scripts/test/tests/test_test_suite_output.py: completato senza errori.
+- --step test-runner in modalità essenziale: **PASS**, suite messaggistica **7/7**.
+- --step test-runner --verbose: **PASS**, stessi **7/7** test; output dettagliato mostrato senza duplicare la riga dell'esito.
+- --step core-tests: **PASS** (ciao-core).
+- --step cloud-native-tests: **PASS** (ciao-gui-native).
+- --step cloud-web-tests: **PASS** (ciao-gui-web-server).
+
+Tutti i comandi hanno restituito PASS=1 FAIL=0 BLOCKED=0 SKIP=0. Report generati in build/linux/test-reports/test-suite-{test-runner,core-tests,cloud-native-tests,cloud-web-tests}.json; per il runner è stato generato anche il log dettagliato test-suite-test-runner.log. Questa verifica copre gli step indicati, non equivale all'esecuzione dell'intero target linux-desktop.
