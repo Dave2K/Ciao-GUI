@@ -268,12 +268,11 @@
     {
       "label": "11 TEST - ciao-core",
       "type": "process",
-      "command": "cargo",
+      "command": "python3",
       "args": [
-        "test",
-        "--locked",
-        "-p",
-        "ciao-core"
+        "scripts/test/test-suite.py",
+        "--step",
+        "core-tests"
       ],
       "options": {
         "cwd": "${workspaceFolder}",
@@ -289,7 +288,13 @@
             "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
           }
-        }
+        },
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "core-tests"
+        ]
       },
       "osx": {
         "options": {
@@ -313,17 +318,16 @@
         "$rustc"
       ],
       "group": "test",
-      "detail": "Esegue tutti i test unitari e i doc-test del crate condiviso ciao-core. Non avvia l'applicazione."
+      "detail": "Test ciao-core con output essenziale; usare --verbose per la diagnostica completa."
     },
     {
       "label": "12 TEST - Cloud Native",
       "type": "process",
-      "command": "cargo",
+      "command": "python3",
       "args": [
-        "test",
-        "--locked",
-        "-p",
-        "ciao-gui-native"
+        "scripts/test/test-suite.py",
+        "--step",
+        "cloud-native-tests"
       ],
       "problemMatcher": [
         "$rustc"
@@ -342,7 +346,13 @@
             "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
           }
-        }
+        },
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "cloud-native-tests"
+        ]
       },
       "osx": {
         "options": {
@@ -362,18 +372,17 @@
           }
         }
       },
-      "detail": "Esegue i test unitari del provider Cloud Native, inclusi selezione backup, escape query, PKCE e callback OAuth desktop. Non usa credenziali reali né contatta Google.",
+      "detail": "Test Cloud Native con output essenziale; usare --verbose per la diagnostica completa.",
       "group": "test"
     },
     {
       "label": "13 TEST - Cloud Web",
       "type": "process",
-      "command": "cargo",
+      "command": "python3",
       "args": [
-        "test",
-        "--locked",
-        "-p",
-        "ciao-gui-web-server"
+        "scripts/test/test-suite.py",
+        "--step",
+        "cloud-web-tests"
       ],
       "problemMatcher": [
         "$rustc"
@@ -390,7 +399,13 @@
           "env": {
             "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/web/cargo"
           }
-        }
+        },
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "cloud-web-tests"
+        ]
       },
       "osx": {
         "options": {
@@ -408,7 +423,7 @@
           }
         }
       },
-      "detail": "Esegue i test del backend Cloud Web su contratti HTTP, Origin/CORS, anti-CSRF, limite body e selezione backup. Usa solo loopback e non contatta Google né il portachiavi.",
+      "detail": "Test Cloud Web con output essenziale; usare --verbose per la diagnostica completa.",
       "group": "test"
     },
     {
