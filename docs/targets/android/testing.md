@@ -11,6 +11,7 @@ La task 30 UPDATE su Kubuntu prepara e verifica la toolchain Android completa, i
 | Step | Comando | Scopo |
 |---|---|---|
 | Google Drive 401 | `python3 scripts/test/test-suite.py --step android-cloud-auth` | Test deterministici invalidazione, rinnovo e retry token; nessuna chiamata Google reale |
+| Google Authorization bridge | `python3 scripts/test/test-suite.py --step android-auth-bridge` | Test JVM di inoltro del gateway con proxy locale; nessun account o rete reali |
 | UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Flusso UI Native Slint su AVD |
 | Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Avvio e sopravvivenza del processo installato |
 | Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Diagnostica identificatori e controlli esposti |
