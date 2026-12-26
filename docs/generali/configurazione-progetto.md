@@ -433,7 +433,7 @@ Questa fase è indipendente dalla configurazione del progetto e potrà essere af
 - Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; componenti, dipendenze, tecnologie, target e tipi di Artifact rappresentati in `project.json`. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate.
 - Contratto dei dati v1: specificato in questa sezione e implementato in JSON Schema e validatore semantico.
 - JSON Schema Draft 2020-12: presente in `schemas/project.schema.json`; il meta-schema è verificato dalla suite dedicata.
-- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; suite dedicata eseguita su Kubuntu il 2026-12-26, 14/14 test PASS.
+- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; ultima esecuzione su Kubuntu il 2026-12-26: 14/14 test PASS; aggiunto un test specifico per `project.json`, portando la suite a 15 test da eseguire.
 - Configurazione concreta di Ciao-GUI: presente in `project.json`; validazione locale del file e revisione conclusiva delle associazioni ancora da completare.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
 
