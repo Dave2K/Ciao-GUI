@@ -205,7 +205,7 @@ Lo slug:
 
 Pattern complessivo:
 
-    ^(project|product|component|repository|technology|platform|host|target|artifact)\.[a-z0-9][a-z0-9-]*$
+    ^(project|product|component|repository|technology|platform|host|target|artifact)\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$
 
 Il prefisso deve corrispondere al tipo dell'entità. L'ID del Project usa il prefisso project.; le entità nelle collezioni usano il rispettivo prefisso. L'unicità è globale nel documento, non soltanto all'interno della singola collezione.
 
@@ -238,7 +238,7 @@ Valori ammessi:
 | Communication.direction | unidirectional, bidirectional |
 | Support.support | planned, implemented, verified |
 
-Per component_communication, from identifica l'estremo iniziale e to quello finale; direction indica se il flusso è unidirezionale o bidirezionale. mechanism è una stringa non vuota, ad esempio http, ipc o ffi.
+Per component_communication, from identifica l'estremo iniziale e to quello finale; direction indica se il flusso è unidirezionale o bidirezionale. Se omesso, il valore predefinito è unidirectional. mechanism è una stringa non vuota, ad esempio http, ipc o ffi.
 
 Per component_dependency, la direzione è sempre dipendente → dipendenza. Non si aggiunge la relazione inversa. La dipendenza e la comunicazione sono concetti distinti: una comunicazione a runtime non implica una dipendenza di build.
 
@@ -265,7 +265,7 @@ La validazione è divisa in due livelli:
 - JSON Schema Draft 2020-12: struttura, proprietà obbligatorie, tipi, pattern, enumerazioni, formati URI e vincoli locali agli oggetti;
 - validatore semantico: unicità globale, integrità referenziale, compatibilità dei tipi agli endpoint, cardinalità, duplicati e vincoli tra più oggetti.
 
-Il JSON Schema non deve fingere di garantire vincoli globali che il formato non può esprimere in modo portabile.
+Il JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project.schema.json). Il JSON Schema non deve fingere di garantire vincoli globali che il formato non può esprimere in modo portabile. I formati URI sono dichiarati nello schema; il validatore deve abilitarne esplicitamente il controllo.
 
 ### Evoluzione e compatibilità
 
@@ -444,11 +444,11 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 
 - Impostazione concettuale: in validazione.
 - Entità concettuali iniziali: Project, Product, Component, Repository, Technology, Platform, Host, Target e Artifact; Distribution Channel è un'estensione futura, non inclusa nel nucleo iniziale.
-- Relazioni e cardinalità: prima proposta documentata e verificata concettualmente su casi semplici, multi-prodotto, multi-repository e librerie; da validare la modellazione degli artefatti nei casi concreti.
+- Relazioni e cardinalità: catalogo v1 formalizzato; i vincoli tra più entità richiedono il validatore semantico.
 - Identificatori: sintassi v1, prefissi tipizzati e unicità globale definiti; il non riuso richiede uno storico esterno.
 - Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; tipi di Artifact candidati individuati, senza dichiarazioni aggiuntive di supporto verificato.
 - Contratto dei dati v1: specificato in questa sezione e da verificare con JSON Schema e validatore semantico.
-- JSON Schema Draft 2020-12: da produrre e verificare.
+- JSON Schema Draft 2020-12: presente in schemas/project.schema.json; da validare con test positivi e negativi.
 - Configurazione concreta di Ciao-GUI: non ancora creata.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
 
@@ -456,4 +456,4 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 
 Aggiornare questo documento quando vengono prese decisioni sul modello concettuale. Quando il modello sarà consolidato, trasferire le decisioni stabili nella configurazione e nella documentazione canonica appropriate, evitando di mantenere qui copie discordanti.
 
-**Ultimo aggiornamento:** 2026-12-26 — formalizzato il contratto proposto dei dati v1: proprietà delle entità, identificatori, relazioni, cardinalità, validazione ed evoluzione.
+**Ultimo aggiornamento:** 2026-12-26 — formalizzato il contratto dati v1 e aggiunto lo JSON Schema Draft 2020-12; validazione semantica e test ancora da completare.
