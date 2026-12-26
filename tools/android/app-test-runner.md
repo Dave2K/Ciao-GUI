@@ -138,11 +138,7 @@ Le suite unitarie non richiedono un AVD:
 
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
-Verifiche successive:
-1. ripetere `python3 tools/android/test_emulator_lifecycle.py` per la suite unitaria lifecycle (la baseline corrente è 33/33 del 24/12);
-2. eseguire la prova runtime con `mode=lifecycle_only` e il modello `params.lifecycle-only.example.json`, partendo da AVD spento: il report deve indicare `avd_started_by_runner=true`, cleanup PASS e AVD disconnesso;
-3. non usare `mode=ui_e2e` per verificare lo shutdown: questa modalità lascia deliberatamente acceso l'AVD;
-4. mantenere distinti i risultati runtime dalla copertura delle suite unitarie.
+La suite lifecycle unitaria e la prova runtime di ownership da AVD spento sono state completate su Kubuntu il 26/12/2026. Per verifiche successive, mantenere distinta la modalità `lifecycle_only` (shutdown automatico degli AVD avviati dal runner) da `ui_e2e` (AVD sempre lasciato acceso).
 
 **Esiti runtime 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0`:** modalità `installed_app`, seriale `emulator-5554`; preflight PASS, launch PASS, test `test_android_settings.py` PASS, cleanup PASS. La chiusura app ha riconosciuto la scheda Recenti e verificato `in_recents=false`, `foreground=false`, `process_running=false`; l'AVD è stato spento e la chiusura confermata. Report `build/android/test-reports/app-test-runner-20261222-215838.json`, durata 34,58 s, risultato `SUCCESS`.
 
