@@ -6,7 +6,7 @@ Definire un modello che descriva un progetto software come entità autonoma, sen
 
 Il modello descrive che cosa realizza il progetto, come è organizzato, quali tecnologie impiega, su quali piattaforme opera, quali ambienti possono essere usati per svilupparlo e quali destinazioni di build o distribuzione sono previste.
 
-Questo documento registra il modello concettuale e la specifica normativa proposta per i dati v1. **Lo JSON Schema e la configurazione concreta non sono ancora stati prodotti.**
+Questo documento descrive il modello concettuale e il contratto normativo v1, implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di Ciao-GUI è mantenuta in `project.json`.
 
 ## Principi del modello
 
@@ -21,7 +21,7 @@ Questo documento registra il modello concettuale e la specifica normativa propos
 
 ## Entità concettuali
 
-Le entità seguenti costituiscono la prima proposta del modello. I nomi sono concettuali e non sono ancora nomi di proprietà JSON.
+Le entità seguenti costituiscono il modello concettuale v1. I nomi identificano i tipi del dominio; la loro rappresentazione JSON è definita nella specifica dei dati.
 
 ### Project — Progetto
 
@@ -416,7 +416,7 @@ La verifica fa emergere i seguenti confini da preservare:
 - **Completata:** formato JSON, schema Draft 2020-12 e collocazione root `project.json`.
 - **Completata:** rappresentazione delle entità e relazioni con identificatori stabili.
 - **Completata:** validatore strutturale e semantico, esempi e suite automatica.
-- **In chiusura:** eseguire il validatore sul `project.json` reale nel clone Kubuntu e rivedere le associazioni con l'output effettivo.
+- **Completata:** eseguire il validatore sul `project.json` reale nel clone Kubuntu e la suite automatica completa; validazione PASS e 15/15 test PASS il 2026-12-26.
 
 ### Fase 3 — Sistema documentale
 
@@ -433,12 +433,12 @@ Questa fase è indipendente dalla configurazione del progetto e potrà essere af
 - Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; componenti, dipendenze, tecnologie, target e tipi di Artifact rappresentati in `project.json`. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate.
 - Contratto dei dati v1: specificato in questa sezione e implementato in JSON Schema e validatore semantico.
 - JSON Schema Draft 2020-12: presente in `schemas/project.schema.json`; il meta-schema è verificato dalla suite dedicata.
-- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; ultima esecuzione su Kubuntu il 2026-12-26: 14/14 test PASS; aggiunto un test specifico per `project.json`, portando la suite a 15 test da eseguire.
-- Configurazione concreta di Ciao-GUI: presente in `project.json`; validazione locale del file e revisione conclusiva delle associazioni ancora da completare.
+- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; validazione di `project.json` PASS e suite automatica 15/15 PASS su Kubuntu il 2026-12-26.
+- Configurazione concreta di Ciao-GUI: presente in `project.json`; validazione locale e revisione delle associazioni completate il 2026-12-26.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
 
 ## Manutenzione
 
 Aggiornare questo documento quando cambiano le decisioni sul modello concettuale. La configurazione concreta e le relazioni correnti hanno come fonte dati `project.json`; mantenere qui soltanto spiegazioni, criteri e rimandi, evitando copie discordanti.
 
-**Ultimo aggiornamento:** 2026-12-26 — completata la prima mappatura concreta di Ciao-GUI in `project.json`; validazione locale del file ancora da completare.
+**Ultimo aggiornamento:** 2026-12-26 — completate la mappatura concreta di Ciao-GUI e la validazione locale della configurazione e della suite automatica.
