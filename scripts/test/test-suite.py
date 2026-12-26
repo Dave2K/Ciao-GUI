@@ -36,7 +36,8 @@ def host_name() -> str:
 
 def diagnostic_excerpt(stdout: str, stderr: str, *, max_lines: int = 3) -> str:
     """Restituisce le ultime righe utili per spiegare un esito negativo."""
-    lines = [line.strip() for line in (stderr + "\n" + stdout).splitlines() if line.strip()]
+    source = stderr if stderr.strip() else stdout
+    lines = [line.strip() for line in source.splitlines() if line.strip()]
     return " | ".join(lines[-max_lines:])
 
 
@@ -80,11 +81,10 @@ def run_command(
             check=False,
         )
         duration = round(time.monotonic() - started, 3)
-        if completed.stdout or completed.stderr:
-            LOG_CHUNKS.append(
-                f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
-                f"--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n"
-            )
+        LOG_CHUNKS.append(
+            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
+            f"--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n"
+        )
         status = "PASS" if completed.returncode == 0 else ("BLOCKED" if completed.returncode in blocked_codes else "FAIL")
         reason = None if status == "PASS" else (diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}")
         if VERBOSE:
@@ -103,6 +103,7 @@ def run_command(
         results.append(item)
     except OSError as error:
         duration = round(time.monotonic() - started, 3)
+        LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nBLOCKED: {error}\n")
         print(result_line(name, "BLOCKED", str(error)))
         results.append(
             {
