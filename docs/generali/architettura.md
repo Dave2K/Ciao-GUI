@@ -1,6 +1,6 @@
 # Architettura di Ciao-GUI
 
-**Verifica sul codice:** snapshot del ramo \`main\` \`366dd973adf14e03a8a1e7c03d0641d6684da4ed\`.  
+**Verifica sul codice:** snapshot del ramo \`main\` \`9e9e4d4348a2e05c4e6e81d5cc980479338fd764\`.  
 Questa guida descrive l'architettura implementata, non una struttura futura o pianificata.
 
 ## Obiettivo e forma generale
