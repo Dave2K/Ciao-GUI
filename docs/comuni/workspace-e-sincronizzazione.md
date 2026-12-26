@@ -22,7 +22,7 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 
 ## Avvio automatico del workspace VS Code
 
-All'apertura del workspace, la task unica `40 SUPPORTO - Avvio workspace` (trigger `folderOpen`) esegue `scripts/setup/workspace-startup.py`. Il coordinatore richiama in sequenza:
+All'apertura del workspace, la task unica `40 SUPPORTO - Avvio workspace` (trigger `folderOpen`) esegue `scripts/setup/workspace-startup.py --vscode`. Il flag `--vscode` fa stampare il messaggio finale `Premi INVIO per chiudere...` senza bloccare il task in attesa dell'input; l'avvio manuale senza flag mantiene la pausa interattiva. Il coordinatore richiama in sequenza:
 
 1. `scripts/setup/cleanup-macos-metadata.py`: rimuove i metadati AppleDouble/Finder (`._*`, `.DS_Store`), escludendo tutte le directory `.git` e i link/reparse point;
 2. `scripts/setup/setup-build.py`: predispone le 70 directory build senza compilare né cancellare o spostare file.

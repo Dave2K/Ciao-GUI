@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Coordina la preparazione del workspace Ciao-GUI all'apertura di VS Code."""
 from __future__ import annotations
+import argparse
 import subprocess
 import sys
 from pathlib import Path
@@ -18,13 +19,18 @@ def shell_exit_code(returncode: int) -> int:
     """Converte i return code negativi subprocess nella convenzione shell."""
     return returncode if returncode >= 0 else 128 + abs(returncode)
 
-def wait_for_close() -> None:
-    """Attende INVIO una sola volta, solo nel terminale interattivo."""
-    if sys.stdin.isatty():
-        try:
-            input("Premi INVIO per chiudere...")
-        except EOFError:
-            pass
+def wait_for_close(*, vscode: bool = False) -> None:
+    """Mostra la pausa finale; VS Code riceve il messaggio senza bloccare il task."""
+    if not sys.stdin.isatty():
+        return
+    message = "Premi INVIO per chiudere..."
+    if vscode:
+        print(message, flush=True)
+        return
+    try:
+        input(message)
+    except EOFError:
+        pass
 
 def run_steps(root: Path, *, runner=None) -> int:
     if runner is None:
@@ -45,7 +51,9 @@ def run_steps(root: Path, *, runner=None) -> int:
     return 0
 
 def main(argv: Sequence[str] | None = None) -> int:
-    del argv
+    parser = argparse.ArgumentParser(description="Coordina la preparazione del workspace VS Code.")
+    parser.add_argument("--vscode", action="store_true", help="mostra il messaggio finale senza attendere INVIO")
+    args = parser.parse_args(argv)
     print("\n=========================================")
     print(" CIAO-GUI WORKSPACE STARTUP")
     print(" Coordinatore apertura workspace VS Code")
@@ -64,7 +72,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"ERRORE STARTUP: {error}", file=sys.stderr, flush=True)
         print("[CIAO-GUI STARTUP] WORKSPACE STARTUP FALLITO", file=sys.stderr, flush=True)
     finally:
-        wait_for_close()
+        wait_for_close(vscode=args.vscode)
     return exit_code
 
 if __name__ == "__main__":

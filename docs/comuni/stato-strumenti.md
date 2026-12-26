@@ -52,6 +52,9 @@ L'orchestratore generale non va confuso con `tools/android/app-test-runner/`, ch
 
 ## Inventario strumenti
 
+- `scripts/setup/workspace-startup.py` e task VS Code 40 — coordinamento sequenziale cleanup/setup-build; flag `--vscode` per mostrare il prompt finale senza attesa nella task, mantenendo la pausa nell'avvio manuale. Test unitari aggiornati; esecuzione runtime Kubuntu ancora da verificare dopo la modifica.
+
+
 | Strumento / area | Implementazione attuale | Standard JSON | Test Kubuntu/Linux | Windows | macOS/iOS | Prossimo lavoro |
 |---|---|---|---|---|---|---|
 | `tools/common/config.py` | Prima versione implementata | Nativo | PASS: 13/13 test unitari | NON ESEGUITO | NON ESEGUITO | Integrare nei tool |
