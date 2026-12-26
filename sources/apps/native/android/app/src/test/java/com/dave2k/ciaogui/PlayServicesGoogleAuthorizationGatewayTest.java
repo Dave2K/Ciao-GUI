@@ -1,14 +1,14 @@
 package com.dave2k.ciaogui;
 
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-
-import android.content.Intent;
 
 import com.google.android.gms.auth.api.identity.AuthorizationClient;
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.ClearTokenRequest;
+import com.google.android.gms.common.api.Scope;
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
 
@@ -26,7 +26,8 @@ public final class PlayServicesGoogleAuthorizationGatewayTest {
     @Test
     public void authorizeForwardsRequestAndReturnsPendingTaskUnchanged() {
         AuthorizationRequest request = AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.emptyList())
+                .setRequestedScopes(Collections.singletonList(
+                        new Scope("https://www.googleapis.com/auth/drive.file")))
                 .build();
         AuthorizationResult result = new AuthorizationResult(
                 null, null, null, Collections.emptyList(), null, null, null);
@@ -80,7 +81,7 @@ public final class PlayServicesGoogleAuthorizationGatewayTest {
         AuthorizationClient client = client((proxy, method, args) -> {
             if ("getAuthorizationResultFromIntent".equals(method.getName())) {
                 assertTrue(args != null && args.length == 1);
-                assertSame(null, args[0]);
+                assertNull(args[0]);
                 invoked.set(true);
                 return expected;
             }
