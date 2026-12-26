@@ -169,31 +169,38 @@ def validate_semantics(document: dict[str, Any]) -> list[str]:
                         f"{location}: support=verified richiede evidence_refs."
                     )
 
-    for target in document.get("targets", []):
-        if isinstance(target, dict):
-            target_id = target.get("id")
-            if target_id and target_platform_counts.get(target_id, 0) < 1:
-                errors.append(
-                    f"target {target_id!r}: deve essere associato ad almeno una Platform."
-                )
+    targets = document.get("targets", [])
+    if isinstance(targets, list):
+        for target in targets:
+            if isinstance(target, dict):
+                target_id = target.get("id")
+                if isinstance(target_id, str) and target_platform_counts.get(target_id, 0) < 1:
+                    errors.append(
+                        f"target {target_id!r}: deve essere associato ad almeno una Platform."
+                    )
 
-    for host in document.get("hosts", []):
-        if isinstance(host, dict):
-            host_id = host.get("id")
-            count = host_platform_counts.get(host_id, 0)
-            if count != 1:
-                errors.append(
-                    f"host {host_id!r}: deve avere esattamente una relazione host_platform "
-                    f"(trovate {count})."
-                )
+    hosts = document.get("hosts", [])
+    if isinstance(hosts, list):
+        for host in hosts:
+            if isinstance(host, dict):
+                host_id = host.get("id")
+                if isinstance(host_id, str):
+                    count = host_platform_counts.get(host_id, 0)
+                    if count != 1:
+                        errors.append(
+                            f"host {host_id!r}: deve avere esattamente una relazione host_platform "
+                            f"(trovate {count})."
+                        )
 
-    for artifact in document.get("artifacts", []):
-        if isinstance(artifact, dict):
-            artifact_id = artifact.get("id")
-            if artifact_id and artifact_producer_counts.get(artifact_id, 0) < 1:
-                errors.append(
-                    f"artifact {artifact_id!r}: deve avere almeno un produttore."
-                )
+    artifacts = document.get("artifacts", [])
+    if isinstance(artifacts, list):
+        for artifact in artifacts:
+            if isinstance(artifact, dict):
+                artifact_id = artifact.get("id")
+                if isinstance(artifact_id, str) and artifact_producer_counts.get(artifact_id, 0) < 1:
+                    errors.append(
+                        f"artifact {artifact_id!r}: deve avere almeno un produttore."
+                    )
 
     return errors
 
