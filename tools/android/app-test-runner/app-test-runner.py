@@ -488,7 +488,11 @@ def main() -> int:
 
         if mode == "ui_e2e":
             test_env = os.environ.copy()
-            test_env.update({"ADB": adb, "CIAO_GUI_ANDROID_SERIAL": serial})
+            test_env.update({
+                "ADB": adb,
+                "CIAO_GUI_ANDROID_SERIAL": serial,
+                "CIAO_GUI_ANDROID_RUNNER_ACTIVE": "1",
+            })
             tested = run_process(
                 [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"],
                 timeout=config["test_timeout"],
