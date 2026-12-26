@@ -1,0 +1,802 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ciao-GUI Project Configuration",
+  "description": "Schema strutturale v1 per la descrizione indipendente di un progetto software.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project",
+    "products",
+    "components",
+    "repositories",
+    "technologies",
+    "platforms",
+    "hosts",
+    "targets",
+    "artifacts",
+    "relations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "project": {
+      "$ref": "#/$defs/project"
+    },
+    "products": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/product"
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      }
+    },
+    "repositories": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/repository"
+      }
+    },
+    "technologies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/technology"
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/platform"
+      }
+    },
+    "hosts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/host"
+      }
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/target"
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/artifact"
+      }
+    },
+    "relations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      }
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "idProject": {
+      "type": "string",
+      "pattern": "^project\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idProduct": {
+      "type": "string",
+      "pattern": "^product\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idComponent": {
+      "type": "string",
+      "pattern": "^component\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idRepository": {
+      "type": "string",
+      "pattern": "^repository\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idTechnology": {
+      "type": "string",
+      "pattern": "^technology\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idPlatform": {
+      "type": "string",
+      "pattern": "^platform\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idHost": {
+      "type": "string",
+      "pattern": "^host\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idTarget": {
+      "type": "string",
+      "pattern": "^target\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "idArtifact": {
+      "type": "string",
+      "pattern": "^artifact\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idProject"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "homepage": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idProduct"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idComponent"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "kind": {
+          "enum": [
+            "application",
+            "service",
+            "library",
+            "module",
+            "other"
+          ]
+        }
+      }
+    },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idRepository"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "vcs": {
+          "enum": [
+            "git",
+            "other"
+          ]
+        }
+      }
+    },
+    "technology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idTechnology"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "kind": {
+          "enum": [
+            "language",
+            "framework",
+            "library",
+            "runtime",
+            "build_tool",
+            "toolchain",
+            "database",
+            "integration",
+            "other"
+          ]
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idPlatform"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "kind": {
+          "enum": [
+            "operating_system",
+            "mobile_os",
+            "browser",
+            "runtime_environment",
+            "other"
+          ]
+        }
+      }
+    },
+    "host": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "roles"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idHost"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "roles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "development",
+              "build",
+              "test",
+              "general"
+            ]
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idTarget"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "kind": {
+          "enum": [
+            "desktop",
+            "mobile",
+            "web",
+            "server",
+            "embedded",
+            "other"
+          ]
+        }
+      }
+    },
+    "artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/idArtifact"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "$ref": "#/$defs/description"
+        },
+        "kind": {
+          "enum": [
+            "executable",
+            "package",
+            "application_bundle",
+            "static_bundle",
+            "source_package",
+            "library_package",
+            "other"
+          ]
+        }
+      }
+    },
+    "supportEvidence": {
+      "type": "object",
+      "properties": {
+        "support": {
+          "enum": [
+            "planned",
+            "implemented",
+            "verified"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "support": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "support"
+            ]
+          },
+          "then": {
+            "required": [
+              "evidence_refs"
+            ]
+          }
+        }
+      ]
+    },
+    "productComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "type": {
+          "const": "product_component"
+        },
+        "from": {
+          "$ref": "#/$defs/idProduct"
+        },
+        "to": {
+          "$ref": "#/$defs/idComponent"
+        }
+      }
+    },
+    "repositoryComponent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "type": {
+          "const": "repository_component"
+        },
+        "from": {
+          "$ref": "#/$defs/idRepository"
+        },
+        "to": {
+          "$ref": "#/$defs/idComponent"
+        }
+      }
+    },
+    "componentTechnology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to",
+        "role"
+      ],
+      "properties": {
+        "type": {
+          "const": "component_technology"
+        },
+        "from": {
+          "$ref": "#/$defs/idComponent"
+        },
+        "to": {
+          "$ref": "#/$defs/idTechnology"
+        },
+        "role": {
+          "enum": [
+            "implementation",
+            "build",
+            "test",
+            "runtime",
+            "integration",
+            "other"
+          ]
+        },
+        "version_constraint": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "componentDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to",
+        "dependency_kind"
+      ],
+      "properties": {
+        "type": {
+          "const": "component_dependency"
+        },
+        "from": {
+          "$ref": "#/$defs/idComponent"
+        },
+        "to": {
+          "$ref": "#/$defs/idComponent"
+        },
+        "dependency_kind": {
+          "enum": [
+            "build",
+            "runtime",
+            "development",
+            "optional",
+            "other"
+          ]
+        }
+      }
+    },
+    "componentCommunication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to",
+        "mechanism"
+      ],
+      "properties": {
+        "type": {
+          "const": "component_communication"
+        },
+        "from": {
+          "$ref": "#/$defs/idComponent"
+        },
+        "to": {
+          "$ref": "#/$defs/idComponent"
+        },
+        "mechanism": {
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {
+          "enum": [
+            "unidirectional",
+            "bidirectional"
+          ]
+        }
+      }
+    },
+    "productTarget": {
+      "allOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "from",
+            "to",
+            "support"
+          ],
+          "properties": {
+            "type": {
+              "const": "product_target"
+            },
+            "from": {
+              "$ref": "#/$defs/idProduct"
+            },
+            "to": {
+              "$ref": "#/$defs/idTarget"
+            },
+            "support": {
+              "enum": [
+                "planned",
+                "implemented",
+                "verified"
+              ]
+            },
+            "evidence_refs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "support": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "support"
+            ]
+          },
+          "then": {
+            "required": [
+              "evidence_refs"
+            ]
+          }
+        }
+      ]
+    },
+    "componentTarget": {
+      "allOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "from",
+            "to",
+            "support"
+          ],
+          "properties": {
+            "type": {
+              "const": "component_target"
+            },
+            "from": {
+              "$ref": "#/$defs/idComponent"
+            },
+            "to": {
+              "$ref": "#/$defs/idTarget"
+            },
+            "support": {
+              "enum": [
+                "planned",
+                "implemented",
+                "verified"
+              ]
+            },
+            "evidence_refs": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "support": {
+                "const": "verified"
+              }
+            },
+            "required": [
+              "support"
+            ]
+          },
+          "then": {
+            "required": [
+              "evidence_refs"
+            ]
+          }
+        }
+      ]
+    },
+    "targetPlatform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "type": {
+          "const": "target_platform"
+        },
+        "from": {
+          "$ref": "#/$defs/idTarget"
+        },
+        "to": {
+          "$ref": "#/$defs/idPlatform"
+        }
+      }
+    },
+    "hostPlatform": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "type": {
+          "const": "host_platform"
+        },
+        "from": {
+          "$ref": "#/$defs/idHost"
+        },
+        "to": {
+          "$ref": "#/$defs/idPlatform"
+        }
+      }
+    },
+    "artifactProducer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "type": {
+          "const": "artifact_producer"
+        },
+        "from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/idProduct"
+            },
+            {
+              "$ref": "#/$defs/idComponent"
+            }
+          ]
+        },
+        "to": {
+          "$ref": "#/$defs/idArtifact"
+        }
+      }
+    },
+    "artifactTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
+      "properties": {
+        "type": {
+          "const": "artifact_target"
+        },
+        "from": {
+          "$ref": "#/$defs/idArtifact"
+        },
+        "to": {
+          "$ref": "#/$defs/idTarget"
+        }
+      }
+    },
+    "relation": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/productComponent"
+        },
+        {
+          "$ref": "#/$defs/repositoryComponent"
+        },
+        {
+          "$ref": "#/$defs/componentTechnology"
+        },
+        {
+          "$ref": "#/$defs/componentDependency"
+        },
+        {
+          "$ref": "#/$defs/componentCommunication"
+        },
+        {
+          "$ref": "#/$defs/productTarget"
+        },
+        {
+          "$ref": "#/$defs/componentTarget"
+        },
+        {
+          "$ref": "#/$defs/targetPlatform"
+        },
+        {
+          "$ref": "#/$defs/hostPlatform"
+        },
+        {
+          "$ref": "#/$defs/artifactProducer"
+        },
+        {
+          "$ref": "#/$defs/artifactTarget"
+        }
+      ]
+    }
+  }
+}
