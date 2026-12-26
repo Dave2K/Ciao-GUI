@@ -265,7 +265,7 @@ La validazione è divisa in due livelli:
 - JSON Schema Draft 2020-12: struttura, proprietà obbligatorie, tipi, pattern, enumerazioni, formati URI e vincoli locali agli oggetti;
 - validatore semantico: unicità globale, integrità referenziale, compatibilità dei tipi agli endpoint, cardinalità, duplicati e vincoli tra più oggetti.
 
-Il JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project.schema.json). Il JSON Schema non deve fingere di garantire vincoli globali che il formato non può esprimere in modo portabile. I formati URI sono dichiarati nello schema; il validatore deve abilitarne esplicitamente il controllo.
+Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project.schema.json). Il validatore semantico è [scripts/project-config/validate-project.py](../../scripts/project-config/validate-project.py); usa la dipendenza dichiarata in [requirements.txt](../../scripts/project-config/requirements.txt). Gli esempi di riferimento sono in [schemas/examples/](../../schemas/examples/). Lo JSON Schema non deve fingere di garantire vincoli globali che il formato non può esprimere in modo portabile. I formati URI sono dichiarati nello schema e verificati dal validatore tramite FormatChecker.
 
 ### Evoluzione e compatibilità
 
@@ -448,7 +448,8 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 - Identificatori: sintassi v1, prefissi tipizzati e unicità globale definiti; il non riuso richiede uno storico esterno.
 - Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; tipi di Artifact candidati individuati, senza dichiarazioni aggiuntive di supporto verificato.
 - Contratto dei dati v1: specificato in questa sezione e da verificare con JSON Schema e validatore semantico.
-- JSON Schema Draft 2020-12: presente in schemas/project.schema.json; da validare con test positivi e negativi.
+- JSON Schema Draft 2020-12: presente in schemas/project.schema.json; controllo del meta-schema e casi positivi/negativi eseguiti in ambiente di analisi; suite del repository da eseguire.
+- Validatore semantico Python: presente in scripts/project-config/validate-project.py; suite dedicata presente, esecuzione nel repository ancora da confermare.
 - Configurazione concreta di Ciao-GUI: non ancora creata.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
 
@@ -456,4 +457,4 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 
 Aggiornare questo documento quando vengono prese decisioni sul modello concettuale. Quando il modello sarà consolidato, trasferire le decisioni stabili nella configurazione e nella documentazione canonica appropriate, evitando di mantenere qui copie discordanti.
 
-**Ultimo aggiornamento:** 2026-12-26 — formalizzato il contratto dati v1 e aggiunto lo JSON Schema Draft 2020-12; validazione semantica e test ancora da completare.
+**Ultimo aggiornamento:** 2026-12-26 — formalizzato il contratto dati v1, aggiunti JSON Schema, validatore semantico Python ed esempi strutturali.
