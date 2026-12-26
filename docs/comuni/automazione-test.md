@@ -22,7 +22,7 @@ La suite locale è `scripts/test/test-suite.py`. Usare `--step <nome>` per un co
 
 ## Discovery trasversale dei test Python
 
-Il target `python-unit-tests` del runner esegue la discovery dei test `test_*.py` nelle directory censite di `scripts/` e `tools/`, comprese le suite per adattatori Windows/macOS. La discovery è unitaria: i test devono isolare le dipendenze di piattaforma tramite mock quando possibile. Non include gli script di collaudo con nome `test-*.py`, che sono entry point di integrazione/runtime e restano eseguiti dagli step specifici (E2E, ADB/AVD, OAuth, logging e browser). I test che richiedono un host nativo o risorse reali devono essere eseguiti anche sul rispettivo host; la discovery cross-platform non certifica il runtime di Windows/macOS/iOS.
+Il target `python-unit-tests` del runner esegue la discovery dei test `test_*.py` nelle directory censite di `scripts/` e `tools/`, comprese le suite per adattatori Windows/macOS. La discovery è unitaria: i test devono isolare le dipendenze di piattaforma tramite mock quando possibile. Non include gli script di collaudo con nome `test-*.py` né `tools/android/app-test-runner/test_android_settings.py`, che richiede un'app installata e un dispositivo/AVD attivo; questi restano eseguiti dagli step specifici (E2E, ADB/AVD, OAuth, logging e browser). I test che richiedono un host nativo o risorse reali devono essere eseguiti anche sul rispettivo host; la discovery cross-platform non certifica il runtime di Windows/macOS/iOS.
 
 ## Priorità
 

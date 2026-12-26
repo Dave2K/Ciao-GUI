@@ -47,22 +47,22 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
     return f"[{status}] {name}{suffix}"
 
 
-def python_unit_test_directories() -> tuple[Path, ...]:
-    """Restituisce il catalogo completo delle directory con test unitari Python."""
-    relative_directories = (
-        "scripts/android/tests",
-        "scripts/build/tests",
-        "scripts/configure/google-drive/tests",
-        "scripts/lib/tests",
-        "scripts/run/tests",
-        "scripts/setup/tests",
-        "scripts/setup/update-environment/tests",
-        "scripts/test/tests",
-        "tools/android/app-test-runner",
-        "tools/android",
-        "tools/common",
+def python_unit_test_suites() -> tuple[tuple[Path, str], ...]:
+    """Restituisce directory e pattern dei gruppi unitari; esclude i test runtime."""
+    suites = (
+        ("scripts/android/tests", "test_*.py"),
+        ("scripts/build/tests", "test_*.py"),
+        ("scripts/configure/google-drive/tests", "test_*.py"),
+        ("scripts/lib/tests", "test_*.py"),
+        ("scripts/run/tests", "test_*.py"),
+        ("scripts/setup/tests", "test_*.py"),
+        ("scripts/setup/update-environment/tests", "test_*.py"),
+        ("scripts/test/tests", "test_*.py"),
+        ("tools/android/app-test-runner", "test_app_test_runner.py"),
+        ("tools/android", "test_*.py"),
+        ("tools/common", "test_*.py"),
     )
-    return tuple(ROOT / relative for relative in relative_directories)
+    return tuple((ROOT / relative, pattern) for relative, pattern in suites)
 
 
 def run_command(
@@ -271,13 +271,13 @@ def main() -> int:
     results: list[dict[str, Any]] = []
 
     if args.step == "python-unit-tests":
-        for test_directory in python_unit_test_directories():
+        for test_directory, pattern in python_unit_test_suites():
             relative_directory = test_directory.relative_to(ROOT).as_posix()
             run_command(
-                f"Test unitari Python: {relative_directory}",
+                f"Test unitari Python: {relative_directory} ({pattern})",
                 [
                     sys.executable, "-m", "unittest", "discover",
-                    "-s", str(test_directory), "-p", "test_*.py", "-v",
+                    "-s", str(test_directory), "-p", pattern, "-v",
                 ],
                 base_env,
                 results,

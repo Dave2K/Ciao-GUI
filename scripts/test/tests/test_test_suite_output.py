@@ -76,12 +76,14 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertIn("test detail", output.getvalue())
         self.assertIn("[PASS] Rust tests", output.getvalue())
 
-    def test_python_unit_test_directories_exist_and_are_unique(self) -> None:
-        directories = module.python_unit_test_directories()
-        relative_directories = [path.relative_to(module.ROOT).as_posix() for path in directories]
+    def test_python_unit_test_suites_exist_and_exclude_runtime_settings_test(self) -> None:
+        suites = module.python_unit_test_suites()
+        relative_directories = [path.relative_to(module.ROOT).as_posix() for path, _ in suites]
         self.assertEqual(len(relative_directories), len(set(relative_directories)))
-        self.assertTrue(all(path.is_dir() for path in directories))
-        self.assertEqual(len(directories), 11)
+        self.assertTrue(all(path.is_dir() for path, _ in suites))
+        self.assertEqual(len(suites), 11)
+        android_runner = next(pattern for path, pattern in suites if path.name == "app-test-runner")
+        self.assertEqual(android_runner, "test_app_test_runner.py")
 
 
 if __name__ == "__main__":
