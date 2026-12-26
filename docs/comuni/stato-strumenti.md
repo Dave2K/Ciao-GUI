@@ -38,6 +38,12 @@ I test eseguiti nell'ambiente di sviluppo dell'assistente sono registrati separa
 
 L'orchestratore generale non va confuso con `tools/android/app-test-runner/`, che è specifico della pipeline di test Android e resta indipendente da questa decisione.
 
+## Convenzione di output per test Python
+
+Gli script Python che orchestrano test o verifiche automatiche adottano un output essenziale predefinito (`PASS`/`FAIL`/`BLOCKED`/`SKIP`, con motivazione sintetica per gli esiti negativi) e una modalità verbosa per la diagnostica completa. La modalità verbosa è esclusivamente di presentazione: non modifica controlli, report o codici di uscita. La convenzione è già implementata in `scripts/test/test-suite.py` tramite `--verbose`; il target `python-unit-tests` censisce tutte le directory di test unitari Python del repository. Le future conversioni di script Bash/PowerShell che svolgono test o verifiche devono integrare questa convenzione. Non aggiungere il flag agli strumenti operativi non dedicati ai test.
+
+Gli script legacy Bash/PowerShell rimasti possono restare temporaneamente nel repository come riferimenti non evolutivi: non sono previsti interventi di conversione uno-a-uno per conservarli. La funzionalità viene trasferita nelle corrispondenti implementazioni Python e le task/guide convergono progressivamente su queste ultime.
+
 ## Standard comune
 
 | Requisito | Stato |

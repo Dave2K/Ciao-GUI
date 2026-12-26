@@ -76,6 +76,23 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertIn("test detail", output.getvalue())
         self.assertIn("[PASS] Rust tests", output.getvalue())
 
+    def test_python_unit_test_directories_exist_and_are_unique(self) -> None:
+        directories = (
+            "scripts/android/tests",
+            "scripts/build/tests",
+            "scripts/configure/google-drive/tests",
+            "scripts/lib/tests",
+            "scripts/run/tests",
+            "scripts/setup/tests",
+            "scripts/setup/update-environment/tests",
+            "scripts/test/tests",
+            "tools/android/app-test-runner",
+            "tools/android",
+            "tools/common",
+        )
+        self.assertEqual(len(directories), len(set(directories)))
+        self.assertTrue(all((module.ROOT / path).is_dir() for path in directories))
+
 
 if __name__ == "__main__":
     unittest.main()

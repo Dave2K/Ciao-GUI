@@ -28,9 +28,18 @@ Ogni strumento deve distribuire:
 
 L'unico argomento CLI di configurazione ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. È riservato `--vscode` come flag di contesto per gli script che devono modificare il comportamento delle pause terminali quando invocati da una task VS Code; non è un parametro operativo e non va aggiunto agli strumenti che non ne hanno necessità. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
 
-Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run e ogni altra scelta operativa appartengono al JSON. Eccezione circoscritta: il test runner `scripts/test/test-suite.py` accetta `--step`, `--target` e il flag di sola presentazione `--verbose`; quest'ultimo modifica esclusivamente la quantità di output mostrata, non la configurazione né l'esecuzione dei controlli. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
+Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run e ogni altra scelta operativa appartengono al JSON. Eccezione circoscritta: il test runner `scripts/test/test-suite.py` accetta `--step`, `--target` e il flag di sola presentazione `--verbose`; quest'ultimo modifica esclusivamente la quantità di output mostrata, non la configurazione né l'esecuzione dei controlli. La suite espone inoltre il target trasversale `python-unit-tests`, che esegue la discovery di tutti i gruppi di test unitari Python censiti nel repository, indipendentemente dal sistema operativo host. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
 
 Il modulo condiviso e il contratto dettagliato sono descritti in [tools/common/config.md](../../tools/common/config.md). Gli strumenti non ancora migrati mantengono temporaneamente l'interfaccia precedente, esplicitamente registrata come legacy nel [registro di conversione](stato-strumenti.md); non si devono aggiungere nuove opzioni CLI a tali strumenti.
+
+## Convenzione di messaggistica per test e verifiche
+
+Gli strumenti Python che eseguono test o verifiche automatiche adottano, quando dispongono di output strutturato, la convenzione comune:
+- modalità essenziale predefinita: esiti `PASS`, `FAIL`, `BLOCKED`, `SKIP` e motivazione sintetica per gli esiti negativi;
+- modalità `--verbose`: diagnostica e output integrali;
+- la modalità verbosa modifica soltanto la presentazione, mai controlli, esiti, report o codici di uscita.
+
+La convenzione si applica alle conversioni future di script Bash/PowerShell che svolgono test o verifiche. Non va aggiunto `--verbose` agli script operativi che non sono runner di test. Gli script legacy non vengono convertiti singolarmente solo per preservarne l'interfaccia: le funzionalità necessarie vengono trasferite nelle implementazioni Python.
 
 ## Registro e tracciabilità
 

@@ -4,6 +4,14 @@
 
 ## Comandi
 
+Per eseguire tutti i test unitari Python censiti nel repository, inclusi quelli delle conversioni Windows/macOS:
+
+```bash
+python3 scripts/test/test-suite.py --target python-unit-tests
+```
+
+Il target esegue soltanto suite unitarie `test_*.py` con dipendenze isolate. Non avvia build, UI E2E, AVD, browser o flussi OAuth reali; per questi restano validi gli step specifici riportati sotto e il target `linux-desktop`.
+
 | Step | Comando | Scopo |
 |---|---|---|
 | Test runner, messaggistica e branch predefinito | `python3 scripts/test/test-suite.py --step test-runner` | Verifica le modalità essenziale/verbosa, la diagnostica e il default `main` di check-pull |

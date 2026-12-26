@@ -120,13 +120,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "test-runner", "all"),
+        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "test-runner", "python-unit-tests", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
     parser.add_argument(
         "--target",
-        choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop"),
+        choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop", "python-unit-tests"),
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     parser.add_argument("--verbose", action="store_true", help="mostra output completo dei comandi e diagnostica dettagliata")
@@ -146,6 +146,7 @@ def main() -> int:
         "android": ("test-runner", "android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
         "windows-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
         "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "shell"),
+        "python-unit-tests": ("python-unit-tests",),
     }
     if args.target:
         required_host = {
@@ -250,6 +251,32 @@ def main() -> int:
 
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
+
+    if args.step == "python-unit-tests":
+        test_directories = (
+            "scripts/android/tests",
+            "scripts/build/tests",
+            "scripts/configure/google-drive/tests",
+            "scripts/lib/tests",
+            "scripts/run/tests",
+            "scripts/setup/tests",
+            "scripts/setup/update-environment/tests",
+            "scripts/test/tests",
+            "tools/android/app-test-runner",
+            "tools/android",
+            "tools/common",
+        )
+        for relative_directory in test_directories:
+            test_directory = ROOT / relative_directory
+            run_command(
+                f"Test unitari Python: {relative_directory}",
+                [
+                    sys.executable, "-m", "unittest", "discover",
+                    "-s", str(test_directory), "-p", "test_*.py", "-v",
+                ],
+                base_env,
+                results,
+            )
 
     if args.step in ("all", "test-runner"):
         run_command(

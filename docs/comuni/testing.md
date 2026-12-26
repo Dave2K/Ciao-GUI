@@ -33,6 +33,8 @@ Entrambe le modalità eseguono gli stessi controlli e producono gli stessi codic
 
 I comandi per host/target sono riportati nelle guide specifiche. I comandi aggregati `--target` eseguono tutti gli step previsti; gli step singoli evitano prove non pertinenti.
 
+Il target trasversale `python-unit-tests` esegue tutti i gruppi di test unitari Python censiti, inclusi quelli relativi a Windows e macOS che usano dipendenze simulate. Non esegue build, UI E2E, test con dispositivi, account o servizi esterni. Questi scenari restano nei target/step specifici dell'host e non sono sostituiti dalla discovery unitaria.
+
 ## Registrazione obbligatoria
 
 Per ogni esecuzione annotare:

@@ -20,6 +20,10 @@ Segnalazione → riproduzione minima → test fallito per la ragione attesa → 
 
 La suite locale è `scripts/test/test-suite.py`. Usare `--step <nome>` per un controllo circoscritto; `--target <nome>` esegue il gruppo completo e può ripetere test già superati. I comandi e gli esiti sono esclusivamente nelle guide `testing.md` dei target.
 
+## Discovery trasversale dei test Python
+
+Il target `python-unit-tests` del runner esegue la discovery dei test `test_*.py` nelle directory censite di `scripts/` e `tools/`, comprese le suite per adattatori Windows/macOS. La discovery è unitaria: i test devono isolare le dipendenze di piattaforma tramite mock quando possibile. Non include gli script di collaudo con nome `test-*.py`, che sono entry point di integrazione/runtime e restano eseguiti dagli step specifici (E2E, ADB/AVD, OAuth, logging e browser). I test che richiedono un host nativo o risorse reali devono essere eseguiti anche sul rispettivo host; la discovery cross-platform non certifica il runtime di Windows/macOS/iOS.
+
 ## Priorità
 
 Dopo la tranche Android, la priorità è completare e verificare i test automatici Windows, macOS e iOS. I warning Android non bloccanti non devono rallentare tale sequenza. Non trasferire automaticamente gli esiti di un target a un altro.

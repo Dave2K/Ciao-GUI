@@ -4,6 +4,14 @@
 
 ## Comandi
 
+La discovery trasversale dei test unitari Python è disponibile su macOS:
+
+```bash
+python3 scripts/test/test-suite.py --target python-unit-tests
+```
+
+Include i test dei moduli macOS/iOS con dipendenze simulate; non sostituisce build Xcode, firma/provisioning, Simulator, test su iPhone reale o prove runtime Native/Web.
+
 Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Kubuntu non certifica il runtime macOS.
 
 Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. Per una verifica circoscritta usare `--step <nome>`.
@@ -11,6 +19,8 @@ Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. 
 ## Task e ambiente
 
 Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. La task **30 UPDATE - Verifica e aggiorna ambiente** usa `scripts/setup/update-environment-macos.sh` su macOS e `scripts/setup/update-environment.ps1` su Windows. I controlli diagnostici iniziali e finali sono integrati negli script di aggiornamento; non esistono script autonomi `check-environment`. La procedura macOS gestisce Xcode, Homebrew, i target Rust iOS e gli strumenti Apple; non installa Playwright perché l'E2E Web non è ancora integrato nella suite macOS.
+
+Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifiche automatiche devono adottare l'output essenziale/verboso comune. Gli script Bash legacy possono restare temporaneamente senza manutenzione evolutiva; la funzionalità va trasferita nelle implementazioni Python, non conservata tramite conversioni uno-a-uno dei vecchi file.
 
 ## Copertura da allineare
 
