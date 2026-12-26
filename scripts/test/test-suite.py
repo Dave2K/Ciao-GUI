@@ -373,7 +373,7 @@ def main() -> int:
         )
 
     if args.step == "android-auth-bridge":
-        # Test JVM del gateway Google: usa AuthorizationClient mockato, mai account o rete reali.
+        # Test JVM del gateway Google: proxy locale, nessun account o accesso di rete.
         gradle = ROOT / "build" / "android" / "cache" / "tools" / "gradle" / "gradle-9.3.1" / "bin" / "gradle"
         if host != "linux":
             results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
