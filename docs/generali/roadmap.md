@@ -6,12 +6,12 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 1. Allineare gli script di Kubuntu e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività aperta e distinta dalla copertura UI E2E.
 2. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Kubuntu; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
-2. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
-3. Completare l'allineamento responsive Native.
-4. Migliorare accessibilità, navigazione da tastiera e gestione degli errori Web.
-5. Valutare la pubblicazione Web con backend HTTPS remoto.
-6. Valutare PWA e funzionalità offline.
-7. Valutare ulteriori lingue oltre all'italiano.
+3. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
+4. Completare l'allineamento responsive Native.
+5. Migliorare accessibilità, navigazione da tastiera e gestione degli errori Web.
+6. Valutare la pubblicazione Web con backend HTTPS remoto.
+7. Valutare PWA e funzionalità offline.
+8. Valutare ulteriori lingue oltre all'italiano.
 
 ## Interfaccia CLI e interazione degli script
 

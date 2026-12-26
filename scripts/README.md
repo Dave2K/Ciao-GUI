@@ -6,7 +6,6 @@ Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `
 |---|---|
 | `build/` | Helper di compilazione, incluso `linux-native-cargo.py` per Native Linux. |
 | `android/` | Diagnostica Android, inclusa la raccolta non distruttiva del warning SDK XML. |
-| `check/` | Controlli non distruttivi dell'ambiente Linux/macOS e Windows. |
 | `configure/google-drive/` | Helper locali per credenziali OAuth Desktop, Web e iOS. |
 | `diagnostics/` | Raccolta di report e informazioni per incidenti di test. |
 | `lib/` | Helper riutilizzabili da task e launcher, ad esempio Bash moderno su macOS. |
@@ -28,7 +27,7 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux: `python3 scripts/run/run-webOS.py`. macOS: `bash scripts/run/run-webOS-macos.sh` (Python `run-webOS.py` disponibile ma da testare su macOS): su Kubuntu 26.10 `py_compile` e 17/17 test unitari PASS. Runtime Python/Bash Debug e Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS per tutti (backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Kubuntu 26.10; macOS DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
-- Android Python: `python3 scripts/run/run-androidOS.py` (nuovo entry point, DA TESTARE su Kubuntu).
+- Android Python: `python3 scripts/run/run-androidOS.py`; su Kubuntu 26.10, test unitari 5/5 PASS e pipeline ordinaria/UI E2E runtime PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`).
 
 - iOS: `bash scripts/run/run-iOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-iOS.py` **DA TESTARE su macOS**.
 
@@ -79,15 +78,15 @@ La ricerca dei log è circoscritta ai log di build Android e ai file `daemon-*.o
 
 ### Configurazione Google Drive Desktop su Linux
 
-`configure/google-drive/configure-google-drive-linux.py` è la conversione Python di `configure-google-drive/configure-google-drive-linux.sh`. Salva localmente Client ID e Client Secret OAuth Desktop in `$XDG_CONFIG_HOME/ciao-gui/` quando `XDG_CONFIG_HOME` è assoluto, altrimenti in `~/.config/ciao-gui/`. Il Client Secret viene acquisito senza eco; directory e file sono impostati rispettivamente a `700` e `600`. Non contatta Google e non modifica il portachiavi o il refresh token. Test isolati: `python3 scripts/configure/google-drive/tests/test_configure_google_drive_linux.py -v`. La regressione Linux è da eseguire dopo il completamento della conversione.
+`configure/google-drive/configure-google-drive-linux.py` è la conversione Python di `configure-google-drive/configure-google-drive-linux.sh`. Salva localmente Client ID e Client Secret OAuth Desktop in `$XDG_CONFIG_HOME/ciao-gui/` quando `XDG_CONFIG_HOME` è assoluto, altrimenti in `~/.config/ciao-gui/`. Il Client Secret viene acquisito senza eco; directory e file sono impostati rispettivamente a `700` e `600`. Non contatta Google e non modifica il portachiavi o il refresh token. Test isolati: `python3 scripts/configure/google-drive/tests/test_configure_google_drive_linux.py -v`. Su Kubuntu 26.10 (2026-12-24), `py_compile`, suite 10/10 e verifiche runtime Python tramite PTY sono PASS. Il confronto con Bash è storico: il configuratore Bash Linux è stato rimosso e Python è l'unico percorso operativo. OAuth reale ed esportazione dall'app restano DA TESTARE.
 
 ### Configurazione Google Drive Web su Linux
 
-`configure/google-drive/configure-google-drive-web-linux.py` converte il configuratore OAuth Web Linux. Salva Client ID e Client Secret nella directory utente `~/.config/ciao-gui/` oppure sotto `XDG_CONFIG_HOME/ciao-gui/` se la variabile è assoluta. Il secret viene acquisito con `getpass`, senza eco; directory e file hanno permessi rispettivamente `700` e `600`. Non contatta Google e non avvia il backend. Test isolati: `python3 scripts/configure/google-drive/tests/test_configure_google_drive_web_linux.py -v`. **8/8 test PASS nel container Linux dell'assistente**; esecuzione su Kubuntu **DA TESTARE**. La versione Python è il percorso operativo Linux.
+`configure/google-drive/configure-google-drive-web-linux.py` converte il configuratore OAuth Web Linux. Salva Client ID e Client Secret nella directory utente `~/.config/ciao-gui/` oppure sotto `XDG_CONFIG_HOME/ciao-gui/` se la variabile è assoluta. Il secret viene acquisito con `getpass`, senza eco; directory e file hanno permessi rispettivamente `700` e `600`. Non contatta Google e non avvia il backend. Test isolati: `python3 scripts/configure/google-drive/tests/test_configure_google_drive_web_linux.py -v`. **8/8 test PASS su Kubuntu 26.10 (2026-12-24)**; runtime CLI Python PASS tramite PTY negli scenari documentati. Il confronto con Bash è storico: il configuratore Bash Linux è stato rimosso e Python è l'unico percorso operativo. OAuth reale, avvio backend e flusso di esportazione restano DA TESTARE.
 
 ### Launcher Android Python
 
-`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. I test isolati del launcher sono 5/5 PASS nel container Linux dell'assistente; il test specifico su Kubuntu resta da eseguire. Non è previsto un launcher Bash alternativo su Linux.
+`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. Su Kubuntu 26.10, `py_compile` e 5/5 test unitari sono PASS; pipeline ordinaria e UI E2E runtime sono PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`). Non è previsto un launcher Bash alternativo su Linux.
 
 ### Launcher Web Windows Python
 
@@ -119,7 +118,7 @@ L'orchestratore interattivo generale per selezionare e avviare gli strumenti sar
 
 L'entry point aggregato è `python3 scripts/test/test-suite.py`. Gli helper dei singoli step si trovano nella stessa directory `scripts/test/`. La suite viene eseguita localmente.
 
-`test/test-native-logging.py` è la conversione Python del controllo mirato Native Logging Linux. Esegue i test Rust dei package condivisi/Native, i controlli statici MessageBox/logger, i test write/flush e una prova runtime su file e stderr. La suite Python dedicata è `python3 scripts/test/tests/test_native_logging.py -v`. La suite aggregata `test-suite.py` invoca ora il runner Python `test/test-native-logging.py`; la regressione del dispatch dopo l'ultima modifica è da eseguire nel giro di test.
+`test/test-native-logging.py` è la conversione Python del controllo mirato Native Logging Linux. Esegue i test Rust dei package condivisi/Native, i controlli statici MessageBox/logger, i test write/flush e una prova runtime su file e stderr. La suite Python dedicata è `python3 scripts/test/tests/test_native_logging.py -v`. La suite aggregata `test-suite.py` invoca il runner Python `test/test-native-logging.py`. Su Kubuntu, il 2026-12-26, `--step native-logging` è stato ripetuto con esito **PASS=1, FAIL=0, BLOCKED=0, SKIP=0**. Restano da verificare manualmente MessageBox/rendering e il comportamento reale del filesystem nei casi write/flush.
 
 ## Strumenti Android
 

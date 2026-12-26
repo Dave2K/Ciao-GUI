@@ -1,7 +1,7 @@
 # Moduli e responsabilità
 
 **Ambito:** mappa dei moduli Rust e dei componenti UI presenti nel repository.  
-**Riferimento:** sorgenti del branch \`feature/project-workspace-structure\`, verificati il 19 dicembre 2026. La mappa è mantenuta sul branch di lavoro e va aggiornata quando cambiano i moduli.
+**Riferimento:** sorgenti del branch operativo `main`, snapshot verificato al commit `9e9e4d4348a2e05c4e6e81d5cc980479338fd764` (26 dicembre 2026). Aggiornare questa mappa quando cambiano i moduli o i percorsi.
 
 Questa guida descrive dove risiede una responsabilità e quale livello deve essere modificato quando cambia una funzionalità. Per il grafo dei package Cargo vedere [Workspace e dipendenze](workspace-cargo.md); per il flusso complessivo vedere [Panoramica architetturale](architettura.md).
 
@@ -73,11 +73,14 @@ La UI dichiarativa si trova in \`sources/apps/native/ui/\`:
 | \`pages/ciao_page.slint\` | Schermata Ciao |
 | \`pages/guess_page.slint\` | Schermata Indovinello |
 | \`pages/todo_page.slint\` | Schermata To Do |
-| \`components/dark_text_field.slint\` | Campo di testo riutilizzabile |
+| `components/app_busy_dialog.slint` | Dialogo di attesa e operazioni in corso |
+| `components/app_dialog.slint` | Dialogo applicativo riutilizzabile |
+| `components/dark_text_field.slint` | Campo di testo riutilizzabile |
 | \`components/sidebar_item.slint\` | Voce riutilizzabile della navigazione |
 | \`components/todo_scroll_bar.slint\` | Componente di scorrimento To Do |
-| \`theme.slint\` | Palette e proprietà del tema |
-| \`sources/assets/\` | Immagini utilizzate dai componenti Slint |
+| `responsive.slint` | Breakpoint e proprietà responsive condivise |
+| `theme.slint` | Palette e proprietà del tema |
+| `assets/` | Risorse immagini utilizzate dalla UI Slint |
 
 Il confine tra Slint e Rust è costituito da proprietà e callback dichiarate nei file \`.slint\`. Slint gestisce layout, input e visualizzazione; Rust registra le callback e delega le regole di dominio ai crate condivisi.
 
@@ -139,11 +142,11 @@ Le integrazioni operative sono predisposte per Kubuntu/Linux e Windows. Il compo
 
 ## 6. Asset condivisi
 
-\`sources/apps/shared/sources/assets/icons/\` contiene le icone SVG usate dalle due interfacce:
+\`sources/apps/shared/assets/icons/\` contiene le icone SVG usate dalle due interfacce:
 - Slint le importa dai file UI tramite \`@image-url(...)\`;
 - Trunk copia la directory condivisa nella distribuzione Web con il percorso \`assets\`.
 
-Gli asset specifici dell'applicazione restano nelle rispettive directory, ad esempio \`sources/apps/native/ui/sources/assets/\` e \`sources/apps/web/sources/assets/\`. La condivisione delle icone non implica che i componenti UI siano condivisi.
+Gli asset specifici dell'applicazione restano nelle rispettive directory, ad esempio \`sources/apps/native/ui/assets/\` e \`sources/apps/web/assets/\`. La condivisione delle icone non implica che i componenti UI siano condivisi.
 
 ## 7. Dove collocare una modifica
 
@@ -154,7 +157,7 @@ Gli asset specifici dell'applicazione restano nelle rispettive directory, ad ese
 | Layout, controlli o comportamento esclusivo Native | \`sources/apps/native/src\` e/o \`sources/apps/native/ui\` |
 | Layout, controlli o comportamento esclusivo Web | \`sources/apps/web/src\` e/o \`sources/apps/web/style.css\` |
 | Accesso a filesystem, IndexedDB, selettore documenti o API del sistema | Adattatore della piattaforma nell'applicazione interessata |
-| Icona usata da entrambe le interfacce | \`sources/apps/shared/sources/assets/icons\` |
+| Icona usata da entrambe le interfacce | \`sources/apps/shared/assets/icons\` |
 
 ### Regole di modularizzazione
 
@@ -170,4 +173,4 @@ Gli asset specifici dell'applicazione restano nelle rispettive directory, ad ese
 
 ## Modularizzazione dei provider Google Drive
 
-Per la proposta di suddivisione interna dei provider Google Drive Native e Web, i confini di responsabilità, i vincoli di compatibilità e la sequenza di migrazione, vedere [Piano di modularizzazione dei provider Google Drive](piano-modularizzazione-cloud.md). Il piano definisce l'intervento scelto per questo branch; il refactoring non è ancora stato eseguito. La prima fase è la baseline di test caratterizzanti.
+Per la proposta di suddivisione interna dei provider Google Drive Native e Web, i confini di responsabilità, i vincoli di compatibilità e la sequenza di migrazione, vedere [Piano di modularizzazione dei provider Google Drive](piano-modularizzazione-cloud.md). Il piano è una proposta tecnica, non una decisione approvata: il refactoring non è iniziato e richiede una decisione esplicita sul perimetro.

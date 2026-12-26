@@ -1,8 +1,8 @@
 # Piano di modularizzazione dei provider Google Drive
 
-> Stato: proposta tecnica elaborata a seguito di un rilievo architetturale classificato **DA SISTEMARE**. Non costituisce una decisione che il refactoring debba essere completato nel branch `feature/project-workspace-structure`. **Refactoring modulare non iniziato; prima tranche di baseline verificata il 20 dicembre 2026, copertura aggiuntiva ancora da valutare/completare.**
+> Stato: proposta tecnica elaborata a seguito di un rilievo architetturale classificato **DA SISTEMARE**. Non costituisce una decisione di avviare o completare il refactoring. **Refactoring modulare non iniziato; l'avvio e il perimetro richiedono approvazione esplicita.**
 >
-> Branch di riferimento: \`feature/project-workspace-structure\`.
+> **Riferimento:** struttura del branch operativo `main`; la proposta non è vincolata a un branch di lavoro.
 
 ## Finalità della proposta
 
@@ -12,7 +12,7 @@ Il refactoring deve essere strutturale: nessuna modifica intenzionale al comport
 
 ## 1. Provider Native
 
-Sorgente attuale: \`sources/apps/native/src/cloud/mod.rs\` (circa 963 righe).
+Sorgente attuale: `sources/apps/native/src/cloud/mod.rs`.
 
 ### Struttura proposta
 
@@ -51,7 +51,7 @@ Android resta integrato attraverso l'adattatore già presente in \`crate::androi
 
 ## 2. Backend Web
 
-Sorgente attuale: \`sources/apps/web-server/src/main.rs\` (circa 613 righe).
+Sorgente attuale: `sources/apps/web-server/src/main.rs`.
 
 ### Struttura proposta
 

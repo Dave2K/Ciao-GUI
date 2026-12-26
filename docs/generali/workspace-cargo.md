@@ -1,7 +1,7 @@
 # Workspace Cargo e dipendenze
 
 **Ambito:** struttura dei package e relazioni di dipendenza presenti nei manifest.  
-**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`5cb4f3849259c41f1ab84825254cc78443d35c0f\`.
+**Riferimento:** sorgenti del ramo \`main\`, snapshot del codice \`9e9e4d4348a2e05c4e6e81d5cc980479338fd764\`.
 
 ## Workspace principale
 
@@ -90,7 +90,7 @@ Dipendenze principali:
 - \`js-sys\`, \`wasm-bindgen\`, \`wasm-bindgen-futures\` e \`web-sys\` per le API browser;
 - \`rexie\` e \`serde-wasm-bindgen\` per la persistenza IndexedDB e la conversione dei dati.
 
-Il build script \`sources/apps/web/build.rs\` inserisce il timestamp di compilazione. Trunk usa \`Trunk.toml\` per Release e \`Trunk.debug.toml\` per Debug; entrambe le configurazioni bloccano le dipendenze Cargo e fissano Trunk alla versione dichiarata.
+Il build script \`sources/apps/web/build.rs\` inserisce il timestamp di compilazione. Trunk usa \`Trunk.toml\` per Release e \`Trunk.debug.toml\` per Debug; entrambe bloccano le dipendenze Cargo (`locked = true`) e richiedono una versione compatibile di Trunk pari o superiore a `0.22.2` (`trunk-version = ">=0.22.2"`), senza fissare una versione esatta.
 
 ### `ciao-gui-web-server`
 
