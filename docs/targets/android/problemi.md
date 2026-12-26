@@ -10,7 +10,7 @@
 - **Gravità/Priorità:** S2/P2.
 - **Problema:** bridge AuthorizationClient e rinnovo token in seguito a HTTP 401.
 - **Correzione applicata:** il gateway dichiara e propaga `ApiException` da `getAuthorizationResultFromIntent`; il chiamante Activity gestisce già l'eccezione tramite il proprio blocco `catch (Exception)`. Il test JVM usa un proxy locale per `AuthorizationClient` e oggetti Google costruiti tramite API pubbliche, senza Mockito né mock strumentali di classi Android/Play Services. Il test `android-auth-bridge` è stato eseguito su Kubuntu il 26/12/2026: `BUILD SUCCESSFUL`, 1 step PASS, 0 FAIL/BLOCKED.
-- **Prossimo passo:** verificare la compilazione APK su Kubuntu e completare i casi Activity/PendingIntent, annullamento ed errori Task. La logica retry 401 ha superato i 3 test deterministici e il bridge JVM è PASS. La suite Android aggregata avvia ora automaticamente l'AVD configurato per UI E2E, smoke e probe. Non usare token reali.
+- **Verifiche completate il 26/12/2026 su Kubuntu:** `android-auth-bridge` PASS; build Rust Android x86_64 e Gradle `:app:assembleDebug` PASS; installazione APK e avvio `CiaoActivity`/MCP PASS; target Android aggregato PASS (5/5 step, inclusi UI E2E, smoke e probe). I 3 test deterministici del retry HTTP 401 risultano PASS. **Prossimo passo:** completare i casi Activity/PendingIntent, annullamento ed errori Task per il flusso AuthorizationClient. Non usare token reali.
 - **Cronologia:** 2026-12-21 17:14 — voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
 
 ## K13 — Warning Android SDK XML versione 4
