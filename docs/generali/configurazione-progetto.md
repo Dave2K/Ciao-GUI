@@ -167,6 +167,36 @@ Ciao-GUI è il primo caso di verifica. La seguente mappatura è ricavata dalla d
 | Host | Kubuntu/Linux, Windows, macOS | Host di sviluppo distinti; il dettaglio operativo è mantenuto altrove |
 | Target | Native Desktop, Android, iOS, Web | Destinazioni da associare ai componenti effettivamente pertinenti |
 
+### Relazioni candidate tra i componenti
+
+La documentazione architetturale consente di formulare questa prima mappa delle relazioni. È una vista concettuale, non un grafo di dipendenze completo né un dato già pronto per la configurazione.
+
+| Elemento | Relazione | Elemento collegato |
+|---|---|---|
+| Prodotto Ciao-GUI | è realizzato tramite | Applicazione Native |
+| Prodotto Ciao-GUI | è realizzato tramite | Applicazione Web |
+| Applicazione Native | usa | `ciao-core` |
+| Applicazione Native | usa | `ciao-i18n` |
+| Applicazione Native | usa | Asset condivisi |
+| Applicazione Web | usa | `ciao-core` |
+| Applicazione Web | usa | `ciao-i18n` |
+| Applicazione Web | usa | Asset condivisi |
+| Web Server | usa | `ciao-core` |
+| Applicazione Web | comunica a runtime con | Web Server |
+| Repository `Dave2K/Ciao-GUI` | contiene | I componenti elencati in questa mappa |
+
+Le tecnologie vanno associate ai componenti, non soltanto al progetto nel suo insieme: Rust è condiviso dai componenti applicativi e dalle librerie; Slint caratterizza Native; Leptos e WebAssembly caratterizzano Web; Cargo e Trunk sono strumenti della toolchain con ruoli differenti. La configurazione dovrà poter esprimere queste associazioni senza appiattirle in una lista indistinta.
+
+### Associazione preliminare tra componenti e target
+
+| Componente | Target da rappresentare | Nota |
+|---|---|---|
+| Applicazione Native | Linux Desktop, Windows Desktop, macOS Desktop, Android, iOS | La documentazione descrive questi target Native; lo stato di verifica va mantenuto nelle rispettive guide |
+| Applicazione Web | Web Browser | Client CSR/WebAssembly eseguito nel browser |
+| Web Server | Host Linux/Windows per lo sviluppo e l'integrazione documentati | È un servizio host separato dal bundle WebAssembly; non dedurre supporto macOS dalla sola presenza del codice |
+
+Questa tabella non definisce la relazione host-target operativa: distingue i target applicativi dai sistemi sui quali i servizi di supporto vengono eseguiti. La disponibilità di build, test e avvio su ciascun host resta nella configurazione operativa e nelle evidenze specifiche.
+
 La mappatura mette in evidenza che:
 - il prodotto può essere unico anche se offre interfacce e pacchetti distinti;
 - i componenti condivisi sono collegati a più applicazioni;
