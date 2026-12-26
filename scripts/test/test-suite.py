@@ -242,6 +242,8 @@ def main() -> int:
     report_dir = build_root / "test-reports"
     report_dir.mkdir(parents=True, exist_ok=True)
     LOG_PATH = report_dir / f"test-suite-{args.step}.log"
+    if LOG_PATH.exists():
+        LOG_PATH.unlink()
     native_target.mkdir(parents=True, exist_ok=True)
     web_target.mkdir(parents=True, exist_ok=True)
 
