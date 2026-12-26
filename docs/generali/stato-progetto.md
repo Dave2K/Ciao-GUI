@@ -26,7 +26,7 @@ Il workspace principale comprende questi cinque package. `robius-android-env` è
 
 ## Configurazione del progetto
 
-Il contratto dati v1 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. La suite del validatore è stata eseguita su Kubuntu il 2026-12-26: 14/14 test PASS. La validazione specifica di `project.json` e la revisione conclusiva delle relazioni restano da completare.
+Il contratto dati v1 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. La suite precedente è stata eseguita su Kubuntu il 2026-12-26: 14/14 test PASS. È stato aggiunto un quindicesimo test che include `project.json` nella validazione; la nuova suite e il comando del validatore sulla configurazione reale restano da eseguire.
 
 ## Copertura verificata
 
