@@ -1,15 +1,18 @@
 from __future__ import annotations
 
 import copy
+import importlib.util
 import json
-import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 MODULE_DIR = ROOT / "scripts" / "project-config"
-sys.path.insert(0, str(MODULE_DIR))
-import validate_project
+MODULE_PATH = MODULE_DIR / "validate-project.py"
+SPEC = importlib.util.spec_from_file_location("validate_project", MODULE_PATH)
+assert SPEC and SPEC.loader
+validate_project = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(validate_project)
 
 
 class ProjectConfigurationValidationTests(unittest.TestCase):
