@@ -79,4 +79,4 @@ Non è attualmente documentata né dichiarata implementata una schermata general
 6. Una UI o un flusso non va dichiarato verificato su tutti i target sulla base del solo successo della build.
 
 
-**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti aggiornati alla struttura documentale per ambito e target.
+**Ultimo aggiornamento:** 2026-12-27 — corretto il percorso canonico delle icone SVG condivise.
