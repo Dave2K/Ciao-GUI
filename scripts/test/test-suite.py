@@ -47,6 +47,24 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
     return f"[{status}] {name}{suffix}"
 
 
+def python_unit_test_directories() -> tuple[Path, ...]:
+    """Restituisce il catalogo completo delle directory con test unitari Python."""
+    relative_directories = (
+        "scripts/android/tests",
+        "scripts/build/tests",
+        "scripts/configure/google-drive/tests",
+        "scripts/lib/tests",
+        "scripts/run/tests",
+        "scripts/setup/tests",
+        "scripts/setup/update-environment/tests",
+        "scripts/test/tests",
+        "tools/android/app-test-runner",
+        "tools/android",
+        "tools/common",
+    )
+    return tuple(ROOT / relative for relative in relative_directories)
+
+
 def run_command(
     name: str,
     command: list[str],
@@ -253,21 +271,8 @@ def main() -> int:
     results: list[dict[str, Any]] = []
 
     if args.step == "python-unit-tests":
-        test_directories = (
-            "scripts/android/tests",
-            "scripts/build/tests",
-            "scripts/configure/google-drive/tests",
-            "scripts/lib/tests",
-            "scripts/run/tests",
-            "scripts/setup/tests",
-            "scripts/setup/update-environment/tests",
-            "scripts/test/tests",
-            "tools/android/app-test-runner",
-            "tools/android",
-            "tools/common",
-        )
-        for relative_directory in test_directories:
-            test_directory = ROOT / relative_directory
+        for test_directory in python_unit_test_directories():
+            relative_directory = test_directory.relative_to(ROOT).as_posix()
             run_command(
                 f"Test unitari Python: {relative_directory}",
                 [
