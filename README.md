@@ -5,7 +5,7 @@ Ciao-GUI è un'applicazione multipiattaforma sviluppata in Rust. Offre un'interf
 ## Target
 
 | Target | Host di sviluppo | Tecnologia |
-|---|---|---|
+| --- | --- | --- |
 | Kubuntu / Linux desktop | Kubuntu | Native / Slint |
 | Windows desktop | VM Windows | Native / Slint |
 | macOS desktop | VM macOS | Native / Slint |
