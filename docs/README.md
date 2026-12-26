@@ -13,7 +13,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 ## Istruzioni operative dell'assistente
 
 - [Ruolo e procedure operative](assistente/ruolo-e-procedure.md) — da consultare prima della documentazione generale, comune e del target.
-- [Registro operativo dell'assistente](assistente/registro-operativo.md) — baseline storiche recuperate dalla cronologia Git; non costituiscono automaticamente lo stato corrente.
+- [Archivio delle baseline storiche](assistente/registro-operativo.md) — evidenze storiche recuperate dalla cronologia Git; non è un trace operativo corrente.
 
 ## Riferimenti principali
 
