@@ -6,6 +6,7 @@
 
 | Step | Comando | Scopo |
 |---|---|---|
+| Test runner e messaggistica | `python3 scripts/test/test-suite.py --step test-runner` | Verifica le modalità essenziale/verbosa e la conservazione della diagnostica |
 | Test updater ambiente | `python3 scripts/test/test-suite.py --step setup-environment` | Test unitari CLI, selezione target e dispatch updater; nessuna installazione reale |
 | Test Rust e Native | `python3 scripts/test/test-suite.py --step native-tests` | `ciao-core`, `ciao-i18n`, `ciao-gui-native` |
 | Check Native | `python3 scripts/test/test-suite.py --step native-check` | Compilabilità Native sull'host |
