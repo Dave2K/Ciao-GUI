@@ -108,6 +108,7 @@ def main() -> int:
         parser.error("--target e --step non possono essere usati insieme")
 
     os.chdir(ROOT)
+    base_env = os.environ.copy()
     host = host_name()
     target_steps = {
         "linux-desktop": ("manifest", "format", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
@@ -199,7 +200,6 @@ def main() -> int:
     native_target.mkdir(parents=True, exist_ok=True)
     web_target.mkdir(parents=True, exist_ok=True)
 
-    base_env = os.environ.copy()
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
 
