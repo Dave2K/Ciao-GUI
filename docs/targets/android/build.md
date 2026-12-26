@@ -40,7 +40,7 @@ La pipeline Python è implementata e verificata su Kubuntu 26.10. Suite automati
 
 ## AVD e dispositivo
 
-Non esiste un profilo AVD predefinito nel JSON: per ogni esecuzione reale l'orchestratore mostra tutti i profili restituiti da `emulator -list-avds` e richiede una scelta. Il valore scelto viene passato al lifecycle come configurazione temporanea. La pipeline di test accetta soltanto un AVD; un seriale USB fisico non è un target di test. La task 30 UPDATE rileva i profili AVD installati e gestisce tutte le System Image indicate nei rispettivi `config.ini`, installando l'immagine predefinita solo quando nessun profilo fornisce un'immagine. UPDATE non crea, ricrea o sovrascrive i profili AVD esistenti.
+Il profilo AVD UI E2E predefinito è `Medium_Phone_API_37.0`, indicato in `params.ui-e2e.example.json`: il runner lo seleziona senza prompt e lo avvia se necessario. Le altre configurazioni possono lasciare `avd_name` nullo per mantenere la selezione interattiva. La pipeline di test accetta soltanto un AVD; un seriale USB fisico non è un target di test. La task 30 UPDATE rileva i profili AVD installati e gestisce tutte le System Image indicate nei rispettivi `config.ini`, installando l'immagine predefinita solo quando nessun profilo fornisce un'immagine. UPDATE non crea, ricrea o sovrascrive i profili AVD esistenti.
 
 Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supportata.
 
