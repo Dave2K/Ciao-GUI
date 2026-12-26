@@ -1,0 +1,290 @@
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+try:
+    from jsonschema import Draft202012Validator, FormatChecker
+except ImportError:
+    Draft202012Validator = None
+    FormatChecker = None
+
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA_PATH = ROOT / "schemas" / "project.schema.json"
+DEFAULT_CONFIG_PATH = ROOT / "project.json"
+
+ENTITY_COLLECTIONS = {
+    "product": "products",
+    "component": "components",
+    "repository": "repositories",
+    "technology": "technologies",
+    "platform": "platforms",
+    "host": "hosts",
+    "target": "targets",
+    "artifact": "artifacts",
+}
+
+RELATION_ENDPOINTS = {
+    "product_component": (("product",), "component"),
+    "repository_component": (("repository",), "component"),
+    "component_technology": (("component",), "technology"),
+    "component_dependency": (("component",), "component"),
+    "component_communication": (("component",), "component"),
+    "product_target": (("product",), "target"),
+    "component_target": (("component",), "target"),
+    "target_platform": (("target",), "platform"),
+    "host_platform": (("host",), "platform"),
+    "artifact_producer": (("product", "component"), "artifact"),
+    "artifact_target": (("artifact",), "target"),
+}
+
+
+def _register_entity(
+    entity: Any,
+    entity_type: str,
+    id_to_type: dict[str, str],
+    errors: list[str],
+    location: str,
+) -> None:
+    if not isinstance(entity, dict):
+        errors.append(f"{location}: atteso un oggetto.")
+        return
+
+    entity_id = entity.get("id")
+    if not isinstance(entity_id, str) or not entity_id:
+        errors.append(f"{location}.id: identificatore mancante o non valido.")
+        return
+
+    previous_type = id_to_type.get(entity_id)
+    if previous_type is not None:
+        errors.append(
+            f"{location}.id: ID duplicato {entity_id!r} "
+            f"(già usato da {previous_type})."
+        )
+        return
+
+    id_to_type[entity_id] = entity_type
+
+
+def validate_semantics(document: dict[str, Any]) -> list[str]:
+    """Verifica i vincoli che JSON Schema non può esprimere globalmente."""
+    errors: list[str] = []
+    id_to_type: dict[str, str] = {}
+
+    _register_entity(document.get("project"), "project", id_to_type, errors, "project")
+
+    for entity_type, collection_name in ENTITY_COLLECTIONS.items():
+        collection = document.get(collection_name, [])
+        if not isinstance(collection, list):
+            continue
+        for index, entity in enumerate(collection):
+            _register_entity(
+                entity,
+                entity_type,
+                id_to_type,
+                errors,
+                f"{collection_name}[{index}]",
+            )
+
+    relation_keys: set[tuple[str, str, str]] = set()
+    host_platform_counts: dict[str, int] = {}
+    target_platform_counts: dict[str, int] = {}
+    artifact_producer_counts: dict[str, int] = {}
+
+    relations = document.get("relations", [])
+    if not isinstance(relations, list):
+        return errors
+
+    for index, relation in enumerate(relations):
+        if not isinstance(relation, dict):
+            continue
+
+        relation_type = relation.get("type")
+        endpoint_rule = RELATION_ENDPOINTS.get(relation_type)
+        if endpoint_rule is None:
+            continue
+
+        allowed_from_types, expected_to_type = endpoint_rule
+        from_id = relation.get("from")
+        to_id = relation.get("to")
+        location = f"relations[{index}]"
+
+        key = (relation_type, from_id, to_id)
+        if key in relation_keys:
+            errors.append(
+                f"{location}: relazione duplicata "
+                f"({relation_type}, {from_id}, {to_id})."
+            )
+        else:
+            relation_keys.add(key)
+
+        actual_from_type = id_to_type.get(from_id)
+        actual_to_type = id_to_type.get(to_id)
+
+        if actual_from_type is None:
+            errors.append(f"{location}.from: ID inesistente {from_id!r}.")
+        elif actual_from_type not in allowed_from_types:
+            expected = " o ".join(allowed_from_types)
+            errors.append(
+                f"{location}.from: {from_id!r} è {actual_from_type}, "
+                f"atteso {expected}."
+            )
+
+        if actual_to_type is None:
+            errors.append(f"{location}.to: ID inesistente {to_id!r}.")
+        elif actual_to_type != expected_to_type:
+            errors.append(
+                f"{location}.to: {to_id!r} è {actual_to_type}, "
+                f"atteso {expected_to_type}."
+            )
+
+        if relation_type in {"component_dependency", "component_communication"}:
+            if from_id == to_id:
+                errors.append(
+                    f"{location}: un componente non può essere collegato a sé stesso."
+                )
+
+        if relation_type == "host_platform":
+            host_platform_counts[from_id] = host_platform_counts.get(from_id, 0) + 1
+
+        if relation_type == "target_platform":
+            target_platform_counts[from_id] = target_platform_counts.get(from_id, 0) + 1
+
+        if relation_type == "artifact_producer":
+            artifact_producer_counts[to_id] = artifact_producer_counts.get(to_id, 0) + 1
+
+        if relation_type in {"product_target", "component_target"}:
+            if relation.get("support") == "verified":
+                evidence = relation.get("evidence_refs")
+                if not isinstance(evidence, list) or not evidence:
+                    errors.append(
+                        f"{location}: support=verified richiede evidence_refs."
+                    )
+
+    for target in document.get("targets", []):
+        if isinstance(target, dict):
+            target_id = target.get("id")
+            if target_id and target_platform_counts.get(target_id, 0) < 1:
+                errors.append(
+                    f"target {target_id!r}: deve essere associato ad almeno una Platform."
+                )
+
+    for host in document.get("hosts", []):
+        if isinstance(host, dict):
+            host_id = host.get("id")
+            count = host_platform_counts.get(host_id, 0)
+            if count != 1:
+                errors.append(
+                    f"host {host_id!r}: deve avere esattamente una relazione host_platform "
+                    f"(trovate {count})."
+                )
+
+    for artifact in document.get("artifacts", []):
+        if isinstance(artifact, dict):
+            artifact_id = artifact.get("id")
+            if artifact_id and artifact_producer_counts.get(artifact_id, 0) < 1:
+                errors.append(
+                    f"artifact {artifact_id!r}: deve avere almeno un produttore."
+                )
+
+    return errors
+
+
+def validate_document(
+    document: Any,
+    schema: dict[str, Any],
+) -> list[str]:
+    if Draft202012Validator is None:
+        raise RuntimeError(
+            "Dipendenza mancante: installare jsonschema (vedere "
+            "scripts/project-config/requirements.txt)."
+        )
+
+    Draft202012Validator.check_schema(schema)
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    errors: list[str] = []
+
+    for error in sorted(
+        validator.iter_errors(document),
+        key=lambda item: tuple(str(part) for part in item.absolute_path),
+    ):
+        location = "$"
+        for part in error.absolute_path:
+            location += f"[{part}]" if isinstance(part, int) else f".{part}"
+        errors.append(f"{location}: {error.message}")
+
+    if isinstance(document, dict):
+        errors.extend(validate_semantics(document))
+
+    return errors
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Valida una configurazione di progetto Ciao-GUI."
+    )
+    parser.add_argument(
+        "-path",
+        dest="config_path",
+        default=str(DEFAULT_CONFIG_PATH),
+        help="percorso del file JSON da validare (default: project.json nella root).",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    config_path = Path(args.config_path).expanduser()
+
+    if Draft202012Validator is None:
+        print(
+            "FAIL: dipendenza jsonschema non installata. "
+            "Installare scripts/project-config/requirements.txt.",
+            file=sys.stderr,
+        )
+        return 2
+
+    if not SCHEMA_PATH.is_file():
+        print(f"FAIL: schema non trovato: {SCHEMA_PATH}", file=sys.stderr)
+        return 2
+
+    if not config_path.is_file():
+        print(f"FAIL: configurazione non trovata: {config_path}", file=sys.stderr)
+        return 2
+
+    try:
+        schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+        document = json.loads(config_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        print(
+            f"FAIL: JSON non valido in {exc.lineno}:{exc.colno}: {exc.msg}",
+            file=sys.stderr,
+        )
+        return 1
+    except OSError as exc:
+        print(f"FAIL: impossibile leggere un file: {exc}", file=sys.stderr)
+        return 2
+
+    try:
+        errors = validate_document(document, schema)
+    except Exception as exc:
+        print(f"FAIL: errore durante la validazione: {exc}", file=sys.stderr)
+        return 2
+
+    if errors:
+        for error in errors:
+            print(f"FAIL: {error}", file=sys.stderr)
+        print(f"Configurazione non valida: {len(errors)} errore/i.")
+        return 1
+
+    print(f"PASS: configurazione valida ({config_path}).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
