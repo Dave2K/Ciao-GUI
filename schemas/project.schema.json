@@ -382,46 +382,6 @@
         }
       }
     },
-    "supportEvidence": {
-      "type": "object",
-      "properties": {
-        "support": {
-          "enum": [
-            "planned",
-            "implemented",
-            "verified"
-          ]
-        },
-        "evidence_refs": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "support": {
-                "const": "verified"
-              }
-            },
-            "required": [
-              "support"
-            ]
-          },
-          "then": {
-            "required": [
-              "evidence_refs"
-            ]
-          }
-        }
-      ]
-    },
     "productComponent": {
       "type": "object",
       "additionalProperties": false,
@@ -554,7 +514,8 @@
           "enum": [
             "unidirectional",
             "bidirectional"
-          ]
+          ],
+          "default": "unidirectional"
         }
       }
     },
@@ -798,5 +759,6 @@
         }
       ]
     }
-  }
+  },
+  "$comment": "Lo schema valida la struttura. Un validatore semantico separato deve verificare unicità globale degli ID, integrità referenziale, cardinalità e duplicati."
 }
