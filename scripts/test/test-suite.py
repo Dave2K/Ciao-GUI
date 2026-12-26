@@ -112,7 +112,7 @@ def main() -> int:
     target_steps = {
         "linux-desktop": ("manifest", "format", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
         "web": ("web-tests", "wasm", "web-e2e"),
-        "android": ("android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "android-ui-e2e"),
+        "android": ("android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
         "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
@@ -445,7 +445,19 @@ def main() -> int:
         if host != "linux":
             results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
             print("[BLOCKED] UI E2E Android: step supportato su Kubuntu/Linux.")
+        elif base_env.get("CIAO_GUI_ANDROID_RUNNER_ACTIVE") != "1":
+            # Entry point pubblico: il runner prepara toolchain runtime, avvia l'AVD,
+            # compila/installa l'APK e gestisce cleanup e report.
+            runner_config = ROOT / "tools" / "android" / "app-test-runner" / "params.ui-e2e.example.json"
+            run_command(
+                "Orchestrazione completa UI E2E Android (AVD automatico)",
+                [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
+                 "-path", str(runner_config)],
+                base_env,
+                results,
+            )
         else:
+            # Chiamata interna del runner: esegue soltanto i test, senza ricorsione.
             run_command(
                 "Test unitari restart UI E2E Android",
                 [
