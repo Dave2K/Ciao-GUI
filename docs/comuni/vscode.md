@@ -15,6 +15,7 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 ## Regole
 
 - Le task VS Code richiamano script del repository: per capire gli effetti consultare [Script](script.md) e la guida del target.
+- I task di test usano la messaggistica essenziale del runner: mostrano gli esiti e la motivazione di FAIL/BLOCKED senza riversare l'output completo dei processi figli. Per la diagnostica completa rilanciare lo stesso comando `scripts/test/test-suite.py` aggiungendo `--verbose`; controlli, report e codici di uscita restano invariati.
 - `.vscode/tasks.json` contiene le task condivise. Le task Android sono definite soltanto in `Ciao-GUI.Kubuntu.code-workspace`; le task iOS soltanto in `Ciao-GUI.macOS.code-workspace`. Il workspace Windows non dichiara task mobile.
 - Usare le configurazioni di debug solo sul target per cui sono state definite.
 - La task unica `40 SUPPORTO - Avvio workspace` viene avviata automaticamente con `folderOpen` e passa `--vscode` al coordinatore: stampa il messaggio finale e termina senza attendere INVIO. La chiusura/gestione del terminale è demandata a VS Code. L'avvio manuale senza flag attende INVIO soltanto su un terminale interattivo. Non esiste una task 41 separata per i due script.
