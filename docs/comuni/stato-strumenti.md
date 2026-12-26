@@ -17,7 +17,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Kubu
 
 ## Utility di supporto Kubuntu
 
-- `scripts/chk-pull.py` — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `da-sistemare`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Kubuntu; la suite e la sincronizzazione reale saranno verificate nel giro di test successivo.
+- `scripts/chk-pull.py` — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `main`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Kubuntu; la suite e la sincronizzazione reale saranno verificate nel giro di test successivo.
 
 ## Regole della fase di conversione
 

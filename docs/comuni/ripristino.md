@@ -6,8 +6,8 @@ Runbook comune per ricostruire il progetto dopo formattazione, reinstallazione h
 
 1. Salvare i dati non versionati secondo [Backup](backup.md).
 2. Ripristinare host, VM, rete e accesso ai dispositivi necessari.
-3. Clonare la repository Git indipendentemente su ciascun host e usare il branch operativo `da-sistemare`.
-4. Configurare il remote e sincronizzare con `git pull --ff-only origin da-sistemare`.
+3. Clonare la repository Git indipendentemente su ciascun host e usare il branch operativo `main`.
+4. Configurare il remote e sincronizzare con `git pull --ff-only origin main`.
 5. Installare le toolchain indicate nella guida del target.
 6. Ricreare `build/` e aggiornare i componenti gestiti dal repository usando gli script previsti.
 7. Aprire il workspace VS Code del sistema.

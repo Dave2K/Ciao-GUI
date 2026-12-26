@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Branch operativo:** `da-sistemare`.  
+**Branch operativo:** `main`.  
 **Priorità corrente:** completare la copertura automatica e UI multipiattaforma. La baseline E2E Native Desktop e Web Playwright presente su Kubuntu deve essere allineata anche su Windows e macOS; gli scenari Native condivisi devono essere adattati e verificati su Android e iOS. Le anomalie Android non bloccanti non devono rallentare il lavoro, ma le verifiche UI Android/iOS restano parte della copertura mobile.
 
 ## Prodotto
@@ -49,6 +49,7 @@ La sola fonte canonica è [Indice problemi per target](../targets/README.md). No
 - [Test](../comuni/testing.md)
 - [Problemi aperti](../targets/README.md)
 - [Roadmap](roadmap.md)
+- [Trace generale del progetto](trace-generale.md)
 
 
 **Ultimo aggiornamento:** 2026-12-26 — registrato il superamento del target Android aggregato su Kubuntu.

@@ -39,9 +39,9 @@ Quando si lavora su un target, consultare le informazioni generali necessarie, l
 
 ## Regole di lavoro
 
-- Branch operativo: `da-sistemare`; non modificare `main`.
+- Branch operativo: `main`; usare `da-sistemare` soltanto su richiesta esplicita.
 - Usare gli script e le task documentati; registrare i test solo dopo averli eseguiti.
 - Distinguere modifica applicata, test superato e conferma manuale.
-- Mantenere una cronologia timestampata delle attività aperte secondo lo [standard comune](docs/comuni/documentazione-e-cronologia.md).
+- Il trace generale del progetto è unico e si trova in [trace-generale.md](docs/generali/trace-generale.md); le evidenze di test e i trace dedicati restano nelle rispettive guide.
 
 Prima di formattare un host o ricreare una VM, consultare le guide di backup e ripristino indicate nell'[indice della documentazione](docs/README.md).

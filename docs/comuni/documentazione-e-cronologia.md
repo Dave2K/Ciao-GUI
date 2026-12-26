@@ -29,6 +29,16 @@ Prefissi per nuove voci:
 
 Gli ID già assegnati sono permanenti e non vengono rinominati durante la migrazione (ad esempio `K01`–`K13`). Gli ID nuovi usano il prefisso dell'ambito e un progressivo, ad esempio `AND-001`. Non riutilizzare ID.
 
+## Fonti canoniche dei trace
+
+- **Trace generale unico:** `docs/generali/trace-generale.md`, riservato agli eventi conclusi che riguardano il progetto nel suo complesso.
+- **Trace dedicati agli strumenti:** restano nella documentazione canonica dello strumento o nell'inventario dedicato, ad esempio `docs/comuni/stato-strumenti.md` per la conversione degli strumenti Python.
+- **Evidenze per target:** restano nei documenti `docs/targets/{target}/testing.md` e nei registri del problema/attività del target. Non duplicarle nel trace generale.
+- `docs/generali/stato-progetto.md` è una fotografia sintetica dello stato, non un registro cronologico.
+- `docs/assistente/registro-operativo.md` è un archivio storico di baseline, non un trace operativo corrente.
+
+Non creare altri registri generali paralleli. Gli indici devono rimandare alla fonte canonica senza copiarne il contenuto.
+
 ## Chiusura e consolidamento
 
 Quando un'attività viene completata, mantenere lo stato finale, la soluzione e le prove essenziali nella fonte canonica. Rimuovere i dettagli operativi conclusi che non aggiungono valore. Trasferire altrove soltanto gli eventi storici che servono davvero a ricostruire decisioni, regressioni o problemi ancora rilevanti.

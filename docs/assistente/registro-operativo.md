@@ -1,10 +1,10 @@
-# Registro operativo sintetico
+# Archivio delle baseline storiche
 
 ## Scopo e perimetro
 
-Questo registro conserva le baseline operative storiche recuperate dal documento `docs/operations/assistant-work-log.md`. Non rappresenta automaticamente lo stato corrente del progetto: i risultati riportati sotto sono evidenze storiche e vanno riutilizzati soltanto dopo aver verificato che codice, configurazione, toolchain e scenario siano ancora pertinenti.
+Questo documento è un archivio storico, non un trace generale né un registro operativo corrente. Conserva soltanto le baseline recuperate dal documento `docs/operations/assistant-work-log.md`. I risultati non rappresentano automaticamente lo stato attuale e possono essere riutilizzati soltanto dopo aver verificato che codice, configurazione, toolchain e scenario siano ancora pertinenti.
 
-I problemi aperti e le attività correnti restano nei registri canonici generali, comuni e dei singoli target. Questo documento non li duplica.
+Lo stato generale corrente è descritto in `docs/generali/stato-progetto.md`; gli eventi generali consolidati sono nel solo `docs/generali/trace-generale.md`; problemi ed evidenze correnti restano nelle fonti canoniche comuni e dei singoli target.
 
 ## Provenienza e tracciabilità
 

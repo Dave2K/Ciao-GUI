@@ -331,7 +331,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 
 ## 10. Regole di lavoro
 
-- Prima di ogni sessione rileggere questo README e params.example.json dal branch remoto da-sistemare. Sono la fonte di verità; i riassunti di conversazione non sostituiscono i file.
+- Prima di ogni sessione rileggere questo README e params.example.json dal branch remoto main. Sono la fonte di verità; i riassunti di conversazione non sostituiscono i file.
 - Procedere un gruppo alla volta. Non considerare completato un gruppo solo perché compare nel JSON.
 - Non inventare comandi o versioni. Se un comando non è verificato, registrare la lacuna.
 - Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.

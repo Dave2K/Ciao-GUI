@@ -8,7 +8,7 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
 | macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
-Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git` e il branch operativo `main`. Non passare a `main` durante la normale sincronizzazione.
+Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git` e il branch operativo `main`.
 
 ## Regole
 
