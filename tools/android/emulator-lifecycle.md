@@ -106,7 +106,7 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
-8. Applica la policy di ownership: un AVD già acceso all'ingresso viene sempre lasciato acceso; un AVD avviato dallo script viene spento al termine. In caso di errore viene tentato il cleanup dell'AVD di proprietà. Il coordinatore può differire lo spegnimento con defer_emulator_shutdown e richiederlo esplicitamente con shutdown_avd. I dispositivi fisici non vengono mai spenti. keep_emulator_open resta soltanto per compatibilità e non decide l'ownership.
+8. Applica la policy di ownership: un AVD già acceso all'ingresso viene sempre lasciato acceso; un AVD avviato dallo script viene spento al termine. In caso di errore viene tentato il cleanup dell'AVD di proprietà. Il coordinatore può differire lo spegnimento con defer_emulator_shutdown e richiederlo esplicitamente con shutdown_avd. L'orchestratore Ciao-GUI differisce intenzionalmente lo shutdown in modalità `ui_e2e`, che lascia sempre acceso l'AVD; le modalità ordinarie, inclusa `lifecycle_only`, spengono l'AVD avviato dal runner. I dispositivi fisici non vengono mai spenti. keep_emulator_open resta soltanto per compatibilità e non decide l'ownership.
 
 ## Verifica runtime della policy ownership AVD — 24/12/2026
 
