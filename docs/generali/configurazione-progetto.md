@@ -442,15 +442,15 @@ Questa fase non deve anticipare o condizionare la definizione del modello del pr
 
 ## Stato
 
-- Impostazione concettuale: in validazione.
+- Impostazione concettuale: formalizzata e tradotta nel contratto dati v1; la mappatura concreta resta soggetta a revisione.
 - Entità concettuali iniziali: Project, Product, Component, Repository, Technology, Platform, Host, Target e Artifact; Distribution Channel è un'estensione futura, non inclusa nel nucleo iniziale.
 - Relazioni e cardinalità: catalogo v1 formalizzato; i vincoli tra più entità richiedono il validatore semantico.
 - Identificatori: sintassi v1, prefissi tipizzati e unicità globale definiti; il non riuso richiede uno storico esterno.
-- Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; tipi di Artifact candidati individuati, senza dichiarazioni aggiuntive di supporto verificato.
+- Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; componenti, dipendenze, tecnologie, target e tipi di Artifact rappresentati in `project.json`. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate.
 - Contratto dei dati v1: specificato in questa sezione e da verificare con JSON Schema e validatore semantico.
-- JSON Schema Draft 2020-12: presente in schemas/project.schema.json; controllo del meta-schema e casi positivi/negativi eseguiti in ambiente di analisi; suite del repository da eseguire.
-- Validatore semantico Python: presente in scripts/project-config/validate-project.py; suite dedicata presente, esecuzione nel repository ancora da confermare.
-- Configurazione concreta di Ciao-GUI: non ancora creata.
+- JSON Schema Draft 2020-12: presente in `schemas/project.schema.json`; il meta-schema è verificato dalla suite dedicata.
+- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; suite dedicata eseguita su Kubuntu il 2026-12-26, 14/14 test PASS.
+- Configurazione concreta di Ciao-GUI: presente in `project.json`; la validazione locale del file e la revisione delle associazioni sono il passaggio conclusivo.
 - Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
 
 ## Manutenzione
