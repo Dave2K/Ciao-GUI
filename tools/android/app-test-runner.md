@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. Su Kubuntu il 26/12/2026 la suite App Test Runner ha superato **29/29 test**; la selezione AVD **11/11**. La suite lifecycle ha una baseline **33/33** del 24/12 e la policy ownership runtime è stata verificata **2/2** il 24/12. Il target Android aggregato del 26/12 è PASS 5/5; l'AVD era già acceso e la modalità `ui_e2e` lo lascia acceso intenzionalmente. Per una verifica isolata dello spegnimento automatico è disponibile `params.lifecycle-only.example.json`: il test deve partire con l'AVD spento.
+**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. Su Kubuntu il 26/12/2026 la suite App Test Runner ha superato **29/29 test**, la selezione AVD **11/11** e la suite lifecycle **33/33**. La policy ownership è verificata a runtime: il 24/12 sono passati 2/2 scenari (AVD preesistente mantenuto acceso; AVD avviato dal runner spento); il 26/12 è stato ripetuto con AVD inizialmente spento e il runner ha restituito `SUCCESS`, `avd_started_by_runner=true`, cleanup `PASS` e AVD spento. Il target Android aggregato del 26/12 è PASS 5/5; in quella esecuzione l'AVD era già acceso e la modalità `ui_e2e` lo ha lasciato acceso intenzionalmente.
 
 ## Componenti e responsabilità
 
