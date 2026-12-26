@@ -12,9 +12,9 @@ La task 30 UPDATE su Kubuntu prepara e verifica la toolchain Android completa, i
 |---|---|---|
 | Google Drive 401 | `python3 scripts/test/test-suite.py --step android-cloud-auth` | Test deterministici invalidazione, rinnovo e retry token; nessuna chiamata Google reale |
 | Google Authorization bridge | `python3 scripts/test/test-suite.py --step android-auth-bridge` | Test JVM di inoltro del gateway con proxy locale; nessun account o rete reali |
-| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Flusso UI Native Slint su AVD |
-| Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Avvio e sopravvivenza del processo installato |
-| Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Diagnostica identificatori e controlli esposti |
+| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Il runner avvia automaticamente l'AVD configurato, compila, installa ed esegue il flusso UI Native Slint |
+| Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Avvio e sopravvivenza del processo installato; nel target aggregato riusa l'AVD avviato dall'E2E |
+| Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Diagnostica identificatori e controlli esposti; nel target aggregato riusa l'AVD avviato dall'E2E |
 | Logging | `python3 scripts/test/test-suite.py --step native-logging` | Logger Native e sink Logcat |
 
 Lo smoke test non sostituisce l'E2E; la probe è diagnostica, non certificazione funzionale.
@@ -66,7 +66,7 @@ Le modalità sono:
 
 Il builder ha configurazione separata in `tools/android/build/params.json`; il lifecycle usa `tools/android/params.json`. Non copiare lo stesso JSON tra i tre strumenti: ogni `params.example.json` ha uno schema distinto.
 
-Il test funzionale ordinario riceve il seriale con `--serial`; la modalità `ui_e2e` invoca invece lo step aggregato `android-ui-e2e` con `CIAO_GUI_ANDROID_SERIAL` e `ADB` nell'ambiente. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. L'orchestratore registra se l'AVD era già acceso o se lo ha avviato; soltanto nel secondo caso ne richiede lo spegnimento. Il cleanup dell'app resta indipendente dall'ownership dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`. Il launcher Linux è Python e delega la policy ownership all'orchestratore. La prova runtime ownership 2/2 documentata sotto riguarda il runner Python.
+Il target aggregato `--target android` esegue prima UI E2E: il runner seleziona il profilo `Medium_Phone_API_37.0` dalla configurazione, lo avvia se spento e compila/installa/esegue il test senza interventi manuali. Il seriale rilevato viene propagato agli step smoke e probe, che riutilizzano lo stesso AVD. L'AVD avviato dal runner resta acceso al termine secondo la policy UI E2E. L'esecuzione di un singolo step `android-ui-e2e` usa lo stesso runner automatico. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. L'orchestratore registra se l'AVD era già acceso o se lo ha avviato; soltanto nel secondo caso ne richiede lo spegnimento. Il cleanup dell'app resta indipendente dall'ownership dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`. Il launcher Linux è Python e delega la policy ownership all'orchestratore. La prova runtime ownership 2/2 documentata sotto riguarda il runner Python.
 
 Suite automatiche dell'orchestratore, del launcher e del riavvio UI E2E:
 
