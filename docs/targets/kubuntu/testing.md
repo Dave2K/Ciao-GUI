@@ -35,7 +35,7 @@ La versione Python implementa anche la gestione dell'ambiente Web (virtualenv Pl
 Non ripetere prove già verificate senza una modifica pertinente. Le prove su Kubuntu non certificano Windows o macOS.
 
 
-- **2026-12-24 — Kubuntu 26.10, Native Logging Python:** `py_compile` PASS; suite Python dedicata **7/7 PASS**; runner completo PASS con 52 test Rust workspace, controlli statici MessageBox/logger, 4 test Rust write/flush e runtime logger su file/stderr con fallback su stderr. Restano le conferme manuali di MessageBox/rendering e filesystem per gli errori write/flush; UI E2E non eseguito.
+- **2026-12-26 — Kubuntu, Native Logging:** runner `python3 scripts/test/test-suite.py --step native-logging` **PASS=1, FAIL=0, BLOCKED=0, SKIP=0**. Suite Python del runner **7/7**; test Rust workspace **52/52** (24 `ciao-core`, 24 `ciao-gui-native`, 4 `ciao-i18n`); controlli statici MessageBox/logger PASS; test Rust write/flush **4/4**; prova runtime logger su file e stderr PASS, incluso fallback su stderr. Restano fuori da questa automazione la conferma visiva del MessageBox/rendering e il comportamento reale del filesystem in caso di errore write/flush; UI E2E non eseguito.
 
 
 ## UI E2E Native Desktop — 2026-12-24
