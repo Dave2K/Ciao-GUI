@@ -64,4 +64,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-26 — aggiunto l'obiettivo di definire il modello astratto del progetto, distinto dalla configurazione operativa degli strumenti e dalla futura governance documentale.
+**Ultimo aggiornamento:** 2026-12-26 — rimossa la voce di roadmap relativa al modello astratto del progetto, completato e documentato nella relativa fonte canonica.
