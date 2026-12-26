@@ -158,7 +158,7 @@ def main() -> int:
             parser.error(f"il target {args.target} richiede host {required_host}; host rilevato: {host}")
         selected_steps = target_steps[args.target]
         if args.target == "web" and host != "linux":
-            selected_steps = ("web-tests", "wasm")
+            selected_steps = ("test-runner", "web-tests", "wasm")
         report_dir = ROOT / "build" / host / "test-reports"
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
