@@ -15,6 +15,10 @@
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
+### Messaggistica
+
+Tutti gli step della suite usano per impostazione predefinita l'output essenziale: una riga `[PASS]` per i controlli riusciti e una riga `[FAIL]` o `[BLOCKED]` con la motivazione per quelli non riusciti. Per visualizzare l'output integrale dei processi figli aggiungere `--verbose`, ad esempio `python3 scripts/test/test-suite.py --step native-ui-e2e --verbose`. La modalità verbosa non cambia i test eseguiti. Report JSON e log completi restano in `build/linux/test-reports/`.
+
 ### Logging Native Linux
 
 Lo step `native-logging` della suite invoca `scripts/test/test-native-logging.py`; `scripts/test/test-native-logging.py` è il percorso operativo Linux. Il runner Python include i test unitari in `scripts/test/tests/test_native_logging.py`. Su Kubuntu 26.10 (2026-12-24), `py_compile` e la suite Python dedicata sono **PASS (7/7)**. Il runner completo è stato eseguito: test Rust workspace **52/52 PASS** (24 `ciao-core`, 24 `ciao-gui-native`, 4 `ciao-i18n`); controlli statici MessageBox/logger PASS; test Rust write/flush **4/4 PASS**; runtime logger su file e stderr PASS, inclusi fallback su stderr quando il file non è apribile. Restano da verificare manualmente l'apertura visiva del MessageBox, il rendering grafico e il comportamento reale del filesystem nei casi di errore write/flush. UI E2E non eseguito da questo step. La parità dei controlli automatici Bash/Python è stata revisionata staticamente; la suite aggregata è stata instradata a Python il 2026-12-24 e il 26/12/2026 lo step `native-logging` aggregato è stato ripetuto con esito PASS.
