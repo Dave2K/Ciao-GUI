@@ -7,11 +7,11 @@ La gestione degli strumenti è centralizzata nella task 30 UPDATE del target Kub
 
 ## Gestione tramite UPDATE
 
-La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per installare, aggiornare e verificare la toolchain Android. La procedura gestisce JDK 17, Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370 e la System Image API 37 associata al profilo AVD (Google APIs x86_64 come fallback), target Rust ARM64/x86_64 e Gradle 9.3.1.
+La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per installare, aggiornare e verificare la toolchain Android. La procedura gestisce JDK 17, Android SDK Command-line Tools, Platform-Tools/ADB, Emulator, SDK Platform 37.0 Beta, Build-Tools 37.0.0, NDK 30.0.16248370 e le System Image richieste dai profili AVD installati (Google APIs x86_64 come fallback quando non è disponibile alcun profilo), target Rust ARM64/x86_64 e Gradle 9.3.1.
 
 Per i pacchetti SDK confronta l'inventario installato con le versioni disponibili prima di installare o aggiornare. I componenti già conformi non vengono riscaricati. Gradle viene predisposto in build/android/cache/tools/gradle e verificato tramite SHA-256. La build verifica la sua presenza senza scaricarlo.
 
-La System Image è ricavata da image.sysdir.1 nel config.ini dell'AVD selezionato e gestita da UPDATE; se il profilo non esiste viene usata Google APIs x86_64 come riferimento. Il profilo nominativo dell'AVD (Medium_Phone_API_37.0) resta una configurazione utente: UPDATE ne controlla la presenza ma non sovrascrive né ricrea AVD esistenti.
+UPDATE esegue `emulator -list-avds`, legge `image.sysdir.1` dal `config.ini` di ogni AVD installato e installa tutte le System Image mancanti e distinte. Se non trova profili AVD o immagini associate, usa la System Image predefinita configurata. Non impone un nome AVD, non crea né ricrea profili e non sovrascrive le configurazioni utente.
 
 ## SDK e NDK
 
@@ -72,4 +72,4 @@ Non occorre installare manualmente cargo-apk2. La firma Release locale usa `buil
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — prerequisiti Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-22 — toolchain Android gestita dalla task UPDATE.
+- **Ultimo aggiornamento:** 2026-12-25 — motivazione del pin JDK 17 documentata rispetto a AGP 9.1.1 e Gradle 9.3.1.

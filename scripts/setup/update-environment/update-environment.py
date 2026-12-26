@@ -1,152 +1,997 @@
-"""Selezione e visualizzazione della configurazione update-environment."""
+#!/usr/bin/env python3
+"""Diagnostica e aggiornamento selettivo degli strumenti Ciao-GUI su Linux."""
+
 from __future__ import annotations
-import argparse, json, sys
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+import zipfile
+from datetime import datetime
 from pathlib import Path
-from typing import Any
-REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
-if str(REPOSITORY_ROOT) not in sys.path: sys.path.insert(0, str(REPOSITORY_ROOT))
-from tools.common.config import ConfigError, load_params, resolve_params_path, validate_boolean  # noqa: E402
-PLATFORMS = ("linux", "macos", "windows")
+from typing import Any, Sequence
+
+ROOT = Path(__file__).resolve().parents[3]
+SILENT = False
+SCRIPT_DIR = Path(__file__).resolve().parent
+PLATFORMS = ("linux",)
+ANDROID_NDK_VERSION = "30.0.16248370"
+ANDROID_PLATFORM = "37.0"
+BUILD_TOOLS_VERSION = "37.0.0"
+GRADLE_VERSION = "9.3.1"
+GRADLE_SHA256 = "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
+EXTENSIONS = (
+    "openai.chatgpt", "rust-lang.rust-analyzer", "Slint.slint",
+    "vadimcn.vscode-lldb", "ms-vscode.wasm-dwarf-debugging",
+)
+
+
+class ConfigError(ValueError):
+    pass
+
+
+class OperationError(RuntimeError):
+    pass
+
+
+def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
+            check: bool = True, input_text: str | None = None,
+            timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    try:
+        result = subprocess.run(
+            [str(value) for value in args], cwd=cwd, text=True,
+            stdout=subprocess.PIPE if capture else (subprocess.DEVNULL if SILENT else None),
+            stderr=subprocess.STDOUT if capture else (subprocess.DEVNULL if SILENT else None),
+            input=input_text, check=False, timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise OperationError(f"Impossibile eseguire {' '.join(map(str, args))}: {error}") from error
+    if check and result.returncode:
+        output = (result.stdout or "").strip()
+        raise OperationError(output or f"Comando terminato con exit code {result.returncode}: {' '.join(map(str, args))}")
+    return result
+
+
+def has(name: str) -> bool:
+    return shutil.which(name) is not None
+
+
+def require(name: str) -> str:
+    path = shutil.which(name)
+    if not path:
+        raise OperationError(f"Comando richiesto non trovato: {name}")
+    return path
+
+
+def say(message: str = "") -> None:
+    if not SILENT:
+        print(message, flush=True)
+
+
+def section(title: str) -> None:
+    say(f"\n==== {title} ====")
+
+
+def version_tuple(value: str) -> tuple[int, ...] | None:
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?", value)
+    return tuple(int(part or 0) for part in match.groups()) if match else None
+
+
+def check_python() -> tuple[int, int, int] | None:
+    section("Python per gli script di test")
+    version = sys.version_info[:3]
+    if version >= (3, 11, 0):
+        say(f"[OK] Python {'.'.join(map(str, version))} (richiesto >= 3.11)")
+        return version
+    say(f"[ERRORE] Python {'.'.join(map(str, version))}: richiesto >= 3.11")
+    return None
+
+
+def check_playwright() -> bool:
+    section("Playwright e Chromium per Web E2E")
+    python = ROOT / "build/linux/web-e2e-venv/bin/python"
+    if not python.is_file():
+        say(f"[AVVISO] Virtualenv E2E non trovato: {python}")
+        return False
+    result = command([python, "-m", "pip", "show", "playwright"], check=False)
+    if result.returncode:
+        say("[AVVISO] Pacchetto Playwright mancante nel virtualenv E2E")
+        return False
+    dry = command([python, "-m", "playwright", "install", "--dry-run", "chromium"], check=False)
+    listing = command([python, "-m", "playwright", "install", "--list"], check=False)
+    expected = re.findall(r"^\s*Install location:\s*(.+?)\s*$", dry.stdout or "", re.M)
+    listed = set(re.findall(r"(/[\w./-]+)", listing.stdout or ""))
+    missing = [os.path.normpath(item) for item in expected
+               if os.path.normpath(item) not in listed or not Path(item).is_dir()]
+    if dry.returncode == 0 and listing.returncode == 0 and expected and not missing:
+        say(f"[OK] Playwright e {len(expected)} revisioni/componenti Chromium presenti")
+        return True
+    say("[AVVISO] Revisioni Chromium/Headless Shell/componenti ausiliari mancanti o non coerenti")
+    return False
+
+
+def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str]) -> bool:
+    section("Git, Rust e workspace")
+    ok = True
+    for name in ("git", "rustup", "cargo", "rustc"):
+        if has(name):
+            result = command([name, "--version"], check=False)
+            say(f"[OK] {result.stdout.strip().splitlines()[0]}" if result.stdout else f"[AVVISO] Versione {name} non leggibile")
+        else:
+            say(f"[ERRORE] {name} non trovato")
+            ok = False
+    if not (ROOT / "Cargo.toml").is_file() or not (ROOT / "Cargo.lock").is_file():
+        say("[ERRORE] Cargo.toml o Cargo.lock non trovato nella root")
+        ok = False
+    elif has("cargo"):
+        metadata = command(["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"], check=False)
+        if metadata.returncode:
+            say("[ERRORE] cargo metadata --locked non riuscito")
+            ok = False
+        else:
+            say("[OK] Workspace Cargo/Cargo.lock coerenti")
+    if has("rustc"):
+        rust_version = command(["rustc", "--version"], check=False).stdout.strip()
+        found = version_tuple(rust_version)
+        if found and found >= (1, 95, 0):
+            say(f"[OK] {rust_version} (richiesto >= 1.95)")
+        else:
+            say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: inferiore alla MSRV 1.95")
+            ok = False
+    if has("rustup"):
+        active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
+        say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active or 'non rilevata'}")
+        if check_components:
+            components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+            for item in ("rustfmt", "clippy"):
+                present = any(line.startswith(item + "-") for line in components)
+                say(f"[OK] {item} installato" if present else f"[AVVISO] {item} mancante")
+                ok = ok and (present or not strict)
+        if rust_targets:
+            installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+            for target in rust_targets:
+                present = target in installed
+                say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
+                ok = ok and (present or not strict)
+    if check_trunk:
+        if has("trunk"):
+            trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
+            parsed = version_tuple(trunk_version)
+            trunk_ok = bool(parsed and parsed >= (0, 22, 2))
+            say(f"[OK] Trunk {trunk_version}" if trunk_ok else f"[AVVISO] Trunk non conforme: {trunk_version}")
+            ok = ok and (trunk_ok or not strict)
+        else:
+            say("[AVVISO] Trunk non installato")
+            ok = ok and not strict
+    if check_vscode and has("code"):
+        installed_extensions = command(["code", "--list-extensions"], check=False).stdout.lower().splitlines()
+        for extension in EXTENSIONS:
+            say(f"[OK] Estensione {extension}" if extension.lower() in installed_extensions else f"[AVVISO] Estensione VS Code mancante: {extension}")
+    elif check_vscode:
+        say("[AVVISO] CLI code assente: estensioni VS Code non controllate")
+    return ok
+
+
+def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool) -> bool:
+    section("Integrità Kubuntu/Linux")
+    errors = 0
+    issue = "ERRORE" if strict else "AVVISO"
+    if has("dpkg"):
+        audit = command(["dpkg", "--audit"], check=False).stdout.strip()
+        say("[OK] dpkg senza pacchetti incompleti" if not audit else f"[ERRORE] dpkg: {audit}")
+        errors += bool(audit)
+    if has("apt-get"):
+        result = command(["apt-get", "check"], check=False)
+        if result.returncode and os.geteuid() != 0 and has("sudo"):
+            result = command(["sudo", "-n", "apt-get", "check"], check=False)
+        say("[OK] APT dipendenze coerenti" if result.returncode == 0 else "[AVVISO] Controllo APT non verificabile o dipendenze non coerenti")
+        errors += result.returncode != 0 and os.geteuid() == 0
+    if has("systemctl"):
+        failed = command(["systemctl", "--failed", "--no-legend", "--plain"], check=False)
+        if failed.returncode == 0:
+            say("[OK] Nessuna unità systemd in stato failed" if not failed.stdout.strip() else f"[AVVISO] Unità systemd failed: {failed.stdout.strip().replace(chr(10), ' ')}")
+    if has("journalctl"):
+        journal = command(["journalctl", "--verify"], check=False)
+        say("[OK] Journal systemd integro" if journal.returncode == 0 else "[AVVISO] journalctl --verify segnala errori o accesso incompleto")
+
+    packages = list(dict.fromkeys(apt_packages))
+    missing = []
+    if has("dpkg-query"):
+        missing = [name for name in packages if command(
+            ["dpkg-query", "-W", "-f=${db:Status-Status}", name], check=False
+        ).stdout.strip() != "installed"]
+    else:
+        missing = list(packages)
+    say("[OK] Pacchetti APT richiesti installati" if not missing else f"[{issue}] Pacchetti APT mancanti: " + " ".join(missing))
+    errors += bool(missing and strict)
+    if packages and has("apt-get"):
+        simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
+        upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
+        say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
+
+    if check_android_sdk:
+        section("Android SDK, NDK e JDK")
+        sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
+        ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
+        say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
+        errors += not sdk.is_dir() and strict
+        android_cli = android_cli_path()
+        if not android_cli:
+            say(f"[{issue}] Android CLI non trovata nel PATH o nelle directory locali standard")
+            errors += strict
+        else:
+            cli_result = command(
+                [android_cli, f"--sdk={sdk}", "sdk", "list", ".*", "--all", "--beta"],
+                check=False,
+            )
+            say(f"[OK] Android CLI: {android_cli}" if cli_result.returncode == 0 else f"[{issue}] Android CLI non risponde correttamente")
+            errors += cli_result.returncode != 0 and strict
+
+        source = ndk / "source.properties"
+        ndk_version = ""
+        if source.is_file():
+            match = re.search(r"^Pkg.Revision\s*=\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
+            ndk_version = match.group(1).strip() if match else ""
+        say(f"[OK] NDK {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
+        errors += ndk_version != ANDROID_NDK_VERSION and strict
+        java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
+        java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
+        javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
+        if java.is_file() and javac.is_file():
+            jv = command([java, "-version"], check=False).stdout
+            jcv = command([javac, "-version"], check=False).stdout
+            jdk_ok = bool(re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv))
+            say("[OK] JDK 17" if jdk_ok else f"[{issue}] JDK 17 richiesto")
+            errors += not jdk_ok and strict
+        else:
+            say(f"[{issue}] JDK 17 non trovato")
+            errors += strict
+        required_files = (
+            sdk / "platforms/android-37.0/android.jar",
+            sdk / "build-tools/37.0.0/aapt2",
+            sdk / "platform-tools/adb",
+            sdk / "emulator/emulator",
+        )
+        for item in required_files:
+            present = item.exists()
+            say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
+            errors += not present and strict
+        avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
+        avd_names = installed_avd_names(sdk)
+        if avd_names:
+            say(f"[OK] AVD installati ({len(avd_names)}): " + ", ".join(avd_names))
+            configs = [avd_home / f"{name}.avd/config.ini" for name in avd_names]
+            for avd_name, avd_config in zip(avd_names, configs):
+                if not avd_config.is_file():
+                    say(f"[AVVISO] Configurazione AVD non trovata: {avd_config}")
+                    continue
+                image_match = re.search(
+                    r"^image[.]sysdir[.]1=(.+)$",
+                    avd_config.read_text(encoding="utf-8", errors="replace"), re.M,
+                )
+                if image_match:
+                    image_dir = sdk / image_match.group(1).strip().strip("/")
+                    image_ok = image_dir.is_dir()
+                    say(
+                        f"[OK] System image {avd_name}: {image_dir}"
+                        if image_ok else f"[{issue}] System image AVD assente ({avd_name}): {image_dir}"
+                    )
+                    errors += not image_ok and strict
+        else:
+            say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds.")
+    if check_gradle:
+        gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
+        gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
+        gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {GRADLE_VERSION}" in gradle_result.stdout)
+        say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[{issue}] Gradle {GRADLE_VERSION} mancante o non valido")
+        errors += not gradle_ok and strict
+    return errors == 0
+
+
+def installed_avd_names(sdk: Path) -> list[str]:
+    """Legge tutti i profili AVD installati senza imporre un nome predefinito."""
+    executable = sdk / "emulator" / ("emulator.exe" if os.name == "nt" else "emulator")
+    if not executable.is_file():
+        return []
+    result = command([executable, "-list-avds"], check=False)
+    if result.returncode != 0:
+        return []
+    return list(dict.fromkeys(
+        line.strip() for line in (result.stdout or "").splitlines() if line.strip()
+    ))
+
+
+def avd_system_image_paths(sdk: Path, avd_names: Sequence[str], avd_home: Path) -> list[Path]:
+    """Restituisce le System Image referenziate da tutti gli AVD installati."""
+    images: list[Path] = []
+    for avd_name in avd_names:
+        config = avd_home / f"{avd_name}.avd" / "config.ini"
+        if not config.is_file():
+            continue
+        match = re.search(
+            r"^image[.]sysdir[.]1=(.+)$",
+            config.read_text(encoding="utf-8", errors="replace"),
+            re.M,
+        )
+        if not match:
+            continue
+        relative = match.group(1).strip().strip("/")
+        if relative.startswith("system-images/"):
+            path = sdk / relative
+            if path not in images:
+                images.append(path)
+    return images
+
+
+def check_environment(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], selected_modules: list[tuple[str, str, dict[str, Any]]]) -> bool:
+    section("Verifica ambiente")
+    say(f"Ciao-GUI | controllo ambiente | {datetime.now().astimezone().isoformat(timespec='seconds')}")
+    say(f"Repository: {ROOT}")
+    if platform.system() != "Linux":
+        say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
+        return False
+    python_ok = check_python() is not None
+    check_components = any(
+        group == "common" and name == "components" and module.get("rust", {}).get("enabled", True)
+        for group, name, module in selected_modules
+    )
+    check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
+    check_trunk = any(
+        group == "web" and name == "cargo" and module.get("trunk", {}).get("enabled", True)
+        for group, name, module in selected_modules
+    )
+    check_playwright_required = any(
+        group == "web" and name == "python" and module.get("playwright", {}).get("enabled", True)
+        for group, name, module in selected_modules
+    )
+    check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
+    check_gradle = any(group == "android" and name == "gradle" for group, name, _ in selected_modules)
+    rust_targets = [
+        target
+        for group, name, module in selected_modules
+        if name == "rust"
+        for target in module.get("targets", [])
+    ]
+    linux_ok = check_linux(
+        strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
+        check_android_sdk=check_android_sdk, check_gradle=check_gradle,
+    )
+    playwright_ok = check_playwright() if check_playwright_required else True
+    rust_ok = check_rust(
+        strict=strict, check_components=check_components, check_trunk=check_trunk,
+        check_vscode=check_vscode, rust_targets=rust_targets,
+    )
+    say("\n==== Riepilogo controllo ambiente ====")
+    say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
+    return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
+
 
 def resolve_target_order(targets: dict[str, Any]) -> tuple[str, ...]:
-    if not isinstance(targets, dict): raise ConfigError("'targets' deve essere un oggetto JSON.")
+    if not isinstance(targets, dict):
+        raise ConfigError("'targets' deve essere un oggetto JSON.")
     groups = [name for name in targets if name != "orders"]
-    if not groups: raise ConfigError("'targets' deve contenere almeno un gruppo oltre a 'orders'.")
-    if "common" in groups: groups.remove("common"); groups.insert(0, "common")
+    if not groups:
+        raise ConfigError("'targets' deve contenere almeno un gruppo oltre a 'orders'.")
+    if "common" in groups:
+        groups.remove("common")
+        groups.insert(0, "common")
     orders = targets.get("orders")
-    if not isinstance(orders, list): raise ConfigError("'targets.orders' deve essere un elenco; usare [] per l'ordine automatico.")
-    if any(not isinstance(n, str) or not n.strip() for n in orders): raise ConfigError("'targets.orders' può contenere soltanto nomi di gruppi non vuoti.")
-    if not orders: return tuple(groups)
-    if len(orders) != len(set(orders)): raise ConfigError("'targets.orders' contiene gruppi duplicati.")
-    unknown = [n for n in orders if n not in groups]
-    if unknown: raise ConfigError("Gruppi non riconosciuti in 'targets.orders': " + ", ".join(unknown) + ".")
-    missing = [n for n in groups if n not in orders]
-    if missing: raise ConfigError("Gruppi non inclusi in 'targets.orders': " + ", ".join(missing) + ".")
-    if "common" in groups and orders[0] != "common": raise ConfigError("'common' deve essere il primo gruppo in 'targets.orders'.")
+    if not isinstance(orders, list):
+        raise ConfigError("'targets.orders' deve essere un elenco; usare [] per l'ordine automatico.")
+    if any(not isinstance(name, str) or not name.strip() for name in orders):
+        raise ConfigError("'targets.orders' può contenere soltanto nomi non vuoti.")
+    if not orders:
+        return tuple(groups)
+    if len(orders) != len(set(orders)):
+        raise ConfigError("'targets.orders' contiene gruppi duplicati.")
+    unknown = [name for name in orders if name not in groups]
+    missing = [name for name in groups if name not in orders]
+    if unknown:
+        raise ConfigError("Gruppi non riconosciuti: " + ", ".join(unknown))
+    if missing:
+        raise ConfigError("Gruppi non inclusi nell'ordine: " + ", ".join(missing))
+    if "common" in groups and orders[0] != "common":
+        raise ConfigError("'common' deve essere il primo gruppo.")
     return tuple(orders)
 
-def validate_enabled_flags(value: Any, label: str) -> None:
+
+def validate_enabled(value: Any, label: str) -> None:
     if isinstance(value, dict):
-        if "enabled" in value: validate_boolean(value, "enabled")
+        if "enabled" in value and not isinstance(value["enabled"], bool):
+            raise ConfigError(f"{label}.enabled deve essere true oppure false.")
         for key, child in value.items():
-            if key != "enabled": validate_enabled_flags(child, f"{label}.{key}")
+            if key != "enabled":
+                validate_enabled(child, f"{label}.{key}")
     elif isinstance(value, list):
-        for index, child in enumerate(value): validate_enabled_flags(child, f"{label}[{index}]")
+        for index, child in enumerate(value):
+            validate_enabled(child, f"{label}[{index}]")
 
-def resolve_module_order(modules: dict[str, Any], label: str) -> tuple[str, ...]:
-    available = [name for name in modules if name != "orders"]
-    names = modules["orders"]
-    if not isinstance(names, list) or any(not isinstance(name, str) or not name.strip() for name in names):
-        raise ConfigError(f"{label}.orders deve essere un elenco di nomi non vuoti.")
-    if not names:
-        return tuple(available)
-    if len(names) != len(set(names)):
-        raise ConfigError(f"{label}.orders contiene moduli duplicati.")
-    unknown = [name for name in names if name not in available]
-    if unknown:
-        raise ConfigError(f"Moduli non riconosciuti in {label}.orders: " + ", ".join(unknown) + ".")
-    return tuple(names)
 
-def validate_config(config: dict[str, Any]) -> dict[str, dict[str, tuple[str, ...]]]:
+def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
     platforms = config.get("platform")
-    if not isinstance(platforms, dict): raise ConfigError("'platform' deve essere un oggetto JSON.")
-    unknown = sorted(set(platforms) - set(PLATFORMS))
-    if unknown: raise ConfigError("Piattaforme non riconosciute: " + ", ".join(unknown) + ".")
-    if not platforms: raise ConfigError("'platform' deve contenere almeno una piattaforma.")
-    resolved: dict[str, dict[str, tuple[str, ...]]] = {}
-    for platform_name, platform in platforms.items():
-        label = f"platform.{platform_name}"
-        if not isinstance(platform, dict): raise ConfigError(f"{label} deve essere un oggetto JSON.")
-        validate_boolean(platform, "enabled")
-        targets = platform.get("targets")
-        target_order = resolve_target_order(targets)
-        resolved[platform_name] = {}
-        for target_name in target_order:
-            target = targets[target_name]; target_label = f"{label}.targets.{target_name}"
-            if not isinstance(target, dict): raise ConfigError(f"{target_label} deve essere un oggetto JSON.")
-            if "enabled" in target: validate_boolean(target, "enabled")
-            modules = target.get("modules")
-            if not isinstance(modules, dict): raise ConfigError(f"{target_label}.modules deve essere un oggetto JSON.")
-            if "orders" not in modules: raise ConfigError(f"{target_label}.modules.orders è obbligatorio.")
-            names = resolve_module_order(modules, f"{target_label}.modules")
-            resolved[platform_name][target_name] = names
-            for name in names:
-                module = modules[name]
-                if not isinstance(module, dict): raise ConfigError(f"{target_label}.modules.{name} deve essere un oggetto JSON.")
-                validate_enabled_flags(module, f"{target_label}.modules.{name}")
-    return resolved
+    if not isinstance(platforms, dict) or "linux" not in platforms:
+        raise ConfigError("Configurazione platform.linux mancante.")
+    linux = platforms["linux"]
+    if not isinstance(linux, dict):
+        raise ConfigError("platform.linux deve essere un oggetto JSON.")
+    validate_enabled(linux, "platform.linux")
+    targets = linux.get("targets")
+    order = resolve_target_order(targets)
+    result: dict[str, tuple[str, ...]] = {}
+    for target in order:
+        group = targets[target]
+        if not isinstance(group, dict):
+            raise ConfigError(f"platform.linux.targets.{target} deve essere un oggetto.")
+        modules = group.get("modules")
+        if not isinstance(modules, dict) or not isinstance(modules.get("orders"), list):
+            raise ConfigError(f"platform.linux.targets.{target}.modules.orders non valido.")
+        names = modules["orders"]
+        if any(not isinstance(name, str) or not name.strip() for name in names):
+            raise ConfigError(f"modules.orders non valido in {target}: sono richiesti nomi non vuoti.")
+        if len(names) != len(set(names)):
+            raise ConfigError(f"Moduli duplicati in {target}.")
+        unknown = [name for name in names if name not in modules]
+        if unknown:
+            raise ConfigError(f"Moduli non riconosciuti in {target}: " + ", ".join(unknown))
+        for name in names:
+            if not isinstance(modules[name], dict):
+                raise ConfigError(f"platform.linux.targets.{target}.modules.{name} deve essere un oggetto.")
+            validate_enabled(modules[name], f"{target}.{name}")
+        result[target] = tuple(names)
+    return result
 
-def filter_disabled(value: Any) -> Any:
-    if isinstance(value, dict):
-        if value.get("enabled") is False: return None
-        return {key: filtered for key, child in value.items() if key != "enabled" if (filtered := filter_disabled(child)) is not None}
-    if isinstance(value, list): return [filtered for child in value if (filtered := filter_disabled(child)) is not None]
-    return value
 
-def select_modules(config: dict[str, Any], orders: dict[str, dict[str, tuple[str, ...]]], platform_name: str, target_names: list[str]):
-    platform = config["platform"].get(platform_name)
-    if platform is None: raise ConfigError(f"Piattaforma non riconosciuta: {platform_name}.")
-    if not target_names: raise ConfigError("Specificare almeno un target.")
-    if len(target_names) != len(set(target_names)):
-        raise ConfigError("--target contiene target duplicati.")
-    unknown = [name for name in target_names if name not in orders[platform_name]]
+def select_modules(config: dict[str, Any], order: dict[str, tuple[str, ...]], targets: list[str]):
+    linux = config["platform"]["linux"]
+    if linux.get("enabled", True) is False:
+        return []
+    groups = linux["targets"]
+    unknown = [name for name in targets if name not in order]
     if unknown:
-        label = "Target non riconosciuto" if len(target_names) == 1 else "Target non riconosciuti"
-        raise ConfigError(f"{label} per {platform_name}: " + ", ".join(unknown) + ".")
-    if not platform["enabled"]: return f"Piattaforma {platform_name} disabilitata; nessun aggiornamento selezionato.", []
-    targets = platform["targets"]
-    active_targets = [
-        name for name in target_names
-        if targets[name].get("enabled", True)
-    ]
-    groups = ["common"] if any(name != "common" for name in active_targets) and "common" in orders[platform_name] else []
-    groups.extend(name for name in target_names if name != "common" and targets[name].get("enabled", True))
-    if "common" in active_targets and not groups:
-        groups.append("common")
+        label = "Target non riconosciuto" if len(unknown) == 1 else "Target non riconosciuti"
+        raise ConfigError(f"{label} per linux: " + ", ".join(unknown) + ".")
+    if len(targets) != len(set(targets)):
+        raise ConfigError("--target contiene target duplicati.")
+    active = [name for name in targets if groups[name].get("enabled", True)]
+    selected_groups = []
+    if any(name != "common" for name in active) and "common" in order and groups["common"].get("enabled", True):
+        selected_groups.append("common")
+    selected_groups.extend(name for name in targets if name != "common" and groups[name].get("enabled", True))
+    if "common" in active and not selected_groups:
+        selected_groups.append("common")
     selected = []
-    skipped = [
-        f"Target {name} disabilitato"
-        for name in target_names
-        if not targets[name].get("enabled", True)
-    ]
-    for group_name in groups:
-        group = targets[group_name]
-        modules = group["modules"]
-        for name in orders[platform_name][group_name]:
+    for group_name in selected_groups:
+        modules = groups[group_name]["modules"]
+        for name in order[group_name]:
             module = modules[name]
-            if module.get("enabled", True): selected.append((group_name, name, module))
-    return ("; ".join(skipped) + "; " if skipped else None), selected
+            if module.get("enabled", True):
+                selected.append((group_name, name, module))
+    return selected
+
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Seleziona e visualizza gli aggiornamenti Ciao-GUI.")
+    parser = argparse.ArgumentParser(description="Diagnostica e aggiorna i componenti Ciao-GUI su Kubuntu/Linux.")
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
     parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
     parser.add_argument("-path", dest="params_path", metavar="FILE")
     parser.add_argument("--silent", action="store_true")
+    parser.add_argument("--check-only", action="store_true", help="esegue soltanto la diagnostica")
     return parser.parse_args(argv)
+
+
+def apt_install(packages: Sequence[str]) -> None:
+    if not packages:
+        return
+    require("apt-get")
+    require("sudo")
+    command(["sudo", "apt-get", "update"], capture=False)
+    command(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *packages], capture=False)
+
+
+def ensure_rustup(module: dict[str, Any]) -> None:
+    cargo_bin = Path.home() / ".cargo" / "bin"
+    os.environ["PATH"] = str(cargo_bin) + os.pathsep + os.environ.get("PATH", "")
+    if not has("rustup"):
+        install = module.get("install", {})
+        url = install.get("url", "https://sh.rustup.rs")
+        arguments = install.get("args", [
+            "-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path",
+        ])
+        say("Rustup non presente: avvio l'installazione dalla fonte ufficiale.")
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                installer = response.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise OperationError(f"Download installer Rustup non riuscito: {error}") from error
+        if not installer.strip():
+            raise OperationError("Installer Rustup vuoto: installazione annullata.")
+        command(["sh", "-s", "--", *arguments], capture=False, input_text=installer)
+        if not has("rustup"):
+            raise OperationError("Installazione Rustup terminata, ma rustup non è disponibile in ~/.cargo/bin.")
+    command(["rustup", "self", "update"], capture=False)
+
+
+def update_rust(targets: Sequence[str], *, update_toolchain: bool = False) -> None:
+    require("rustup")
+    if update_toolchain:
+        command(["rustup", "update", "stable"], capture=False)
+        installed_components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"]).stdout
+        for component in ("rustfmt", "clippy"):
+            if not any(line.startswith(component + "-") for line in installed_components.splitlines()):
+                command(["rustup", "component", "add", "--toolchain", "stable", component], capture=False)
+    installed_targets = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"]).stdout.splitlines()
+    missing = [target for target in targets if target not in installed_targets]
+    if missing:
+        command(["rustup", "target", "add", "--toolchain", "stable", *missing], capture=False)
+
+
+def update_trunk() -> None:
+    command(["cargo", "+stable", "install", "--locked", "trunk"], capture=False)
+
+
+def update_playwright() -> None:
+    if check_python() is None:
+        raise OperationError("Python 3.11 o superiore è richiesto per Playwright.")
+    venv = ROOT / "build/linux/web-e2e-venv"
+    command([sys.executable, "-m", "venv", str(venv)], capture=False)
+    python = venv / "bin/python"
+    command([python, "-m", "pip", "install", "--upgrade", "pip"], capture=False)
+    command([python, "-m", "pip", "install", "--upgrade", "playwright"], capture=False)
+    command(["sudo", str(python), "-m", "playwright", "install-deps", "chromium"], capture=False)
+    if not check_playwright():
+        command([python, "-m", "playwright", "install", "chromium", "--no-remove"], capture=False)
+    if not check_playwright():
+        raise OperationError("Installazione Playwright/Chromium incompleta.")
+
+
+def marketplace_versions() -> dict[str, str]:
+    payload = {
+        "filters": [{"criteria": [{"filterType": 7, "value": name}],
+                     "pageNumber": 1, "pageSize": 1, "sortBy": 0, "sortOrder": 0}
+                    for name in EXTENSIONS],
+        "assetTypes": [], "flags": 1,
+    }
+    request = urllib.request.Request(
+        "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery",
+        data=json.dumps(payload).encode(),
+        headers={"Accept": "application/json;api-version=7.2-preview.1",
+                 "Content-Type": "application/json"}, method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        result = json.load(response)
+    versions = {}
+    for item in result.get("results", []):
+        for extension in item.get("extensions", []):
+            key = (extension.get("publisher", {}).get("publisherName", "") + "." +
+                   extension.get("extensionName", "")).lower()
+            items = extension.get("versions", [])
+            if key and items:
+                versions[key] = items[0].get("version", "")
+    return versions
+
+
+def ensure_vscode_repository(repository: dict[str, Any]) -> None:
+    """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
+    require("sudo")
+    require("dpkg")
+    architecture = command(["dpkg", "--print-architecture"]).stdout.strip()
+    if architecture not in ("amd64", "arm64"):
+        raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
+
+    key_url = repository.get("key_url", "https://packages.microsoft.com/keys/microsoft.asc")
+    keyring = Path(repository.get("keyring", "/usr/share/keyrings/microsoft.gpg"))
+    sources_file = Path(repository.get("sources_file", "/etc/apt/sources.list.d/vscode.sources"))
+    legacy_list = sources_file.with_name("vscode.list")
+    uri = repository.get("uri", "https://packages.microsoft.com/repos/code")
+    suite = repository.get("suite", "stable")
+    component = repository.get("component", "main")
+
+    architectures = [architecture]
+    remove_legacy_list = False
+    if legacy_list.is_file():
+        active_lines = [
+            line.strip() for line in legacy_list.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        matching_lines = [line for line in active_lines if uri in line]
+        if matching_lines:
+            if len(active_lines) != 1 or len(matching_lines) != 1:
+                raise OperationError(
+                    f"La sorgente {legacy_list} contiene più definizioni; "
+                    "non viene modificata per evitare di rimuovere repository estranei."
+                )
+            match = re.fullmatch(r"deb\s+\[([^]]+)\]\s+(\S+)\s+(\S+)\s+(.+)", matching_lines[0])
+            if not match:
+                raise OperationError(f"Formato della vecchia sorgente VS Code non riconosciuto: {legacy_list}")
+            options = dict(
+                item.split("=", 1) for item in match.group(1).split()
+                if "=" in item
+            )
+            old_components = match.group(4).split()
+            if (
+                match.group(2) != uri
+                or match.group(3) != suite
+                or old_components != [component]
+                or options.get("signed-by") != str(keyring)
+            ):
+                raise OperationError(
+                    f"La vecchia sorgente {legacy_list} punta allo stesso URI ma usa "
+                    "suite, componenti o chiave differenti; intervento manuale richiesto."
+                )
+            old_architectures = options.get("arch", "").split(",")
+            architectures = list(dict.fromkeys([*old_architectures, architecture]))
+            remove_legacy_list = True
+
+    # Se la chiave esiste già, migra la sorgente prima di qualsiasi apt-get update.
+    # Se manca, conserva la voce legacy finché la chiave non è stata preparata.
+    if remove_legacy_list and keyring.is_file():
+        with tempfile.TemporaryDirectory(prefix="ciao-vscode-source-") as temporary:
+            source_definition = Path(temporary) / "vscode.sources"
+            source_definition.write_text(
+                f"Types: deb\nURIs: {uri}\nSuites: {suite}\nComponents: {component}\n"
+                f"Architectures: {','.join(architectures)}\nSigned-By: {keyring}\n",
+                encoding="utf-8",
+            )
+            command(
+                ["sudo", "install", "-D", "-m", "0644", str(source_definition), str(sources_file)],
+                capture=False,
+            )
+        command(["sudo", "rm", "--", str(legacy_list)], capture=False)
+        remove_legacy_list = False
+
+    if not has("gpg"):
+        apt_install(["gpg"])
+    require("gpg")
+
+    try:
+        with urllib.request.urlopen(key_url, timeout=30) as response:
+            signing_key = response.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        raise OperationError(f"Download chiave APT Microsoft non riuscito: {error}") from error
+    if not signing_key.strip():
+        raise OperationError("Chiave APT Microsoft vuota: configurazione VS Code annullata.")
+
+    with tempfile.TemporaryDirectory(prefix="ciao-vscode-") as temporary:
+        temporary_path = Path(temporary)
+        key_source = temporary_path / "microsoft.asc"
+        key_binary = temporary_path / "microsoft.gpg"
+        source_definition = temporary_path / "vscode.sources"
+        key_source.write_text(signing_key, encoding="utf-8")
+        command(["gpg", "--dearmor", "--yes", "--output", str(key_binary), str(key_source)])
+        if not key_binary.is_file() or key_binary.stat().st_size == 0:
+            raise OperationError("Conversione della chiave APT Microsoft non riuscita.")
+        command(
+            ["sudo", "install", "-D", "-m", "0644", str(key_binary), str(keyring)],
+            capture=False,
+        )
+        source_definition.write_text(
+            f"Types: deb\nURIs: {uri}\nSuites: {suite}\nComponents: {component}\n"
+            f"Architectures: {','.join(architectures)}\nSigned-By: {keyring}\n",
+            encoding="utf-8",
+        )
+        command(
+            ["sudo", "install", "-D", "-m", "0644", str(source_definition), str(sources_file)],
+            capture=False,
+        )
+        if remove_legacy_list:
+            command(["sudo", "rm", "--", str(legacy_list)], capture=False)
+
+
+def update_vscode_package(
+    module: dict[str, Any] | None = None, *, repository_ready: bool = False
+) -> None:
+    require("apt-get")
+    require("sudo")
+    if not repository_ready:
+        ensure_vscode_repository((module or {}).get("repository", {}))
+    status = command(
+        ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
+        check=False,
+    ).stdout.strip()
+    if status == "installed":
+        command(["sudo", "apt-get", "update"], capture=False)
+        command(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False)
+    else:
+        apt_install(["code"])
+
+
+def update_vscode_extensions() -> None:
+    if not has("code"):
+        say("[AVVISO] CLI code assente: aggiornamento estensioni saltato")
+        return
+    installed_output = command(["code", "--list-extensions", "--show-versions"], check=False)
+    if installed_output.returncode:
+        say("[AVVISO] Impossibile leggere le estensioni VS Code installate")
+        return
+    installed = {}
+    for line in installed_output.stdout.splitlines():
+        if "@" in line:
+            name, version = line.split("@", 1)
+            installed[name.lower()] = version
+    try:
+        latest = marketplace_versions()
+    except (OSError, ValueError, TimeoutError) as error:
+        say(f"[AVVISO] Marketplace VS Code non consultabile: {error}")
+        latest = {}
+    for extension in EXTENSIONS:
+        current = installed.get(extension.lower())
+        remote = latest.get(extension.lower())
+        if not current:
+            suffix = f"@{remote}" if remote else ""
+            command(["code", "--install-extension", extension + suffix], capture=False, check=False)
+            continue
+        if not remote:
+            say(f"[AVVISO] Versione Marketplace non verificabile per {extension}; aggiornamento saltato")
+            continue
+        current_tuple, remote_tuple = version_tuple(current), version_tuple(remote)
+        if current_tuple is None or remote_tuple is None:
+            say(f"[AVVISO] Versioni non confrontabili per {extension}; aggiornamento saltato")
+        elif current_tuple < remote_tuple:
+            result = command(["code", "--install-extension", f"{extension}@{remote}"], capture=False, check=False)
+            if result.returncode:
+                say(f"[AVVISO] Aggiornamento estensione non riuscito: {extension}")
+        else:
+            say(f"[OK] {extension} {current} già aggiornata")
+
+
+def android_cli_path() -> str | None:
+    installed = shutil.which("android")
+    if installed:
+        return installed
+    for candidate in (
+        Path.home() / ".local/bin/android",
+        Path.home() / ".android/bin/android",
+        Path.home() / "bin/android",
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def ensure_android_cli(module: dict[str, Any]) -> str:
+    """Installa Android CLI ufficiale per l'utente se assente e la aggiorna."""
+    android_cli = android_cli_path()
+    cli_config = module.get("cli", {})
+    install_config = cli_config.get("install", {})
+    if not android_cli:
+        machine = platform.machine().lower()
+        architectures = {
+            "x86_64": "linux_x86_64", "amd64": "linux_x86_64",
+            "aarch64": "linux_arm64", "arm64": "linux_arm64",
+        }
+        platform_name = architectures.get(machine)
+        if not platform_name:
+            raise OperationError(f"Architettura Linux non supportata da Android CLI: {machine}")
+        url = install_config.get(
+            "arm64_url" if platform_name == "linux_arm64" else "url",
+            f"https://dl.google.com/android/cli/latest/{platform_name}/install.sh",
+        )
+        try:
+            with urllib.request.urlopen(url, timeout=30) as response:
+                installer = response.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise OperationError(f"Download Android CLI non riuscito: {error}") from error
+        if not installer.strip():
+            raise OperationError("Installer Android CLI vuoto: installazione annullata.")
+        command(["bash", "-s"], capture=False, input_text=installer)
+        android_cli = android_cli_path()
+        if not android_cli:
+            local_bin = Path.home() / ".local/bin"
+            if local_bin.is_dir():
+                os.environ["PATH"] = str(local_bin) + os.pathsep + os.environ.get("PATH", "")
+                android_cli = android_cli_path()
+        if not android_cli:
+            raise OperationError("Installer Android CLI terminato, ma il comando android non è stato trovato.")
+        os.environ["PATH"] = str(Path(android_cli).parent) + os.pathsep + os.environ.get("PATH", "")
+    update_args = cli_config.get("update", {}).get("args", ["update"])
+    command([android_cli, *update_args], capture=False)
+    return android_cli
+
+
+def update_android_sdk(module: dict[str, Any]) -> None:
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
+    android_cli = ensure_android_cli(module)
+    avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
+    image_config = module.get("system_image", {})
+    images: list[str] = []
+    if image_config.get("use_avd_config_when_available"):
+        for image_path in avd_system_image_paths(sdk, installed_avd_names(sdk), avd_home):
+            relative = image_path.relative_to(sdk).as_posix()
+            if relative not in images:
+                images.append(relative)
+    if not images:
+        images = [image_config.get(
+            "default", "system-images/android-37.0/google_apis/x86_64"
+        )]
+    packages = list(dict.fromkeys(list(module.get("packages", [])) + images))
+    if packages:
+        command(
+            [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
+            capture=False,
+        )
+
+def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None:
+    """Estrae un archivio ZIP ripristinando i permessi Unix memorizzati negli entry."""
+    with zipfile.ZipFile(archive) as package:
+        members = package.infolist()
+        extracted_members = [
+            (member, Path(package.extract(member, destination)))
+            for member in members
+        ]
+
+        directories: list[tuple[Path, int]] = []
+        for member, path in extracted_members:
+            if member.create_system != 3:
+                continue
+            mode = member.external_attr >> 16
+            permissions = stat.S_IMODE(mode)
+            if not permissions:
+                continue
+            if path.is_symlink():
+                continue
+            if member.is_dir():
+                directories.append((path, permissions))
+            elif path.is_file():
+                path.chmod(permissions)
+
+        # Ripristina le directory per ultime, dal livello più profondo.
+        for path, permissions in sorted(directories, key=lambda item: len(item[0].parts), reverse=True):
+            path.chmod(permissions)
+
+
+def update_gradle(module: dict[str, Any]) -> None:
+    version = str(module.get("version", GRADLE_VERSION))
+    checksum = str(module.get("sha256", GRADLE_SHA256))
+    root = ROOT / module.get("install_directory", "build/android/cache/tools/gradle")
+    archive = ROOT / module.get("archive", f"build/android/cache/downloads/gradle-{version}-bin.zip")
+    home = root / f"gradle-{version}"
+    binary = home / "bin/gradle"
+    if binary.is_file():
+        installed = command([binary, "--version"], check=False)
+        if installed.returncode == 0 and f"Gradle {version}" in installed.stdout:
+            say(f"[OK] Gradle {version} già installato")
+            return
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    root.mkdir(parents=True, exist_ok=True)
+    if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
+        temporary = archive.with_suffix(archive.suffix + ".tmp")
+        temporary.unlink(missing_ok=True)
+        url = module.get("url", f"https://services.gradle.org/distributions/gradle-{version}-bin.zip")
+        urllib.request.urlretrieve(url, temporary)
+        if hashlib.sha256(temporary.read_bytes()).hexdigest() != checksum:
+            temporary.unlink(missing_ok=True)
+            raise OperationError(f"Checksum SHA-256 Gradle {version} non valido.")
+        temporary.replace(archive)
+    extract_zip_preserving_permissions(archive, root)
+    if not binary.is_file():
+        raise OperationError(f"Gradle {version} non predisposto correttamente.")
+    installed = command([binary, "--version"], check=False)
+    if installed.returncode or f"Gradle {version}" not in installed.stdout:
+        raise OperationError(f"Verifica versione Gradle {version} non superata.")
+
+
+def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
+    vscode_repository_ready = False
+    for group, name, module in selected:
+        if group == "common" and name == "executables":
+            vscode = module.get("vscode", {})
+            if vscode.get("enabled", True):
+                ensure_vscode_repository(vscode.get("repository", {}))
+                vscode_repository_ready = True
+
+    apt_packages: list[str] = []
+    for group, name, module in selected:
+        if group in ("common", "desktop", "android") and name == "apt":
+            apt_packages.extend(module.get("packages", []))
+    if apt_packages:
+        section("Pacchetti APT richiesti da Ciao-GUI")
+        apt_install(list(dict.fromkeys(apt_packages)))
+    for group, name, module in selected:
+        section(f"Aggiornamento {group}/{name}")
+        if group == "common" and name == "executables":
+            rust = module.get("rust", {})
+            if rust.get("enabled", True):
+                ensure_rustup(rust)
+            vscode = module.get("vscode", {})
+            if vscode.get("enabled", True):
+                update_vscode_package(vscode, repository_ready=vscode_repository_ready)
+        elif group == "common" and name == "components":
+            rust = module.get("rust", {})
+            if rust.get("enabled", True):
+                update_rust((), update_toolchain=True)
+        elif group == "common" and name == "vscode":
+            update_vscode_extensions()
+        elif group == "web":
+            if name == "rust":
+                update_rust(module.get("targets", []))
+            elif name == "cargo" and "trunk" in module:
+                trunk = module["trunk"]
+                if trunk.get("enabled", True):
+                    update_trunk()
+            elif name == "python" and "playwright" in module:
+                playwright = module["playwright"]
+                if playwright.get("enabled", True):
+                    update_playwright()
+        elif group == "android":
+            if name == "rust":
+                update_rust(module.get("targets", []))
+            elif name == "sdk":
+                update_android_sdk(module)
+            elif name == "gradle":
+                update_gradle(module)
+
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
+    if args.platform != "linux" or platform.system() != "Linux":
+        print("Questa implementazione Python è destinata esclusivamente a Kubuntu/Linux.", file=sys.stderr)
+        return 1
     try:
-        script_dir = Path(__file__).resolve().parent
-        params_path = resolve_params_path(script_dir, args.params_path)
-        config = load_params(script_dir, params_path, allowed_keys=("platform",), required_keys=("platform",))
-        orders = validate_config(config)
-        message, selected = select_modules(config, orders, args.platform, args.target)
-    except ConfigError as error:
-        print(f"ERRORE configurazione: {error}", file=sys.stderr); return 2
-    if args.silent: return 0
-    if message and not selected: print(message + "nessun aggiornamento selezionato."); return 0
-    print(f"Piattaforma: {args.platform}"); print("Target: " + ", ".join(args.target))
-    if message: print("Target saltati: " + message.rstrip("; "))
-    if not selected: print("Nessun modulo abilitato da visualizzare."); return 0
-    print("Moduli abilitati selezionati:")
-    for group_name, module_name, module in selected:
-        print(f"- {group_name}/{module_name}")
-        details = filter_disabled(module)
-        if details:
-            for line in json.dumps(details, ensure_ascii=False, indent=2).splitlines(): print(f"  {line}")
-    print("Modalità di sola visualizzazione: nessuna installazione o modifica è stata eseguita.")
-    return 0
+        if ROOT.name != "Ciao-GUI" or not (ROOT / ".git").exists():
+            raise OperationError(f"Root repository inattesa: {ROOT}")
+        params_path = Path(args.params_path).expanduser() if args.params_path else SCRIPT_DIR / "params.json"
+        if not params_path.is_file():
+            raise ConfigError(f"Configurazione non trovata: {params_path}. Copiare params.example.json in params.json o usare -path.")
+        config = json.loads(params_path.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            raise ConfigError("La radice della configurazione JSON deve essere un oggetto.")
+        order = validate_config(config)
+        selected = select_modules(config, order, args.target)
+        apt_packages = list(dict.fromkeys(
+            package
+            for group, name, module in selected
+            if name == "apt"
+            for package in module.get("packages", [])
+        ))
+        selected_targets = set()
+        linux_config = config["platform"]["linux"]
+        if linux_config.get("enabled", True):
+            selected_targets = {name for name in args.target
+                                if name != "common" and linux_config["targets"][name].get("enabled", True)}
+        global SILENT
+        SILENT = args.silent
+        if not args.silent:
+            say(f"Piattaforma: linux\nTarget: {', '.join(args.target)}")
+            say("Moduli selezionati:")
+            for group, name, _ in selected:
+                say(f"- {group}/{name}")
+        if linux_config.get("enabled", True) is False:
+            say("Piattaforma linux disabilitata: nessun aggiornamento selezionato.")
+            return 0
+        if not selected:
+            say("Nessun modulo abilitato nei target richiesti: nessun aggiornamento selezionato.")
+            return 0
+        if args.check_only:
+            return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected) else 1
+        section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
+        check_environment(strict=False, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected)
+        section("Aggiornamento componenti selezionati")
+        apply_selected(selected)
+        section("Verifica finale ambiente")
+        if not check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected):
+            raise OperationError("La verifica finale ha rilevato errori.")
+        say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
+        return 0
+    except (ConfigError, json.JSONDecodeError) as error:
+        print(f"ERRORE configurazione: {error}", file=sys.stderr)
+        return 2
+    except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:
+        print(f"ERRORE: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C).", file=sys.stderr)
+        return 130
 
-if __name__ == "__main__": raise SystemExit(main())
+
+if __name__ == "__main__":
+    raise SystemExit(main())

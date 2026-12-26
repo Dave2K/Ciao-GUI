@@ -6,6 +6,7 @@
 
 | Step | Comando | Scopo |
 |---|---|---|
+| Test updater ambiente | `python3 scripts/test/test-suite.py --step setup-environment` | Test unitari CLI, selezione target e dispatch updater; nessuna installazione reale |
 | Test Rust e Native | `python3 scripts/test/test-suite.py --step native-tests` | `ciao-core`, `ciao-i18n`, `ciao-gui-native` |
 | Check Native | `python3 scripts/test/test-suite.py --step native-check` | Compilabilità Native sull'host |
 | Logging Native Linux | `python3 scripts/test/test-suite.py --step native-logging` | Helper e logging Linux |
@@ -16,13 +17,13 @@ Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
 ### Logging Native Linux
 
-Lo step `native-logging` della suite continua a usare `scripts/test/test-native-logging.sh`, che resta il riferimento operativo. È disponibile la conversione `python3 scripts/test/test-native-logging.py`, con test unitari Python in `scripts/test/tests/test_native_logging.py`. La conversione è **DA TESTARE su Kubuntu**: non è ancora collegata alla suite aggregata e non sostituisce il Bash finché non è stata verificata la parità. I test unitari Python isolati non eseguono Cargo, rustc o la prova runtime del logger.
+Lo step `native-logging` della suite invoca `scripts/test/test-native-logging.py`; `scripts/test/test-native-logging.py` è il percorso operativo Linux. Il runner Python include i test unitari in `scripts/test/tests/test_native_logging.py`. Su Kubuntu 26.10 (2026-12-24), `py_compile` e la suite Python dedicata sono **PASS (7/7)**. Il runner completo è stato eseguito: test Rust workspace **52/52 PASS** (24 `ciao-core`, 24 `ciao-gui-native`, 4 `ciao-i18n`); controlli statici MessageBox/logger PASS; test Rust write/flush **4/4 PASS**; runtime logger su file e stderr PASS, inclusi fallback su stderr quando il file non è apribile. Restano da verificare manualmente l'apertura visiva del MessageBox, il rendering grafico e il comportamento reale del filesystem nei casi di errore write/flush. UI E2E non eseguito da questo step. La parità dei controlli automatici Bash/Python è stata revisionata staticamente; la suite aggregata è stata instradata a Python il 2026-12-24 e il 26/12/2026 lo step `native-logging` aggregato è stato ripetuto con esito PASS.
 
 ## Task e ambiente
 
-Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** è in fase di conversione da Bash a Python, iniziando da Linux. Fino alla parità verificata, gli script originali restano disponibili. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
+Le task VS Code condivise mantengono le stesse etichette e gli stessi obiettivi di Windows; cambiano soltanto i comandi e i prerequisiti imposti dall'host. Lo strumento **30 UPDATE - Verifica e aggiorna ambiente** invoca su Kubuntu `scripts/setup/update-environment/update-environment.py`; il corrispondente Bash Linux è stato rimosso. macOS usa lo script dedicato `scripts/setup/update-environment-macos.sh`, Windows il PowerShell. Stato e dettagli sono nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
-La conversione dello strumento di aggiornamento deve mantenere la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. Questi dettagli sono tracciati nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md); non sono ancora certificati dal nuovo Python.
+La versione Python implementa anche la gestione dell'ambiente Web (virtualenv Playwright e browser) e le dipendenze specifiche Linux. Su VM Ubuntu vergine (2026-12-25), `python3 scripts/test/test-suite.py --step setup-environment` ha restituito **38/38 test unitari PASS** e `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`; i comandi esterni dei test unitari sono simulati. La successiva prova runtime multi-target ha completato gli aggiornamenti. Rimossa la sola directory installata Gradle, l'estrazione pulita e l'esecuzione di Gradle 9.3.1 sono riuscite senza workaround manuale; la diagnostica finale ha riportato Gradle e toolchain Rust validi. È stata verificata anche la predisposizione delle directory. Questa prova da ambiente vergine non va ripetuta sull'host Kubuntu.
 
 ## Baseline registrate
 
@@ -32,3 +33,11 @@ La conversione dello strumento di aggiornamento deve mantenere la gestione dell'
 - **21/12/2026:** UI E2E Native Desktop e Web Playwright sono riportati come superati nel registro operativo sintetico; collegare il report specifico prima di usare questa baseline come certificazione. Questi scenari costituiscono la baseline funzionale da allineare su Windows e macOS; per iOS/Android occorre adattare l'automazione al target mobile mantenendo, dove pertinenti, gli stessi scenari applicativi.
 
 Non ripetere prove già verificate senza una modifica pertinente. Le prove su Kubuntu non certificano Windows o macOS.
+
+
+- **2026-12-26 — Kubuntu, Native Logging:** runner `python3 scripts/test/test-suite.py --step native-logging` **PASS=1, FAIL=0, BLOCKED=0, SKIP=0**. Suite Python del runner **7/7**; test Rust workspace **52/52** (24 `ciao-core`, 24 `ciao-gui-native`, 4 `ciao-i18n`); controlli statici MessageBox/logger PASS; test Rust write/flush **4/4**; prova runtime logger su file e stderr PASS, incluso fallback su stderr. Restano fuori da questa automazione la conferma visiva del MessageBox/rendering e il comportamento reale del filesystem in caso di errore write/flush; UI E2E non eseguito.
+
+
+## UI E2E Native Desktop — 2026-12-24
+
+Su Kubuntu, la suite `python3 scripts/test/test-suite.py --step native-ui-e2e` ha restituito **PASS=1, FAIL=0, BLOCKED=0, SKIP=0** (32,168 s; exit code 0). Il runner ha invocato `scripts/test/test-native-ui-e2e.py --target desktop`. Scenari superati: vittoria a Indovinello in 7 tentativi con verifica del messaggio e del conteggio; navigazione Ciao/Indovinello/To Do e invio dei moduli; creazione di gruppo e attività; completamento e riapertura; persistenza dopo riavvio; eliminazione dell'attività e persistenza; eliminazione del gruppo e persistenza dell'eliminazione. Report: `build/linux/test-reports/test-suite-native-ui-e2e.json`. Questa evidenza certifica gli scenari UI E2E Native Desktop eseguiti su Kubuntu; non certifica Windows, macOS, Android o iOS.

@@ -24,6 +24,8 @@ class RunLinuxOSTests(unittest.TestCase):
         self.script = self.repo / "scripts/run/run-linuxOS.py"
         self.script.parent.mkdir(parents=True)
         (self.repo / "build/linux/native/cargo").mkdir(parents=True)
+        (self.repo / "scripts/build").mkdir(parents=True)
+        (self.repo / "scripts/build/linux-native-cargo.py").touch()
         (self.repo / "Cargo.lock").touch()
         self.icon = self.repo / "sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
         self.icon.parent.mkdir(parents=True)
@@ -62,6 +64,11 @@ class RunLinuxOSTests(unittest.TestCase):
     def test_requires_build_directory(self):
         (self.repo / "build/linux/native/cargo").rmdir()
         with self.assertRaisesRegex(runner.RunnerError, "Directory build assente"):
+            runner.run(script_path=self.script, input_fn=lambda: "1")
+
+    def test_requires_python_cargo_helper(self):
+        (self.repo / "scripts/build/linux-native-cargo.py").unlink()
+        with self.assertRaisesRegex(runner.RunnerError, "Helper Cargo Python non trovato"):
             runner.run(script_path=self.script, input_fn=lambda: "1")
 
     def test_requires_cargo_lock(self):
@@ -138,7 +145,8 @@ class RunLinuxOSTests(unittest.TestCase):
             status = runner.run(script_path=self.script, input_fn=lambda: "", runner=fake, which=which)
         self.assertEqual(status, 0)
         self.assertEqual(len(calls), 4)
-        self.assertEqual(calls[0][0], "bash")
+        self.assertEqual(calls[0][0], runner.sys.executable)
+        self.assertEqual(calls[0][1], str(self.repo / "scripts/build/linux-native-cargo.py"))
         self.assertEqual(calls[1][0], "validate")
         self.assertEqual(calls[2], ["cache6", "--noincremental"])
         self.assertEqual(calls[3], [str(app)])

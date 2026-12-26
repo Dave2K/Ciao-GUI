@@ -1,178 +1,586 @@
-"""Test CLI, selezione e validazione del modello update-environment."""
+"""Test unitari per selezione, diagnostica e dispatch di update-environment."""
+
 from __future__ import annotations
-import json, subprocess, sys, tempfile, unittest
+
+import contextlib
+import importlib.util
+import json
+import subprocess
+import tempfile
+import unittest
 from pathlib import Path
+from unittest.mock import ANY, MagicMock, call, patch
+
 SCRIPT = Path(__file__).resolve().parents[1] / "update-environment.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "params.test.json"
 PARAMS_EXAMPLE = Path(__file__).resolve().parents[1] / "params.example.json"
 
+SPEC = importlib.util.spec_from_file_location("update_environment", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(MODULE)
+
+
 class UpdateEnvironmentTests(unittest.TestCase):
-    def run_config(self, config: dict, *arguments: str) -> subprocess.CompletedProcess[str]:
-        with tempfile.TemporaryDirectory() as directory:
-            params = Path(directory) / "params.json"; params.write_text(json.dumps(config), encoding="utf-8")
-            return subprocess.run([sys.executable, str(SCRIPT), "--platform", "linux", "--target", "desktop", "-path", str(params), *arguments], capture_output=True, text=True, check=False)
+    def setUp(self) -> None:
+        MODULE.SILENT = False
+
     def fixture_config(self) -> dict:
         return json.loads(FIXTURE.read_text(encoding="utf-8"))
-    def run_example(self, *targets: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(
-            [
-                sys.executable,
-                str(SCRIPT),
-                "--platform",
-                "linux",
-                "--target",
-                *targets,
-                "-path",
-                str(PARAMS_EXAMPLE),
-            ],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
 
-    def assert_linux_target_selection(self, target: str, expected: list[str]) -> None:
-        result = self.run_example(target)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stderr, "")
-        selected = [
-            line.strip()
-            for line in result.stdout.splitlines()
-            if line.startswith("- ")
-        ]
-        self.assertEqual(selected, expected)
-        self.assertEqual(selected.count("- common/apt"), 1)
-        self.assertIn(
-            "Modalità di sola visualizzazione: nessuna installazione o modifica è stata eseguita.",
-            result.stdout,
-        )
+    def example_config(self) -> dict:
+        return json.loads(PARAMS_EXAMPLE.read_text(encoding="utf-8"))
 
-    def test_accetta_configurazione_con_ordine_automatico(self):
-        r=self.run_config(self.fixture_config()); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("Piattaforma: linux",r.stdout); self.assertIn("Target: desktop",r.stdout); self.assertIn("- common/apt",r.stdout)
-    def test_accetta_ordine_esplicito(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["orders"]=["common","android","desktop","web"]; self.assertEqual(self.run_config(c).returncode,0)
-    def test_rifiuta_gruppo_non_riconosciuto(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["orders"]=["common","desktop","web","android","mobile"]; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("Gruppi non riconosciuti",r.stderr)
-    def test_rifiuta_gruppo_non_elencato_nell_ordine_esplicito(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["orders"]=["common","desktop"]; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("Gruppi non inclusi",r.stderr)
-    def test_rifiuta_common_non_primo(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["orders"]=["desktop","common","web","android"]; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("'common' deve essere il primo",r.stderr)
+    def write_config(self, config: dict) -> Path:
+        temporary = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json", delete=False)
+        json.dump(config, temporary)
+        temporary.close()
+        self.addCleanup(Path(temporary.name).unlink, missing_ok=True)
+        return Path(temporary.name)
+
+    def invoke_main(self, config: dict, *targets: str, extra: tuple[str, ...] = ()):
+        path = self.write_config(config)
+        arguments = ["--platform", "linux", "--target", *targets, "-path", str(path), *extra]
+        output = __import__("io").StringIO()
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_environment", return_value=True) as diagnostic, \
+             patch.object(MODULE, "apply_selected") as apply, \
+             contextlib.redirect_stdout(output):
+            code = MODULE.main(arguments)
+        return code, output.getvalue(), diagnostic, apply
+
+    def test_order_automatico(self):
+        order = MODULE.resolve_target_order(self.example_config()["platform"]["linux"]["targets"])
+        self.assertEqual(order, ("common", "desktop", "web", "android"))
+
+    def test_order_esplicito(self):
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["orders"] = ["common", "android", "desktop", "web"]
+        order = MODULE.resolve_target_order(config["platform"]["linux"]["targets"])
+        self.assertEqual(order, ("common", "android", "desktop", "web"))
+
+    def test_rifiuta_orders_non_oggetto(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.resolve_target_order(None)
+
     def test_rifiuta_orders_non_lista(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["orders"]="common"; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("'targets.orders' deve essere un elenco",r.stderr)
+        targets = self.example_config()["platform"]["linux"]["targets"]
+        targets["orders"] = "common"
+        with self.assertRaisesRegex(MODULE.ConfigError, "deve essere un elenco"):
+            MODULE.resolve_target_order(targets)
+
     def test_rifiuta_ordine_con_duplicati(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["orders"]=["common","desktop","desktop","web","android"]; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("gruppi duplicati",r.stderr)
-    def test_rifiuta_piattaforma_sconosciuta(self):
-        c=self.fixture_config(); c["platform"]["freebsd"]=c["platform"].pop("linux"); r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("Piattaforme non riconosciute",r.stderr)
-    def test_rifiuta_modulo_non_riconosciuto_in_modules_orders(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["common"]["modules"]["orders"]=["missing"]; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("Moduli non riconosciuti",r.stderr)
-    def test_rifiuta_enabled_modulo_non_booleano(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["common"]["modules"]["apt"]["enabled"]="yes"; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("deve essere true oppure false",r.stderr)
-    def test_seleziona_common_e_target_richiesto(self):
-        c=self.fixture_config(); d=c["platform"]["linux"]["targets"]["desktop"]; d["modules"]["orders"]=["compiler"]; d["modules"]["compiler"]={"enabled":True,"version":"1"}; r=self.run_config(c); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("- common/apt",r.stdout); self.assertIn("- desktop/compiler",r.stdout)
-    def test_salta_target_disabilitato(self):
-        r=self.run_config(self.fixture_config(),"--target","web"); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("Target web disabilitato",r.stdout); self.assertNotIn("Moduli abilitati",r.stdout)
-    def test_salta_target_disabilitato_e_non_seleziona_common(self):
-        result = self.run_config(self.fixture_config(), "--target", "web")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Target web disabilitato", result.stdout)
-        self.assertIn("nessun aggiornamento selezionato", result.stdout)
-        self.assertNotIn("Moduli abilitati", result.stdout)
+        targets = self.example_config()["platform"]["linux"]["targets"]
+        targets["orders"] = ["common", "desktop", "desktop", "web", "android"]
+        with self.assertRaisesRegex(MODULE.ConfigError, "duplicati"):
+            MODULE.resolve_target_order(targets)
 
-    def test_salta_piattaforma_disabilitata(self):
-        c=self.fixture_config(); c["platform"]["linux"]["enabled"]=False; r=self.run_config(c); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("Piattaforma linux disabilitata",r.stdout)
-    def test_salta_modulo_disabilitato(self):
-        c=self.fixture_config(); c["platform"]["linux"]["targets"]["common"]["modules"]["apt"]["enabled"]=False; r=self.run_config(c); self.assertEqual(r.returncode,0,r.stderr); self.assertNotIn("common/apt",r.stdout)
-    def test_filtra_componenti_annidati_disabilitati(self):
-        c=self.fixture_config(); m=c["platform"]["linux"]["targets"]["common"]["modules"]; m["orders"].append("executables"); m["executables"]={"rust":{"enabled":False,"update":{"command":"rustup self update"}},"vscode":{"enabled":True,"update":{"command":"code --version"}}}; r=self.run_config(c); self.assertEqual(r.returncode,0,r.stderr); self.assertIn("code --version",r.stdout); self.assertNotIn("rustup self update",r.stdout)
+    def test_rifiuta_gruppo_non_riconosciuto(self):
+        targets = self.example_config()["platform"]["linux"]["targets"]
+        targets["orders"] = ["common", "desktop", "web", "android", "mobile"]
+        with self.assertRaisesRegex(MODULE.ConfigError, "non riconosciuti"):
+            MODULE.resolve_target_order(targets)
+
+    def test_rifiuta_gruppo_omesso_dall_ordine(self):
+        targets = self.example_config()["platform"]["linux"]["targets"]
+        targets["orders"] = ["common", "desktop"]
+        with self.assertRaisesRegex(MODULE.ConfigError, "non inclusi"):
+            MODULE.resolve_target_order(targets)
+
+    def test_rifiuta_common_non_primo(self):
+        targets = self.example_config()["platform"]["linux"]["targets"]
+        targets["orders"] = ["desktop", "common", "web", "android"]
+        with self.assertRaisesRegex(MODULE.ConfigError, "common.*primo"):
+            MODULE.resolve_target_order(targets)
+
+    def test_rifiuta_configurazione_senza_linux(self):
+        with self.assertRaisesRegex(MODULE.ConfigError, "platform.linux"):
+            MODULE.validate_config({"platform": {"macos": {}}})
+
+    def test_rifiuta_gruppo_target_non_oggetto(self):
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["desktop"] = "invalid"
+        with self.assertRaisesRegex(MODULE.ConfigError, "deve essere un oggetto"):
+            MODULE.validate_config(config)
+
+    def test_rifiuta_modulo_non_oggetto(self):
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["desktop"]["modules"]["apt"] = "invalid"
+        with self.assertRaisesRegex(MODULE.ConfigError, "deve essere un oggetto"):
+            MODULE.validate_config(config)
+
+    def test_rifiuta_enabled_non_booleano(self):
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["common"]["modules"]["apt"]["enabled"] = "yes"
+        with self.assertRaisesRegex(MODULE.ConfigError, "deve essere true oppure false"):
+            MODULE.validate_config(config)
+
     def test_rifiuta_enabled_annidato_non_booleano(self):
-        c=self.fixture_config(); m=c["platform"]["linux"]["targets"]["common"]["modules"]; m["orders"].append("executables"); m["executables"]={"rust":{"enabled":"false"}}; r=self.run_config(c); self.assertEqual(r.returncode,2); self.assertIn("deve essere true oppure false",r.stderr)
-    def test_silent_non_stampa_output_ordinario(self):
-        r=self.run_config(self.fixture_config(),"--silent"); self.assertEqual(r.returncode,0,r.stderr); self.assertEqual(r.stdout,""); self.assertEqual(r.stderr,"")
-    def test_silent_mantiene_gli_errori(self):
-        r=self.run_config(self.fixture_config(),"--target","missing","--silent"); self.assertEqual(r.returncode,2); self.assertEqual(r.stdout,""); self.assertIn("Target non riconosciuto",r.stderr)
-    def test_rifiuta_target_non_riconosciuto(self):
-        r=self.run_config(self.fixture_config(),"--target","missing"); self.assertEqual(r.returncode,2); self.assertIn("Target non riconosciuto",r.stderr)
-    def test_rifiuta_path_senza_valore(self):
-        r=subprocess.run([sys.executable,str(SCRIPT),"--platform","linux","--target","desktop","-path"],capture_output=True,text=True,check=False); self.assertEqual(r.returncode,2); self.assertIn("argument -path: expected one argument",r.stderr)
-    def test_richiede_platform_e_target(self):
-        r=subprocess.run([sys.executable,str(SCRIPT)],capture_output=True,text=True,check=False); self.assertEqual(r.returncode,2); self.assertIn("--platform",r.stderr); self.assertIn("--target",r.stderr)
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["common"]["modules"]["executables"]["rust"]["enabled"] = "yes"
+        with self.assertRaisesRegex(MODULE.ConfigError, "deve essere true oppure false"):
+            MODULE.validate_config(config)
 
-    def test_seleziona_moduli_linux_desktop_dalla_configurazione_reale(self):
-        self.assert_linux_target_selection(
-            "desktop",
-            [
-                "- common/apt",
-                "- common/executables",
-                "- common/components",
-                "- common/vscode",
-                "- desktop/apt",
-            ],
-        )
+    def test_rifiuta_modulo_non_elencato(self):
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["common"]["modules"]["orders"].append("missing")
+        with self.assertRaisesRegex(MODULE.ConfigError, "Moduli non riconosciuti"):
+            MODULE.validate_config(config)
 
-    def test_seleziona_moduli_linux_web_dalla_configurazione_reale(self):
-        self.assert_linux_target_selection(
-            "web",
-            [
-                "- common/apt",
-                "- common/executables",
-                "- common/components",
-                "- common/vscode",
-                "- web/rust",
-                "- web/cargo",
-                "- web/python",
-            ],
-        )
+    def test_rifiuta_target_sconosciuto(self):
+        config = self.example_config()
+        order = MODULE.validate_config(config)
+        with self.assertRaisesRegex(MODULE.ConfigError, "Target non riconosciuto"):
+            MODULE.select_modules(config, order, ["missing"])
 
-    def test_seleziona_moduli_linux_android_dalla_configurazione_reale(self):
-        self.assert_linux_target_selection(
-            "android",
-            [
-                "- common/apt",
-                "- common/executables",
-                "- common/components",
-                "- common/vscode",
-                "- android/apt",
-                "- android/rust",
-                "- android/sdk",
-                "- android/gradle",
-            ],
-        )
+    def test_rifiuta_target_duplicato(self):
+        config = self.example_config()
+        order = MODULE.validate_config(config)
+        with self.assertRaisesRegex(MODULE.ConfigError, "duplicati"):
+            MODULE.select_modules(config, order, ["desktop", "desktop"])
 
-    def test_seleziona_piu_target_con_common_una_sola_volta(self):
-        result = self.run_example("desktop", "web", "android")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stderr, "")
-        selected = [line.strip() for line in result.stdout.splitlines() if line.startswith("- ")]
-        self.assertEqual(selected, [
-            "- common/apt", "- common/executables", "- common/components", "- common/vscode",
-            "- desktop/apt", "- web/rust", "- web/cargo", "- web/python",
-            "- android/apt", "- android/rust", "- android/sdk", "- android/gradle",
+    def test_common_incluso_una_sola_volta_prima_dei_target(self):
+        config = self.example_config()
+        order = MODULE.validate_config(config)
+        selected = MODULE.select_modules(config, order, ["desktop", "web", "android"])
+        names = [(group, name) for group, name, _ in selected]
+        self.assertEqual(names[:4], [
+            ("common", "apt"), ("common", "executables"),
+            ("common", "components"), ("common", "vscode"),
         ])
-        self.assertEqual(selected.count("- common/apt"), 1)
-        self.assertIn("Target: desktop, web, android", result.stdout)
+        self.assertEqual(names.count(("common", "apt")), 1)
+        self.assertEqual(names[4:], [
+            ("desktop", "apt"), ("web", "rust"), ("web", "cargo"),
+            ("web", "python"), ("android", "apt"), ("android", "rust"),
+            ("android", "sdk"), ("android", "gradle"),
+        ])
 
-    def test_rifiuta_target_multipli_con_duplicati(self):
-        result = self.run_example("desktop", "web", "desktop")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("--target contiene target duplicati", result.stderr)
+    def test_target_disabilitato_non_seleziona_common(self):
+        config = self.fixture_config()
+        order = MODULE.validate_config(config)
+        selected = MODULE.select_modules(config, order, ["web"])
+        self.assertEqual(selected, [])
 
-    def test_rifiuta_target_multipli_se_uno_non_riconosciuto(self):
-        result = self.run_example("desktop", "missing")
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("Target non riconosciuti", result.stderr)
+    def test_piattaforma_disabilitata_non_seleziona_moduli(self):
+        config = self.example_config()
+        config["platform"]["linux"]["enabled"] = False
+        order = MODULE.validate_config(config)
+        self.assertEqual(MODULE.select_modules(config, order, ["desktop"]), [])
 
-    def test_salta_target_disabilitato_e_prosegue_con_gli_altri(self):
-        config = json.loads(PARAMS_EXAMPLE.read_text(encoding="utf-8"))
-        config["platform"]["linux"]["targets"]["web"]["enabled"] = False
-        with tempfile.TemporaryDirectory() as directory:
-            params = Path(directory) / "params.json"
-            params.write_text(json.dumps(config), encoding="utf-8")
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT), "--platform", "linux", "--target", "web", "android", "-path", str(params)],
-                capture_output=True, text=True, check=False,
+    def test_modulo_disabilitato_escluso(self):
+        config = self.example_config()
+        config["platform"]["linux"]["targets"]["common"]["modules"]["apt"]["enabled"] = False
+        order = MODULE.validate_config(config)
+        selected = MODULE.select_modules(config, order, ["desktop"])
+        self.assertNotIn(("common", "apt"), [(g, n) for g, n, _ in selected])
+
+    def test_main_esegue_diagnostica_iniziale_e_finale_e_dispatch(self):
+        code, output, diagnostic, apply = self.invoke_main(self.example_config(), "desktop", "web", "android")
+        self.assertEqual(code, 0)
+        self.assertIn("Piattaforma: linux", output)
+        self.assertIn("Target: desktop, web, android", output)
+        expected_packages = [
+            "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
+            "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
+            "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
+            "openjdk-17-jdk", "unzip",
+        ]
+        self.assertEqual(diagnostic.call_args_list, [
+            call(strict=False, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages, selected_modules=ANY),
+            call(strict=True, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages, selected_modules=ANY),
+        ])
+        selected = apply.call_args.args[0]
+        self.assertEqual([name for group, name, _ in selected].count("apt"), 3)
+
+    def test_main_check_only_non_esegue_aggiornamenti(self):
+        code, _, diagnostic, apply = self.invoke_main(
+            self.example_config(), "desktop", extra=("--check-only",)
+        )
+        self.assertEqual(code, 0)
+        diagnostic.assert_called_once_with(
+            strict=True,
+            selected_targets={"desktop"},
+            apt_packages=[
+                "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
+                "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
+                "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
+            ],
+            selected_modules=ANY,
+        )
+        apply.assert_not_called()
+
+    def test_main_silent_sopprime_output_ordinario(self):
+        code, output, _, _ = self.invoke_main(
+            self.example_config(), "desktop", extra=("--silent",)
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(output, "")
+
+    def test_main_ctrl_c_restituisce_130_senza_traceback(self):
+        path = self.write_config(self.example_config())
+        output = __import__("io").StringIO()
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_environment", return_value=True), \
+             patch.object(MODULE, "apply_selected", side_effect=KeyboardInterrupt), \
+             contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = MODULE.main([
+                "--platform", "linux", "--target", "desktop", "-path", str(path)
+            ])
+        self.assertEqual(code, 130)
+        self.assertIn("Ctrl+C", output.getvalue())
+        self.assertNotIn("Traceback", output.getvalue())
+
+    def test_main_rifiuta_target_sconosciuto(self):
+        path = self.write_config(self.example_config())
+        output = __import__("io").StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = MODULE.main(["--platform", "linux", "--target", "missing", "-path", str(path)])
+        self.assertEqual(code, 2)
+        self.assertIn("Target non riconosciuto", output.getvalue())
+
+    def test_main_rifiuta_radice_json_non_oggetto(self):
+        path = self.write_config([])
+        output = __import__("io").StringIO()
+        with contextlib.redirect_stderr(output):
+            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-path", str(path)])
+        self.assertEqual(code, 2)
+        self.assertIn("radice", output.getvalue())
+
+    def test_diagnostics_respect_nested_enabled_flags(self):
+        selected = [
+            ("common", "components", {"rust": {"enabled": False}}),
+            ("common", "vscode", {}),
+            ("web", "cargo", {"trunk": {"enabled": False}}),
+            ("web", "python", {"playwright": {"enabled": False}}),
+            ("android", "gradle", {}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
+             patch.object(MODULE, "check_linux", return_value=True) as linux, \
+             patch.object(MODULE, "check_rust", return_value=True) as rust, \
+             patch.object(MODULE, "check_playwright") as playwright:
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"web", "android"},
+                apt_packages=[],
+                selected_modules=selected,
             )
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("Target saltati: Target web disabilitato", result.stdout)
-        self.assertIn("- android/sdk", result.stdout)
-        self.assertNotIn("- web/rust", result.stdout)
+        self.assertTrue(result)
+        linux.assert_called_once_with(
+            strict=True,
+            selected_targets={"web", "android"},
+            apt_packages=[],
+            check_android_sdk=False,
+            check_gradle=True,
+        )
+        rust.assert_called_once_with(
+            strict=True,
+            check_components=False,
+            check_trunk=False,
+            check_vscode=True,
+            rust_targets=[],
+        )
+        playwright.assert_not_called()
 
-if __name__ == "__main__": unittest.main()
+    def test_version_tuple(self):
+        self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
+        self.assertIsNone(MODULE.version_tuple("version unknown"))
+
+    def test_apt_install_usa_sudo_e_non_shell(self):
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
+            MODULE.apt_install(["pkg-a", "pkg-b"])
+        self.assertEqual(run.call_args_list, [
+            call(["sudo", "apt-get", "update"], capture=False),
+            call(["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a", "pkg-b"], capture=False),
+        ])
+
+    def test_ensure_vscode_repository_configura_chiave_e_sorgente_ufficiali(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+        source_text = {}
+
+        def fake_command(args, **kwargs):
+            if args[0] == "dpkg":
+                return subprocess.CompletedProcess(args, 0, "amd64")
+            if args[0] == "gpg":
+                output = Path(args[args.index("--output") + 1])
+                output.write_bytes(b"dearmored-key")
+            if args[0] == "sudo" and args[1] == "install" and str(args[-1]).endswith(".sources"):
+                source_text["value"] = Path(args[-2]).read_text(encoding="utf-8")
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(MODULE, "require"), \
+             patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command", side_effect=fake_command) as run:
+            MODULE.ensure_vscode_repository({
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": str(Path(temporary) / "microsoft.gpg"),
+                "sources_file": str(Path(temporary) / "vscode.sources"),
+            })
+
+        download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
+        self.assertIn("URIs: https://packages.microsoft.com/repos/code", source_text["value"])
+        self.assertIn("Architectures: amd64", source_text["value"])
+        self.assertIn("Signed-By: " + str(Path(temporary) / "microsoft.gpg"), source_text["value"])
+        self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+
+    def test_ensure_vscode_repository_migra_la_vecchia_sorgente_duplicata(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+        source_text = {}
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        keyring = Path(temporary.name) / "microsoft.gpg"
+        keyring.write_bytes(b"existing-keyring")
+        sources_file = Path(temporary.name) / "vscode.sources"
+        legacy_file = Path(temporary.name) / "vscode.list"
+        legacy_file.write_text(
+            "deb [arch=amd64,arm64,armhf signed-by=" + str(keyring) +
+            "] https://packages.microsoft.com/repos/code stable main\n",
+            encoding="utf-8",
+        )
+
+        def fake_command(args, **kwargs):
+            if args[0] == "dpkg":
+                return subprocess.CompletedProcess(args, 0, "amd64")
+            if args[0] == "gpg":
+                output = Path(args[args.index("--output") + 1])
+                output.write_bytes(b"dearmored-key")
+            if args[0] == "sudo" and args[1] == "install" and str(args[-1]).endswith(".sources"):
+                source_text["value"] = Path(args[-2]).read_text(encoding="utf-8")
+            if args[:2] == ["sudo", "rm"]:
+                Path(args[-1]).unlink()
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command", side_effect=fake_command) as run:
+            MODULE.ensure_vscode_repository({
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": str(keyring),
+                "sources_file": str(sources_file),
+            })
+
+        download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
+        self.assertIn("URIs: https://packages.microsoft.com/repos/code", source_text["value"])
+        self.assertIn("Architectures: amd64,arm64,armhf", source_text["value"])
+        self.assertIn("Signed-By: " + str(keyring), source_text["value"])
+        self.assertFalse(legacy_file.exists())
+        self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+        self.assertTrue(any(item.args[0][:2] == ["sudo", "rm"] for item in run.call_args_list))
+        calls = [item.args[0] for item in run.call_args_list]
+        source_install = next(
+            index for index, args in enumerate(calls)
+            if args[:2] == ["sudo", "install"] and str(args[-1]).endswith(".sources")
+        )
+        legacy_remove = next(index for index, args in enumerate(calls) if args[:2] == ["sudo", "rm"])
+        gpg_conversion = next(index for index, args in enumerate(calls) if args[0] == "gpg")
+        self.assertLess(source_install, legacy_remove)
+        self.assertLess(legacy_remove, gpg_conversion)
+
+    def test_apply_selected_migra_vscode_prima_di_apt_update(self):
+        events = []
+        selected = [
+            ("common", "apt", {"packages": ["curl"]}),
+            ("common", "executables", {
+                "rust": {"enabled": False},
+                "vscode": {"enabled": True, "repository": {"uri": "https://packages.microsoft.com/repos/code"}},
+            }),
+        ]
+        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository: events.append("repository")), \
+             patch.object(MODULE, "apt_install", side_effect=lambda packages: events.append("apt")), \
+             patch.object(MODULE, "update_vscode_package", side_effect=lambda *args, **kwargs: events.append(("package", kwargs))), \
+             patch.object(MODULE, "section"):
+            MODULE.apply_selected(selected)
+        self.assertEqual(events, [
+            "repository", "apt", ("package", {"repository_ready": True}),
+        ])
+
+    def test_update_vscode_package_aggiorna_pacchetto_installato(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, "installed"),
+            subprocess.CompletedProcess([], 0, ""),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        repository = {"keyring": "/tmp/microsoft.gpg"}
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
+             patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package({"repository": repository})
+        ensure.assert_called_once_with(repository)
+        self.assertEqual(run.call_args_list, [
+            call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
+            call(["sudo", "apt-get", "update"], capture=False),
+            call(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False),
+        ])
+
+    def test_update_vscode_package_installa_pacchetto_mancante(self):
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
+             patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
+             patch.object(MODULE, "apt_install") as install:
+            MODULE.update_vscode_package()
+        ensure.assert_called_once_with({})
+        install.assert_called_once_with(["code"])
+
+    def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"#!/bin/sh\nexit 0\n"
+        with patch.object(MODULE, "has", side_effect=[False, True]), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command") as run, \
+             patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
+            MODULE.ensure_rustup({})
+        download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
+        self.assertEqual(run.call_args_list, [
+            call(
+                ["sh", "-s", "--", "-y", "--profile", "minimal",
+                 "--default-toolchain", "stable", "--no-modify-path"],
+                capture=False, input_text="#!/bin/sh\nexit 0\n",
+            ),
+            call(["rustup", "self", "update"], capture=False),
+        ])
+
+    def test_ensure_rustup_non_reinstalla_se_gia_presente(self):
+        with patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE, "command") as run, \
+             patch.object(MODULE.urllib.request, "urlopen") as download:
+            MODULE.ensure_rustup({})
+        download.assert_not_called()
+        run.assert_called_once_with(["rustup", "self", "update"], capture=False)
+
+    def test_ensure_android_cli_installa_da_fonte_ufficiale_se_assente(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"#!/bin/bash\necho install\n"
+        with patch.object(MODULE, "android_cli_path", side_effect=[None, "/home/test/.local/bin/android"]), \
+             patch.object(MODULE.platform, "machine", return_value="x86_64"), \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
+             patch.object(MODULE, "command") as run, \
+             patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
+            result = MODULE.ensure_android_cli({
+                "cli": {"install": {"url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh"}}
+            })
+        self.assertEqual(result, "/home/test/.local/bin/android")
+        download.assert_called_once_with(
+            "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh", timeout=30
+        )
+        self.assertEqual(run.call_args_list, [
+            call(["bash", "-s"], capture=False, input_text="#!/bin/bash\necho install\n"),
+            call(["/home/test/.local/bin/android", "update"], capture=False),
+        ])
+
+    def test_ensure_android_cli_non_reinstalla_se_gia_presente(self):
+        with patch.object(MODULE, "android_cli_path", return_value="/usr/bin/android"), \
+             patch.object(MODULE.urllib.request, "urlopen") as download, \
+             patch.object(MODULE, "command") as run:
+            result = MODULE.ensure_android_cli({})
+        self.assertEqual(result, "/usr/bin/android")
+        download.assert_not_called()
+        run.assert_called_once_with(["/usr/bin/android", "update"], capture=False)
+
+    def test_estrazione_gradle_ripristina_permesso_esecuzione_unix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            archive = Path(temporary) / "gradle-test.zip"
+            destination = Path(temporary) / "extracted"
+            executable = MODULE.zipfile.ZipInfo("gradle-test/bin/gradle")
+            executable.create_system = 3
+            executable.external_attr = (MODULE.stat.S_IFREG | 0o755) << 16
+            regular = MODULE.zipfile.ZipInfo("gradle-test/README")
+            regular.create_system = 3
+            regular.external_attr = (MODULE.stat.S_IFREG | 0o644) << 16
+            with MODULE.zipfile.ZipFile(archive, "w") as package:
+                package.writestr(executable, "gradle")
+                package.writestr(regular, "Gradle test")
+
+            MODULE.extract_zip_preserving_permissions(archive, destination)
+
+            gradle = destination / "gradle-test/bin/gradle"
+            readme = destination / "gradle-test/README"
+            self.assertTrue(gradle.stat().st_mode & 0o111)
+            self.assertEqual(readme.stat().st_mode & 0o777, 0o644)
+
+    def test_update_android_sdk_installa_i_pacchetti_configurati(self):
+        module = {
+            "packages": ["cmdline-tools/latest", "platform-tools"],
+            "system_image": {
+                "default": "system-images/android-37.0/google_apis/x86_64",
+                "use_avd_config_when_available": False,
+            },
+        }
+        with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \
+             patch.object(MODULE, "command") as run, \
+             patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
+            MODULE.update_android_sdk(module)
+        run.assert_called_once_with([
+            "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install", "--beta",
+            "cmdline-tools/latest", "platform-tools",
+            "system-images/android-37.0/google_apis/x86_64",
+        ], capture=False)
+
+    def test_update_android_sdk_installa_tutte_le_system_image_degli_avd(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sdk = root / "sdk"
+            emulator = sdk / "emulator" / "emulator"
+            emulator.parent.mkdir(parents=True)
+            emulator.touch()
+            avd_home = root / "avd"
+            for name, image in (
+                ("Pixel", "system-images/android-35/google_apis/x86_64"),
+                ("Tablet", "system-images/android-36/google_apis_playstore/x86_64"),
+            ):
+                config = avd_home / f"{name}.avd" / "config.ini"
+                config.parent.mkdir(parents=True)
+                config.write_text("image.sysdir.1=" + image + chr(10), encoding="utf-8")
+
+            outputs = [
+                subprocess.CompletedProcess([], 0, "Pixel" + chr(10) + "Tablet" + chr(10), ""),
+                subprocess.CompletedProcess([], 0, "", ""),
+            ]
+            module = {
+                "packages": ["cmdline-tools/latest", "platform-tools"],
+                "system_image": {
+                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "use_avd_config_when_available": True,
+                },
+            }
+            with (
+                patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
+                patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.dict(MODULE.os.environ, {
+                    "ANDROID_HOME": str(sdk),
+                    "ANDROID_AVD_HOME": str(avd_home),
+                }),
+            ):
+                MODULE.update_android_sdk(module)
+
+            self.assertEqual(run.call_args_list[0].args[0], [emulator, "-list-avds"])
+            install_args = run.call_args_list[1].args[0]
+            self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
+            self.assertIn("system-images/android-36/google_apis_playstore/x86_64", install_args)
+            self.assertNotIn("system-images/android-37.0/google_apis/x86_64", install_args)
+
+    def test_update_rust_aggiorna_toolchain_e_target(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, ""),
+            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
+            subprocess.CompletedProcess([], 0, ""),
+            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_rust(["aarch64-linux-android"], update_toolchain=True)
+        self.assertEqual(run.call_args_list, [
+            call(["rustup", "update", "stable"], capture=False),
+            call(["rustup", "component", "list", "--toolchain", "stable", "--installed"]),
+            call(["rustup", "component", "add", "--toolchain", "stable", "clippy"], capture=False),
+            call(["rustup", "target", "list", "--toolchain", "stable", "--installed"]),
+            call(["rustup", "target", "add", "--toolchain", "stable", "aarch64-linux-android"], capture=False),
+        ])
+
+
+if __name__ == "__main__":
+    unittest.main()

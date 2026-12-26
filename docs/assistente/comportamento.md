@@ -65,6 +65,7 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 4. Non estendere l'esito di un test a piattaforme, configurazioni o scenari che non sono stati verificati.
 5. Segnalare esplicitamente test non eseguiti, interrotti, bloccati o con esito non determinato.
 6. Non ripetere verifiche già superate senza una ragione concreta, come una modifica pertinente o una regressione sospetta.
+7. **Gestione AVD assente.** Quando un test Android richiede un AVD e la ricognizione non ne rileva alcuno installato, comunicare chiaramente che l'AVD non è disponibile e interrompere l'attività. Non creare profili AVD, non installare immagini o componenti e non modificare l'SDK o l'ambiente per rimediare, salvo richiesta esplicita dell'utente.
 
 ## 6. Comunicazione con l'utente
 
@@ -106,6 +107,19 @@ Le procedure tecniche specifiche di un progetto non appartengono a questo docume
 
 Le direttive contenute nella documentazione del progetto sono vincolanti e devono essere applicate sistematicamente prima, durante e dopo ogni attività. Prima di agire, l'assistente deve individuare e consultare le direttive pertinenti; durante l'attività deve seguirle senza ignorarle, reinterpretarle arbitrariamente o sostituirle con proprie abitudini; prima di rispondere deve verificare la conformità del proprio operato e della risposta. Non deve attendere che l'utente segnali una violazione, né chiedere all'utente di ricordargli o ripetergli direttive già documentate. In caso di conflitto o impossibilità di rispettarle, deve fermarsi e comunicarlo chiaramente, senza procedere autonomamente in deroga.
 
+
+## 10. Scorciatoia «fatti un refresh»
+
+Quando l'utente scrive o pronuncia «fatti un refresh» (anche con maiuscole/minuscole o punteggiatura diverse), interpretare la frase come richiesta operativa completa di:
+
+1. ricaricare da GitHub sul branch operativo corrente e applicare `docs/assistente/comportamento.md`;
+2. leggere tutti i file presenti in `docs/assistente/`;
+3. leggere tutti i documenti presenti nella directory del target attivo `docs/targets/{target}/`; per Kubuntu/Linux, l'intera directory `docs/targets/kubuntu/`;
+4. consultare i documenti generali e comuni pertinenti al target e all'attività, seguendo i rimandi alle fonti canoniche;
+5. usare le informazioni così ricaricate come direttive vincolanti per il lavoro successivo, senza chiedere all'utente di ripetere istruzioni già documentate.
+
+La scorciatoia attiva la consultazione e l'applicazione della documentazione: non autorizza da sola modifiche al repository, commit o attività tecniche ulteriori. Se nella stessa richiesta l'utente aggiunge «fai il solito giro», applicare anche l'autorizzazione e la procedura definite al punto 3.10.
+
 ---
 
-**Ultimo aggiornamento:** 2026-12-23 — definito il significato operativo di «solito giro» e consolidata la preferenza per blocchi completi di comandi consecutivi.
+**Ultimo aggiornamento:** 2026-12-25 — definito il significato operativo di «solito giro» e consolidata la preferenza per blocchi completi di comandi consecutivi.

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import platform
 import re
@@ -19,19 +20,30 @@ WARNING_RE = re.compile(r"SDK processing|only understands SDK XML versions|SDK X
 SCHEMA_RE = re.compile(r"(schemaVersion|version)\s*=\s*[\"']4(?:[.\"'][^\s]*)?[\"']", re.I)
 METADATA_RE = re.compile(r"xmlns(?::[A-Za-z0-9_-]+)?=|schemaVersion=|<localPackage|<repository")
 VERSION_RE = re.compile(r'"(name|version|buildNumber|productCode)"\s*:\s*"([^"]+)"')
+MAX_LOG_FILE_BYTES = 2 * 1024 * 1024
+MAX_GRADLE_DAEMON_LOGS = 20
 
 
 class Reporter:
-    """Scrive ogni riga sia sul terminale sia nel report."""
+    """Scrive il report completo e mantiene conciso l'output del terminale."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, verbose: bool = False) -> None:
         self.path = path
+        self.verbose = verbose
         self.stream = path.open("w", encoding="utf-8", errors="replace")
 
     def write(self, value: str = "") -> None:
-        print(value, flush=True)
+        if self.verbose:
+            print(value, flush=True)
         self.stream.write(value + "\n")
         self.stream.flush()
+
+    def section(self, title: str) -> None:
+        header = f"\n\n========== {title} =========="
+        self.stream.write(header + "\n")
+        self.stream.flush()
+        if self.verbose:
+            print(header, flush=True)
 
     def close(self) -> None:
         self.stream.close()
@@ -67,7 +79,7 @@ def run(reporter: Reporter, command: Sequence[str], timeout: int = 30) -> None:
 
 
 def section(reporter: Reporter, title: str) -> None:
-    reporter.write(f"\n\n========== {title} ==========")
+    reporter.section(title)
 
 
 def read_text(path: Path, limit: int = 240) -> str:
@@ -100,11 +112,61 @@ def iter_files(directory: Path, pattern: str, limit: int | None = None) -> Itera
         return
 
 
-def grep_file(path: Path, expression: re.Pattern[str], before: int, after: int, limit: int) -> list[str]:
+def iter_gradle_daemon_logs(
+    root: Path,
+    home: Path,
+    limit: int = MAX_GRADLE_DAEMON_LOGS,
+) -> Iterable[Path]:
+    """Elenca soltanto i log daemon nelle directory Gradle note, senza scansioni ricorsive."""
+    if limit <= 0:
+        return
+    directories = (
+        root / "build/android/cache/gradle/user-home/daemon",
+        home / ".gradle/daemon",
+    )
+    seen: set[Path] = set()
+    count = 0
+    for directory in directories:
+        try:
+            version_directories = sorted(
+                (path for path in directory.iterdir() if path.is_dir()),
+                key=lambda path: path.name,
+            )
+        except OSError:
+            continue
+        for version_directory in version_directories:
+            try:
+                candidates = sorted(version_directory.glob("daemon-*.out.log"))
+            except OSError:
+                continue
+            for path in candidates:
+                if not path.is_file() or path in seen:
+                    continue
+                seen.add(path)
+                yield path
+                count += 1
+                if count >= limit:
+                    return
+
+
+def grep_file(
+    path: Path,
+    expression: re.Pattern[str],
+    before: int,
+    after: int,
+    limit: int,
+    max_bytes: int | None = MAX_LOG_FILE_BYTES,
+) -> list[str]:
+    """Cerca nel prefisso limitato del file, senza caricarlo interamente in memoria."""
     try:
-        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-    except (OSError, UnicodeError):
+        with path.open("rb") as stream:
+            content = stream.read() if max_bytes is None else stream.read(max_bytes + 1)
+    except OSError:
         return []
+    truncated = max_bytes is not None and len(content) > max_bytes
+    if truncated:
+        content = content[:max_bytes]
+    lines = content.decode("utf-8", errors="replace").splitlines()
     matches: list[str] = []
     selected: set[int] = set()
     for index, line in enumerate(lines):
@@ -114,6 +176,8 @@ def grep_file(path: Path, expression: re.Pattern[str], before: int, after: int, 
                 break
     for index in sorted(selected)[:limit]:
         matches.append(f"{index + 1}: {lines[index]}")
+    if truncated and matches:
+        matches.append(f"[contenuto limitato ai primi {max_bytes} byte]")
     return matches
 
 
@@ -133,7 +197,7 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
 
     section(reporter, "STRUMENTI HOST")
     commands = [
-        ["bash", "--version"], ["java", "-version"], ["javac", "-version"],
+        ["python3", "--version"], ["java", "-version"], ["javac", "-version"],
         ["python3", "--version"], ["git", "--version"],
     ]
     for command in commands:
@@ -158,7 +222,7 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
         "sources/apps/native/android/app/build.gradle",
         "sources/apps/native/android/app/build.gradle.kts",
         "docs/development/toolchains.md",
-        "scripts/androidOS-run.sh",
+        "scripts/run/run-androidOS.py",
     ):
         show_file(reporter, root / relative)
 
@@ -230,29 +294,25 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
         reporter.write(str(path))
 
     section(reporter, "LOG BUILD ANDROID: CONTESTO DEL WARNING")
-    for path in iter_files(root / "build/android/logs", "*.log", limit=10000):
+    for path in iter_files(root / "build/android/logs", "*.log", limit=100):
         matches = grep_file(path, WARNING_RE, 18, 24, 220)
         if matches:
             reporter.write(f"\n--- {path} ---")
             for line in matches:
                 reporter.write(line)
 
-    section(reporter, "RICERCA DEL MESSAGGIO NEI LOG LOCALI")
+    section(reporter, "LOG DEMON GRADLE: RICERCA MIRATA DEL WARNING")
     expression = re.compile(r"SDK processing|only understands SDK XML versions", re.I)
-    for directory in (root / "build/android", home / ".gradle/daemon", home / ".android"):
-        if not directory.is_dir():
-            continue
-        candidates = []
-        for path in iter_files(directory, "*", limit=100000):
-            if path.suffix.lower() in {".jar", ".class"}:
-                continue
-            if grep_file(path, expression, 5, 8, 60):
-                candidates.append(path)
-            if len(candidates) >= 100:
-                break
-        for path in candidates:
+    daemon_logs = list(iter_gradle_daemon_logs(root, home))
+    reporter.write(
+        f"Log daemon selezionati: {len(daemon_logs)} "
+        f"(massimo {MAX_GRADLE_DAEMON_LOGS}; {MAX_LOG_FILE_BYTES} byte per file)"
+    )
+    for path in daemon_logs:
+        matches = grep_file(path, expression, 3, 5, 60)
+        if matches:
             reporter.write(f"--- {path} ---")
-            for line in grep_file(path, expression, 5, 8, 60):
+            for line in matches:
                 reporter.write(line)
 
     section(reporter, "INSTALLAZIONI ANDROID STUDIO RILEVABILI")
@@ -281,6 +341,12 @@ def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra sul terminale anche tutti i dettagli salvati nel report",
+    )
+    args = parser.parse_args()
     if not sys.platform.startswith("linux"):
         print("Questa diagnostica è prevista per Kubuntu/Linux.", file=sys.stderr)
         return 1
@@ -291,12 +357,12 @@ def main() -> int:
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     output = root / "tmp" / "android-sdk-xml-warning" / f"{stamp}.txt"
     output.parent.mkdir(parents=True, exist_ok=True)
-    reporter = Reporter(output)
+    reporter = Reporter(output, verbose=args.verbose)
     try:
         collect(reporter, root, home, sdk)
-        reporter.write(f"Report completo: {output}")
     finally:
         reporter.close()
+    print(f"DIAGNOSTICA COMPLETATA — report: {output}", flush=True)
     return 0
 
 

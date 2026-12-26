@@ -18,6 +18,8 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "android"))
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
 def host_name() -> str:
@@ -92,7 +94,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "all"),
+        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
@@ -106,12 +108,13 @@ def main() -> int:
         parser.error("--target e --step non possono essere usati insieme")
 
     os.chdir(ROOT)
+    base_env = os.environ.copy()
     host = host_name()
     target_steps = {
-        "linux-desktop": ("manifest", "format", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e", "shell"),
+        "linux-desktop": ("manifest", "format", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
         "web": ("web-tests", "wasm", "web-e2e"),
-        "android": ("android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "android-ui-e2e"),
-        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e", "shell"),
+        "android": ("android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
+        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
         "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
     }
     if args.target:
@@ -140,6 +143,24 @@ def main() -> int:
                 cwd=ROOT,
                 check=False,
             )
+            if args.target == "android" and step == "android-ui-e2e" and completed.returncode == 0:
+                # L'E2E ha avviato l'AVD configurato e lo mantiene disponibile
+                # per smoke e probe successivi: propagare il seriale senza prompt.
+                try:
+                    active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
+                    selected_serial = active_avds.get("Medium_Phone_API_37.0")
+                    if not selected_serial:
+                        raise AvdSelectionError(
+                            "L'AVD Medium_Phone_API_37.0 non risulta attivo dopo UI E2E."
+                        )
+                    os.environ["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
+                    print(f"AVD per gli step Android successivi: {selected_serial}")
+                except AvdSelectionError as error:
+                    aggregate_results.append({
+                        "name": "Selezione AVD per smoke/probe",
+                        "status": "FAIL",
+                        "reason": str(error),
+                    })
             if step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
@@ -179,9 +200,20 @@ def main() -> int:
     native_target.mkdir(parents=True, exist_ok=True)
     web_target.mkdir(parents=True, exist_ok=True)
 
-    base_env = os.environ.copy()
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
+
+    if args.step in ("all", "setup-environment"):
+        run_command(
+            "Test unitari update-environment Linux",
+            [
+                sys.executable, "-m", "unittest", "discover",
+                "-s", str(ROOT / "scripts" / "setup" / "update-environment" / "tests"),
+                "-p", "test_update_environment.py", "-v",
+            ],
+            base_env,
+            results,
+        )
 
     if args.step in ("all", "manifest"):
         run_command(
@@ -325,7 +357,7 @@ def main() -> int:
         else:
             run_command(
                 "Test logging Native Linux",
-                ["bash", str(ROOT / "scripts" / "test" / "test-native-logging.sh")],
+                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-logging.py")],
                 base_env,
                 results,
             )
@@ -359,7 +391,7 @@ def main() -> int:
         )
 
     if args.step == "android-auth-bridge":
-        # Test JVM del gateway Google: usa AuthorizationClient mockato, mai account o rete reali.
+        # Test JVM del gateway Google: proxy locale, nessun account o accesso di rete.
         gradle = ROOT / "build" / "android" / "cache" / "tools" / "gradle" / "gradle-9.3.1" / "bin" / "gradle"
         if host != "linux":
             results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
@@ -372,7 +404,7 @@ def main() -> int:
             android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
             android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
             run_command(
-                "Test JVM Google Authorization gateway (mock Play Services)",
+                "Test JVM Google Authorization gateway (proxy Play Services)",
                 [
                     str(gradle), "--no-daemon", "--console=plain",
                     "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
@@ -389,41 +421,21 @@ def main() -> int:
                 {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
             )
             print("[BLOCKED] Smoke test Android: step supportato solo su Kubuntu/Linux.")
-        elif shutil.which("adb") is None:
+        elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
             )
             print("[BLOCKED] Smoke test Android: adb non disponibile.")
         else:
-            device_result = subprocess.run(
-                ["adb", "devices"],
-                cwd=ROOT, env=base_env, text=True,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
-            )
-            online_devices = [
-                line.split()[0]
-                for line in device_result.stdout.splitlines()[1:]
-                if len(line.split()) >= 2 and line.split()[1] == "device"
-            ]
-            selected_device = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-            if device_result.returncode != 0:
-                results.append(
-                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": device_result.stderr.strip() or "adb devices fallito"}
+            try:
+                selected_device = choose_running_avd(
+                    base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
                 )
-                print("[BLOCKED] Smoke test Android: impossibile interrogare ADB.")
-            elif selected_device and selected_device not in online_devices:
-                results.append(
-                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": f"seriale selezionato non disponibile: {selected_device}"}
-                )
-                print(f"[BLOCKED] Dispositivo Android non disponibile: {selected_device}.")
-            elif not selected_device and len(online_devices) != 1:
-                reason = "nessun dispositivo ADB autorizzato" if not online_devices else "più dispositivi ADB: impostare CIAO_GUI_ANDROID_SERIAL"
-                results.append(
-                    {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": reason}
-                )
-                print(f"[BLOCKED] Smoke test Android: {reason}.")
+            except AvdSelectionError as error:
+                results.append({"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": str(error)})
+                print(f"[BLOCKED] Smoke test Android: {error}")
             else:
-                selected_device = selected_device or online_devices[0]
                 android_env = base_env.copy()
                 android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
                 run_command(
@@ -451,14 +463,37 @@ def main() -> int:
         if host != "linux":
             results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
             print("[BLOCKED] UI E2E Android: step supportato su Kubuntu/Linux.")
-        else:
+        elif base_env.get("CIAO_GUI_ANDROID_RUNNER_ACTIVE") != "1":
+            # Entry point pubblico: il runner prepara toolchain runtime, avvia l'AVD,
+            # compila/installa l'APK e gestisce cleanup e report.
+            runner_config = ROOT / "tools" / "android" / "app-test-runner" / "params.ui-e2e.example.json"
             run_command(
-                "UI E2E Android AVD Slint",
-                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "android"],
+                "Orchestrazione completa UI E2E Android (AVD automatico)",
+                [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
+                 "-path", str(runner_config)],
                 base_env,
                 results,
-                blocked_codes=(2,),
             )
+        else:
+            # Chiamata interna del runner: esegue soltanto i test, senza ricorsione.
+            run_command(
+                "Test unitari restart UI E2E Android",
+                [
+                    sys.executable, "-m", "unittest", "discover",
+                    "-s", str(ROOT / "scripts" / "test" / "tests"),
+                    "-p", "test_native_ui_e2e.py", "-v",
+                ],
+                base_env,
+                results,
+            )
+            if results[-1]["status"] == "PASS":
+                run_command(
+                    "UI E2E Android AVD Slint",
+                    [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "android"],
+                    base_env,
+                    results,
+                    blocked_codes=(2,),
+                )
 
     if args.step == "android-ui-probe":
         if host != "linux":
@@ -466,41 +501,21 @@ def main() -> int:
                 {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
             )
             print("[BLOCKED] Probe UI Android: step supportato solo su Kubuntu/Linux.")
-        elif shutil.which("adb") is None:
+        elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
             )
             print("[BLOCKED] Probe UI Android: adb non disponibile.")
         else:
-            device_result = subprocess.run(
-                ["adb", "devices"],
-                cwd=ROOT, env=base_env, text=True,
-                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
-            )
-            online_devices = [
-                line.split()[0]
-                for line in device_result.stdout.splitlines()[1:]
-                if len(line.split()) >= 2 and line.split()[1] == "device"
-            ]
-            selected_device = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-            if device_result.returncode != 0:
-                results.append(
-                    {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": device_result.stderr.strip() or "adb devices fallito"}
+            try:
+                selected_device = choose_running_avd(
+                    base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
                 )
-                print("[BLOCKED] Probe UI Android: impossibile interrogare ADB.")
-            elif selected_device and selected_device not in online_devices:
-                results.append(
-                    {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": f"seriale selezionato non disponibile: {selected_device}"}
-                )
-                print(f"[BLOCKED] Dispositivo Android non disponibile: {selected_device}.")
-            elif not selected_device and len(online_devices) != 1:
-                reason = "nessun dispositivo ADB autorizzato" if not online_devices else "più dispositivi ADB: impostare CIAO_GUI_ANDROID_SERIAL"
-                results.append(
-                    {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": reason}
-                )
-                print(f"[BLOCKED] Probe UI Android: {reason}.")
+            except AvdSelectionError as error:
+                results.append({"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": str(error)})
+                print(f"[BLOCKED] Probe UI Android: {error}")
             else:
-                selected_device = selected_device or online_devices[0]
                 android_env = base_env.copy()
                 android_env["CIAO_GUI_ANDROID_SERIAL"] = selected_device
                 run_command(
@@ -510,33 +525,39 @@ def main() -> int:
                     results,
                 )
 
-    if args.step in ("all", "shell"):
-        bash = shutil.which("bash")
-        shell_files = sorted(
-            path for path in (ROOT / "scripts").rglob("*.sh")
-            if not path.name.startswith("._")
-        )
-        shell_files += sorted(
-            path for path in (ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash")
-            if not path.name.startswith("._")
-        )
-        if bash:
-            for path in shell_files:
-                run_command(
-                    f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
-                    [bash, "-n", str(path)],
-                    base_env,
-                    results,
-                )
+    if args.step == "shell":
+        if host != "macos":
+            results.append({
+                "name": "Sintassi shell macOS/iOS",
+                "status": "SKIP",
+                "reason": "gli script Bash rimanenti sono specifici macOS/iOS e non vengono testati su Linux/Windows",
+            })
+            print("[SKIP] Sintassi shell macOS/iOS: test riservato a macOS.")
         else:
-            results.append(
-                {
+            bash = shutil.which("bash")
+            shell_files = sorted(
+                path for path in (ROOT / "scripts").rglob("*.sh")
+                if not path.name.startswith("._")
+            )
+            shell_files += sorted(
+                path for path in (ROOT / "sources" / "apps" / "native" / "ios").glob("*.bash")
+                if not path.name.startswith("._")
+            )
+            if bash:
+                for path in shell_files:
+                    run_command(
+                        f"Sintassi shell: {path.relative_to(ROOT).as_posix()}",
+                        [bash, "-n", str(path)],
+                        base_env,
+                        results,
+                    )
+            else:
+                results.append({
                     "name": "Sintassi script Bash",
                     "status": "SKIP",
-                    "reason": "Bash non installato su questo host",
-                }
-            )
-            print("[SKIP] Sintassi script Bash: Bash non disponibile.")
+                    "reason": "Bash non installato su macOS",
+                })
+                print("[SKIP] Sintassi script Bash: Bash non disponibile.")
 
     counts = {
         status: sum(1 for item in results if item["status"] == status)

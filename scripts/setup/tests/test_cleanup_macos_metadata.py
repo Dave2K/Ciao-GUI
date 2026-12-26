@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 MODULE_PATH = Path(__file__).parents[1] / "cleanup-macos-metadata.py"
 spec = importlib.util.spec_from_file_location("cleanup_macos_metadata", MODULE_PATH)
@@ -37,23 +38,37 @@ class CleanupMacOSMetadataTests(unittest.TestCase):
             self.assertEqual(module.cleanup(root, output=lambda _: None), 1)
             self.assertTrue((git / ".DS_Store").exists())
 
+    def test_excludes_nested_git_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            nested_git = root / "nested" / ".git"
+            nested_git.mkdir(parents=True)
+            protected = nested_git / ".DS_Store"
+            protected.write_text("x")
+            ordinary = root / "nested" / "._ordinary"
+            ordinary.write_text("x")
+
+            self.assertEqual(module.cleanup(root, output=lambda _: None), 1)
+            self.assertTrue(protected.exists())
+            self.assertFalse(ordinary.exists())
+
     def test_skips_symbolic_links(self):
         if not hasattr(os, "symlink"):
             self.skipTest("symlink non disponibile")
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            outside = root / "outside"
-            outside.mkdir()
-            protected = outside / ".DS_Store"
-            protected.write_text("x")
-            link = root / "._linked"
-            try:
-                link.symlink_to(protected)
-            except (OSError, NotImplementedError):
-                self.skipTest("creazione symlink non consentita")
-            self.assertEqual(module.cleanup(root, output=lambda _: None), 0)
-            self.assertTrue(protected.exists())
-            self.assertTrue(link.is_symlink())
+            root = Path(tmp) / "repository"
+            root.mkdir()
+            with tempfile.TemporaryDirectory() as external_tmp:
+                protected = Path(external_tmp) / ".DS_Store"
+                protected.write_text("x")
+                link = root / "._linked"
+                try:
+                    link.symlink_to(protected)
+                except (OSError, NotImplementedError):
+                    self.skipTest("creazione symlink non consentita")
+                self.assertEqual(module.cleanup(root, output=lambda _: None), 0)
+                self.assertTrue(protected.exists())
+                self.assertTrue(link.is_symlink())
 
     def test_resolve_explicit_path(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -85,6 +100,8 @@ class CleanupMacOSMetadataTests(unittest.TestCase):
         args = module.parse_arguments(["-path", "/tmp"])
         self.assertEqual(args.path, "/tmp")
         self.assertIsNone(module.parse_arguments([]).path)
+
+
 
 
 if __name__ == "__main__":

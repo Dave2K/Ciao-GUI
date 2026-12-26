@@ -94,7 +94,7 @@ def configure(home: Path, xdg_config_home: str | None, input_fn=input, secret_fn
     output(f"Client Secret: {secret_file}")
     output("Permessi: cartella 700, entrambi i file 600.")
     output("Il Client Secret non è stato mostrato né aggiunto al repository.")
-    output("Riavvia scripts/run/run-webOS.sh per avviare anche il backend Google Drive locale.\n")
+    output("Riavvia scripts/run/run-webOS.py per avviare anche il backend Google Drive locale.\n")
     return id_file, secret_file
 
 

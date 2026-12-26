@@ -15,6 +15,8 @@ from pathlib import Path
 
 PACKAGE = "com.dave2k.ciaogui"
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "android"))
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 
 def adb_run(adb: str, serial: str, *args: str, timeout: int = 30) -> subprocess.CompletedProcess[str]:
@@ -37,36 +39,10 @@ def main() -> int:
 
     serial = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
     try:
-        devices = subprocess.run(
-            [adb, "devices"], cwd=ROOT, text=True,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=15, check=False,
+        serial = choose_running_avd(
+            adb, resolve_emulator_path(), requested_serial=serial or None
         )
-        if devices.returncode != 0:
-            print(f"BLOCKED: adb devices non riuscito: {devices.stdout.strip()}")
-            return 2
-        online = [
-            line.split()[0] for line in devices.stdout.splitlines()[1:]
-            if len(line.split()) >= 2 and line.split()[1] == "device"
-        ]
-        if serial and serial not in online:
-            print(f"BLOCKED: emulatore AVD selezionato non disponibile: {serial}")
-            return 2
-        candidates = [serial] if serial else online
-        # Questo probe usa gli AVD come target prioritario della fase corrente.
-        emulators = []
-        for candidate in candidates:
-            qemu = adb_run(adb, candidate, "shell", "getprop", "ro.kernel.qemu", timeout=10)
-            if qemu.returncode == 0 and qemu.stdout.strip() == "1":
-                emulators.append(candidate)
-        if not emulators:
-            print("BLOCKED: nessun emulatore Android AVD autorizzato per la verifica corrente.")
-            return 2
-        if len(emulators) != 1:
-            print("BLOCKED: più emulatori AVD disponibili; impostare CIAO_GUI_ANDROID_SERIAL.")
-            return 2
-        serial = emulators[0]
-
+        print(f"AVD selezionato: {serial}")
         installed = adb_run(adb, serial, "shell", "pm", "path", PACKAGE)
         if installed.returncode != 0 or "package:" not in installed.stdout:
             print(f"FAIL: {PACKAGE} non è installata sull'emulatore {serial}.")
@@ -158,6 +134,9 @@ def main() -> int:
             print("UIAutomator espone controlli cliccabili: la prossima iterazione può automatizzare le azioni usando i nodi identificati.")
         print("NOTA: probe diagnostico non distruttivo; non modifica dati, non simula tocchi e non è un test funzionale UI.")
         return 0
+    except AvdSelectionError as error:
+        print(f"BLOCKED: selezione AVD: {error}")
+        return 2
     except subprocess.TimeoutExpired as error:
         print(f"FAIL: timeout ADB durante il probe: {error.cmd}")
         return 1

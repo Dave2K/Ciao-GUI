@@ -19,10 +19,19 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools" / "android"))
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
+
 PACKAGE = "com.dave2k.ciaogui"
 PORT = 8091
 URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
+
+# La lista mobile è condivisa da gruppi e attività; mantenere un solo insieme di ID.
+TODO_LIST_HINTS = (
+    "group_list", "group-list", "task_list", "task-list",
+    "mobile_rows_list", "mobile-rows-list",
+)
 
 
 class BlockedError(RuntimeError):
@@ -286,40 +295,29 @@ def adb_run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.
 
 
 def choose_avd(adb: str) -> str:
-    result = subprocess.run(
-        [adb, "devices"],
-        cwd=ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        timeout=15,
-        check=False,
-    )
-    if result.returncode:
-        raise BlockedError(f"adb devices fallito: {result.stdout.strip()}")
-    online = [
-        line.split()[0]
-        for line in result.stdout.splitlines()[1:]
-        if len(line.split()) >= 2 and line.split()[1] == "device"
-    ]
-    requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-    if requested:
-        if requested not in online:
-            raise BlockedError(f"AVD selezionato non disponibile: {requested}")
-        candidates = [requested]
-    else:
-        candidates = online
-    avds = []
-    for serial in candidates:
-        result = adb_run(adb, serial, "shell", "getprop", "ro.kernel.qemu")
-        if result.returncode == 0 and result.stdout.strip() == "1":
-            avds.append(serial)
-    if len(avds) != 1:
-        raise BlockedError(
-            "nessun AVD autorizzato" if not avds
-            else "più AVD autorizzati: impostare CIAO_GUI_ANDROID_SERIAL"
+    requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
+    try:
+        return choose_running_avd(
+            adb, resolve_emulator_path(), requested_serial=requested
         )
-    return avds[0]
+    except AvdSelectionError as error:
+        raise BlockedError(str(error)) from error
+
+
+def stop_android_app(adb: str, serial: str) -> None:
+    stopped = adb_run(adb, serial, "shell", "am", "force-stop", PACKAGE)
+    if stopped.returncode:
+        raise RuntimeError(f"arresto processo Android fallito: {stopped.stdout.strip()}")
+
+
+def restart_android_app(adb: str, serial: str) -> None:
+    stop_android_app(adb, serial)
+    started = adb_run(
+        adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
+        "--ez", "ciao_gui_ui_testing", "true",
+    )
+    if started.returncode:
+        raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
 
 
 def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
@@ -337,14 +335,10 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
         raise BlockedError(f"adb forward fallito: {forward.stdout.strip()}")
 
     def restart() -> None:
-        # Il flusso E2E chiude prima l'app tramite la voce UI «Esci».
-        # Qui si limita a riaprirla per verificare la persistenza.
-        started = adb_run(
-            adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
-            "--ez", "ciao_gui_ui_testing", "true",
-        )
-        if started.returncode:
-            raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
+        # La chiusura UI termina Activity e loop Slint, ma il processo Android
+        # può restare vivo con il listener MCP ancora associato alla porta 8091.
+        # Termina quindi il processo prima di creare una nuova NativeActivity.
+        restart_android_app(adb, serial)
         client.android_exit_requested = False  # type: ignore[attr-defined]
 
     client = SlintMcp()
@@ -353,14 +347,20 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
     client.android_exit_requested = False  # type: ignore[attr-defined]
 
     def cleanup() -> None:
-        # Se il test si interrompe prima della chiusura finale, tenta l'uscita
-        # tramite la stessa voce UI; non usa mai force-stop.
+        # Se il test si interrompe prima della chiusura finale, tenta prima
+        # l'uscita tramite la stessa voce UI; il force-stop finale è un fallback.
         if not client.android_exit_requested:
             try:
                 _, root = client.connect()
                 quit_app_via_ui(client, root)
             except Exception as error:
                 print(f"AVVISO: impossibile completare l'uscita UI Android: {error}", file=sys.stderr)
+        # Anche dopo Esci il thread del server MCP può mantenere vivo il processo.
+        # Chiude il processo residuo e rilascia sempre la porta prima di uscire.
+        try:
+            stop_android_app(adb, serial)
+        except RuntimeError as error:
+            print(f"AVVISO: arresto finale processo Android non riuscito: {error}", file=sys.stderr)
         subprocess.run(
             [adb, "-s", serial, "forward", "--remove", f"tcp:{PORT}"],
             cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
@@ -460,7 +460,7 @@ def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any]
             time.sleep(0.5)
     raise BlockedError(
         f"server MCP Slint non disponibile su {URL}: {last_error}. "
-        "Android: avviare prima CIAO_GUI_UI_TESTING=1 bash scripts/run/run-androidOS.sh."
+        "Android: avviare prima CIAO_GUI_UI_TESTING=1 python3 scripts/run/run-androidOS.py."
     )
 
 
@@ -608,7 +608,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     group_label = f"Seleziona gruppo: {group}"
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == group_label,
-        group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"),
+        group_label, TODO_LIST_HINTS,
     )
 
     # add_group seleziona già il nuovo gruppo e lo espande; su mobile un ulteriore
@@ -618,10 +618,10 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
     task_open = f"Completa attività: {task}"
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_open,
-        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"),
+        task_open, TODO_LIST_HINTS,
     )
 
-    client.click_label_scrolling(root, task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, task_open, TODO_LIST_HINTS)
     task_done = f"Riapri attività: {task}"
     client.wait_element(root, lambda e: e.get("accessibleLabel") == task_done, task_done)
 
@@ -634,20 +634,20 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
     navigate_to_todo(client, root)
-    client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, group_label, TODO_LIST_HINTS)
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_done,
-        task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
+        task_done, TODO_LIST_HINTS,
     )
 
-    client.click_label_scrolling(root, task_done, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
+    client.click_label_scrolling(root, task_done, TODO_LIST_HINTS)
     client.wait_element_scrolling(
         root, lambda e: e.get("accessibleLabel") == task_open,
-        task_open, ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"),
+        task_open, TODO_LIST_HINTS,
     )
 
     # La cancellazione dell'attività è distinta dalla cancellazione del gruppo.
-    client.click_label_scrolling(root, f"Elimina attività: {task}", ("task_list", "task-list", "mobile_rows_list", "mobile-rows_list"))
+    client.click_label_scrolling(root, f"Elimina attività: {task}", TODO_LIST_HINTS)
     client.press_return(window)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
@@ -660,14 +660,14 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
     navigate_to_todo(client, root)
-    client.click_label_scrolling(root, group_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"))
+    client.click_label_scrolling(root, group_label, TODO_LIST_HINTS)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label, group_label)
     client.wait_element(
         root, lambda e: e.get("accessibleLabel") in {task_open, task_done},
         f"attività {task} dopo riavvio", present=False,
     )
 
-    client.click_label_scrolling(root, f"Elimina gruppo: {group}", ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
+    client.click_label_scrolling(root, f"Elimina gruppo: {group}", TODO_LIST_HINTS)
     client.press_return(window)
     client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                         group_label, present=False)
@@ -678,7 +678,7 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         restart_marker()
         window, root = wait_server(client)
         navigate_to_todo(client, root)
-        client.scroll_list_to_end(root, ("group_list", "group-list", "mobile_rows_list", "mobile-rows_list"))
+        client.scroll_list_to_end(root, TODO_LIST_HINTS)
         client.wait_element(root, lambda e: e.get("accessibleLabel") == group_label,
                             group_label, present=False)
 
@@ -738,7 +738,7 @@ def main() -> int:
                             delete_label = f"Elimina gruppo: {ACTIVE_TEST_GROUP}"
                             delete_control = client.wait_element_scrolling(
                                 root, lambda e: e.get("accessibleLabel") == delete_label,
-                                delete_label, ("group_list", "group-list", "mobile_rows_list", "mobile-rows-list"), timeout=3.0,
+                                delete_label, TODO_LIST_HINTS, timeout=3.0,
                             )
                             if delete_control:
                                 client.click(delete_control)

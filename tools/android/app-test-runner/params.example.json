@@ -2,7 +2,7 @@
   "mode": "installed_app",
   "app_name": "Impostazioni Android",
   "app_package": "com.android.settings",
-  "avd_name": "Medium_Phone_API_37.0",
+  "avd_name": null,
   "serial": null,
   "profile": "Debug",
   "apk_path": null,

@@ -27,12 +27,31 @@
             "executables": {
               "rust": {
                 "enabled": true,
+                "install": {
+                  "url": "https://sh.rustup.rs",
+                  "args": [
+                    "-y",
+                    "--profile",
+                    "minimal",
+                    "--default-toolchain",
+                    "stable",
+                    "--no-modify-path"
+                  ]
+                },
                 "update": {
                   "command": "rustup self update"
                 }
               },
               "vscode": {
                 "enabled": true,
+                "repository": {
+                  "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                  "keyring": "/usr/share/keyrings/microsoft.gpg",
+                  "sources_file": "/etc/apt/sources.list.d/vscode.sources",
+                  "uri": "https://packages.microsoft.com/repos/code",
+                  "suite": "stable",
+                  "component": "main"
+                },
                 "install": {
                   "commands": [
                     "sudo apt-get update",
@@ -162,7 +181,15 @@
             },
             "sdk": {
               "cli": {
-                "update_command": "android update"
+                "install": {
+                  "url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh",
+                  "arm64_url": "https://dl.google.com/android/cli/latest/linux_arm64/install.sh"
+                },
+                "update": {
+                  "args": [
+                    "update"
+                  ]
+                }
               },
               "packages": [
                 "cmdline-tools/latest",
@@ -421,10 +448,10 @@
             ],
             "trunk": {
               "version": "latest",
-                "minimum_version": "0.22.2",
-                "install": {
-                  "command": "cargo +stable install --locked trunk"
-                }
+              "minimum_version": "0.22.2",
+              "install": {
+                "command": "cargo +stable install --locked trunk"
+              }
             },
             "playwright": {
               "enabled": true,

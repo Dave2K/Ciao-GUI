@@ -13,6 +13,16 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 6. Valutare PWA e funzionalità offline.
 7. Valutare ulteriori lingue oltre all'italiano.
 
+## Interfaccia CLI e interazione degli script
+
+- **Uniformare la messaggistica e il filtraggio dell'output.** Introdurre primitive comuni per gli script Python e modalità selezionabili tramite parametri: `silent`, `shot`, `verbalize`. Definire in modo esplicito quali messaggi mostra ciascuna modalità (progressi, riepiloghi, dettagli, avvisi ed errori), i canali stdout/stderr, la precedenza tra modalità e il comportamento predefinito. La grafia `shot` è riportata come richiesta e la relativa semantica va precisata durante la progettazione.
+- **Rendere non interattivi gli script selezionati.** Aggiungere parametri opzionali soltanto agli script che ne hanno bisogno, per consentire l'esecuzione automatizzata senza prompt; mantenere il comportamento interattivo predefinito quando tali parametri non sono forniti. Definire come gestire input mancanti, valori non validi, EOF e conferme, senza introdurre risposte implicite o comportamenti distruttivi.
+- **Allineare il contratto CLI allo standard comune.** Definire come questi parametri di presentazione e non-interattività convivono con la configurazione JSON e con l'argomento `-path`, evitando duplicazioni di configurazione operativa. Centralizzare implementazione, documentazione e test di contratto; migrare gli script per gruppi selezionati e verificare sia le modalità interattive sia quelle automatizzate.
+
+## Manutenzione della documentazione dell'assistente
+
+- **Introdurre un livello di astrazione per le direttive dell'assistente.** Definire una fonte di livello superiore che raccolga principi fondamentali, gerarchia e regole comuni, da cui derivino in modo coerente `docs/assistente/comportamento.md` e `docs/assistente/ruolo-e-procedure.md`. Chiarire responsabilità e confini dei tre livelli, eliminare sovrapposizioni e duplicazioni e aggiornare i rimandi tra i documenti. Valutare in questa progettazione se e come una configurazione globale dell'assistente debba essere separata dalla configurazione centralizzata degli strumenti di progetto già descritta più avanti.
+
 ## Fase futura — configurazione e autorizzazione centralizzate
 
 **Prerequisito:** avviare questa fase soltanto dopo aver completato la conversione degli strumenti da Bash/PowerShell a Python e aver consolidato il loro funzionamento sulle piattaforme previste. Non anticipare questa implementazione durante la fase di conversione.
@@ -20,6 +30,8 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 Obiettivo: fare in modo che gli strumenti del progetto si adeguino a una configurazione centrale, senza mantenere nei singoli script elenchi o controlli duplicati relativi alle piattaforme e ai target.
 
 La soluzione prevede due componenti:
+
+**Impatto su `update-environment`:** lo script Python Linux è stato verificato su una VM Ubuntu vergine, inclusa la predisposizione delle directory necessarie. La versione attuale resta però intermedia rispetto all'architettura centralizzata: quando verrà ripreso e definito il file di configurazione globale, `update-environment` dovrà essere rivisto per consumare la configurazione comune e non mantenere una configurazione autonoma parallela. Questa integrazione appartiene a questa fase futura e non va anticipata durante la chiusura della conversione Bash → Python.
 
 1. **Catalogo centrale JSON**
    - Organizzazione gerarchica: piattaforma host → target → categoria operativa.
@@ -52,4 +64,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-22 — aggiunta la fase futura di configurazione e autorizzazione centralizzate, subordinata al completamento della conversione Python e del consolidamento multipiattaforma.
+**Ultimo aggiornamento:** 2026-12-25 — aggiunta la fase futura di configurazione e autorizzazione centralizzate, subordinata al completamento della conversione Python e del consolidamento multipiattaforma.

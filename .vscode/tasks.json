@@ -47,9 +47,9 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/build/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.py",
           "run",
           "--locked",
           "--package",
@@ -109,9 +109,9 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
           }
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/build/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.py",
           "run",
           "--locked",
           "--release",
@@ -130,10 +130,10 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/run/run-webOS.sh",
+        "scripts/run/run-webOS-macos.sh",
         "--debug"
       ],
-      "detail": "Avvia Trunk Debug con simboli DWARF nella directory Web isolata per il sistema operativo corrente.",
+      "detail": "Su Kubuntu/Linux avvia il launcher Python run-webOS.py in Debug; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -159,14 +159,19 @@
         "command": "bash",
         "args": [
           "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-webOS.sh",
+          "scripts/run/run-webOS-macos.sh",
           "--debug"
         ]
       },
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "python3",
+        "args": [
+          "scripts/run/run-webOS.py",
+          "--debug"
+        ]
       },
       "problemMatcher": {
         "base": "$rustc",
@@ -188,10 +193,10 @@
       "type": "process",
       "command": "bash",
       "args": [
-        "scripts/run/run-webOS.sh",
+        "scripts/run/run-webOS-macos.sh",
         "--release"
       ],
-      "detail": "Avvia Trunk Release nella directory Web isolata per il sistema operativo corrente.",
+      "detail": "Su Kubuntu/Linux avvia il launcher Python run-webOS.py in Release; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -217,14 +222,19 @@
         "command": "bash",
         "args": [
           "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-webOS.sh",
+          "scripts/run/run-webOS-macos.sh",
           "--release"
         ]
       },
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
-        }
+        },
+        "command": "python3",
+        "args": [
+          "scripts/run/run-webOS.py",
+          "--release"
+        ]
       },
       "problemMatcher": {
         "base": "$rustc",
@@ -540,9 +550,11 @@
     {
       "label": "30 UPDATE - Verifica e aggiorna ambiente",
       "type": "process",
-      "command": "bash",
+      "command": "python3",
       "args": [
-        "scripts/setup/update-environment.sh"
+        "scripts/setup/update-environment/update-environment.py",
+        "--platform", "linux", "--target", "desktop", "web", "android",
+        "-path", "scripts/setup/update-environment/params.example.json"
       ],
       "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
       "options": {
@@ -561,7 +573,33 @@
           "cwd": "${workspaceFolder}"
         }
       },
-      "problemMatcher": []
+      "osx": {
+        "command": "bash",
+        "args": [
+          "scripts/setup/update-environment-macos.sh"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/setup/update-environment/update-environment.py",
+          "--platform",
+          "linux",
+          "--target",
+          "desktop",
+          "web",
+          "android",
+          "-path",
+          "scripts/setup/update-environment/params.example.json"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      }
     },
     {
       "label": "Ciao-GUI: build desktop Debug",
@@ -609,9 +647,9 @@
             "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
           }
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/build/linux-native-cargo.sh",
+          "scripts/build/linux-native-cargo.py",
           "build",
           "--locked",
           "--package",
@@ -626,23 +664,19 @@
       "hide": true
     },
     {
-      "label": "40 SUPPORTO - Prepara directory build",
+      "label": "40 SUPPORTO - Avvio workspace",
       "type": "process",
-      "command": "bash",
+      "command": "python3",
       "args": [
-        "scripts/setup/setup-build.sh"
+        "scripts/setup/workspace-startup.py"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "windows": {
-        "command": "pwsh.exe",
+        "command": "python",
         "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/setup-build.ps1"
+          "scripts/setup/workspace-startup.py"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -656,42 +690,9 @@
         "focus": false,
         "showReuseMessage": false
       },
-      "detail": "All'apertura del workspace (folderOpen) crea soltanto le directory build.",
+      "detail": "All'apertura del workspace coordina in sequenza pulizia metadati e preparazione delle directory build; mostra un'unica pausa finale.",
       "runOptions": {
         "runOn": "folderOpen"
-      }
-    },
-    {
-      "label": "41 SUPPORTO - Pulisci metadati macOS",
-      "type": "process",
-      "command": "bash",
-      "args": [
-        "scripts/setup/cleanup-macos-metadata.sh"
-      ],
-      "detail": "Rimuove soltanto i file AppleDouble (._*) e .DS_Store dal workspace, escludendo .git.",
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "windows": {
-        "command": "pwsh.exe",
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "scripts/setup/cleanup-macos-metadata.ps1"
-        ],
-        "options": {
-          "cwd": "${workspaceFolder}"
-        }
-      },
-      "problemMatcher": [],
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "clear": false,
-        "focus": false,
-        "showReuseMessage": false
       }
     }
   ]

@@ -26,7 +26,7 @@ rustc --version
 cargo --version
 ```
 
-La preparazione automatizzata dell'ambiente è in fase di conversione da Bash a Python. L'inventario dei componenti, le politiche di versione e le responsabilità previste sono mantenuti nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md). Le istruzioni e le dipendenze specifiche del target restano descritte in questa guida e nelle guide Android/Web collegate.
+La preparazione automatizzata dell'ambiente Linux è implementata in Python in `scripts/setup/update-environment/update-environment.py`. L'inventario dei componenti, le politiche di versione e le responsabilità sono mantenuti nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md). Le istruzioni e le dipendenze specifiche del target restano descritte in questa guida e nelle guide Android/Web collegate.
 
 
 La toolchain e le dipendenze Android sono descritte separatamente in [Android toolchain](../android/toolchain.md). Il target WebAssembly è descritto in [Web toolchain](../web/toolchain.md).

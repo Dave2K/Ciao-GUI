@@ -28,7 +28,8 @@ SPEC.loader.exec_module(LIFECYCLE)
 DEFAULT_PARAMS = {
     "app_name": "Ciao-GUI",
     "app_package": "com.dave2k.ciaogui",
-    "avd_name": "Medium_Phone_API_37.0",
+    "avd_name": None,
+    "avd_selection_confirmed": False,
     "serial": None,
     "timeout": 10,
     "adb_timeout": 10,
@@ -37,6 +38,8 @@ DEFAULT_PARAMS = {
     "wait_time": 5,
     "app_mode": "restart",
     "keep_emulator_open": False,
+    "defer_emulator_shutdown": False,
+    "shutdown_avd": False,
     "dry_run": False,
     "verbose": False,
 }
@@ -83,9 +86,14 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         self.assertIsNone(params.serial)
         self.assertEqual(params.wait_time, 5)
 
-    def test_missing_params_file_is_rejected(self):
-        with self.assertRaises(LIFECYCLE.ConfigError):
-            self.load(self.root / "missing.json")
+    def test_avd_name_is_optional_and_has_no_profile_default(self):
+        params = dict(DEFAULT_PARAMS)
+        del params["avd_name"]
+        del params["avd_selection_confirmed"]
+        self.write_params(raw=json.dumps(params))
+        loaded = self.load(self.params_path)
+        self.assertIsNone(loaded.avd_name)
+        self.assertFalse(loaded.avd_selection_confirmed)
 
     def test_malformed_json_is_rejected(self):
         self.write_params(raw='{"app_mode": }')
@@ -190,13 +198,16 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
             mock.patch.object(LIFECYCLE, "find_sdk", return_value=self.root),
             mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
             mock.patch.object(LIFECYCLE, "command") as command,
+            mock.patch.object(LIFECYCLE, "list_available_avds", return_value=["Test_AVD"]) as list_avds,
             mock.patch.object(LIFECYCLE.subprocess, "Popen") as popen,
             contextlib.redirect_stdout(output),
         ):
             self.assertEqual(LIFECYCLE.main(), 0)
         command.assert_not_called()
+        list_avds.assert_called_once_with("/fake/emulator")
         popen.assert_not_called()
         self.assertIn('"result": "DRY_RUN"', output.getvalue())
+        self.assertIn("[DRY-RUN] AVD installati: Test_AVD", output.getvalue())
 
     def test_invalid_configuration_stops_before_sdk_detection(self):
         self.write_params({"app_mode": "invalid"})
@@ -208,6 +219,65 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
             with self.assertRaises(LIFECYCLE.LifecycleError):
                 LIFECYCLE.main()
         find_sdk.assert_not_called()
+
+
+class EmulatorOwnershipPolicyTests(unittest.TestCase):
+    def test_preexisting_avd_is_never_shutdown_implicitly(self):
+        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=False,
+            defer_shutdown=False, shutdown_requested=False,
+        ))
+
+    def test_avd_started_by_script_is_shutdown_at_end(self):
+        self.assertTrue(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=True,
+            defer_shutdown=False, shutdown_requested=False,
+        ))
+
+    def test_runner_can_defer_shutdown_until_final_cleanup(self):
+        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=True,
+            defer_shutdown=True, shutdown_requested=False,
+        ))
+
+    def test_explicit_shutdown_request_applies_only_to_emulators(self):
+        self.assertTrue(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=True, started_by_script=False,
+            defer_shutdown=False, shutdown_requested=True,
+        ))
+        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+            is_emulator=False, started_by_script=True,
+            defer_shutdown=False, shutdown_requested=True,
+        ))
+
+    def test_error_cleanup_honors_runner_shutdown_request(self):
+        with (
+            mock.patch.object(LIFECYCLE, "AVD_STARTED_BY_SCRIPT", False),
+            mock.patch.object(LIFECYCLE, "DEFER_EMULATOR_SHUTDOWN", False),
+            mock.patch.object(LIFECYCLE, "SHUTDOWN_AVD_REQUESTED", True),
+            mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", "emulator-5554"),
+            mock.patch.object(LIFECYCLE.subprocess, "run", return_value=completed()) as run,
+        ):
+            LIFECYCLE.cleanup_owned_emulator_on_error()
+        self.assertEqual(run.call_args.args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
+
+
+    def test_error_cleanup_terminates_started_process_without_adb_serial(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        with (
+            mock.patch.object(LIFECYCLE, "AVD_STARTED_BY_SCRIPT", True),
+            mock.patch.object(LIFECYCLE, "SHUTDOWN_AVD_REQUESTED", False),
+            mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", None),
+            mock.patch.object(LIFECYCLE, "ACTIVE_AVD_NAME", "Test_AVD"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_EMULATOR_PROCESS", process),
+            mock.patch.object(LIFECYCLE, "find_running_avd", return_value=""),
+        ):
+            LIFECYCLE.cleanup_owned_emulator_on_error()
+        process.terminate.assert_called_once_with()
+        process.wait.assert_called_once_with(timeout=5)
 
 
 class EmulatorLifecycleRecentsTests(unittest.TestCase):

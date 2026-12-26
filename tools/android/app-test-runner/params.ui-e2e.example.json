@@ -17,7 +17,7 @@
   "cleanup_timeout": 120,
   "wait_time": 5,
   "keep_app_open": false,
-  "keep_emulator_open": true,
+  "keep_emulator_open": false,
   "dry_run": false,
   "verbose": false
 }

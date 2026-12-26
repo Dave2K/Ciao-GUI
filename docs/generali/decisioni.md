@@ -46,7 +46,7 @@
 
 **Decisione attuale:** il client Web usa un processo Rust host per il flusso OAuth Google Drive; il browser non deve ricevere Client Secret o refresh token.
 
-**Evidenza:** sources/apps/web-server/src/main.rs, scripts/run/run-webOS.sh, scripts/run/webOS-run.ps1.
+**Evidenza:** sources/apps/web-server/src/main.rs, scripts/run/run-webOS.py, scripts/run/webOS-run.ps1.
 
 **Vincoli osservabili:** backend su loopback 127.0.0.1:8081; frontend Trunk su 127.0.0.1:8080; origine verificata; refresh token memorizzato nel portachiavi del sistema. Il Client Secret resta nei file locali o nelle variabili d'ambiente del backend.
 
@@ -70,7 +70,7 @@
 
 **Decisione attuale:** ogni clone locale mantiene una sola directory `build/` nella propria root, esclusa da Git. Gli artefatti sono organizzati sotto `build/<host>/...`: `linux/`, `windows/`, `macos/`, `android/` e `ios/`; Web è sotto l'host compilatore (`<host>/web/`). Android non è annidato in Linux e iOS non è annidato in macOS. Non esiste una directory `build/Ciao-GUI-build`.
 
-**Evidenza:** `.gitignore`, `scripts/setup/setup-build.sh`, `scripts/setup/setup-build.ps1`, task e script di esecuzione, [Artefatti di build](../comuni/artefatti-build.md).
+**Evidenza:** `.gitignore`, `scripts/setup/setup-build.py`, `scripts/setup/setup-build.ps1`, task e script di esecuzione, [Artefatti di build](../comuni/artefatti-build.md).
 
 **Motivazione:** ogni host mantiene cache, log e artefatti nel proprio clone locale; le directory di output non sono condivise tra piattaforme e non vengono versionate.
 

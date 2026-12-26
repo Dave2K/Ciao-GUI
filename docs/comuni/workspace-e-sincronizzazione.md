@@ -15,20 +15,21 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 1. Ogni piattaforma modifica esclusivamente il proprio clone locale.
 2. Sincronizzare tramite Git: commit, push e pull.
 3. Prima di un pull verificare e salvaguardare le modifiche locali.
-4. Usare `git pull --ff-only origin da-sistemare`; non creare merge impliciti.
+4. Usare `git pull --ff-only origin da-sistemare` per la sincronizzazione ordinaria; non creare merge impliciti.
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
 
-## Preparazione delle directory build
+## Avvio automatico del workspace VS Code
 
-All'apertura del workspace VS Code, la task `40 SUPPORTO - Prepara directory build` continua a usare `scripts/setup/setup-build.sh` su Linux/macOS e `scripts/setup/setup-build.ps1` su Windows. È disponibile la conversione Python multipiattaforma `scripts/setup/setup-build.py`, che crea le stesse directory senza compilare né cancellare file; resta **DA TESTARE sugli host reali** e non è ancora collegata alla task. Stato e copertura sono registrati in [stato strumenti Python](stato-strumenti.md).
+All'apertura del workspace, la task unica `40 SUPPORTO - Avvio workspace` (trigger `folderOpen`) esegue `scripts/setup/workspace-startup.py`. Il coordinatore richiama in sequenza:
 
-Lo script non usa `-path`: non carica un JSON né un percorso esterno, ma determina la root Git dalla propria posizione.
+1. `scripts/setup/cleanup-macos-metadata.py`: rimuove i metadati AppleDouble/Finder (`._*`, `.DS_Store`), escludendo tutte le directory `.git` e i link/reparse point;
+2. `scripts/setup/setup-build.py`: predispone le 70 directory build senza compilare né cancellare o spostare file.
 
-## Pulizia dei metadati macOS
+Se il primo passaggio fallisce, il secondo non viene avviato. Il coordinatore mostra l'esito complessivo e gestisce una sola pausa finale `Premi INVIO per chiudere...` nel terminale interattivo. Gli script figli non gestiscono pause proprie. La task 41 separata è stata rimossa: i due script sono componenti interni della sequenza di startup, non task indipendenti.
 
-La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file AppleDouble (`._*`) e `.DS_Store`, escludendo `.git`. Linux/macOS usano il Bash e Windows il PowerShell; la conversione Python multipiattaforma `scripts/setup/cleanup-macos-metadata.py` è disponibile ma **DA TESTARE sui tre host** e non è collegata alla task. Dettagli e suite sono registrati in [stato strumenti Python](stato-strumenti.md).
+La preparazione delle directory è idempotente e locale al clone. Stato e copertura degli script sono registrati in [stato strumenti Python](stato-strumenti.md).
 
 ## Differenza tra fetch e pull
 
@@ -37,18 +38,41 @@ La task VS Code `41 SUPPORTO - Pulisci metadati macOS` rimuove i soli file Apple
 
 Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
 
-## Pull da terminale
+## Utility check-pull per Kubuntu
 
-Prima di ogni pull, controllare il branch e lo stato delle modifiche locali. Se ci sono modifiche non salvate, fermarsi e gestirle prima di proseguire. Il comando `--ff-only` impedisce di creare automaticamente un merge se il branch locale e quello remoto sono divergenti.
+L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza `da-sistemare`:
 
-### Kubuntu
+```bash
+python3 scripts/chk-pull.py
+```
+
+Per passare a un altro branch remoto:
+
+```bash
+python3 scripts/chk-pull.py -b nome-branch
+# oppure
+python3 scripts/chk-pull.py --branch nome-branch
+```
+
+La sequenza è: verifica del repository e del remote `origin`; controllo della working tree (inclusi i file non tracciati); `git fetch origin`; verifica dell'esistenza di `origin/BRANCH`; passaggio al branch locale esistente oppure creazione del branch locale con tracking del remoto; `git pull --ff-only`; verifica finale di branch, HEAD e working tree. Un branch remoto inesistente, una working tree sporca o una divergenza che impedisce il fast-forward causano l'arresto.
+
+Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia. Il precedente collaudo Bash è una baseline storica e non certifica la nuova implementazione Python, che sarà verificata nel giro di test successivo.
+
+## Procedura di avvio Kubuntu
+
+Per una sessione ordinaria, dalla shell:
 
 ```bash
 clear
 cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
-git status --short --branch
-git pull --ff-only origin da-sistemare
+python3 scripts/chk-pull.py
 ```
+
+La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata.
+
+## Pull da terminale
+
+Per gli altri host, prima di ogni pull controllare branch e modifiche locali. Se ci sono modifiche non salvate, fermarsi e gestirle prima di proseguire.
 
 ### Windows — PowerShell
 
@@ -69,11 +93,9 @@ git status --short --branch
 git pull --ff-only origin da-sistemare
 ```
 
-Se `git status` mostra modifiche locali, non eseguire il pull alla cieca: salvare o mettere da parte le modifiche prima. Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
+Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
 
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
 - **Registrato il:** 2026-12-21 18:50 — abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
-
-Non duplicare questi percorsi in altri documenti: usare un collegamento a questa pagina.

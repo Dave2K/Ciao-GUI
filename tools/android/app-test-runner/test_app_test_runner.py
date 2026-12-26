@@ -22,7 +22,7 @@ DEFAULT_PARAMS = {
     "mode": "installed_app",
     "app_name": "Impostazioni Android",
     "app_package": "com.android.settings",
-    "avd_name": "Medium_Phone_API_37.0",
+    "avd_name": None,
     "serial": None,
     "profile": "Debug",
     "apk_path": None,
@@ -67,6 +67,19 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["app_package"], "com.android.settings")
         self.assertEqual(config["boot_timeout"], 120)
 
+    def test_avd_name_is_optional_and_has_no_profile_default(self):
+        config = self.load(self.write_params())
+        self.assertIsNone(config["avd_name"])
+        params = dict(DEFAULT_PARAMS)
+        params.pop("avd_name")
+        config = self.load(self.write_params(raw=json.dumps(params)))
+        self.assertIsNone(config["avd_name"])
+
+    def test_invalid_non_string_avd_name_is_rejected(self):
+        self.write_params({"avd_name": 12})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "avd_name"):
+            self.load(self.params_path)
+
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
             self.load(self.params_path)
@@ -110,7 +123,13 @@ class RunnerConfigTests(unittest.TestCase):
             self.load(self.params_path)
 
     def test_ui_e2e_mode_rejects_existing_apk(self):
-        self.write_params({"mode": "ui_e2e", "apk_path": "build/app.apk"})
+        self.write_params({
+            "mode": "ui_e2e",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "keep_emulator_open": True,
+            "apk_path": "build/app.apk",
+        })
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.params_path)
 
@@ -119,21 +138,74 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
             self.load(self.params_path)
 
-    def test_ui_e2e_mode_requires_emulator_to_remain_open(self):
-        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": False})
-        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
-            self.load(self.params_path)
+    def test_ui_e2e_accepts_legacy_keep_emulator_open_false(self):
+        config = self.load(self.write_params({
+            "mode": "ui_e2e",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "keep_emulator_open": False,
+        }))
+        self.assertEqual(config["mode"], "ui_e2e")
 
+
+    def test_failure_logcat_saves_only_relevant_lines(self):
+        output = (
+            "irrelevant background message\n"
+            "E AndroidRuntime: FATAL EXCEPTION: main\n"
+            "I Ciao-GUI: app diagnostic\n"
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            with (
+                mock.patch.object(RUNNER, "ROOT", Path(folder)),
+                mock.patch.object(RUNNER, "find_adb", return_value="adb"),
+                mock.patch.object(
+                    RUNNER, "run_process",
+                    return_value=mock.Mock(returncode=0, stdout=output),
+                ) as run,
+            ):
+                result = RUNNER.collect_failure_logcat(
+                    "emulator-5554", profile="Debug", timeout=15,
+                    verbose=False, max_lines=120,
+                )
+            self.assertEqual(result["status"], "SAVED")
+            saved = Path(folder) / result["path"]
+            content = saved.read_text(encoding="utf-8")
+            self.assertIn("FATAL EXCEPTION", content)
+            self.assertIn("Ciao-GUI", content)
+            self.assertNotIn("irrelevant background", content)
+            run.assert_called_once_with(
+                ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "800"],
+                timeout=15,
+                verbose=False,
+            )
+
+    def test_failure_logcat_reports_unavailable_without_masking_original_failure(self):
+        with (
+            mock.patch.object(RUNNER, "find_adb", return_value="adb"),
+            mock.patch.object(
+                RUNNER, "run_process",
+                return_value=mock.Mock(returncode=1, stdout="device offline"),
+            ),
+        ):
+            result = RUNNER.collect_failure_logcat(
+                "emulator-5554", profile="Debug", timeout=15,
+                verbose=False, max_lines=120,
+            )
+        self.assertEqual(result["status"], "UNAVAILABLE")
+        self.assertIn("device offline", result["error"])
 
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
         with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
             RUNNER.start_ui_e2e("adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False)
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 3)
         self.assertEqual(run.call_args_list[0].args[0], [
+            "adb", "-s", "emulator-5554", "shell", "am", "force-stop", "com.dave2k.ciaogui",
+        ])
+        self.assertEqual(run.call_args_list[1].args[0], [
             "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
             "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
         ])
-        self.assertEqual(run.call_args_list[1].args[0], [
+        self.assertEqual(run.call_args_list[2].args[0], [
             "adb", "-s", "emulator-5554", "forward", "tcp:8091", "tcp:8091",
         ])
 
@@ -162,10 +234,13 @@ class RunnerConfigTests(unittest.TestCase):
         config = self.load(self.write_params({"mode": "lifecycle_only", "test_script": None}))
         self.assertIsNone(config["test_script"])
 
-    def test_keep_app_requires_keep_emulator(self):
-        self.write_params({"keep_app_open": True})
-        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_emulator_open"):
-            self.load(self.params_path)
+    def test_app_keep_policy_is_independent_from_avd_ownership(self):
+        config = self.load(self.write_params({
+            "keep_app_open": True,
+            "keep_emulator_open": False,
+        }))
+        self.assertTrue(config["keep_app_open"])
+        self.assertFalse(config["keep_emulator_open"])
 
     def test_boolean_parameters_are_strict(self):
         self.write_params({"verbose": "false"})
@@ -185,6 +260,26 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(params["serial"], "emulator-5554")
         self.assertEqual(params["profile"], "Debug")
 
+    def test_ui_e2e_cleanup_always_keeps_avd_open(self):
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("ui_e2e", avd_started_by_runner=True),
+            {"defer_shutdown": True, "shutdown_avd": False},
+        )
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("ui_e2e", avd_started_by_runner=False),
+            {"defer_shutdown": True, "shutdown_avd": False},
+        )
+
+    def test_standard_cleanup_shuts_down_only_runner_owned_avd(self):
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("pipeline", avd_started_by_runner=True),
+            {"defer_shutdown": False, "shutdown_avd": True},
+        )
+        self.assertEqual(
+            RUNNER.cleanup_avd_policy("pipeline", avd_started_by_runner=False),
+            {"defer_shutdown": False, "shutdown_avd": False},
+        )
+
     def test_lifecycle_parameters_keep_serial_and_cleanup_policy(self):
         config = dict(DEFAULT_PARAMS)
         config["serial"] = "emulator-5554"
@@ -195,6 +290,18 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(result["serial"], "emulator-5554")
         self.assertEqual(result["app_mode"], "stop")
         self.assertTrue(result["keep_emulator_open"])
+        self.assertTrue(result["defer_emulator_shutdown"])
+        self.assertFalse(result["shutdown_avd"])
+        self.assertFalse(result["avd_selection_confirmed"])
+
+    def test_lifecycle_parameters_confirm_selected_avd(self):
+        config = dict(DEFAULT_PARAMS)
+        config["avd_name"] = "Tablet_API"
+        params = RUNNER.lifecycle_params(
+            config, serial=None, app_mode="none", keep_open=True
+        )
+        self.assertEqual(params["avd_name"], "Tablet_API")
+        self.assertTrue(params["avd_selection_confirmed"])
 
     def test_diagnostic_line_is_parsed(self):
         result = RUNNER.extract_diagnostic(

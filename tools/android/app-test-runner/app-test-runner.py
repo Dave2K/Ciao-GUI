@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ LIFECYCLE = TOOLS_ANDROID / "emulator-lifecycle.py"
 BUILDER = TOOLS_ANDROID / "android-build.py"
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from config import ConfigError, load_params, parse_params_path, validate_boolean, validate_choice, validate_number  # noqa: E402
+sys.path.insert(0, str(TOOLS_ANDROID))
+from avd_selection import AvdSelectionError, avd_name_for_serial, choose_avd, resolve_emulator_path  # noqa: E402
 
 PARAM_KEYS = {
     "mode", "app_name", "app_package", "avd_name", "serial", "profile",
@@ -29,6 +32,7 @@ PARAM_KEYS = {
 }
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 UI_E2E_PORT = 8091
+LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 
 
@@ -48,13 +52,13 @@ def load_configuration() -> dict[str, Any]:
         Path(__file__).resolve().parent,
         parse_params_path(),
         allowed_keys=PARAM_KEYS,
-        required_keys=PARAM_KEYS,
+        required_keys=PARAM_KEYS - {"avd_name"},
     )
     result: dict[str, Any] = {
         "mode": validate_choice(params, "mode", MODES),
         "app_name": required_text(params, "app_name"),
         "app_package": required_text(params, "app_package"),
-        "avd_name": required_text(params, "avd_name"),
+        "avd_name": params.get("avd_name"),
         "serial": params["serial"],
         "profile": validate_choice(params, "profile", ("Debug", "Release")),
         "apk_path": params["apk_path"],
@@ -69,6 +73,10 @@ def load_configuration() -> dict[str, Any]:
     for key in ("adb_timeout", "boot_timeout", "build_timeout", "install_timeout",
                 "app_timeout", "test_timeout", "cleanup_timeout"):
         result[key] = validate_number(params, key, minimum=0)
+    avd_name = result["avd_name"]
+    if avd_name is not None and (not isinstance(avd_name, str) or not avd_name.strip()):
+        raise ConfigError("Il parametro 'avd_name' deve essere null oppure una stringa non vuota.")
+    result["avd_name"] = avd_name.strip() if isinstance(avd_name, str) else None
     serial = result["serial"]
     if serial is not None and (not isinstance(serial, str) or not serial.strip()):
         raise ConfigError("Il parametro 'serial' deve essere null oppure una stringa non vuota.")
@@ -99,10 +107,8 @@ def load_configuration() -> dict[str, Any]:
         raise ConfigError("mode=ui_e2e richiede app_package=com.dave2k.ciaogui.")
     if result["mode"] == "ui_e2e" and result["test_args"]:
         raise ConfigError("test_args deve essere vuoto con mode=ui_e2e: la suite ha argomenti fissi.")
-    if result["mode"] == "ui_e2e" and (result["keep_app_open"] or not result["keep_emulator_open"]):
-        raise ConfigError("mode=ui_e2e richiede keep_app_open=false e keep_emulator_open=true.")
-    if result["keep_app_open"] and not result["keep_emulator_open"]:
-        raise ConfigError("'keep_app_open=true' richiede anche 'keep_emulator_open=true'.")
+    if result["mode"] == "ui_e2e" and result["keep_app_open"]:
+        raise ConfigError("mode=ui_e2e richiede keep_app_open=false.")
     return result
 
 
@@ -147,6 +153,46 @@ def run_process(
     return completed
 
 
+
+def collect_failure_logcat(
+    serial: str, *, profile: str, timeout: float, verbose: bool, max_lines: int,
+) -> dict[str, Any]:
+    """Salva le righe Logcat pertinenti in caso di avvio o UI E2E falliti."""
+    try:
+        adb = find_adb()
+        captured = run_process(
+            [adb, "-s", serial, "logcat", "-d", "-t", "800"],
+            timeout=timeout,
+            verbose=verbose,
+        )
+        if captured.returncode != 0:
+            raise RunnerError(
+                f"Logcat non disponibile (exit {captured.returncode}): {captured.stdout[-3000:]}"
+            )
+        matched = [
+            line for line in captured.stdout.splitlines()
+            if LOGCAT_FILTER.search(line)
+        ][-max_lines:]
+        log_dir = ROOT / "build" / "android" / "logs" / profile.lower()
+        log_dir.mkdir(parents=True, exist_ok=True)
+        timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+        serial_label = "".join(
+            char if char.isalnum() or char in "-_" else "_" for char in serial
+        )
+        log_path = log_dir / f"android-failure-{timestamp}-{serial_label}.log"
+        content = (
+            "\n".join(matched)
+            if matched else "Nessuna riga Logcat corrispondente ai filtri diagnostici."
+        )
+        log_path.write_text(content + "\n", encoding="utf-8")
+        return {
+            "status": "SAVED",
+            "path": str(log_path.relative_to(ROOT)),
+            "matched_lines": len(matched),
+        }
+    except (RunnerError, OSError, ValueError) as error:
+        return {"status": "UNAVAILABLE", "error": str(error)}
+
 def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
     return {
         "profile": config["profile"],
@@ -159,11 +205,15 @@ def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
     }
 
 
-def lifecycle_params(config: dict[str, Any], *, serial: str | None, app_mode: str, keep_open: bool) -> dict[str, Any]:
+def lifecycle_params(
+    config: dict[str, Any], *, serial: str | None, app_mode: str, keep_open: bool,
+    defer_shutdown: bool = True, shutdown_avd: bool = False,
+) -> dict[str, Any]:
     return {
         "app_name": config["app_name"],
         "app_package": config["app_package"],
         "avd_name": config["avd_name"],
+        "avd_selection_confirmed": bool(config["avd_name"]),
         "serial": serial,
         "timeout": max(config["adb_timeout"], config["app_timeout"]),
         "adb_timeout": config["adb_timeout"],
@@ -172,9 +222,18 @@ def lifecycle_params(config: dict[str, Any], *, serial: str | None, app_mode: st
         "wait_time": config["wait_time"],
         "app_mode": app_mode,
         "keep_emulator_open": keep_open,
+        "defer_emulator_shutdown": defer_shutdown,
+        "shutdown_avd": shutdown_avd,
         "dry_run": False,
         "verbose": config["verbose"],
     }
+
+
+def cleanup_avd_policy(mode: str, avd_started_by_runner: bool) -> dict[str, bool]:
+    """La UI E2E lascia acceso l'AVD; gli altri mode applicano l'ownership."""
+    if mode == "ui_e2e":
+        return {"defer_shutdown": True, "shutdown_avd": False}
+    return {"defer_shutdown": False, "shutdown_avd": avd_started_by_runner}
 
 
 def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
@@ -190,6 +249,15 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
 
 
 def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
+    # NativeActivity usa launchMode=singleTop: am start può riutilizzare
+    # un'istanza esistente e saltare onCreate(), dove viene impostata
+    # SLINT_MCP_PORT. Forziamo un avvio pulito per la modalità UI E2E.
+    stopped = run_process(
+        [adb, "-s", serial, "shell", "am", "force-stop", package],
+        timeout=timeout, verbose=verbose,
+    )
+    if stopped.returncode != 0:
+        raise RunnerError(f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}")
     started = run_process(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
          "--ez", "ciao_gui_ui_testing", "true"],
@@ -260,6 +328,7 @@ def main() -> int:
     primary_error: str | None = None
     cleanup_error: str | None = None
     ui_forward_cleanup_error: str | None = None
+    avd_started_by_runner = False
     temp_context = tempfile.TemporaryDirectory(prefix="ciao-android-runner-")
     temp_root = Path(temp_context.name)
 
@@ -271,12 +340,12 @@ def main() -> int:
         if config["dry_run"]:
             print("PIANO DRY-RUN:")
             print(f"  modalità: {config['mode']}")
-            print(f"  AVD/seriale: {config['serial'] or config['avd_name']}")
+            print(f"  AVD/seriale: {config['serial'] or 'da scegliere dall’elenco AVD'}")
             print(f"  app: {config['app_name']} ({config['app_package']})")
             print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e') else 'no'}")
             print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'existing_apk') else 'no'}")
             test_label = "suite android-ui-e2e" if config["mode"] == "ui_e2e" else (config["test_script"] or "nessuno")
-            cleanup_label = "port forwarding MCP; AVD lasciato acceso" if config["mode"] == "ui_e2e" else "policy app/AVD configurata"
+            cleanup_label = "cleanup app/forwarding; AVD chiuso soltanto se avviato dal runner"
             print(f"  test: {test_label}")
             print(f"  cleanup: {cleanup_label}")
             report["result"] = "DRY_RUN"
@@ -291,10 +360,30 @@ def main() -> int:
             print(f"Report salvato: {dry_report_path}")
             return 0
 
-        # Il lifecycle seleziona/avvia il dispositivo e restituisce il seriale effettivo.
+        # Ogni test funzionale usa un AVD presente nell'elenco SDK.
+        try:
+            if config["serial"]:
+                config["avd_name"] = avd_name_for_serial(
+                    find_adb(), resolve_emulator_path(), config["serial"]
+                )
+            elif config["avd_name"]:
+                config["avd_name"] = choose_avd(
+                    resolve_emulator_path(), selected=config["avd_name"], interactive=False
+                )
+            else:
+                config["avd_name"] = choose_avd(resolve_emulator_path())
+        except AvdSelectionError as error:
+            raise RunnerError(str(error)) from error
+        report["avd_name"] = config["avd_name"]
+        print(f"AVD selezionato: {config['avd_name']}", flush=True)
+
+        # Il lifecycle avvia/riutilizza l'AVD scelto e restituisce il seriale effettivo.
         preflight_file = write_json(
             temp_root, "lifecycle-preflight.json",
-            lifecycle_params(config, serial=config["serial"], app_mode="none", keep_open=True),
+            lifecycle_params(
+                config, serial=config["serial"], app_mode="none", keep_open=True,
+                defer_shutdown=True,
+            ),
         )
         preflight = run_process(
             [sys.executable, str(LIFECYCLE), "-path", str(preflight_file)],
@@ -302,6 +391,8 @@ def main() -> int:
             verbose=config["verbose"],
         )
         preflight_diag = extract_diagnostic(preflight.stdout, "DIAGNOSTICA_FINALE=")
+        avd_started_by_runner = preflight_diag.get("avd_started_by_script") is True
+        report["avd_started_by_runner"] = avd_started_by_runner
         candidate_serial = preflight_diag.get("serial")
         if isinstance(candidate_serial, str) and candidate_serial:
             serial = candidate_serial
@@ -374,7 +465,11 @@ def main() -> int:
         else:
             start_file = write_json(
                 temp_root, "lifecycle-start.json",
-                lifecycle_params(config, serial=serial, app_mode="none" if mode == "lifecycle_only" else "start", keep_open=True),
+                lifecycle_params(
+                    config, serial=serial,
+                    app_mode="none" if mode == "lifecycle_only" else "start",
+                    keep_open=True, defer_shutdown=True,
+                ),
             )
             launched = run_process(
                 [sys.executable, str(LIFECYCLE), "-path", str(start_file)],
@@ -397,7 +492,11 @@ def main() -> int:
 
         if mode == "ui_e2e":
             test_env = os.environ.copy()
-            test_env.update({"ADB": adb, "CIAO_GUI_ANDROID_SERIAL": serial})
+            test_env.update({
+                "ADB": adb,
+                "CIAO_GUI_ANDROID_SERIAL": serial,
+                "CIAO_GUI_ANDROID_RUNNER_ACTIVE": "1",
+            })
             tested = run_process(
                 [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"],
                 timeout=config["test_timeout"],
@@ -448,25 +547,54 @@ def main() -> int:
         print(f"ERRORE ORCHESTRAZIONE ANDROID: {primary_error}", file=sys.stderr)
 
     finally:
+        launch_failed = report["phases"].get("launch", {}).get("status") == "FAIL"
+        ui_e2e_failed = (
+            config is not None
+            and config["mode"] == "ui_e2e"
+            and (
+                report["phases"].get("test", {}).get("status") == "FAIL"
+                or (
+                    primary_error is not None
+                    and report["phases"].get("install", {}).get("status") == "PASS"
+                )
+            )
+        )
+        if config is not None and serial and not config["dry_run"] and (launch_failed or ui_e2e_failed):
+            logcat_diagnostic = collect_failure_logcat(
+                serial,
+                profile=config["profile"],
+                timeout=config["adb_timeout"],
+                verbose=config["verbose"],
+                max_lines=160 if ui_e2e_failed else 120,
+            )
+            report["failure_diagnostics"] = {"logcat": logcat_diagnostic}
+            if logcat_diagnostic["status"] == "SAVED":
+                print(f"Logcat Android salvato: {logcat_diagnostic['path']}", file=sys.stderr)
+            else:
+                print(
+                    f"AVVISO: raccolta Logcat non riuscita: {logcat_diagnostic['error']}",
+                    file=sys.stderr,
+                )
+
         if config is not None and serial and not config["dry_run"] and config["mode"] == "ui_e2e":
             try:
                 remove_ui_e2e_forward(find_adb(), serial,
                                       timeout=config["adb_timeout"], verbose=config["verbose"])
-                report["phases"]["cleanup"] = {
-                    "status": "PASS",
-                    "app_shutdown": "responsabilità della suite UI; esito verificato nella fase test",
-                    "emulator": "lasciato acceso",
-                    "port_forwarding": "rimosso se ancora presente",
-                }
             except (RunnerError, OSError, ValueError) as error:
                 ui_forward_cleanup_error = str(error)
-                report["phases"]["cleanup"] = {"status": "FAIL", "error": ui_forward_cleanup_error}
-        elif config is not None and serial and not config["dry_run"]:
-            cleanup_mode = "none" if config["mode"] == "lifecycle_only" else ("keep" if config["keep_app_open"] else "stop")
+        if config is not None and not config["dry_run"] and (serial or avd_started_by_runner):
+            cleanup_mode = (
+                "none" if config["mode"] == "lifecycle_only"
+                else "stop" if config["mode"] == "ui_e2e"
+                else "keep" if config["keep_app_open"] else "stop"
+            )
             cleanup_file = write_json(
                 temp_root, "lifecycle-cleanup.json",
-                lifecycle_params(config, serial=serial, app_mode=cleanup_mode,
-                                 keep_open=config["keep_emulator_open"]),
+                lifecycle_params(
+                    config, serial=serial, app_mode=cleanup_mode,
+                    keep_open=True,
+                    **cleanup_avd_policy(config["mode"], avd_started_by_runner),
+                ),
             )
             try:
                 cleaned = run_process(
@@ -479,6 +607,13 @@ def main() -> int:
                 report["phases"]["cleanup"] = {
                     "status": "PASS" if cleanup_ok else "FAIL",
                     "diagnostic": cleanup_diag,
+                    "avd_policy": (
+                        "mantenuto: policy UI E2E"
+                        if config["mode"] == "ui_e2e"
+                        else "spento: avviato dal runner" if avd_started_by_runner
+                        else "mantenuto: AVD preesistente o dispositivo fisico"
+                    ),
+                    "port_forwarding": "rimosso" if config["mode"] == "ui_e2e" else "non applicabile",
                     "output": cleaned.stdout[-12000:] if not cleanup_ok else "",
                 }
                 if not cleanup_ok:

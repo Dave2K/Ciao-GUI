@@ -71,13 +71,13 @@ class ModernBashWrapperTests(unittest.TestCase):
     def test_main_executes_bash_with_all_arguments(self):
         executed = []
         result = wrapper.main(
-            ["scripts/run/run-webOS.sh", "--debug"],
+            ["scripts/run/run-webOS-macos.sh", "--debug"],
             which=lambda _: "/opt/homebrew/bin/brew",
             run=self.run,
             execv=lambda path, args: executed.append((path, args)),
         )
         self.assertEqual(result, 0)
-        self.assertEqual(executed, [(str(self.binary), [str(self.binary), "scripts/run/run-webOS.sh", "--debug"])])
+        self.assertEqual(executed, [(str(self.binary), [str(self.binary), "scripts/run/run-webOS-macos.sh", "--debug"])])
 
     def test_main_reports_exec_error(self):
         result = wrapper.main(

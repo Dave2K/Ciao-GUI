@@ -5,11 +5,11 @@
 ## Kubuntu e macOS
 
 ```bash
-bash scripts/run/run-webOS.sh --debug
-bash scripts/run/run-webOS.sh --release
+python3 scripts/run/run-webOS.py --debug
+python3 scripts/run/run-webOS.py --release
 ```
 
-Senza parametro lo script propone una scelta interattiva, Release predefinito. Debug usa `Trunk.debug.toml`; Release usa `Trunk.toml`.
+Su macOS lo script Bash propone una scelta interattiva, Release predefinito. Su Linux usare `python3 scripts/run/run-webOS.py --debug` oppure `--release`. Debug usa `Trunk.debug.toml`; Release usa `Trunk.toml`.
 
 È disponibile la conversione `python3 scripts/run/run-webOS.py --debug` oppure `--release`. `py_compile` e 17/17 test unitari sono PASS nel container Linux dell'assistente. Il launcher Python conserva il backend automatico Google Drive su Linux e il solo frontend su macOS. Esecuzione runtime e confronto di parità su Kubuntu, oltre alla verifica su macOS, sono **DA TESTARE**. Le task VS Code continuano a usare il Bash (su macOS tramite `with-modern-bash.sh`); non sostituirlo prima della verifica.
 

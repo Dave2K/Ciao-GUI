@@ -3,14 +3,14 @@
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
 
 - **Creato:** non ricostruibile.
-- **Ultimo aggiornamento:** 2026-12-22.
+- **Ultimo aggiornamento:** 2026-12-26.
 - **Cronologia introdotta:** 2026-12-21 17:14.
 - **Stato:** DA SISTEMARE.
 - **Target:** Android (host Kubuntu/Linux).
 - **Gravità/Priorità:** S2/P2.
 - **Problema:** bridge AuthorizationClient e rinnovo token in seguito a HTTP 401.
-- **Correzione applicata:** il gateway dichiara e propaga `ApiException` da `getAuthorizationResultFromIntent`; il chiamante Activity gestisce già l'eccezione tramite il proprio blocco `catch (Exception)`. Il test JVM del gateway dichiara l'eccezione.
-- **Prossimo passo:** verificare la compilazione APK e i test JVM su Kubuntu; poi completare i casi Activity/PendingIntent, annullamento, errori Task e retry 401. Eseguire UI E2E su AVD. Non usare token reali.
+- **Correzione applicata:** il gateway dichiara e propaga `ApiException` da `getAuthorizationResultFromIntent`; il chiamante Activity gestisce già l'eccezione tramite il proprio blocco `catch (Exception)`. Il test JVM usa un proxy locale per `AuthorizationClient` e oggetti Google costruiti tramite API pubbliche, senza Mockito né mock strumentali di classi Android/Play Services. Il test `android-auth-bridge` è stato eseguito su Kubuntu il 26/12/2026: `BUILD SUCCESSFUL`, 1 step PASS, 0 FAIL/BLOCKED.
+- **Verifiche completate il 26/12/2026 su Kubuntu:** `android-auth-bridge` PASS; build Rust Android x86_64 e Gradle `:app:assembleDebug` PASS; installazione APK e avvio `CiaoActivity`/MCP PASS; target Android aggregato PASS (5/5 step, inclusi UI E2E, smoke e probe). I 3 test deterministici del retry HTTP 401 risultano PASS. **Prossimo passo:** completare i casi Activity/PendingIntent, annullamento ed errori Task per il flusso AuthorizationClient. Non usare token reali.
 - **Cronologia:** 2026-12-21 17:14 — voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
 
 ## K13 — Warning Android SDK XML versione 4
@@ -22,6 +22,6 @@
 - **Target:** Android.
 - **Gravità/Priorità:** S4/P4.
 - **Problema:** warning Android SDK XML versione 4.
-- **Diagnostica disponibile:** `scripts/android/diagnose-sdk-xml-warning.py` raccoglie in modo non distruttivo versioni host/SDK, metadati XML, log Gradle/Android e installazioni Android Studio; report in `tmp/android-sdk-xml-warning/`. La conversione Python è implementata, ma la suite dedicata non è ancora eseguita; `diagnose-sdk-xml-warning.sh` resta fallback.
-- **Prossimo passo:** quando utile, eseguire la diagnostica su Kubuntu e analizzare il report; non rallentare i test automatici Windows, macOS e iOS né ripetere build già superate.
+- **Diagnostica disponibile:** `scripts/android/diagnose-sdk-xml-warning.py` raccoglie in modo non distruttivo versioni host/SDK, metadati XML, log Android/Gradle e installazioni Android Studio; report in `tmp/android-sdk-xml-warning/`. La ricerca log è circoscritta a un massimo di 100 log di build e 20 file daemon Gradle nelle directory note, con lettura massima di 2 MiB per file. È stata rimossa la scansione ricorsiva generica di `build/android/`, `~/.gradle/` e `~/.android/`. Il 26/12/2026 la suite aggiornata è stata eseguita su Kubuntu: **13/13 PASS**. La raccolta diagnostica dello stesso giorno ha prodotto `tmp/android-sdk-xml-warning/20261226-001803.txt`. L'output terminale è limitato a una sola riga con esito e percorso, mentre i dettagli restano nel report.
+- **Prossimo passo:** analizzare il report raccolto per individuare l'origine del warning. La suite unitaria è già PASS 13/13; non ripeterla senza modifiche pertinenti. Non ripetere build già superate né rallentare i test automatici Windows, macOS e iOS.
 - **Cronologia:** 2026-12-21 17:14 — voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
