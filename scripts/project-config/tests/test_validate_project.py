@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+MODULE_DIR = ROOT / "scripts" / "project-config"
+MODULE_PATH = MODULE_DIR / "validate-project.py"
+SPEC = importlib.util.spec_from_file_location("validate_project", MODULE_PATH)
+assert SPEC and SPEC.loader
+validate_project = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(validate_project)
+
+
+class ProjectConfigurationValidationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.schema = json.loads(validate_project.SCHEMA_PATH.read_text(encoding="utf-8"))
+        cls.examples = {
+            path.stem: json.loads(path.read_text(encoding="utf-8"))
+            for path in (ROOT / "schemas" / "examples").glob("*.json")
+        }
+        cls.project = json.loads((ROOT / "project.json").read_text(encoding="utf-8"))
+
+    def setUp(self):
+        self.document = copy.deepcopy(self.examples["cli"])
+
+    def assert_semantic_error(self, document, fragment):
+        errors = validate_project.validate_semantics(document)
+        self.assertTrue(
+            any(fragment in error for error in errors),
+            msg=f"Errore {fragment!r} non trovato. Errori: {errors}",
+        )
+
+    def assert_schema_error(self, document):
+        errors = validate_project.validate_document(document, self.schema)
+        self.assertTrue(errors, msg="Il documento non valido è stato accettato.")
+
+    def test_all_examples_pass_schema_and_semantics(self):
+        self.assertEqual(
+            set(self.examples),
+            {"cli", "multi-product", "multi-repository", "libraries-only"},
+        )
+        for name, document in self.examples.items():
+            with self.subTest(example=name):
+                self.assertEqual(
+                    validate_project.validate_document(document, self.schema),
+                    [],
+                )
+
+    def test_repository_project_configuration_passes_schema_and_semantics(self):
+        self.assertEqual(
+            validate_project.validate_document(self.project, self.schema),
+            [],
+        )
+
+    def test_schema_is_valid_draft_2020_12(self):
+        validate_project.Draft202012Validator.check_schema(self.schema)
+
+    def test_rejects_duplicate_ids_across_collections(self):
+        self.document["components"].append(
+            copy.deepcopy(self.document["components"][0])
+        )
+        self.assert_semantic_error(self.document, "ID duplicato")
+
+    def test_rejects_missing_relation_endpoint(self):
+        self.document["relations"].append({
+            "type": "component_dependency",
+            "from": "component.cli",
+            "to": "component.missing",
+            "dependency_kind": "build",
+        })
+        self.assert_semantic_error(self.document, "ID inesistente")
+
+    def test_rejects_wrong_relation_endpoint_type(self):
+        self.document["relations"].append({
+            "type": "product_component",
+            "from": "component.cli",
+            "to": "component.cli",
+        })
+        self.assert_schema_error(self.document)
+
+    def test_rejects_duplicate_relations(self):
+        relation = next(
+            item for item in self.document["relations"]
+            if item["type"] == "repository_component"
+        )
+        self.document["relations"].append(copy.deepcopy(relation))
+        self.assert_semantic_error(self.document, "relazione duplicata")
+
+    def test_rejects_self_dependency(self):
+        self.document["relations"].append({
+            "type": "component_dependency",
+            "from": "component.cli",
+            "to": "component.cli",
+            "dependency_kind": "build",
+        })
+        self.assert_semantic_error(self.document, "sé stesso")
+
+    def test_rejects_target_without_platform(self):
+        self.document["relations"] = [
+            item for item in self.document["relations"]
+            if item["type"] != "target_platform"
+        ]
+        self.assert_semantic_error(self.document, "almeno una Platform")
+
+    def test_rejects_host_without_exactly_one_platform(self):
+        self.document["relations"] = [
+            item for item in self.document["relations"]
+            if item["type"] != "host_platform"
+        ]
+        self.assert_semantic_error(self.document, "esattamente una relazione")
+
+    def test_rejects_host_with_multiple_platforms(self):
+        self.document["platforms"].append({
+            "id": "platform.windows",
+            "name": "Windows",
+            "kind": "operating_system",
+        })
+        self.document["relations"].append({
+            "type": "host_platform",
+            "from": "host.linux-dev",
+            "to": "platform.windows",
+        })
+        self.assert_semantic_error(self.document, "esattamente una relazione")
+
+    def test_rejects_artifact_without_producer(self):
+        self.document["relations"] = [
+            item for item in self.document["relations"]
+            if item["type"] != "artifact_producer"
+        ]
+        self.assert_semantic_error(self.document, "almeno un produttore")
+
+    def test_rejects_verified_support_without_evidence(self):
+        relation = next(
+            item for item in self.document["relations"]
+            if item["type"] == "component_target"
+        )
+        relation.pop("evidence_refs")
+        self.assert_schema_error(self.document)
+
+    def test_rejects_unknown_properties(self):
+        self.document["project"]["unexpected"] = True
+        self.assert_schema_error(self.document)
+
+    def test_rejects_invalid_id_syntax(self):
+        self.document["project"]["id"] = "project.invalid-"
+        self.assert_schema_error(self.document)
+
+
+if __name__ == "__main__":
+    unittest.main()

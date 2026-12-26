@@ -24,6 +24,10 @@ Ciao-GUI è un'applicazione Rust multipiattaforma con:
 
 Il workspace principale comprende questi cinque package. `robius-android-env` è una patch locale separata, non un membro del workspace.
 
+## Configurazione del progetto
+
+Il contratto dati v1 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. Su Kubuntu il 2026-12-26, la validazione di `project.json` è risultata PASS e la suite automatica ha restituito 15/15 test PASS.
+
 ## Copertura verificata
 
 - **Kubuntu:** CONTROL ambiente 30 OK; il 2026-12-23 su Kubuntu 26.10 le build Native Debug (6,93 s) e Release (59,14 s) e i rispettivi avvii/chiusure dell'applicazione sono riusciti (finestra Slint creata e ciclo eventi terminato regolarmente); resta non verificata l'interazione manuale completa. È stato osservato un warning non bloccante sulle categorie del file `.desktop`, registrato nella guida Build. Native Desktop Debug/Release avviati; `native-storage` e `native-logging` superati. **UI E2E Native Desktop superato su Kubuntu 26.10 il 2026-12-24**: 1/1 step PASS, 0 FAIL/BLOCKED/SKIP, 32,168 s; report `build/linux/test-reports/test-suite-native-ui-e2e.json`. La copertura comprende Indovinello, navigazione e moduli, gestione gruppi/attività e persistenza dopo riavvio.

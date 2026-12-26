@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "project.desktop-web-suite",
+    "name": "Desktop and Web Suite"
+  },
+  "products": [
+    {
+      "id": "product.desktop-app",
+      "name": "Desktop application"
+    },
+    {
+      "id": "product.web-app",
+      "name": "Web application"
+    }
+  ],
+  "components": [
+    {
+      "id": "component.native",
+      "name": "Native application",
+      "kind": "application"
+    },
+    {
+      "id": "component.web",
+      "name": "Web application",
+      "kind": "application"
+    },
+    {
+      "id": "component.core",
+      "name": "Shared domain library",
+      "kind": "library"
+    },
+    {
+      "id": "component.i18n",
+      "name": "Shared localization library",
+      "kind": "library"
+    }
+  ],
+  "repositories": [
+    {
+      "id": "repository.main",
+      "name": "Main repository",
+      "vcs": "git"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "technology.rust",
+      "name": "Rust",
+      "kind": "language"
+    },
+    {
+      "id": "technology.slint",
+      "name": "Slint",
+      "kind": "framework"
+    },
+    {
+      "id": "technology.leptos",
+      "name": "Leptos",
+      "kind": "framework"
+    },
+    {
+      "id": "technology.wasm",
+      "name": "WebAssembly",
+      "kind": "runtime"
+    },
+    {
+      "id": "technology.cargo",
+      "name": "Cargo",
+      "kind": "build_tool"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "platform.linux",
+      "name": "Linux",
+      "kind": "operating_system"
+    },
+    {
+      "id": "platform.windows",
+      "name": "Windows",
+      "kind": "operating_system"
+    },
+    {
+      "id": "platform.browser",
+      "name": "Web Browser",
+      "kind": "browser"
+    }
+  ],
+  "hosts": [
+    {
+      "id": "host.kubuntu",
+      "name": "Kubuntu development host",
+      "roles": [
+        "development",
+        "build",
+        "test"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "target.desktop",
+      "name": "Desktop",
+      "kind": "desktop"
+    },
+    {
+      "id": "target.web",
+      "name": "Web browser",
+      "kind": "web"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "artifact.desktop-bin",
+      "name": "Desktop executable",
+      "kind": "executable"
+    },
+    {
+      "id": "artifact.web-bundle",
+      "name": "Static Web bundle",
+      "kind": "static_bundle"
+    }
+  ],
+  "relations": [
+    {
+      "type": "product_component",
+      "from": "product.desktop-app",
+      "to": "component.native"
+    },
+    {
+      "type": "product_component",
+      "from": "product.desktop-app",
+      "to": "component.core"
+    },
+    {
+      "type": "product_component",
+      "from": "product.desktop-app",
+      "to": "component.i18n"
+    },
+    {
+      "type": "product_component",
+      "from": "product.web-app",
+      "to": "component.web"
+    },
+    {
+      "type": "product_component",
+      "from": "product.web-app",
+      "to": "component.core"
+    },
+    {
+      "type": "product_component",
+      "from": "product.web-app",
+      "to": "component.i18n"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.native"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.web"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.core"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.i18n"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.slint",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.native",
+      "to": "technology.cargo",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.leptos",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.wasm",
+      "role": "runtime"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.web",
+      "to": "technology.cargo",
+      "role": "build"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.core",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.i18n",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.native",
+      "to": "component.core",
+      "dependency_kind": "build"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.native",
+      "to": "component.i18n",
+      "dependency_kind": "build"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.web",
+      "to": "component.core",
+      "dependency_kind": "build"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.web",
+      "to": "component.i18n",
+      "dependency_kind": "build"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.i18n",
+      "to": "component.core",
+      "dependency_kind": "build"
+    },
+    {
+      "type": "product_target",
+      "from": "product.desktop-app",
+      "to": "target.desktop",
+      "support": "implemented"
+    },
+    {
+      "type": "product_target",
+      "from": "product.web-app",
+      "to": "target.web",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.native",
+      "to": "target.desktop",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.web",
+      "to": "target.web",
+      "support": "implemented"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.desktop",
+      "to": "platform.linux"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.desktop",
+      "to": "platform.windows"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.web",
+      "to": "platform.browser"
+    },
+    {
+      "type": "host_platform",
+      "from": "host.kubuntu",
+      "to": "platform.linux"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.native",
+      "to": "artifact.desktop-bin"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.web",
+      "to": "artifact.web-bundle"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.desktop-bin",
+      "to": "target.desktop"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.web-bundle",
+      "to": "target.web"
+    }
+  ]
+}

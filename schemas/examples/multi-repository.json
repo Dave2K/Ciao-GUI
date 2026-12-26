@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "project.analytics-suite",
+    "name": "Analytics Suite"
+  },
+  "products": [
+    {
+      "id": "product.analytics",
+      "name": "Analytics product"
+    }
+  ],
+  "components": [
+    {
+      "id": "component.frontend",
+      "name": "Frontend",
+      "kind": "application"
+    },
+    {
+      "id": "component.api",
+      "name": "API service",
+      "kind": "service"
+    },
+    {
+      "id": "component.domain",
+      "name": "Domain library",
+      "kind": "library"
+    },
+    {
+      "id": "component.persistence",
+      "name": "Persistence adapter",
+      "kind": "module"
+    }
+  ],
+  "repositories": [
+    {
+      "id": "repository.frontend",
+      "name": "Frontend repository",
+      "vcs": "git"
+    },
+    {
+      "id": "repository.backend",
+      "name": "Backend repository",
+      "vcs": "git"
+    },
+    {
+      "id": "repository.shared",
+      "name": "Shared libraries repository",
+      "vcs": "git"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "technology.typescript",
+      "name": "TypeScript",
+      "kind": "language"
+    },
+    {
+      "id": "technology.react",
+      "name": "React",
+      "kind": "framework"
+    },
+    {
+      "id": "technology.rust",
+      "name": "Rust",
+      "kind": "language"
+    },
+    {
+      "id": "technology.postgres",
+      "name": "PostgreSQL",
+      "kind": "database"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "platform.browser",
+      "name": "Web Browser",
+      "kind": "browser"
+    },
+    {
+      "id": "platform.linux",
+      "name": "Linux",
+      "kind": "operating_system"
+    }
+  ],
+  "hosts": [
+    {
+      "id": "host.linux-dev",
+      "name": "Linux development host",
+      "roles": [
+        "development",
+        "build",
+        "test"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "target.web",
+      "name": "Web client",
+      "kind": "web"
+    },
+    {
+      "id": "target.server",
+      "name": "Linux server",
+      "kind": "server"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "artifact.web-bundle",
+      "name": "Frontend static bundle",
+      "kind": "static_bundle"
+    },
+    {
+      "id": "artifact.api-binary",
+      "name": "API server executable",
+      "kind": "executable"
+    }
+  ],
+  "relations": [
+    {
+      "type": "product_component",
+      "from": "product.analytics",
+      "to": "component.frontend"
+    },
+    {
+      "type": "product_component",
+      "from": "product.analytics",
+      "to": "component.api"
+    },
+    {
+      "type": "product_component",
+      "from": "product.analytics",
+      "to": "component.domain"
+    },
+    {
+      "type": "product_component",
+      "from": "product.analytics",
+      "to": "component.persistence"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.frontend",
+      "to": "component.frontend"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.backend",
+      "to": "component.api"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.backend",
+      "to": "component.persistence"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.shared",
+      "to": "component.domain"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.frontend",
+      "to": "technology.typescript",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.frontend",
+      "to": "technology.react",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.api",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.domain",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.persistence",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.persistence",
+      "to": "technology.postgres",
+      "role": "integration"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.api",
+      "to": "component.domain",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.api",
+      "to": "component.persistence",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "component_dependency",
+      "from": "component.persistence",
+      "to": "component.domain",
+      "dependency_kind": "runtime"
+    },
+    {
+      "type": "product_target",
+      "from": "product.analytics",
+      "to": "target.web",
+      "support": "implemented"
+    },
+    {
+      "type": "product_target",
+      "from": "product.analytics",
+      "to": "target.server",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.frontend",
+      "to": "target.web",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.api",
+      "to": "target.server",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.persistence",
+      "to": "target.server",
+      "support": "implemented"
+    },
+    {
+      "type": "component_target",
+      "from": "component.domain",
+      "to": "target.server",
+      "support": "implemented"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.web",
+      "to": "platform.browser"
+    },
+    {
+      "type": "target_platform",
+      "from": "target.server",
+      "to": "platform.linux"
+    },
+    {
+      "type": "host_platform",
+      "from": "host.linux-dev",
+      "to": "platform.linux"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.frontend",
+      "to": "artifact.web-bundle"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.api",
+      "to": "artifact.api-binary"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.web-bundle",
+      "to": "target.web"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.api-binary",
+      "to": "target.server"
+    }
+  ]
+}

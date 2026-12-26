@@ -8,6 +8,7 @@ Contiene informazioni valide per l'intero progetto, indipendenti dall'host o dal
 - [Architettura](architettura.md) — livelli, confini e flussi.
 - [Moduli](moduli.md) — responsabilità dei crate e componenti UI.
 - [Workspace Cargo](workspace-cargo.md) — package e dipendenze.
+- [Configurazione del progetto](configurazione-progetto.md) — modello, contratto dati v1, schema JSON, validatore e mappatura di Ciao-GUI; la configurazione effettiva è in [`project.json`](../../project.json).
 - [Decisioni](decisioni.md) — scelte architetturali e operative generali.
 - [Stato del progetto](stato-progetto.md) — fotografia sintetica delle funzionalità e delle evidenze.
 - [Trace generale](trace-generale.md) — unico registro degli eventi generali consolidati e verificabili.
@@ -21,4 +22,4 @@ Questi documenti descrivono il progetto complessivo. Non inserirvi procedure spe
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — fonti architetturali e di prodotto riclassificate nella cartella generale.
-- **Ultimo aggiornamento:** 2026-12-26 — aggiunto il trace generale unico.
+- **Ultimo aggiornamento:** 2026-12-26 — aggiunto il riferimento al modello di configurazione astratta del progetto.

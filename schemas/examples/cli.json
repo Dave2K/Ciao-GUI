@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "project.cli-tool",
+    "name": "CLI Tool"
+  },
+  "products": [
+    {
+      "id": "product.cli-tool",
+      "name": "CLI Tool"
+    }
+  ],
+  "components": [
+    {
+      "id": "component.cli",
+      "name": "CLI application",
+      "kind": "application"
+    }
+  ],
+  "repositories": [
+    {
+      "id": "repository.main",
+      "name": "Main repository",
+      "vcs": "git"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "technology.rust",
+      "name": "Rust",
+      "kind": "language"
+    },
+    {
+      "id": "technology.clap",
+      "name": "Clap",
+      "kind": "library"
+    },
+    {
+      "id": "technology.cargo",
+      "name": "Cargo",
+      "kind": "build_tool"
+    }
+  ],
+  "platforms": [
+    {
+      "id": "platform.linux",
+      "name": "Linux",
+      "kind": "operating_system"
+    }
+  ],
+  "hosts": [
+    {
+      "id": "host.linux-dev",
+      "name": "Linux development host",
+      "roles": [
+        "development",
+        "build",
+        "test"
+      ]
+    }
+  ],
+  "targets": [
+    {
+      "id": "target.linux-cli",
+      "name": "Linux CLI",
+      "kind": "desktop"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "artifact.cli-executable",
+      "name": "CLI executable",
+      "kind": "executable"
+    }
+  ],
+  "relations": [
+    {
+      "type": "product_component",
+      "from": "product.cli-tool",
+      "to": "component.cli"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.cli"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.cli",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.cli",
+      "to": "technology.clap",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.cli",
+      "to": "technology.cargo",
+      "role": "build"
+    },
+    {
+      "type": "component_target",
+      "from": "component.cli",
+      "to": "target.linux-cli",
+      "support": "verified",
+      "evidence_refs": [
+        "docs/targets/linux.md"
+      ]
+    },
+    {
+      "type": "target_platform",
+      "from": "target.linux-cli",
+      "to": "platform.linux"
+    },
+    {
+      "type": "host_platform",
+      "from": "host.linux-dev",
+      "to": "platform.linux"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.cli",
+      "to": "artifact.cli-executable"
+    },
+    {
+      "type": "artifact_target",
+      "from": "artifact.cli-executable",
+      "to": "target.linux-cli"
+    }
+  ]
+}

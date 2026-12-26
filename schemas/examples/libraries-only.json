@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "project.libraries",
+    "name": "Libraries only"
+  },
+  "products": [],
+  "components": [
+    {
+      "id": "component.alpha",
+      "name": "Alpha library",
+      "kind": "library"
+    },
+    {
+      "id": "component.beta",
+      "name": "Beta library",
+      "kind": "library"
+    }
+  ],
+  "repositories": [
+    {
+      "id": "repository.main",
+      "name": "Main repository",
+      "vcs": "git"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "technology.rust",
+      "name": "Rust",
+      "kind": "language"
+    }
+  ],
+  "platforms": [],
+  "hosts": [],
+  "targets": [],
+  "artifacts": [
+    {
+      "id": "artifact.alpha-source",
+      "name": "Alpha source package",
+      "kind": "source_package"
+    },
+    {
+      "id": "artifact.beta-package",
+      "name": "Beta library package",
+      "kind": "library_package"
+    }
+  ],
+  "relations": [
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.alpha"
+    },
+    {
+      "type": "repository_component",
+      "from": "repository.main",
+      "to": "component.beta"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.alpha",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "component_technology",
+      "from": "component.beta",
+      "to": "technology.rust",
+      "role": "implementation"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.alpha",
+      "to": "artifact.alpha-source"
+    },
+    {
+      "type": "artifact_producer",
+      "from": "component.beta",
+      "to": "artifact.beta-package"
+    }
+  ]
+}
