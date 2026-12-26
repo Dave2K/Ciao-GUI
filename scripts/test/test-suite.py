@@ -120,7 +120,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "all"),
+        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "test-runner", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
@@ -141,11 +141,11 @@ def main() -> int:
     base_env = os.environ.copy()
     host = host_name()
     target_steps = {
-        "linux-desktop": ("manifest", "format", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
-        "web": ("web-tests", "wasm", "web-e2e"),
-        "android": ("android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
-        "windows-desktop": ("manifest", "format", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
-        "macos-desktop": ("manifest", "format", "native-tests", "native-check", "shell"),
+        "linux-desktop": ("manifest", "format", "test-runner", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
+        "web": ("test-runner", "web-tests", "wasm", "web-e2e"),
+        "android": ("test-runner", "android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
+        "windows-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
+        "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "shell"),
     }
     if args.target:
         required_host = {
@@ -247,6 +247,14 @@ def main() -> int:
 
     base_env["CARGO_TERM_COLOR"] = "never"
     results: list[dict[str, Any]] = []
+
+    if args.step == "test-runner":
+        run_command(
+            "Test automatici del runner e della messaggistica",
+            [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts" / "test" / "tests"), "-p", "test_test_suite_output.py"],
+            base_env,
+            results,
+        )
 
     if args.step in ("all", "setup-environment"):
         run_command(
