@@ -19,7 +19,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
-from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
+from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
 def host_name() -> str:
@@ -142,6 +142,24 @@ def main() -> int:
                 cwd=ROOT,
                 check=False,
             )
+            if args.target == "android" and step == "android-ui-e2e" and completed.returncode == 0:
+                # L'E2E ha avviato l'AVD configurato e lo mantiene disponibile
+                # per smoke e probe successivi: propagare il seriale senza prompt.
+                try:
+                    active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
+                    selected_serial = active_avds.get("Medium_Phone_API_37.0")
+                    if not selected_serial:
+                        raise AvdSelectionError(
+                            "L'AVD Medium_Phone_API_37.0 non risulta attivo dopo UI E2E."
+                        )
+                    os.environ["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
+                    print(f"AVD per gli step Android successivi: {selected_serial}")
+                except AvdSelectionError as error:
+                    aggregate_results.append({
+                        "name": "Selezione AVD per smoke/probe",
+                        "status": "FAIL",
+                        "reason": str(error),
+                    })
             if step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
