@@ -17,6 +17,11 @@ from pathlib import Path
 from typing import Any
 
 
+VERBOSE = False
+LOG_CHUNKS: list[str] = []
+LOG_PATH: Path | None = None
+
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
@@ -27,6 +32,18 @@ def host_name() -> str:
     return {"linux": "linux", "windows": "windows", "darwin": "macos"}.get(
         system, system
     )
+
+
+def diagnostic_excerpt(stdout: str, stderr: str, *, max_lines: int = 3) -> str:
+    """Restituisce le ultime righe utili per spiegare un esito negativo."""
+    lines = [line.strip() for line in (stderr + "\n" + stdout).splitlines() if line.strip()]
+    return " | ".join(lines[-max_lines:])
+
+
+def result_line(name: str, status: str, reason: str | None = None) -> str:
+    """Formatta un esito sintetico senza perdere la motivazione dei problemi."""
+    suffix = f" - {reason}" if reason and status in ("FAIL", "BLOCKED", "SKIP") else ""
+    return f"[{status}] {name}{suffix}"
 
 
 def run_command(
@@ -41,14 +58,16 @@ def run_command(
     executable = command[0]
     if shutil.which(executable) is None:
         status = "BLOCKED" if required else "SKIP"
-        print(f"[{status}] {name}: comando non disponibile: {executable}")
+        reason = f"comando non disponibile: {executable}"
+        print(result_line(name, status, reason))
         results.append(
-            {"name": name, "status": status, "command": command, "reason": "missing executable"}
+            {"name": name, "status": status, "command": command, "reason": reason}
         )
         return
 
-    print(f"\n===== {name} =====")
-    print("$ " + subprocess.list2cmdline(command))
+    if VERBOSE:
+        print(f"\n===== {name} =====")
+        print("$ " + subprocess.list2cmdline(command))
     started = time.monotonic()
     try:
         completed = subprocess.run(
@@ -61,24 +80,30 @@ def run_command(
             check=False,
         )
         duration = round(time.monotonic() - started, 3)
-        if completed.stdout:
-            print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
-        if completed.stderr:
-            print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
+        if completed.stdout or completed.stderr:
+            LOG_CHUNKS.append(
+                f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
+                f"--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n"
+            )
         status = "PASS" if completed.returncode == 0 else ("BLOCKED" if completed.returncode in blocked_codes else "FAIL")
-        print(f"[{status}] {name} ({duration}s, exit={completed.returncode})")
-        results.append(
-            {
-                "name": name,
-                "status": status,
-                "command": command,
-                "exit_code": completed.returncode,
-                "duration_seconds": duration,
-            }
-        )
+        reason = None if status == "PASS" else (diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}")
+        if VERBOSE:
+            if completed.stdout:
+                print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
+            if completed.stderr:
+                print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
+            print(f"[{status}] {name} ({duration}s, exit={completed.returncode})")
+        else:
+            print(result_line(name, status, reason))
+        item = {"name": name, "status": status, "command": command, "exit_code": completed.returncode, "duration_seconds": duration}
+        if reason:
+            item["reason"] = reason
+        if LOG_PATH is not None:
+            item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
+        results.append(item)
     except OSError as error:
         duration = round(time.monotonic() - started, 3)
-        print(f"[BLOCKED] {name}: {error}")
+        print(result_line(name, "BLOCKED", str(error)))
         results.append(
             {
                 "name": name,
@@ -94,7 +119,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "all"),
+        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
@@ -103,7 +128,11 @@ def main() -> int:
         choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop"),
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
+    parser.add_argument("--verbose", action="store_true", help="mostra output completo dei comandi e diagnostica dettagliata")
     args = parser.parse_args()
+    global VERBOSE, LOG_CHUNKS, LOG_PATH
+    VERBOSE = args.verbose
+    LOG_CHUNKS = []
     if args.target and args.step:
         parser.error("--target e --step non possono essere usati insieme")
 
@@ -132,17 +161,24 @@ def main() -> int:
         report_dir = ROOT / "build" / host / "test-reports"
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
+        aggregate_log_chunks: list[str] = []
         for step in selected_steps:
-            print(f"\n===== TARGET {args.target}: {step} =====")
+            if VERBOSE:
+                print(f"\n===== TARGET {args.target}: {step} =====")
             step_report = report_dir / f"test-suite-{step}.json"
             if step_report.exists():
                 step_report.unlink()
             step_result_start = len(aggregate_results)
-            completed = subprocess.run(
-                [sys.executable, str(Path(__file__).resolve()), "--step", step],
-                cwd=ROOT,
-                check=False,
-            )
+            child_command = [sys.executable, str(Path(__file__).resolve()), "--step", step]
+            if VERBOSE:
+                child_command.append("--verbose")
+            completed = subprocess.run(child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
+            aggregate_log_chunks.append(f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n")
+            if VERBOSE:
+                if completed.stdout:
+                    print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
+                if completed.stderr:
+                    print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
             if args.target == "android" and step == "android-ui-e2e" and completed.returncode == 0:
                 # L'E2E ha avviato l'AVD configurato e lo mantiene disponibile
                 # per smoke e probe successivi: propagare il seriale senza prompt.
@@ -154,7 +190,8 @@ def main() -> int:
                             "L'AVD Medium_Phone_API_37.0 non risulta attivo dopo UI E2E."
                         )
                     os.environ["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
-                    print(f"AVD per gli step Android successivi: {selected_serial}")
+                    if VERBOSE:
+                        print(f"AVD per gli step Android successivi: {selected_serial}")
                 except AvdSelectionError as error:
                     aggregate_results.append({
                         "name": "Selezione AVD per smoke/probe",
@@ -185,9 +222,15 @@ def main() -> int:
         }
         aggregate_path = report_dir / f"test-suite-target-{args.target}.json"
         aggregate_path.write_text(json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        aggregate_log_path = aggregate_path.with_suffix(".log")
+        aggregate_log_path.write_text("\n".join(aggregate_log_chunks), encoding="utf-8")
+        for item in aggregate_results:
+            print(result_line(item.get("name", "Controllo"), item.get("status", "BLOCKED"), item.get("reason")))
         print("\n===== RIEPILOGO TARGET =====")
         print(" ".join(f"{key}={value}" for key, value in counts.items()))
         print(f"Report: {aggregate_path.relative_to(ROOT).as_posix()}")
+        if VERBOSE:
+            print(f"Log dettagliato: {aggregate_log_path.relative_to(ROOT).as_posix()}")
         return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
 
     if args.step is None:
@@ -197,6 +240,7 @@ def main() -> int:
     web_target = build_root / "web" / "cargo"
     report_dir = build_root / "test-reports"
     report_dir.mkdir(parents=True, exist_ok=True)
+    LOG_PATH = report_dir / f"test-suite-{args.step}.log"
     native_target.mkdir(parents=True, exist_ok=True)
     web_target.mkdir(parents=True, exist_ok=True)
 
@@ -233,6 +277,12 @@ def main() -> int:
 
     native_env = base_env.copy()
     native_env["CARGO_TARGET_DIR"] = str(native_target)
+    if args.step == "core-tests":
+        run_command("Test Rust ciao-core", ["cargo", "test", "--locked", "-p", "ciao-core"], native_env, results)
+
+    if args.step == "cloud-native-tests":
+        run_command("Test Cloud Native", ["cargo", "test", "--locked", "-p", "ciao-gui-native"], native_env, results)
+
     if args.step in ("all", "native-tests"):
         run_command(
             "Test Rust Native e crate condivisi",
@@ -256,6 +306,9 @@ def main() -> int:
 
     web_env = base_env.copy()
     web_env["CARGO_TARGET_DIR"] = str(web_target)
+    if args.step == "cloud-web-tests":
+        run_command("Test Cloud Web", ["cargo", "test", "--locked", "-p", "ciao-gui-web-server"], web_env, results)
+
     if args.step in ("all", "web-tests"):
         run_command(
             "Test Rust backend Web",
@@ -574,10 +627,14 @@ def main() -> int:
     }
     report_path = report_dir / f"test-suite-{args.step}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if LOG_CHUNKS:
+        LOG_PATH.write_text("\n".join(LOG_CHUNKS), encoding="utf-8")
 
     print("\n===== RIEPILOGO =====")
     print(" ".join(f"{key}={value}" for key, value in counts.items()))
     print(f"Report: {report_path.relative_to(ROOT).as_posix()}")
+    if LOG_CHUNKS and VERBOSE:
+        print(f"Log dettagliato: {LOG_PATH.relative_to(ROOT).as_posix()}")
 
     return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
 
