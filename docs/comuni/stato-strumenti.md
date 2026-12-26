@@ -52,7 +52,7 @@ L'orchestratore generale non va confuso con `tools/android/app-test-runner/`, ch
 
 ## Inventario strumenti
 
-- `scripts/setup/workspace-startup.py` e task VS Code 40 — coordinamento sequenziale cleanup/setup-build; `--vscode` stampa il prompt finale senza attendere input e lascia a VS Code la gestione del terminale; senza flag, l'avvio manuale attende INVIO soltanto su TTY. La suite contiene 11 test unitari; l'output dell'ultima esecuzione Kubuntu non è disponibile in questa verifica. La chiusura del terminale dopo INVIO è stata riferita dall'utente; Windows/macOS restano da verificare.
+- `scripts/setup/workspace-startup.py` e task VS Code 40 — coordinamento sequenziale cleanup/setup-build; `--vscode` stampa il prompt finale senza attendere input e lascia a VS Code la gestione del terminale; senza flag, l'avvio manuale attende INVIO soltanto su TTY. **Kubuntu (2026-12-26): 11/11 test unitari PASS** (`Ran 11 tests` / `OK`). **Task 40 runtime PASS**: l'utente ha confermato che entrambi gli step terminano correttamente, viene mostrato `Premi INVIO per chiudere...` e, dopo INVIO, il terminale si chiude. Windows/macOS restano da verificare.
 
 
 | Strumento / area | Implementazione attuale | Standard JSON | Test Kubuntu/Linux | Windows | macOS/iOS | Prossimo lavoro |
