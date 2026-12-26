@@ -24,9 +24,9 @@ La procedura Python usa i parametri di `tools/android/app-test-runner/params.jso
 5. legge l'ABI e seleziona il target Rust;
 6. compila la libreria Rust con NDK e genera l'APK tramite Gradle;
 7. installa e avvia `com.dave2k.ciaogui`, esegue lo smoke test oppure la suite UI E2E e applica il cleanup dell'app;
-8. spegne l'AVD soltanto se lo ha avviato il runner; lascia acceso un AVD preesistente e non spegne mai dispositivi fisici.
+8. applica la policy di ownership: nelle modalità ordinarie spegne l'AVD soltanto se lo ha avviato il runner; `ui_e2e` lascia sempre acceso l'AVD, anche se avviato dal runner. Non spegne mai dispositivi fisici.
 
-Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py` e la policy app desiderata tramite `keep_app_open`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, arresta un'eventuale istanza precedente, avvia `CiaoActivity` con l'extra MCP e inoltra la porta 8091. La suite chiude l'Activity tramite **Esci**; prima di ogni riavvio interno termina il processo Android con `am force-stop`, così il listener MCP precedente viene rilasciato prima di riaprire Slint; al termine arresta anche il processo residuo dopo l'uscita UI. Il runner rimuove il port forwarding e applica la policy di ownership: AVD già acceso lasciato acceso; AVD avviato dal runner spento al termine, anche in caso di errore. I dispositivi fisici non vengono mai spenti. `keep_emulator_open` è legacy e non controlla più questa policy. Il launcher Python `scripts/run/run-androidOS.py` delega l'ownership dell'AVD all'orchestratore e applica il cleanup coordinato. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
+Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py` e la policy app desiderata tramite `keep_app_open`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, arresta un'eventuale istanza precedente, avvia `CiaoActivity` con l'extra MCP e inoltra la porta 8091. La suite chiude l'Activity tramite **Esci**; prima di ogni riavvio interno termina il processo Android con `am force-stop`, così il listener MCP precedente viene rilasciato prima di riaprire Slint; al termine arresta anche il processo residuo dopo l'uscita UI. Il runner rimuove il port forwarding e applica la policy di ownership: in `ui_e2e` l'AVD resta sempre acceso, anche se avviato dal runner e anche in caso di errore; nelle modalità ordinarie un AVD preesistente resta acceso, mentre uno avviato dal runner viene spento al termine. I dispositivi fisici non vengono mai spenti. `keep_emulator_open` è legacy e non controlla più questa policy. Il launcher Python `scripts/run/run-androidOS.py` delega l'ownership dell'AVD all'orchestratore e applica il cleanup coordinato. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
 
 ## Nuova pipeline Python
 
@@ -57,7 +57,7 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-25 — policy `ui_e2e` aggiornata: AVD sempre acceso, anche se avviato dal runner e in caso di errore. Suite unitaria della nuova policy da eseguire; build UI E2E bloccata prima di Gradle nel tentativo del 25/12 per JDK 25 invece di JDK 17.
+- **Ultimo aggiornamento:** 2026-12-26 — UI E2E runtime e target Android aggregato PASS; chiarita la differenza tra policy AVD `ui_e2e` (sempre acceso) e modalità ordinarie (shutdown solo se avviato dal runner).
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
 
