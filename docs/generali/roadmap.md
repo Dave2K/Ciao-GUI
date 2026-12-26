@@ -13,12 +13,6 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 6. Valutare PWA e funzionalità offline.
 7. Valutare ulteriori lingue oltre all'italiano.
 
-## Configurazione astratta del progetto
-
-- **Definire una descrizione del progetto indipendente dalle singole repository.** Il modello deve rappresentare identità del progetto, linguaggi e tecnologie, piattaforme, host e target, componenti e relazioni con una o più repository. La prima fase è concettuale e va verificata su Ciao-GUI; soltanto dopo si sceglieranno formato, schema e collocazione del file concreto.
-- **Mantenere separati i livelli di configurazione.** La descrizione del progetto non deve essere confusa con il catalogo operativo degli strumenti (host/target/categorie/abilitazioni) né con il futuro sistema documentale e di istruzioni dell'assistente. Quest'ultimo sarà affrontato dopo aver consolidato il modello e la sua rappresentazione concreta.
-- Riferimento: [Configurazione astratta del progetto](configurazione-progetto.md).
-
 ## Interfaccia CLI e interazione degli script
 
 - **Uniformare la messaggistica e il filtraggio dell'output.** Introdurre primitive comuni per gli script Python e modalità selezionabili tramite parametri: `silent`, `shot`, `verbalize`. Definire in modo esplicito quali messaggi mostra ciascuna modalità (progressi, riepiloghi, dettagli, avvisi ed errori), i canali stdout/stderr, la precedenza tra modalità e il comportamento predefinito. La grafia `shot` è riportata come richiesta e la relativa semantica va precisata durante la progettazione.
