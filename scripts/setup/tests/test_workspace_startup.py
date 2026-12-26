@@ -73,6 +73,16 @@ class WorkspaceStartupTests(unittest.TestCase):
         prompt.assert_not_called()
         output.assert_called_once_with("Premi INVIO per chiudere...", flush=True)
 
+    def test_vscode_shows_prompt_even_without_tty(self):
+        class NonInteractiveInput:
+            @staticmethod
+            def isatty(): return False
+        with patch.object(module.sys, "stdin", NonInteractiveInput()):
+            with patch("builtins.input") as prompt, patch("builtins.print") as output:
+                module.wait_for_close(vscode=True)
+        prompt.assert_not_called()
+        output.assert_called_once_with("Premi INVIO per chiudere...", flush=True)
+
     def test_skips_wait_on_non_interactive_input(self):
         class NonInteractiveInput:
             @staticmethod

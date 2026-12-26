@@ -21,11 +21,11 @@ def shell_exit_code(returncode: int) -> int:
 
 def wait_for_close(*, vscode: bool = False) -> None:
     """Mostra la pausa finale; VS Code riceve il messaggio senza bloccare il task."""
-    if not sys.stdin.isatty():
-        return
     message = "Premi INVIO per chiudere..."
     if vscode:
         print(message, flush=True)
+        return
+    if not sys.stdin.isatty():
         return
     try:
         input(message)
