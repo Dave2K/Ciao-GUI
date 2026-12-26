@@ -26,7 +26,7 @@ Ogni strumento deve distribuire:
 - `params.json`: configurazione effettiva locale;
 - `params.example.json`: modello versionabile della configurazione.
 
-L'unico argomento CLI ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
+L'unico argomento CLI di configurazione ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. È riservato `--vscode` come flag di contesto per gli script che devono modificare il comportamento delle pause terminali quando invocati da una task VS Code; non è un parametro operativo e non va aggiunto agli strumenti che non ne hanno necessità. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
 
 Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run, verbose e ogni altra scelta operativa appartengono al JSON. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
 

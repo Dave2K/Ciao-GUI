@@ -19,7 +19,7 @@ L'unico argomento operativo ammesso sulla riga di comando è `-path`, che indica
 
 Senza `-path`, lo strumento cerca `params.json` nella propria cartella. Un percorso relativo passato con `-path` è risolto rispetto alla directory corrente; un percorso assoluto viene usato direttamente.
 
-Non sono ammessi parametri operativi, override tramite variabili d'ambiente o precedenze tra CLI, ambiente e JSON. Anche opzioni come profilo, timeout, modalità, dry-run e verbose appartengono al JSON quando previste dallo strumento.
+Non sono ammessi parametri operativi né override tramite variabili d'ambiente o precedenze tra CLI, ambiente e JSON. È riservato il flag di contesto `--vscode` per gli script che devono adattare la sola interazione del terminale quando sono avviati da una task VS Code; non modifica la configurazione operativa e non sostituisce `-path`. Gli strumenti che non gestiscono interazioni terminali non devono aggiungerlo. Anche opzioni come profilo, timeout, modalità, dry-run e verbose appartengono al JSON quando previste dallo strumento.
 
 ## Comportamento ed errori
 
@@ -38,7 +38,7 @@ Ogni strumento deve validare l'intero JSON prima di iniziare operazioni esterne.
 
 ## Integrazione
 
-Le primitive comuni sono importate da `tools/common/config.py`. Usare `parse_params_path()` per analizzare l'intera riga di comando: accetta soltanto `-path` e rifiuta qualsiasi altro argomento. Usare `load_params()` per caricare e validare il JSON. Non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
+Le primitive comuni sono importate da `tools/common/config.py`. Usare `parse_params_path()` per analizzare gli argomenti degli strumenti configurabili: accetta soltanto `-path` e rifiuta qualsiasi altro argomento. Gli script che gestiscono una pausa terminale e possono essere avviati da VS Code possono inoltre dichiarare esplicitamente `--vscode` come flag di contesto, mantenendolo separato dal caricamento JSON. Usare `load_params()` per caricare e validare il JSON. Non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
 - caricamento predefinito e percorso `-path`;
 - file mancante e JSON malformato;
 - chiavi duplicate, sconosciute e obbligatorie;

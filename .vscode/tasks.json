@@ -553,8 +553,14 @@
       "command": "python3",
       "args": [
         "scripts/setup/update-environment/update-environment.py",
-        "--platform", "linux", "--target", "desktop", "web", "android",
-        "-path", "scripts/setup/update-environment/params.example.json"
+        "--platform",
+        "linux",
+        "--target",
+        "desktop",
+        "web",
+        "android",
+        "-path",
+        "scripts/setup/update-environment/params.example.json"
       ],
       "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
       "options": {
@@ -668,7 +674,8 @@
       "type": "process",
       "command": "python3",
       "args": [
-        "scripts/setup/workspace-startup.py"
+        "scripts/setup/workspace-startup.py",
+        "--vscode"
       ],
       "options": {
         "cwd": "${workspaceFolder}"
@@ -676,7 +683,8 @@
       "windows": {
         "command": "python",
         "args": [
-          "scripts/setup/workspace-startup.py"
+          "scripts/setup/workspace-startup.py",
+          "--vscode"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
@@ -690,7 +698,7 @@
         "focus": false,
         "showReuseMessage": false
       },
-      "detail": "All'apertura del workspace coordina in sequenza pulizia metadati e preparazione delle directory build; mostra un'unica pausa finale.",
+      "detail": "All'apertura del workspace coordina in sequenza pulizia metadati e preparazione delle directory build; in VS Code mostra il messaggio finale senza attendere INVIO.",
       "runOptions": {
         "runOn": "folderOpen"
       }

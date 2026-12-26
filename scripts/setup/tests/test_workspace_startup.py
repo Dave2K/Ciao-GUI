@@ -1,8 +1,10 @@
 from __future__ import annotations
 import importlib.util
+import io
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest.mock import patch
 
@@ -35,22 +37,26 @@ class WorkspaceStartupTests(unittest.TestCase):
             self.assertFalse(call.kwargs["check"])
 
     def test_stops_after_first_script_fails(self):
-        with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 7)) as runner:
-            self.assertEqual(module.run_steps(self.root), 7)
+        with redirect_stderr(io.StringIO()):
+            with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 7)) as runner:
+                self.assertEqual(module.run_steps(self.root), 7)
         runner.assert_called_once()
 
     def test_propagates_second_script_failure(self):
         results = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 9)]
-        with patch.object(module.subprocess, "run", side_effect=results):
-            self.assertEqual(module.run_steps(self.root), 9)
+        with redirect_stderr(io.StringIO()):
+            with patch.object(module.subprocess, "run", side_effect=results):
+                self.assertEqual(module.run_steps(self.root), 9)
 
     def test_normalizes_signal_exit_code(self):
-        with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], -15)):
-            self.assertEqual(module.run_steps(self.root), 143)
+        with redirect_stderr(io.StringIO()):
+            with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], -15)):
+                self.assertEqual(module.run_steps(self.root), 143)
 
     def test_handles_script_start_error(self):
-        with patch.object(module.subprocess, "run", side_effect=OSError("not executable")):
-            self.assertEqual(module.run_steps(self.root), 1)
+        with redirect_stderr(io.StringIO()):
+            with patch.object(module.subprocess, "run", side_effect=OSError("not executable")):
+                self.assertEqual(module.run_steps(self.root), 1)
 
     def test_repository_root_is_derived_from_script(self):
         self.assertEqual(module.repository_root(self.root / "scripts/setup/workspace-startup.py"), self.root)
@@ -62,6 +68,26 @@ class WorkspaceStartupTests(unittest.TestCase):
         with patch.object(module.sys, "stdin", InteractiveInput()):
             with patch("builtins.input") as prompt: module.wait_for_close()
         prompt.assert_called_once_with("Premi INVIO per chiudere...")
+
+    def test_vscode_shows_prompt_without_waiting(self):
+        class InteractiveInput:
+            @staticmethod
+            def isatty(): return True
+        with patch.object(module.sys, "stdin", InteractiveInput()):
+            with patch("builtins.input") as prompt, patch("builtins.print") as output:
+                module.wait_for_close(vscode=True)
+        prompt.assert_not_called()
+        output.assert_called_once_with("Premi INVIO per chiudere...", flush=True)
+
+    def test_vscode_shows_prompt_even_without_tty(self):
+        class NonInteractiveInput:
+            @staticmethod
+            def isatty(): return False
+        with patch.object(module.sys, "stdin", NonInteractiveInput()):
+            with patch("builtins.input") as prompt, patch("builtins.print") as output:
+                module.wait_for_close(vscode=True)
+        prompt.assert_not_called()
+        output.assert_called_once_with("Premi INVIO per chiudere...", flush=True)
 
     def test_skips_wait_on_non_interactive_input(self):
         class NonInteractiveInput:
