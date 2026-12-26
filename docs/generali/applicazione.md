@@ -63,7 +63,7 @@ Per aggiungere una lingua, estendere il catalogo centralizzato e verificare sia 
 - **Web:** Rust, Leptos CSR e WebAssembly, con HTML/CSS e API browser.
 - **Condivisione:** regole di dominio, modelli e catalogo messaggi; non vengono condivisi i componenti grafici o i rispettivi cicli eventi.
 
-Le icone SVG comuni sono in sources/apps/shared/sources/assets/icons; altre risorse e comportamenti possono essere specifici per piattaforma.
+Le icone SVG comuni sono in sources/apps/shared/assets/icons; altre risorse e comportamenti possono essere specifici per piattaforma.
 
 ## Impostazioni applicative
 
