@@ -204,9 +204,9 @@ def main() -> int:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
                     aggregate_results.extend(step_data.get("results", []))
                 except (OSError, json.JSONDecodeError):
-                    aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non leggibile"})
+                    aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non leggibile: " + (diagnostic_excerpt(completed.stdout, completed.stderr) or "contenuto JSON non valido")})
             else:
-                aggregate_results.append({"name": step, "status": "BLOCKED", "reason": "report step non generato"})
+                aggregate_results.append({"name": step, "status": "BLOCKED", "reason": diagnostic_excerpt(completed.stdout, completed.stderr) or f"report step non generato (exit code {completed.returncode})"})
             step_results = aggregate_results[step_result_start:]
             if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in step_results):
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": f"exit code {completed.returncode}"})
