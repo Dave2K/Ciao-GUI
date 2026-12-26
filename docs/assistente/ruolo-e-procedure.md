@@ -15,8 +15,8 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 ## Repository e Git
 
 - Repository remota: `Dave2K/Ciao-GUI`.
-- Branch operativo: `da-sistemare`.
-- Non modificare mai `main`.
+- Branch operativo: `main`.
+- Non usare `da-sistemare` per il lavoro ordinario; selezionarlo soltanto su richiesta esplicita.
 - Le repository locali di Kubuntu, Windows e macOS sono clone indipendenti; sincronizzazione tramite Git.
 - Dopo ogni modifica remota, rileggere i file interessati e verificare branch e commit risultante.
 - Non dichiarare completata una modifica o una verifica senza evidenza restituita dagli strumenti.
