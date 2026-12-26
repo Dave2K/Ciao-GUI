@@ -126,11 +126,11 @@ Regole concettuali:
 - un ID ritirato non viene riassegnato a un'entità diversa;
 - eventuali riferimenti tra progetti distinti dovranno qualificare anche l'identità del progetto.
 
-Gli ID possono essere leggibili e avere un prefisso descrittivo, ma la loro forma, il set di caratteri, la strategia di generazione e l'eventuale qualificazione globale restano da definire nella fase di rappresentazione concreta. Gli esempi `project.ciao-gui`, `product.ciao-gui`, `component.native`, `component.web`, `component.core`, `component.i18n`, `component.web-server`, `repository.main`, `technology.rust` e `target.android` sono illustrativi: non sono ID assegnati né costituiscono uno schema già deciso.
+La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo ASCII composto da lettere, numeri e trattini, senza trattino iniziale o finale. I prefissi sono `project.`, `product.`, `component.`, `repository.`, `technology.`, `platform.`, `host.`, `target.` e `artifact.`. L'unicità è globale nel documento. Gli ID assegnati alla configurazione Ciao-GUI sono riportati in `project.json`.
 
-## Specifica dei dati — proposta normativa v1
+## Specifica dei dati — contratto normativo v1
 
-Questa sezione fissa il contratto dei dati prima della produzione dello JSON Schema. Le regole qui definite sono normative per la futura configurazione v1; non descrivono ancora un file concreto di Ciao-GUI.
+Questa sezione definisce il contratto dati v1 implementato in `schemas/project.schema.json` e `scripts/project-config/validate-project.py`; la configurazione reale di Ciao-GUI è in `project.json`.
 
 ### Documento radice
 
@@ -381,7 +381,7 @@ La relazione Host–Platform descrive soltanto i tre host documentati. Non codif
 | Bundle statico HTML/CSS/WebAssembly | Web | Web Browser |
 | Eseguibile Web Server | Web Server | Linux, Windows |
 
-Sono tipi logici candidati formalizzati nella configurazione, non riferimenti a file generati. Gli output concreti, inclusi APK, IPA, DerivedData, directory Trunk e binari, restano nella directory locale `build/` secondo [Artefatti di build](../comuni/artefatti-build.md).
+Sono tipi logici formalizzati nella configurazione, non riferimenti a file generati. Gli output concreti, inclusi APK, IPA, DerivedData, directory Trunk e binari, restano nella directory locale `build/` secondo [Artefatti di build](../comuni/artefatti-build.md).
 
 I canali come store, sito di pubblicazione e registry restano fuori dal modello v1. Non sono sinonimi di Target né di Artifact: potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione.
 
