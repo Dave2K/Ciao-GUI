@@ -1,6 +1,6 @@
-# Cronologia consolidata del progetto
+# Trace generale del progetto
 
-**Ambito:** eventi tecnici conclusi con traccia verificabile in repository, commit, PR o documentazione. Non è una trascrizione delle conversazioni né un registro di ogni tentativo.
+**Ambito:** eventi consolidati che riguardano il progetto nel suo complesso e dispongono di un'evidenza verificabile. Non è un diario delle attività, né sostituisce le evidenze dei singoli target o gli inventari dedicati agli strumenti.
 
 | Data | Evento | Correzione / stato | Evidenza |
 |---|---|---|---|
@@ -16,15 +16,18 @@
 | 18 dicembre 2026 | Allineamento responsive UI Native al riferimento Web | Prima tranche integrata | [PR #11](https://github.com/Dave2K/Ciao-GUI/pull/11) |
 | 18 dicembre 2026 | Icona applicazione desktop | Icona condivisa e packaging Linux/Windows/macOS | [PR #12](https://github.com/Dave2K/Ciao-GUI/pull/12) |
 | 19 dicembre 2026 | Testi lunghi nei MessageBox Native | Misurazione testo, crescita dialogo e scrolling | [PR #13](https://github.com/Dave2K/Ciao-GUI/pull/13) |
+| 26 dicembre 2026 | Ripristino di `main` come branch operativo | `main` è il branch ordinario; `da-sistemare` è riservato a richieste esplicite | [PR #24](https://github.com/Dave2K/Ciao-GUI/pull/24), direttive in [ruolo-e-procedure.md](../assistente/ruolo-e-procedure.md) |
+| 26 dicembre 2026 | Standard comune di messaggistica test | Output essenziale predefinito e diagnostica completa con `--verbose`; esiti e report restano invariati | Commit [cc0f8d23](https://github.com/Dave2K/Ciao-GUI/commit/cc0f8d23f6a46a346f141e6313c7f59383b03df9) |
 
 [PR #5](https://github.com/Dave2K/Ciao-GUI/pull/5), relativo alla centralizzazione delle azioni condivise To Do Web, è stato chiuso senza merge e non è indicato come modifica entrata in main.
 
 ## Regole
 
-- Aggiungere soltanto eventi conclusi con timestamp e fonte verificabile.
+- Aggiungere soltanto eventi generali conclusi con timestamp e fonte verificabile.
 - Separare sintomo, diagnosi dimostrata e ipotesi.
-- Registrare correzione con commit/PR e distinguere merge da verifica runtime.
+- Distinguere integrazione Git da verifica runtime.
 - Non dedurre dai titoli dei commit che una piattaforma sia stata collaudata.
-- Le cronologie operative delle attività aperte restano nel target interessato; qui confluiscono dopo il consolidamento.
+- Gli esiti di test per host/target restano nei rispettivi documenti `testing.md`.
+- Gli stati e i trace dedicati agli strumenti restano nella loro documentazione canonica.
 
-**Cronologia introdotta:** 2026-12-21 17:29 — archivio trasferito dalla precedente posizione operations.
+**Ultimo aggiornamento:** 2026-12-26.

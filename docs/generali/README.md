@@ -10,6 +10,7 @@ Contiene informazioni valide per l'intero progetto, indipendenti dall'host o dal
 - [Workspace Cargo](workspace-cargo.md) — package e dipendenze.
 - [Decisioni](decisioni.md) — scelte architetturali e operative generali.
 - [Stato del progetto](stato-progetto.md) — fotografia sintetica delle funzionalità e delle evidenze.
+- [Trace generale](trace-generale.md) — unico registro degli eventi generali consolidati e verificabili.
 - [Roadmap](roadmap.md) — obiettivi futuri.
 - [Piano di modularizzazione Cloud](piano-modularizzazione-cloud.md) — proposta tecnica per i provider Google Drive.
 

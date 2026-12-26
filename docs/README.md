@@ -18,6 +18,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 ## Riferimenti principali
 
 - [Stato del progetto](generali/stato-progetto.md)
+- [Trace generale del progetto](generali/trace-generale.md) — unico archivio degli eventi generali consolidati.
 - [Roadmap](generali/roadmap.md)
 - [Workspace e sincronizzazione Git](comuni/workspace-e-sincronizzazione.md)
 - [Documentazione e cronologia](comuni/documentazione-e-cronologia.md)
@@ -25,7 +26,6 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 - [Problemi trasversali](comuni/problemi-trasversali.md)
 - [Stato conversione strumenti Python](comuni/stato-strumenti.md)
 - [Indice target e problemi specifici](targets/README.md)
-- [Cronologia incidenti consolidata](comuni/cronologia-incidenti.md)
 
 ## Regola di consultazione e contesto attivo
 

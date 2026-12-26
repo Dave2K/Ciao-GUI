@@ -19,7 +19,6 @@ Contiene regole e procedure applicabili a tutti i target. Le istruzioni specific
 - [Layout responsive](layout-responsive.md) — principi condivisi Web/Native.
 - [Traduzioni Slint](traduzioni-slint.md) — cataloghi dei widget Native.
 - [Google Drive](google-drive.md) — architettura e regole di sicurezza.
-- [Cronologia incidenti](cronologia-incidenti.md) — archivio consolidato.
 
 ## Regola
 
