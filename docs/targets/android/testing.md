@@ -41,7 +41,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite lifecycle include test della policy di ownership (AVD preesistente non spento, AVD avviato dallo script spento, shutdown differito e dispositivo fisico mai spento), oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**; la baseline precedente era 27/27.
+La suite lifecycle include test della policy di ownership (AVD preesistente non spento, AVD avviato dallo script spento, shutdown differito e dispositivo fisico mai spento), oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 26/12/2026, la suite ha superato **33/33 test**. Il messaggio argparse `unrecognized arguments: --serial emulator-5554` è output atteso del test `test_only_path_cli_argument_is_accepted`, che verifica il rifiuto delle opzioni CLI diverse da `-path`.
 
 **Esito 22/12/2026 — Kubuntu:** dopo la correzione dei fixture, la suite aggiornata è stata rieseguita: **27/27 PASS** (`Ran 27 tests` / `OK`). I fixture dei test task nascosta e task visibile usano `LIFECYCLE.APP_PACKAGE`, coerentemente con il `setUp` della classe. Il messaggio argparse `unrecognized arguments: --serial emulator-5554` è output atteso del test `test_only_path_cli_argument_is_accepted`, che verifica il rifiuto delle opzioni CLI diverse da `-path`; il test termina `ok`. La suite è isolata: non avvia ADB o AVD e non sostituisce le prove runtime.
 
