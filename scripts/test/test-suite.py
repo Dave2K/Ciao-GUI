@@ -225,8 +225,9 @@ def main() -> int:
         aggregate_path.write_text(json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         aggregate_log_path = aggregate_path.with_suffix(".log")
         aggregate_log_path.write_text("\n".join(aggregate_log_chunks), encoding="utf-8")
-        for item in aggregate_results:
-            print(result_line(item.get("name", "Controllo"), item.get("status", "BLOCKED"), item.get("reason")))
+        if not VERBOSE:
+            for item in aggregate_results:
+                print(result_line(item.get("name", "Controllo"), item.get("status", "BLOCKED"), item.get("reason")))
         print("\n===== RIEPILOGO TARGET =====")
         print(" ".join(f"{key}={value}" for key, value in counts.items()))
         print(f"Report: {aggregate_path.relative_to(ROOT).as_posix()}")
