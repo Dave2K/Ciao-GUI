@@ -5,7 +5,6 @@ import json
 import sys
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
 
 try:
     from jsonschema import Draft202012Validator, FormatChecker
@@ -105,6 +104,8 @@ def validate_semantics(document: dict[str, Any]) -> list[str]:
             continue
 
         relation_type = relation.get("type")
+        if not isinstance(relation_type, str):
+            continue
         endpoint_rule = RELATION_ENDPOINTS.get(relation_type)
         if endpoint_rule is None:
             continue
@@ -113,6 +114,8 @@ def validate_semantics(document: dict[str, Any]) -> list[str]:
         from_id = relation.get("from")
         to_id = relation.get("to")
         location = f"relations[{index}]"
+        if not isinstance(from_id, str) or not isinstance(to_id, str):
+            continue
 
         key = (relation_type, from_id, to_id)
         if key in relation_keys:
