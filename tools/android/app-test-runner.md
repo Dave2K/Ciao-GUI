@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** implementati orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python. Baseline automatica su Kubuntu 26.10 prima della nuova policy: launcher `run-androidOS.py` **5/5**, App Test Runner **27/27**, lifecycle **33/33** e Native UI E2E **6/6**. Pipeline ordinaria runtime PASS il 24/12/2026; UI E2E runtime PASS il 24/12/2026 (report `app-test-runner-20261224-235005.json`). Il tentativo successivo del 25/12/2026 si è fermato prima di Gradle perché l'host usava Java/Javac 25 invece del JDK 17 richiesto; la suite UI non è stata eseguita (report `app-test-runner-20261225-114446.json`). Sono stati aggiunti due test per la nuova policy che lascia sempre acceso l'AVD in modalità `ui_e2e`; la loro esecuzione su Kubuntu è ancora da effettuare. Il launcher Bash resta disponibile fino alla verifica di parità.
+**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. Su Kubuntu il 26/12/2026 la suite App Test Runner ha superato **29/29 test**; la selezione AVD **11/11**. La suite lifecycle ha una baseline **33/33** del 24/12 e la policy ownership runtime è stata verificata **2/2** il 24/12. Il target Android aggregato del 26/12 è PASS 5/5; l'AVD era già acceso e la modalità `ui_e2e` lo lascia acceso intenzionalmente. Per una verifica isolata dello spegnimento automatico è disponibile `params.lifecycle-only.example.json`: il test deve partire con l'AVD spento.
 
 ## Componenti e responsabilità
 
@@ -138,10 +138,10 @@ Le suite unitarie non richiedono un AVD:
 
 Le suite del lifecycle e dell'orchestratore verificano configurazione e primitive isolate; non sostituiscono le prove runtime.
 
-Sequenza di verifica:
-1. eseguire `python3 tools/android/app-test-runner/test_app_test_runner.py` per verificare la nuova policy AVD (due nuovi test, esito ancora da raccogliere);
-2. ripetere la modalità `ui_e2e` con JDK 17, verificando build, installazione, avvio MCP, suite funzionale, cleanup app/forwarding e permanenza dell'AVD;
-3. registrare separatamente eventuali prove su dispositivo fisico;
+Verifiche successive:
+1. ripetere `python3 tools/android/test_emulator_lifecycle.py` per la suite unitaria lifecycle (la baseline corrente è 33/33 del 24/12);
+2. eseguire la prova runtime con `mode=lifecycle_only` e il modello `params.lifecycle-only.example.json`, partendo da AVD spento: il report deve indicare `avd_started_by_runner=true`, cleanup PASS e AVD disconnesso;
+3. non usare `mode=ui_e2e` per verificare lo shutdown: questa modalità lascia deliberatamente acceso l'AVD;
 4. mantenere distinti i risultati runtime dalla copertura delle suite unitarie.
 
 **Esiti runtime 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0`:** modalità `installed_app`, seriale `emulator-5554`; preflight PASS, launch PASS, test `test_android_settings.py` PASS, cleanup PASS. La chiusura app ha riconosciuto la scheda Recenti e verificato `in_recents=false`, `foreground=false`, `process_running=false`; l'AVD è stato spento e la chiusura confermata. Report `build/android/test-reports/app-test-runner-20261222-215838.json`, durata 34,58 s, risultato `SUCCESS`.
@@ -154,3 +154,7 @@ Sequenza di verifica:
 **Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0` (prima esecuzione):** preflight ADB/AVD, build Cargo/Gradle Debug (ABI x86_64, JDK 17.0.21.1, NDK 30.0.16248370, Gradle 9.3.1), installazione APK, avvio `CiaoActivity` e smoke test PASS. Il cleanup restituì FAIL perché il lifecycle classificò erroneamente una task presente in `mHiddenTasks` come scheda Recenti visibile. Report storico `build/android/test-reports/app-test-runner-20261222-222127.json`, durata 44,12 s. **Questa prova negativa è superata dalla ripetizione seguente.**
 
 **Pipeline Ciao-GUI 22/12/2026 — Kubuntu, AVD Phone `Medium_Phone_API_37.0` (ripetizione dopo la correzione):** preflight ADB/AVD, build Cargo/Gradle Debug, installazione APK, avvio `CiaoActivity`, smoke test, cleanup tramite Recenti e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica finale: `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`. Report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s, `APP_TEST_RUNNER_RESULT.result=SUCCESS`. La suite lifecycle aggiornata è stata rieseguita con esito 27/27 PASS.
+
+## Verifica runtime lifecycle senza build/app
+
+Configurazione dedicata: `tools/android/app-test-runner/params.lifecycle-only.example.json`. Il modello seleziona `Medium_Phone_API_37.0`, imposta `mode=lifecycle_only`, non avvia l'app e non esegue build, installazione o test funzionali. Se l'AVD è spento all'ingresso, il runner lo avvia e lo spegne nel cleanup; se è già acceso, per la policy di ownership lo lascia acceso. Per provare lo shutdown occorre quindi far partire la procedura con l'AVD spento. La modalità `ui_e2e` è un'eccezione esplicita: lascia sempre acceso l'AVD, anche quando lo avvia il runner.
