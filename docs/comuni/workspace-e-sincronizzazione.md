@@ -8,14 +8,14 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
 | macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
-Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git` e il branch operativo `da-sistemare`. Non passare a `main` durante la normale sincronizzazione.
+Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git` e il branch operativo `main`. Non passare a `main` durante la normale sincronizzazione.
 
 ## Regole
 
 1. Ogni piattaforma modifica esclusivamente il proprio clone locale.
 2. Sincronizzare tramite Git: commit, push e pull.
 3. Prima di un pull verificare e salvaguardare le modifiche locali.
-4. Usare `git pull --ff-only origin da-sistemare` per la sincronizzazione ordinaria; non creare merge impliciti.
+4. Usare `git pull --ff-only origin main` per la sincronizzazione ordinaria; non creare merge impliciti.
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
@@ -33,14 +33,14 @@ La preparazione delle directory è idempotente e locale al clone. Stato e copert
 
 ## Differenza tra fetch e pull
 
-- **Fetch** (`git fetch origin`): aggiorna i riferimenti del remote, ad esempio `origin/da-sistemare`, senza modificare il branch corrente o i file di lavoro.
-- **Pull** (`git pull --ff-only origin da-sistemare`): scarica e integra gli aggiornamenti nel branch locale, solo se è possibile avanzare senza creare un merge.
+- **Fetch** (`git fetch origin`): aggiorna i riferimenti del remote, ad esempio `origin/main`, senza modificare il branch corrente o i file di lavoro.
+- **Pull** (`git pull --ff-only origin main`): scarica e integra gli aggiornamenti nel branch locale, solo se è possibile avanzare senza creare un merge.
 
 Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
 
 ## Utility check-pull per Kubuntu
 
-L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza `da-sistemare`:
+L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza `main`:
 
 ```bash
 python3 scripts/chk-pull.py
@@ -80,7 +80,7 @@ Per gli altri host, prima di ogni pull controllare branch e modifiche locali. Se
 Clear-Host
 Set-Location "C:\Users\Davide\Desktop\repos\Ciao-GUI"
 git status --short --branch
-git pull --ff-only origin da-sistemare
+git pull --ff-only origin main
 # Fine verifica.
 ```
 
@@ -90,7 +90,7 @@ git pull --ff-only origin da-sistemare
 clear
 cd /Volumes/My_Workspace/repos/Ciao-GUI || exit 1
 git status --short --branch
-git pull --ff-only origin da-sistemare
+git pull --ff-only origin main
 ```
 
 Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
