@@ -19,11 +19,14 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.common.project_config import load_project_config  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 PACKAGE = "com.dave2k.ciaogui"
-PORT = 8091
+PROJECT_CONFIG = load_project_config(ROOT)
+PORT = PROJECT_CONFIG["execution"]["tools"]["native_ui_e2e"]["port"]
 URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
 
