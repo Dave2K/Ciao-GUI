@@ -33,7 +33,7 @@ PARAM_KEYS = {
     "apk_path", "test_script", "test_args", "adb_timeout",
     "boot_timeout", "build_timeout", "install_timeout", "app_timeout",
     "test_timeout", "cleanup_timeout", "wait_time", "keep_app_open",
-    "keep_emulator_open", "dry_run", "verbose",
+    "emulator_policy", "dry_run", "verbose",
 }
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
@@ -108,7 +108,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         "test_script": params["test_script"],
         "test_args": params["test_args"],
         "keep_app_open": validate_boolean(params, "keep_app_open"),
-        "keep_emulator_open": validate_boolean(params, "keep_emulator_open"),
+        "emulator_policy": validate_choice(params, "emulator_policy", ("keep_open", "close_after")),
         "dry_run": validate_boolean(params, "dry_run"),
         "verbose": validate_boolean(params, "verbose"),
         "wait_time": validate_number(params, "wait_time", minimum=0, allow_zero=True),
@@ -259,7 +259,7 @@ def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
 
 def lifecycle_params(
     config: dict[str, Any], *, serial: str | None, app_mode: str, keep_open: bool,
-    defer_shutdown: bool = True, shutdown_avd: bool = False,
+    emulator_policy: str | None = None,
 ) -> dict[str, Any]:
     return {
         "app_name": config["app_name"],
@@ -273,19 +273,10 @@ def lifecycle_params(
         "app_timeout": config["app_timeout"],
         "wait_time": config["wait_time"],
         "app_mode": app_mode,
-        "keep_emulator_open": keep_open,
-        "defer_emulator_shutdown": defer_shutdown,
-        "shutdown_avd": shutdown_avd,
+        "emulator_policy": emulator_policy or config["emulator_policy"],
         "dry_run": False,
         "verbose": config["verbose"],
     }
-
-
-def cleanup_avd_policy(mode: str, avd_started_by_runner: bool) -> dict[str, bool]:
-    """La UI E2E lascia acceso l'AVD; gli altri mode applicano l'ownership."""
-    if mode == "ui_e2e":
-        return {"defer_shutdown": True, "shutdown_avd": False}
-    return {"defer_shutdown": False, "shutdown_avd": avd_started_by_runner}
 
 
 def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
@@ -398,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e') else 'no'}")
             print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'existing_apk') else 'no'}")
             test_label = "suite android-ui-e2e" if config["mode"] == "ui_e2e" else (config["test_script"] or "nessuno")
-            cleanup_label = "cleanup app/forwarding; AVD chiuso soltanto se avviato dal runner"
+            cleanup_label = f"cleanup app/forwarding; policy AVD={config['emulator_policy']}"
             print(f"  test: {test_label}")
             print(f"  cleanup: {cleanup_label}")
             report["result"] = "DRY_RUN"
@@ -435,7 +426,7 @@ def main(argv: list[str] | None = None) -> int:
             temp_root, "lifecycle-preflight.json", "lifecycle",
             lifecycle_params(
                 config, serial=config["serial"], app_mode="none", keep_open=True,
-                defer_shutdown=True,
+                emulator_policy="keep_open",
             ),
         )
         preflight = run_process(
@@ -521,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
                 lifecycle_params(
                     config, serial=serial,
                     app_mode="none" if mode == "lifecycle_only" else "start",
-                    keep_open=True, defer_shutdown=True,
+                    keep_open=True, emulator_policy="keep_open",
                 ),
             )
             launched = run_process(
@@ -647,7 +638,7 @@ def main(argv: list[str] | None = None) -> int:
                 lifecycle_params(
                     config, serial=serial, app_mode=cleanup_mode,
                     keep_open=True,
-                    **cleanup_avd_policy(config["mode"], avd_started_by_runner),
+                    emulator_policy=config["emulator_policy"],
                 ),
             )
             try:
@@ -661,12 +652,7 @@ def main(argv: list[str] | None = None) -> int:
                 report["phases"]["cleanup"] = {
                     "status": "PASS" if cleanup_ok else "FAIL",
                     "diagnostic": cleanup_diag,
-                    "avd_policy": (
-                        "mantenuto: policy UI E2E"
-                        if config["mode"] == "ui_e2e"
-                        else "spento: avviato dal runner" if avd_started_by_runner
-                        else "mantenuto: AVD preesistente o dispositivo fisico"
-                    ),
+                    "avd_policy": config["emulator_policy"],
                     "port_forwarding": "rimosso" if config["mode"] == "ui_e2e" else "non applicabile",
                     "output": cleaned.stdout[-12000:] if not cleanup_ok else "",
                 }
