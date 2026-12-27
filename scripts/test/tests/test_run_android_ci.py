@@ -25,7 +25,7 @@ class RunAndroidCiTests(unittest.TestCase):
 
         result = MODULE.run_targets(
             ["android", "android-tools"],
-            "Medium_Phone_API_37.0",
+            "Ciao_CI_Phone",
             "project-test.json",
             runner=runner,
         )
@@ -35,7 +35,7 @@ class RunAndroidCiTests(unittest.TestCase):
         self.assertIn("--target", calls[0][0])
         self.assertIn("android", calls[0][0])
         self.assertIn("--avd-name", calls[0][0])
-        self.assertIn("Medium_Phone_API_37.0", calls[0][0])
+        self.assertIn("Ciao_CI_Phone", calls[0][0])
         self.assertEqual(calls[0][0][-2:], ["-c", "project-test.json"])
         self.assertEqual(calls[1][0][calls[1][0].index("--target") + 1], "android-tools")
         self.assertEqual(calls[0][1]["cwd"], ROOT)
@@ -50,7 +50,7 @@ class RunAndroidCiTests(unittest.TestCase):
 
         result = MODULE.run_targets(
             ["android", "android-tools"],
-            "Medium_Phone_API_37.0",
+            "Ciao_CI_Phone",
             runner=runner,
         )
 
@@ -63,17 +63,17 @@ class RunAndroidCiTests(unittest.TestCase):
     def test_full_android_mode_runs_both_targets(self):
         with patch.object(MODULE, "run_targets", return_value=0) as run:
             self.assertEqual(
-                MODULE.main(["--avd-name", "Medium_Phone_API_37.0", "--full-android"]),
+                MODULE.main(["--avd-name", "Ciao_CI_Phone", "--full-android"]),
                 0,
             )
         run.assert_called_once_with(
-            ["android", "android-tools"], "Medium_Phone_API_37.0", None
+            ["android", "android-tools"], "Ciao_CI_Phone", None
         )
 
     def test_default_mode_runs_android_tools_only(self):
         with patch.object(MODULE, "run_targets", return_value=0) as run:
-            self.assertEqual(MODULE.main(["--avd-name", "Small_Tablet_API_37.0"]), 0)
-        run.assert_called_once_with(["android-tools"], "Small_Tablet_API_37.0", None)
+            self.assertEqual(MODULE.main(["--avd-name", "Ciao_CI_Tablet"]), 0)
+        run.assert_called_once_with(["android-tools"], "Ciao_CI_Tablet", None)
 
 
 if __name__ == "__main__":
