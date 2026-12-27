@@ -25,7 +25,7 @@ Per i comandi e i criteri di verifica consultare la [documentazione dell'updater
 ## Regole
 
 - Usare il workspace VS Code Kubuntu.
-- Tenere `build/` locale al clone e prepararlo tramite `scripts/setup/setup-build.py`.
+- Tenere `build/` locale al clone e prepararlo tramite `scripts/setup/setup-build.py`: su Kubuntu vengono create soltanto le directory `host.kubuntu` (Native Linux, Web Linux e Android), non quelle Windows/macOS/iOS.
 - Android si compila su Kubuntu o sui runner Android dedicati; selezionare sempre esplicitamente l'AVD per le prove locali.
 - Non considerare un test Linux come verifica Windows o macOS.
 
