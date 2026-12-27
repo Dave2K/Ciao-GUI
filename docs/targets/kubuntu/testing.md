@@ -26,7 +26,7 @@ Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
 ### Messaggistica
 
-Tutti gli step della suite usano per impostazione predefinita l'output essenziale: una riga `[PASS]` per i controlli riusciti e una riga `[FAIL]` o `[BLOCKED]` con la motivazione per quelli non riusciti. Per visualizzare l'output integrale dei processi figli aggiungere `--verbose`, ad esempio `python3 scripts/test/test-suite.py --step native-ui-e2e --verbose`. La modalità verbosa non cambia i test eseguiti. Report JSON e log completi restano in `build/linux/test-reports/`.
+Tutti gli step della suite usano per impostazione predefinita l'output essenziale: un punto con timestamp all'avvio dello step, il timestamp di fine senza un secondo punto e poi una riga `[PASS]`, `[FAIL]` o `[BLOCKED]` con la motivazione. La differenza tra i due timestamp rende visibile il tempo impiegato anche quando l'output dei processi figli è acquisito dal runner. Per visualizzare l'output integrale dei processi figli aggiungere `--verbose`, ad esempio `python3 scripts/test/test-suite.py --step native-ui-e2e --verbose`; in questa modalità sono mostrati i messaggi di inizio e fine. La modalità verbosa non cambia i test eseguiti. Report JSON e log completi restano in `build/linux/test-reports/`.
 
 ### Logging Native Linux
 
