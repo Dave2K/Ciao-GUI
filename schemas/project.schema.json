@@ -1093,11 +1093,26 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "android"
+        "android",
+        "native_ui_e2e"
       ],
       "properties": {
         "android": {
           "$ref": "#/$defs/androidTools"
+        },
+        "native_ui_e2e": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "port"
+          ],
+          "properties": {
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
         }
       }
     },
