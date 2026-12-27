@@ -14,9 +14,9 @@ Il workflow usa tre job GitHub-hosted su Ubuntu:
 
 - **CI**: Python 3.12, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
 - **Linux host infrastructure and desktop E2E**: dipendenze Native Linux, Rust stable e target WASM; esecuzione dell'intero target `linux-desktop` sotto Xvfb. Include manifest, formattazione, test runner, test unitari updater Linux, test Rust Native, controllo di compilazione Native, Native Logging, storage e UI E2E Slint.
-- **Android tools integration**: matrice AVD API 37 con profilo Phone e Tablet; esegue `android-tools`, inclusi selezione AVD, lifecycle, test dei componenti Android e integrazione con l'app Impostazioni di sistema. Sui runner Ubuntu standard l'accelerazione hardware dell'emulatore è disabilitata; la copertura è valida soltanto se il job completa effettivamente con PASS.
+- **Android tools integration**: matrice AVD API 36 con profilo Phone e Tablet; esegue `android-tools`, inclusi selezione AVD, lifecycle, test dei componenti Android e integrazione con l'app Impostazioni di sistema. Sui runner Ubuntu standard l'accelerazione hardware dell'emulatore è disabilitata; la copertura è valida soltanto se il job completa effettivamente con PASS.
 
-Il job Linux certifica il runtime UI Native su Linux con display X11 virtuale, non l'integrazione specifica KDE/Wayland. Il job Android certifica gli strumenti e il lifecycle su AVD effimeri API 37 Phone/Tablet; non sostituisce la build e l'E2E dell'applicazione Ciao-GUI su un AVD locale.
+Il job Linux certifica il runtime UI Native su Linux con display X11 virtuale, non l'integrazione specifica KDE/Wayland. Il job Android certifica gli strumenti e il lifecycle su AVD effimeri API 36 Phone/Tablet; non sostituisce la build e l'E2E dell'applicazione Ciao-GUI su un AVD locale.
 
 Tutti e tre i job devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
@@ -58,4 +58,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere separati i test UI desktop virtualizzati, i test AVD e le prove specifiche dell'host reale.
 
-**Ultimo aggiornamento:** 2026-12-27 — estesa la CI Linux al target desktop completo con Xvfb e alla suite Android Tools su AVD API 37 Phone/Tablet; esiti da confermare sulla PR.
+**Ultimo aggiornamento:** 2026-12-27 — estesa la CI Linux al target desktop completo con Xvfb e alla suite Android Tools su AVD API 36 Phone/Tablet; esiti da confermare sulla PR.
