@@ -20,10 +20,14 @@ from typing import Any
 VERBOSE = False
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
+COMMAND_TIMEOUT = 1800
+TARGET_STEP_TIMEOUT = 2400
 
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
+sys.path.insert(0, str(ROOT / "tools" / "common"))
+from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
