@@ -252,7 +252,7 @@ def find_latest_android_platform(sdk: Path) -> tuple[int, int, int, Path]:
     platforms = sdk / "platforms"
     candidates: list[tuple[tuple[int, int, int], int, int, int, Path]] = []
     for item in platforms.glob("android-*"):
-        match = re.fullmatch(r"android-(\d+)(?:\\.(\d+))?(?:-ext(\d+))?", item.name)
+        match = re.fullmatch(r"android-(\d+)(?:\.(\d+))?(?:-ext(\d+))?", item.name)
         source_properties = item / "source.properties"
         if not match or not (item / "android.jar").is_file() or not source_properties.is_file():
             continue
