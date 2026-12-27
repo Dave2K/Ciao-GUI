@@ -9,6 +9,7 @@ import json
 import os
 import platform
 import queue
+import re
 import shutil
 import signal
 import subprocess
@@ -405,15 +406,21 @@ def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
     return values[0], values[1]
 
 
-def android_gradle_executable(project: dict[str, Any], root: Path = ROOT) -> Path:
-    """Risolve il Gradle predisposto usando la versione condivisa di project.json."""
+def android_gradle_version(project: dict[str, Any]) -> str:
+    """Valida la versione Gradle condivisa prima di usarla in un percorso."""
     shared = project.get("execution", {}).get("environment", {}).get("shared")
     if not isinstance(shared, dict):
         raise ProjectConfigError("Sezione execution.environment.shared mancante o non valida.")
     version = shared.get("gradle_version")
-    if not isinstance(version, str) or not version.strip():
-        raise ProjectConfigError("execution.environment.shared.gradle_version deve essere una stringa non vuota.")
-    return root / "build" / "android" / "cache" / "tools" / "gradle" / f"gradle-{version.strip()}" / "bin" / "gradle"
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+(?:\\.[0-9]+){1,3}", version.strip()):
+        raise ProjectConfigError("execution.environment.shared.gradle_version deve essere una versione numerica valida.")
+    return version.strip()
+
+
+def android_gradle_executable(project: dict[str, Any], root: Path = ROOT) -> Path:
+    """Risolve il Gradle predisposto usando la versione condivisa di project.json."""
+    version = android_gradle_version(project)
+    return root / "build" / "android" / "cache" / "tools" / "gradle" / f"gradle-{version}" / "bin" / "gradle"
 
 
 def main() -> int:
@@ -969,28 +976,36 @@ def main() -> int:
 
     if args.step == "android-auth-bridge":
         # Test JVM del gateway Google: proxy locale, nessun account o accesso di rete.
-        gradle = android_gradle_executable(project)
         if host != "linux":
             results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
             print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
-        elif not gradle.is_file():
-            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": f"Gradle {project['execution']['environment']['shared']['gradle_version']} non predisposto: eseguire prima la preparazione Android"})
-            print(f"[BLOCKED] Gradle {project['execution']['environment']['shared']['gradle_version']} non predisposto: eseguire prima la preparazione Android.")
         else:
-            android_test_env = base_env.copy()
-            android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
-            android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
-            run_command(
-                "Test JVM Google Authorization gateway (proxy Play Services)",
-                [
-                    str(gradle), "--no-daemon", "--console=plain",
-                    "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
-                    "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
-                    ":app:testDebugUnitTest",
-                ],
-                android_test_env,
-                results,
-            )
+            try:
+                gradle_version = android_gradle_version(project)
+                gradle = android_gradle_executable(project)
+            except ProjectConfigError as error:
+                results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": str(error)})
+                print(f"[BLOCKED] Configurazione Gradle non valida: {error}")
+            else:
+                if not gradle.is_file():
+                    reason = f"Gradle {gradle_version} non predisposto: eseguire prima la preparazione Android"
+                    results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": reason})
+                    print(f"[BLOCKED] {reason}.")
+                else:
+                    android_test_env = base_env.copy()
+                    android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
+                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
+                    run_command(
+                        "Test JVM Google Authorization gateway (proxy Play Services)",
+                        [
+                            str(gradle), "--no-daemon", "--console=plain",
+                            "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
+                            "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
+                            ":app:testDebugUnitTest",
+                        ],
+                        android_test_env,
+                        results,
+                    )
 
     if args.step == "android-smoke":
         if host != "linux":
