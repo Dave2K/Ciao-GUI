@@ -32,7 +32,7 @@ La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifac
 
 ## Configurazione dell'orchestratore
 
-I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `lifecycle_only` e `ui_e2e`. Selezionare il profilo con `--scenario ID`.
+I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `lifecycle_only`, `ui_e2e`, `android_suite_prepare` e `android_suite_settings`. Gli ultimi due sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
 
 Avvio diretto dell'orchestratore dalla root della repository:
 

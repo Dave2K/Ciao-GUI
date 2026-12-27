@@ -94,6 +94,21 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             )
         self.assertIsNone(serial)
 
+    def test_captures_avd_state_from_named_android_suite_profile(self) -> None:
+        project = self.profile_project(avd_name=None)
+        project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["android_suite_prepare"] = {
+            "avd_name": "Medium_Phone_API_37.0",
+            "serial": None,
+        }
+        with patch.object(
+            module, "running_avds",
+            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
+        ):
+            serial = module.capture_android_target_avd_state(
+                project, "adb", "emulator", profile_name="android_suite_prepare",
+            )
+        self.assertEqual(serial, "emulator-5554")
+
     def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
         active = {"Medium_Phone_API_37.0": "emulator-5554"}
         devices_after_shutdown = subprocess.CompletedProcess(

@@ -75,6 +75,15 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "pipeline")
         self.assertEqual(config["profile"], "Release")
 
+    def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
+        prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])
+        settings = RUNNER.load_configuration(["--scenario", "android_suite_settings"])
+        self.assertEqual(prepare["mode"], "lifecycle_only")
+        self.assertEqual(prepare["emulator_policy"], "keep_open")
+        self.assertEqual(settings["mode"], "installed_app")
+        self.assertEqual(settings["app_package"], "com.android.settings")
+        self.assertEqual(settings["emulator_policy"], "keep_open")
+
     def test_selected_project_document_controls_mcp_port(self):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         project["execution"]["tools"]["native_ui_e2e"]["port"] = 8123

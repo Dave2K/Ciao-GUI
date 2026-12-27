@@ -78,7 +78,7 @@ def propagate_android_serial(
             "Profilo execution.tools.android.app_test_runner.profiles.ui_e2e non disponibile."
         ) from error
     if not isinstance(profile, dict):
-        raise AvdSelectionError("Il profilo Android ui_e2e non è un oggetto valido.")
+        raise AvdSelectionError(f"Il profilo Android {profile_name} non è un oggetto valido.")
 
     active_avds = running_avds(adb, emulator)
     configured_name = profile.get("avd_name")
@@ -126,13 +126,13 @@ def propagate_android_serial(
 
 
 def capture_android_target_avd_state(
-    project: dict[str, Any], adb: str, emulator: str,
+    project: dict[str, Any], adb: str, emulator: str, *, profile_name: str = "ui_e2e",
 ) -> str | None:
     """Restituisce il seriale dell'AVD target se era già attivo all'ingresso."""
     try:
-        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][profile_name]
     except (KeyError, TypeError) as error:
-        raise AvdSelectionError("Profilo Android ui_e2e non disponibile.") from error
+        raise AvdSelectionError(f"Profilo Android {profile_name} non disponibile.") from error
     if not isinstance(profile, dict):
         raise AvdSelectionError("Il profilo Android ui_e2e non è un oggetto valido.")
     active = running_avds(adb, emulator)
@@ -419,13 +419,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "test-runner", "python-unit-tests", "all"),
+        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "android-suite-prepare", "android-app-process-tests", "android-build-tests", "android-avd-selection-tests", "android-emulator-lifecycle-tests", "android-app-test-runner-tests", "android-run-android-os-tests", "android-suite-settings", "setup-environment", "test-runner", "python-unit-tests", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
     parser.add_argument(
         "--target",
-        choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop", "python-unit-tests"),
+        choices=("linux-desktop", "web", "android", "android-tools", "windows-desktop", "macos-desktop", "python-unit-tests"),
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     add_config_argument(parser)
@@ -453,6 +453,7 @@ def main() -> int:
         "linux-desktop": ("manifest", "format", "test-runner", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
         "web": ("test-runner", "web-tests", "wasm", "web-e2e"),
         "android": ("test-runner", "android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
+        "android-tools": ("android-suite-prepare", "android-app-process-tests", "android-build-tests", "android-avd-selection-tests", "android-emulator-lifecycle-tests", "android-app-test-runner-tests", "android-run-android-os-tests", "android-suite-settings"),
         "windows-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
         "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "shell"),
         "python-unit-tests": ("python-unit-tests",),
@@ -461,6 +462,7 @@ def main() -> int:
         required_host = {
             "linux-desktop": "linux",
             "android": "linux",
+            "android-tools": "linux",
             "windows-desktop": "windows",
             "macos-desktop": "macos",
         }.get(args.target)
@@ -476,12 +478,14 @@ def main() -> int:
         android_initial_serial: str | None = None
         android_initial_state_known = True
         android_profile_name: str | None = None
-        if args.target == "android":
-            android_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+        if args.target in ("android", "android-tools"):
+            android_profile_key = "ui_e2e" if args.target == "android" else "android_suite_prepare"
+            android_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][android_profile_key]
             android_profile_name = android_profile.get("avd_name")
             try:
                 android_initial_serial = capture_android_target_avd_state(
                     project, base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    profile_name=android_profile_key,
                 )
             except AvdSelectionError as error:
                 android_initial_state_known = False
@@ -511,6 +515,7 @@ def main() -> int:
             command_budget_limited_step = remaining_command_time <= TARGET_STEP_TIMEOUT + 10
             report(f"TARGET {args.target}: {step}", verbalize=VERBOSE)
             step_timed_out = False
+            step_interrupted = False
             try:
                 child_env = base_env.copy()
                 child_env["PYTHONUNBUFFERED"] = "1"
@@ -523,6 +528,11 @@ def main() -> int:
                 partial_stdout = error.output.decode(errors="replace") if isinstance(error.output, bytes) else (error.output or "")
                 partial_stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
                 completed = subprocess.CompletedProcess(child_command, 124, partial_stdout, partial_stderr)
+            except KeyboardInterrupt:
+                step_interrupted = True
+                completed = subprocess.CompletedProcess(
+                    child_command, 130, "", "Esecuzione interrotta dall'utente.",
+                )
             aggregate_log_chunks.append(
                 f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n"
                 f"--- stderr ---\n{completed.stderr}\n"
@@ -546,6 +556,23 @@ def main() -> int:
                         "status": "FAIL",
                         "reason": str(error),
                     })
+            if args.target == "android-tools" and step == "android-suite-prepare" and completed.returncode == 0:
+                try:
+                    active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
+                    selected_serial = active_avds.get(android_profile_name or "")
+                    if not selected_serial:
+                        raise AvdSelectionError(
+                            f"AVD della suite {android_profile_name!r} non risulta attivo e pronto dopo la preparazione."
+                        )
+                    base_env["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
+                    if VERBOSE:
+                        print(f"AVD selezionato per i sette test Android: {selected_serial}")
+                except (AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
+                    aggregate_results.append({
+                        "name": "Selezione AVD per suite sette test Android",
+                        "status": "FAIL",
+                        "reason": str(error),
+                    })
             if step_timed_out:
                 timeout_reason = (f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s" if command_budget_limited_step else f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s")
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": timeout_reason})
@@ -566,16 +593,43 @@ def main() -> int:
                 verbalize=VERBOSE,
                 marker=False,
             )
+            if args.target == "android-tools" and step == "android-suite-prepare" and completed.returncode != 0:
+                for pending_step in selected_steps[selected_steps.index(step) + 1:]:
+                    aggregate_results.append({
+                        "name": pending_step,
+                        "status": "BLOCKED",
+                        "reason": "Suite interrotta: preparazione AVD non riuscita.",
+                    })
+                break
+            if args.target == "android-tools" and step_interrupted:
+                for pending_step in selected_steps[selected_steps.index(step) + 1:]:
+                    aggregate_results.append({
+                        "name": pending_step,
+                        "status": "SKIP",
+                        "reason": "Suite interrotta dall'utente.",
+                    })
+                break
 
-        if args.target == "android":
+        if args.target in ("android", "android-tools"):
             try:
-                app_cleanup = cleanup_android_target_app(base_env, project)
+                if args.target == "android":
+                    app_cleanup = cleanup_android_target_app(base_env, project)
+                else:
+                    settings_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["android_suite_settings"]
+                    serial = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+                    if not serial:
+                        active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
+                        serial = active_avds.get(android_profile_name or "", "")
+                    app_cleanup = (
+                        force_stop_and_verify(base_env.get("ADB", "adb"), serial, settings_profile["app_package"], timeout=30)
+                        if serial else None
+                    )
                 if app_cleanup is not None:
                     aggregate_results.append({
                         "name": "Cleanup finale app Android - processo arrestato e verificato",
                         "status": "PASS",
                     })
-            except (AndroidAppProcessError, OSError, subprocess.TimeoutExpired) as error:
+            except (AndroidAppProcessError, AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
                 aggregate_results.append({
                     "name": "Cleanup finale app Android",
                     "status": "FAIL",
@@ -663,6 +717,39 @@ def main() -> int:
                 base_env,
                 results,
             )
+
+    if args.step == "android-suite-prepare":
+        run_command(
+            "Avvio AVD per la suite Android (senza spegnerlo)",
+            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_prepare"],
+            base_env,
+            results,
+        )
+
+    android_file_tests = {
+        "android-app-process-tests": ROOT / "tools" / "android" / "test_android_app_process.py",
+        "android-build-tests": ROOT / "tools" / "android" / "test_android_build.py",
+        "android-avd-selection-tests": ROOT / "tools" / "android" / "test_avd_selection.py",
+        "android-emulator-lifecycle-tests": ROOT / "tools" / "android" / "test_emulator_lifecycle.py",
+        "android-app-test-runner-tests": ROOT / "tools" / "android" / "app-test-runner" / "test_app_test_runner.py",
+        "android-run-android-os-tests": ROOT / "scripts" / "run" / "tests" / "test_run_android_os.py",
+    }
+    if args.step in android_file_tests:
+        test_file = android_file_tests[args.step]
+        run_command(
+            f"Test Android: {test_file.relative_to(ROOT).as_posix()}",
+            [sys.executable, "-m", "unittest", "discover", "-s", str(test_file.parent), "-p", test_file.name, "-v"],
+            base_env,
+            results,
+        )
+
+    if args.step == "android-suite-settings":
+        run_command(
+            "Test d'integrazione Android Settings (ultimo test della suite)",
+            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_settings"],
+            base_env,
+            results,
+        )
 
     if args.step in ("all", "test-runner"):
         run_command(
