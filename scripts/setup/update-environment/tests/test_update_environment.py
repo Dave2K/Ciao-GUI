@@ -348,9 +348,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_vscode_repository_migra_la_vecchia_sorgente_duplicata(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----
-key
-"
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
         source_text = {}
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
