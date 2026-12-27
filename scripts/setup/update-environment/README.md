@@ -24,13 +24,13 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 | Componente | Fonte canonica |
 |---|---|
 | APT, repository VS Code, installer Rustup e target Rust | `execution.environment.platform.linux.targets` |
-| Versioni Android Platform, NDK, Build Tools e Gradle | `execution.environment.shared` |
-| JDK Android | Pacchetto `openjdk-<version>-jdk` dichiarato nel modulo APT Android |
+| Android SDK Platform, Build-Tools, NDK | Catalogo Android SDK stabile: selezione automatica delle release più recenti |
+| JDK Android | Pacchetto `default-jdk`; versione minima verificata >=17, major Java/Javac coerenti |
 | Versione minima Rust | `workspace.package.rust-version` in `Cargo.toml` |
 | Versione minima Trunk | `execution.environment.platform.linux.targets.web.modules.cargo.trunk.minimum_version` |
 | Python minimo, pacchetti e browser Playwright | `execution.environment.platform.linux.targets.web.modules.python.playwright` |
 | Virtualenv Playwright | Percorso `virtualenv` nella configurazione Playwright |
-| Cache, archivio e installazione Gradle | `execution.build_layout` e `execution.environment.platform.linux.targets.android.modules.gradle` |
+| Gradle | Release stabile corrente da `services.gradle.org/versions/current`; checksum SHA-256 ufficiale verificato. Cache/installazione da `execution.build_layout` e modulo Gradle |
 
 I percorsi di cache e installazione Gradle sono risolti tramite `resolve_build_layout_path`; il virtualenv Playwright è obbligatoriamente configurato. Non esistono fallback hardcoded per questi percorsi. Configurazioni mancanti, ambigue, non valide o esterne alla root producono un errore esplicito.
 
@@ -38,8 +38,8 @@ La directory dell'Android SDK resta una preferenza locale: viene rilevata tramit
 
 ## Verifiche automatiche
 
-I test unitari sono in `scripts/setup/update-environment/tests/test_update_environment.py` e fanno parte della discovery Python della CI. Coprono selezione dei moduli, diagnostica, installazione configurata, percorsi Gradle, versioni e rifiuto di parametri mancanti o traversal.
+I test unitari sono in `scripts/setup/update-environment/tests/test_update_environment.py` e fanno parte della discovery Python della CI. Coprono selezione dei moduli, diagnostica, selezione dinamica di SDK/NDK/Build-Tools, risoluzione Gradle latest-stable con checksum e rifiuto di parametri mancanti o traversal.
 
-La CI verifica compilazione Native/Web, Native UI E2E e Web Playwright E2E; un job Android separato esegue le suite runtime su emulatori API 37.0 Phone/Tablet. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Kubuntu dell'utente.
+La CI verifica compilazione Native/Web, Native UI E2E e Web Playwright E2E; un job preliminare seleziona l'API stabile più recente con system image Google APIs x86_64 e due job Android eseguono le suite runtime Phone/Tablet. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Kubuntu dell'utente.
 
 **Ultimo aggiornamento:** 2026-12-27 — rimossi i fallback dei percorsi Linux; versioni e directory operative derivano dalle fonti canoniche.
