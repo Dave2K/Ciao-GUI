@@ -23,13 +23,15 @@ from typing import Sequence
 
 
 TOOLS_ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(TOOLS_ROOT))
 from common.config import (  # noqa: E402
-    ConfigError, load_params, parse_params_path, validate_boolean,
-    validate_choice, validate_number,
+    ConfigError, validate_boolean, validate_choice, validate_number,
 )
-
-ROOT = Path(__file__).resolve().parents[2]
+from tools.common.project_config import (  # noqa: E402
+    ProjectConfigError, add_config_argument, load_project_config,
+)
 GRADLE_VERSION = "9.3.1"
 NDK_REVISION = "30.0.16248370"
 ANDROID_API = "26"
@@ -475,13 +477,20 @@ def load_build_params(
     *,
     script_dir: Path | None = None,
 ) -> argparse.Namespace:
-    """Carica e valida tutti i parametri operativi dal JSON."""
-    params = load_params(
-        script_dir or (Path(__file__).resolve().parent / "build"),
-        path,
-        allowed_keys=BUILD_PARAM_KEYS,
-        required_keys=BUILD_PARAM_KEYS,
-    )
+    """Carica i parametri builder da execution.tools.android.builder."""
+    project = load_project_config(script_dir or ROOT, path)
+    params = project.get("execution", {}).get("tools", {}).get("android", {}).get("builder")
+    if not isinstance(params, dict):
+        raise ConfigError("Sezione execution.tools.android.builder mancante o non valida.")
+    unknown = sorted(set(params) - set(BUILD_PARAM_KEYS))
+    missing = sorted(set(BUILD_PARAM_KEYS) - set(params))
+    if unknown or missing:
+        detail = []
+        if unknown:
+            detail.append("chiavi non riconosciute: " + ", ".join(unknown))
+        if missing:
+            detail.append("chiavi mancanti: " + ", ".join(missing))
+        raise ConfigError("Configurazione builder non valida: " + "; ".join(detail))
     serial = params["serial"]
     if not isinstance(serial, str) or not serial.strip():
         raise ConfigError("Il parametro 'serial' deve essere una stringa non vuota.")
@@ -496,10 +505,12 @@ def load_build_params(
     )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build Android Ciao-GUI.")
+    add_config_argument(parser)
+    cli = parser.parse_args(argv)
     try:
-        params_path = parse_params_path()
-        args = load_build_params(params_path)
+        args = load_build_params(cli.config_path)
         context = prepare_context(args)
         detect_device_abi(context, args)
         verify_rust_target(context, args)
@@ -523,7 +534,7 @@ def main() -> int:
         }
         print("ANDROID_BUILD_RESULT=" + json.dumps(result, ensure_ascii=False))
         return 0
-    except (BuildError, ConfigError, OSError, UnicodeError) as error:
+    except (BuildError, ConfigError, ProjectConfigError, OSError, UnicodeError) as error:
         print(f"ERRORE BUILD ANDROID: {error}", file=sys.stderr)
         print("ANDROID_BUILD_RESULT=" + json.dumps({"result": "ERROR", "error": str(error)}, ensure_ascii=False), file=sys.stderr)
         return 1
