@@ -16,7 +16,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from tools.common.project_config import add_config_argument, load_project_config
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
 
 
 class SetupBuildError(Exception):
@@ -134,7 +134,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     elapsed = time.monotonic() - started
     print("\nStruttura build pronta.")
     print(f"Repository: {root}")
-    print("Piattaforme: linux, macos, windows, android, ios")
+    print("Layout host-target letto da project.json.")
     print("Native e Web sono separati per host; Android e iOS hanno output Cargo, log, cache e artefatti indipendenti.")
     print("Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.")
     print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s")
