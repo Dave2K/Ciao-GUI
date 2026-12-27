@@ -1117,42 +1117,6 @@
         },
         "test_suite": {
           "$ref": "#/$defs/testSuiteConfig"
-        },
-        "web_runner": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "bind_address",
-            "trunk_port",
-            "backend_port",
-            "backend_health_path",
-            "browser_e2e_port"
-          ],
-          "properties": {
-            "bind_address": {
-              "type": "string",
-              "minLength": 1
-            },
-            "trunk_port": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 65535
-            },
-            "backend_port": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 65535
-            },
-            "backend_health_path": {
-              "type": "string",
-              "pattern": "^/"
-            },
-            "browser_e2e_port": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 65535
-            }
-          }
         }
       }
     },
