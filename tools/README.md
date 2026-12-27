@@ -76,9 +76,9 @@ python3 scripts/test/test-suite.py --target android-tools --avd-name "Nome_AVD"
 
 ## Verifiche e limiti
 
-La CI Linux esegue la discovery delle suite unitarie Python, valida `project.json`, prepara il workspace, verifica la toolchain Rust Native/Web e lancia Native UI E2E su Xvfb e Web E2E con Playwright. Il PASS CI non dimostra che ogni componente sia stato eseguito su AVD reale né che funzioni su Windows/macOS. Il registro [stato-strumenti](../docs/comuni/stato-strumenti.md) distingue test unitari, runtime Kubuntu e piattaforme non verificate.
+La CI esegue la discovery delle suite unitarie Python, valida `project.json`, prepara il workspace, verifica la toolchain Rust Native/Web, lancia Native UI E2E su Xvfb e Web E2E con Playwright; un job Android separato esegue il target completo su emulatore API 37.0 Phone e `android-tools` su Phone/Tablet. Il PASS non certifica dispositivi fisici o runtime Windows/macOS. Il registro [stato-strumenti](../docs/comuni/stato-strumenti.md) distingue test unitari, runtime Kubuntu e piattaforme non verificate.
 
 Per riutilizzare questi componenti in un altro progetto, il lavoro residuo è separare le assunzioni Ciao-GUI dal builder e dalla modalità UI E2E, mantenendo le primitive AVD/ADB indipendenti; non basta copiare la directory e rinominare i package.
 
 
-**Ultimo aggiornamento:** 2026-12-27 — documentato l'uso obbligatorio del resolver `execution.build_layout` nei consumer Native, Web e Android; CI Linux estesa agli E2E automatizzabili.
+**Ultimo aggiornamento:** 2026-12-27 — documentato l'uso obbligatorio del resolver `execution.build_layout` nei consumer Native, Web e Android; CI estesa a Native/Web E2E e runtime Android API 37.0.
