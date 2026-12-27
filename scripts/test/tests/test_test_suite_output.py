@@ -87,9 +87,9 @@ class TestSuiteOutputTests(unittest.TestCase):
             module.subprocess, "run", side_effect=subprocess.TimeoutExpired(["fake"], 12, output="partial output")
         ), redirect_stdout(output):
             results = []
-            module.COMMAND_TIMEOUT = 12
+            module.TARGET_STEP_TIMEOUT = 12
             module.run_command("Slow test", ["fake"], {}, results)
-        self.assertIn("[FAIL] Slow test - TIMEOUT dopo 12s", output.getvalue())
+        self.assertIn("[FAIL] Slow test - TIMEOUT step dopo 12s", output.getvalue())
         self.assertEqual(results[0]["status"], "FAIL")
         self.assertEqual(results[0]["reason"], "TIMEOUT dopo 12s")
         self.assertIn("partial output", module.LOG_CHUNKS[0])
