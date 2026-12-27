@@ -785,13 +785,15 @@ class UpdateEnvironmentTests(unittest.TestCase):
             module = {
                 "packages": ["cmdline-tools/latest", "platform-tools"],
                 "system_image": {
-                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "default": "system-images/{latest_android_system_image}",
                     "use_avd_config_when_available": True,
                 },
             }
             with (
                 patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
                 patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-37", "build-tools/37.0.0", "ndk/30.1.2"]),
+                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-37/google_apis_ps16k/x86_64"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
@@ -824,13 +826,15 @@ class UpdateEnvironmentTests(unittest.TestCase):
             module = {
                 "packages": ["cmdline-tools/latest", "platform-tools"],
                 "system_image": {
-                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "default": "system-images/{latest_android_system_image}",
                     "use_avd_config_when_available": True,
                 },
             }
             with (
                 patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
                 patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-37", "build-tools/37.0.0", "ndk/30.1.2"]),
+                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-37/google_apis_ps16k/x86_64"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
