@@ -56,9 +56,9 @@ class RunWebTests(unittest.TestCase):
 
     def test_trunk_version_parse_and_minimum(self):
         self.assertEqual(module.parse_trunk_version("trunk 0.22.2"), (0, 22, 2))
-        self.assertEqual(module.check_trunk_version("trunk 0.25.1"), "0.25.1")
+        self.assertEqual(module.check_trunk_version("trunk 0.25.1", "0.22.2"), "0.25.1")
         with self.assertRaisesRegex(module.LauncherError, "Trunk >=0.22.2"):
-            module.check_trunk_version("trunk 0.22.1")
+            module.check_trunk_version("trunk 0.22.1", "0.22.2")
         with self.assertRaisesRegex(module.LauncherError, "interpretare"):
             module.parse_trunk_version("trunk nightly")
 
@@ -141,11 +141,48 @@ class RunWebTests(unittest.TestCase):
         (repo / "Cargo.lock").touch()
         (repo / f"build/{host}/web/cargo").mkdir(parents=True)
         (repo / f"build/{host}/web/artifacts/dist").mkdir(parents=True)
+        (repo / f"build/{host}/web/logs/debug").mkdir(parents=True)
+        (repo / f"build/{host}/web/logs/release").mkdir(parents=True)
         web.mkdir(parents=True)
         (repo / f"build/{host}/web/cargo/debug").mkdir(parents=True)
         server = repo / f"build/{host}/web/cargo/debug/ciao-gui-web-server"
         server.touch()
         server.chmod(0o755)
+        host_id = "host.kubuntu" if host == "linux" else "host.macos"
+        platform_id = "linux" if host == "linux" else "macos"
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": host_id,
+                    "target": "target.web-browser",
+                    "directories": [
+                        f"{host}/web/cargo/debug",
+                        f"{host}/web/cargo/release",
+                        f"{host}/web/artifacts/dist",
+                        f"{host}/web/logs/debug",
+                        f"{host}/web/logs/release",
+                    ],
+                }],
+                "environment": {
+                    "platform": {
+                        platform_id: {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "cargo": {
+                                            "trunk": {"minimum_version": "0.22.2"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+            },
+        }
+        import json
+        (repo / "project.json").write_text(json.dumps(project), encoding="utf-8")
         return repo, script, server
 
     @patch.object(module, "require_command")
