@@ -184,7 +184,18 @@ class TestSuiteOutputTests(unittest.TestCase):
         project = {
             "execution": {
                 "environment": {
-                    "shared": {"gradle_version": "9.8.2"}
+                    "shared": {"gradle_version": "9.8.2"},
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "android": {
+                                    "modules": {
+                                        "gradle": {"install_directory": "build/android/cache/tools/gradle"}
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -208,6 +219,26 @@ class TestSuiteOutputTests(unittest.TestCase):
     def test_android_gradle_path_rejects_missing_version(self) -> None:
         with self.assertRaisesRegex(module.ProjectConfigError, "gradle_version"):
             module.android_gradle_executable({"execution": {"environment": {"shared": {}}}})
+        project = {
+            "execution": {
+                "environment": {
+                    "shared": {"gradle_version": "9.8.2"},
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "android": {
+                                    "modules": {
+                                        "gradle": {"install_directory": "/tmp/outside"}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
+            module.android_gradle_executable(project, Path("/tmp/ciao-project"))
 
     def test_app_test_runner_command_forwards_config_and_avd(self) -> None:
         command = module.app_test_runner_command(
