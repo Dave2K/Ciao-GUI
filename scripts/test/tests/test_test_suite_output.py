@@ -54,7 +54,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertIsNone(serial)
 
     def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
-        active = {"Medium_Phone_API_37.0": "emulator-5554"}
+        active = {"Pixel_Phone": "emulator-5554"}
         devices_after_shutdown = subprocess.CompletedProcess(
             ["adb", "devices"], 0, "List of devices attached\n", "",
         )
@@ -66,7 +66,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             ],
         ) as run:
             message = module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554", timeout=1,
             )
         self.assertIn("arrestato", message)
@@ -75,10 +75,10 @@ class AndroidAvdPropagationTests(unittest.TestCase):
     def test_aggregate_cleanup_preserves_preexisting_avd(self) -> None:
         with patch.object(
             module, "running_avds",
-            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
+            return_value={"Pixel_Phone": "emulator-5554"},
         ), patch.object(module.subprocess, "run") as run:
             message = module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial="emulator-5554", selected_serial="emulator-5554", timeout=120,
             )
         self.assertIn("mantenuto acceso", message)
@@ -89,7 +89,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             module.subprocess, "run",
         ) as run:
             message = module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554", timeout=120,
             )
         self.assertIn("già spento", message)
