@@ -115,4 +115,4 @@
 - Non usare questo documento come registro delle attività aperte: la fonte canonica è [Problemi noti e debito tecnico](../comuni/problemi-trasversali.md).
 
 
-**Ultimo aggiornamento:** 2026-12-21 17:29 — riferimenti aggiornati alla struttura documentale per ambito e target.
+**Ultimo aggiornamento:** 2026-12-27 — approvata la centralizzazione della configurazione strutturale e operativa in `project.json` (D-012).
