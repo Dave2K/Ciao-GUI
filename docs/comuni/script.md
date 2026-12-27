@@ -4,13 +4,14 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 
 ## Strategia di migrazione multipiattaforma
 
-La migrazione degli script in Python procede per fasi, con questo ordine vincolante:
+La conversione degli script in Python segue l'ordine Kubuntu/Linux → Windows → macOS/iOS, ma **è temporaneamente subordinata alla centralizzazione della configurazione in `project.json`**. Prima si stabilizzano modello dati, schema, lettore comune e migrazione degli strumenti già disponibili; soltanto dopo riprende la conversione delle implementazioni Windows e macOS/iOS.
 
-1. **Kubuntu/Linux:** convertire progressivamente la logica degli script in Python e completare qui la prima implementazione funzionante.
+Quando la conversione riprenderà:
+1. **Kubuntu/Linux:** completare e validare la prima implementazione funzionante basata sul contratto centralizzato.
 2. **Windows:** riutilizzare la logica Python realizzata su Linux e adattare le sole differenze necessarie per il sistema operativo e i relativi strumenti.
 3. **macOS/iOS:** riutilizzare la stessa base Python e affrontare separatamente le integrazioni specifiche Apple, Xcode, firma, provisioning e toolchain iOS.
 
-Linux è la prima base di implementazione, Windows la seconda fase di adattamento e macOS/iOS la fase successiva. La logica comune non va riscritta tre volte e la compatibilità si dichiara soltanto dopo le verifiche effettive su ciascuna piattaforma.
+La logica comune non va riscritta tre volte e la compatibilità si dichiara soltanto dopo le verifiche effettive su ciascuna piattaforma.
 
 ## Linguaggio e organizzazione
 
