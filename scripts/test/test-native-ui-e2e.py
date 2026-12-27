@@ -19,11 +19,28 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.common.project_config import load_project_config  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 PACKAGE = "com.dave2k.ciaogui"
-PORT = 8091
+def configured_mcp_port() -> int:
+    configured = os.environ.get("CIAO_GUI_UI_TESTING_PORT")
+    if configured is not None:
+        try:
+            port = int(configured)
+        except ValueError as error:
+            raise RuntimeError("CIAO_GUI_UI_TESTING_PORT deve essere un intero.") from error
+    else:
+        project = load_project_config(ROOT)
+        port = project["execution"]["tools"]["native_ui_e2e"]["port"]
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise RuntimeError("Porta MCP Native UI E2E non valida.")
+    return port
+
+
+PORT = configured_mcp_port()
 URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
 
@@ -315,6 +332,7 @@ def restart_android_app(adb: str, serial: str) -> None:
     started = adb_run(
         adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
         "--ez", "ciao_gui_ui_testing", "true",
+        "--ei", "ciao_gui_ui_testing_port", str(PORT),
     )
     if started.returncode:
         raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")

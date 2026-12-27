@@ -10,6 +10,7 @@ import os
 import platform
 import re
 import shutil
+import shlex
 import stat
 import subprocess
 import sys
@@ -22,22 +23,59 @@ from pathlib import Path
 from typing import Any, Sequence
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
+
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
-ANDROID_NDK_VERSION = "30.0.16248370"
-ANDROID_PLATFORM = "37.0"
-BUILD_TOOLS_VERSION = "37.0.0"
-GRADLE_VERSION = "9.3.1"
-GRADLE_SHA256 = "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
-EXTENSIONS = (
-    "openai.chatgpt", "rust-lang.rust-analyzer", "Slint.slint",
-    "vadimcn.vscode-lldb", "ms-vscode.wasm-dwarf-debugging",
-)
+ANDROID_NDK_VERSION = ""
+ANDROID_PLATFORM = ""
+BUILD_TOOLS_VERSION = ""
+GRADLE_VERSION = ""
+GRADLE_SHA256 = ""
+EXTENSIONS: tuple[str, ...] = ()
 
 
 class ConfigError(ValueError):
     pass
+
+
+def apply_shared_settings(project_document: dict[str, Any]) -> None:
+    """Carica i parametri condivisi dal solo punto canonico project.json."""
+    environment = project_document.get("execution", {}).get("environment", {})
+    shared = environment.get("shared")
+    required = (
+        "android_ndk_version", "android_platform", "android_build_tools_version",
+        "gradle_version", "gradle_sha256", "vscode_extensions",
+    )
+    if not isinstance(shared, dict):
+        raise ConfigError("execution.environment.shared mancante o non valida.")
+    missing = [key for key in required if key not in shared]
+    if missing:
+        raise ConfigError("Configurazione shared incompleta: " + ", ".join(missing) + ".")
+    for key in required[:-1]:
+        if not isinstance(shared[key], str) or not shared[key].strip():
+            raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
+    if not re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", shared["gradle_version"]):
+        raise ConfigError("execution.environment.shared.gradle_version non è una versione Gradle valida.")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["gradle_sha256"]):
+        raise ConfigError("execution.environment.shared.gradle_sha256 deve contenere 64 cifre esadecimali.")
+    extensions = shared["vscode_extensions"]
+    if not isinstance(extensions, list) or not all(
+        isinstance(item, str) and item.strip() for item in extensions
+    ):
+        raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
+    global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION
+    global GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS
+    ANDROID_NDK_VERSION = shared["android_ndk_version"]
+    ANDROID_PLATFORM = shared["android_platform"]
+    BUILD_TOOLS_VERSION = shared["android_build_tools_version"]
+    GRADLE_VERSION = shared["gradle_version"]
+    GRADLE_SHA256 = shared["gradle_sha256"]
+    EXTENSIONS = tuple(extensions)
 
 
 class OperationError(RuntimeError):
@@ -97,30 +135,58 @@ def check_python() -> tuple[int, int, int] | None:
     return None
 
 
-def check_playwright() -> bool:
+def configured_project_path(value: Any, default: str, label: str) -> Path:
+    if value is not None and not isinstance(value, str):
+        raise ConfigError(f"{label} deve essere un percorso stringa.")
+    candidate = Path(value or default).expanduser()
+    if not candidate.is_absolute():
+        candidate = ROOT / candidate
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(ROOT.resolve())
+    except ValueError as error:
+        raise ConfigError(f"{label} deve rimanere all'interno della repository: {value!r}.") from error
+    return resolved
+
+
+def check_playwright(config: dict[str, Any] | None = None) -> bool:
     section("Playwright e Chromium per Web E2E")
-    python = ROOT / "build/linux/web-e2e-venv/bin/python"
+    config = config or {}
+    virtualenv = configured_project_path(
+        config.get("virtualenv"), "build/linux/web-e2e-venv", "playwright.virtualenv"
+    )
+    python = virtualenv / "bin/python"
+    browsers = config.get("browsers", ["chromium"])
+    packages = config.get("packages", ["playwright"])
+    if not isinstance(browsers, list) or not browsers or not all(
+        isinstance(item, str) and item.strip() for item in browsers
+    ):
+        raise ConfigError("playwright.browsers deve essere un elenco non vuoto di stringhe.")
+    if not isinstance(packages, list) or not packages or not all(
+        isinstance(item, str) and item.strip() for item in packages
+    ):
+        raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
     if not python.is_file():
         say(f"[AVVISO] Virtualenv E2E non trovato: {python}")
         return False
-    result = command([python, "-m", "pip", "show", "playwright"], check=False)
+    result = command([python, "-m", "pip", "show", *packages], check=False)
     if result.returncode:
-        say("[AVVISO] Pacchetto Playwright mancante nel virtualenv E2E")
+        say("[AVVISO] Pacchetti Playwright mancanti nel virtualenv E2E")
         return False
-    dry = command([python, "-m", "playwright", "install", "--dry-run", "chromium"], check=False)
+    dry = command([python, "-m", "playwright", "install", "--dry-run", *browsers], check=False)
     listing = command([python, "-m", "playwright", "install", "--list"], check=False)
     expected = re.findall(r"^\s*Install location:\s*(.+?)\s*$", dry.stdout or "", re.M)
     listed = set(re.findall(r"(/[\w./-]+)", listing.stdout or ""))
     missing = [os.path.normpath(item) for item in expected
                if os.path.normpath(item) not in listed or not Path(item).is_dir()]
     if dry.returncode == 0 and listing.returncode == 0 and expected and not missing:
-        say(f"[OK] Playwright e {len(expected)} revisioni/componenti Chromium presenti")
+        say(f"[OK] Playwright e {len(expected)} revisioni/componenti browser presenti")
         return True
-    say("[AVVISO] Revisioni Chromium/Headless Shell/componenti ausiliari mancanti o non coerenti")
+    say("[AVVISO] Revisioni browser/componenti ausiliari mancanti o non coerenti")
     return False
 
 
-def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str]) -> bool:
+def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str = "0.22.2") -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
@@ -167,8 +233,12 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
         if has("trunk"):
             trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
             parsed = version_tuple(trunk_version)
-            trunk_ok = bool(parsed and parsed >= (0, 22, 2))
-            say(f"[OK] Trunk {trunk_version}" if trunk_ok else f"[AVVISO] Trunk non conforme: {trunk_version}")
+            minimum = version_tuple(trunk_minimum_version)
+            trunk_ok = bool(parsed and minimum and parsed >= minimum)
+            say(
+                f"[OK] Trunk {trunk_version} (richiesto >= {trunk_minimum_version})"
+                if trunk_ok else f"[AVVISO] Trunk non conforme: {trunk_version} (richiesto >= {trunk_minimum_version})"
+            )
             ok = ok and (trunk_ok or not strict)
         else:
             say("[AVVISO] Trunk non installato")
@@ -182,7 +252,7 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
     return ok
 
 
-def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool) -> bool:
+def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
     section("Integrità Kubuntu/Linux")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
@@ -257,8 +327,8 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             say(f"[{issue}] JDK 17 non trovato")
             errors += strict
         required_files = (
-            sdk / "platforms/android-37.0/android.jar",
-            sdk / "build-tools/37.0.0/aapt2",
+            sdk / f"platforms/android-{ANDROID_PLATFORM}/android.jar",
+            sdk / f"build-tools/{BUILD_TOOLS_VERSION}/aapt2",
             sdk / "platform-tools/adb",
             sdk / "emulator/emulator",
         )
@@ -266,11 +336,11 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             present = item.exists()
             say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
             errors += not present and strict
-        avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
+        avd_home = configured_avd_home()
         avd_names = installed_avd_names(sdk)
         if avd_names:
             say(f"[OK] AVD installati ({len(avd_names)}): " + ", ".join(avd_names))
-            configs = [avd_home / f"{name}.avd/config.ini" for name in avd_names]
+            configs = [avd_config_path(name, avd_home) for name in avd_names]
             for avd_name, avd_config in zip(avd_names, configs):
                 if not avd_config.is_file():
                     say(f"[AVVISO] Configurazione AVD non trovata: {avd_config}")
@@ -290,10 +360,10 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
         else:
             say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds.")
     if check_gradle:
-        gradle = ROOT / "build/android/cache/tools/gradle" / f"gradle-{GRADLE_VERSION}/bin/gradle"
+        version, _, _, _, _, gradle = gradle_installation_paths(gradle_module or {})
         gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
-        gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {GRADLE_VERSION}" in gradle_result.stdout)
-        say(f"[OK] Gradle {GRADLE_VERSION} presente" if gradle_ok else f"[{issue}] Gradle {GRADLE_VERSION} mancante o non valido")
+        gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {version}" in gradle_result.stdout)
+        say(f"[OK] Gradle {version} presente" if gradle_ok else f"[{issue}] Gradle {version} mancante o non valido: {gradle}")
         errors += not gradle_ok and strict
     return errors == 0
 
@@ -311,11 +381,43 @@ def installed_avd_names(sdk: Path) -> list[str]:
     ))
 
 
+def configured_avd_home() -> Path:
+    if os.environ.get("ANDROID_AVD_HOME"):
+        return Path(os.environ["ANDROID_AVD_HOME"]).expanduser()
+    if os.environ.get("ANDROID_EMULATOR_HOME"):
+        return Path(os.environ["ANDROID_EMULATOR_HOME"]).expanduser() / "avd"
+    if os.environ.get("ANDROID_USER_HOME"):
+        return Path(os.environ["ANDROID_USER_HOME"]).expanduser() / "avd"
+    return Path.home() / ".android" / "avd"
+
+
+def avd_config_path(avd_name: str, avd_home: Path) -> Path:
+    """Risolve config.ini anche quando il descrittore .ini indica una directory personalizzata."""
+    direct = avd_home / f"{avd_name}.avd" / "config.ini"
+    descriptor = avd_home / f"{avd_name}.ini"
+    if descriptor.is_file():
+        values = {}
+        for line in descriptor.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip()
+        configured_path = values.get("path")
+        if configured_path:
+            candidate = Path(configured_path).expanduser()
+            if not candidate.is_absolute():
+                user_home = Path(os.environ.get("ANDROID_USER_HOME", Path.home() / ".android")).expanduser()
+                candidate = user_home / candidate
+            configured = candidate / "config.ini"
+            if configured.is_file():
+                return configured
+    return direct
+
+
 def avd_system_image_paths(sdk: Path, avd_names: Sequence[str], avd_home: Path) -> list[Path]:
     """Restituisce le System Image referenziate da tutti gli AVD installati."""
     images: list[Path] = []
     for avd_name in avd_names:
-        config = avd_home / f"{avd_name}.avd" / "config.ini"
+        config = avd_config_path(avd_name, avd_home)
         if not config.is_file():
             continue
         match = re.search(
@@ -355,7 +457,21 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         for group, name, module in selected_modules
     )
     check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
-    check_gradle = any(group == "android" and name == "gradle" for group, name, _ in selected_modules)
+    gradle_module = next(
+        (module for group, name, module in selected_modules if group == "android" and name == "gradle"),
+        None,
+    )
+    check_gradle = gradle_module is not None
+    trunk_config = next(
+        (module.get("trunk") for group, name, module in selected_modules
+         if group == "web" and name == "cargo" and isinstance(module.get("trunk"), dict)),
+        None,
+    )
+    playwright_config = next(
+        (module.get("playwright") for group, name, module in selected_modules
+         if group == "web" and name == "python" and isinstance(module.get("playwright"), dict)),
+        None,
+    )
     rust_targets = [
         target
         for group, name, module in selected_modules
@@ -365,11 +481,13 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     linux_ok = check_linux(
         strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
         check_android_sdk=check_android_sdk, check_gradle=check_gradle,
+        gradle_module=gradle_module,
     )
-    playwright_ok = check_playwright() if check_playwright_required else True
+    playwright_ok = check_playwright(playwright_config) if check_playwright_required else True
     rust_ok = check_rust(
         strict=strict, check_components=check_components, check_trunk=check_trunk,
         check_vscode=check_vscode, rust_targets=rust_targets,
+        trunk_minimum_version=(trunk_config or {}).get("minimum_version", "0.22.2"),
     )
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
@@ -483,7 +601,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Diagnostica e aggiorna i componenti Ciao-GUI su Kubuntu/Linux.")
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
     parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
-    parser.add_argument("-path", dest="params_path", metavar="FILE")
+    add_config_argument(parser)
     parser.add_argument("--silent", action="store_true")
     parser.add_argument("--check-only", action="store_true", help="esegue soltanto la diagnostica")
     return parser.parse_args(argv)
@@ -535,23 +653,43 @@ def update_rust(targets: Sequence[str], *, update_toolchain: bool = False) -> No
         command(["rustup", "target", "add", "--toolchain", "stable", *missing], capture=False)
 
 
-def update_trunk() -> None:
-    command(["cargo", "+stable", "install", "--locked", "trunk"], capture=False)
+def update_trunk(config: dict[str, Any]) -> None:
+    install = config.get("install", {})
+    command_text = install.get("command") if isinstance(install, dict) else None
+    if not isinstance(command_text, str) or not command_text.strip():
+        raise ConfigError("trunk.install.command deve essere una stringa non vuota.")
+    arguments = shlex.split(command_text)
+    if not arguments:
+        raise ConfigError("trunk.install.command non contiene un comando.")
+    command(arguments, capture=False)
 
 
-def update_playwright() -> None:
-    if check_python() is None:
-        raise OperationError("Python 3.11 o superiore è richiesto per Playwright.")
-    venv = ROOT / "build/linux/web-e2e-venv"
+def update_playwright(config: dict[str, Any]) -> None:
+    minimum = config.get("python_minimum", "3.11")
+    if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
+        raise ConfigError("playwright.python_minimum non è una versione valida.")
+    required = tuple(int(part) for part in minimum.split("."))
+    current = tuple(sys.version_info[:len(required)])
+    if current < required:
+        raise OperationError(f"Python {minimum} o superiore è richiesto per Playwright.")
+    venv = configured_project_path(
+        config.get("virtualenv"), "build/linux/web-e2e-venv", "playwright.virtualenv"
+    )
+    packages = config.get("packages", ["playwright"])
+    browsers = config.get("browsers", ["chromium"])
+    if not isinstance(packages, list) or not packages or not all(isinstance(item, str) and item.strip() for item in packages):
+        raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
+    if not isinstance(browsers, list) or not browsers or not all(isinstance(item, str) and item.strip() for item in browsers):
+        raise ConfigError("playwright.browsers deve essere un elenco non vuoto di stringhe.")
     command([sys.executable, "-m", "venv", str(venv)], capture=False)
     python = venv / "bin/python"
     command([python, "-m", "pip", "install", "--upgrade", "pip"], capture=False)
-    command([python, "-m", "pip", "install", "--upgrade", "playwright"], capture=False)
-    command(["sudo", str(python), "-m", "playwright", "install-deps", "chromium"], capture=False)
-    if not check_playwright():
-        command([python, "-m", "playwright", "install", "chromium", "--no-remove"], capture=False)
-    if not check_playwright():
-        raise OperationError("Installazione Playwright/Chromium incompleta.")
+    command([python, "-m", "pip", "install", "--upgrade", *packages], capture=False)
+    command(["sudo", str(python), "-m", "playwright", "install-deps", *browsers], capture=False)
+    if not check_playwright(config):
+        command([python, "-m", "playwright", "install", *browsers, "--no-remove"], capture=False)
+    if not check_playwright(config):
+        raise OperationError("Installazione Playwright/browser incompleta.")
 
 
 def marketplace_versions() -> dict[str, str]:
@@ -801,7 +939,7 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
 def update_android_sdk(module: dict[str, Any]) -> None:
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
     android_cli = ensure_android_cli(module)
-    avd_home = Path(os.environ.get("ANDROID_AVD_HOME", Path.home() / ".android/avd")).expanduser()
+    avd_home = configured_avd_home()
     image_config = module.get("system_image", {})
     images: list[str] = []
     if image_config.get("use_avd_config_when_available"):
@@ -811,9 +949,15 @@ def update_android_sdk(module: dict[str, Any]) -> None:
                 images.append(relative)
     if not images:
         images = [image_config.get(
-            "default", "system-images/android-37.0/google_apis/x86_64"
+            "default", f"system-images/android-{ANDROID_PLATFORM}/google_apis/x86_64"
         )]
-    packages = list(dict.fromkeys(list(module.get("packages", [])) + images))
+    images = [item.replace("{android_platform}", ANDROID_PLATFORM) for item in images]
+    managed_packages = [
+        f"platforms/android-{ANDROID_PLATFORM}",
+        f"build-tools/{BUILD_TOOLS_VERSION}",
+        f"ndk/{ANDROID_NDK_VERSION}",
+    ]
+    packages = list(dict.fromkeys(list(module.get("packages", [])) + managed_packages + images))
     if packages:
         command(
             [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
@@ -849,13 +993,43 @@ def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None
             path.chmod(permissions)
 
 
-def update_gradle(module: dict[str, Any]) -> None:
-    version = str(module.get("version", GRADLE_VERSION))
-    checksum = str(module.get("sha256", GRADLE_SHA256))
-    root = ROOT / module.get("install_directory", "build/android/cache/tools/gradle")
-    archive = ROOT / module.get("archive", f"build/android/cache/downloads/gradle-{version}-bin.zip")
+def gradle_installation_paths(module: dict[str, Any]) -> tuple[str, str, Path, Path, Path, Path]:
+    version = str(module.get("version") or GRADLE_VERSION)
+    checksum = str(module.get("sha256") or GRADLE_SHA256)
+    if re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", version) is None:
+        raise ConfigError(f"Versione Gradle non valida: {version!r}.")
+    if re.fullmatch(r"[0-9a-fA-F]{64}", checksum) is None:
+        raise ConfigError("Checksum SHA-256 Gradle non valido.")
+    cache_root = (ROOT / "build/android/cache").resolve()
+
+    def managed_path(value: Any, default: str, label: str) -> Path:
+        if value is not None and not isinstance(value, str):
+            raise ConfigError(f"{label} deve essere un percorso stringa.")
+        candidate = Path(value or default).expanduser()
+        if not candidate.is_absolute():
+            candidate = ROOT / candidate
+        resolved = candidate.resolve()
+        try:
+            resolved.relative_to(cache_root)
+        except ValueError as error:
+            raise ConfigError(f"{label} deve rimanere in {cache_root}: {value!r}.") from error
+        return resolved
+
+    root = managed_path(
+        module.get("install_directory"), "build/android/cache/tools/gradle",
+        "gradle.install_directory",
+    )
+    archive = managed_path(
+        module.get("archive"), f"build/android/cache/downloads/gradle-{version}-bin.zip",
+        "gradle.archive",
+    )
     home = root / f"gradle-{version}"
     binary = home / "bin/gradle"
+    return version, checksum, root, archive, home, binary
+
+
+def update_gradle(module: dict[str, Any]) -> None:
+    version, checksum, root, archive, home, binary = gradle_installation_paths(module)
     if binary.is_file():
         installed = command([binary, "--version"], check=False)
         if installed.returncode == 0 and f"Gradle {version}" in installed.stdout:
@@ -917,11 +1091,11 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
             elif name == "cargo" and "trunk" in module:
                 trunk = module["trunk"]
                 if trunk.get("enabled", True):
-                    update_trunk()
+                    update_trunk(trunk)
             elif name == "python" and "playwright" in module:
                 playwright = module["playwright"]
                 if playwright.get("enabled", True):
-                    update_playwright()
+                    update_playwright(playwright)
         elif group == "android":
             if name == "rust":
                 update_rust(module.get("targets", []))
@@ -939,12 +1113,13 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if ROOT.name != "Ciao-GUI" or not (ROOT / ".git").exists():
             raise OperationError(f"Root repository inattesa: {ROOT}")
-        params_path = Path(args.params_path).expanduser() if args.params_path else SCRIPT_DIR / "params.json"
-        if not params_path.is_file():
-            raise ConfigError(f"Configurazione non trovata: {params_path}. Copiare params.example.json in params.json o usare -path.")
-        config = json.loads(params_path.read_text(encoding="utf-8"))
+        project_document = load_project_config(ROOT, args.config_path)
+        execution = project_document.get("execution", {})
+        environment = execution.get("environment", {})
+        config = environment
         if not isinstance(config, dict):
-            raise ConfigError("La radice della configurazione JSON deve essere un oggetto.")
+            raise ConfigError("execution.environment deve essere un oggetto.")
+        apply_shared_settings(project_document)
         order = validate_config(config)
         selected = select_modules(config, order, args.target)
         apt_packages = list(dict.fromkeys(
@@ -982,7 +1157,7 @@ def main(argv: list[str] | None = None) -> int:
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
         return 0
-    except (ConfigError, json.JSONDecodeError) as error:
+    except (ConfigError, ProjectConfigError, json.JSONDecodeError) as error:
         print(f"ERRORE configurazione: {error}", file=sys.stderr)
         return 2
     except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:

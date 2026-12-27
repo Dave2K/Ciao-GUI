@@ -45,21 +45,60 @@ DEFAULT_PARAMS = {
 
 class RunnerConfigTests(unittest.TestCase):
     def setUp(self) -> None:
+        RUNNER.load_configuration(["--scenario", "default"])
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.params_path = Path(self.temp.name) / "params.json"
+        self.project_path = Path(self.temp.name) / "project-test.json"
 
     def write_params(self, updates: dict | None = None, raw: str | None = None) -> Path:
         params = dict(DEFAULT_PARAMS)
         if updates:
             params.update(updates)
-        self.params_path.write_text(raw if raw is not None else json.dumps(params), encoding="utf-8")
-        return self.params_path
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"] = "__RUNNER_CONFIG__"
+        serialized = json.dumps(project)
+        serialized = serialized.replace(
+            '"__RUNNER_CONFIG__"',
+            raw if raw is not None else json.dumps(params),
+        )
+        self.project_path.write_text(serialized, encoding="utf-8")
+        return self.project_path
 
     def load(self, path: Path | None = None):
         selected = path or self.write_params()
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(selected)]):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(selected), "--scenario", "default"]):
             return RUNNER.load_configuration()
+
+    def test_scenario_selects_the_centralized_profile(self):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "pipeline"]):
+            config = RUNNER.load_configuration()
+        self.assertEqual(config["mode"], "pipeline")
+        self.assertEqual(config["profile"], "Release")
+
+    def test_selected_project_document_controls_mcp_port(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["native_ui_e2e"]["port"] = 8123
+        path = self.write_params()
+        path.write_text(json.dumps(project), encoding="utf-8")
+        self.load(path)
+        self.assertEqual(RUNNER.UI_E2E_PORT, 8123)
+
+    def test_temporary_tool_config_preserves_selected_project_document(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["environment"]["shared"]["android_platform"] = "custom-platform"
+        path = self.write_params()
+        path.write_text(json.dumps(project), encoding="utf-8")
+        self.load(path)
+        generated = RUNNER.write_tool_config(
+            Path(self.temp.name), "builder.json", "builder", {"profile": "Debug"}
+        )
+        saved = json.loads(generated.read_text(encoding="utf-8"))
+        self.assertEqual(saved["execution"]["environment"]["shared"]["android_platform"], "custom-platform")
+
+    def test_unknown_scenario_is_rejected(self):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
+            with self.assertRaisesRegex(RUNNER.ConfigError, "Scenario Android sconosciuto"):
+                RUNNER.load_configuration()
 
     def test_complete_json_configuration_is_loaded(self):
         config = self.load()
@@ -78,33 +117,33 @@ class RunnerConfigTests(unittest.TestCase):
     def test_invalid_non_string_avd_name_is_rejected(self):
         self.write_params({"avd_name": 12})
         with self.assertRaisesRegex(RUNNER.ConfigError, "avd_name"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_unknown_key_is_rejected(self):
         self.write_params({"unexpected": True})
         with self.assertRaisesRegex(RUNNER.ConfigError, "unexpected"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_missing_required_key_is_rejected(self):
         params = dict(DEFAULT_PARAMS)
         del params["serial"]
         self.write_params(raw=json.dumps(params))
         with self.assertRaisesRegex(RUNNER.ConfigError, "serial"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_only_supported_modes_are_accepted(self):
         self.write_params({"mode": "interactive"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "mode"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_existing_apk_mode_requires_path(self):
         self.write_params({"mode": "existing_apk"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_mode_uses_the_dedicated_suite_without_test_script(self):
         config = self.load(self.write_params({
@@ -120,7 +159,7 @@ class RunnerConfigTests(unittest.TestCase):
     def test_ui_e2e_mode_rejects_custom_test_script(self):
         self.write_params({"mode": "ui_e2e"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_mode_rejects_existing_apk(self):
         self.write_params({
@@ -131,12 +170,12 @@ class RunnerConfigTests(unittest.TestCase):
             "apk_path": "build/app.apk",
         })
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_mode_requires_ciao_gui_package(self):
         self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": True})
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_accepts_legacy_keep_emulator_open_false(self):
         config = self.load(self.write_params({
@@ -204,13 +243,14 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[1].args[0], [
             "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
             "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
+            "--ei", "ciao_gui_ui_testing_port", str(RUNNER.UI_E2E_PORT),
         ])
         self.assertEqual(run.call_args_list[2].args[0], [
-            "adb", "-s", "emulator-5554", "forward", "tcp:8091", "tcp:8091",
+            "adb", "-s", "emulator-5554", "forward", f"tcp:{RUNNER.UI_E2E_PORT}", f"tcp:{RUNNER.UI_E2E_PORT}",
         ])
 
     def test_ui_e2e_forward_cleanup_is_idempotent(self):
-        listed = mock.Mock(returncode=0, stdout="emulator-5554\ttcp:8091\ttcp:8091\n")
+        listed = mock.Mock(returncode=0, stdout=f"emulator-5554\ttcp:{RUNNER.UI_E2E_PORT}\ttcp:{RUNNER.UI_E2E_PORT}\n")
         with mock.patch.object(RUNNER, "run_process", side_effect=[listed, mock.Mock(returncode=0, stdout="")]) as run:
             RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
         self.assertEqual(run.call_count, 2)
@@ -223,12 +263,12 @@ class RunnerConfigTests(unittest.TestCase):
     def test_pipeline_mode_rejects_external_apk_override(self):
         self.write_params({"mode": "pipeline", "apk_path": "old.apk"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "mode=pipeline"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_test_script_is_required_when_functional_test_runs(self):
         self.write_params({"test_script": None})
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_lifecycle_only_does_not_require_test_script(self):
         config = self.load(self.write_params({"mode": "lifecycle_only", "test_script": None}))
@@ -245,12 +285,12 @@ class RunnerConfigTests(unittest.TestCase):
     def test_boolean_parameters_are_strict(self):
         self.write_params({"verbose": "false"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "verbose"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_test_args_must_be_strings(self):
         self.write_params({"test_args": ["--flag", 2]})
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_enables_builder_ui_testing_feature(self):
         config = dict(DEFAULT_PARAMS)

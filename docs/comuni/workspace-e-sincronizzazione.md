@@ -37,7 +37,7 @@ La sincronizzazione ordinaria continua a usare `main`; il parametro `--branch` d
 All'apertura del workspace, la task unica `40 SUPPORTO - Avvio workspace` (trigger `folderOpen`) esegue `scripts/setup/workspace-startup.py --vscode`. Il flag `--vscode` fa stampare il messaggio finale `Premi INVIO per chiudere...` senza bloccare il task in attesa dell'input; l'avvio manuale senza flag mantiene la pausa interattiva. Il coordinatore richiama in sequenza:
 
 1. `scripts/setup/cleanup-macos-metadata.py`: rimuove i metadati AppleDouble/Finder (`._*`, `.DS_Store`), escludendo tutte le directory `.git` e i link/reparse point;
-2. `scripts/setup/setup-build.py`: predispone le 70 directory build senza compilare né cancellare o spostare file.
+2. `scripts/setup/setup-build.py`: predispone le 70 directory build senza compilare né cancellare o spostare file. L'elenco non è più hardcoded nello script: è letto da `project.json` → `execution.build_layout`, distinto per host e target.
 
 Se il primo passaggio fallisce, il secondo non viene avviato. Con `--vscode`, il coordinatore stampa `Premi INVIO per chiudere...` e termina senza leggere input: la gestione del terminale e la sua chiusura restano a VS Code. Senza il flag, l'avvio manuale attende INVIO soltanto quando stdin è un terminale interattivo; in input non interattivo non attende. Gli script figli non gestiscono pause proprie. La task 41 separata è stata rimossa: i due script sono componenti interni della sequenza di startup, non task indipendenti.
 

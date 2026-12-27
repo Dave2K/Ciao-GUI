@@ -1,56 +1,44 @@
 # Configurazione comune degli strumenti Python
 
-## Decisione
+## Contratto canonico
 
-Gli strumenti Python del repository usano un file JSON come unica fonte dei parametri operativi. La convenzione nasce in Ciao-GUI ed è progettata per essere riutilizzabile in strumenti di altri progetti.
+La configurazione strutturale e operativa condivisa del progetto è mantenuta in `project.json` v2 nella root della repository. Il lettore comune è `tools/common/project_config.py`:
 
-Ogni strumento mantiene:
-- `params.json`: configurazione effettiva dell'ambiente;
-- `params.example.json`: esempio completo e documentato della struttura ammessa.
+- carica il file canonico indipendentemente dalla directory corrente;
+- accetta `-c FILE` per selezionare una fixture o configurazione alternativa;
+- risolve i percorsi relativi rispetto alla root della repository;
+- rifiuta JSON malformato, chiavi duplicate, radice non oggetto e versioni di schema non supportate;
+- verifica la presenza della sezione `execution`.
 
-I file effettivi possono contenere percorsi locali e impostazioni specifiche; non inserire segreti o credenziali nel repository.
+Esempi:
 
-## Avvio
+```bash
+python3 scripts/setup/setup-build.py
+python3 scripts/setup/setup-build.py -c project-test.json
+```
 
-L'unico argomento operativo ammesso sulla riga di comando è `-path`, che indica il file JSON:
+La validazione completa dello schema e dei vincoli semantici è eseguita da `scripts/project-config/validate-project.py`. Gli strumenti devono selezionare la propria sezione di `execution` e validare i dati specifici prima di avviare operazioni con effetti collaterali.
 
-    python3 main.py
-    python3 main.py -path /percorso/params.json
+## Dati locali e sensibili
 
-Senza `-path`, lo strumento cerca `params.json` nella propria cartella. Un percorso relativo passato con `-path` è risolto rispetto alla directory corrente; un percorso assoluto viene usato direttamente.
+Non inserire in `project.json` segreti, credenziali, identificativi di dispositivi, percorsi assoluti del clone o preferenze personali. I percorsi di build condivisi sono relativi a `build/` e dichiarati in `execution.build_layout`. Lo stato runtime (tool installati, dispositivi collegati, SDK disponibili) viene rilevato durante l'esecuzione e non memorizzato come configurazione statica.
 
-Non sono ammessi parametri operativi né override tramite variabili d'ambiente o precedenze tra CLI, ambiente e JSON. È riservato il flag di contesto `--vscode` per gli script che devono adattare la sola interazione del terminale quando sono avviati da una task VS Code; non modifica la configurazione operativa e non sostituisce `-path`. Gli strumenti che non gestiscono interazioni terminali non devono aggiungerlo. Anche opzioni come profilo, timeout, modalità, dry-run e verbose appartengono al JSON quando previste dallo strumento.
+## CLI
 
-## Comportamento ed errori
+`-c FILE` è l'unico selettore comune del file di configurazione. Se omesso, viene caricato `project.json` dalla root della repository. I parametri che selezionano la singola invocazione (per esempio `--target`, `--step`, `--silent` o `--verbose`) possono restare nella CLI quando descrivono il contesto dell'esecuzione e non duplicano valori persistenti del progetto.
 
-Il modulo condiviso `tools/common/config.py`:
-- risolve il percorso predefinito o quello esplicito;
-- legge JSON UTF-8 (anche con BOM);
-- richiede un oggetto JSON alla radice;
-- rifiuta chiavi duplicate e, se fornito lo schema, chiavi sconosciute;
-- verifica la presenza delle chiavi obbligatorie;
-- produce errori con percorso, riga e colonna quando il JSON non è valido;
-- offre validatori rigorosi per scelta, booleano e numero.
+Il flag `--vscode` resta un flag di contesto riservato agli strumenti che devono adattare la sola interazione del terminale; non modifica la configurazione.
 
-Un file mancante, illeggibile, incompleto o non valido interrompe lo strumento prima delle operazioni con effetti collaterali. Non vengono inventati valori operativi mancanti. I dati tecnici ricavabili dall'ambiente (per esempio SDK, ADB, NDK, JDK e ABI) continuano a essere rilevati automaticamente.
+## Compatibilità legacy
 
-Ogni strumento deve validare l'intero JSON prima di iniziare operazioni esterne. Gli schemi specifici appartengono alla documentazione e ai test dello strumento.
-
-## Integrazione
-
-Le primitive comuni sono importate da `tools/common/config.py`. Usare `parse_params_path()` per analizzare gli argomenti degli strumenti configurabili: accetta soltanto `-path` e rifiuta qualsiasi altro argomento. Gli script che gestiscono una pausa terminale e possono essere avviati da VS Code possono inoltre dichiarare esplicitamente `--vscode` come flag di contesto, mantenendolo separato dal caricamento JSON. Usare `load_params()` per caricare e validare il JSON. Non duplicare parsing, risoluzione del percorso o validazioni equivalenti nei singoli strumenti. Ogni strumento deve avere test che coprano almeno:
-- caricamento predefinito e percorso `-path`;
-- file mancante e JSON malformato;
-- chiavi duplicate, sconosciute e obbligatorie;
-- tipi e limiti dei parametri specifici;
-- assenza di argomenti CLI diversi da `-path`.
-
-## Stato della migrazione
-
-Il modulo comune costituisce la prima implementazione dello standard. Gli strumenti esistenti vengono adeguati progressivamente; fino all'adeguamento, la loro interfaccia precedente è da considerare legacy e non conforme al nuovo standard. Lo stato aggiornato per ogni strumento è registrato in [stato-strumenti.md](../../docs/comuni/stato-strumenti.md).
+`tools/common/config.py` implementa il precedente contratto per `params.json` e `-path`. È mantenuto temporaneamente per i consumer non ancora migrati; non va usato per nuovi strumenti o nuove integrazioni. I file `params.json` e `params.example.json` restano soltanto finché esistono consumer legacy che li richiedono. La rimozione avverrà dopo la migrazione e la verifica di tutti i consumer, inclusi Windows e macOS.
 
 ## Test
 
 Esecuzione dalla root del repository:
 
-    python3 tools/common/test_config.py
+```bash
+python3 -m unittest tools.common.test_project_config -v
+python3 scripts/project-config/validate-project.py
+python3 -m unittest discover -s scripts/project-config/tests -p "test_validate_project.py" -v
+```

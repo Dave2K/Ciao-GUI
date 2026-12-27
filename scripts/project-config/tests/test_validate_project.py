@@ -60,6 +60,31 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
     def test_schema_is_valid_draft_2020_12(self):
         validate_project.Draft202012Validator.check_schema(self.schema)
 
+    def test_config_path_defaults_to_repository_project_json(self):
+        args = validate_project.parse_args([])
+        self.assertIsNone(args.config_path)
+        self.assertEqual(
+            validate_project.resolve_config_path(args.config_path),
+            validate_project.DEFAULT_CONFIG_PATH,
+        )
+
+    def test_config_path_relative_to_repository_root(self):
+        args = validate_project.parse_args(["-c", "schemas/examples/cli.json"])
+        self.assertEqual(
+            validate_project.resolve_config_path(args.config_path),
+            (ROOT / "schemas" / "examples" / "cli.json").resolve(),
+        )
+
+    def test_config_path_accepts_absolute_path(self):
+        absolute = ROOT / "schemas" / "examples" / "cli.json"
+        args = validate_project.parse_args(["-c", str(absolute)])
+        self.assertEqual(validate_project.resolve_config_path(args.config_path), absolute)
+
+    def test_legacy_path_argument_is_rejected(self):
+        with self.assertRaises(SystemExit) as caught:
+            validate_project.parse_args(["-path", "project.json"])
+        self.assertEqual(caught.exception.code, 2)
+
     def test_rejects_duplicate_ids_across_collections(self):
         self.document["components"].append(
             copy.deepcopy(self.document["components"][0])
@@ -149,6 +174,75 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
     def test_rejects_invalid_id_syntax(self):
         self.document["project"]["id"] = "project.invalid-"
         self.assert_schema_error(self.document)
+
+    def test_project_execution_build_layout_and_host_target_references_are_valid(self):
+        self.assertEqual(validate_project.validate_execution(self.project), [])
+
+    def test_rejects_build_layout_without_host_target_mapping(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["host_targets"] = document["execution"]["host_targets"][1:]
+        self.assertTrue(any(
+            "associazione host-target non dichiarata" in error
+            for error in validate_project.validate_execution(document)
+        ))
+
+    def test_rejects_duplicate_build_directory_across_layouts(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["build_layout"][1]["directories"].append(
+            document["execution"]["build_layout"][0]["directories"][0]
+        )
+        self.assertTrue(any(
+            "directory build duplicata" in error
+            for error in validate_project.validate_execution(document)
+        ))
+
+    def test_rejects_build_layout_path_traversal(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["build_layout"][0]["directories"].append("../outside")
+        self.assertTrue(any("percorso non relativo o non sicuro" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_windows_absolute_build_path_on_posix(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["build_layout"][0]["directories"].append("C:/outside")
+        self.assertTrue(any("percorso non relativo o non sicuro" in error for error in validate_project.validate_execution(document)))
+
+    def test_malformed_execution_references_return_schema_errors_without_traceback(self):
+        cases = []
+        malformed_build = copy.deepcopy(self.project)
+        malformed_build["execution"]["build_layout"] = None
+        cases.append(malformed_build)
+        malformed_host = copy.deepcopy(self.project)
+        malformed_host["execution"]["build_layout"][0]["host"] = []
+        cases.append(malformed_host)
+        malformed_target = copy.deepcopy(self.project)
+        malformed_target["execution"]["host_targets"][0]["target"] = {}
+        cases.append(malformed_target)
+        malformed_components = copy.deepcopy(self.project)
+        malformed_components["execution"]["features"][0]["components"] = None
+        cases.append(malformed_components)
+        for document in cases:
+            with self.subTest(document=document):
+                self.assertTrue(validate_project.validate_document(document, self.schema))
+
+    def test_rejects_unknown_host_in_operation(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["operations"][0]["hosts"].append("host.unknown")
+        self.assertTrue(any("host inesistente" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_duplicate_host_target_mapping(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["host_targets"].append(copy.deepcopy(document["execution"]["host_targets"][0]))
+        self.assertTrue(any("associazione Host-Target duplicata" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_unknown_component_in_feature(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["features"][0]["components"].append("component.unknown")
+        self.assertTrue(any("componente inesistente" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_non_boolean_nested_environment_enabled(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["environment"]["platform"]["linux"]["enabled"] = "yes"
+        self.assertTrue(any(".enabled: deve essere booleano" in error for error in validate_project.validate_execution(document)))
 
 
 if __name__ == "__main__":

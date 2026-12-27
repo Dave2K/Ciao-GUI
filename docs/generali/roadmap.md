@@ -4,7 +4,9 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 ## Priorità di prodotto e manutenzione
 
-1. Allineare gli script di Kubuntu e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività aperta e distinta dalla copertura UI E2E.
+La priorità immediata è la fase di configurazione centralizzata descritta più avanti. Le voci seguenti riprenderanno dopo la stabilizzazione del contratto e della prima implementazione Kubuntu.
+
+1. Allineare gli script di Kubuntu e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività sospesa fino al completamento della centralizzazione.
 2. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Kubuntu; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
 3. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
 4. Completare l'allineamento responsive Native.
@@ -17,7 +19,7 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 - **Estendere la convenzione comune di messaggistica e filtraggio dell'output.** La suite di test Python adotta già l'output essenziale predefinito e `--verbose` per la diagnostica completa; estendere questa convenzione agli altri strumenti che orchestrano test o verifiche, senza introdurre flag negli strumenti operativi non dedicati ai test. Definire per ciascun gruppo di strumenti i messaggi mostrati, i canali stdout/stderr e il comportamento predefinito, mantenendo invariati esiti, report e codici di uscita.
 - **Rendere non interattivi gli script selezionati.** Aggiungere parametri opzionali soltanto agli script che ne hanno bisogno, per consentire l'esecuzione automatizzata senza prompt; mantenere il comportamento interattivo predefinito quando tali parametri non sono forniti. Definire come gestire input mancanti, valori non validi, EOF e conferme, senza introdurre risposte implicite o comportamenti distruttivi.
-- **Allineare il contratto CLI allo standard comune.** Definire come questi parametri di presentazione e non-interattività convivono con la configurazione JSON e con l'argomento `-path`, evitando duplicazioni di configurazione operativa. Centralizzare implementazione, documentazione e test di contratto; migrare gli script per gruppi selezionati e verificare sia le modalità interattive sia quelle automatizzate.
+- **Allineare il contratto CLI allo standard comune.** Definire come questi parametri di presentazione e non-interattività convivono con la configurazione JSON e con l'argomento `-c`, evitando duplicazioni di configurazione operativa. Centralizzare implementazione, documentazione e test di contratto; migrare gli script per gruppi selezionati e verificare sia le modalità interattive sia quelle automatizzate.
 
 ## Strumenti di consultazione del progetto
 
@@ -27,33 +29,23 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 - **Introdurre un livello di astrazione per le direttive dell'assistente.** Definire una fonte di livello superiore che raccolga principi fondamentali, gerarchia e regole comuni, da cui derivino in modo coerente `docs/assistente/comportamento.md` e `docs/assistente/ruolo-e-procedure.md`. Chiarire responsabilità e confini dei tre livelli, eliminare sovrapposizioni e duplicazioni e aggiornare i rimandi tra i documenti. Valutare in questa progettazione se e come una configurazione globale dell'assistente debba essere separata dalla configurazione centralizzata degli strumenti di progetto già descritta più avanti.
 
-## Fase futura — configurazione e autorizzazione centralizzate
+## Fase prioritaria — configurazione centralizzata in project.json
 
-**Prerequisito:** avviare questa fase soltanto dopo aver completato la conversione degli strumenti da Bash/PowerShell a Python e aver consolidato il loro funzionamento sulle piattaforme previste. Non anticipare questa implementazione durante la fase di conversione.
+**Decisione:** anticipare la centralizzazione della configurazione rispetto al completamento della conversione Bash/PowerShell → Python su Windows e macOS. La conversione multipiattaforma viene sospesa nei punti non ancora completati; gli script già esistenti saranno adeguati al nuovo contratto prima di proseguire con le conversioni residue.
 
-Obiettivo: fare in modo che gli strumenti del progetto si adeguino a una configurazione centrale, senza mantenere nei singoli script elenchi o controlli duplicati relativi alle piattaforme e ai target.
+**Obiettivo:** rendere `project.json` la fonte strutturata unica per i dati propri del progetto, inclusi modello architetturale, piattaforme, host, target, funzionalità, abilitazioni e configurazioni operative condivise. La documentazione resta la fonte delle spiegazioni e delle procedure dettagliate; non deve duplicare i valori configurabili.
 
-La soluzione prevede due componenti:
+La fase è articolata in passaggi verificabili:
 
-**Impatto su `update-environment`:** lo script Python Linux è stato verificato su una VM Ubuntu vergine, inclusa la predisposizione delle directory necessarie. La versione attuale resta però intermedia rispetto all'architettura centralizzata: quando verrà ripreso e definito il file di configurazione globale, `update-environment` dovrà essere rivisto per consumare la configurazione comune e non mantenere una configurazione autonoma parallela. Questa integrazione appartiene a questa fase futura e non va anticipata durante la chiusura della conversione Bash → Python.
+1. **Contratto e modello dati — IMPLEMENTATO v2:** il contratto versionato comprende configurazione operativa, matrice host-target, categorie di operazione, funzionalità, toolchain, requisiti, versioni e build layout. Distinguere sempre supporto previsto, implementazione disponibile, abilitazione e verifica.
+2. **Schema e validatore — IMPLEMENTATI e CI PASS:** JSON Schema v2, controlli semantici, esempi generici e test aggiornati; introdurre fixture di test dedicate, incluso `project-test.json` quando utile.
+3. **Lettore comune — IMPLEMENTATO:** componente Python per caricare `project.json` (o il file indicato da `-c FILE`) con risoluzione indipendente dal cwd e controlli minimi del contratto; La risoluzione del file non deve dipendere dalla directory corrente.
+4. **Migrazione degli strumenti — PARZIALE:** `setup-build`, updater Linux e tool Android (lifecycle, builder, runner) migrati; trasferire in `project.json` i parametri condivisi dei restanti strumenti e task; mantenere fuori soltanto segreti, credenziali, identificativi di dispositivi e percorsi o preferenze strettamente locali. Adeguare script, task VS Code, test e documentazione; eliminare i JSON paralleli quando non hanno più responsabilità autonome.
+5. **CI Linux — PASS (11/11 gruppi, 0 FAIL):** schema validator, test lettore, setup-build, updater e suite unitaria aggregata superati su GitHub Actions. **Validazione runtime su Kubuntu — PENDENTE:** eseguire i test sul clone e verificare la pipeline Android reale; non dichiarare verificati altri host.
+6. **Preparazione multipiattaforma:** estendere il contratto e gli strumenti a Windows e macOS, riutilizzando la stessa logica e mantenendo soltanto adattatori per le differenze reali dei sistemi.
+7. **Ripresa della conversione:** completare le conversioni Bash/PowerShell residue sulla base del contratto centralizzato ormai stabile.
 
-1. **Catalogo centrale JSON**
-   - Organizzazione gerarchica: piattaforma host → target → categoria operativa.
-   - Per piattaforme, target e categorie indicare separatamente se il supporto è implementato e se l'utilizzo è abilitato.
-   - Le categorie comprendono le operazioni del progetto, per esempio preparazione/aggiornamento dell'ambiente, setup, compilazione, test, avvio, packaging, distribuzione, diagnostica e pulizia.
-   - Il catalogo è la fonte comune letta dagli strumenti; non contiene la logica specifica per eseguire le operazioni.
-
-2. **Controllore Python comune**
-   - Un unico componente, richiamato dagli strumenti prima di iniziare il lavoro.
-   - Riceve quattro informazioni: piattaforma, target, categoria operativa e nome descrittivo del modulo chiamante (`module_name`).
-   - Legge e valida il catalogo e verifica, in sequenza, che piattaforma, target e categoria siano implementati e abilitati.
-   - Restituisce un risultato strutturato di autorizzazione o diniego, con codice e messaggio diagnostico già composto e identificazione del modulo chiamante.
-   - Non stampa messaggi e non gestisce i log: lo strumento chiamante decide come visualizzare o registrare il messaggio e prosegue soltanto se l'esito è autorizzato.
-   - Il controllo deve essere applicato anche agli avvii diretti degli strumenti, non soltanto alle esecuzioni tramite VS Code Tasks o orchestratori.
-
-La distinzione tra supporto implementato, utilizzo abilitato e ambiente effettivamente pronto deve rimanere esplicita: la disponibilità delle dipendenze è una verifica operativa separata dall'autorizzazione.
-
-**Caso di verifica successivo:** estendere il supporto Android agli host Windows e macOS, dove tecnicamente possibile, usando questa estensione come prova concreta della capacità di configurazione e aggiornamento multipiattaforma degli strumenti comuni. Questa verifica viene affrontata soltanto dopo il completamento e il consolidamento delle fasi precedenti.
+Il file centrale non deve contenere stato runtime volatile (tool installati, dispositivi collegati, esiti dell'ultima esecuzione), credenziali o percorsi assoluti specifici dell'utente. Il layout relativo e convenzionale degli artefatti di progetto può invece essere configurato centralmente. Le guide continuano a spiegare procedure, motivazioni, vincoli e verifiche; i valori strutturati devono avere una sola fonte canonica.
 
 ## Idee non pianificate
 
@@ -68,4 +60,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-27 — aggiunto il viewer di `project.json` tra gli strumenti futuri di consultazione.
+**Ultimo aggiornamento:** 2026-12-27 — contratto v2, setup-build, updater Linux e tool Android migrati; CI PASS 11/11 gruppi; validazione runtime Kubuntu e consumer multipiattaforma restano aperti.

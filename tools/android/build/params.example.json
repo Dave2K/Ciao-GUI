@@ -1,9 +1,0 @@
-{
-  "profile": "Debug",
-  "serial": "emulator-5554",
-  "ui_testing": false,
-  "adb_timeout": 15,
-  "build_timeout": 1800,
-  "dry_run": false,
-  "verbose": false
-}

@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": {
     "id": "project.desktop-web-suite",
     "name": "Desktop and Web Suite"
@@ -321,5 +321,15 @@
       "from": "artifact.web-bundle",
       "to": "target.web"
     }
-  ]
+  ],
+  "execution": {
+    "build_layout": [],
+    "host_targets": [],
+    "features": [],
+    "operations": [],
+    "toolchains": [],
+    "environment": {
+      "platform": {}
+    }
+  }
 }

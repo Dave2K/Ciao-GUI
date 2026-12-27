@@ -9,85 +9,58 @@ import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Sequence
 
-DIRECTORIES = tuple("""
-linux/native/cargo/debug
-linux/native/cargo/release
-linux/native/cargo/rust-analyzer
-linux/native/logs/debug
-linux/native/logs/release
-linux/native/artifacts
-linux/native/cache
-linux/native/temp
-linux/web/cargo/debug
-linux/web/cargo/release
-linux/web/logs/debug
-linux/web/logs/release
-linux/web/artifacts/dist
-linux/web/cache
-linux/web/temp
-macos/native/cargo/debug
-macos/native/cargo/release
-macos/native/cargo/rust-analyzer
-macos/native/logs/debug
-macos/native/logs/release
-macos/native/artifacts/app
-macos/native/cache
-macos/native/temp
-macos/web/cargo/debug
-macos/web/cargo/release
-macos/web/logs/debug
-macos/web/logs/release
-macos/web/artifacts/dist
-macos/web/cache
-macos/web/temp
-windows/native/cargo/debug
-windows/native/cargo/release
-windows/native/cargo/rust-analyzer
-windows/native/logs/debug
-windows/native/logs/release
-windows/native/artifacts
-windows/native/cache
-windows/native/temp
-windows/web/cargo/debug
-windows/web/cargo/release
-windows/web/logs/debug
-windows/web/logs/release
-windows/web/artifacts/dist
-windows/web/cache
-windows/web/temp
-android/cargo/debug
-android/cargo/release
-android/logs/debug
-android/logs/release
-android/artifacts/apk
-android/artifacts/aab
-android/artifacts/jniLibs
-android/gradle/build
-android/cache/tools/gradle
-android/cache/downloads
-android/cache/gradle/user-home
-android/cache/gradle/project-cache
-android/cache/signing
-android/temp
-ios/cargo/debug
-ios/cargo/release
-ios/logs/debug
-ios/logs/release
-ios/artifacts/app
-ios/artifacts/archive
-ios/artifacts/ipa
-ios/xcode/project
-ios/xcode/DerivedData
-ios/cache
-ios/temp
-""".split())
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
 
 
 class SetupBuildError(Exception):
     """Errore durante la validazione o la preparazione delle directory."""
+
+
+def validate_relative_directory(relative: str) -> str:
+    if not isinstance(relative, str) or not relative.strip():
+        raise SetupBuildError("Directory build non valida.")
+    posix_path = PurePosixPath(relative)
+    windows_path = PureWindowsPath(relative)
+    parts = relative.split("/")
+    if (
+        posix_path.is_absolute()
+        or windows_path.is_absolute()
+        or windows_path.drive
+        or windows_path.root
+        or "\\" in relative
+        or any(part in {"", ".", ".."} for part in parts)
+        or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-" for character in relative)
+    ):
+        raise SetupBuildError(f"Percorso relativo non valido: {relative}")
+    return relative
+
+
+def configured_directories(document: dict) -> tuple[str, ...]:
+    execution = document.get("execution")
+    if not isinstance(execution, dict):
+        raise SetupBuildError("Sezione execution mancante in project.json.")
+    layout = execution.get("build_layout")
+    if not isinstance(layout, list) or not layout:
+        raise SetupBuildError("execution.build_layout deve contenere almeno una configurazione.")
+    directories: list[str] = []
+    for index, entry in enumerate(layout):
+        if not isinstance(entry, dict) or not isinstance(entry.get("directories"), list):
+            raise SetupBuildError(f"execution.build_layout[{index}] non valido.")
+        for relative in entry["directories"]:
+            try:
+                directories.append(validate_relative_directory(relative))
+            except SetupBuildError as error:
+                raise SetupBuildError(f"execution.build_layout[{index}]: {error}") from error
+    if len(directories) != len(set(directories)):
+        raise SetupBuildError("execution.build_layout contiene directory duplicate.")
+    return tuple(directories)
 
 
 def _is_reparse_point(path: Path) -> bool:
@@ -131,6 +104,7 @@ def repository_root(script_path: Path) -> Path:
 
 
 def ensure_directory(build_root: Path, relative: str) -> None:
+    validate_relative_directory(relative)
     current = build_root
     for part in relative.split("/"):
         current = current / part
@@ -141,34 +115,50 @@ def ensure_directory(build_root: Path, relative: str) -> None:
         current.mkdir(exist_ok=True)
 
 
-def prepare(script_path: Path, directories: Sequence[str] = DIRECTORIES) -> Path:
+def prepare(script_path: Path, directories: Sequence[str] | None = None, config_path: str | Path | None = None) -> Path:
     if platform.system() not in {"Linux", "Darwin", "Windows"}:
         raise SetupBuildError(f"Sistema non supportato: {platform.system()}")
     root = repository_root(script_path)
+    if directories is None:
+        document = load_project_config(root, config_path)
+        directories = configured_directories(document)
+    directories = tuple(validate_relative_directory(item) for item in directories)
+    if len(directories) != len(set(directories)):
+        raise SetupBuildError("execution.build_layout contiene directory duplicate.")
     build_root = root / "build"
     if _is_reparse_point(build_root):
         raise SetupBuildError(f"La directory build è un collegamento simbolico o reparse point: {build_root}")
     if build_root.exists() and not build_root.is_dir():
         raise SetupBuildError(f"build esiste ma non è una directory: {build_root}")
+
+    # Preflight completo prima di creare qualsiasi directory.
+    for relative in directories:
+        current = build_root
+        for part in relative.split("/"):
+            current = current / part
+            if _is_reparse_point(current):
+                raise SetupBuildError(f"Collegamento simbolico o reparse point non previsto: {current}")
+            if current.exists() and not current.is_dir():
+                raise SetupBuildError(f"Il percorso non è una directory: {current}")
+
     build_root.mkdir(exist_ok=True)
     for relative in directories:
-        if Path(relative).is_absolute() or ".." in Path(relative).parts or "\\" in relative:
-            raise SetupBuildError(f"Percorso relativo non valido: {relative}")
         ensure_directory(build_root, relative)
     return root
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Predispone le directory build locali Ciao-GUI.")
-    parser.parse_args(argv)  # Nessun file di configurazione: -path non è applicabile.
+    add_config_argument(parser)
+    args = parser.parse_args(argv)
     started = time.monotonic()
     print("\n=========================================")
     print(" CIAO-GUI WORKSPACE STARTUP | STEP 2/2")
     print(" Python setup-build")
     print("=========================================")
     try:
-        root = prepare(Path(__file__))
-    except (SetupBuildError, OSError) as exc:
+        root = prepare(Path(__file__), config_path=args.config_path)
+    except (SetupBuildError, ProjectConfigError, OSError) as exc:
         elapsed = time.monotonic() - started
         print(f"ERRORE: {exc}", file=sys.stderr)
         print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s (exit 1)")
@@ -177,7 +167,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     elapsed = time.monotonic() - started
     print("\nStruttura build pronta.")
     print(f"Repository: {root}")
-    print("Piattaforme: linux, macos, windows, android, ios")
+    print("Layout host-target letto da project.json.")
     print("Native e Web sono separati per host; Android e iOS hanno output Cargo, log, cache e artefatti indipendenti.")
     print("Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.")
     print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s")

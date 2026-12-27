@@ -1,7 +1,7 @@
 # Stato del progetto
 
 **Branch di integrazione:** `main`.  
-**Priorità corrente:** completare la copertura automatica e UI multipiattaforma. La baseline E2E Native Desktop e Web Playwright presente su Kubuntu deve essere allineata anche su Windows e macOS; gli scenari Native condivisi devono essere adattati e verificati su Android e iOS. Le anomalie Android non bloccanti non devono rallentare il lavoro, ma le verifiche UI Android/iOS restano parte della copertura mobile.
+**Priorità corrente:** completare la centralizzazione in `project.json` v2. Contratto, schema, validatore, lettore comune, `setup-build`, updater Linux e tool Android (lifecycle, builder, runner) sono stati aggiornati; CI Linux PASS 11/11 gruppi; resta la verifica runtime sul clone Kubuntu e la migrazione degli altri consumer. La prima validazione avverrà su Kubuntu; il completamento delle conversioni Bash/PowerShell su Windows e macOS è temporaneamente subordinato a questa attività. La copertura UI multipiattaforma resta un obiettivo successivo, non annullato.
 
 ## Prodotto
 
@@ -26,11 +26,11 @@ Il workspace principale comprende questi cinque package. `robius-android-env` è
 
 ## Configurazione del progetto
 
-Il contratto dati v1 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. Su Kubuntu il 2026-12-26, la validazione di `project.json` è risultata PASS e la suite automatica ha restituito 15/15 test PASS.
+Il contratto dati v2 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. La CI della PR #30 ha verificato la configurazione e completato le suite unitarie Python; la verifica runtime Kubuntu della migrazione resta distinta e in corso.
 
 ## Integrazione continua
 
-La CI GitHub Actions è attiva sulle Pull Request dirette a `main` e sui push su `main`. L'esecuzione post-merge del 2026-12-27 è terminata con esito **PASS**: validazione di `project.json`, 15 test del validatore e 144 test unitari Python superati (run [52031929873](https://github.com/Dave2K/Ciao-GUI/actions/runs/52031929873)). La CI non esegue build Rust, build Native/Web o test runtime/UI multipiattaforma; il suo perimetro è descritto in [GitHub Actions e integrazione](../comuni/github-actions.md).
+La CI GitHub Actions è attiva sulle Pull Request dirette a `main` e sui push su `main`. Per la PR #30, la run CI [52085977319](https://github.com/Dave2K/Ciao-GUI/actions/runs/52085977319) sul commit `baf957a666bc1dfc24afd3463e4db4d483f451b1` è terminata con esito **PASS**: 11/11 gruppi, 0 FAIL, 0 BLOCKED, 0 SKIP; validazione `project.json` e suite unitarie Python completate. La CI non esegue build Rust, build Native/Web o test runtime/UI multipiattaforma; il suo perimetro è descritto in [GitHub Actions e integrazione](../comuni/github-actions.md).
 
 ## Copertura verificata
 
@@ -60,4 +60,4 @@ La sola fonte canonica è [Indice problemi per target](../targets/README.md). No
 - [Trace generale del progetto](trace-generale.md)
 
 
-**Ultimo aggiornamento:** 2026-12-27 — registrata la prima verifica CI GitHub Actions completata con esito PASS.
+**Ultimo aggiornamento:** 2026-12-27 — CI GitHub Actions della PR #30 aggiornata a PASS 11/11 gruppi.

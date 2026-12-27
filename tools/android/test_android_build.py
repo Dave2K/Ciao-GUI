@@ -20,13 +20,18 @@ assert SPEC and SPEC.loader
 android_build = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = android_build
 SPEC.loader.exec_module(android_build)
-
+android_build.apply_shared_settings(android_build.load_project_config(android_build.ROOT))
 
 
 class BuildConfigTests(unittest.TestCase):
+    def setUp(self) -> None:
+        android_build.apply_shared_settings(android_build.load_project_config(android_build.ROOT))
+
     def write_params(self, folder: Path, values: dict) -> Path:
-        path = folder / "params.json"
-        path.write_text(json.dumps(values), encoding="utf-8")
+        project = json.loads((android_build.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["android"]["builder"] = values
+        path = folder / "project-test.json"
+        path.write_text(json.dumps(project), encoding="utf-8")
         return path
 
     def valid_params(self) -> dict:
@@ -39,6 +44,22 @@ class BuildConfigTests(unittest.TestCase):
             "dry_run": True,
             "verbose": False,
         }
+
+    def test_toolchain_versions_come_from_project_config(self):
+        self.assertEqual(android_build.GRADLE_VERSION, "9.3.1")
+        self.assertEqual(android_build.NDK_REVISION, "30.0.16248370")
+        self.assertEqual(android_build.ANDROID_API, "26")
+        self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/tools/gradle"))
+
+    def test_gradle_install_directory_comes_from_selected_project_config(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            project = json.loads((android_build.ROOT / "project.json").read_text(encoding="utf-8"))
+            project["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["install_directory"] = "build/android/cache/gradle-custom"
+            path = folder / "project-test.json"
+            path.write_text(json.dumps(project), encoding="utf-8")
+            android_build.load_build_params(str(path))
+            self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/gradle-custom"))
 
     def test_valid_json_is_loaded(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -5,18 +5,19 @@
 ## Avvio
 
 ```bash
-python3 scripts/run/run-androidOS.py
+python3 scripts/run/run-androidOS.py --scenario pipeline
 ```
 
-Il launcher Python usa `tools/android/app-test-runner/params.json`. Per la pipeline ordinaria usare `params.ciao-pipeline.example.json`; per la UI E2E usare `params.ui-e2e.example.json`. È possibile passare direttamente il modello UI E2E con `-path tools/android/app-test-runner/params.ui-e2e.example.json`, senza sovrascrivere il `params.json` locale. Il launcher Python è l'unico entry point Linux previsto:
+Il launcher Python legge i profili da `project.json` → `execution.tools.android.app_test_runner.profiles`. Per la pipeline ordinaria usare `--scenario pipeline`; per UI E2E `--scenario ui_e2e`. Il file alternativo si seleziona con `-c FILE`. Il launcher Python è l'unico entry point Linux previsto:
 
 ```bash
-python3 scripts/run/run-androidOS.py
+python3 scripts/run/run-androidOS.py --scenario pipeline
+python3 scripts/run/run-androidOS.py --scenario ui_e2e
 ```
 
 La task VS Code `05 RUN - Android (Kubuntu)` è definita nel workspace Kubuntu.
 
-La procedura Python usa i parametri di `tools/android/app-test-runner/params.json`:
+La procedura Python usa i parametri del profilo `pipeline` in `project.json`:
 1. legge dal JSON il profilo Debug/Release e la modalità (`pipeline` o `ui_e2e`), poi mostra l'elenco `emulator -list-avds` e chiede quale AVD utilizzare; un eventuale seriale esplicito deve appartenere a un AVD già avviato;
 2. individua Android SDK/NDK e richiede JDK 17;
 3. verifica Gradle 9.3.1 già predisposto dalla task 30 UPDATE; la build non scarica né installa la toolchain;
@@ -26,21 +27,21 @@ La procedura Python usa i parametri di `tools/android/app-test-runner/params.jso
 7. installa e avvia `com.dave2k.ciaogui`, esegue lo smoke test oppure la suite UI E2E e applica il cleanup dell'app;
 8. applica la policy di ownership: nelle modalità ordinarie spegne l'AVD soltanto se lo ha avviato il runner; `ui_e2e` lascia sempre acceso l'AVD, anche se avviato dal runner. Non spegne mai dispositivi fisici.
 
-Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py` e la policy app desiderata tramite `keep_app_open`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, arresta un'eventuale istanza precedente, avvia `CiaoActivity` con l'extra MCP e inoltra la porta 8091. La suite chiude l'Activity tramite **Esci**; prima di ogni riavvio interno termina il processo Android con `am force-stop`, così il listener MCP precedente viene rilasciato prima di riaprire Slint; al termine arresta anche il processo residuo dopo l'uscita UI. Il runner rimuove il port forwarding e applica la policy di ownership: in `ui_e2e` l'AVD resta sempre acceso, anche se avviato dal runner e anche in caso di errore; nelle modalità ordinarie un AVD preesistente resta acceso, mentre uno avviato dal runner viene spento al termine. I dispositivi fisici non vengono mai spenti. `keep_emulator_open` è legacy e non controlla più questa policy. Il launcher Python `scripts/run/run-androidOS.py` delega l'ownership dell'AVD all'orchestratore e applica il cleanup coordinato. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
+Per la pipeline ordinaria usare `mode=pipeline`, `test_script=scripts/test/test-android-smoke.py` e la policy app desiderata tramite `keep_app_open`. Per UI E2E usare `mode=ui_e2e`, che abilita la feature Slint `ui-testing`, richiede un AVD, arresta un'eventuale istanza precedente, avvia `CiaoActivity` con l'extra MCP e inoltra la porta definita in `execution.tools.native_ui_e2e.port`. La suite chiude l'Activity tramite **Esci**; prima di ogni riavvio interno termina il processo Android con `am force-stop`, così il listener MCP precedente viene rilasciato prima di riaprire Slint; al termine arresta anche il processo residuo dopo l'uscita UI. Il runner rimuove il port forwarding e applica la policy di ownership: in `ui_e2e` l'AVD resta sempre acceso, anche se avviato dal runner e anche in caso di errore; nelle modalità ordinarie un AVD preesistente resta acceso, mentre uno avviato dal runner viene spento al termine. I dispositivi fisici non vengono mai spenti. `keep_emulator_open` è legacy e non controlla più questa policy. Il launcher Python `scripts/run/run-androidOS.py` delega l'ownership dell'AVD all'orchestratore e applica il cleanup coordinato. La modalità è selezionata dal JSON, non dalla variabile `CIAO_GUI_UI_TESTING`.
 
 ## Nuova pipeline Python
 
 Il nuovo entry point `scripts/run/run-androidOS.py` delega all'orchestratore Android condiviso. Su Kubuntu 26.10 ha superato `py_compile` e **5/5 test unitari**. La suite aggiornata dell'orchestratore è **24/24 PASS**, quella lifecycle **33/33 PASS**; i test Native UI E2E sono ora **6/6 PASS**, per un totale di **68 test automatici PASS**. La policy ownership AVD ha superato 2/2 scenari runtime. Pipeline ordinaria e modalità UI E2E sono entrambe state verificate su AVD con JDK 17. Il confronto statico Bash/Python è stato completato dall'assistente; la selezione interattiva Bash rispetto alla configurazione JSON Python è intenzionale. La raccolta Logcat in caso di errore è coperta dai test dell'orchestratore. Il launcher Bash non è stato sostituito.
 
-L'orchestratore Python supporta la modalità `ui_e2e`: abilita la feature Slint `ui-testing`, avvia `CiaoActivity` con l'extra MCP, inoltra la porta 8091 e richiama `scripts/test/test-suite.py --step android-ui-e2e`. Il riavvio del listener MCP e la risoluzione dell'identificatore della lista mobile sono coperti dai test unitari. Su Kubuntu 26.10, il runtime UI E2E su AVD `Medium_Phone_API_37.0` ha superato build Cargo/Gradle, installazione APK, avvio MCP, tutti gli scenari funzionali e il cleanup. Verificati Indovinello, navigazione, creazione/completamento/riapertura attività, persistenza dopo riavvio, eliminazione attività e gruppo e uscita UI. Report `app-test-runner-20261224-235005.json`, durata 40,19 s, risultato `SUCCESS`.
+L'orchestratore Python supporta la modalità `ui_e2e`: abilita la feature Slint `ui-testing`, avvia `CiaoActivity` con l'extra MCP, inoltra la porta definita in `execution.tools.native_ui_e2e.port` e richiama `scripts/test/test-suite.py --step android-ui-e2e`. Il riavvio del listener MCP e la risoluzione dell'identificatore della lista mobile sono coperti dai test unitari. Su Kubuntu 26.10, il runtime UI E2E su AVD `Medium_Phone_API_37.0` ha superato build Cargo/Gradle, installazione APK, avvio MCP, tutti gli scenari funzionali e il cleanup. Verificati Indovinello, navigazione, creazione/completamento/riapertura attività, persistenza dopo riavvio, eliminazione attività e gruppo e uscita UI. Report `app-test-runner-20261224-235005.json`, durata 40,19 s, risultato `SUCCESS`.
 
-È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è separata in `tools/android/app-test-runner/params.json`; il modello e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
+È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è centralizzata in `project.json`; i profili e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
 
-La pipeline Python è implementata e verificata su Kubuntu 26.10. Suite automatiche: orchestratore **24/24**, lifecycle **33/33**, launcher **5/5**, Native UI E2E **6/6** (68 test complessivi). Ownership AVD runtime 2/2 PASS. Pipeline ordinaria runtime PASS con JDK 17 (report `app-test-runner-20261224-232533.json`). Modalità `ui_e2e` runtime PASS su AVD Phone `Medium_Phone_API_37.0`: build Cargo/Gradle Debug x86_64, installazione, avvio MCP, scenari funzionali e cleanup; report `app-test-runner-20261224-235005.json`, durata 40,19 s. Fino al completamento delle prove di parità multipiattaforma, la task VS Code e il launcher Bash restano operativi.
+La pipeline Python e le suite indicate sono baseline verificate su Kubuntu 26.10 prima della migrazione a `project.json` v2. Le nuove fixture e i consumer sono stati migrati; la nuova esecuzione dei test e la verifica runtime su Kubuntu restano da raccogliere. Le baseline storiche erano: orchestratore **24/24**, lifecycle **33/33**, launcher **5/5**, Native UI E2E **6/6** (68 test complessivi). Ownership AVD runtime 2/2 PASS. Pipeline ordinaria runtime PASS con JDK 17 (report `app-test-runner-20261224-232533.json`). Modalità `ui_e2e` runtime PASS su AVD Phone `Medium_Phone_API_37.0`: build Cargo/Gradle Debug x86_64, installazione, avvio MCP, scenari funzionali e cleanup; report `app-test-runner-20261224-235005.json`, durata 40,19 s. Fino al completamento delle prove di parità multipiattaforma, la task VS Code e il launcher Bash restano operativi.
 
 ## AVD e dispositivo
 
-Il profilo AVD UI E2E predefinito è `Medium_Phone_API_37.0`, indicato in `params.ui-e2e.example.json`: il runner lo seleziona senza prompt e lo avvia se necessario. Le altre configurazioni possono lasciare `avd_name` nullo per mantenere la selezione interattiva. La pipeline di test accetta soltanto un AVD; un seriale USB fisico non è un target di test. La task 30 UPDATE rileva i profili AVD installati e gestisce tutte le System Image indicate nei rispettivi `config.ini`, installando l'immagine predefinita solo quando nessun profilo fornisce un'immagine. UPDATE non crea, ricrea o sovrascrive i profili AVD esistenti.
+Il profilo AVD UI E2E predefinito è `Medium_Phone_API_37.0`, definito nel profilo `ui_e2e` di `project.json`: il runner lo seleziona senza prompt e lo avvia se necessario. Le altre configurazioni possono lasciare `avd_name` nullo per mantenere la selezione interattiva. La pipeline di test accetta soltanto un AVD; un seriale USB fisico non è un target di test. La task 30 UPDATE rileva i profili AVD installati e gestisce tutte le System Image indicate nei rispettivi `config.ini`, installando l'immagine predefinita solo quando nessun profilo fornisce un'immagine. UPDATE non crea, ricrea o sovrascrive i profili AVD esistenti.
 
 Un dispositivo fisico USB deve essere autorizzato in ADB e avere un'ABI supportata.
 
@@ -57,7 +58,7 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-26 — UI E2E runtime e target Android aggregato PASS; chiarita la differenza tra policy AVD `ui_e2e` (sempre acceso) e modalità ordinarie (shutdown solo se avviato dal runner).
+- **Ultimo aggiornamento:** 2026-12-27 — configurazioni lifecycle, builder e runner centralizzate in `project.json`; test e runtime Kubuntu aggiornati da eseguire.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
 

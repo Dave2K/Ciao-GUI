@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Gestisce AVD o dispositivi Android fisici e il ciclo di vita di un'app.
 
-Carica tutti i parametri operativi da params.json. L'unico argomento CLI
-ammesso è -path FILE per selezionare una configurazione alternativa.
+Carica la sezione execution.tools.android.lifecycle da project.json. L'opzione -c FILE
+seleziona una configurazione di progetto alternativa.
 SDK, ADB ed Emulator vengono rilevati dall'ambiente tecnico.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -21,10 +22,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Callable
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
-from config import (
-    ConfigError, load_params, parse_params_path, validate_boolean,
-    validate_choice, validate_number,
+from config import ConfigError, validate_boolean, validate_choice, validate_number  # noqa: E402
+from tools.common.project_config import (  # noqa: E402
+    ProjectConfigError, add_config_argument, load_project_config,
 )
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from avd_selection import AvdSelectionError, choose_avd, list_available_avds  # noqa: E402
@@ -531,8 +535,24 @@ def close_app_from_recents(adb: str, serial: str) -> None:
         print(f"Nessuna scheda dell'app da chiudere: {detail}.")
 
 
-def load_configuration() -> SimpleNamespace:
-    """Carica e valida tutti i parametri prima di qualsiasi operazione esterna."""
+def parse_arguments(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description="Gestione lifecycle Android.")
+    add_config_argument(parser)
+    return parser.parse_args(argv)
+
+
+def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
+    """Carica la sezione lifecycle e valida i parametri prima di ogni operazione esterna."""
+    args = parse_arguments(argv)
+    try:
+        project = load_project_config(ROOT, args.config_path)
+    except ProjectConfigError as error:
+        raise ConfigError(str(error)) from error
+    params = (
+        project.get("execution", {}).get("tools", {}).get("android", {}).get("lifecycle")
+    )
+    if not isinstance(params, dict):
+        raise ConfigError("Sezione execution.tools.android.lifecycle mancante o non valida.")
     allowed = {
         "app_name", "app_package", "avd_name", "avd_selection_confirmed",
         "serial", "timeout", "adb_timeout", "boot_timeout", "app_timeout",
@@ -543,12 +563,15 @@ def load_configuration() -> SimpleNamespace:
         "avd_name", "avd_selection_confirmed", "defer_emulator_shutdown",
         "shutdown_avd",
     }
-    params = load_params(
-        Path(__file__).resolve().parent,
-        parse_params_path(),
-        allowed_keys=allowed,
-        required_keys=allowed - optional_keys,
-    )
+    unknown = sorted(set(params) - allowed)
+    missing = sorted((allowed - optional_keys) - set(params))
+    if unknown or missing:
+        detail = []
+        if unknown:
+            detail.append("chiavi non riconosciute: " + ", ".join(unknown))
+        if missing:
+            detail.append("chiavi mancanti: " + ", ".join(missing))
+        raise ConfigError("Configurazione lifecycle non valida: " + "; ".join(detail))
     text_values: dict[str, str] = {}
     for key in ("app_name", "app_package"):
         value = params[key]
@@ -649,7 +672,7 @@ def main() -> int:
     print(f"  DRY_RUN={args.dry_run}")
     print(f"  VERBOSE={args.verbose}")
     print(f"  Android SDK={sdk}")
-    print("Configurazione caricata esclusivamente da params.json.")
+    print("Configurazione caricata da project.json → execution.tools.android.lifecycle.")
 
     if args.dry_run:
         FINAL_DIAGNOSTICS.update({

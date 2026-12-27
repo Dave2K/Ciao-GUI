@@ -4,13 +4,14 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 
 ## Strategia di migrazione multipiattaforma
 
-La migrazione degli script in Python procede per fasi, con questo ordine vincolante:
+La conversione degli script in Python segue l'ordine Kubuntu/Linux → Windows → macOS/iOS, ma **è temporaneamente subordinata alla centralizzazione della configurazione in `project.json`**. Prima si stabilizzano modello dati, schema, lettore comune e migrazione degli strumenti già disponibili; soltanto dopo riprende la conversione delle implementazioni Windows e macOS/iOS.
 
-1. **Kubuntu/Linux:** convertire progressivamente la logica degli script in Python e completare qui la prima implementazione funzionante.
+Quando la conversione riprenderà:
+1. **Kubuntu/Linux:** completare e validare la prima implementazione funzionante basata sul contratto centralizzato.
 2. **Windows:** riutilizzare la logica Python realizzata su Linux e adattare le sole differenze necessarie per il sistema operativo e i relativi strumenti.
 3. **macOS/iOS:** riutilizzare la stessa base Python e affrontare separatamente le integrazioni specifiche Apple, Xcode, firma, provisioning e toolchain iOS.
 
-Linux è la prima base di implementazione, Windows la seconda fase di adattamento e macOS/iOS la fase successiva. La logica comune non va riscritta tre volte e la compatibilità si dichiara soltanto dopo le verifiche effettive su ciascuna piattaforma.
+La logica comune non va riscritta tre volte e la compatibilità si dichiara soltanto dopo le verifiche effettive su ciascuna piattaforma.
 
 ## Linguaggio e organizzazione
 
@@ -18,19 +19,28 @@ Python è il linguaggio predefinito per la logica degli script, nuovi o converti
 
 Gli strumenti generici devono essere autonomi e riutilizzabili anche fuori da Ciao-GUI. La struttura dedicata con codice, test, documentazione e configurazione di esempio viene applicata progressivamente; non spostare o rimuovere componenti funzionanti prima di aver preservato responsabilità, invocazioni e verifiche.
 
-## Configurazione JSON obbligatoria
+## Configurazione centralizzata del progetto
 
-La configurazione operativa di ogni strumento Python risiede esclusivamente in un file JSON. La convenzione nasce in Ciao-GUI con l'obiettivo di essere riutilizzabile negli strumenti degli altri progetti.
+La configurazione strutturale e operativa condivisa degli strumenti risiede nel file canonico `project.json` nella root della repository. Gli script non devono mantenere copie locali di parametri che descrivono il progetto, le piattaforme, i target, le funzionalità, le toolchain o le operazioni.
 
-Ogni strumento deve distribuire:
-- `params.json`: configurazione effettiva locale;
-- `params.example.json`: modello versionabile della configurazione.
+L'interfaccia comune per selezionare un file di configurazione è:
 
-L'unico argomento CLI di configurazione ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. È riservato `--vscode` come flag di contesto per gli script che devono modificare il comportamento delle pause terminali quando invocati da una task VS Code; non è un parametro operativo e non va aggiunto agli strumenti che non ne hanno necessità. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
+```text
+python3 script.py
+python3 script.py -c /percorso/project-test.json
+```
 
-Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run e ogni altra scelta operativa appartengono al JSON. Eccezione circoscritta: il test runner `scripts/test/test-suite.py` accetta `--step`, `--target` e il flag di sola presentazione `--verbose`; quest'ultimo modifica esclusivamente la quantità di output mostrata, non la configurazione né l'esecuzione dei controlli. La suite espone inoltre il target trasversale `python-unit-tests`, che esegue la discovery di tutti i gruppi di test unitari Python censiti nel repository, indipendentemente dal sistema operativo host. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
+- `-c FILE` è facoltativo; se omesso, viene individuato il `project.json` canonico della repository, indipendentemente dalla directory corrente.
+- Ogni script legge soltanto la propria sezione identificata da ID stabili e valida il contratto prima di eseguire operazioni con effetti collaterali.
+- Il lettore e il validatore comuni devono essere riutilizzati: non duplicare parsing, risoluzione dei percorsi o validazione nei singoli strumenti.
+- I parametri di selezione di un test (per esempio step o scenario), i flag di presentazione e i flag di contesto strettamente necessari non sono configurazione del progetto e possono restare nella CLI se documentati.
+- Non introdurre opzioni CLI che duplicano valori già presenti in `project.json`.
 
-Il modulo condiviso e il contratto dettagliato sono descritti in [tools/common/config.md](../../tools/common/config.md). Gli strumenti non ancora migrati mantengono temporaneamente l'interfaccia precedente, esplicitamente registrata come legacy nel [registro di conversione](stato-strumenti.md); non si devono aggiungere nuove opzioni CLI a tali strumenti.
+Restano fuori dal file versionato soltanto i dati strettamente locali o sensibili: segreti, credenziali, identificativi di dispositivi, percorsi assoluti del clone e preferenze personali. Un file locale separato può essere mantenuto soltanto per questi valori e non deve ridefinire la configurazione condivisa.
+
+La migrazione è progressiva: `setup-build`, l'updater Linux, Android lifecycle/builder/runner e la porta Native UI E2E leggono `project.json` v2 tramite il lettore comune o il documento selezionato. Restano da migrare altri consumer di build/run/test, task e updater Windows/macOS. I JSON legacy non vanno eliminati finché tutti i consumer corrispondenti non sono migrati e verificati. I test passano un file fixture dedicato tramite `-c`, senza modificare il `project.json` reale.
+
+Il flag `--vscode` resta riservato come contesto per gli script che devono adattare le pause terminali; non modifica la configurazione operativa.
 
 ## Convenzione di messaggistica per test e verifiche
 
@@ -40,6 +50,14 @@ Gli strumenti Python che eseguono test o verifiche automatiche adottano, quando 
 - la modalità verbosa modifica soltanto la presentazione, mai controlli, esiti, report o codici di uscita.
 
 La convenzione si applica alle conversioni future di script Bash/PowerShell che svolgono test o verifiche. Non va aggiunto `--verbose` agli script operativi che non sono runner di test. Gli script legacy non vengono convertiti singolarmente solo per preservarne l'interfaccia: le funzionalità necessarie vengono trasferite nelle implementazioni Python.
+
+## Timeout e avanzamento della suite
+
+`scripts/test/test-suite.py` legge da `project.json` → `execution.tools.test_suite`:
+- `command_timeout`: timeout massimo in secondi per ciascun comando/test figlio;
+- `target_step_timeout`: timeout massimo in secondi per ciascuno step della suite di un target.
+
+In modalità normale la suite target stampa un punto `.` all'avvio di ogni step, sulla stessa riga; al termine mostra gli esiti sintetici. `--verbose` mantiene l'output dettagliato e disattiva la riga di avanzamento. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
 
 ## Registro e tracciabilità
 
@@ -55,14 +73,14 @@ La convenzione si applica alle conversioni future di script Bash/PowerShell che 
 | `scripts/test/` | Suite e verifiche automatizzate |
 | `scripts/configure/` | Configurazioni locali, incluse credenziali OAuth |
 | `scripts/setup/` | Preparazione directory `build/` e aggiornamento toolchain |
-| `scripts/project-config/` | Validazione della configurazione descrittiva del progetto tramite JSON Schema e controlli semantici |
+| `scripts/project-config/` | Validazione della configurazione strutturale e operativa del progetto tramite JSON Schema e controlli semantici |
 | `scripts/setup/update-environment/update-environment.py` | Diagnostica e aggiornamento selettivo dei componenti Linux; macOS e Windows mantengono le implementazioni specifiche di piattaforma |
 
 ## Procedura ambiente
 
 La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. I controlli diagnostici iniziali e finali sono integrati direttamente negli script di aggiornamento; non esistono helper autonomi `check-environment` né una task 23 separata.
 
-Su Kubuntu/Linux la task invoca `scripts/setup/update-environment/update-environment.py` con la configurazione `params.example.json`; esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. macOS e Windows usano ancora i rispettivi strumenti di piattaforma. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Per le estensioni VS Code, tutti gli script interrogano il Marketplace, confrontano le versioni installate e saltano i download non necessari; se il Marketplace non è raggiungibile, non forzano l'aggiornamento delle estensioni già presenti. Su Windows e Linux, per Playwright il controllo confronta le directory delle revisioni previste dal comando `install --dry-run chromium` con quelle presenti nell'inventario `install --list`, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. Su Linux il pacchetto Python è isolato nel virtualenv `build/linux/web-e2e-venv` e le dipendenze di sistema Chromium sono predisposte tramite APT. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
+Su Kubuntu/Linux la task invoca `scripts/setup/update-environment/update-environment.py`, che legge la sezione `execution.environment` di `project.json`; esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. macOS e Windows usano ancora i rispettivi strumenti di piattaforma. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Per le estensioni VS Code, tutti gli script interrogano il Marketplace, confrontano le versioni installate e saltano i download non necessari; se il Marketplace non è raggiungibile, non forzano l'aggiornamento delle estensioni già presenti. Su Windows e Linux, per Playwright il controllo confronta le directory delle revisioni previste dal comando `install --dry-run chromium` con quelle presenti nell'inventario `install --list`, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. Su Linux il pacchetto Python è isolato nel virtualenv `build/linux/web-e2e-venv` e le dipendenze di sistema Chromium sono predisposte tramite APT. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
 
 ## Regole di sicurezza
 

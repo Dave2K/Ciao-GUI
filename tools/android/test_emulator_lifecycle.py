@@ -54,7 +54,7 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.params_path = self.root / "params.json"
+        self.project_path = self.root / "project-test.json"
         self.environment_patch = mock.patch.dict(os.environ, {
             key: "" for key in (
                 "ANDROID_HOME", "ANDROID_SDK_ROOT", "ADB", "EMULATOR",
@@ -71,12 +71,16 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
             if updates:
                 params.update(updates)
             raw = json.dumps(params)
-        self.params_path.write_text(raw, encoding="utf-8")
-        return self.params_path
+        project = json.loads((LIFECYCLE.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["android"]["lifecycle"] = "__LIFECYCLE_CONFIG__"
+        serialized = json.dumps(project)
+        serialized = serialized.replace('"__LIFECYCLE_CONFIG__"', raw)
+        self.project_path.write_text(serialized, encoding="utf-8")
+        return self.project_path
 
     def load(self, path: Path | None = None):
         selected = path or self.write_params()
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(selected)]):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(selected)]):
             return LIFECYCLE.load_configuration()
 
     def test_complete_configuration_is_loaded_from_path(self):
@@ -91,63 +95,63 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         del params["avd_name"]
         del params["avd_selection_confirmed"]
         self.write_params(raw=json.dumps(params))
-        loaded = self.load(self.params_path)
+        loaded = self.load(self.project_path)
         self.assertIsNone(loaded.avd_name)
         self.assertFalse(loaded.avd_selection_confirmed)
 
     def test_malformed_json_is_rejected(self):
         self.write_params(raw='{"app_mode": }')
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "JSON non valido"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_duplicate_json_keys_are_rejected(self):
         raw = json.dumps(DEFAULT_PARAMS)[:-1] + ',"app_mode":"stop"}'
         self.write_params(raw=raw)
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "duplicata"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_unknown_key_is_rejected(self):
         self.write_params({"unexpected": True})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "unexpected"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_every_parameter_is_required(self):
         params = dict(DEFAULT_PARAMS)
         del params["serial"]
         self.write_params(raw=json.dumps(params))
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "serial"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_required_text_values_must_be_non_empty_strings(self):
         for key, value in (("app_name", ""), ("app_package", None), ("avd_name", 12)):
             with self.subTest(key=key):
                 self.write_params({key: value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, key):
-                    self.load(self.params_path)
+                    self.load(self.project_path)
 
     def test_serial_must_be_null_or_non_empty_string(self):
         for value in ("", 5554, False):
             with self.subTest(value=value):
                 self.write_params({"serial": value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, "serial"):
-                    self.load(self.params_path)
+                    self.load(self.project_path)
 
     def test_app_mode_must_be_supported(self):
         self.write_params({"app_mode": "launch"})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "app_mode"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_boolean_parameters_are_strict(self):
         self.write_params({"dry_run": "true"})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "dry_run"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_timeouts_must_be_positive_numbers(self):
         for key, value in (("timeout", 0), ("adb_timeout", -1), ("boot_timeout", True)):
             with self.subTest(key=key):
                 self.write_params({key: value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, key):
-                    self.load(self.params_path)
+                    self.load(self.project_path)
 
     def test_wait_time_can_be_zero(self):
         params = self.load(self.write_params({"wait_time": 0}))
@@ -156,14 +160,13 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
     def test_wait_time_cannot_be_negative(self):
         self.write_params({"wait_time": -0.1})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "wait_time"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
-    def test_only_path_cli_argument_is_accepted(self):
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-path", "custom.json"]):
-            self.assertEqual(LIFECYCLE.parse_params_path(), "custom.json")
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "--serial", "emulator-5554"]):
-            with self.assertRaises(SystemExit) as caught:
-                LIFECYCLE.parse_params_path()
+    def test_only_project_config_cli_argument_is_accepted(self):
+        args = LIFECYCLE.parse_arguments(["-c", "project-test.json"])
+        self.assertEqual(args.config_path, "project-test.json")
+        with self.assertRaises(SystemExit) as caught:
+            LIFECYCLE.parse_arguments(["--serial", "emulator-5554"])
         self.assertEqual(caught.exception.code, 2)
 
     def test_android_home_is_used_when_sdk_directory_exists(self):
@@ -194,7 +197,7 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         params_path = self.write_params({"dry_run": True})
         output = io.StringIO()
         with (
-            mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(params_path)]),
+            mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(params_path)]),
             mock.patch.object(LIFECYCLE, "find_sdk", return_value=self.root),
             mock.patch.object(LIFECYCLE, "find_tool", side_effect=["/fake/adb", "/fake/emulator"]),
             mock.patch.object(LIFECYCLE, "command") as command,
@@ -212,7 +215,7 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
     def test_invalid_configuration_stops_before_sdk_detection(self):
         self.write_params({"app_mode": "invalid"})
         with (
-            mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(self.params_path)]),
+            mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(self.project_path)]),
             mock.patch.object(LIFECYCLE, "find_sdk") as find_sdk,
             contextlib.redirect_stderr(io.StringIO()),
         ):

@@ -10,28 +10,28 @@ La pipeline Python coordina lifecycle Android, build, installazione, avvio, test
 
 | Componente | Responsabilità | Configurazione |
 |---|---|---|
-| `tools/android/emulator-lifecycle.py` | SDK/ADB, selezione e avvio AVD, boot, stato app, chiusura app e spegnimento AVD | `tools/android/params.json` |
-| `tools/android/android-build.py` | ABI, toolchain, Cargo, JNI, Gradle e produzione APK | `tools/android/build/params.json` |
-| `tools/android/app-test-runner/app-test-runner.py` | Coordinamento delle fasi, report e cleanup garantito | `tools/android/app-test-runner/params.json` |
+| `tools/android/emulator-lifecycle.py` | SDK/ADB, selezione e avvio AVD, boot, stato app, chiusura app e spegnimento AVD | `project.json` → `execution.tools.android.lifecycle` |
+| `tools/android/android-build.py` | ABI, toolchain, Cargo, JNI, Gradle e produzione APK | `project.json` → `execution.tools.android.builder` |
+| `tools/android/app-test-runner/app-test-runner.py` | Coordinamento delle fasi, report e cleanup garantito | `project.json` → `execution.tools.android.app_test_runner.profiles` |
 | Test funzionali | Verifica del comportamento specifico dell'app; non gestiscono AVD, build o installazione | Ricevono `--serial` e il contesto tramite ambiente |
 
-Ogni componente ha un proprio `params.example.json`. La separazione delle cartelle di configurazione è necessaria perché i tre strumenti hanno schemi diversi e non devono condividere lo stesso `params.json`.
+I tre componenti hanno sezioni distinte nello stesso `project.json`, con schemi validati dai rispettivi consumer. I JSON `params.example.json` precedenti sono stati superati e rimossi: la configurazione canonica è unica.
 
 ### Lifecycle
 
-Il lifecycle è riutilizzato dall'orchestratore tramite `-path`, con JSON temporanei specifici per preparazione, avvio e cleanup. Il seriale selezionato viene incluso nella diagnostica già prima dell'attesa del boot, così l'orchestratore può tentare il cleanup anche se il completamento del boot va in timeout.
+Il lifecycle è riutilizzato dall'orchestratore tramite `-c`, con file temporanei `project-test.json` completi e una sezione lifecycle sostituita per preparazione, avvio e cleanup. Il seriale selezionato viene incluso nella diagnostica già prima dell'attesa del boot, così l'orchestratore può tentare il cleanup anche se il completamento del boot va in timeout.
 
 Documentazione: [emulator-lifecycle.md](emulator-lifecycle.md).
 
 ### Builder
 
-Il builder riceve un seriale ADB già pronto e non avvia né spegne AVD, non installa APK e non avvia app. Il suo JSON predefinito è separato in `tools/android/build/params.json`; il modello è `tools/android/build/params.example.json`. La build non scarica o aggiorna la toolchain: la preparazione resta responsabilità della task UPDATE.
+Il builder riceve un seriale ADB già pronto e non avvia né spegne AVD, non installa APK e non avvia app. La configurazione del builder è in `project.json` → `execution.tools.android.builder`. La build non scarica o aggiorna la toolchain: la preparazione resta responsabilità della task UPDATE.
 
 La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifacts/apk/app-debug.apk` con AVD Phone, ABI x86_64, JDK 17, NDK 30.0.16248370 e Gradle 9.3.1. Questa evidenza certifica la build del builder in quella configurazione, non l'orchestratore.
 
 ## Configurazione dell'orchestratore
 
-Percorso modello generale: `tools/android/app-test-runner/params.example.json`. Per la pipeline ordinaria usare `tools/android/app-test-runner/params.ciao-pipeline.example.json`; per UI E2E usare `tools/android/app-test-runner/params.ui-e2e.example.json`. Il modello UI E2E può essere passato direttamente con `-path`, senza sovrascrivere il `params.json` locale.
+I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `lifecycle_only` e `ui_e2e`. Selezionare il profilo con `--scenario ID`.
 
 Avvio diretto dell'orchestratore dalla root della repository:
 
@@ -41,13 +41,14 @@ Entry point del launcher Android Linux:
 
     python3 scripts/run/run-androidOS.py
 
-Il launcher delega all'orchestratore e inoltra l'eventuale `-path FILE`.
+Il launcher delega all'orchestratore e inoltra `-c FILE` e `--scenario ID`.
 
 Configurazione alternativa:
 
-    python3 tools/android/app-test-runner/app-test-runner.py -path /percorso/params.json
+    python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline
+python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e
 
-L'unico argomento CLI ammesso è `-path FILE`. I parametri operativi sono definiti nel JSON; `avd_name` è facoltativo e non impone un profilo. Durante un'esecuzione reale, prima di avviare il lifecycle l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede la scelta dell'utente. Se l'elenco è vuoto, comunica che non esiste alcun AVD installato e interrompe l'esecuzione prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Il menu viene eseguito nel processo principale, così la richiesta resta visibile anche quando il lifecycle è lanciato come processo figlio. Non sono ammessi override CLI o parametri operativi tramite variabili d'ambiente. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+La CLI accetta `-c FILE` per un progetto alternativo e `--scenario ID` per selezionare un profilo. I parametri operativi sono definiti nel JSON; `avd_name` è facoltativo e non impone un profilo. Durante un'esecuzione reale, prima di avviare il lifecycle l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede la scelta dell'utente. Se l'elenco è vuoto, comunica che non esiste alcun AVD installato e interrompe l'esecuzione prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Il menu viene eseguito nel processo principale, così la richiesta resta visibile anche quando il lifecycle è lanciato come processo figlio. Non sono ammessi override CLI o parametri operativi tramite variabili d'ambiente. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
@@ -79,9 +80,9 @@ Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale
 - **existing_apk:** lifecycle, installazione dell'APK indicato, avvio, test e cleanup.
 - **installed_app:** usa un'app già installata, la avvia, esegue il test e applica il cleanup. È la modalità della prima prova d'integrazione con Android Settings.
 - **lifecycle_only:** verifica preparazione e disponibilità del dispositivo senza avviare l'app o un test funzionale.
-- **ui_e2e:** build Debug/Release con feature Slint `ui-testing`, installazione APK, avvio di `CiaoActivity` con extra `ciao_gui_ui_testing=true`, port forwarding ADB `tcp:8091`, esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package `com.dave2k.ciaogui`, `test_script=null`, `test_args=[]` e `keep_app_open=false`. `keep_emulator_open` è legacy e non determina lo shutdown: la modalità `ui_e2e` lascia sempre acceso l'AVD selezionato, sia che fosse già attivo sia che sia stato avviato dal runner. Questo vale anche dopo errori di build, installazione, avvio o test. La suite chiude l'app tramite la voce UI **Esci** e gestisce i riavvii interni; il cleanup arresta l'eventuale processo app residuo e rimuove il port forwarding MCP senza spegnere l'AVD.
+- **ui_e2e:** build Debug/Release con feature Slint `ui-testing`, installazione APK, avvio di `CiaoActivity` con extra `ciao_gui_ui_testing=true`, port forwarding ADB sulla porta `execution.tools.native_ui_e2e.port`, esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package `com.dave2k.ciaogui`, `test_script=null`, `test_args=[]` e `keep_app_open=false`. `keep_emulator_open` è legacy e non determina lo shutdown: la modalità `ui_e2e` lascia sempre acceso l'AVD selezionato, sia che fosse già attivo sia che sia stato avviato dal runner. Questo vale anche dopo errori di build, installazione, avvio o test. La suite chiude l'app tramite la voce UI **Esci** e gestisce i riavvii interni; il cleanup arresta l'eventuale processo app residuo e rimuove il port forwarding MCP senza spegnere l'AVD.
 
-Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB. Il file `params.ui-e2e.example.json` imposta un timeout E2E di 900 secondi. Esecuzione diretta dalla root: `python3 tools/android/app-test-runner/app-test-runner.py -path tools/android/app-test-runner/params.ui-e2e.example.json`.
+Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB. Il profilo `ui_e2e` imposta un timeout E2E di 900 secondi. Esecuzione diretta dalla root: `python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e`.
 
 ## Test funzionali
 
@@ -153,4 +154,4 @@ La suite lifecycle unitaria e la prova runtime di ownership da AVD spento sono s
 
 ## Verifica runtime lifecycle senza build/app
 
-Configurazione dedicata: `tools/android/app-test-runner/params.lifecycle-only.example.json`. Il modello seleziona `Medium_Phone_API_37.0`, imposta `mode=lifecycle_only`, non avvia l'app e non esegue build, installazione o test funzionali. Se l'AVD è spento all'ingresso, il runner lo avvia e lo spegne nel cleanup; se è già acceso, per la policy di ownership lo lascia acceso. Per provare lo shutdown occorre quindi far partire la procedura con l'AVD spento. La modalità `ui_e2e` è un'eccezione esplicita: lascia sempre acceso l'AVD, anche quando lo avvia il runner. Prima della prova, se il profilo è già acceso, arrestarlo in modo controllato con ADB (`adb -s <seriale> emu kill`); poi lanciare `python3 tools/android/app-test-runner/app-test-runner.py -path tools/android/app-test-runner/params.lifecycle-only.example.json`. Il risultato atteso è `avd_started_by_runner=true`, `phases.cleanup.status=PASS` e AVD non più presente tra i dispositivi ADB. Il controllo finale dello stato ADB va eseguito separatamente: `lifecycle_only` non include una verifica post-run esterna al runner.
+Configurazione dedicata: profilo `lifecycle_only` in `project.json`. Il modello seleziona `Medium_Phone_API_37.0`, imposta `mode=lifecycle_only`, non avvia l'app e non esegue build, installazione o test funzionali. Se l'AVD è spento all'ingresso, il runner lo avvia e lo spegne nel cleanup; se è già acceso, per la policy di ownership lo lascia acceso. Per provare lo shutdown occorre quindi far partire la procedura con l'AVD spento. La modalità `ui_e2e` è un'eccezione esplicita: lascia sempre acceso l'AVD, anche quando lo avvia il runner. Prima della prova, se il profilo è già acceso, arrestarlo in modo controllato con ADB (`adb -s <seriale> emu kill`); poi lanciare `python3 tools/android/app-test-runner/app-test-runner.py --scenario lifecycle_only`. Il risultato atteso è `avd_started_by_runner=true`, `phases.cleanup.status=PASS` e AVD non più presente tra i dispositivi ADB. Il controllo finale dello stato ADB va eseguito separatamente: `lifecycle_only` non include una verifica post-run esterna al runner.

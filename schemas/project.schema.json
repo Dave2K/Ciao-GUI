@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Ciao-GUI Project Configuration",
-  "description": "Schema strutturale v1 per la descrizione indipendente di un progetto software.",
+  "description": "Schema v2 per descrizione del progetto e configurazione operativa condivisa.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,11 +15,12 @@
     "hosts",
     "targets",
     "artifacts",
-    "relations"
+    "relations",
+    "execution"
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "project": {
       "$ref": "#/$defs/project"
@@ -77,6 +78,9 @@
       "items": {
         "$ref": "#/$defs/relation"
       }
+    },
+    "execution": {
+      "$ref": "#/$defs/execution"
     }
   },
   "$defs": {
@@ -758,6 +762,677 @@
           "$ref": "#/$defs/artifactTarget"
         }
       ]
+    },
+    "configValue": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/configValue"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/configValue"
+          }
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build_layout",
+        "host_targets",
+        "features",
+        "operations",
+        "toolchains",
+        "environment"
+      ],
+      "properties": {
+        "build_layout": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/buildLayout"
+          }
+        },
+        "host_targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hostTarget"
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          }
+        },
+        "toolchains": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/toolchain"
+          }
+        },
+        "environment": {
+          "type": "object",
+          "required": [
+            "platform"
+          ],
+          "properties": {
+            "platform": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/configValue"
+              }
+            },
+            "shared": {
+              "type": "object",
+              "required": [
+                "android_ndk_version",
+                "android_platform",
+                "android_build_tools_version",
+                "gradle_version",
+                "gradle_sha256",
+                "vscode_extensions",
+                "android_min_sdk"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "android_ndk_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "android_platform": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "android_build_tools_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "gradle_version": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "gradle_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{64}$"
+                },
+                "vscode_extensions": {
+                  "type": "array",
+                  "minItems": 1,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "android_min_sdk": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "tools": {
+          "$ref": "#/$defs/projectTools"
+        }
+      }
+    },
+    "buildLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "target",
+        "directories"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/idHost"
+        },
+        "target": {
+          "$ref": "#/$defs/idTarget"
+        },
+        "directories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"
+          }
+        }
+      }
+    },
+    "hostTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "target",
+        "implementation",
+        "verification"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/idHost"
+        },
+        "target": {
+          "$ref": "#/$defs/idTarget"
+        },
+        "implementation": {
+          "enum": [
+            "not_implemented",
+            "partial",
+            "implemented"
+          ]
+        },
+        "verification": {
+          "enum": [
+            "not_tested",
+            "passed",
+            "failed"
+          ]
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "enabled",
+        "implementation",
+        "components"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^feature\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "implementation": {
+          "enum": [
+            "not_implemented",
+            "partial",
+            "implemented"
+          ]
+        },
+        "components": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/idComponent"
+          }
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "enabled",
+        "implementation",
+        "hosts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^operation\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "setup",
+            "build",
+            "test",
+            "run",
+            "package",
+            "deploy",
+            "diagnostics",
+            "cleanup",
+            "other"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "implementation": {
+          "enum": [
+            "not_implemented",
+            "partial",
+            "implemented"
+          ]
+        },
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/idHost"
+          }
+        }
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "hosts",
+        "enabled"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^toolchain\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "kind": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "$ref": "#/$defs/name"
+        },
+        "minimum_version": {
+          "$ref": "#/$defs/name"
+        },
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/idHost"
+          }
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "projectTools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "android",
+        "native_ui_e2e",
+        "test_suite"
+      ],
+      "properties": {
+        "android": {
+          "$ref": "#/$defs/androidTools"
+        },
+        "native_ui_e2e": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "port"
+          ],
+          "properties": {
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            }
+          }
+        },
+        "test_suite": {
+          "$ref": "#/$defs/testSuiteConfig"
+        }
+      }
+    },
+    "androidTools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lifecycle",
+        "builder",
+        "app_test_runner"
+      ],
+      "properties": {
+        "lifecycle": {
+          "$ref": "#/$defs/androidLifecycleConfig"
+        },
+        "builder": {
+          "$ref": "#/$defs/androidBuilderConfig"
+        },
+        "app_test_runner": {
+          "$ref": "#/$defs/androidRunnerConfig"
+        }
+      }
+    },
+    "androidLifecycleConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "app_name",
+        "app_package",
+        "serial",
+        "timeout",
+        "adb_timeout",
+        "boot_timeout",
+        "app_timeout",
+        "wait_time",
+        "app_mode",
+        "keep_emulator_open",
+        "dry_run",
+        "verbose"
+      ],
+      "properties": {
+        "app_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "app_package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "avd_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "avd_selection_confirmed": {
+          "type": "boolean"
+        },
+        "serial": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "adb_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "boot_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "app_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "wait_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "app_mode": {
+          "enum": [
+            "restart",
+            "start",
+            "keep",
+            "stop",
+            "none"
+          ]
+        },
+        "keep_emulator_open": {
+          "type": "boolean"
+        },
+        "defer_emulator_shutdown": {
+          "type": "boolean"
+        },
+        "shutdown_avd": {
+          "type": "boolean"
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "verbose": {
+          "type": "boolean"
+        }
+      }
+    },
+    "androidBuilderConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "serial",
+        "ui_testing",
+        "adb_timeout",
+        "build_timeout",
+        "dry_run",
+        "verbose"
+      ],
+      "properties": {
+        "profile": {
+          "enum": [
+            "Debug",
+            "Release"
+          ]
+        },
+        "serial": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ui_testing": {
+          "type": "boolean"
+        },
+        "adb_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "build_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "verbose": {
+          "type": "boolean"
+        }
+      }
+    },
+    "androidRunnerConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profiles"
+      ],
+      "properties": {
+        "profiles": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/androidRunnerProfile"
+          }
+        }
+      }
+    },
+    "androidRunnerProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "app_name",
+        "app_package",
+        "serial",
+        "profile",
+        "apk_path",
+        "test_script",
+        "test_args",
+        "adb_timeout",
+        "boot_timeout",
+        "build_timeout",
+        "install_timeout",
+        "app_timeout",
+        "test_timeout",
+        "cleanup_timeout",
+        "wait_time",
+        "keep_app_open",
+        "keep_emulator_open",
+        "dry_run",
+        "verbose"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "pipeline",
+            "existing_apk",
+            "installed_app",
+            "lifecycle_only",
+            "ui_e2e"
+          ]
+        },
+        "app_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "app_package": {
+          "type": "string",
+          "minLength": 1
+        },
+        "avd_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "serial": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "profile": {
+          "enum": [
+            "Debug",
+            "Release"
+          ]
+        },
+        "apk_path": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "test_script": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "test_args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "adb_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "boot_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "build_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "install_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "app_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "test_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cleanup_timeout": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "wait_time": {
+          "type": "number",
+          "minimum": 0
+        },
+        "keep_app_open": {
+          "type": "boolean"
+        },
+        "keep_emulator_open": {
+          "type": "boolean"
+        },
+        "dry_run": {
+          "type": "boolean"
+        },
+        "verbose": {
+          "type": "boolean"
+        }
+      }
+    },
+    "testSuiteConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_timeout",
+        "target_step_timeout"
+      ],
+      "properties": {
+        "command_timeout": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target_step_timeout": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   },
   "$comment": "Lo schema valida la struttura. Un validatore semantico separato deve verificare unicità globale degli ID, integrità referenziale, cardinalità e duplicati."

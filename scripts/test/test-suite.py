@@ -20,10 +20,14 @@ from typing import Any
 VERBOSE = False
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
+COMMAND_TIMEOUT = 1800
+TARGET_STEP_TIMEOUT = 2400
 
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
+sys.path.insert(0, str(ROOT / "tools" / "common"))
+from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
@@ -96,6 +100,7 @@ def run_command(
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            timeout=COMMAND_TIMEOUT,
             check=False,
         )
         duration = round(time.monotonic() - started, 3)
@@ -116,6 +121,26 @@ def run_command(
         item = {"name": name, "status": status, "command": command, "exit_code": completed.returncode, "duration_seconds": duration}
         if reason:
             item["reason"] = reason
+        if LOG_PATH is not None:
+            item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
+        results.append(item)
+    except subprocess.TimeoutExpired as error:
+        duration = round(time.monotonic() - started, 3)
+        stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+        stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
+        reason = f"TIMEOUT dopo {COMMAND_TIMEOUT}s"
+        LOG_CHUNKS.append(
+            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
+            f"TIMEOUT dopo {COMMAND_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
+            f"--- stderr parziale ---\n{stderr}\n"
+        )
+        if VERBOSE:
+            if stdout:
+                print(stdout, end="" if stdout.endswith("\n") else "\n")
+            if stderr:
+                print(stderr, end="" if stderr.endswith("\n") else "\n", file=sys.stderr)
+        print(result_line(name, "FAIL", reason))
+        item = {"name": name, "status": "FAIL", "command": command, "reason": reason, "duration_seconds": duration}
         if LOG_PATH is not None:
             item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
         results.append(item)
@@ -147,11 +172,21 @@ def main() -> int:
         choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop", "python-unit-tests"),
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
+    add_config_argument(parser)
     parser.add_argument("--verbose", action="store_true", help="mostra output completo dei comandi e diagnostica dettagliata")
     args = parser.parse_args()
-    global VERBOSE, LOG_CHUNKS, LOG_PATH
+    global VERBOSE, LOG_CHUNKS, LOG_PATH, COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT
     VERBOSE = args.verbose
     LOG_CHUNKS = []
+    try:
+        project = load_project_config(ROOT, args.config_path)
+        test_config = project["execution"]["tools"]["test_suite"]
+        COMMAND_TIMEOUT = int(test_config["command_timeout"])
+        TARGET_STEP_TIMEOUT = int(test_config["target_step_timeout"])
+        if COMMAND_TIMEOUT <= 0 or TARGET_STEP_TIMEOUT <= 0:
+            raise ProjectConfigError("I timeout della suite devono essere interi positivi.")
+    except (ProjectConfigError, KeyError, TypeError, ValueError) as error:
+        parser.error(f"Configurazione test-suite non valida: {error}")
     if args.target and args.step:
         parser.error("--target e --step non possono essere usati insieme")
 
@@ -190,10 +225,28 @@ def main() -> int:
                 step_report.unlink()
             step_result_start = len(aggregate_results)
             child_command = [sys.executable, str(Path(__file__).resolve()), "--step", step]
+            if args.config_path:
+                child_command.extend(["-c", str(args.config_path)])
             if VERBOSE:
                 child_command.append("--verbose")
-            completed = subprocess.run(child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-            aggregate_log_chunks.append(f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n")
+            if not VERBOSE:
+                print(".", end="", flush=True)
+            step_timed_out = False
+            try:
+                completed = subprocess.run(
+                    child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, timeout=TARGET_STEP_TIMEOUT, check=False,
+                )
+            except subprocess.TimeoutExpired as error:
+                step_timed_out = True
+                partial_stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+                partial_stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
+                completed = subprocess.CompletedProcess(child_command, 124, partial_stdout, partial_stderr)
+            aggregate_log_chunks.append(
+                f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n"
+                f"--- stderr ---\n{completed.stderr}\n"
+                + (f"TIMEOUT dopo {TARGET_STEP_TIMEOUT}s\n" if step_timed_out else "")
+            )
             if VERBOSE:
                 if completed.stdout:
                     print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
@@ -218,7 +271,9 @@ def main() -> int:
                         "status": "FAIL",
                         "reason": str(error),
                     })
-            if step_report.is_file():
+            if step_timed_out:
+                aggregate_results.append({"name": step, "status": "FAIL", "reason": f"TIMEOUT dopo {TARGET_STEP_TIMEOUT}s"})
+            elif step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
                     aggregate_results.extend(step_data.get("results", []))
@@ -230,6 +285,8 @@ def main() -> int:
             if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in step_results):
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": f"exit code {completed.returncode}"})
 
+        if not VERBOSE:
+            print()
         counts = {status: sum(1 for item in aggregate_results if item.get("status") == status) for status in ("PASS", "FAIL", "BLOCKED", "SKIP")}
         aggregate = {
             "project": "Ciao-GUI",
@@ -569,11 +626,10 @@ def main() -> int:
         elif base_env.get("CIAO_GUI_ANDROID_RUNNER_ACTIVE") != "1":
             # Entry point pubblico: il runner prepara toolchain runtime, avvia l'AVD,
             # compila/installa l'APK e gestisce cleanup e report.
-            runner_config = ROOT / "tools" / "android" / "app-test-runner" / "params.ui-e2e.example.json"
             run_command(
                 "Orchestrazione completa UI E2E Android (AVD automatico)",
                 [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
-                 "-path", str(runner_config)],
+                 "--scenario", "ui_e2e"],
                 base_env,
                 results,
             )

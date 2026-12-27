@@ -6,7 +6,7 @@ Definire un modello che descriva un progetto software come entità autonoma, sen
 
 Il modello descrive che cosa realizza il progetto, come è organizzato, quali tecnologie impiega, su quali piattaforme opera, quali ambienti possono essere usati per svilupparlo e quali destinazioni di build o distribuzione sono previste.
 
-Questo documento descrive il modello concettuale e il contratto normativo v1, implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di ogni istanza è mantenuta nel relativo file `project.json`; la sua mappatura è documentata separatamente nella documentazione specifica dell'istanza.
+Il modello strutturale originario v1 è stato esteso al contratto v2, che aggiunge la configurazione operativa condivisa. Lo schema v2 e il validatore semantico definiscono il contratto corrente; `project.json` contiene la configurazione concreta dell'istanza. La documentazione specifica dell'istanza continua a descrivere motivazioni, procedure e dettagli non adatti a una rappresentazione strutturata.
 
 ## Principi del modello
 
@@ -16,12 +16,12 @@ Questo documento descrive il modello concettuale e il contratto normativo v1, im
 4. **Le repository descrivono la collocazione versionata.** Una repository può contenere più componenti e un componente può avere contenuti distribuiti su più repository; non si assume una corrispondenza uno-a-uno.
 5. **Le tecnologie descrivono come è realizzato un componente.** Linguaggi, framework, librerie, runtime e strumenti di build devono essere distinguibili per tipologia e ruolo.
 6. **Piattaforma, host e target sono concetti distinti.** La piattaforma identifica un ambiente tecnologico; l'host è l'ambiente sul quale si sviluppa o compila; il target è la destinazione per cui si costruisce o distribuisce un prodotto o componente.
-7. **Il modello è descrittivo, non operativo.** Non deve contenere comandi, task, autorizzazioni, disponibilità momentanea degli strumenti o risultati dettagliati delle esecuzioni.
-8. **Le informazioni devono avere una fonte canonica.** La configurazione conterrà identificatori e riferimenti essenziali, senza duplicare documentazione architetturale, istruzioni o registri di test.
+7. **La configurazione separa progetto e stato runtime.** Può contenere abilitazioni, capacità implementate, requisiti, associazioni host-target e parametri operativi condivisi; non contiene disponibilità momentanea degli strumenti, credenziali, percorsi assoluti locali o risultati volatili delle esecuzioni.
+8. **Le informazioni devono avere una fonte canonica.** La configurazione contiene i dati strutturati consumati dagli strumenti, senza duplicare spiegazioni architetturali, istruzioni procedurali o registri di test.
 
 ## Entità concettuali
 
-Le entità seguenti costituiscono il modello concettuale v1. I nomi identificano i tipi del dominio; la loro rappresentazione JSON è definita nella specifica dei dati.
+Le entità seguenti costituiscono il modello concettuale strutturale. I nomi identificano i tipi del dominio; la loro rappresentazione JSON è definita nella specifica dei dati.
 
 ### Project — Progetto
 
@@ -128,9 +128,9 @@ Regole concettuali:
 
 La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo ASCII composto da lettere, numeri e trattini, senza trattino iniziale o finale. I prefissi sono `project.`, `product.`, `component.`, `repository.`, `technology.`, `platform.`, `host.`, `target.` e `artifact.`. L'unicità è globale nel documento. Gli ID assegnati a una specifica istanza sono riportati nel relativo `project.json`.
 
-## Specifica dei dati — contratto normativo v1
+## Specifica dei dati — modello strutturale ereditato da v1 (invariato nel contratto v2)
 
-Questa sezione definisce il contratto dati v1 implementato dallo schema canonico `schemas/project.schema.json` e da un validatore semantico dedicato. La collocazione e le caratteristiche implementative del validatore appartengono alla documentazione specifica dell'istanza; la configurazione concreta è mantenuta nel relativo `project.json`.
+Questa sezione definisce il contratto dati v2 implementato dallo schema canonico `schemas/project.schema.json` e dal validatore semantico dedicato. La collocazione e le caratteristiche implementative del validatore appartengono alla documentazione specifica dell'istanza; la configurazione concreta è mantenuta nel relativo `project.json`.
 
 ### Documento radice
 
@@ -138,7 +138,7 @@ Il documento JSON contiene esattamente queste proprietà:
 
 | Proprietà | Tipo | Obbligatoria | Regola |
 |---|---|---:|---|
-| schema_version | integer | Sì | Valore esatto 1 |
+| schema_version | integer | Sì | Valore esatto 2 |
 | project | object | Sì | Un solo Project |
 | products | array | Sì | Può essere vuoto |
 | components | array | Sì | Può essere vuoto |
@@ -149,6 +149,7 @@ Il documento JSON contiene esattamente queste proprietà:
 | targets | array | Sì | Può essere vuoto |
 | artifacts | array | Sì | Può essere vuoto |
 | relations | array | Sì | Può essere vuoto |
+| execution | object | Sì | Configurazione operativa v2 |
 
 Le entità sono dichiarate una sola volta nelle rispettive collezioni. Le relazioni sono centralizzate in relations. L'appartenenza al Project è implicita nel documento: non si introducono relazioni ridondanti project_product, project_component o project_repository.
 
@@ -259,7 +260,7 @@ Il validatore semantico applica almeno queste regole:
 7. Ogni Artifact ha almeno un produttore tramite artifact_producer. Non è obbligatorio associarlo a un Product: un Component può produrre un artefatto anche in un progetto senza prodotti.
 8. support = verified richiede almeno un evidence_refs.
 9. Le collezioni possono essere vuote; non è obbligatorio dichiarare Product, Host, Target o Artifact se il progetto non ne ha bisogno.
-10. Non si codifica alcuna relazione Host–Target: la capacità effettiva di compilare o verificare un Target appartiene alla configurazione operativa.
+10. La relazione Host–Target non appartiene al grafo strutturale delle entità v1; la compatibilità operativa è dichiarata in `execution.host_targets` nel contratto v2.
 
 La validazione è divisa in due livelli:
 - JSON Schema Draft 2020-12: struttura, proprietà obbligatorie, tipi, pattern, enumerazioni, formati URI e vincoli locali agli oggetti;
@@ -273,8 +274,32 @@ Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project
 - La versione 1 è il primo contratto formalizzato.
 - Una modifica incompatibile della struttura o della semantica richiede una nuova versione principale dello schema.
 - L'aggiunta di valori enum non è automaticamente compatibile: i consumer devono rifiutare o gestire esplicitamente valori sconosciuti.
-- I documenti v1 non possono contenere proprietà sconosciute; non si applica una tolleranza silenziosa.
-- Distribution Channel resta fuori da v1 e richiederà un'estensione versionata quando esisterà un requisito concreto.
+- I documenti v2 non possono contenere proprietà sconosciute; non si applica una tolleranza silenziosa.
+- Distribution Channel resta fuori dal contratto v2 e richiederà un'estensione versionata quando esisterà un requisito concreto.
+
+## Configurazione operativa v2
+
+Il contratto v2 aggiunge la sezione obbligatoria `execution`, suddivisa in:
+
+- **`build_layout`**: directory relative degli artefatti/cache per ogni coppia host-target. I percorsi sono relativi alla directory locale `build/`; non possono contenere traversal o percorsi assoluti.
+- **`host_targets`**: matrice esplicita di compatibilità operativa, con i soli campi `host`, `target`, `implementation` e `verification`. Non contiene `enabled`: l'abilitazione è dichiarata separatamente nelle funzionalità, operazioni e moduli ambiente.
+- **`features`**: funzionalità di prodotto, relativa abilitazione, stato di implementazione e componenti coinvolti.
+- **`operations`**: catalogo delle operazioni condivise, loro abilitazione, stato di implementazione e host previsti.
+- **`toolchains`**: catalogo degli strumenti e degli host sui quali sono previsti; i valori di versione sono mantenuti nelle sezioni operative condivise che li consumano.
+- **`environment`**: configurazione dei moduli di preparazione ambiente per piattaforma/target, con ordine, abilitazioni, pacchetti, versioni, URL e checksum necessari agli updater.
+- **`tools`**: configurazioni specifiche dei tool, mantenute sotto identificatori stabili. `tools.android` contiene lifecycle, builder e profili del runner Android; `tools.native_ui_e2e` centralizza la porta MCP condivisa da orchestratore, suite E2E e Activity Android.
+
+Il contratto distingue esplicitamente:
+1. supporto previsto dal modello prodotto-target;
+2. compatibilità host-target;
+3. abilitazione della funzionalità o dell'operazione;
+4. disponibilità del codice/strumento che implementa l'operazione;
+5. verifica effettivamente eseguita, con evidenza nella documentazione canonica.
+
+La presenza di una voce in configurazione non prova che sia implementata o verificata. Lo stato runtime (tool installati, dispositivi collegati, SDK disponibili) deve essere rilevato dagli strumenti e non scritto nel file centrale.
+
+La CLI comune usa `-c FILE`; se omesso, il lettore individua `project.json` nella root della repository indipendentemente dalla directory corrente. Le fixture di test possono usare un `project-test.json` separato.
+
 
 ## Relazioni e cardinalità
 
@@ -299,7 +324,7 @@ Le relazioni tra componenti devono avere un tipo esplicito, per esempio dipenden
 
 La relazione operativa «questo host può compilare o verificare questo target» non è una relazione strutturale del progetto: appartiene alla configurazione operativa degli strumenti, che deve tenere conto anche di toolchain, prerequisiti e abilitazioni effettive.
 
-Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni: lo schema v1 usa una sola rappresentazione canonica per ciascun legame e il validatore rifiuta i duplicati.
+Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni: lo schema v2 usa una sola rappresentazione canonica per ciascun legame e il validatore rifiuta i duplicati.
 
 ## Supporto, implementazione e verifica
 
@@ -324,7 +349,7 @@ Il catalogo operativo degli strumenti non sostituisce la configurazione del prog
 
 ## Applicazione a una specifica istanza
 
-Il modello è indipendente dalle singole istanze. Ogni progetto concreto deve mantenere la propria configurazione nel file canonico `project.json`, validato rispetto allo schema v1, e documentare separatamente le scelte di mappatura che richiedono spiegazioni.
+Il modello è indipendente dalle singole istanze. Ogni progetto concreto deve mantenere la propria configurazione nel file canonico `project.json`, validato rispetto allo schema v2, e documentare separatamente le scelte di mappatura che richiedono spiegazioni.
 
 La documentazione astratta definisce il modello, le entità, il contratto dati, le relazioni e i criteri di validazione. La documentazione specifica dell'istanza descrive invece i valori effettivi, le associazioni reali, le fonti di verifica e le decisioni locali. Non incorporare nel presente documento nomi di progetto, repository, package, host effettivi o risultati di test appartenenti a una singola istanza.
 
@@ -350,6 +375,6 @@ La verifica fa emergere i seguenti confini da preservare:
 
 ## Manutenzione
 
-Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati v1, le regole di validazione o i criteri generali di evoluzione. Non aggiornarlo per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
+Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati, le regole di validazione o i criteri generali di evoluzione. La specifica v2 descrive il contratto attualmente implementato, inclusa la configurazione operativa condivisa. Non aggiornare questo documento per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
 
-**Ultimo aggiornamento:** 2026-12-27 — separati modello riutilizzabile e mappatura concreta dell'istanza.
+**Ultimo aggiornamento:** 2026-12-27 — contratto v2 implementato: configurazione operativa, matrice host-target, build layout, tool Android e parametri condivisi.

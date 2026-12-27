@@ -13,7 +13,6 @@ from unittest.mock import ANY, MagicMock, call, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "update-environment.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "params.test.json"
-PARAMS_EXAMPLE = Path(__file__).resolve().parents[1] / "params.example.json"
 
 SPEC = importlib.util.spec_from_file_location("update_environment", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -24,15 +23,20 @@ SPEC.loader.exec_module(MODULE)
 class UpdateEnvironmentTests(unittest.TestCase):
     def setUp(self) -> None:
         MODULE.SILENT = False
+        MODULE.apply_shared_settings(MODULE.load_project_config(MODULE.ROOT))
 
     def fixture_config(self) -> dict:
         return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def example_config(self) -> dict:
-        return json.loads(PARAMS_EXAMPLE.read_text(encoding="utf-8"))
+        return json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))["execution"]["environment"]
 
     def write_config(self, config: dict) -> Path:
         temporary = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json", delete=False)
+        if isinstance(config, dict) and "platform" in config:
+            project_document = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+            project_document["execution"]["environment"] = config
+            config = project_document
         json.dump(config, temporary)
         temporary.close()
         self.addCleanup(Path(temporary.name).unlink, missing_ok=True)
@@ -40,7 +44,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def invoke_main(self, config: dict, *targets: str, extra: tuple[str, ...] = ()):
         path = self.write_config(config)
-        arguments = ["--platform", "linux", "--target", *targets, "-path", str(path), *extra]
+        arguments = ["--platform", "linux", "--target", *targets, "-c", str(path), *extra]
         output = __import__("io").StringIO()
         with patch.object(MODULE.platform, "system", return_value="Linux"), \
              patch.object(MODULE, "check_environment", return_value=True) as diagnostic, \
@@ -48,6 +52,43 @@ class UpdateEnvironmentTests(unittest.TestCase):
              contextlib.redirect_stdout(output):
             code = MODULE.main(arguments)
         return code, output.getvalue(), diagnostic, apply
+
+    def test_shared_toolchain_settings_come_from_project_json(self):
+        self.assertEqual(MODULE.ANDROID_NDK_VERSION, "30.0.16248370")
+        self.assertEqual(MODULE.ANDROID_PLATFORM, "37.0")
+        self.assertEqual(MODULE.BUILD_TOOLS_VERSION, "37.0.0")
+        self.assertEqual(MODULE.GRADLE_VERSION, "9.3.1")
+        self.assertEqual(len(MODULE.EXTENSIONS), 5)
+
+    def test_alternate_config_loads_without_canonical_project_json(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Ciao-GUI"
+            root.mkdir()
+            (root / ".git").mkdir()
+            project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+            alternate = root / "project-test.json"
+            alternate.write_text(json.dumps(project), encoding="utf-8")
+            output = __import__("io").StringIO()
+            with patch.object(MODULE, "ROOT", root), \
+                 patch.object(MODULE.platform, "system", return_value="Linux"), \
+                 patch.object(MODULE, "check_environment", return_value=True), \
+                 patch.object(MODULE, "apply_selected"), \
+                 contextlib.redirect_stdout(output):
+                code = MODULE.main([
+                    "--platform", "linux", "--target", "desktop", "-c", str(alternate)
+                ])
+            self.assertEqual(code, 0)
+            self.assertNotIn("Traceback", output.getvalue())
+
+    def test_cli_uses_c_and_rejects_legacy_path(self):
+        args = MODULE.parse_arguments([
+            "--platform", "linux", "--target", "desktop", "-c", "project-test.json"
+        ])
+        self.assertEqual(args.config_path, "project-test.json")
+        with self.assertRaises(SystemExit):
+            MODULE.parse_arguments([
+                "--platform", "linux", "--target", "desktop", "-path", "params.json"
+            ])
 
     def test_order_automatico(self):
         order = MODULE.resolve_target_order(self.example_config()["platform"]["linux"]["targets"])
@@ -224,7 +265,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "apply_selected", side_effect=KeyboardInterrupt), \
              contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             code = MODULE.main([
-                "--platform", "linux", "--target", "desktop", "-path", str(path)
+                "--platform", "linux", "--target", "desktop", "-c", str(path)
             ])
         self.assertEqual(code, 130)
         self.assertIn("Ctrl+C", output.getvalue())
@@ -234,7 +275,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         path = self.write_config(self.example_config())
         output = __import__("io").StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            code = MODULE.main(["--platform", "linux", "--target", "missing", "-path", str(path)])
+            code = MODULE.main(["--platform", "linux", "--target", "missing", "-c", str(path)])
         self.assertEqual(code, 2)
         self.assertIn("Target non riconosciuto", output.getvalue())
 
@@ -242,7 +283,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         path = self.write_config([])
         output = __import__("io").StringIO()
         with contextlib.redirect_stderr(output):
-            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-path", str(path)])
+            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-c", str(path)])
         self.assertEqual(code, 2)
         self.assertIn("radice", output.getvalue())
 
@@ -272,6 +313,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             apt_packages=[],
             check_android_sdk=False,
             check_gradle=True,
+            gradle_module={},
         )
         rust.assert_called_once_with(
             strict=True,
@@ -279,8 +321,77 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_trunk=False,
             check_vscode=True,
             rust_targets=[],
+            trunk_minimum_version="0.22.2",
         )
         playwright.assert_not_called()
+
+    def test_gradle_paths_honor_custom_install_directory_and_reject_escape(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Ciao-GUI"
+            root.mkdir()
+            with patch.object(MODULE, "ROOT", root):
+                version, _, install_root, archive, _, binary = MODULE.gradle_installation_paths({
+                    "install_directory": "build/android/cache/custom-gradle",
+                    "archive": "build/android/cache/downloads/custom-gradle.zip",
+                })
+                self.assertEqual(version, "9.3.1")
+                self.assertEqual(install_root, root / "build/android/cache/custom-gradle")
+                self.assertEqual(archive, root / "build/android/cache/downloads/custom-gradle.zip")
+                self.assertEqual(binary, install_root / "gradle-9.3.1/bin/gradle")
+                with self.assertRaises(MODULE.ConfigError):
+                    MODULE.gradle_installation_paths({"install_directory": "../../outside"})
+                with self.assertRaises(MODULE.ConfigError):
+                    MODULE.gradle_installation_paths({"archive": "../../outside.zip"})
+                with self.assertRaises(MODULE.ConfigError):
+                    MODULE.gradle_installation_paths({"version": "../../outside"})
+
+    def test_trunk_update_uses_configured_install_command(self):
+        with patch.object(MODULE, "command") as run:
+            MODULE.update_trunk({"install": {"command": "cargo +stable install --locked trunk"}})
+        run.assert_called_once_with(["cargo", "+stable", "install", "--locked", "trunk"], capture=False)
+
+    def test_playwright_update_uses_configured_virtualenv_packages_and_browsers(self):
+        config = {
+            "python_minimum": "3.11",
+            "virtualenv": "build/custom-playwright-env",
+            "packages": ["playwright", "pytest"],
+            "browsers": ["chromium", "firefox"],
+        }
+        with patch.object(MODULE, "command") as run, patch.object(MODULE, "check_playwright", return_value=True):
+            MODULE.update_playwright(config)
+        calls = [item.args[0] for item in run.call_args_list]
+        python = MODULE.ROOT / "build/custom-playwright-env/bin/python"
+        self.assertIn([MODULE.sys.executable, "-m", "venv", str(MODULE.ROOT / "build/custom-playwright-env")], calls)
+        self.assertIn([python, "-m", "pip", "install", "--upgrade", "playwright", "pytest"], calls)
+        self.assertIn(["sudo", str(python), "-m", "playwright", "install-deps", "chromium", "firefox"], calls)
+
+    def test_diagnostics_use_configured_trunk_playwright_and_gradle(self):
+        playwright_config = {
+            "enabled": True, "virtualenv": "build/custom-web-env",
+            "packages": ["playwright"], "browsers": ["firefox"],
+        }
+        selected = [
+            ("web", "cargo", {"trunk": {"enabled": True, "minimum_version": "0.23.0"}}),
+            ("web", "python", {"playwright": playwright_config}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 14, 8)), \
+             patch.object(MODULE, "check_linux", return_value=True) as linux, \
+             patch.object(MODULE, "check_rust", return_value=True) as rust, \
+             patch.object(MODULE, "check_playwright", return_value=True) as playwright:
+            result = MODULE.check_environment(
+                strict=True, selected_targets={"web"}, apt_packages=[], selected_modules=selected
+            )
+        self.assertTrue(result)
+        linux.assert_called_once_with(
+            strict=True, selected_targets={"web"}, apt_packages=[],
+            check_android_sdk=False, check_gradle=False, gradle_module=None,
+        )
+        rust.assert_called_once_with(
+            strict=True, check_components=False, check_trunk=True, check_vscode=False,
+            rust_targets=[], trunk_minimum_version="0.23.0",
+        )
+        playwright.assert_called_once_with(playwright_config)
 
     def test_version_tuple(self):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
@@ -517,8 +628,50 @@ class UpdateEnvironmentTests(unittest.TestCase):
         run.assert_called_once_with([
             "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install", "--beta",
             "cmdline-tools/latest", "platform-tools",
+            "platforms/android-37.0", "build-tools/37.0.0", "ndk/30.0.16248370",
             "system-images/android-37.0/google_apis/x86_64",
         ], capture=False)
+
+    def test_update_android_sdk_risolve_config_ini_con_path_personalizzato(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            sdk = root / "sdk"
+            emulator = sdk / "emulator" / "emulator"
+            emulator.parent.mkdir(parents=True)
+            emulator.touch()
+            avd_home = root / "avd"
+            custom_avd = root / "custom-avds" / "Medium_Phone_API_37.0.avd"
+            custom_avd.mkdir(parents=True)
+            (custom_avd / "config.ini").write_text(
+                "image.sysdir.1=system-images/android-37.0/google_apis/x86_64\n",
+                encoding="utf-8",
+            )
+            avd_home.mkdir()
+            (avd_home / "Medium_Phone_API_37.0.ini").write_text(
+                "path=" + str(custom_avd) + "\n", encoding="utf-8"
+            )
+            outputs = [
+                subprocess.CompletedProcess([], 0, "Medium_Phone_API_37.0\n", ""),
+                subprocess.CompletedProcess([], 0, "", ""),
+            ]
+            module = {
+                "packages": ["cmdline-tools/latest", "platform-tools"],
+                "system_image": {
+                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "use_avd_config_when_available": True,
+                },
+            }
+            with (
+                patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
+                patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.dict(MODULE.os.environ, {
+                    "ANDROID_HOME": str(sdk),
+                    "ANDROID_AVD_HOME": str(avd_home),
+                }),
+            ):
+                MODULE.update_android_sdk(module)
+            install_args = run.call_args_list[1].args[0]
+            self.assertIn("system-images/android-37.0/google_apis/x86_64", install_args)
 
     def test_update_android_sdk_installa_tutte_le_system_image_degli_avd(self):
         with tempfile.TemporaryDirectory() as folder:
