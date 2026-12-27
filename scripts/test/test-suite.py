@@ -498,7 +498,12 @@ def web_e2e_python_executable(
         candidate = Path(virtualenv).expanduser()
         if not candidate.is_absolute():
             candidate = root / candidate
-        return candidate.resolve() / "bin" / "python"
+        resolved = candidate.resolve()
+        try:
+            resolved.relative_to(root.resolve())
+        except ValueError as error:
+            raise ProjectConfigError("Virtualenv Playwright deve rimanere nella repository.") from error
+        return resolved / "bin" / "python"
     if host == "windows":
         if playwright.get("enabled") is not True:
             raise ProjectConfigError("Playwright non è abilitato su Windows.")
