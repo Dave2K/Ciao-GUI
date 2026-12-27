@@ -1,6 +1,6 @@
 # Scripts del repository
 
-Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione.
+Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione. Le primitive e gli strumenti di supporto riutilizzabili sono catalogati in [`tools/README.md`](../tools/README.md); gli entry point sotto `scripts/` possono invece contenere orchestrazione e assunzioni specifiche del repository.
 
 | Directory | Contenuto |
 |---|---|
@@ -27,7 +27,7 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux: `python3 scripts/run/run-webOS.py`. macOS: `bash scripts/run/run-webOS-macos.sh` (Python `run-webOS.py` disponibile ma da testare su macOS): su Kubuntu 26.10 `py_compile` e 17/17 test unitari PASS. Runtime Python/Bash Debug e Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS per tutti (backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Kubuntu 26.10; macOS DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
-- Android Python: `python3 scripts/run/run-androidOS.py`; su Kubuntu 26.10, test unitari 5/5 PASS e pipeline ordinaria/UI E2E runtime PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`).
+- Android Python: `python3 scripts/run/run-androidOS.py`; aggiungere `--avd-name NOME` per scegliere esplicitamente l'AVD, altrimenti il launcher richiede la scelta a ogni run. La selezione non viene salvata in `project.json`. Le evidenze runtime storiche sono riportate nelle guide Android; la nuova selezione per-run è coperta da CI e resta da verificare su Kubuntu.
 
 - iOS: `bash scripts/run/run-iOS.sh` (riferimento operativo); conversione Python `python3 scripts/run/run-iOS.py` **DA TESTARE su macOS**.
 
