@@ -2,9 +2,18 @@ plugins {
     id("com.android.application")
 }
 
+val androidSdkRoot = providers.environmentVariable("ANDROID_SDK_ROOT").orNull
+    ?: providers.environmentVariable("ANDROID_HOME").orNull
+    ?: error("ANDROID_SDK_ROOT/ANDROID_HOME non configurata.")
 val androidCompileSdk = providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK")
     .orNull?.toIntOrNull()
-    ?: error("CIAO_GUI_ANDROID_COMPILE_SDK deve indicare l'ultima SDK Platform stabile installata.")
+    ?: java.io.File(androidSdkRoot, "platforms").listFiles()
+        ?.mapNotNull { directory ->
+            Regex("""android-(\\d+)(?:\\.\\d+)?""")
+                .matchEntire(directory.name)?.groupValues?.get(1)?.toIntOrNull()
+        }
+        ?.maxOrNull()
+    ?: error("Nessuna Android SDK Platform stabile installata.")
 
 val generatedJniLibs = System.getenv("CIAO_GUI_ANDROID_JNI_LIBS_DIR")
     ?: "src/main/jniLibs"
