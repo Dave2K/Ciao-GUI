@@ -152,19 +152,21 @@ jobs:
 
           platforms = set()
           for line in package_list("platforms/android-*"):
-              match = re.match(r"^\s*platforms/android-([0-9.]+)\s+", line)
+              match = re.match(r"^\s*platforms/android-([0-9.]+(?:-ext[0-9]+)?)\s+", line)
               if match:
                   platforms.add(match.group(1))
 
           images = []
           for line in package_list("system-images/android-*/google_apis*/x86_64"):
               match = re.match(
-                  r"^\s*system-images/android-([0-9.]+)/([^\s]+)/x86_64\s+",
+                  r"^\s*system-images/android-([0-9.]+(?:-ext[0-9]+)?)/([^\s]+)/x86_64\s+",
                   line,
               )
               if match and match.group(1) in platforms:
-                  images.append((tuple(int(part) for part in match.group(1).split(".")),
-                                 match.group(1), match.group(2)))
+                  api_match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:-ext(\d+))?", match.group(1))
+                  if api_match:
+                      version_key = tuple(int(part or 0) for part in api_match.groups())
+                      images.append((version_key, match.group(1), match.group(2)))
 
           if not images:
               raise SystemExit("Nessuna system image stabile Google APIs x86_64 disponibile.")
