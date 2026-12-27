@@ -43,7 +43,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
 La suite lifecycle include test della policy di ownership (AVD preesistente non spento, AVD avviato dallo script spento, shutdown differito e dispositivo fisico mai spento), oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 26/12/2026, la suite ha superato **33/33 test**. La suite è stata aggiornata al lettore `project.json` e all'opzione `-c`.
 
-**Esito 22/12/2026 — Kubuntu:** dopo la correzione dei fixture, la suite aggiornata è stata rieseguita: **27/27 PASS** (`Ran 27 tests` / `OK`). I fixture dei test task nascosta e task visibile usano `LIFECYCLE.APP_PACKAGE`, coerentemente con il `setUp` della classe. La suite è stata migrata a `project.json` v2 e verifica l'opzione comune `-c`. I risultati 27/27 e 33/33 riportati sopra sono baseline storiche precedenti alla migrazione; non sostituiscono la nuova esecuzione dei test.
+**Esito 22/12/2026 — Kubuntu:** dopo la correzione dei fixture, la suite aggiornata è stata rieseguita: **27/27 PASS** (`Ran 27 tests` / `OK`). I fixture dei test task nascosta e task visibile usano `LIFECYCLE.APP_PACKAGE`, coerentemente con il `setUp` della classe. La suite è stata migrata a `project.json` v2 e verifica l'opzione comune `-c`; CI Linux ha superato tutti gli 11 gruppi di test, senza errori. I risultati 27/27 e 33/33 riportati sopra sono baseline storiche precedenti alla migrazione; resta da ripetere la suite sul clone Kubuntu.
 
 Il test CLI verifica che la selezione della configurazione avvenga tramite `-c` e che i parametri operativi non vengano sovrascritti con flag ad hoc.
 
