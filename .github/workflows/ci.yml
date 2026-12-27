@@ -128,6 +128,7 @@ jobs:
     steps:
       - name: Install latest Android CLI
         run: |
+          mkdir -p "$RUNNER_TEMP/android-sdk"
           curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
