@@ -128,7 +128,7 @@ Regole concettuali:
 
 La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo ASCII composto da lettere, numeri e trattini, senza trattino iniziale o finale. I prefissi sono `project.`, `product.`, `component.`, `repository.`, `technology.`, `platform.`, `host.`, `target.` e `artifact.`. L'unicità è globale nel documento. Gli ID assegnati a una specifica istanza sono riportati nel relativo `project.json`.
 
-## Specifica dei dati — contratto normativo v1
+## Specifica dei dati — modello strutturale ereditato da v1 (invariato nel contratto v2)
 
 Questa sezione definisce il contratto dati v2 implementato dallo schema canonico `schemas/project.schema.json` e dal validatore semantico dedicato. La collocazione e le caratteristiche implementative del validatore appartengono alla documentazione specifica dell'istanza; la configurazione concreta è mantenuta nel relativo `project.json`.
 
@@ -273,8 +273,8 @@ Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project
 - La versione 1 è il primo contratto formalizzato.
 - Una modifica incompatibile della struttura o della semantica richiede una nuova versione principale dello schema.
 - L'aggiunta di valori enum non è automaticamente compatibile: i consumer devono rifiutare o gestire esplicitamente valori sconosciuti.
-- I documenti v1 non possono contenere proprietà sconosciute; non si applica una tolleranza silenziosa.
-- Distribution Channel resta fuori da v1 e richiederà un'estensione versionata quando esisterà un requisito concreto.
+- I documenti v2 non possono contenere proprietà sconosciute; non si applica una tolleranza silenziosa.
+- Distribution Channel resta fuori dal contratto v2 e richiederà un'estensione versionata quando esisterà un requisito concreto.
 
 ## Configurazione operativa v2
 
@@ -323,7 +323,7 @@ Le relazioni tra componenti devono avere un tipo esplicito, per esempio dipenden
 
 La relazione operativa «questo host può compilare o verificare questo target» non è una relazione strutturale del progetto: appartiene alla configurazione operativa degli strumenti, che deve tenere conto anche di toolchain, prerequisiti e abilitazioni effettive.
 
-Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni: lo schema v1 usa una sola rappresentazione canonica per ciascun legame e il validatore rifiuta i duplicati.
+Le cardinalità non impongono che ogni relazione sia dichiarata in entrambe le direzioni: lo schema v2 usa una sola rappresentazione canonica per ciascun legame e il validatore rifiuta i duplicati.
 
 ## Supporto, implementazione e verifica
 
