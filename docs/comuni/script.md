@@ -51,6 +51,14 @@ Gli strumenti Python che eseguono test o verifiche automatiche adottano, quando 
 
 La convenzione si applica alle conversioni future di script Bash/PowerShell che svolgono test o verifiche. Non va aggiunto `--verbose` agli script operativi che non sono runner di test. Gli script legacy non vengono convertiti singolarmente solo per preservarne l'interfaccia: le funzionalità necessarie vengono trasferite nelle implementazioni Python.
 
+## Timeout e avanzamento della suite
+
+`scripts/test/test-suite.py` legge da `project.json` → `execution.tools.test_suite`:
+- `command_timeout`: timeout massimo in secondi per ciascun comando/test figlio;
+- `target_step_timeout`: timeout massimo in secondi per ciascuno step della suite di un target.
+
+In modalità normale la suite target stampa un punto `.` all'avvio di ogni step, sulla stessa riga; al termine mostra gli esiti sintetici. `--verbose` mantiene l'output dettagliato e disattiva la riga di avanzamento. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
+
 ## Registro e tracciabilità
 
 [Stato conversione strumenti Python](stato-strumenti.md) è la fonte canonica dell'avanzamento. Va aggiornato nel repository insieme a ogni fase significativa, indicando implementazione, configurazione JSON, test e risultati, stato distinto per Kubuntu/Linux, Windows e macOS/iOS, attività residue e decisioni aperte. Gli esiti sono PASS, FAIL, NON ESEGUITO e NON APPLICABILE. Un test simulato non sostituisce una prova runtime e un risultato su una piattaforma non certifica le altre.
