@@ -317,7 +317,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     
     Write-Section 'Playwright e Chromium per Web E2E'
     if (Test-Command 'python') {
-        $playwrightVersion = (& python -c "from importlib.metadata import version; print(version('playwright'))" 2>$null | Select-Object -Last 1)
+        $playwrightVersion = (& python -c "import sys; from importlib.metadata import version; print(version(sys.argv[1]))" $script:PlaywrightConfig.package 2>$null | Select-Object -Last 1)
         $playwrightExit = $LASTEXITCODE
         if ($playwrightExit -eq 0 -and $playwrightVersion) {
             Write-Ok "Playwright Python $playwrightVersion"
@@ -350,7 +350,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         } else { Write-Warn "Versione rustc non riconosciuta: $rustOutput" }
         Write-Host ((& cargo --version 2>&1 | Out-String).Trim())
         $active = (& rustup show active-toolchain 2>$null | Out-String).Trim()
-        if ($active -match 'stable') { Write-Ok "Toolchain attiva: $active" } else { Write-Warn "Toolchain attiva non stable: $active" }
+        if ($active -match [regex]::Escape($script:RustConfig.toolchain)) { Write-Ok "Toolchain attiva: $active" } else { Write-Warn "Toolchain attiva non conforme ($($script:RustConfig.toolchain)): $active" }
         Write-Host 'Aggiornamenti Rust disponibili (rustup check):'
         & rustup check
         $components = & rustup component list --installed 2>$null
@@ -388,7 +388,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         $sdkPath = [Environment]::ExpandEnvironmentVariables([string]$script:VisualStudioConfig.windows_sdk.verification_path)
         $sdkInclude = $sdkPath.Replace('/', '\')
         if (Test-Path -LiteralPath $vcTools -PathType Container) { Write-Ok "MSVC C++ presente: $vcTools" } else { Write-Fail 'Visual Studio individuato ma MSVC C++ non presente.' }
-        if (Test-Path -LiteralPath $sdkInclude -PathType Container) { Write-Ok "Windows SDK presente: $sdkInclude" } else { Write-Warn 'Windows SDK non rilevato nella cartella standard.' }
+        if (Test-Path -LiteralPath $sdkInclude -PathType Container) { Write-Ok "Windows SDK presente: $sdkInclude" } elseif ($script:VisualStudioConfig.windows_sdk.required) { Write-Warn "Windows SDK richiesto ma non rilevato: $sdkInclude" } else { Write-Host "Windows SDK non richiesto: $sdkInclude" -ForegroundColor DarkGray }
     } else { Write-Fail 'Visual Studio Build Tools con componente VC.Tools.x86.x64 non trovato.' }
     if ((Test-Command 'cl.exe') -and (Test-Command 'link.exe')) {
         Write-Ok 'cl.exe e link.exe disponibili nel PATH'
@@ -476,9 +476,9 @@ if (Test-Command 'trunk') {
 }
 
 if ($trunkVersion) {
-    Write-Host "Trunk $trunkVersion rilevato; Cargo verificherà la release stabile più recente." -ForegroundColor Cyan
+    Write-Host "Trunk $trunkVersion rilevato; policy configurata: $($script:TrunkConfig.version)." -ForegroundColor Cyan
 } else {
-    Write-Host 'Trunk non installato; installazione dell’ultima release stabile.' -ForegroundColor Cyan
+    Write-Host "Trunk non installato; installazione secondo la policy $($script:TrunkConfig.version)." -ForegroundColor Cyan
 }
 $trunkCommand = @($script:TrunkConfig.install.command -split '\s+'); if ($trunkCommand.Count -lt 2 -or $trunkCommand[0] -ne 'cargo') { throw 'Comando Trunk configurato non supportato.' }; Invoke-Checked $trunkCommand[0] @($trunkCommand[1..($trunkCommand.Count - 1)])
 
@@ -497,7 +497,7 @@ foreach ($updateCommand in $script:PlaywrightConfig.update_commands) {
 }
 
 Write-Host ''
-Write-Host '==> Verifica revisioni Chromium, Headless Shell e componenti ausiliari Playwright' -ForegroundColor Cyan
+Write-Host "==> Verifica componenti browser Playwright: $($script:PlaywrightConfig.browser_components -join ', ')" -ForegroundColor Cyan
 $browserState = Get-PlaywrightBrowserState
 if ($browserState.Missing.Count -gt 0) {
     Write-Host "Revisioni da installare/aggiornare: $($browserState.Missing -join '; ')" -ForegroundColor Yellow
