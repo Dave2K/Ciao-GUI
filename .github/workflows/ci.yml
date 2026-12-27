@@ -184,6 +184,20 @@ jobs:
       - name: Prepare project build layout
         run: python scripts/setup/setup-build.py
 
+      - name: Prepare Android CI timeout configuration
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("project.json").read_text(encoding="utf-8"))
+          timeouts = config["execution"]["tools"]["test_suite"]
+          timeouts["command_timeout"] = max(timeouts["command_timeout"], 1800)
+          timeouts["target_step_timeout"] = max(timeouts["target_step_timeout"], 3600)
+          Path("build/project-ci-android.json").write_text(
+              json.dumps(config, indent=2) + "\n", encoding="utf-8"
+          )
+          PY
+
       - name: Install configured Gradle distribution
         run: |
           GRADLE_VERSION="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["shared"]["gradle_version"])')"
@@ -222,4 +236,4 @@ jobs:
           disable-animations: true
           emulator-boot-timeout: 900
           pre-emulator-launch-script: sdkmanager --install 'build-tools;37.0.0' --channel=1
-          script: python scripts/test/run-android-ci.py --avd-name "${{ matrix.avd_name }}" ${{ matrix.full_android && '--full-android' || '' }}
+          script: python scripts/test/run-android-ci.py --avd-name "${{ matrix.avd_name }}" --config build/project-ci-android.json ${{ matrix.full_android && '--full-android' || '' }}
