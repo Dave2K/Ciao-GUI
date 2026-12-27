@@ -450,6 +450,33 @@ class ProjectBuildLayoutTests(unittest.TestCase):
             Path("/tmp/ciao/build/linux/custom-web-venv/bin/python"),
         )
 
+
+    def test_linux_playwright_virtualenv_cannot_escape_repository(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "python": {
+                                            "playwright": {
+                                                "enabled_on": ["linux"],
+                                                "virtualenv": "../outside-venv",
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
+
     def test_windows_playwright_uses_configured_global_python(self) -> None:
         project = {
             "execution": {
