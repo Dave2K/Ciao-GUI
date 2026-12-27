@@ -264,16 +264,16 @@ def find_latest_android_platform(sdk: Path) -> tuple[int, int, int, Path]:
         if properties.get("AndroidVersion.CodeName", "REL") != "REL":
             continue
         api_value = properties.get("AndroidVersion.ApiLevel", match.group(1))
-        api_match = re.fullmatch(r"(\\d+)(?:\\.(\\d+))?", api_value)
+        api_match = re.fullmatch(r"(\d+)(?:\.(\d+))?", api_value)
         if not api_match:
             continue
-        api = int(api_match.group(1))
-        minor_value = properties.get("AndroidVersion.Minor")
-        minor = int(minor_value) if minor_value is not None else int(
-            api_match.group(2) or match.group(2) or 0
-        )
-        extension_value = properties.get("AndroidVersion.ExtensionLevel", match.group(3) or 0)
         try:
+            api = int(api_match.group(1))
+            minor_value = properties.get("AndroidVersion.Minor")
+            minor = int(minor_value) if minor_value is not None else int(
+                api_match.group(2) or match.group(2) or 0
+            )
+            extension_value = properties.get("AndroidVersion.ExtensionLevel", match.group(3) or 0)
             extension = int(extension_value)
         except (TypeError, ValueError):
             continue
