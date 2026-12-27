@@ -14,7 +14,7 @@ python3 scripts/run/run-androidOS.py --scenario ui_e2e
 python3 scripts/run/run-androidOS.py --scenario ui_e2e --avd-name Small_Tablet
 ```
 
-La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili sono letti da `project.json` → `execution.tools.android.app_test_runner.profiles`; `-c FILE` seleziona una configurazione alternativa. `--avd-name NOME` seleziona un solo AVD per la singola esecuzione; se omesso viene richiesto il menu, anche quando è installato un solo AVD. La selezione non viene scritta nel file di progetto e per usare un altro dispositivo si rilancia il comando.
+La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili sono letti da `project.json` → `execution.tools.android.app_test_runner.profiles`; `-c FILE` seleziona una configurazione alternativa. `--avd-name NOME` seleziona un solo AVD per la singola esecuzione; se omesso viene richiesto il menu, anche quando è installato un solo AVD. Il nome e il seriale non sono salvati nei profili di progetto; il runner passa i riferimenti al lifecycle tramite CLI e mantiene il seriale acquisito soltanto nello stato del run.
 
 - `pipeline`: build Debug/Release, installazione APK, avvio, smoke test e cleanup.
 - `ui_e2e`: build con feature Slint `ui-testing`, avvio pulito di `CiaoActivity` con MCP, port forwarding configurato e suite Native UI E2E.
