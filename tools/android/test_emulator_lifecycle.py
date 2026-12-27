@@ -215,7 +215,7 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
     def test_invalid_configuration_stops_before_sdk_detection(self):
         self.write_params({"app_mode": "invalid"})
         with (
-            mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(self.params_path)]),
+            mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(self.params_path)]),
             mock.patch.object(LIFECYCLE, "find_sdk") as find_sdk,
             contextlib.redirect_stderr(io.StringIO()),
         ):
