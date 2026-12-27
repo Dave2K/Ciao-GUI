@@ -95,6 +95,19 @@ class WindowsEnvironmentConfigTests(unittest.TestCase):
             "1.96.0",
         )
 
+
+    def test_rejects_non_winget_python_package_manager(self):
+        document = json.loads(json.dumps(self.document))
+        document["execution"]["environment"]["platform"]["windows"]["targets"]["common"]["modules"]["python"]["package_manager"] = "pip"
+        with self.assertRaisesRegex(MODULE.EnvironmentConfigError, "package_manager"):
+            MODULE.select_windows_environment(document)
+
+    def test_rejects_malformed_rust_minimum_version(self):
+        document = json.loads(json.dumps(self.document))
+        document["execution"]["environment"]["platform"]["windows"]["targets"]["common"]["modules"]["rust"]["minimum_version"] = "stable"
+        with self.assertRaisesRegex(MODULE.EnvironmentConfigError, "MAJOR.MINOR.PATCH"):
+            MODULE.select_windows_environment(document)
+
     def test_powershell_updater_uses_common_reader_and_alternate_config(self):
         powershell = (SCRIPT.parent / "update-environment.ps1").read_text(encoding="utf-8")
         self.assertIn("read-environment-config.py", powershell)
