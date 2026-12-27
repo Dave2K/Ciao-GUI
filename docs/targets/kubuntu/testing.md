@@ -4,12 +4,15 @@
 
 ## Copertura GitHub Actions
 
-Il workflow `.github/workflows/ci.yml` usa runner Ubuntu GitHub-hosted e separa due job:
+Il workflow `.github/workflows/ci.yml` usa tre job GitHub-hosted su Ubuntu:
 
 - **CI:** validazione schema/semantica di `project.json` e discovery delle suite unitarie Python censite.
 - **Linux host infrastructure and Rust validation:** preparazione workspace, validazione della desktop entry con `desktop-file-validate`, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
+- **Android emulator runtime:** matrice API 37 Beta Google APIs x86_64. Il profilo Phone esegue i target `android` e `android-tools`; il profilo Tablet esegue `android-tools`. Il job prepara JDK, Rust target, Gradle e NDK dalle versioni dichiarate nel progetto e usa AVD effimeri con nomi espliciti.
 
-Il job Android separato esegue il target `android` su un emulatore API 37.0 Phone e `android-tools` su Phone e Tablet. Il PASS è limitato agli emulatori x86_64 e agli step effettivamente eseguiti; non certifica dispositivi fisici o profili OEM diversi.
+Il target `android` sul Phone comprende Authorization Bridge JVM, build/installazione, Native UI E2E, smoke test e UI probe. `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, app-process, builder e integrazione runtime con Android Settings.
+
+Il PASS è limitato agli emulatori x86_64, alle immagini API 37 Beta e agli step effettivamente eseguiti; non certifica dispositivi fisici o profili OEM diversi.
 
 ## Comandi della suite
 
@@ -29,11 +32,11 @@ La suite legge timeout, interprete Playwright, directory di build, log e report 
 
 Le verifiche seguenti non sono sostituite dal runner Ubuntu:
 
-- sessione grafica KDE/Wayland, registrazione e avvio della desktop entry;
-- avvio reale dei launcher Native Debug/Release e Web Debug/Release sull'host;
-- preparazione e aggiornamento effettivi dell'ambiente Kubuntu;
-- integrazione con sessione KDE/Wayland, desktop entry e preferenze locali;
-- profili AVD locali personalizzati o dispositivi fisici differenti da quelli coperti dagli emulatori API 37.0 GitHub.
+- sessione grafica KDE/Wayland e comportamento della desktop entry nella sessione reale;
+- avvio dei launcher Native Debug/Release e Web Debug/Release sull'host;
+- esecuzione non distruttiva dell'updater sullo stato reale di Kubuntu e verifica della toolchain già installata;
+- profili AVD locali personalizzati o dispositivi fisici differenti dagli emulatori API 37 Beta GitHub.
+
 
 Non ripetere test unitari, build, E2E o suite emulator già superati su GitHub sullo stesso commit con copertura equivalente. Richiedere prove locali soltanto per gli aspetti host-specifici elencati sopra o per dispositivi/AVD con configurazione diversa da quella CI.
 
@@ -43,4 +46,4 @@ I report della suite sono scritti nella directory di report host dichiarata in `
 
 Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Kubuntu, Windows, macOS, Android o iOS senza la relativa prova.
 
-**Ultimo aggiornamento:** 2026-12-27 — allineata la guida alla CI Linux con Native UI E2E e Web Playwright; separate le prove Ubuntu automatizzate dalle verifiche specifiche dell'host Kubuntu.
+**Ultimo aggiornamento:** 2026-12-27 — documentati i tre job CI: Linux desktop/Web, Android API 37 Beta Phone/Tablet e verifiche Python; separate le prove Ubuntu dalle verifiche specifiche di Kubuntu.
