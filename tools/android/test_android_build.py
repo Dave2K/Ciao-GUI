@@ -290,7 +290,10 @@ class ToolchainDiscoveryTests(unittest.TestCase):
 class ProjectBuildLayoutTests(unittest.TestCase):
     def test_prepare_context_uses_selected_android_build_layout(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp) / "Ciao-GUI"
+            root.mkdir()
+            (root / "Cargo.toml").write_text("", encoding="utf-8")
+            (root / "Cargo.lock").write_text("", encoding="utf-8")
             directories = [
                 "custom-host/android/cargo/debug",
                 "custom-host/android/cargo/release",
