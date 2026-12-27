@@ -478,12 +478,14 @@ def main() -> int:
         android_initial_serial: str | None = None
         android_initial_state_known = True
         android_profile_name: str | None = None
-        if args.target == "android":
-            android_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+        if args.target in ("android", "android-tools"):
+            android_profile_key = "ui_e2e" if args.target == "android" else "android_suite_prepare"
+            android_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][android_profile_key]
             android_profile_name = android_profile.get("avd_name")
             try:
                 android_initial_serial = capture_android_target_avd_state(
                     project, base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    profile_name=android_profile_key,
                 )
             except AvdSelectionError as error:
                 android_initial_state_known = False
@@ -548,6 +550,23 @@ def main() -> int:
                         "status": "FAIL",
                         "reason": str(error),
                     })
+            if args.target == "android-tools" and step == "android-suite-prepare" and completed.returncode == 0:
+                try:
+                    active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
+                    selected_serial = active_avds.get(android_profile_name or "")
+                    if not selected_serial:
+                        raise AvdSelectionError(
+                            f"AVD della suite {android_profile_name!r} non risulta attivo e pronto dopo la preparazione."
+                        )
+                    base_env["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
+                    if VERBOSE:
+                        print(f"AVD selezionato per i sette test Android: {selected_serial}")
+                except (AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
+                    aggregate_results.append({
+                        "name": "Selezione AVD per suite sette test Android",
+                        "status": "FAIL",
+                        "reason": str(error),
+                    })
             if step_timed_out:
                 timeout_reason = (f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s" if command_budget_limited_step else f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s")
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": timeout_reason})
@@ -569,15 +588,26 @@ def main() -> int:
                 marker=False,
             )
 
-        if args.target == "android":
+        if args.target in ("android", "android-tools"):
             try:
-                app_cleanup = cleanup_android_target_app(base_env, project)
+                if args.target == "android":
+                    app_cleanup = cleanup_android_target_app(base_env, project)
+                else:
+                    settings_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["android_suite_settings"]
+                    serial = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+                    if not serial:
+                        active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
+                        serial = active_avds.get(android_profile_name or "", "")
+                    app_cleanup = (
+                        force_stop_and_verify(base_env.get("ADB", "adb"), serial, settings_profile["app_package"], timeout=30)
+                        if serial else None
+                    )
                 if app_cleanup is not None:
                     aggregate_results.append({
                         "name": "Cleanup finale app Android - processo arrestato e verificato",
                         "status": "PASS",
                     })
-            except (AndroidAppProcessError, OSError, subprocess.TimeoutExpired) as error:
+            except (AndroidAppProcessError, AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
                 aggregate_results.append({
                     "name": "Cleanup finale app Android",
                     "status": "FAIL",
