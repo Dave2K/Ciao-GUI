@@ -105,7 +105,7 @@
 - Gli strumenti selezionano la configurazione tramite `-c FILE`; in assenza del parametro usano il `project.json` canonico della repository.
 - La conversione Bash/PowerShell residua riprende dopo la stabilizzazione del contratto e della prima implementazione Kubuntu.
 
-**Stato:** decisione approvata; contratto v2 implementato e primi consumer Linux migrati. Test aggiornati e migrazione dei consumer restanti ancora da completare.
+**Stato:** decisione approvata; contratto v2, primi consumer Linux e tool Android migrati. CI PASS 11/11 gruppi; verifica runtime Kubuntu e migrazione degli altri consumer ancora da completare.
 
 ## Manutenzione del registro
 
