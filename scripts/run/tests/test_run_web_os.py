@@ -194,18 +194,16 @@ class RunWebTests(unittest.TestCase):
             project = json.loads(project_path.read_text(encoding="utf-8"))
             layout = project["execution"]["build_layout"][0]["directories"]
             project["execution"]["build_layout"][0]["directories"] = [
-                value.replace("web/cargo", "web/custom-cargo")
-                     .replace("web/artifacts/dist", "web/artifacts/custom-dist")
-                     .replace("web/logs", "web/custom-logs")
+                "custom-host/" + value.split("/", 1)[1]
                 for value in layout
             ]
             project["execution"]["environment"]["platform"]["linux"]["targets"]["web"]["modules"]["cargo"]["trunk"]["minimum_version"] = "0.24.0"
             project_path.write_text(json.dumps(project), encoding="utf-8")
             configured = module.load_web_configuration(repo, "linux")
             self.assertEqual(configured["minimum_trunk_version"], "0.24.0")
-            self.assertEqual(configured["cargo_target_dir"], repo / "build/linux/web/custom-cargo")
-            self.assertEqual(configured["trunk_build_dist"], repo / "build/linux/web/artifacts/custom-dist")
-            self.assertEqual(configured["web_log_root"], repo / "build/linux/web/custom-logs")
+            self.assertEqual(configured["cargo_target_dir"], repo / "build/custom-host/web/cargo")
+            self.assertEqual(configured["trunk_build_dist"], repo / "build/custom-host/web/artifacts/dist")
+            self.assertEqual(configured["web_log_root"], repo / "build/custom-host/web/logs")
 
     @patch.object(module, "require_command")
     @patch.object(module.subprocess, "run")
