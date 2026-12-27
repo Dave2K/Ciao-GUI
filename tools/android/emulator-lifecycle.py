@@ -739,7 +739,7 @@ def main() -> int:
         else:
             print(f"AVD {AVD_NAME} non avviato: verrà avviato al passaggio successivo.")
 
-    if args.shutdown_avd and not serial and not args.serial:
+    if args.emulator_policy == "close_after" and not serial and not args.serial:
         FINAL_DIAGNOSTICS.update({
             "result": "SUCCESS", "exit_code": 0, "stage": "AVD già arrestato",
             "serial": None, "device_type": "none", "avd_started_by_script": False,
