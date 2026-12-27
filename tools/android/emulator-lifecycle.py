@@ -544,7 +544,10 @@ def parse_arguments(argv: list[str] | None = None):
 def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
     """Carica la sezione lifecycle e valida i parametri prima di ogni operazione esterna."""
     args = parse_arguments(argv)
-    project = load_project_config(ROOT, args.config_path)
+    try:
+        project = load_project_config(ROOT, args.config_path)
+    except ProjectConfigError as error:
+        raise ConfigError(str(error)) from error
     params = (
         project.get("execution", {}).get("tools", {}).get("android", {}).get("lifecycle")
     )
@@ -617,7 +620,7 @@ def main() -> int:
 
     try:
         args = load_configuration()
-    except (ConfigError, ProjectConfigError) as error:
+    except ConfigError as error:
         fail(str(error))
 
     APP_NAME = args.app_name
