@@ -20,8 +20,8 @@ from typing import Any
 VERBOSE = False
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
-COMMAND_TIMEOUT = 1800
-TARGET_STEP_TIMEOUT = 2400
+COMMAND_TIMEOUT = 900
+TARGET_STEP_TIMEOUT = 300
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,6 +49,14 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
     """Formatta un esito sintetico senza perdere la motivazione dei problemi."""
     suffix = f" - {reason}" if reason and status in ("FAIL", "BLOCKED", "SKIP") else ""
     return f"[{status}] {name}{suffix}"
+
+
+def report(message: str, verbalize: bool = False) -> None:
+    """Centralizza l’avanzamento: messaggio verboso oppure un punto."""
+    if verbalize:
+        print(message, flush=True)
+    else:
+        print(".", end="", flush=True)
 
 
 def python_unit_test_suites() -> tuple[tuple[Path, str], ...]:
@@ -100,7 +108,7 @@ def run_command(
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=COMMAND_TIMEOUT,
+            timeout=TARGET_STEP_TIMEOUT,
             check=False,
         )
         duration = round(time.monotonic() - started, 3)
@@ -128,10 +136,10 @@ def run_command(
         duration = round(time.monotonic() - started, 3)
         stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
         stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
-        reason = f"TIMEOUT dopo {COMMAND_TIMEOUT}s"
+        reason = f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s"
         LOG_CHUNKS.append(
             f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
-            f"TIMEOUT dopo {COMMAND_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
+            f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
             f"--- stderr parziale ---\n{stderr}\n"
         )
         if VERBOSE:
@@ -217,9 +225,9 @@ def main() -> int:
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
         aggregate_log_chunks: list[str] = []
+        command_deadline = time.monotonic() + COMMAND_TIMEOUT
         for step in selected_steps:
-            if VERBOSE:
-                print(f"\n===== TARGET {args.target}: {step} =====")
+            report(f"===== TARGET {args.target}: {step} =====", verbalize=VERBOSE)
             step_report = report_dir / f"test-suite-{step}.json"
             if step_report.exists():
                 step_report.unlink()
@@ -229,13 +237,18 @@ def main() -> int:
                 child_command.extend(["-c", str(args.config_path)])
             if VERBOSE:
                 child_command.append("--verbose")
-            if not VERBOSE:
-                print(".", end="", flush=True)
+            remaining_command_time = command_deadline - time.monotonic()
+            if remaining_command_time <= 0:
+                aggregate_results.append({"name": step, "status": "FAIL", "reason": f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s"})
+                aggregate_log_chunks.append(f"===== {step} =====\\nTIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s\\n")
+                continue
+            step_timeout = min(TARGET_STEP_TIMEOUT, remaining_command_time)
+            report(f"TARGET {args.target}: {step}", verbalize=VERBOSE)
             step_timed_out = False
             try:
                 completed = subprocess.run(
                     child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE, timeout=TARGET_STEP_TIMEOUT, check=False,
+                    stderr=subprocess.PIPE, timeout=step_timeout, check=False,
                 )
             except subprocess.TimeoutExpired as error:
                 step_timed_out = True
@@ -245,7 +258,7 @@ def main() -> int:
             aggregate_log_chunks.append(
                 f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n"
                 f"--- stderr ---\n{completed.stderr}\n"
-                + (f"TIMEOUT dopo {TARGET_STEP_TIMEOUT}s\n" if step_timed_out else "")
+                + (f"TIMEOUT step dopo {int(step_timeout)}s\n" if step_timed_out else "")
             )
             if VERBOSE:
                 if completed.stdout:
@@ -272,7 +285,8 @@ def main() -> int:
                         "reason": str(error),
                     })
             if step_timed_out:
-                aggregate_results.append({"name": step, "status": "FAIL", "reason": f"TIMEOUT dopo {TARGET_STEP_TIMEOUT}s"})
+                timeout_reason = (f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s" if remaining_command_time <= TARGET_STEP_TIMEOUT else f"TIMEOUT step dopo {int(step_timeout)}s")
+                aggregate_results.append({"name": step, "status": "FAIL", "reason": timeout_reason})
             elif step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
