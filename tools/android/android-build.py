@@ -246,14 +246,17 @@ def find_ndk(sdk: Path) -> tuple[Path, str]:
 
 def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
     platforms = sdk / "platforms"
-    candidates: list[tuple[int, Path]] = []
+    candidates: list[tuple[tuple[int, int], int, Path]] = []
     for item in platforms.glob("android-*"):
         match = re.fullmatch(r"android-(\d+)(?:\.\d+)?(?:-ext(\d+))?", item.name)
         if match and (item / "android.jar").is_file():
-            candidates.append((int(match.group(1)), item))
+            api = int(match.group(1))
+            extension = int(match.group(2) or 0)
+            candidates.append(((api, extension), api, item))
     if not candidates:
         fail(f"Nessuna Android SDK Platform stabile installata in {platforms}. Eseguire prima la task 30 UPDATE.")
-    return max(candidates, key=lambda item: item[0])
+    _, api, path = max(candidates, key=lambda item: item[0])
+    return api, path
 
 
 def find_latest_gradle(install_root: Path) -> tuple[str, Path]:
