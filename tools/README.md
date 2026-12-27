@@ -43,10 +43,10 @@ La guida dettagliata del runner è [app-test-runner.md](android/app-test-runner.
 La configurazione dell'istanza Ciao-GUI è suddivisa in `project.json`:
 
 - `execution.tools.android.lifecycle`: parametri dell'utility lifecycle;
-- `execution.tools.android.builder`: profilo di build e timeout;
+- `execution.tools.android.builder`: profilo di build, feature UI testing e timeout;
 - `execution.tools.android.app_test_runner.profiles`: modalità, app/package, script di test, timeout e policy per scenario.
 
-I campi `avd_name` e `serial` restano null nella configurazione condivisa. La scelta di un singolo AVD è per-esecuzione:
+Gli identificativi `avd_name` e `serial` non fanno parte della configurazione condivisa. Il seriale ADB viene passato al builder tramite `--serial` per ogni singola esecuzione. La scelta di un singolo AVD è per-esecuzione:
 
 - senza `--avd-name`, runner e suite mostrano una scelta interattiva, anche quando è disponibile un solo AVD;
 - con `--avd-name NOME`, usano l'AVD indicato senza menu;
