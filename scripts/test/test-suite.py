@@ -803,7 +803,6 @@ def main() -> int:
 
     if args.step is None:
         args.step = "all"
-    build_root = ROOT / "build" / host
     try:
         host_id = build_layout_host_id(host)
         native_target = resolve_build_layout_path(
