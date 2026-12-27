@@ -6,7 +6,7 @@ Definire un modello che descriva un progetto software come entità autonoma, sen
 
 Il modello descrive che cosa realizza il progetto, come è organizzato, quali tecnologie impiega, su quali piattaforme opera, quali ambienti possono essere usati per svilupparlo e quali destinazioni di build o distribuzione sono previste.
 
-Questo documento descrive il modello concettuale e il contratto normativo v1, implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di ogni istanza è mantenuta nel relativo file `project.json`; la sua mappatura è documentata separatamente nella documentazione specifica dell'istanza.
+Questo documento descrive il modello concettuale e il contratto normativo v1 attualmente implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di ogni istanza è mantenuta nel relativo file `project.json`; la sua mappatura è documentata separatamente nella documentazione specifica dell'istanza. È stata approvata l'evoluzione a un contratto successivo che includa anche la configurazione operativa condivisa: fino alla sua implementazione, le sezioni che descrivono il perimetro v1 restano la specifica dello stato corrente, non il modello finale desiderato.
 
 ## Principi del modello
 
@@ -275,6 +275,32 @@ Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project
 - L'aggiunta di valori enum non è automaticamente compatibile: i consumer devono rifiutare o gestire esplicitamente valori sconosciuti.
 - I documenti v1 non possono contenere proprietà sconosciute; non si applica una tolleranza silenziosa.
 - Distribution Channel resta fuori da v1 e richiederà un'estensione versionata quando esisterà un requisito concreto.
+
+## Evoluzione approvata — configurazione operativa centralizzata
+
+La decisione D-012 estende il perimetro futuro di `project.json`: il file dovrà descrivere non soltanto le entità strutturali, ma anche i dati condivisi necessari agli strumenti per operare sul progetto.
+
+L'evoluzione dovrà introdurre, con contratto versionato e schema esplicito:
+
+- associazioni operative tra Host e Target, senza confonderle con le relazioni strutturali v1;
+- categorie di operazione (per esempio setup, build, test, run, packaging, diagnostica e pulizia);
+- stato implementato e abilitato separatamente per host, target, operazione e moduli;
+- prerequisiti, toolchain, componenti, vincoli di versione, package e dipendenze operative;
+- configurazioni di build condivise, inclusi layout relativi degli artefatti;
+- identificatori stabili e riferimenti alla documentazione canonica per i dettagli procedurali.
+
+Il nuovo modello dovrà distinguere almeno quattro dimensioni che non sono intercambiabili:
+
+1. **supporto previsto**: il progetto dichiara di voler coprire un target;
+2. **implementazione disponibile**: esiste il codice/strumento necessario;
+3. **abilitazione**: l'operazione è autorizzata nella configurazione;
+4. **verifica**: esistono evidenze per uno specifico host, target e scenario.
+
+La disponibilità effettiva di SDK, toolchain, dispositivi, servizi e credenziali è uno stato runtime rilevato durante i controlli: non va registrato come valore statico in `project.json`.
+
+I percorsi relativi convenzionali del progetto possono essere configurati centralmente; percorsi assoluti del clone, preferenze personali, credenziali, segreti e identificativi locali restano fuori dal file versionato. I dettagli dei comandi e le procedure continuano a essere spiegati nei documenti canonici, mentre i valori strutturati consumati dagli script hanno una sola fonte.
+
+Il contratto v1 resta invariato finché schema, validatore, esempi, lettore comune, script e test non vengono aggiornati insieme. Le modifiche incompatibili richiederanno una nuova `schema_version`; non si aggiungeranno campi operativi v2 al documento v1 senza un'evoluzione esplicita dello schema.
 
 ## Relazioni e cardinalità
 
