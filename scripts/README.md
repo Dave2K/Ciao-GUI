@@ -86,7 +86,7 @@ La ricerca dei log è circoscritta ai log di build Android e ai file `daemon-*.o
 
 ### Launcher Android Python
 
-`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è `tools/android/app-test-runner/params.json`: usare `params.ciao-pipeline.example.json` per la pipeline ordinaria Ciao-GUI oppure `params.ui-e2e.example.json` per UI E2E. L'argomento `-path FILE` viene inoltrato all'orchestratore. Su Kubuntu 26.10, `py_compile` e 5/5 test unitari sono PASS; pipeline ordinaria e UI E2E runtime sono PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`). Non è previsto un launcher Bash alternativo su Linux.
+`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è centralizzata in `project.json` → `execution.tools.android.app_test_runner.profiles`: usare `--scenario pipeline` per la pipeline ordinaria Ciao-GUI oppure `--scenario ui_e2e` per UI E2E. `-c FILE` seleziona un progetto alternativo. Su Kubuntu 26.10, `py_compile` e 5/5 test unitari sono PASS; pipeline ordinaria e UI E2E runtime sono PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`). Non è previsto un launcher Bash alternativo su Linux.
 
 ### Launcher Web Windows Python
 
@@ -106,7 +106,7 @@ La ricerca dei log è circoscritta ai log di build Android e ai file `daemon-*.o
 
 ## Preparazione directory build
 
-`setup/setup-build.py` è il preparatore Python multipiattaforma delle directory `build/`; il coordinatore `setup/workspace-startup.py` lo invoca come STEP 2/2. Predispone le directory per Linux, macOS, Windows, Android e iOS senza compilare o rimuovere file. Non usa `-path`: non legge configurazioni o file esterni, ma ricava la root Git dalla posizione dello script. Su Kubuntu 26.10 (2026-12-25), `py_compile`, suite dedicata **14/14 PASS** ed esecuzione coordinata STEP 2/2 sono state verificate; la task VS Code `folderOpen` resta da verificare.
+`setup/setup-build.py` è il preparatore Python multipiattaforma delle directory `build/`; il coordinatore `setup/workspace-startup.py` lo invoca come STEP 2/2. Predispone le directory per Linux, macOS, Windows, Android e iOS leggendo `project.json` → `execution.build_layout`; `-c FILE` consente fixture alternative. Su Kubuntu 26.10 (2026-12-25), `py_compile`, suite dedicata **14/14 PASS** ed esecuzione coordinata STEP 2/2 sono state verificate; la task VS Code `folderOpen` resta da verificare.
 
 ## Fase di conversione e orchestratore generale
 
@@ -135,8 +135,8 @@ Verifica task VS Code Web su Kubuntu (2026-12-24): `03 RUN - Web Debug` e `04 RU
 
 Il validatore legge lo schema Draft 2020-12 da `schemas/project.schema.json`, controlla i vincoli strutturali e applica le regole semantiche su identificatori, riferimenti, cardinalità e relazioni. La dipendenza Python è dichiarata in `scripts/project-config/requirements.txt`.
 
-- Validazione: `python3 scripts/project-config/validate-project.py -path project.json`
+- Validazione: `python3 scripts/project-config/validate-project.py -c project.json`
 - Test unitari: `python3 scripts/project-config/tests/test_validate_project.py -v`
-- Se `-path` è omesso, viene usato `project.json` nella root del repository.
+- Se `-c` è omesso, viene usato `project.json` nella root del repository.
 
 Gli esempi sintetici del contratto v1 sono in `schemas/examples/`. Non costituiscono la configurazione reale di Ciao-GUI.
