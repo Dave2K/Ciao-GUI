@@ -10,6 +10,9 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.common.project_config import ProjectConfigError, load_project_config, resolve_build_layout_path  # noqa: E402
+
 LOGGING_SOURCE = Path("sources/apps/native/src/logging.rs")
 
 CHECKS = {
@@ -78,7 +81,15 @@ def main() -> int:
             print(f"FAIL: {executable} non disponibile", file=sys.stderr)
             return 1
     env = os.environ.copy()
-    env["CARGO_TARGET_DIR"] = str(ROOT / "build/linux/native/cargo")
+    if not env.get("CARGO_TARGET_DIR"):
+        try:
+            project = load_project_config(ROOT)
+            env["CARGO_TARGET_DIR"] = str(resolve_build_layout_path(
+                ROOT, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+            ))
+        except ProjectConfigError as error:
+            print(f"FAIL: configurazione build Native non valida: {error}", file=sys.stderr)
+            return 1
     try:
         run([sys.executable, str(ROOT / "scripts/test/tests/test_native_logging.py"), "-v"])
         print("PASS: test unitari Python del runner")
