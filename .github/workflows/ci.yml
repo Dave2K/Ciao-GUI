@@ -261,9 +261,10 @@ jobs:
           timeouts["command_timeout"] = max(timeouts["command_timeout"], 1800)
           timeouts["target_step_timeout"] = max(timeouts["target_step_timeout"], 3600)
           Path("build/project-ci-android.json").write_text(
-              json.dumps(config, indent=2) + "\\n", encoding="utf-8"
+              json.dumps(config, indent=2) + "\n", encoding="utf-8"
           )
           PY
+          python -m json.tool build/project-ci-android.json > /dev/null
 
       - name: Install latest stable Android toolchain
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target android
