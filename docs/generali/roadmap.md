@@ -60,4 +60,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-27 — aggiunto il viewer di `project.json` tra gli strumenti futuri di consultazione.
+**Ultimo aggiornamento:** 2026-12-27 — centralizzazione strutturale e operativa in `project.json` anticipata rispetto alla conversione multipiattaforma; viewer mantenuto come attività successiva.
