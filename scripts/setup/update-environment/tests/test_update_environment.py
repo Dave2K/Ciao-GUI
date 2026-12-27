@@ -659,7 +659,13 @@ class UpdateEnvironmentTests(unittest.TestCase):
         with patch.object(MODULE, "android_cli_path", return_value="/usr/bin/android"), \
              patch.object(MODULE.urllib.request, "urlopen") as download, \
              patch.object(MODULE, "command") as run:
-            result = MODULE.ensure_android_cli({})
+            result = MODULE.ensure_android_cli({"cli": {
+                "install": {
+                    "url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh",
+                    "arm64_url": "https://dl.google.com/android/cli/latest/linux_arm64/install.sh",
+                },
+                "update": {"args": ["update"]},
+            }})
         self.assertEqual(result, "/usr/bin/android")
         download.assert_not_called()
         run.assert_called_once_with(["/usr/bin/android", "update"], capture=False)
