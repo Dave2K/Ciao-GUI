@@ -234,22 +234,33 @@ def validate_document(
     return errors
 
 
+def resolve_config_path(path: str | Path | None = None) -> Path:
+    """Risolve -c rispetto alla root del repository, senza dipendere dal cwd."""
+    if path is None:
+        return DEFAULT_CONFIG_PATH
+    candidate = Path(path).expanduser()
+    if not candidate.is_absolute():
+        candidate = ROOT / candidate
+    return candidate.resolve()
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Valida una configurazione di progetto Ciao-GUI."
     )
     parser.add_argument(
-        "-path",
+        "-c",
         dest="config_path",
-        default=str(DEFAULT_CONFIG_PATH),
-        help="percorso del file JSON da validare (default: project.json nella root).",
+        default=None,
+        metavar="FILE",
+        help="file di configurazione da validare (default: project.json nella root).",
     )
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    config_path = Path(args.config_path).expanduser()
+    config_path = resolve_config_path(args.config_path)
 
     if Draft202012Validator is None:
         print(
