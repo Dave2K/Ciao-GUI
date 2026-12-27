@@ -32,4 +32,4 @@
 - Gli esiti di test per host/target restano nei rispettivi documenti `testing.md`.
 - Gli stati e i trace dedicati agli strumenti restano nella loro documentazione canonica.
 
-**Ultimo aggiornamento:** 2026-12-26.
+**Ultimo aggiornamento:** 2026-12-27.
