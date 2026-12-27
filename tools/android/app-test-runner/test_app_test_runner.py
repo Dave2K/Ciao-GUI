@@ -151,7 +151,7 @@ class RunnerConfigTests(unittest.TestCase):
             "app_name": "Ciao-GUI",
             "app_package": "com.dave2k.ciaogui",
             "test_script": None,
-            "keep_emulator_open": True,
+            "emulator_policy": "keep_open",
         }))
         self.assertEqual(config["mode"], "ui_e2e")
         self.assertIsNone(config["test_script"])
@@ -166,14 +166,14 @@ class RunnerConfigTests(unittest.TestCase):
             "mode": "ui_e2e",
             "app_package": "com.dave2k.ciaogui",
             "test_script": None,
-            "keep_emulator_open": True,
+            "emulator_policy": "keep_open",
             "apk_path": "build/app.apk",
         })
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.project_path)
 
     def test_ui_e2e_mode_requires_ciao_gui_package(self):
-        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": True})
+        self.write_params({"mode": "ui_e2e", "test_script": None, "emulator_policy": "keep_open"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
             self.load(self.project_path)
 
@@ -296,7 +296,7 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_ui_e2e_enables_builder_ui_testing_feature(self):
         config = dict(DEFAULT_PARAMS)
-        config.update({"mode": "ui_e2e", "keep_emulator_open": True})
+        config.update({"mode": "ui_e2e", "emulator_policy": "keep_open"})
         params = RUNNER.builder_params(config, "emulator-5554")
         self.assertTrue(params["ui_testing"])
         self.assertEqual(params["serial"], "emulator-5554")
