@@ -272,6 +272,22 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             self.assertEqual((api, minor, extension), (37, 2, 25))
             self.assertEqual(selected.name, "android-37.2-ext25")
 
+    def test_find_latest_android_platform_parses_combined_api_and_minor_property(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            platform = sdk / "platforms" / "android-36.1"
+            platform.mkdir(parents=True)
+            (platform / "android.jar").write_text("", encoding="utf-8")
+            (platform / "source.properties").write_text(
+                "AndroidVersion.ApiLevel=36.1\\n"
+                "AndroidVersion.ExtensionLevel=0\\n"
+                "AndroidVersion.CodeName=REL\\n",
+                encoding="utf-8",
+            )
+            api, minor, extension, selected = android_build.find_latest_android_platform(sdk)
+            self.assertEqual((api, minor, extension), (36, 1, 0))
+            self.assertEqual(selected.name, "android-36.1")
+
     def test_find_ndk_accepts_explicit_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             ndk = Path(temp) / "ndk-custom"
