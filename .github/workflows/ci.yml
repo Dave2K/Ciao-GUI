@@ -77,6 +77,12 @@ jobs:
       - name: Run complete Linux desktop target under virtual X11
         run: xvfb-run -a python scripts/test/test-suite.py --target linux-desktop
 
+      - name: Run Web backend tests
+        run: python scripts/test/test-suite.py --step web-tests
+
+      - name: Check WebAssembly compilation
+        run: python scripts/test/test-suite.py --step wasm
+
   android-tools:
     name: Android tools integration (${{ matrix.device }})
     runs-on: ubuntu-latest
