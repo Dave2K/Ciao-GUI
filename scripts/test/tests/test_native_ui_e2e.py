@@ -44,6 +44,7 @@ class AndroidRestartTests(unittest.TestCase):
                 "adb", "emulator-5554", "shell", "am", "start", "-n",
                 f"{MODULE.PACKAGE}/.CiaoActivity",
                 "--ez", "ciao_gui_ui_testing", "true",
+                "--ei", "ciao_gui_ui_testing_port", str(MODULE.PORT),
             ),
         )
 
