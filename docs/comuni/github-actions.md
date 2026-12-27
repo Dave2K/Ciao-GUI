@@ -13,12 +13,12 @@ Il workflow `.github/workflows/ci.yml` si attiva:
 Il workflow usa tre job GitHub-hosted su Ubuntu:
 
 - **CI**: ultima versione Python stabile disponibile (compatibilità minima dichiarata dal progetto), dipendenze del validatore, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
-- **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, desktop-file-utils, Xvfb, Rust stable e target WASM; esecuzione del coordinatore workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging e Storage, Native UI E2E su Xvfb, test backend Web, controllo WebAssembly e Web E2E con Trunk/Playwright/Chromium.
+- **Linux updater latest-stable runtime**: aggiorna su un runner Ubuntu l'ambiente desktop/Web da `project.json`, prepara il layout build, esegue i passi `test-runner` e `setup-environment`, quindi ripete `--check-only` per verificare lo stato aggiornato.\n- **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, desktop-file-utils, Xvfb, Rust stable e target WASM; esecuzione del coordinatore workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging e Storage, Native UI E2E su Xvfb, test backend Web, controllo WebAssembly e Web E2E con Trunk/Playwright/Chromium.
 - **Android emulator runtime**: matrice AVD Phone/Tablet. Un job preliminare interroga il catalogo Android SDK stabile e seleziona l'API più recente con system image Google APIs x86_64; il job prepara JDK corrente (minimo 17), Rust target Android, Gradle, SDK e NDK alle release stabili correnti e abilita KVM quando disponibile.
 
 Il job Linux certifica i controlli desktop/Web su Ubuntu GitHub-hosted, non l'integrazione KDE/Wayland. Il job Android verifica la pipeline Android completa sul profilo Phone e gli strumenti/lifecycle su entrambi i form factor; non usa gli AVD locali di Kubuntu né dispositivi fisici.
 
-Tutti e tre i job devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
+Tutti i job richiesti (qualità, updater Linux, infrastruttura Linux e matrice Android) devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
 ## Responsabilità di esecuzione dei test
 
