@@ -37,11 +37,11 @@ La priorità immediata è la fase di configurazione centralizzata descritta più
 
 La fase è articolata in passaggi verificabili:
 
-1. **Contratto e modello dati:** evolvere il modello v1 descrittivo in un contratto versionato che comprenda anche configurazione operativa, matrice host-target, categorie di operazione, componenti/toolchain, requisiti, versioni e build layout. Distinguere sempre supporto previsto, implementazione disponibile, abilitazione e verifica.
-2. **Schema e validatore:** aggiornare JSON Schema, validatore semantico, esempi generici e test; introdurre fixture di test dedicate, incluso `project-test.json` quando utile.
-3. **Lettore comune:** realizzare un unico componente Python per caricare `project.json` (o il file indicato da `-c FILE`), validare la configurazione e restituire la sezione richiesta. La risoluzione del file non deve dipendere dalla directory corrente.
-4. **Migrazione degli strumenti:** trasferire in `project.json` i parametri che descrivono il progetto e le operazioni condivise; mantenere fuori soltanto segreti, credenziali, identificativi di dispositivi e percorsi o preferenze strettamente locali. Adeguare script, task VS Code, test e documentazione; eliminare i JSON paralleli quando non hanno più responsabilità autonome.
-5. **Prima validazione su Kubuntu:** completare e collaudare la prima implementazione Linux, comprese build, setup ambiente e suite test, senza dichiarare verificati altri host.
+1. **Contratto e modello dati — IMPLEMENTATO v2:** il contratto versionato comprende configurazione operativa, matrice host-target, categorie di operazione, funzionalità, toolchain, requisiti, versioni e build layout. Distinguere sempre supporto previsto, implementazione disponibile, abilitazione e verifica.
+2. **Schema e validatore — IMPLEMENTATI, test da eseguire:** JSON Schema v2, controlli semantici, esempi generici e test aggiornati; introdurre fixture di test dedicate, incluso `project-test.json` quando utile.
+3. **Lettore comune — IMPLEMENTATO:** componente Python per caricare `project.json` (o il file indicato da `-c FILE`) con risoluzione indipendente dal cwd e controlli minimi del contratto; La risoluzione del file non deve dipendere dalla directory corrente.
+4. **Migrazione degli strumenti — PARZIALE:** `setup-build` e updater Linux migrati; trasferire in `project.json` i parametri condivisi dei restanti strumenti e task; mantenere fuori soltanto segreti, credenziali, identificativi di dispositivi e percorsi o preferenze strettamente locali. Adeguare script, task VS Code, test e documentazione; eliminare i JSON paralleli quando non hanno più responsabilità autonome.
+5. **Prima validazione su Kubuntu — PENDENTE:** eseguire schema validator, test lettore, test setup-build, test updater e suite unitaria aggregata; non dichiarare verificati altri host.
 6. **Preparazione multipiattaforma:** estendere il contratto e gli strumenti a Windows e macOS, riutilizzando la stessa logica e mantenendo soltanto adattatori per le differenze reali dei sistemi.
 7. **Ripresa della conversione:** completare le conversioni Bash/PowerShell residue sulla base del contratto centralizzato ormai stabile.
 
@@ -60,4 +60,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-27 — centralizzazione strutturale e operativa in `project.json` anticipata rispetto alla conversione multipiattaforma; viewer mantenuto come attività successiva.
+**Ultimo aggiornamento:** 2026-12-27 — introdotto il contratto v2 e migrati i primi consumer Linux (`setup-build`, `update-environment`); validazione Kubuntu e migrazione degli altri consumer restano aperte.
