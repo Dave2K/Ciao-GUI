@@ -1551,7 +1551,6 @@
         },
         "builder": {
           "profile": "Debug",
-          "serial": null,
           "ui_testing": false,
           "adb_timeout": 15,
           "build_timeout": 1800,

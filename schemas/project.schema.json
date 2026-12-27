@@ -1223,13 +1223,6 @@
             "Release"
           ]
         },
-        "serial": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1
-        },
         "ui_testing": {
           "type": "boolean"
         },

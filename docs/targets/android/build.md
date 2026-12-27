@@ -28,9 +28,10 @@ L'orchestratore `tools/android/app-test-runner/app-test-runner.py` coordina:
 3. verifica SDK/NDK e JDK 17;
 4. avvio dell'AVD soltanto se spento e attesa del boot;
 5. selezione ABI e target Rust;
-6. build Rust e APK Gradle;
-7. installazione, avvio e test funzionale;
-8. cleanup dell'app (rimozione dai Recenti quando presente, `am force-stop` e verifica del processo), del port forwarding e dell'AVD secondo la policy. Nel target aggregato smoke e probe arrestano/verificano il processo prima dell'avvio e il coordinatore ripete il cleanup dopo l'ultimo step.
+6. invocazione del builder con il seriale runtime tramite `--serial` e configurazione persistente selezionata tramite `-c FILE`;
+7. build Rust e APK Gradle;
+8. installazione, avvio e test funzionale;
+9. cleanup dell'app (rimozione dai Recenti quando presente, `am force-stop` e verifica del processo), del port forwarding e dell'AVD secondo la policy. Nel target aggregato smoke e probe arrestano/verificano il processo prima dell'avvio e il coordinatore ripete il cleanup dopo l'ultimo step.
 
 La build usa Gradle 9.3.1 già predisposto dalla task 30 UPDATE: non scarica né installa la toolchain. Nessun AVD è preimpostato in `project.json`: senza `--avd-name NOME`, il runner mostra l'elenco completo degli AVD installati e richiede una scelta esplicita, anche quando l'elenco contiene un solo dispositivo. La scelta vale soltanto per l'esecuzione corrente.
 

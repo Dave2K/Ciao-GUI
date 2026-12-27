@@ -91,6 +91,17 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
             ] = value
             self.assert_schema_error(document)
 
+        builder = self.project["execution"]["tools"]["android"]["builder"]
+        self.assertNotIn("serial", builder)
+        self.assertNotIn("avd_name", builder)
+        for key, value in (
+            ("serial", "emulator-5554"),
+            ("avd_name", "Tablet_API"),
+        ):
+            document = copy.deepcopy(self.project)
+            document["execution"]["tools"]["android"]["builder"][key] = value
+            self.assert_schema_error(document)
+
 
     def test_schema_is_valid_draft_2020_12(self):
         validate_project.Draft202012Validator.check_schema(self.schema)

@@ -400,10 +400,24 @@ class RunnerConfigTests(unittest.TestCase):
     def test_ui_e2e_enables_builder_ui_testing_feature(self):
         config = dict(DEFAULT_PARAMS)
         config.update({"mode": "ui_e2e", "emulator_policy": "keep_open"})
-        params = RUNNER.builder_params(config, "emulator-5554")
+        params = RUNNER.builder_params(config)
         self.assertTrue(params["ui_testing"])
-        self.assertEqual(params["serial"], "emulator-5554")
+        self.assertNotIn("serial", params)
         self.assertEqual(params["profile"], "Debug")
+
+    def test_builder_command_forwards_runtime_serial(self):
+        command = RUNNER.builder_command(
+            Path("/tmp/build-params.json"), "emulator-5554"
+        )
+        self.assertEqual(
+            command,
+            [
+                sys.executable, str(RUNNER.BUILDER), "-c",
+                "/tmp/build-params.json", "--serial", "emulator-5554",
+            ],
+        )
+        with self.assertRaisesRegex(ValueError, "seriale ADB"):
+            RUNNER.builder_command(Path("/tmp/build-params.json"), "  ")
 
     def test_lifecycle_parameters_contain_only_project_configuration(self):
         config = dict(DEFAULT_PARAMS)
