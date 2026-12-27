@@ -11,7 +11,7 @@ Il workflow crea emulatori API 37.0 Google APIs x86_64 con nomi espliciti:
 | `Medium_Phone_API_37.0` | Pixel 7 Pro | Target `android` completo e `android-tools` |
 | `Small_Tablet_API_37.0` | Nexus 7 | Target `android-tools` |
 
-Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi gli emulatori copre selezione AVD, lifecycle, processi app, builder e test runtime Settings.
+Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi gli emulatori copre selezione AVD, lifecycle, processi app, builder e test runtime Settings. Il profilo Settings mantiene l'app di sistema aperta durante il singolo runner; il cleanup finale della suite arresta il package, evitando di confondere un processo di sistema in cache con una finestra ancora visibile.
 
 La CI installa JDK, Android SDK/NDK e Gradle usando le versioni dichiarate nel progetto; il percorso Gradle è quello configurato in `execution.environment` e `execution.build_layout`. Il runner riceve sempre il nome AVD tramite `--avd-name`; non salva identificativi runtime in `project.json`.
 
