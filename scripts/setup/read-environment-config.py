@@ -91,6 +91,15 @@ def select_windows_environment(document: dict[str, Any]) -> dict[str, Any]:
         _string(_required(git, key, "windows.common.modules.git"), f"windows.common.modules.git.{key}")
     if git["package_manager"] != "winget":
         raise EnvironmentConfigError("windows.common.modules.git.package_manager deve essere winget.")
+    requirements = _object(
+        _required(common_modules, "requirements", "windows.common.modules"),
+        "windows.common.modules.requirements",
+    )
+    _string(_required(requirements, "powershell_minimum_version", "windows.common.modules.requirements"), "windows.common.modules.requirements.powershell_minimum_version")
+    _string(_required(requirements, "cargo_validation_command", "windows.common.modules.requirements"), "windows.common.modules.requirements.cargo_validation_command")
+    _string_list(_required(requirements, "required_files", "windows.common.modules.requirements"), "windows.common.modules.requirements.required_files")
+    if not isinstance(_required(requirements, "repository_root_required", "windows.common.modules.requirements"), bool):
+        raise EnvironmentConfigError("windows.common.modules.requirements.repository_root_required deve essere booleano.")
     for key in ("install_if_missing", "update"):
         if not isinstance(_required(git, key, "windows.common.modules.git"), bool):
             raise EnvironmentConfigError(f"windows.common.modules.git.{key} deve essere booleano.")
