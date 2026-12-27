@@ -188,6 +188,17 @@ class TestSuiteOutputTests(unittest.TestCase):
             root / "build/android/cache/tools/gradle/gradle-9.8.2/bin/gradle",
         )
 
+    def test_android_gradle_version_rejects_path_components(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "shared": {"gradle_version": "../9.3.1"}
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "versione numerica valida"):
+            module.android_gradle_executable(project, Path("/tmp/ciao-project"))
+
     def test_android_gradle_path_rejects_missing_version(self) -> None:
         with self.assertRaisesRegex(module.ProjectConfigError, "gradle_version"):
             module.android_gradle_executable({"execution": {"environment": {"shared": {}}}})
