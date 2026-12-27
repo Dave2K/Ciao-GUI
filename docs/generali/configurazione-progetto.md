@@ -259,7 +259,7 @@ Il validatore semantico applica almeno queste regole:
 7. Ogni Artifact ha almeno un produttore tramite artifact_producer. Non è obbligatorio associarlo a un Product: un Component può produrre un artefatto anche in un progetto senza prodotti.
 8. support = verified richiede almeno un evidence_refs.
 9. Le collezioni possono essere vuote; non è obbligatorio dichiarare Product, Host, Target o Artifact se il progetto non ne ha bisogno.
-10. Non si codifica alcuna relazione Host–Target: la capacità effettiva di compilare o verificare un Target appartiene alla configurazione operativa.
+10. La relazione Host–Target non appartiene al grafo strutturale delle entità v1; la compatibilità operativa è dichiarata in `execution.host_targets` nel contratto v2.
 
 La validazione è divisa in due livelli:
 - JSON Schema Draft 2020-12: struttura, proprietà obbligatorie, tipi, pattern, enumerazioni, formati URI e vincoli locali agli oggetti;
@@ -281,10 +281,10 @@ Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project
 Il contratto v2 aggiunge la sezione obbligatoria `execution`, suddivisa in:
 
 - **`build_layout`**: directory relative degli artefatti/cache per ogni coppia host-target. I percorsi sono relativi alla directory locale `build/`; non possono contenere traversal o percorsi assoluti.
-- **`host_targets`**: matrice esplicita di compatibilità operativa. `enabled`, `implementation` e `verification` sono dimensioni indipendenti.
+- **`host_targets`**: matrice esplicita di compatibilità operativa, con stato di implementazione e verifica. L'abilitazione è dichiarata separatamente nelle funzionalità, operazioni e moduli ambiente.
 - **`features`**: funzionalità di prodotto, relativa abilitazione, stato di implementazione e componenti coinvolti.
 - **`operations`**: catalogo delle operazioni condivise, loro abilitazione, stato di implementazione e host previsti.
-- **`toolchains`**: strumenti e requisiti/versioni condivisi, associati agli host previsti.
+- **`toolchains`**: catalogo degli strumenti e degli host sui quali sono previsti; i valori di versione sono mantenuti nelle sezioni operative condivise che li consumano.
 - **`environment`**: configurazione dei moduli di preparazione ambiente per piattaforma/target, con ordine, abilitazioni, pacchetti, versioni, URL e checksum necessari agli updater.
 - **`tools`**: configurazioni specifiche dei tool, mantenute sotto identificatori stabili. `tools.android` contiene lifecycle, builder e profili del runner Android; `tools.native_ui_e2e` centralizza la porta MCP condivisa da orchestratore, suite E2E e Activity Android.
 
