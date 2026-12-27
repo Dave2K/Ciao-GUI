@@ -250,7 +250,7 @@ def collect_failure_logcat(
     try:
         adb = find_adb()
         captured = run_process(
-            [adb, "-s", serial, "logcat", "-d", "-t", "800"],
+            [adb, "-s", serial, "logcat", "-d", "-t", "5000"],
             timeout=timeout,
             verbose=verbose,
         )
@@ -274,6 +274,8 @@ def collect_failure_logcat(
             if matched else "Nessuna riga Logcat corrispondente ai filtri diagnostici."
         )
         log_path.write_text(content + "\n", encoding="utf-8")
+        for line in matched:
+            print(f"[LOGCAT] {line}", file=sys.stderr, flush=True)
         return {
             "status": "SAVED",
             "path": str(log_path.relative_to(ROOT)),
