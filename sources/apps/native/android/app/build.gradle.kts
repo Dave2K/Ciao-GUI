@@ -2,6 +2,18 @@ plugins {
     id("com.android.application")
 }
 
+val projectJson = rootProject.layout.projectDirectory.file("../../../../project.json").asFile.canonicalFile
+val projectConfig = groovy.json.JsonSlurper().parse(projectJson) as? Map<*, *>
+    ?: error("project.json non valido: $projectJson")
+val execution = projectConfig["execution"] as? Map<*, *>
+    ?: error("execution mancante in project.json.")
+val environment = execution["environment"] as? Map<*, *>
+    ?: error("execution.environment mancante in project.json.")
+val shared = environment["shared"] as? Map<*, *>
+    ?: error("execution.environment.shared mancante in project.json.")
+val androidMinSdk = shared["android_min_sdk"]?.toString()?.toIntOrNull()
+    ?: error("execution.environment.shared.android_min_sdk non valido.")
+
 val androidSdkRoot = providers.environmentVariable("ANDROID_SDK_ROOT").orNull
     ?: providers.environmentVariable("ANDROID_HOME").orNull
     ?: error("ANDROID_SDK_ROOT/ANDROID_HOME non configurata.")
@@ -41,7 +53,7 @@ android {
 
     defaultConfig {
         applicationId = "com.dave2k.ciaogui"
-        minSdk = 26
+        minSdk = androidMinSdk
         targetSdk = androidCompileSdk
         // Deve superare il versionCode 16777472 delle installazioni cargo-apk precedenti.
         versionCode = 16777473
