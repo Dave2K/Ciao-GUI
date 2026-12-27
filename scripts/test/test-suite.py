@@ -944,7 +944,9 @@ def main() -> int:
             try:
                 selected_device = choose_running_avd(
                     base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
+                    requested_serial=(
+                        base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
+                    ) if not args.avd_name else None,
                     requested_avd_name=args.avd_name,
                 )
             except AvdSelectionError as error:
@@ -1024,7 +1026,9 @@ def main() -> int:
             try:
                 selected_device = choose_running_avd(
                     base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
+                    requested_serial=(
+                        base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
+                    ) if not args.avd_name else None,
                     requested_avd_name=args.avd_name,
                 )
             except AvdSelectionError as error:
