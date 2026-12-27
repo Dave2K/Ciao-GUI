@@ -73,19 +73,23 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
             self.assertNotIn("serial", profile)
             self.assertNotIn("avd_name", profile)
 
-        for section, key, value in (
-            (lifecycle, "serial", "emulator-5554"),
-            (lifecycle, "avd_name", "Tablet_API"),
+        for key, value in (
+            ("serial", "emulator-5554"),
+            ("avd_name", "Tablet_API"),
         ):
             document = copy.deepcopy(self.project)
             document["execution"]["tools"]["android"]["lifecycle"][key] = value
             self.assert_schema_error(document)
 
-        document = copy.deepcopy(self.project)
-        document["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"][
-            "serial"
-        ] = "emulator-5554"
-        self.assert_schema_error(document)
+        for key, value in (
+            ("serial", "emulator-5554"),
+            ("avd_name", "Tablet_API"),
+        ):
+            document = copy.deepcopy(self.project)
+            document["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"][
+                key
+            ] = value
+            self.assert_schema_error(document)
 
 
     def test_schema_is_valid_draft_2020_12(self):
