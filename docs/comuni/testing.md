@@ -25,7 +25,7 @@ Per una voce nel registro problemi usare:
 
 ## Suite e messaggistica
 
-La suite locale è `scripts/test/test-suite.py`. La modalità predefinita è **essenziale**: mostra una riga per ogni controllo (`[PASS]`, `[FAIL]`, `[BLOCKED]`, `[SKIP]`), senza riversare nel terminale l'output dei processi figli. Per `FAIL` e `BLOCKED` mostra anche una breve motivazione diagnostica.
+La suite locale è `scripts/test/test-suite.py`. La modalità predefinita è **essenziale**: durante i target aggregati mostra un punto con timestamp all'avvio di ogni step e il timestamp di fine senza duplicare il punto; poi mostra una riga per ogni controllo (`[PASS]`, `[FAIL]`, `[BLOCKED]`, `[SKIP]`), senza riversare nel terminale l'output dei processi figli. Per `FAIL` e `BLOCKED` mostra anche una breve motivazione diagnostica.
 
 Per ottenere l'output completo dei comandi, dei test e della diagnostica usare `--verbose`, per esempio `python3 scripts/test/test-suite.py --step native-tests --verbose` oppure `python3 scripts/test/test-suite.py --target linux-desktop --verbose`. I task VS Code usano la modalità essenziale; per una diagnosi dettagliata si rilancia lo stesso step aggiungendo `--verbose`.
 
