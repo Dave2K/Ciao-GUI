@@ -12,14 +12,21 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 - [Android](../android/README.md)
 - [Web](../web/README.md)
 
-## Conversione di update-environment
+## Updater Linux e configurazione centralizzata
 
-Lo strumento Linux di verifica e aggiornamento dell'ambiente legge ora la configurazione da `project.json`, sezione `execution.environment`, tramite il lettore comune `tools/common/project_config.py`. La CLI mantiene `--platform` e `--target` come selettori del contesto e usa `-c FILE` per una fixture/configurazione alternativa; non usa più `params.json` come fonte operativa. La configurazione centralizzata comprende anche versioni e checksum Gradle, versioni Android e le estensioni VS Code. Le implementazioni Windows/macOS restano da migrare. CI Linux PASS 11/11 gruppi con i test aggiornati. Le baseline runtime del 2026-12-25/26 descrivono la precedente configurazione e non certificano la nuova integrazione. La verifica runtime sul clone Kubuntu è in corso; il controllo dei percorsi AVD è stato esteso per risolvere anche i profili con directory personalizzata dichiarata nel relativo file `.ini`. Per dettagli consultare la [documentazione specifica di update-environment](../../../scripts/setup/update-environment/README.md).
+`scripts/setup/update-environment/update-environment.py` legge `project.json` v2 tramite il lettore comune e supporta `-c FILE`. I moduli APT, Rustup, repository VS Code, Android SDK/NDK/JDK, Gradle, Trunk e Playwright sono selezionati dalla configurazione dell'host.
 
+Non mantiene fallback hardcoded per il virtualenv Playwright o per la cache/installazione Gradle: il virtualenv è dichiarato nel modulo Playwright e i percorsi Gradle sono risolti da `execution.build_layout`. La versione minima Rust proviene da `Cargo.toml`, la versione minima Trunk da `project.json` e la versione JDK Android dal pacchetto APT configurato. La directory dell'Android SDK resta una preferenza locale rilevata da `ANDROID_SDK_ROOT`/`ANDROID_HOME` o dal percorso convenzionale utente.
+
+La CI Linux verifica i test dell'updater, il workspace, la desktop entry, Rust Native/Web, Native UI E2E su Xvfb e Web Playwright E2E. Un job Android separato esegue le suite API 37.0 su emulatori Phone e Tablet. Le prove CI non sostituiscono le verifiche che dipendono dalla sessione KDE/Wayland o da preferenze locali dell'host.
+
+Per i comandi e i criteri di verifica consultare la [documentazione dell'updater](../../../scripts/setup/update-environment/README.md) e la [guida testing Kubuntu](testing.md).
 
 ## Regole
 
 - Usare il workspace VS Code Kubuntu.
-- Tenere `build/` locale al clone.
-- Android si compila su Kubuntu; preferire AVD per i test UI.
+- Tenere `build/` locale al clone e prepararlo tramite `scripts/setup/setup-build.py`.
+- Android si compila su Kubuntu o sui runner Android dedicati; selezionare sempre esplicitamente l'AVD per le prove locali.
 - Non considerare un test Linux come verifica Windows o macOS.
+
+**Ultimo aggiornamento:** 2026-12-27 — updater Linux senza fallback di configurazione; build layout condiviso e copertura CI Native/Web/Android.
