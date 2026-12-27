@@ -1180,7 +1180,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                     update_playwright(playwright)
         elif group == "android":
             if name == "rust":
-                update_rust(module["targets"])
+                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
             elif name == "sdk":
                 update_android_sdk(module)
             elif name == "gradle":
