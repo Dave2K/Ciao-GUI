@@ -124,6 +124,21 @@ def run_command(
         if LOG_PATH is not None:
             item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
         results.append(item)
+    except subprocess.TimeoutExpired as error:
+        duration = round(time.monotonic() - started, 3)
+        stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+        stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
+        reason = f"TIMEOUT dopo {COMMAND_TIMEOUT}s"
+        LOG_CHUNKS.append(
+            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
+            f"TIMEOUT dopo {COMMAND_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
+            f"--- stderr parziale ---\n{stderr}\n"
+        )
+        print(result_line(name, "FAIL", reason))
+        item = {"name": name, "status": "FAIL", "command": command, "reason": reason, "duration_seconds": duration}
+        if LOG_PATH is not None:
+            item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
+        results.append(item)
     except OSError as error:
         duration = round(time.monotonic() - started, 3)
         LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nBLOCKED: {error}\n")
