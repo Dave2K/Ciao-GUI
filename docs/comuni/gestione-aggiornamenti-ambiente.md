@@ -4,13 +4,13 @@ Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna am
 
 ## Regola
 
-La procedura deve **verificare le versioni installate e quelle richieste/disponibili prima di avviare download o installazioni**. Non deve usare installazioni forzate come sostituto del controllo di versione. Il confronto può essere eseguito dallo script oppure dal package manager ufficiale, purché il suo comportamento sia documentato e il risultato consenta di distinguere chiaramente tra aggiornamento necessario e componente già conforme.
+La regola generale è **non fissare release puntuali quando non sono un requisito tecnico**. Per ogni componente, dichiarare soltanto la versione minima realmente necessaria e accettare quella corrente e tutte le successive compatibili. Se il componente espone un catalogo o un canale stabile aggiornabile, installare/aggiornare alla release stabile più recente e verificare l'esito. Se non è possibile verificare in modo affidabile una versione o la compatibilità, preferire l'aggiornamento all'ultima release stabile disponibile e lasciare che i test di build/runtime ne verifichino il funzionamento. Non selezionare automaticamente Beta/Canary/preview.
 
 - Installare i componenti mancanti quando sono prerequisiti previsti.
-- Aggiornare soltanto componenti mancanti, obsoleti o non conformi ai vincoli del progetto; se la versione installata è già quella richiesta o una versione compatibile più recente, non avviare il download del componente.
-- Per strumenti gestiti da package manager (per esempio winget, rustup, pip/cargo e Visual Studio Installer), usare le rispettive verifiche di aggiornamento e non forzare reinstallazioni quando il gestore conferma che la versione è già aggiornata.
+- Non effettuare downgrade: se una versione installata è successiva al minimo richiesto, mantenerla; per componenti configurati `latest`, aggiornarla alla release stabile corrente.
+- Per strumenti gestiti da package manager (per esempio apt, winget, rustup, pip/cargo e Visual Studio Installer), usare i comandi ufficiali di aggiornamento alla release stabile corrente, senza imporre un numero di versione nel progetto.
 - Per componenti ausiliari scaricati da un pacchetto principale, verificare anche la revisione specifica richiesta dal pacchetto principale. In particolare, per Playwright confrontare le revisioni dei browser e degli strumenti ausiliari previste dalla versione Playwright installata con quelle effettivamente presenti nella directory browser; la sola esistenza dell'eseguibile Chromium non dimostra che la revisione sia corretta. Installare soltanto gli elementi mancanti o con revisione non corrispondente.
-- Per le estensioni VS Code, confrontare la versione installata con quella disponibile nella Marketplace e aggiornare soltanto quando necessario. Non usare `--force` indiscriminatamente: se non è possibile verificare la versione remota, dichiarare il limite senza forzare il download.
+- Per le estensioni VS Code, aggiornare alla release corrente disponibile nella Marketplace; se il servizio non è raggiungibile, dichiarare il limite.
 - Registrare chiaramente gli aggiornamenti non applicabili e gli errori. Un errore critico può interrompere le operazioni che dipendono dal componente non aggiornato; non presentare la procedura come completata se la verifica finale rileva errori.
 - Eseguire i controlli diagnostici iniziali e finali già integrati negli script.
 - Non estendere la procedura a componenti estranei al progetto né a un aggiornamento generale del sistema operativo.
@@ -18,7 +18,7 @@ La procedura deve **verificare le versioni installate e quelle richieste/disponi
 ## Vincoli del progetto
 
 Gli aggiornamenti devono rispettare i vincoli dichiarati dai manifest e dalle guide:
-- **Versioni e vincoli:** mantenere le versioni esatte quando richieste dai manifest o dalla configurazione; per i componenti con policy `latest`, seguire la release stabile più recente e rispettare il requisito minimo di compatibilità del progetto. In particolare Trunk usa `latest` con requisito minimo `>=0.22.2`; Gradle `9.3.1`, Android Gradle Plugin `9.1.1`, NDK `30.0.16248370`, Build-Tools `37.0.0`, SDK Platform Android `37` e JDK `17` restano vincolati alle versioni dichiarate.
+- **Versioni e vincoli:** usare versioni minime soltanto quando necessarie per compatibilità (per esempio JDK >=17, Android `minSdk=26`, Rust MSRV e Trunk minimum). Gradle, Android Gradle Plugin, NDK, Build-Tools e SDK Platform su Linux/Android seguono le release stabili correnti; Gradle mantiene il controllo SHA-256 ufficiale. Le versioni storiche riportate nei log non costituiscono requisiti correnti.
 - **Canali mobili:** per Rust usare il canale stable; per Python rispettare il requisito minimo dichiarato dal target; per Playwright mantenere il pacchetto e le revisioni browser/ausiliarie coerenti tra loro.
 - **Dipendenze applicative:** non aggiornare in blocco le dipendenze del prodotto o i lockfile. Cargo, Gradle e gli altri gestori devono rispettare i lockfile e i vincoli già presenti.
 
