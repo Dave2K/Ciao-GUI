@@ -235,6 +235,12 @@ jobs:
       - name: Install and verify latest stable Android toolchain
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target android
 
+      - name: Select distro default JDK installed by updater
+        run: |
+          JAVA_HOME="$(dirname "$(dirname "$(readlink -f /usr/bin/javac)")")"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
+
       - name: Verify current JDK minimum
         run: |
           java -version
