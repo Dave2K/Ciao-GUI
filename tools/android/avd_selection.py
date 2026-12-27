@@ -152,6 +152,8 @@ def choose_running_avd(
             "Nessun AVD installato risulta già avviato e pronto su ADB. "
             "Avviare prima un AVD e ripetere il test."
         )
+    if len(running) == 1:
+        return next(iter(running.values()))
     try:
         selected = choose_value(
             "AVD già avviati e pronti: scegliere quello su cui eseguire il test.",
