@@ -21,7 +21,7 @@ Le sezioni lifecycle, builder e runner sono distinte nello stesso `project.json`
 
 ### Lifecycle
 
-Il lifecycle è riutilizzato dall'orchestratore tramite `-c`, con file temporanei `project-test.json` completi e una sezione lifecycle sostituita per preparazione, avvio e cleanup. Il seriale selezionato viene incluso nella diagnostica già prima dell'attesa del boot, così l'orchestratore può tentare il cleanup anche se il completamento del boot va in timeout.
+Il lifecycle è riutilizzato dall'orchestratore tramite `-c`, con file temporanei `project-test.json` completi e una sezione lifecycle sostituita per preparazione, avvio e cleanup. I file temporanei contengono soltanto parametri persistenti; `--avd-name` viene passato al preflight e `--serial` alle fasi successive. Il seriale selezionato viene incluso nella diagnostica già prima dell'attesa del boot, così l'orchestratore può tentare il cleanup anche se il completamento del boot va in timeout.
 
 Documentazione: [emulator-lifecycle.md](emulator-lifecycle.md).
 
@@ -58,7 +58,7 @@ python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline --a
 python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e
 ```
 
-La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Il file selezionato con `-c FILE` viene inoltrato anche alla suite UI E2E avviata internamente e da questa allo script `test-native-ui-e2e.py`: porta MCP, package e Activity sono letti dallo stesso documento. Il profilo `ui_e2e` dichiara `app_package` e `app_activity`; la porta resta in `execution.tools.native_ui_e2e.port`. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato ai componenti figli tramite configurazioni temporanee e non viene mai scritto nel `project.json` o in configurazioni persistenti. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Se lo script è eseguito senza un terminale interattivo, omettere `--avd-name` produce un errore di selezione mancante: nelle automazioni il parametro deve quindi essere specificato. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Il file selezionato con `-c FILE` viene inoltrato anche alla suite UI E2E avviata internamente e da questa allo script `test-native-ui-e2e.py`: porta MCP, package e Activity sono letti dallo stesso documento. Il profilo `ui_e2e` dichiara `app_package` e `app_activity`; la porta resta in `execution.tools.native_ui_e2e.port`. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato al lifecycle tramite `--avd-name` e non viene mai scritto nel `project.json` o in configurazioni persistenti. Il seriale ADB viene acquisito dal lifecycle e passato ai componenti successivi tramite argomenti CLI o configurazioni temporanee dedicate al singolo tool. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Se lo script è eseguito senza un terminale interattivo, omettere `--avd-name` produce un errore di selezione mancante: nelle automazioni il parametro deve quindi essere specificato. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
@@ -66,7 +66,7 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `app_name`, `app_package` | stringhe | Nome e package Android |
 | `app_activity` | stringa | Componente Activity avviato dalla modalità `ui_e2e`, relativo al package (per esempio `.CiaoActivity`) |
 | `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso mostra il menu anche con un solo AVD. Non viene scritto nel file di progetto |
-| `serial` | stringa/null temporaneo | Serial ADB assegnato al dispositivo scelto; non è una preferenza persistente del progetto |
+| `--serial` | argomento CLI interno | Serial ADB assegnato dal lifecycle e passato alle fasi figlie; resta nello stato runtime e nei report |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
 | `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio salvo `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
@@ -83,7 +83,7 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `emulator_policy` | stringa | `keep_open` mantiene acceso l'AVD; `close_after` lo spegne anche se era già acceso; `restore_initial` (runner) ripristina lo stato iniziale in base a `avd_started_by_runner` |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
-Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale può essere null o una stringa non vuota. Il runner acquisisce una sola scelta AVD per run, la converte nel seriale ADB effettivo e la propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
+Tutti i timeout devono essere positivi; `wait_time` può essere zero. I profili non contengono identificativi di dispositivi: il runner acquisisce una sola scelta AVD per run tramite `--avd-name`, la converte nel seriale ADB effettivo e lo propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
 
 ## Modalità operative
 
@@ -165,4 +165,4 @@ Le prove runtime registrate il 26/12/2026 si riferiscono alla precedente policy 
 
 ## Verifica runtime lifecycle senza build/app
 
-Configurazione dedicata: profilo `lifecycle_only` in `project.json`. Il modello seleziona `Medium_Phone_API_37.0`, imposta `mode=lifecycle_only`, non avvia l'app e non esegue build, installazione o test funzionali. Il runner avvia l'AVD soltanto se è spento e lo riutilizza se è già acceso. Lo stato finale è deciso dal campo `emulator_policy` del profilo: `keep_open` lo lascia acceso; `close_after` lo spegne anche se era già acceso all'ingresso. Non esistono eccezioni legate a `ui_e2e`. Prima della prova, se il profilo è già acceso, arrestarlo in modo controllato con ADB (`adb -s <seriale> emu kill`); poi lanciare `python3 tools/android/app-test-runner/app-test-runner.py --scenario lifecycle_only`. Il risultato atteso è `avd_started_by_runner=true`, `phases.cleanup.status=PASS` e AVD non più presente tra i dispositivi ADB. Il controllo finale dello stato ADB va eseguito separatamente: `lifecycle_only` non include una verifica post-run esterna al runner.
+Configurazione dedicata: profilo `lifecycle_only` in `project.json`; il dispositivo viene selezionato per run con `--avd-name Medium_Phone_API_37.0`, non dal profilo. La modalità imposta `mode=lifecycle_only`, non avvia l'app e non esegue build, installazione o test funzionali. Il runner avvia l'AVD soltanto se è spento e lo riutilizza se è già acceso. Lo stato finale è deciso dal campo `emulator_policy` del profilo: `keep_open` lo lascia acceso; `close_after` lo spegne anche se era già acceso all'ingresso. Non esistono eccezioni legate a `ui_e2e`. Prima della prova, se il profilo è già acceso, arrestarlo in modo controllato con ADB (`adb -s <seriale> emu kill`); poi lanciare `python3 tools/android/app-test-runner/app-test-runner.py --scenario lifecycle_only --avd-name Medium_Phone_API_37.0`. Il risultato atteso è `avd_started_by_runner=true`, `phases.cleanup.status=PASS` e AVD non più presente tra i dispositivi ADB. Il controllo finale dello stato ADB va eseguito separatamente: `lifecycle_only` non include una verifica post-run esterna al runner.

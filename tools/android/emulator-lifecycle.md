@@ -4,13 +4,13 @@ Documentazione dell'utility Android configurabile emulator-lifecycle.py. Il rile
 
 ## Scopo
 
-Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Se il seriale è null e non è già stata confermata una selezione dal chiamante, mostra l'elenco completo restituito da `emulator -list-avds` e richiede una scelta esplicita, anche se l'elenco contiene un solo AVD. Non sceglie automaticamente il primo elemento. Se è stato fornito un nome AVD confermato dal runner, riutilizza quella scelta senza riproporre il menu. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico; gli AVD vengono convalidati rispetto ai profili installati. Il rilevamento SDK considera i percorsi convenzionali per Linux, Windows e macOS, ma la compatibilità runtime va verificata separatamente su ciascun host.
+Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Il chiamante può indicare il dispositivo del singolo run con `--avd-name NOME` oppure `--serial SERIALE`; in assenza di entrambi, il lifecycle mostra l'elenco completo restituito da `emulator -list-avds` e richiede una scelta esplicita, anche se è presente un solo AVD. Non sceglie automaticamente il primo elemento. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico; gli AVD vengono convalidati rispetto ai profili installati. Il rilevamento SDK considera i percorsi convenzionali per Linux, Windows e macOS, ma la compatibilità runtime va verificata separatamente su ciascun host.
 
 Il lifecycle è configurabile e riutilizzabile, ma il repository fornisce valori di esempio Ciao-GUI per nome e package. Un altro progetto deve fornire i propri valori nella sezione `execution.tools.android.lifecycle`; non deve fare affidamento sui fallback presenti nel codice.
 
 ## Configurazione obbligatoria
 
-Tutti i parametri operativi risiedono in `project.json` → `execution.tools.android.lifecycle`. Le chiavi obbligatorie sono validate prima di qualsiasi operazione esterna; `avd_name` e `avd_selection_confirmed` sono facoltative. I test possono fornire un `project-test.json` completo tramite `-c FILE`.
+I parametri persistenti risiedono in `project.json` → `execution.tools.android.lifecycle` e vengono validati prima di qualsiasi operazione esterna. Il dispositivo della singola esecuzione non è configurazione di progetto: si passa tramite `--serial SERIALE` oppure `--avd-name NOME`, mutuamente esclusivi. I test possono fornire un `project-test.json` completo tramite `-c FILE`.
 
 Avvio dalla root della repository:
 
@@ -20,7 +20,7 @@ Per usare un JSON alternativo:
 
     python3 tools/android/emulator-lifecycle.py -c /percorso/project-test.json
 
-L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. Il lifecycle non espone `--avd-name`: la selezione esplicita è ricevuta tramite la configurazione temporanea costruita dall'orchestratore. Se eseguito autonomamente, usa `serial` o la selezione interattiva prevista dal proprio contratto.
+L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. `--avd-name NOME` seleziona un AVD per questa esecuzione; `--serial SERIALE` seleziona un dispositivo ADB già identificato (AVD o fisico). I due argomenti sono mutuamente esclusivi. Se entrambi sono omessi, il lifecycle richiede una selezione esplicita tra gli AVD installati.
 
 ### Schema
 
@@ -28,9 +28,6 @@ L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è 
 |---|---|---:|---|
 | app_name | stringa | sì | Non vuota; nome visuale usato nei messaggi e in Recenti |
 | app_package | stringa | sì | Non vuota; package Android da verificare e avviare |
-| avd_name | stringa o null | no | Nome AVD per la singola esecuzione; non è una preferenza da mantenere nel file condiviso |
-| avd_selection_confirmed | booleano | no | Flag interno usato dal runner per evitare una seconda richiesta dopo aver acquisito la scelta |
-| serial | stringa o null | sì | null richiede la selezione AVD se non già confermata; una stringa seleziona un dispositivo ADB (AVD o fisico) |
 | timeout | numero | sì | Maggiore di zero; timeout generale per le verifiche non coperte da timeout specifici |
 | adb_timeout | numero | sì | Maggiore di zero; timeout dei comandi ADB |
 | boot_timeout | numero | sì | Maggiore di zero; collegamento, boot e arresto AVD |
@@ -46,9 +43,6 @@ Esempio completo:
     {
       "app_name": "Ciao-GUI",
       "app_package": "com.dave2k.ciaogui",
-      "avd_name": null,
-      "avd_selection_confirmed": false,
-      "serial": null,
       "timeout": 10,
       "adb_timeout": 10,
       "boot_timeout": 120,
@@ -98,7 +92,7 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 1. Carica `project.json` e valida la sezione `execution.tools.android.lifecycle`.
 2. Individua Android SDK, ADB ed Emulator.
 3. Avvia e verifica il server ADB.
-4. Se il chiamante non ha fornito un seriale né una selezione AVD già confermata, mostra tutti i nomi restituiti da `emulator -list-avds` e richiede una scelta esplicita; il menu viene mostrato anche con un solo AVD. Riutilizza l'AVD scelto se è già acceso oppure lo avvia. Un seriale esplicito viene verificato prima dell'uso.
+4. Se il chiamante passa `--serial`, verifica il dispositivo indicato; con `--avd-name`, riutilizza l'AVD indicato se già acceso oppure lo avvia. Se entrambi sono omessi, mostra i nomi restituiti da `emulator -list-avds` e richiede una scelta esplicita, anche con un solo AVD.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
