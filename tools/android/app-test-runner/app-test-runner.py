@@ -158,6 +158,20 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     return result
 
 
+def android_log_directory(profile: str) -> Path:
+    if ACTIVE_PROJECT_CONFIG is None:
+        raise RunnerError("Configurazione project.json non inizializzata.")
+    if profile.lower() not in ("debug", "release"):
+        raise RunnerError(f"Profilo Android non valido per la directory log: {profile!r}")
+    try:
+        return resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_CONFIG, "host.kubuntu",
+            "target.native-android", f"android/logs/{profile.lower()}",
+        )
+    except ProjectConfigError as error:
+        raise RunnerError(f"Directory log Android non valida: {error}") from error
+
+
 def android_report_directory() -> Path:
     if ACTIVE_PROJECT_CONFIG is None:
         raise RunnerError("Configurazione project.json non inizializzata.")
@@ -248,7 +262,7 @@ def collect_failure_logcat(
             line for line in captured.stdout.splitlines()
             if LOGCAT_FILTER.search(line)
         ][-max_lines:]
-        log_dir = ROOT / "build" / "android" / "logs" / profile.lower()
+        log_dir = android_log_directory(profile)
         log_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         serial_label = "".join(
