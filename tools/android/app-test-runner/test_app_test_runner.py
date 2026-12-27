@@ -100,29 +100,29 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_unknown_key_is_rejected(self):
         self.write_params({"unexpected": True})
         with self.assertRaisesRegex(RUNNER.ConfigError, "unexpected"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_missing_required_key_is_rejected(self):
         params = dict(DEFAULT_PARAMS)
         del params["serial"]
         self.write_params(raw=json.dumps(params))
         with self.assertRaisesRegex(RUNNER.ConfigError, "serial"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_only_supported_modes_are_accepted(self):
         self.write_params({"mode": "interactive"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "mode"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_existing_apk_mode_requires_path(self):
         self.write_params({"mode": "existing_apk"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_mode_uses_the_dedicated_suite_without_test_script(self):
         config = self.load(self.write_params({
@@ -138,7 +138,7 @@ class RunnerConfigTests(unittest.TestCase):
     def test_ui_e2e_mode_rejects_custom_test_script(self):
         self.write_params({"mode": "ui_e2e"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_mode_rejects_existing_apk(self):
         self.write_params({
@@ -149,12 +149,12 @@ class RunnerConfigTests(unittest.TestCase):
             "apk_path": "build/app.apk",
         })
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_mode_requires_ciao_gui_package(self):
         self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": True})
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_accepts_legacy_keep_emulator_open_false(self):
         config = self.load(self.write_params({
@@ -241,12 +241,12 @@ class RunnerConfigTests(unittest.TestCase):
     def test_pipeline_mode_rejects_external_apk_override(self):
         self.write_params({"mode": "pipeline", "apk_path": "old.apk"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "mode=pipeline"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_test_script_is_required_when_functional_test_runs(self):
         self.write_params({"test_script": None})
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_script"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_lifecycle_only_does_not_require_test_script(self):
         config = self.load(self.write_params({"mode": "lifecycle_only", "test_script": None}))
@@ -263,12 +263,12 @@ class RunnerConfigTests(unittest.TestCase):
     def test_boolean_parameters_are_strict(self):
         self.write_params({"verbose": "false"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "verbose"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_test_args_must_be_strings(self):
         self.write_params({"test_args": ["--flag", 2]})
         with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_ui_e2e_enables_builder_ui_testing_feature(self):
         config = dict(DEFAULT_PARAMS)
