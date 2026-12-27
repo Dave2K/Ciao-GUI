@@ -72,14 +72,44 @@ class SetupBuildTests(unittest.TestCase):
             with self.assertRaisesRegex(setup_build.SetupBuildError, "non coincide"):
                 setup_build.repository_root(self.script)
 
-    def test_creates_all_expected_directories(self):
+    def test_creates_only_current_host_directories(self):
+        document = json.loads((self.root / "project.json").read_text(encoding="utf-8"))
+        directories = setup_build.configured_directories(document, "host.kubuntu")
+        other_directories = [
+            relative
+            for entry in document["execution"]["build_layout"]
+            if entry["host"] != "host.kubuntu"
+            for relative in entry["directories"]
+            if relative not in directories
+        ]
         with patch.object(setup_build.platform, "system", return_value="Linux"), patch.object(setup_build.shutil, "which", return_value="git"), self._git_ok():
             result = setup_build.prepare(self.script)
         self.assertEqual(result, self.root)
-        directories = setup_build.configured_directories(json.loads((self.root / "project.json").read_text(encoding="utf-8")))
-        self.assertEqual(len(directories), 80)
         for relative in directories:
             self.assertTrue((self.root / "build" / relative).is_dir(), relative)
+        for relative in other_directories:
+            self.assertFalse((self.root / "build" / relative).exists(), relative)
+
+    def test_configured_directories_select_only_requested_host(self):
+        document = {
+            "execution": {
+                "build_layout": [
+                    {"host": "host.kubuntu", "target": "target.native-linux-desktop", "directories": ["linux/native"]},
+                    {"host": "host.windows", "target": "target.native-windows-desktop", "directories": ["windows/native"]},
+                    {"host": "host.macos", "target": "target.native-macos-desktop", "directories": ["macos/native", "ios/native"]},
+                ]
+            }
+        }
+        self.assertEqual(setup_build.configured_directories(document, "host.kubuntu"), ("linux/native",))
+        self.assertEqual(setup_build.configured_directories(document, "host.windows"), ("windows/native",))
+        self.assertEqual(setup_build.configured_directories(document, "host.macos"), ("macos/native", "ios/native"))
+
+    def test_host_id_for_platform(self):
+        self.assertEqual(setup_build.host_id_for_platform("Linux"), "host.kubuntu")
+        self.assertEqual(setup_build.host_id_for_platform("Windows"), "host.windows")
+        self.assertEqual(setup_build.host_id_for_platform("Darwin"), "host.macos")
+        with self.assertRaisesRegex(setup_build.SetupBuildError, "Sistema non supportato"):
+            setup_build.host_id_for_platform("FreeBSD")
 
     def test_is_idempotent_and_preserves_existing_file(self):
         keep = self.root / "build/linux/native/cache/keep.txt"
@@ -128,7 +158,7 @@ class SetupBuildTests(unittest.TestCase):
 
     def test_rejects_windows_absolute_path_on_linux(self):
         with self.assertRaisesRegex(setup_build.SetupBuildError, "Percorso relativo non valido"):
-            setup_build.configured_directories({"execution": {"build_layout": [{"directories": ["C:/outside"]}]}})
+            setup_build.configured_directories({"execution": {"build_layout": [{"host": "host.kubuntu", "directories": ["C:/outside"]}]}}, "host.kubuntu")
 
 
     def test_reads_alternate_project_config_with_c(self):
@@ -147,7 +177,7 @@ class SetupBuildTests(unittest.TestCase):
     def test_rejects_missing_build_layout(self):
         document = {"schema_version": 2, "execution": {"build_layout": []}}
         with self.assertRaisesRegex(setup_build.SetupBuildError, "almeno una configurazione"):
-            setup_build.configured_directories(document)
+            setup_build.configured_directories(document, "host.kubuntu")
 
     def test_rejects_unsupported_host(self):
         with patch.object(setup_build.platform, "system", return_value="FreeBSD"):
