@@ -412,28 +412,10 @@ def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
     return values[0], values[1]
 
 
-def android_gradle_version(project: dict[str, Any]) -> str:
-    """Valida la versione Gradle condivisa prima di usarla in un percorso."""
-    execution = project.get("execution")
-    if not isinstance(execution, dict):
-        raise ProjectConfigError("Sezione execution mancante o non valida.")
-    environment = execution.get("environment")
-    if not isinstance(environment, dict):
-        raise ProjectConfigError("Sezione execution.environment mancante o non valida.")
-    shared = environment.get("shared")
-    if not isinstance(shared, dict):
-        raise ProjectConfigError("Sezione execution.environment.shared mancante o non valida.")
-    version = shared.get("gradle_version")
-    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", version.strip()):
-        raise ProjectConfigError("execution.environment.shared.gradle_version deve essere una versione numerica valida.")
-    return version.strip()
-
-
 def android_gradle_executable(
     project: dict[str, Any], root: Path = ROOT, host: str = "linux",
 ) -> Path:
-    """Risolve Gradle da versione e directory installazione dichiarate nel progetto."""
-    version = android_gradle_version(project)
+    """Risolve la release Gradle più recente già predisposta dall'updater."""
     try:
         environment = project["execution"]["environment"]
         platform_config = environment["platform"][host]
@@ -452,8 +434,19 @@ def android_gradle_executable(
         resolved.relative_to(root.resolve())
     except ValueError as error:
         raise ProjectConfigError("Gradle install_directory deve rimanere nella repository.") from error
-    return resolved / f"gradle-{version}" / "bin" / "gradle"
-
+    def version_key(value: str) -> tuple[int, ...] | None:
+        match = re.fullmatch(r"(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?", value)
+        return tuple(int(part or 0) for part in match.groups()) if match else None
+    installed = []
+    for directory in resolved.glob("gradle-*"):
+        version = directory.name.removeprefix("gradle-")
+        parsed = version_key(version)
+        binary = directory / "bin" / ("gradle.bat" if os.name == "nt" else "gradle")
+        if parsed is not None and binary.is_file():
+            installed.append((parsed, binary))
+    if not installed:
+        raise ProjectConfigError(f"Nessuna distribuzione Gradle installata in {resolved}; eseguire UPDATE.")
+    return max(installed, key=lambda item: item[0])[1]
 
 def build_layout_host_id(host: str) -> str:
     try:
