@@ -230,8 +230,9 @@ class TestSuiteOutputTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
             module.android_gradle_executable(project, Path("/tmp/ciao-project"))
+        missing_project = {"execution": {"environment": {"platform": {"linux": {}}}}}
         with self.assertRaisesRegex(module.ProjectConfigError, "install_directory"):
-            module.android_gradle_executable({"execution": {"environment": {"platform": {"linux": {}}}})
+            module.android_gradle_executable(missing_project)
 
     def test_app_test_runner_command_forwards_config_and_avd(self) -> None:
         command = module.app_test_runner_command(
