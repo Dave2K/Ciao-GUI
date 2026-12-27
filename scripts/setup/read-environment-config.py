@@ -44,6 +44,12 @@ def _string(value: Any, label: str) -> str:
     return value
 
 
+def _boolean(value: Any, label: str) -> bool:
+    if not isinstance(value, bool):
+        raise EnvironmentConfigError(f"{label} deve essere booleano.")
+    return value
+
+
 def _version(value: Any, label: str) -> str:
     version = _string(value, label)
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
@@ -64,10 +70,12 @@ def select_windows_environment(document: dict[str, Any]) -> dict[str, Any]:
     environment = _object(_required(execution, "environment", "execution"), "execution.environment")
     platforms = _object(_required(environment, "platform", "execution.environment"), "execution.environment.platform")
     windows = _object(_required(platforms, "windows", "execution.environment.platform"), "execution.environment.platform.windows")
+    _boolean(_required(windows, "enabled", "platform.windows"), "platform.windows.enabled")
     shared = _object(_required(environment, "shared", "execution.environment"), "execution.environment.shared")
     targets = _object(_required(windows, "targets", "platform.windows"), "platform.windows.targets")
 
     common = _object(_required(targets, "common", "platform.windows.targets"), "platform.windows.targets.common")
+    _boolean(_required(common, "enabled", "platform.windows.targets.common"), "platform.windows.targets.common.enabled")
     common_modules = _object(_required(common, "modules", "platform.windows.targets.common"), "platform.windows.targets.common.modules")
     rust = _object(_required(common_modules, "rust", "windows.common.modules"), "windows.common.modules.rust")
     rust_update = _object(_required(rust, "update", "windows.common.modules.rust"), "windows.common.modules.rust.update")
@@ -111,21 +119,21 @@ def select_windows_environment(document: dict[str, Any]) -> dict[str, Any]:
     _string_list(_required(shared, "vscode_extensions", "execution.environment.shared"), "execution.environment.shared.vscode_extensions")
 
     desktop = _object(_required(targets, "desktop", "platform.windows.targets"), "platform.windows.targets.desktop")
+    _boolean(_required(desktop, "enabled", "platform.windows.targets.desktop"), "platform.windows.targets.desktop.enabled")
     desktop_modules = _object(_required(desktop, "modules", "windows.desktop"), "windows.desktop.modules")
     visual_studio = _object(_required(desktop_modules, "visual_studio", "windows.desktop.modules"), "windows.desktop.modules.visual_studio")
     for key in ("product_id", "installer"):
         _string(_required(visual_studio, key, "windows.desktop.visual_studio"), f"windows.desktop.visual_studio.{key}")
-    if not isinstance(_required(visual_studio, "update_existing_instances", "windows.desktop.visual_studio"), bool):
-        raise EnvironmentConfigError("windows.desktop.visual_studio.update_existing_instances deve essere booleano.")
+    _boolean(_required(visual_studio, "update_existing_instances", "windows.desktop.visual_studio"), "windows.desktop.visual_studio.update_existing_instances")
     windows_sdk = _object(_required(visual_studio, "windows_sdk", "windows.desktop.visual_studio"), "windows.desktop.visual_studio.windows_sdk")
-    if not isinstance(_required(windows_sdk, "required", "windows.desktop.visual_studio.windows_sdk"), bool):
-        raise EnvironmentConfigError("windows.desktop.visual_studio.windows_sdk.required deve essere booleano.")
+    _boolean(_required(windows_sdk, "required", "windows.desktop.visual_studio.windows_sdk"), "windows.desktop.visual_studio.windows_sdk.required")
     for key in ("verification_path", "installation_managed_by"):
         _string(_required(windows_sdk, key, "windows.desktop.visual_studio.windows_sdk"), f"windows.desktop.visual_studio.windows_sdk.{key}")
     _string_list(_required(visual_studio, "required_components", "windows.desktop.visual_studio"), "windows.desktop.visual_studio.required_components")
     _string_list(_required(visual_studio, "update_arguments", "windows.desktop.visual_studio"), "windows.desktop.visual_studio.update_arguments")
 
     web = _object(_required(targets, "web", "platform.windows.targets"), "platform.windows.targets.web")
+    _boolean(_required(web, "enabled", "platform.windows.targets.web"), "platform.windows.targets.web.enabled")
     web_modules = _object(_required(web, "modules", "windows.web"), "windows.web.modules")
     trunk = _object(_required(web_modules, "trunk", "windows.web.modules"), "windows.web.modules.trunk")
     _string(_required(trunk, "version", "windows.web.trunk"), "windows.web.trunk.version")
@@ -143,8 +151,16 @@ def select_windows_environment(document: dict[str, Any]) -> dict[str, Any]:
         raise EnvironmentConfigError("Il requisito Python di Playwright deve coincidere con quello del modulo Python Windows.")
     for key in ("update_commands", "browsers", "browser_components", "verify_commands"):
         _string_list(_required(playwright, key, "windows.web.playwright"), f"windows.web.playwright.{key}")
-    if not isinstance(_required(playwright, "verify_installed_revisions", "windows.web.playwright"), bool):
-        raise EnvironmentConfigError("windows.web.playwright.verify_installed_revisions deve essere booleano.")
+    _boolean(_required(playwright, "enabled", "windows.web.playwright"), "windows.web.playwright.enabled")
+    _boolean(_required(playwright, "verify_installed_revisions", "windows.web.playwright"), "windows.web.playwright.verify_installed_revisions")
+    if any(f"python -m pip" not in command for command in playwright["update_commands"]):
+        raise EnvironmentConfigError("windows.web.playwright.update_commands deve usare il package manager configurato.")
+    if not any(playwright["package"] in command for command in playwright["update_commands"]):
+        raise EnvironmentConfigError("windows.web.playwright.update_commands deve aggiornare il package configurato.")
+    if any(browser not in playwright["install_command"] for browser in playwright["browsers"]):
+        raise EnvironmentConfigError("windows.web.playwright.install_command deve includere tutti i browser configurati.")
+    if any(not isinstance(component, str) or not component.strip() for component in playwright["browser_components"]):
+        raise EnvironmentConfigError("windows.web.playwright.browser_components contiene valori non validi.")
 
     return {"platform": windows, "shared": shared}
 
