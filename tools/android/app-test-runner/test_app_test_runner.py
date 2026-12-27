@@ -47,19 +47,37 @@ class RunnerConfigTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.params_path = Path(self.temp.name) / "params.json"
+        self.project_path = Path(self.temp.name) / "project-test.json"
 
     def write_params(self, updates: dict | None = None, raw: str | None = None) -> Path:
         params = dict(DEFAULT_PARAMS)
         if updates:
             params.update(updates)
-        self.params_path.write_text(raw if raw is not None else json.dumps(params), encoding="utf-8")
-        return self.params_path
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"] = "__RUNNER_CONFIG__"
+        serialized = json.dumps(project)
+        serialized = serialized.replace(
+            '"__RUNNER_CONFIG__"',
+            raw if raw is not None else json.dumps(params),
+        )
+        self.project_path.write_text(serialized, encoding="utf-8")
+        return self.project_path
 
     def load(self, path: Path | None = None):
         selected = path or self.write_params()
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-path", str(selected)]):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(selected), "--scenario", "default"]):
             return RUNNER.load_configuration()
+
+    def test_scenario_selects_the_centralized_profile(self):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "pipeline"]):
+            config = RUNNER.load_configuration()
+        self.assertEqual(config["mode"], "pipeline")
+        self.assertEqual(config["profile"], "Release")
+
+    def test_unknown_scenario_is_rejected(self):
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
+            with self.assertRaisesRegex(RUNNER.ConfigError, "Scenario Android sconosciuto"):
+                RUNNER.load_configuration()
 
     def test_complete_json_configuration_is_loaded(self):
         config = self.load()
@@ -78,7 +96,7 @@ class RunnerConfigTests(unittest.TestCase):
     def test_invalid_non_string_avd_name_is_rejected(self):
         self.write_params({"avd_name": 12})
         with self.assertRaisesRegex(RUNNER.ConfigError, "avd_name"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
