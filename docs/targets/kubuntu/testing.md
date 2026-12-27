@@ -28,7 +28,7 @@ Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
 Il job **Linux host infrastructure and desktop E2E** esegue l'intero target `linux-desktop` su Ubuntu GitHub-hosted, con display X11 virtuale tramite Xvfb. Comprende manifest, formattazione, test runner, test unitari updater Linux, test Rust Native, Native check, Native Logging, storage e UI E2E Slint. Se il job è PASS sul commit in esame, non ripetere su Kubuntu gli stessi controlli deterministici e lo stesso flusso UI generico.
 
-Il job **Android tools integration** esegue `android-tools` su AVD API 37 Phone e Tablet. Comprende preparazione/selezione AVD, test di app-process, builder, lifecycle, App Test Runner, launcher Android e integrazione runtime con l'app Impostazioni. La matrice usa emulatori effimeri GitHub-hosted; non modifica gli AVD installati su Kubuntu. Non esegue la pipeline completa di build/installazione/E2E di Ciao-GUI su Android.
+Il job **Android tools integration** esegue `android-tools` su AVD API 36 Phone e Tablet. Comprende preparazione/selezione AVD, test di app-process, builder, lifecycle, App Test Runner, launcher Android e integrazione runtime con l'app Impostazioni. La matrice usa emulatori effimeri GitHub-hosted; non modifica gli AVD installati su Kubuntu. Non esegue la pipeline completa di build/installazione/E2E di Ciao-GUI su Android.
 
 Questi job non certificano la sessione KDE/Wayland, l'updater reale dell'host Kubuntu o la toolchain Android già installata localmente. Gli esiti della nuova copertura saranno registrati dopo il completamento effettivo della CI.
 
@@ -65,7 +65,7 @@ Su Kubuntu, dopo `check-pull` sul branch operativo `main`, con working tree puli
 
 ## Android Tools — copertura AVD
 
-La suite `android-tools` è eseguita da un unico AVD selezionato all'avvio. La nuova CI esegue la suite separatamente su profilo Phone e Tablet API 37, senza riutilizzare o modificare i profili locali di Kubuntu. I test runtime riguardano il lifecycle e l'app Impostazioni Android; la build/installazione e l'E2E dell'app Ciao-GUI restano un flusso distinto.
+La suite `android-tools` è eseguita da un unico AVD selezionato all'avvio. La nuova CI esegue la suite separatamente su profilo Phone e Tablet API 36, senza riutilizzare o modificare i profili locali di Kubuntu. I test runtime riguardano il lifecycle e l'app Impostazioni Android; la build/installazione e l'E2E dell'app Ciao-GUI restano un flusso distinto.
 
 ## Discovery test unitari Python — 2026-12-26
 
