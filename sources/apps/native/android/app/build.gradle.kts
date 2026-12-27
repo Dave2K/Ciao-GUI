@@ -9,7 +9,7 @@ val androidCompileSdk = providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_
     .orNull?.toIntOrNull()
     ?: java.io.File(androidSdkRoot, "platforms").listFiles()
         ?.mapNotNull { directory ->
-            Regex("""android-(\\d+)(?:\\.\\d+)?""")
+            Regex("""android-(\d+)(?:\.\d+)?""")
                 .matchEntire(directory.name)?.groupValues?.get(1)?.toIntOrNull()
         }
         ?.maxOrNull()
