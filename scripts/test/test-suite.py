@@ -126,11 +126,11 @@ def propagate_android_serial(
 
 
 def capture_android_target_avd_state(
-    project: dict[str, Any], adb: str, emulator: str,
+    project: dict[str, Any], adb: str, emulator: str, *, profile_name: str = "ui_e2e",
 ) -> str | None:
     """Restituisce il seriale dell'AVD target se era già attivo all'ingresso."""
     try:
-        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][profile_name]
     except (KeyError, TypeError) as error:
         raise AvdSelectionError("Profilo Android ui_e2e non disponibile.") from error
     if not isinstance(profile, dict):
@@ -419,13 +419,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
         "--step",
-        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "setup-environment", "test-runner", "python-unit-tests", "all"),
+        choices=("manifest", "format", "core-tests", "cloud-native-tests", "cloud-web-tests", "native-tests", "native-check", "web-tests", "wasm", "shell", "web-e2e", "native-logging", "native-storage", "android-cloud-auth", "android-auth-bridge", "android-smoke", "android-ui-probe", "native-ui-e2e", "android-ui-e2e", "android-suite-prepare", "android-app-process-tests", "android-build-tests", "android-avd-selection-tests", "android-emulator-lifecycle-tests", "android-app-test-runner-tests", "android-run-android-os-tests", "android-suite-settings", "setup-environment", "test-runner", "python-unit-tests", "all"),
         default=None,
         help="Esegue un singolo controllo; non compatibile con --target.",
     )
     parser.add_argument(
         "--target",
-        choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop", "python-unit-tests"),
+        choices=("linux-desktop", "web", "android", "android-tools", "windows-desktop", "macos-desktop", "python-unit-tests"),
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     add_config_argument(parser)
@@ -453,6 +453,7 @@ def main() -> int:
         "linux-desktop": ("manifest", "format", "test-runner", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
         "web": ("test-runner", "web-tests", "wasm", "web-e2e"),
         "android": ("test-runner", "android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
+        "android-tools": ("android-suite-prepare", "android-app-process-tests", "android-build-tests", "android-avd-selection-tests", "android-emulator-lifecycle-tests", "android-app-test-runner-tests", "android-run-android-os-tests", "android-suite-settings"),
         "windows-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
         "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "shell"),
         "python-unit-tests": ("python-unit-tests",),
@@ -461,6 +462,7 @@ def main() -> int:
         required_host = {
             "linux-desktop": "linux",
             "android": "linux",
+            "android-tools": "linux",
             "windows-desktop": "windows",
             "macos-desktop": "macos",
         }.get(args.target)
