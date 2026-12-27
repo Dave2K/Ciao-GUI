@@ -9,6 +9,8 @@ Il launcher Python è l'unico entry point Linux previsto:
 ```bash
 python3 scripts/run/run-androidOS.py --scenario pipeline
 python3 scripts/run/run-androidOS.py --scenario ui_e2e
+# Selezione esplicita, senza menu:
+python3 scripts/run/run-androidOS.py --scenario ui_e2e --avd-name Small_Tablet
 ```
 
 La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili sono letti da `project.json` → `execution.tools.android.app_test_runner.profiles`; `-c FILE` seleziona una configurazione alternativa.
