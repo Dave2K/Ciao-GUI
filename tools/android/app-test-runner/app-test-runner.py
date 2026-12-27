@@ -107,7 +107,10 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         "mode": validate_choice(params, "mode", MODES),
         "app_name": required_text(params, "app_name"),
         "app_package": required_text(params, "app_package"),
-        "app_activity": required_text(params, "app_activity") if params.get("app_activity") is not None else None,
+        "app_activity": (
+            required_text(params, "app_activity")
+            if params.get("app_activity") is not None else None
+        ),
         "avd_name": cli.avd_name.strip() if cli.avd_name and cli.avd_name.strip() else params.get("avd_name"),
         "serial": params["serial"],
         "profile": validate_choice(params, "profile", ("Debug", "Release")),
@@ -331,7 +334,10 @@ def force_stop_app_process(
         raise RunnerError(str(error)) from error
 
 
-def start_ui_e2e(adb: str, serial: str, package: str, activity: str, *, timeout: float, verbose: bool) -> None:
+def start_ui_e2e(
+    adb: str, serial: str, package: str, activity: str, *,
+    timeout: float, verbose: bool,
+) -> None:
     # Il processo precedente è già stato arrestato e verificato dal chiamante.
     # NativeActivity usa launchMode=singleTop: am start può riutilizzare
     # un'istanza esistente e saltare onCreate(), dove viene impostata SLINT_MCP_PORT.
