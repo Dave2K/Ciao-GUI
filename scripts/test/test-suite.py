@@ -134,6 +134,11 @@ def run_command(
             f"TIMEOUT dopo {COMMAND_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
             f"--- stderr parziale ---\n{stderr}\n"
         )
+        if VERBOSE:
+            if stdout:
+                print(stdout, end="" if stdout.endswith("\n") else "\n")
+            if stderr:
+                print(stderr, end="" if stderr.endswith("\n") else "\n", file=sys.stderr)
         print(result_line(name, "FAIL", reason))
         item = {"name": name, "status": "FAIL", "command": command, "reason": reason, "duration_seconds": duration}
         if LOG_PATH is not None:
