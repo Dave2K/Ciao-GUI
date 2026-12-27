@@ -198,6 +198,18 @@ def finalize_android_target_avd(
     raise AvdSelectionError(f"Timeout: AVD {serial} ancora presente in ADB dopo lo shutdown.")
 
 
+def cleanup_android_target_app(env: dict[str, str], project: dict[str, Any]) -> dict[str, Any] | None:
+    """Arresta l'app al termine del target aggregato, lasciando invariato lo stato AVD."""
+    serial = env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+    if not serial:
+        return None
+    profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+    package = profile["app_package"]
+    return force_stop_and_verify(
+        env.get("ADB", "adb"), serial, package, timeout=30,
+    )
+
+
 def terminate_process_tree(process: subprocess.Popen[str], *, force: bool) -> None:
     """Termina il processo e i discendenti creati dal comando della suite."""
     try:
@@ -556,26 +568,19 @@ def main() -> int:
             )
 
         if args.target == "android":
-            selected_app_serial = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
-            if selected_app_serial:
-                app_package = android_profile.get("app_package", "com.dave2k.ciaogui")
-                try:
-                    app_cleanup = force_stop_and_verify(
-                        base_env.get("ADB", "adb"),
-                        selected_app_serial,
-                        app_package,
-                        timeout=30,
-                    )
+            try:
+                app_cleanup = cleanup_android_target_app(base_env, project)
+                if app_cleanup is not None:
                     aggregate_results.append({
                         "name": "Cleanup finale app Android - processo arrestato e verificato",
                         "status": "PASS",
                     })
-                except (AndroidAppProcessError, OSError, subprocess.TimeoutExpired) as error:
-                    aggregate_results.append({
-                        "name": "Cleanup finale app Android",
-                        "status": "FAIL",
-                        "reason": str(error),
-                    })
+            except (AndroidAppProcessError, OSError, subprocess.TimeoutExpired) as error:
+                aggregate_results.append({
+                    "name": "Cleanup finale app Android",
+                    "status": "FAIL",
+                    "reason": str(error),
+                })
 
             if not android_initial_state_known:
                 aggregate_results.append({
