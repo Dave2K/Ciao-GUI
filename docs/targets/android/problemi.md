@@ -24,6 +24,16 @@
 - **Correzione:** introdotta la policy runner `restore_initial`. Nell'esecuzione autonoma viene risolta in `close_after` oppure `keep_open` in base a `avd_started_by_runner`. Nel target aggregato il runner mantiene l'AVD disponibile per smoke e probe; il coordinatore rileva lo stato iniziale e ripristina lo stato al termine dell'intera suite. Il report del runner registra policy configurata, policy applicata e ownership.
 - **Verifica residua:** eseguire il target aggregato con AVD inizialmente spento e verificare lo spegnimento dopo probe; ripetere con AVD inizialmente acceso e verificare che resti acceso.
 
+## AND-003 — Verifica effettiva dell'arresto app prima del nuovo avvio UI E2E
+
+- **Creato:** 2026-12-27.
+- **Ultimo aggiornamento:** 2026-12-27.
+- **Stato:** CORREZIONE IMPLEMENTATA, CI E VERIFICA RUNTIME DA COMPLETARE.
+- **Target:** Android (host Kubuntu/Linux).
+- **Problema:** il runner inviava `am force-stop` prima di avviare `CiaoActivity`, ma non verificava che il processo precedente fosse effettivamente terminato. Il cleanup finale del lifecycle rimuoveva la task Recenti, ma non eseguiva sempre `force-stop` quando la task era presente.
+- **Correzione:** il runner ora interroga il PID prima e dopo `am force-stop`, attende la scomparsa del processo e non avvia l'Activity se l'arresto non viene confermato. La fase `prelaunch_cleanup` registra metodo, PID precedente e verifica. Il lifecycle esegue sempre `am force-stop` nella modalità `stop`, dopo l'eventuale rimozione della task, e controlla la diagnostica finale.
+- **Verifica residua:** CI dei test unitari e prova runtime UI E2E su Kubuntu; verificare dal report `prelaunch_cleanup.verified=true` e cleanup finale con `in_recents=false`, `foreground=false`, `process_running=false`.
+
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
 
 - **Creato:** non ricostruibile.
