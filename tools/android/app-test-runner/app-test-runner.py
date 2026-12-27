@@ -449,7 +449,7 @@ def main(argv: list[str] | None = None) -> int:
         if mode in ("pipeline", "ui_e2e"):
             build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config, serial))
             built = run_process(
-                [sys.executable, str(BUILDER), "-path", str(build_file)],
+                [sys.executable, str(BUILDER), "-c", str(build_file)],
                 timeout=config["build_timeout"] * 2 + config["adb_timeout"] * 4 + 60,
                 verbose=config["verbose"],
             )
@@ -508,7 +508,7 @@ def main(argv: list[str] | None = None) -> int:
                 ),
             )
             launched = run_process(
-                [sys.executable, str(LIFECYCLE), "-path", str(start_file)],
+                [sys.executable, str(LIFECYCLE), "-c", str(start_file)],
                 timeout=config["app_timeout"] + config["adb_timeout"] * 5 + config["wait_time"] + 30,
                 verbose=config["verbose"],
             )
@@ -634,7 +634,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             try:
                 cleaned = run_process(
-                    [sys.executable, str(LIFECYCLE), "-path", str(cleanup_file)],
+                    [sys.executable, str(LIFECYCLE), "-c", str(cleanup_file)],
                     timeout=max(config["cleanup_timeout"], config["boot_timeout"] * 2) + config["adb_timeout"] * 6 + 30,
                     verbose=config["verbose"],
                 )
