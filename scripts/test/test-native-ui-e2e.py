@@ -21,7 +21,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.common.project_config import (
-    ProjectConfigError, add_config_argument, load_project_config,
+    ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
 )  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
@@ -30,6 +30,7 @@ PACKAGE = ""
 ACTIVITY = ""
 PORT = 0
 URL = ""
+ACTIVE_PROJECT_DOCUMENT: dict[str, Any] | None = None
 
 
 def load_ui_e2e_configuration(config_path: str | None = None) -> dict[str, Any]:
@@ -68,7 +69,12 @@ def load_ui_e2e_configuration(config_path: str | None = None) -> dict[str, Any]:
 def configure_runtime(config_path: str | None = None) -> dict[str, Any]:
     """Attiva la configurazione selezionata prima di avviare build o dispositivi."""
     config = load_ui_e2e_configuration(config_path)
-    global PACKAGE, ACTIVITY, PORT, URL
+    try:
+        project = load_project_config(ROOT, config_path)
+    except ProjectConfigError as error:
+        raise RuntimeError(f"Configurazione progetto non valida: {error}") from error
+    global PACKAGE, ACTIVITY, PORT, URL, ACTIVE_PROJECT_DOCUMENT
+    ACTIVE_PROJECT_DOCUMENT = project
     PACKAGE = config["app_package"]
     ACTIVITY = config["app_activity"]
     PORT = config["port"]
@@ -96,6 +102,23 @@ def desktop_build_root() -> Path:
     else:
         raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
     return ROOT / "build" / host
+
+
+def desktop_cargo_target() -> Path:
+    if ACTIVE_PROJECT_DOCUMENT is None:
+        raise BlockedError("Configurazione project.json non inizializzata.")
+    if sys.platform == "win32":
+        host_id, target_id = "host.windows", "target.native-windows-desktop"
+    elif sys.platform.startswith("linux"):
+        host_id, target_id = "host.kubuntu", "target.native-linux-desktop"
+    else:
+        raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
+    try:
+        return resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_DOCUMENT, host_id, target_id, "native/cargo",
+        )
+    except ProjectConfigError as error:
+        raise BlockedError(f"Layout Native UI E2E non valido: {error}") from error
 
 
 class SlintMcp:
@@ -426,7 +449,7 @@ def run_desktop() -> tuple[SlintMcp, Any, Any]:
     if not cargo:
         raise BlockedError("cargo non disponibile")
     build_root = desktop_build_root()
-    target = build_root / "native" / "cargo"
+    target = desktop_cargo_target()
     report_dir = build_root / "test-reports"
     target.mkdir(parents=True, exist_ok=True)
     report_dir.mkdir(parents=True, exist_ok=True)
