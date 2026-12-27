@@ -136,6 +136,33 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertIn("già spento", message)
         run.assert_not_called()
 
+    def test_aggregate_app_cleanup_stops_configured_package_on_selected_serial(self) -> None:
+        env = {"ADB": "/sdk/platform-tools/adb", "CIAO_GUI_ANDROID_SERIAL": "emulator-5554"}
+        project = {
+            "execution": {
+                "tools": {
+                    "android": {
+                        "app_test_runner": {
+                            "profiles": {
+                                "ui_e2e": {"app_package": "com.dave2k.ciaogui"}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        expected = {"status": "PASS", "verified": True}
+        with patch.object(module, "force_stop_and_verify", return_value=expected) as stop:
+            result = module.cleanup_android_target_app(env, project)
+        self.assertEqual(result, expected)
+        stop.assert_called_once_with(
+            "/sdk/platform-tools/adb", "emulator-5554",
+            "com.dave2k.ciaogui", timeout=30,
+        )
+
+    def test_aggregate_app_cleanup_skips_when_no_device_serial_was_selected(self) -> None:
+        self.assertIsNone(module.cleanup_android_target_app({}, {}))
+
 
 class TestSuiteOutputTests(unittest.TestCase):
     def setUp(self) -> None:
