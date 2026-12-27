@@ -26,7 +26,7 @@ Documentazione: [emulator-lifecycle.md](emulator-lifecycle.md).
 
 ### Builder
 
-Il builder riceve un seriale ADB già pronto e non avvia né spegne AVD, non installa APK e non avvia app. La configurazione del builder è in `project.json` → `execution.tools.android.builder`. La build non scarica o aggiorna la toolchain: la preparazione resta responsabilità della task UPDATE.
+Il builder riceve un seriale ADB già pronto tramite la configurazione temporanea generata dall'orchestratore oppure tramite `--serial` quando viene invocato direttamente. Il seriale non è un valore predefinito persistente in `project.json`. Il builder non avvia né spegne AVD, non installa APK e non avvia app. La build non scarica o aggiorna la toolchain: la preparazione resta responsabilità della task UPDATE.
 
 La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifacts/apk/app-debug.apk` con AVD Phone, ABI x86_64, JDK 17, NDK 30.0.16248370 e Gradle 9.3.1. Questa evidenza certifica la build del builder in quella configurazione, non l'orchestratore.
 
