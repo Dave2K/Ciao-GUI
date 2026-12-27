@@ -435,7 +435,7 @@ def android_gradle_executable(
     except ValueError as error:
         raise ProjectConfigError("Gradle install_directory deve rimanere nella repository.") from error
     def version_key(value: str) -> tuple[int, ...] | None:
-        match = re.fullmatch(r"(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?", value)
+        match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", value)
         return tuple(int(part or 0) for part in match.groups()) if match else None
     installed = []
     for directory in resolved.glob("gradle-*"):
