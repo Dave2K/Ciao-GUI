@@ -15,7 +15,9 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 ## Repository e Git
 
 - Repository remota: `Dave2K/Ciao-GUI`.
-- Branch operativo: `main`.
+- Branch di integrazione e sincronizzazione ordinaria: `main`.
+- Per ogni modifica, usare un branch dedicato e una Pull Request verso `main`; non lavorare direttamente su `main`.
+- Integrare la PR soltanto dopo il PASS dei controlli GitHub Actions previsti. In caso di FAIL, correggere sullo stesso branch e attendere una nuova esecuzione.
 - Non usare `da-sistemare` per il lavoro ordinario; selezionarlo soltanto su richiesta esplicita.
 - Le repository locali di Kubuntu, Windows e macOS sono clone indipendenti; sincronizzazione tramite Git.
 - Dopo ogni modifica remota, rileggere i file interessati e verificare branch e commit risultante.
@@ -49,4 +51,4 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 - Non presentare liste multi-target quando il contesto attivo è un singolo target.
 - Distinguere fatti verificati, evidenze storiche, ipotesi e attività ancora da eseguire.
 
-**Ultimo aggiornamento:** 2026-12-21 20:06 (Europe/Rome) — allineati i criteri documentali alla conservazione dello stato utile, senza diario delle operazioni concluse.
+**Ultimo aggiornamento:** 2026-12-27 — introdotto il flusso branch dedicato, Pull Request e verifica GitHub Actions prima del merge.

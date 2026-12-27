@@ -5,6 +5,7 @@ Contiene regole e procedure applicabili a tutti i target. Le istruzioni specific
 ## Fonti canoniche
 
 - [Workspace e sincronizzazione Git](workspace-e-sincronizzazione.md) — root locali e flusso Git.
+- [GitHub Actions e integrazione](github-actions.md) — controlli CI e regole PR verso `main`.
 - [Documentazione e cronologia](documentazione-e-cronologia.md) — timestamp, ID, eventi e consolidamento.
 - [Testing](testing.md) — criteri, stati ed evidenze.
 - [Automazione test](automazione-test.md) — architettura e ciclo bug-first.
@@ -24,4 +25,4 @@ Contiene regole e procedure applicabili a tutti i target. Le istruzioni specific
 
 Consultare soltanto le guide comuni pertinenti al lavoro corrente. I dettagli di installazione, build, test e problemi di un sistema sono esclusivamente nella cartella del target.
 
-**Ultimo aggiornamento:** 2026-12-26 — rimosso il riferimento al vecchio trace generale, ora consolidato in `docs/generali/trace-generale.md`.
+**Ultimo aggiornamento:** 2026-12-27 — aggiunta la guida GitHub Actions e integrazione tramite Pull Request.

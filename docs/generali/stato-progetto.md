@@ -1,6 +1,6 @@
 # Stato del progetto
 
-**Branch operativo:** `main`.  
+**Branch di integrazione:** `main`.  
 **Priorità corrente:** completare la copertura automatica e UI multipiattaforma. La baseline E2E Native Desktop e Web Playwright presente su Kubuntu deve essere allineata anche su Windows e macOS; gli scenari Native condivisi devono essere adattati e verificati su Android e iOS. Le anomalie Android non bloccanti non devono rallentare il lavoro, ma le verifiche UI Android/iOS restano parte della copertura mobile.
 
 ## Prodotto
