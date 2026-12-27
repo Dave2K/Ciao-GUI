@@ -11,7 +11,7 @@ La task 30 UPDATE - Verifica e aggiorna ambiente è la fonte operativa per insta
 
 Per i pacchetti SDK confronta l'inventario installato con le versioni disponibili prima di installare o aggiornare. I componenti già conformi non vengono riscaricati. Gradle viene predisposto in build/android/cache/tools/gradle e verificato tramite SHA-256. La build verifica la sua presenza senza scaricarlo.
 
-UPDATE esegue `emulator -list-avds`, legge `image.sysdir.1` dal `config.ini` di ogni AVD installato e installa tutte le System Image mancanti e distinte. Se non trova profili AVD o immagini associate, usa la System Image predefinita configurata. Non impone un nome AVD, non crea né ricrea profili e non sovrascrive le configurazioni utente.
+UPDATE esegue `emulator -list-avds`, risolve per ogni profilo il percorso effettivo dal relativo file descrittore `.ini` (supportando anche directory AVD personalizzate), legge `image.sysdir.1` dal `config.ini` così individuato e installa tutte le System Image mancanti e distinte. Se non trova profili AVD o immagini associate, usa la System Image predefinita configurata. Non impone un nome AVD, non crea né ricrea profili e non sovrascrive le configurazioni utente.
 
 ## SDK e NDK
 
@@ -72,4 +72,4 @@ Non occorre installare manualmente cargo-apk2. La firma Release locale usa `buil
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — prerequisiti Android estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-25 — motivazione del pin JDK 17 documentata rispetto a AGP 9.1.1 e Gradle 9.3.1.
+- **Ultimo aggiornamento:** 2026-12-27 — documentata la risoluzione dei percorsi AVD tramite file descrittore `.ini`.

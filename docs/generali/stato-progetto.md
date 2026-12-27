@@ -30,7 +30,7 @@ Il contratto dati v2 è formalizzato in `docs/generali/configurazione-progetto.m
 
 ## Integrazione continua
 
-La CI GitHub Actions è attiva sulle Pull Request dirette a `main` e sui push su `main`. Per la PR #30, la run CI sul commit `1243127129ac26b910ace1231db868aa00f6c21d` è terminata con esito **PASS**; ha validato `project.json` e completato i test del validatore e le suite unitarie Python. La CI non esegue build Rust, build Native/Web o test runtime/UI multipiattaforma; il suo perimetro è descritto in [GitHub Actions e integrazione](../comuni/github-actions.md).
+La CI GitHub Actions è attiva sulle Pull Request dirette a `main` e sui push su `main`. Per la PR #30, la run CI [52085977319](https://github.com/Dave2K/Ciao-GUI/actions/runs/52085977319) sul commit `baf957a666bc1dfc24afd3463e4db4d483f451b1` è terminata con esito **PASS**: 11/11 gruppi, 0 FAIL, 0 BLOCKED, 0 SKIP; validazione `project.json` e suite unitarie Python completate. La CI non esegue build Rust, build Native/Web o test runtime/UI multipiattaforma; il suo perimetro è descritto in [GitHub Actions e integrazione](../comuni/github-actions.md).
 
 ## Copertura verificata
 
@@ -60,4 +60,4 @@ La sola fonte canonica è [Indice problemi per target](../targets/README.md). No
 - [Trace generale del progetto](trace-generale.md)
 
 
-**Ultimo aggiornamento:** 2026-12-27 — registrata la prima verifica CI GitHub Actions completata con esito PASS.
+**Ultimo aggiornamento:** 2026-12-27 — CI GitHub Actions della PR #30 aggiornata a PASS 11/11 gruppi.
