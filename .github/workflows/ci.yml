@@ -151,14 +151,14 @@ jobs:
 
           platforms = set()
           for line in package_list("platforms/android-*"):
-              match = re.match(r"^\\s*platforms/android-([0-9.]+)\\s+", line)
+              match = re.match(r"^\s*platforms/android-([0-9.]+)\s+", line)
               if match:
                   platforms.add(match.group(1))
 
           images = []
           for line in package_list("system-images/android-*/google_apis*/x86_64"):
               match = re.match(
-                  r"^\\s*system-images/android-([0-9.]+)/([^/\\s]+)/x86_64\\s+",
+                  r"^\s*system-images/android-([0-9.]+)/([^\s]+)/x86_64\s+",
                   line,
               )
               if match and match.group(1) in platforms:
@@ -224,7 +224,7 @@ jobs:
           javac = subprocess.run(["javac", "-version"], text=True, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, check=False).stdout
           jm = re.search(r'version "([0-9]+)', java)
-          cm = re.search(r"javac\\s+([0-9]+)", javac)
+          cm = re.search(r"javac\s+([0-9]+)", javac)
           if not jm or not cm or int(jm.group(1)) < 17 or jm.group(1) != cm.group(1):
               raise SystemExit(f"JDK >=17 coerente richiesto; java={java!r}, javac={javac!r}")
           PY
