@@ -573,7 +573,7 @@
         "--target",
         "desktop",
         "web",
-        "android",
+        "android"
       ],
       "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
       "options": {
@@ -611,7 +611,7 @@
           "--target",
           "desktop",
           "web",
-          "android",
+          "android"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
