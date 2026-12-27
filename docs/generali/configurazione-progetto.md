@@ -376,6 +376,6 @@ La verifica fa emergere i seguenti confini da preservare:
 
 ## Manutenzione
 
-Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati v1, le regole di validazione o i criteri generali di evoluzione. Non aggiornarlo per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
+Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati, le regole di validazione o i criteri generali di evoluzione. La specifica v1 resta la descrizione del contratto attualmente implementato; la nuova configurazione operativa sarà definita in una versione successiva. Non aggiornare questo documento per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
 
-**Ultimo aggiornamento:** 2026-12-27 — separati modello riutilizzabile e mappatura concreta dell'istanza.
+**Ultimo aggiornamento:** 2026-12-27 — separati modello riutilizzabile e mappatura concreta dell'istanza; registrata l'evoluzione approvata verso la configurazione operativa centralizzata.
