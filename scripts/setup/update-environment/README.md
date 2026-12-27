@@ -17,7 +17,7 @@ python3 scripts/setup/update-environment/update-environment.py --platform linux 
 - `--silent` riduce l'output, senza modificare controlli o codici di uscita.
 - `-c FILE` seleziona un documento alternativo; il percorso è risolto rispetto alla repository, indipendentemente dal cwd.
 
-L'esecuzione effettiva può modificare il sistema e richiedere privilegi amministrativi. Il check-only è la modalità preliminare non modificante.
+L'esecuzione effettiva può modificare il sistema e richiedere privilegi amministrativi. Il check-only è la modalità preliminare non modificante. `params.example.json` appartiene al formato legacy e non è un input valido per l'updater Linux corrente: usare `project.json` v2 o un documento alternativo v2 con `-c FILE`.
 
 ## Fonte dei parametri
 
