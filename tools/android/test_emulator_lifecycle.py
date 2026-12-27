@@ -246,6 +246,16 @@ class EmulatorOwnershipPolicyTests(unittest.TestCase):
                     is_emulator=True, emulator_policy="close_after",
                 ))
 
+    def test_stop_mode_always_force_stops_package_after_recents_cleanup(self):
+        with mock.patch.object(
+            LIFECYCLE, "adb_command", return_value=completed(),
+        ) as adb:
+            LIFECYCLE.force_stop_app_process("adb", "emulator-5554")
+        adb.assert_called_once_with(
+            "adb", "shell", "am", "force-stop", "com.dave2k.ciaogui",
+            serial="emulator-5554", timeout=LIFECYCLE.ADB_TIMEOUT,
+        )
+
     def test_physical_devices_are_never_shutdown(self):
         for policy in ("keep_open", "close_after"):
             self.assertFalse(LIFECYCLE.should_shutdown_emulator(
