@@ -22,10 +22,10 @@ La task 30 UPDATE su Kubuntu prepara e verifica Emulator, System Image, ADB, NDK
 
 Il target aggregato esegue UI E2E prima di smoke e probe.
 
-1. UI E2E usa il profilo `execution.tools.android.app_test_runner.profiles.ui_e2e` di `project.json`. Il profilo corrente identifica `Medium_Phone_API_37.0`.
+1. UI E2E usa il profilo `execution.tools.android.app_test_runner.profiles.ui_e2e` di `project.json`. Il profilo corrente identifica `Medium_Phone_API_37.0`. Prima del nuovo avvio, il runner esegue `am force-stop` e verifica con `pidof` che il processo precedente di `com.dave2k.ciaogui` sia terminato; in caso contrario interrompe il test senza riutilizzare l'istanza.
 2. Dopo il PASS dell'UI E2E, la suite individua il seriale ADB associato all'AVD dichiarato nel profilo e lo inserisce nell'ambiente condiviso dal coordinatore.
 3. Ogni step successivo riceve una copia aggiornata dell'ambiente e riutilizza lo stesso seriale. Non viene consultato nuovamente il menu se il seriale è ancora valido.
-4. Il profilo `ui_e2e` usa `emulator_policy: restore_initial`. Se eseguito da solo, il runner ripristina subito lo stato iniziale. Nel target aggregato, invece, il runner mantiene l'AVD disponibile per smoke e probe; il coordinatore ripristina lo stato iniziale soltanto dopo l'ultimo step. Se l'AVD era spento all'ingresso viene quindi spento alla fine dell'intero target; se era già acceso resta acceso. La regola vale anche in caso di errore.
+4. Al termine di UI E2E il cleanup rimuove la scheda Recenti quando presente, esegue sempre `am force-stop` e verifica che il processo sia assente. Il report registra anche la conferma di arresto precedente al lancio. Il profilo `ui_e2e` usa `emulator_policy: restore_initial`. Se eseguito da solo, il runner ripristina subito lo stato iniziale. Nel target aggregato, invece, il runner mantiene l'AVD disponibile per smoke e probe; il coordinatore ripristina lo stato iniziale soltanto dopo l'ultimo step. Se l'AVD era spento all'ingresso viene quindi spento alla fine dell'intero target; se era già acceso resta acceso. La regola vale anche in caso di errore.
 5. Se il profilo non dichiara né `avd_name` né `serial`, è possibile proseguire automaticamente soltanto quando è attivo un unico AVD; con più AVD attivi la suite segnala una configurazione ambigua.
 6. Nei singoli step smoke e probe, un seriale esplicito viene convalidato. In assenza di seriale, un unico AVD pronto viene selezionato automaticamente; se ne risultano attivi più di uno viene richiesta la scelta.
 
