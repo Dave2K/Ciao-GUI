@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path
 
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -71,7 +71,8 @@ def apply_shared_settings(project_document: dict[str, Any]) -> None:
     ):
         raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
     global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION
-    global GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS
+    global GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS, ACTIVE_PROJECT_DOCUMENT
+    ACTIVE_PROJECT_DOCUMENT = project_document
     ANDROID_NDK_VERSION = shared["android_ndk_version"]
     ANDROID_PLATFORM = shared["android_platform"]
     BUILD_TOOLS_VERSION = shared["android_build_tools_version"]
