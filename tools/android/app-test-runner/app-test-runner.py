@@ -292,13 +292,17 @@ def lifecycle_command(
     config_path: Path, *, serial: str | None = None, avd_name: str | None = None,
 ) -> list[str]:
     """Aggiunge alla CLI i riferimenti dispositivo volatili della singola esecuzione."""
-    if serial and avd_name:
+    if serial is not None and avd_name is not None:
         raise ValueError("Specificare serial oppure avd_name, non entrambi.")
+    if serial is not None and not serial.strip():
+        raise ValueError("Il seriale ADB non può essere vuoto.")
+    if avd_name is not None and not avd_name.strip():
+        raise ValueError("Il nome AVD non può essere vuoto.")
     command = [sys.executable, str(LIFECYCLE), "-c", str(config_path)]
-    if serial:
-        command.extend(["--serial", serial])
-    elif avd_name:
-        command.extend(["--avd-name", avd_name])
+    if serial is not None:
+        command.extend(["--serial", serial.strip()])
+    elif avd_name is not None:
+        command.extend(["--avd-name", avd_name.strip()])
     return command
 
 
