@@ -46,6 +46,10 @@ La verifica equivalente su Linux e macOS deve usare controlli specifici dei perm
 
 La preparazione Windows tramite task 30 installa e verifica Python, Playwright e Chromium. Il runner `web-e2e` e lo script `test-web-e2e.py` usano `build/windows`, individuano l'interprete Playwright del target e terminano l'albero dei processi Trunk tramite `taskkill`.
 
+## Verifica updater ambiente su GitHub Actions
+
+Il job `windows-setup-config` su `windows-latest` esegue `py_compile` del bridge `scripts/setup/read-environment-config.py`, la suite `scripts/setup/tests/test_windows_environment_config.py` e il parsing sintattico di `scripts/setup/update-environment.ps1` tramite il parser PowerShell. La copertura comprende lettura `project.json`, selezione delle sezioni Windows/shared, rifiuto di configurazioni incomplete, CLI `-c FILE` e contratto di integrazione PowerShell. Non esegue la task 30, non installa toolchain e non verifica il comportamento runtime di winget, Visual Studio Installer, Marketplace o Playwright.
+
 ## Baseline registrate
 
 - **22/12/2026 — suite aggregata Windows desktop:** eseguito `python scripts/test/test-suite.py --target windows-desktop`. **Esito: PASS=6, FAIL=0, BLOCKED=0, SKIP=1.** Sono riusciti manifest Cargo, formattazione Rust, test Rust, Native check, UI E2E Native Desktop Slint e Web E2E Playwright. La fase di test Rust ha superato 52 test complessivi: 24 `ciao-core`, 24 Native e 4 i18n. L'E2E Native Desktop ha superato tutti i 7 scenari; Web Playwright ha superato tutti i 15 controlli. L'unico SKIP riguarda il controllo della sintassi shell, non eseguito perché Bash non è disponibile nell'ambiente Windows. Report aggregato: `build/windows/test-reports/test-suite-target-windows-desktop.json`. L'output non identifica lo SHA del commit testato: non viene quindi attribuito un commit a questa esecuzione.
