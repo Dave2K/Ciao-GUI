@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -14,16 +15,42 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AndroidRestartTests(unittest.TestCase):
-    def test_mcp_port_comes_from_project_configuration(self):
-        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
-        self.assertEqual(MODULE.PORT, project["execution"]["tools"]["native_ui_e2e"]["port"])
+    def setUp(self):
+        MODULE.configure_runtime()
 
-    def test_mcp_port_can_be_injected_by_runner_configuration(self):
-        with mock.patch.dict(MODULE.os.environ, {"CIAO_GUI_UI_TESTING_PORT": "8123"}):
-            self.assertEqual(MODULE.configured_mcp_port(), 8123)
-        with mock.patch.dict(MODULE.os.environ, {"CIAO_GUI_UI_TESTING_PORT": "70000"}):
-            with self.assertRaisesRegex(RuntimeError, "Porta MCP"):
-                MODULE.configured_mcp_port()
+    def test_mcp_port_and_android_identity_come_from_project_configuration(self):
+        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+        self.assertEqual(MODULE.PORT, project["execution"]["tools"]["native_ui_e2e"]["port"])
+        self.assertEqual(MODULE.PACKAGE, profile["app_package"])
+        self.assertEqual(MODULE.ACTIVITY, profile["app_activity"])
+        self.assertEqual(MODULE.SlintMcp().url, f"http://127.0.0.1:{MODULE.PORT}/mcp")
+
+    def test_selected_project_document_controls_port_package_and_activity(self):
+        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["native_ui_e2e"]["port"] = 8123
+        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+        profile["app_package"] = "org.example.ciaogui"
+        profile["app_activity"] = ".MainActivity"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "project-test.json"
+            path.write_text(json.dumps(project), encoding="utf-8")
+            config = MODULE.configure_runtime(str(path))
+        self.assertEqual(config, {
+            "port": 8123,
+            "app_package": "org.example.ciaogui",
+            "app_activity": ".MainActivity",
+        })
+        self.assertEqual(MODULE.SlintMcp().url, "http://127.0.0.1:8123/mcp")
+
+    def test_invalid_mcp_port_is_rejected(self):
+        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["native_ui_e2e"]["port"] = 70000
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "project-test.json"
+            path.write_text(json.dumps(project), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "port"):
+                MODULE.load_ui_e2e_configuration(str(path))
 
     def test_stop_android_app_uses_package_force_stop(self):
         with mock.patch.object(
@@ -54,7 +81,7 @@ class AndroidRestartTests(unittest.TestCase):
             run.call_args_list[1].args,
             (
                 "adb", "emulator-5554", "shell", "am", "start", "-n",
-                f"{MODULE.PACKAGE}/.CiaoActivity",
+                f"{MODULE.PACKAGE}/{MODULE.ACTIVITY}",
                 "--ez", "ciao_gui_ui_testing", "true",
                 "--ei", "ciao_gui_ui_testing_port", str(MODULE.PORT),
             ),
