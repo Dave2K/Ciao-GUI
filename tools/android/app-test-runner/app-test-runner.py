@@ -294,6 +294,8 @@ def lifecycle_command(
     """Aggiunge alla CLI i riferimenti dispositivo volatili della singola esecuzione."""
     if serial is not None and avd_name is not None:
         raise ValueError("Specificare serial oppure avd_name, non entrambi.")
+    if serial is None and avd_name is None:
+        raise ValueError("Specificare serial oppure avd_name per il lifecycle.")
     if serial is not None and not serial.strip():
         raise ValueError("Il seriale ADB non può essere vuoto.")
     if avd_name is not None and not avd_name.strip():
