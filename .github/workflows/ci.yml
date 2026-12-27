@@ -260,11 +260,11 @@ jobs:
           timeouts = config["execution"]["tools"]["test_suite"]
           timeouts["command_timeout"] = max(timeouts["command_timeout"], 1800)
           timeouts["target_step_timeout"] = max(timeouts["target_step_timeout"], 3600)
-          Path("build/project-ci-android.json").write_text(
+          Path("/tmp/project-ci-android.json").write_text(
               json.dumps(config, indent=2) + "\n", encoding="utf-8"
           )
           PY
-          python -m json.tool build/project-ci-android.json > /dev/null
+          python -m json.tool /tmp/project-ci-android.json > /dev/null
 
       - name: Install latest stable Android toolchain
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target android
@@ -319,4 +319,4 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           emulator-boot-timeout: 900
-          script: python scripts/test/run-android-ci.py --avd-name "${{ matrix.avd_name }}" --config build/project-ci-android.json ${{ matrix.full_android && '--full-android' || '' }}
+          script: python scripts/test/run-android-ci.py --avd-name "${{ matrix.avd_name }}" --config /tmp/project-ci-android.json ${{ matrix.full_android && '--full-android' || '' }}
