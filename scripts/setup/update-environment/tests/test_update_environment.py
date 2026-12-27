@@ -29,18 +29,18 @@ class UpdateEnvironmentTests(unittest.TestCase):
         return json.loads(FIXTURE.read_text(encoding="utf-8"))
 
     def example_config(self) -> dict:
-        return json.loads(PARAMS_EXAMPLE.read_text(encoding="utf-8"))
+        return json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))["execution"]["environment"]
 
     def write_config(self, config: dict) -> Path:
         temporary = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json", delete=False)
-        json.dump(config, temporary)
+        if isinstance(config, dict) and "platform" in config:\n            project_document = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))\n            project_document["execution"]["environment"] = config\n            config = project_document\n        json.dump(config, temporary)
         temporary.close()
         self.addCleanup(Path(temporary.name).unlink, missing_ok=True)
         return Path(temporary.name)
 
     def invoke_main(self, config: dict, *targets: str, extra: tuple[str, ...] = ()):
         path = self.write_config(config)
-        arguments = ["--platform", "linux", "--target", *targets, "-path", str(path), *extra]
+        arguments = ["--platform", "linux", "--target", *targets, "-c", str(path), *extra]
         output = __import__("io").StringIO()
         with patch.object(MODULE.platform, "system", return_value="Linux"), \
              patch.object(MODULE, "check_environment", return_value=True) as diagnostic, \
