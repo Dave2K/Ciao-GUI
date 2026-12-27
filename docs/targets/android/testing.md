@@ -41,7 +41,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite lifecycle include test della policy di ownership (AVD preesistente non spento, AVD avviato dallo script spento, shutdown differito e dispositivo fisico mai spento), oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 26/12/2026, la suite ha superato **33/33 test**. La suite è stata aggiornata al lettore `project.json` e all'opzione `-c`.
+La suite lifecycle include test della policy di stato finale (`keep_open`, `close_after`), del cleanup in caso di errore e del divieto di spegnere dispositivi fisici, oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 26/12/2026, la suite ha superato **33/33 test**. La suite è stata aggiornata al lettore `project.json` e all'opzione `-c`.
 
 **Esito 22/12/2026 — Kubuntu:** dopo la correzione dei fixture, la suite aggiornata è stata rieseguita: **27/27 PASS** (`Ran 27 tests` / `OK`). I fixture dei test task nascosta e task visibile usano `LIFECYCLE.APP_PACKAGE`, coerentemente con il `setUp` della classe. La suite è stata migrata a `project.json` v2 e verifica l'opzione comune `-c`; CI Linux ha superato tutti gli 11 gruppi di test, senza errori. I risultati 27/27 e 33/33 riportati sopra sono baseline storiche precedenti alla migrazione; resta da ripetere la suite sul clone Kubuntu.
 
@@ -62,7 +62,7 @@ Le modalità sono:
 - `pipeline`: esegue lifecycle, build Cargo/Gradle, installazione APK, avvio, test e cleanup.
 - `existing_apk`: installa un APK esistente, avvia, testa e pulisce.
 - `lifecycle_only`: verifica ADB/AVD senza avviare l'app.
-- `ui_e2e`: build con feature `ui-testing`, arresto dell'eventuale istanza precedente, avvio pulito di CiaoActivity con MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]` e `keep_app_open=false`. Il profilo applica `emulator_policy` anche in questa modalità: `keep_open` mantiene l'AVD acceso, `close_after` lo spegne al termine. La suite e il cleanup arrestano l'app e rimuovono il port forwarding. **L'AVD resta sempre acceso**, anche se avviato dal runner e anche in caso di errore.
+- `ui_e2e`: build con feature `ui-testing`, arresto dell'eventuale istanza precedente, avvio pulito di CiaoActivity con MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]` e `keep_app_open=false`. Il profilo applica `emulator_policy` anche in questa modalità: `keep_open` mantiene l'AVD acceso, `close_after` lo spegne al termine. La suite e il cleanup arrestano l'app e rimuovono il port forwarding. Lo stato finale dell'AVD segue `emulator_policy`, anche in caso di errore.
 
 Builder, lifecycle e runner usano sezioni distinte dello stesso `project.json`: `execution.tools.android.builder`, `execution.tools.android.lifecycle` e `execution.tools.android.app_test_runner.profiles`. I test usano fixture di progetto temporanee tramite `-c`.
 
