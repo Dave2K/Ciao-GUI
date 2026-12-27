@@ -1137,11 +1137,11 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     for group, name, module in selected:
         if group in ("common", "desktop", "android") and name == "apt":
             packages = module.get("packages")
-        if not isinstance(packages, list) or not all(
-            isinstance(item, str) and item.strip() for item in packages
-        ):
-            raise ConfigError(f"{group}.{name}.packages deve essere un elenco di stringhe.")
-        apt_packages.extend(packages)
+            if not isinstance(packages, list) or not all(
+                isinstance(item, str) and item.strip() for item in packages
+            ):
+                raise ConfigError(f"{group}.{name}.packages deve essere un elenco di stringhe.")
+            apt_packages.extend(packages)
     if apt_packages:
         section("Pacchetti APT richiesti da Ciao-GUI")
         apt_install(list(dict.fromkeys(apt_packages)))
@@ -1173,7 +1173,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                     update_playwright(playwright)
         elif group == "android":
             if name == "rust":
-                update_rust(module.get("targets", []))
+                update_rust(module["targets"])
             elif name == "sdk":
                 update_android_sdk(module)
             elif name == "gradle":
