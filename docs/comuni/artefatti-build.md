@@ -2,7 +2,7 @@
 
 Tutti gli output generati da Cargo, Trunk, Gradle, Xcode, packaging e strumenti di sviluppo restano nella directory `build/` del clone locale. È esclusa da Git. Non copiare cache o artefatti tra host: toolchain, ABI, SDK e percorsi possono differire.
 
-La struttura usa sottodirectory per host e target (ad esempio Native Linux/Windows/macOS, Web, Android e iOS). I dettagli dei percorsi sono definiti dagli script e dalle configurazioni, che restano le fonti di verità.
+La struttura usa sottodirectory per host e target (ad esempio Native Linux/Windows/macOS, Web, Android e iOS). Il layout relativo condiviso è definito in `project.json` → `execution.build_layout`; gli strumenti lo leggono tramite il lettore comune. Le directory assolute del clone e lo stato runtime restano locali.
 
 ## Regole
 

@@ -8,7 +8,7 @@ Contiene informazioni valide per l'intero progetto, indipendenti dall'host o dal
 - [Architettura](architettura.md) — livelli, confini e flussi.
 - [Moduli](moduli.md) — responsabilità dei crate e componenti UI.
 - [Workspace Cargo](workspace-cargo.md) — package e dipendenze.
-- [Configurazione astratta del progetto](configurazione-progetto.md) — modello concettuale e contratto dati v1, indipendenti dall'identità dell'istanza.
+- [Configurazione astratta del progetto](configurazione-progetto.md) — modello concettuale e contratto dati v2, inclusa la configurazione operativa condivisa, indipendenti dall'identità dell'istanza.
 - [Mappatura del progetto](mappatura-progetto.md) — applicazione del modello all'istanza corrente; la configurazione effettiva è in [`project.json`](../../project.json).
 - [Decisioni](decisioni.md) — scelte architetturali e operative generali.
 - [Stato del progetto](stato-progetto.md) — fotografia sintetica delle funzionalità e delle evidenze.
@@ -23,4 +23,4 @@ Questi documenti descrivono il progetto complessivo. Non inserirvi procedure spe
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — fonti architetturali e di prodotto riclassificate nella cartella generale.
-- **Ultimo aggiornamento:** 2026-12-27 — separati il modello astratto e la mappatura concreta dell'istanza.
+- **Ultimo aggiornamento:** 2026-12-27 — separati il modello astratto v2 e la mappatura concreta dell'istanza.

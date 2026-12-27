@@ -38,7 +38,7 @@ python3 script.py -c /percorso/project-test.json
 
 Restano fuori dal file versionato soltanto i dati strettamente locali o sensibili: segreti, credenziali, identificativi di dispositivi, percorsi assoluti del clone e preferenze personali. Un file locale separato può essere mantenuto soltanto per questi valori e non deve ridefinire la configurazione condivisa.
 
-La migrazione è progressiva: `setup-build` e l'updater Linux leggono già `project.json` v2 tramite il lettore comune; i restanti strumenti e gli updater Windows/macOS sono ancora da migrare. I JSON legacy non vanno eliminati finché tutti i consumer corrispondenti non sono migrati e verificati. I test passano un file fixture dedicato tramite `-c`, senza modificare il `project.json` reale.
+La migrazione è progressiva: `setup-build`, l'updater Linux, Android lifecycle/builder/runner e la porta Native UI E2E leggono `project.json` v2 tramite il lettore comune o il documento selezionato. Restano da migrare altri consumer di build/run/test, task e updater Windows/macOS. I JSON legacy non vanno eliminati finché tutti i consumer corrispondenti non sono migrati e verificati. I test passano un file fixture dedicato tramite `-c`, senza modificare il `project.json` reale.
 
 Il flag `--vscode` resta riservato come contesto per gli script che devono adattare le pause terminali; non modifica la configurazione operativa.
 

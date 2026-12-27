@@ -87,7 +87,7 @@ Le directory di build sono percorsi relativi alla root locale `build/`; i percor
 
 Sono tipi logici formalizzati nella configurazione, non riferimenti a file generati. Gli output concreti, inclusi APK, IPA, DerivedData, directory Trunk e binari, restano nella directory locale `build/` secondo [Artefatti di build](../comuni/artefatti-build.md).
 
-I canali come store, sito di pubblicazione e registry restano fuori dal modello v1. Non sono sinonimi di Target né di Artifact: potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione.
+I canali come store, sito di pubblicazione e registry restano fuori dal modello strutturale attuale; potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione. Non sono sinonimi di Target né di Artifact: potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione.
 
 ## Stato della mappatura
 
