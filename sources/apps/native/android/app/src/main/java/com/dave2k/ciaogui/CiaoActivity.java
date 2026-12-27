@@ -42,7 +42,11 @@ public class CiaoActivity extends NativeActivity {
         if (getIntent() != null
                 && getIntent().getBooleanExtra("ciao_gui_ui_testing", false)) {
             try {
-                Os.setenv("SLINT_MCP_PORT", "8091", true);
+                int mcpPort = getIntent().getIntExtra("ciao_gui_ui_testing_port", 8091);
+                if (mcpPort < 1 || mcpPort > 65535) {
+                    throw new IllegalArgumentException("Invalid UI-testing MCP port: " + mcpPort);
+                }
+                Os.setenv("SLINT_MCP_PORT", Integer.toString(mcpPort), true);
             } catch (ErrnoException error) {
                 android.util.Log.e("Ciao-GUI", "Impossibile attivare il server MCP UI-testing.", error);
             }
