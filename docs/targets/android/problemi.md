@@ -28,12 +28,11 @@
 
 - **Creato:** 2026-12-27.
 - **Ultimo aggiornamento:** 2026-12-27.
-- **Stato:** CORREZIONE INTEGRATA, CI PASS, VERIFICA RUNTIME KUBUNTU DA ESEGUIRE.
+- **Stato:** CORREZIONE IMPLEMENTATA, CI E VERIFICA RUNTIME DA COMPLETARE.
 - **Target:** Android (host Kubuntu/Linux).
 - **Problema:** il runner inviava `am force-stop` prima di avviare `CiaoActivity`, ma non verificava che il processo precedente fosse effettivamente terminato. Il cleanup finale del lifecycle rimuoveva la task Recenti, ma non eseguiva sempre `force-stop` quando la task era presente.
 - **Correzione:** il runner interroga il PID prima e dopo `am force-stop`, attende la scomparsa del processo e non avvia l'Activity se l'arresto non viene confermato. La fase `prelaunch_cleanup` registra metodo, PID precedente e verifica. Smoke e probe usano la stessa primitive condivisa per arrestare/verificare il processo prima dell'avvio; smoke lo arresta anche dopo il controllo. Il lifecycle esegue sempre `am force-stop` nella modalità `stop`, dopo l'eventuale rimozione della task, e controlla la diagnostica finale. Il coordinatore aggregato esegue un cleanup finale dopo tutti gli step, anche se uno step fallisce.
-- **Verifiche:** PR #38 integrata il 27/12/2026; CI GitHub Actions PASS 11/11 gruppi, inclusi i test della primitive PID, runner, lifecycle e coordinatore.
-- **Verifica residua:** prova runtime aggregata su Kubuntu; verificare `prelaunch_cleanup.verified=true`, l'arresto prima di smoke e probe e il cleanup finale PASS.
+- **Verifica residua:** CI dei test unitari e prova runtime aggregata su Kubuntu; verificare `prelaunch_cleanup.verified=true`, l'arresto prima di smoke e probe e il cleanup finale PASS.
 
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
 
