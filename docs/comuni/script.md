@@ -57,7 +57,7 @@ La convenzione si applica alle conversioni future di script Bash/PowerShell che 
 - `command_timeout`: limite complessivo in secondi per l'intera esecuzione di un target;
 - `target_step_timeout`: limite in secondi per ciascun singolo step/test del target.
 
-La funzione comune `report(message, verbalize)` centralizza l'avanzamento: con `verbalize=True` stampa il messaggio, altrimenti stampa un singolo punto. In modalità normale la suite target stampa un punto per ogni step avviato, sulla stessa riga; al termine mostra gli esiti sintetici. Il budget complessivo è 15 minuti e il limite per singolo step è 5 minuti. `--verbose` mantiene l'output dettagliato e disattiva la riga di avanzamento. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
+La funzione comune `report(message, verbalize)` centralizza l'avanzamento e antepone a ogni test la data e l'ora locale (`YYYY-MM-DD HH:MM:SS`): con `verbalize=True` stampa il messaggio, altrimenti stampa un singolo punto. In modalità normale la suite target stampa un punto per ogni step avviato, sulla stessa riga; al termine mostra gli esiti sintetici. Il budget complessivo è 15 minuti e il limite per singolo step è 5 minuti. `--verbose` mantiene l'output dettagliato e disattiva la riga di avanzamento. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
 
 ## Registro e tracciabilità
 
