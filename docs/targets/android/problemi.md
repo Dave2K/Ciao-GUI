@@ -9,7 +9,7 @@
 - **Problema:** dopo il PASS dello step UI E2E, gli step smoke e probe riproponevano la selezione dell'AVD invece di riutilizzare automaticamente il dispositivo scelto.
 - **Diagnosi:** il coordinatore scriveva il seriale in `os.environ`, ma i processi figli successivi ricevevano copie di `base_env` create separatamente. Inoltre il seriale era ricavato da un nome AVD hardcoded anziché dal profilo `ui_e2e` di `project.json`. La selezione di un singolo AVD pronto mostrava comunque il menu.
 - **Correzione implementata:** risoluzione del seriale dal profilo `ui_e2e`, propagazione in `base_env` prima della creazione degli ambienti figli e selezione automatica quando è disponibile un solo AVD pronto. La selezione resta esplicita quando sono disponibili più AVD e manca un seriale.
-- **Verifiche:** aggiunti test unitari per profilo configurato con più emulatori attivi, profilo senza AVD esplicito e selezione singola senza prompt. La conferma runtime richiede una nuova esecuzione di `python3 scripts/test/test-suite.py --target android` su Kubuntu.
+- **Verifiche:** test unitari per profilo configurato con più emulatori attivi, profilo senza AVD esplicito e selezione singola senza prompt superati nella CI GitHub Actions della PR #34 (27/12/2026). La conferma runtime richiede una nuova esecuzione di `python3 scripts/test/test-suite.py --target android` su Kubuntu.
 - **Prossimo passo:** verificare che UI E2E, smoke e probe riportino e usino lo stesso seriale nell'esecuzione aggregata; poi aggiornare lo stato a TESTATO se l'esito è PASS.
 
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
