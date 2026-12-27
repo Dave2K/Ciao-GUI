@@ -32,13 +32,34 @@ from common.config import (  # noqa: E402
 from tools.common.project_config import (  # noqa: E402
     ProjectConfigError, add_config_argument, load_project_config,
 )
-GRADLE_VERSION = "9.3.1"
-NDK_REVISION = "30.0.16248370"
-ANDROID_API = "26"
 
 
 class BuildError(RuntimeError):
     """Errore di preparazione o compilazione Android."""
+
+
+def apply_shared_settings(project: dict) -> None:
+    shared = project.get("execution", {}).get("environment", {}).get("shared")
+    required = ("gradle_version", "android_ndk_version", "android_min_sdk")
+    if not isinstance(shared, dict):
+        raise ConfigError("execution.environment.shared mancante o non valida.")
+    missing = [key for key in required if key not in shared]
+    if missing:
+        raise ConfigError("Parametri toolchain mancanti: " + ", ".join(missing))
+    for key in required:
+        if not isinstance(shared[key], str) or not shared[key].strip():
+            raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
+    global GRADLE_VERSION, NDK_REVISION, ANDROID_API
+    GRADLE_VERSION = shared["gradle_version"]
+    NDK_REVISION = shared["android_ndk_version"]
+    ANDROID_API = shared["android_min_sdk"]
+
+
+DEFAULT_PROJECT_CONFIG = load_project_config(ROOT)
+GRADLE_VERSION = ""
+NDK_REVISION = ""
+ANDROID_API = ""
+apply_shared_settings(DEFAULT_PROJECT_CONFIG)
 
 
 @dataclass
@@ -479,6 +500,7 @@ def load_build_params(
 ) -> argparse.Namespace:
     """Carica i parametri builder da execution.tools.android.builder."""
     project = load_project_config(script_dir or ROOT, path)
+    apply_shared_settings(project)
     params = project.get("execution", {}).get("tools", {}).get("android", {}).get("builder")
     if not isinstance(params, dict):
         raise ConfigError("Sezione execution.tools.android.builder mancante o non valida.")
