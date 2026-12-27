@@ -4,7 +4,9 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 ## Priorità di prodotto e manutenzione
 
-1. Allineare gli script di Kubuntu e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività aperta e distinta dalla copertura UI E2E.
+La priorità immediata è la fase di configurazione centralizzata descritta più avanti. Le voci seguenti riprenderanno dopo la stabilizzazione del contratto e della prima implementazione Kubuntu.
+
+1. Allineare gli script di Kubuntu e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività sospesa fino al completamento della centralizzazione.
 2. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Kubuntu; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
 3. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
 4. Completare l'allineamento responsive Native.
@@ -17,7 +19,7 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 - **Estendere la convenzione comune di messaggistica e filtraggio dell'output.** La suite di test Python adotta già l'output essenziale predefinito e `--verbose` per la diagnostica completa; estendere questa convenzione agli altri strumenti che orchestrano test o verifiche, senza introdurre flag negli strumenti operativi non dedicati ai test. Definire per ciascun gruppo di strumenti i messaggi mostrati, i canali stdout/stderr e il comportamento predefinito, mantenendo invariati esiti, report e codici di uscita.
 - **Rendere non interattivi gli script selezionati.** Aggiungere parametri opzionali soltanto agli script che ne hanno bisogno, per consentire l'esecuzione automatizzata senza prompt; mantenere il comportamento interattivo predefinito quando tali parametri non sono forniti. Definire come gestire input mancanti, valori non validi, EOF e conferme, senza introdurre risposte implicite o comportamenti distruttivi.
-- **Allineare il contratto CLI allo standard comune.** Definire come questi parametri di presentazione e non-interattività convivono con la configurazione JSON e con l'argomento `-path`, evitando duplicazioni di configurazione operativa. Centralizzare implementazione, documentazione e test di contratto; migrare gli script per gruppi selezionati e verificare sia le modalità interattive sia quelle automatizzate.
+- **Allineare il contratto CLI allo standard comune.** Definire come questi parametri di presentazione e non-interattività convivono con la configurazione JSON e con l'argomento `-c`, evitando duplicazioni di configurazione operativa. Centralizzare implementazione, documentazione e test di contratto; migrare gli script per gruppi selezionati e verificare sia le modalità interattive sia quelle automatizzate.
 
 ## Strumenti di consultazione del progetto
 
