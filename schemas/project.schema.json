@@ -1326,6 +1326,10 @@
           "type": "string",
           "minLength": 1
         },
+        "app_activity": {
+          "type": "string",
+          "minLength": 1
+        },
         "avd_name": {
           "type": [
             "string",

@@ -57,6 +57,14 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
             [],
         )
 
+    def test_ui_e2e_activity_must_be_a_non_empty_string(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"][
+            "app_activity"
+        ] = 12
+        self.assert_schema_error(document)
+
+
     def test_schema_is_valid_draft_2020_12(self):
         validate_project.Draft202012Validator.check_schema(self.schema)
 

@@ -20,28 +20,60 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.common.project_config import load_project_config  # noqa: E402
+from tools.common.project_config import (
+    ProjectConfigError, add_config_argument, load_project_config,
+)  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
-PACKAGE = "com.dave2k.ciaogui"
-def configured_mcp_port() -> int:
-    configured = os.environ.get("CIAO_GUI_UI_TESTING_PORT")
-    if configured is not None:
-        try:
-            port = int(configured)
-        except ValueError as error:
-            raise RuntimeError("CIAO_GUI_UI_TESTING_PORT deve essere un intero.") from error
-    else:
-        project = load_project_config(ROOT)
-        port = project["execution"]["tools"]["native_ui_e2e"]["port"]
+PACKAGE = ""
+ACTIVITY = ""
+PORT = 0
+URL = ""
+
+
+def load_ui_e2e_configuration(config_path: str | None = None) -> dict[str, Any]:
+    """Legge porta MCP e identificativi Android dal project.json selezionato."""
+    try:
+        project = load_project_config(ROOT, config_path)
+    except ProjectConfigError as error:
+        raise RuntimeError(f"Configurazione progetto non valida: {error}") from error
+    execution = project.get("execution")
+    if not isinstance(execution, dict):
+        raise RuntimeError("Sezione execution mancante o non valida in project.json.")
+    tools = execution.get("tools")
+    if not isinstance(tools, dict):
+        raise RuntimeError("Sezione execution.tools mancante o non valida in project.json.")
+    native = tools.get("native_ui_e2e")
+    if not isinstance(native, dict):
+        raise RuntimeError("Sezione execution.tools.native_ui_e2e mancante o non valida.")
+    port = native.get("port")
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
-        raise RuntimeError("Porta MCP Native UI E2E non valida.")
-    return port
+        raise RuntimeError("execution.tools.native_ui_e2e.port deve essere un intero tra 1 e 65535.")
+    android = tools.get("android")
+    runner = android.get("app_test_runner") if isinstance(android, dict) else None
+    profiles = runner.get("profiles") if isinstance(runner, dict) else None
+    profile = profiles.get("ui_e2e") if isinstance(profiles, dict) else None
+    if not isinstance(profile, dict):
+        raise RuntimeError("Profilo execution.tools.android.app_test_runner.profiles.ui_e2e mancante.")
+    package = profile.get("app_package")
+    activity = profile.get("app_activity")
+    if not isinstance(package, str) or not package.strip():
+        raise RuntimeError("Il package Android del profilo ui_e2e deve essere una stringa non vuota.")
+    if not isinstance(activity, str) or not activity.strip():
+        raise RuntimeError("L'Activity Android del profilo ui_e2e deve essere una stringa non vuota.")
+    return {"port": port, "app_package": package.strip(), "app_activity": activity.strip()}
 
 
-PORT = configured_mcp_port()
-URL = f"http://127.0.0.1:{PORT}/mcp"
+def configure_runtime(config_path: str | None = None) -> dict[str, Any]:
+    """Attiva la configurazione selezionata prima di avviare build o dispositivi."""
+    config = load_ui_e2e_configuration(config_path)
+    global PACKAGE, ACTIVITY, PORT, URL
+    PACKAGE = config["app_package"]
+    ACTIVITY = config["app_activity"]
+    PORT = config["port"]
+    URL = f"http://127.0.0.1:{PORT}/mcp"
+    return config
 ACTIVE_TEST_GROUP = ""
 AVD_NAME_OVERRIDE: str | None = None
 
@@ -67,8 +99,8 @@ def desktop_build_root() -> Path:
 
 
 class SlintMcp:
-    def __init__(self, url: str = URL) -> None:
-        self.url = url
+    def __init__(self, url: str | None = None) -> None:
+        self.url = url or URL
         self.request_id = 0
 
     def rpc(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -332,7 +364,7 @@ def stop_android_app(adb: str, serial: str) -> None:
 def restart_android_app(adb: str, serial: str) -> None:
     stop_android_app(adb, serial)
     started = adb_run(
-        adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
+        adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/{ACTIVITY}",
         "--ez", "ciao_gui_ui_testing", "true",
         "--ei", "ciao_gui_ui_testing_port", str(PORT),
     )
@@ -714,16 +746,18 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
         print("PASS: uscita dall'app tramite la voce UI «Esci»; Activity non più in primo piano.")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Test UI Native Slint Desktop/Android.")
+    add_config_argument(parser)
     parser.add_argument("--target", choices=("desktop", "android"), required=True)
     parser.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     global AVD_NAME_OVERRIDE
     AVD_NAME_OVERRIDE = args.avd_name
     client: SlintMcp | None = None
     cleanup = lambda: None
     try:
+        configure_runtime(args.config_path)
         if args.target == "desktop":
             client, restart, cleanup = run_desktop()
         else:

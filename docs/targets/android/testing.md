@@ -12,7 +12,7 @@ La task 30 UPDATE su Kubuntu prepara e verifica Emulator, System Image, ADB, NDK
 |---|---|---|
 | Google Drive 401 | `python3 scripts/test/test-suite.py --step android-cloud-auth` | Test deterministici invalidazione, rinnovo e retry token; nessuna chiamata Google reale |
 | Google Authorization bridge | `python3 scripts/test/test-suite.py --step android-auth-bridge` | Test JVM del gateway con proxy locale; nessun account o rete reali |
-| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Il runner chiede l'AVD se non è passato `--avd-name`, compila, installa ed esegue i flussi Slint |
+| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Il runner chiede l'AVD se non è passato `--avd-name`, compila, installa ed esegue i flussi Slint; `-c FILE` mantiene la stessa configurazione fino allo script E2E |
 | Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Chiede un AVD già avviato se non è passato `--avd-name`; verifica avvio e sopravvivenza del processo |
 | Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Chiede un AVD già avviato se non è passato `--avd-name`; acquisisce screenshot e gerarchia UI |
 | Logging | `python3 scripts/test/test-suite.py --step native-logging` | Logger Native e sink Logcat |

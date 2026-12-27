@@ -182,10 +182,12 @@ class RunnerConfigTests(unittest.TestCase):
             "mode": "ui_e2e",
             "app_name": "Ciao-GUI",
             "app_package": "com.dave2k.ciaogui",
+            "app_activity": ".CiaoActivity",
             "test_script": None,
             "emulator_policy": "keep_open",
         }))
         self.assertEqual(config["mode"], "ui_e2e")
+        self.assertEqual(config["app_activity"], ".CiaoActivity")
         self.assertIsNone(config["test_script"])
 
     def test_ui_e2e_mode_rejects_custom_test_script(self):
@@ -204,9 +206,24 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.project_path)
 
-    def test_ui_e2e_mode_requires_ciao_gui_package(self):
-        self.write_params({"mode": "ui_e2e", "test_script": None, "emulator_policy": "keep_open"})
-        with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
+    def test_ui_e2e_mode_uses_configured_package_and_activity(self):
+        config = self.load(self.write_params({
+            "mode": "ui_e2e",
+            "app_package": "org.example.ciaogui",
+            "app_activity": ".MainActivity",
+            "test_script": None,
+            "emulator_policy": "keep_open",
+        }))
+        self.assertEqual(config["app_package"], "org.example.ciaogui")
+        self.assertEqual(config["app_activity"], ".MainActivity")
+
+    def test_ui_e2e_mode_requires_activity(self):
+        self.write_params({
+            "mode": "ui_e2e",
+            "test_script": None,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "app_activity"):
             self.load(self.project_path)
 
     def test_emulator_policy_accepts_all_supported_policies(self):
@@ -332,7 +349,8 @@ class RunnerConfigTests(unittest.TestCase):
             ],
         ) as run:
             RUNNER.start_ui_e2e(
-                "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False,
+                "adb", "emulator-5554", "com.dave2k.ciaogui", ".CiaoActivity",
+                timeout=15, verbose=False,
             )
         self.assertEqual(run.call_count, 2)
         self.assertEqual(run.call_args_list[0].args[0], [
