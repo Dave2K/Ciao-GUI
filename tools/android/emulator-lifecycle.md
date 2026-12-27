@@ -10,7 +10,7 @@ Lo strumento è autonomo e riutilizzabile: Ciao-GUI è soltanto il valore predef
 
 ## Configurazione obbligatoria
 
-Tutti i parametri operativi risiedono in tools/android/params.json. Il file deve contenere tutte le chiavi obbligatorie previste; `avd_name` e `avd_selection_confirmed` sono facoltative. Non vengono applicati valori predefiniti ai parametri obbligatori mancanti. Il modello versionabile è tools/android/params.example.json.
+Tutti i parametri operativi risiedono in `project.json` → `execution.tools.android.lifecycle`. Le chiavi obbligatorie sono validate prima di qualsiasi operazione esterna; `avd_name` e `avd_selection_confirmed` sono facoltative. I test possono fornire un `project-test.json` completo tramite `-c FILE`.
 
 Avvio dalla root della repository:
 
@@ -18,9 +18,9 @@ Avvio dalla root della repository:
 
 Per usare un JSON alternativo:
 
-    python3 tools/android/emulator-lifecycle.py -path /percorso/params.json
+    python3 tools/android/emulator-lifecycle.py -c /percorso/project-test.json
 
-L'unico argomento CLI ammesso è -path FILE. Qualsiasi altra opzione, compreso --help, viene rifiutata. Questa pagina documenta parametri e comportamento.
+L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. Non sono previsti override CLI dei parametri operativi.
 
 ### Schema
 
@@ -73,7 +73,7 @@ Le variabili operative non vengono lette dall'ambiente. Restano ammesse soltanto
 - ANDROID_HOME e ANDROID_SDK_ROOT: percorsi candidati per Android SDK;
 - ADB ed EMULATOR: percorsi alternativi degli eseguibili.
 
-Se non sono impostate, SDK, ADB ed Emulator vengono cercati nei percorsi convenzionali e nel PATH. Queste variabili non sostituiscono parametri di params.json.
+Se non sono impostate, SDK, ADB ed Emulator vengono cercati nei percorsi convenzionali e nel PATH. Queste variabili non sostituiscono i parametri in `project.json`.
 
 ## Modalità applicazione
 
@@ -93,13 +93,13 @@ Codici di uscita:
 
 - 0: procedura completata oppure dry-run completato;
 - 1: errore operativo;
-- 2: argomento CLI non valido o diverso da -path.
+- 2: argomento CLI non valido.
 
 Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, insieme all'ultima risposta disponibile. I dettagli diagnostici non devono contenere credenziali o token.
 
 ## Funzionamento
 
-1. Carica e valida l'intero params.json.
+1. Carica `project.json` e valida la sezione `execution.tools.android.lifecycle`.
 2. Individua Android SDK, ADB ed Emulator.
 3. Avvia e verifica il server ADB.
 4. Se non è indicato un seriale, mostra tutti i nomi restituiti da `emulator -list-avds` e richiede una scelta; riutilizza l'AVD scelto se è già acceso oppure lo avvia. Un seriale esplicito viene verificato prima dell'uso.
