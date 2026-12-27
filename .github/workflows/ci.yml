@@ -219,9 +219,9 @@ jobs:
       - name: Run Android suites on configured API 37.0 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: "37"
-          system-image-api-level: "37"
-          target: google_apis
+          api-level: "37.0"
+          system-image-api-level: "37.0"
+          target: google_apis_ps16k
           arch: x86_64
           profile: ${{ matrix.profile }}
           avd-name: ${{ matrix.avd_name }}
