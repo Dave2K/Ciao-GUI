@@ -34,7 +34,7 @@ DEFAULT_PARAMS = {
     "test_timeout": 60,
     "cleanup_timeout": 120,
     "wait_time": 5,
-    "keep_app_open": False,
+    "keep_app_open": True,
     "emulator_policy": "close_after",
     "dry_run": False,
     "verbose": False,
@@ -90,6 +90,7 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(prepare["emulator_policy"], "keep_open")
         self.assertEqual(settings["mode"], "installed_app")
         self.assertEqual(settings["app_package"], "com.android.settings")
+        self.assertTrue(settings["keep_app_open"])
         self.assertEqual(settings["emulator_policy"], "keep_open")
 
     def test_selected_project_document_controls_mcp_port(self):
