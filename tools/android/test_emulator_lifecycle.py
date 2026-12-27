@@ -37,9 +37,7 @@ DEFAULT_PARAMS = {
     "app_timeout": 20,
     "wait_time": 5,
     "app_mode": "restart",
-    "keep_emulator_open": False,
-    "defer_emulator_shutdown": False,
-    "shutdown_avd": False,
+    "emulator_policy": "keep_open",
     "dry_run": False,
     "verbose": False,
 }
@@ -225,39 +223,25 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
 
 
 class EmulatorOwnershipPolicyTests(unittest.TestCase):
-    def test_preexisting_avd_is_never_shutdown_implicitly(self):
-        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
-            is_emulator=True, started_by_script=False,
-            defer_shutdown=False, shutdown_requested=False,
-        ))
+    def test_policy_is_independent_from_initial_avd_state(self):
+        for started in (False, True):
+            with self.subTest(started_by_script=started):
+                self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+                    is_emulator=True, emulator_policy="keep_open",
+                ))
+                self.assertTrue(LIFECYCLE.should_shutdown_emulator(
+                    is_emulator=True, emulator_policy="close_after",
+                ))
 
-    def test_avd_started_by_script_is_shutdown_at_end(self):
-        self.assertTrue(LIFECYCLE.should_shutdown_emulator(
-            is_emulator=True, started_by_script=True,
-            defer_shutdown=False, shutdown_requested=False,
-        ))
+    def test_physical_devices_are_never_shutdown(self):
+        for policy in ("keep_open", "close_after"):
+            self.assertFalse(LIFECYCLE.should_shutdown_emulator(
+                is_emulator=False, emulator_policy=policy,
+            ))
 
-    def test_runner_can_defer_shutdown_until_final_cleanup(self):
-        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
-            is_emulator=True, started_by_script=True,
-            defer_shutdown=True, shutdown_requested=False,
-        ))
-
-    def test_explicit_shutdown_request_applies_only_to_emulators(self):
-        self.assertTrue(LIFECYCLE.should_shutdown_emulator(
-            is_emulator=True, started_by_script=False,
-            defer_shutdown=False, shutdown_requested=True,
-        ))
-        self.assertFalse(LIFECYCLE.should_shutdown_emulator(
-            is_emulator=False, started_by_script=True,
-            defer_shutdown=False, shutdown_requested=True,
-        ))
-
-    def test_error_cleanup_honors_runner_shutdown_request(self):
+    def test_error_cleanup_closes_preexisting_avd_when_requested(self):
         with (
-            mock.patch.object(LIFECYCLE, "AVD_STARTED_BY_SCRIPT", False),
-            mock.patch.object(LIFECYCLE, "DEFER_EMULATOR_SHUTDOWN", False),
-            mock.patch.object(LIFECYCLE, "SHUTDOWN_AVD_REQUESTED", True),
+            mock.patch.object(LIFECYCLE, "EMULATOR_POLICY", "close_after"),
             mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
             mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", "emulator-5554"),
             mock.patch.object(LIFECYCLE.subprocess, "run", return_value=completed()) as run,
@@ -265,13 +249,21 @@ class EmulatorOwnershipPolicyTests(unittest.TestCase):
             LIFECYCLE.cleanup_owned_emulator_on_error()
         self.assertEqual(run.call_args.args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
 
+    def test_error_cleanup_keeps_avd_open_when_requested(self):
+        with (
+            mock.patch.object(LIFECYCLE, "EMULATOR_POLICY", "keep_open"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
+            mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", "emulator-5554"),
+            mock.patch.object(LIFECYCLE.subprocess, "run") as run,
+        ):
+            LIFECYCLE.cleanup_owned_emulator_on_error()
+        run.assert_not_called()
 
-    def test_error_cleanup_terminates_started_process_without_adb_serial(self):
+    def test_error_cleanup_terminates_startup_process_for_close_policy(self):
         process = mock.Mock()
         process.poll.return_value = None
         with (
-            mock.patch.object(LIFECYCLE, "AVD_STARTED_BY_SCRIPT", True),
-            mock.patch.object(LIFECYCLE, "SHUTDOWN_AVD_REQUESTED", False),
+            mock.patch.object(LIFECYCLE, "EMULATOR_POLICY", "close_after"),
             mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
             mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", None),
             mock.patch.object(LIFECYCLE, "ACTIVE_AVD_NAME", "Test_AVD"),
