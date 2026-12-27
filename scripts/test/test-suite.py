@@ -81,6 +81,19 @@ def app_test_runner_command(
     return command
 
 
+def native_ui_e2e_command(target: str, *, config_path: str | None = None) -> list[str]:
+    """Invoca il test Native UI E2E mantenendo il project.json selezionato."""
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"),
+        "--target",
+        target,
+    ]
+    if config_path:
+        command.extend(["-c", config_path])
+    return command
+
+
 def propagate_android_serial(
     env: dict[str, str],
     adb: str,
@@ -987,7 +1000,7 @@ def main() -> int:
         else:
             run_command(
                 "UI E2E Native Desktop Slint",
-                [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "desktop"],
+                native_ui_e2e_command("desktop", config_path=args.config_path),
                 base_env,
                 results,
                 blocked_codes=(2,),
@@ -1021,7 +1034,7 @@ def main() -> int:
             if results[-1]["status"] == "PASS":
                 run_command(
                     "UI E2E Android AVD Slint",
-                    [sys.executable, str(ROOT / "scripts" / "test" / "test-native-ui-e2e.py"), "--target", "android"],
+                    native_ui_e2e_command("android", config_path=args.config_path),
                     base_env,
                     results,
                     blocked_codes=(2,),
