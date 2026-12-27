@@ -109,6 +109,26 @@ class AndroidRestartTests(unittest.TestCase):
 
 
 
+    def test_desktop_build_path_comes_from_selected_project_layout(self):
+        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+        entry = next(
+            item for item in project["execution"]["build_layout"]
+            if item["host"] == "host.kubuntu" and item["target"] == "target.native-linux-desktop"
+        )
+        entry["directories"] = [
+            value.replace("linux/native/cargo", "linux/native/custom-cargo")
+            for value in entry["directories"]
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "project-test.json"
+            path.write_text(json.dumps(project), encoding="utf-8")
+            MODULE.configure_runtime(str(path))
+        self.assertEqual(
+            MODULE.desktop_cargo_target(),
+            MODULE.ROOT / "build/linux/native/custom-cargo",
+        )
+
+
 class TodoListHandleTests(unittest.TestCase):
     def test_mobile_rows_list_identifier_is_supported(self):
         client = MODULE.SlintMcp()
