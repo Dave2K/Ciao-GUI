@@ -5,9 +5,6 @@ $ErrorActionPreference = 'Stop'
 
 # Playwright deve usare la directory browser dell'utente che avvia la task,
 # anche quando il resto della procedura viene eseguito con privilegi elevati.
-if (-not $PlaywrightBrowsersPath -and $env:LOCALAPPDATA) {
-    $PlaywrightBrowsersPath = Join-Path $env:LOCALAPPDATA 'ms-playwright'
-}
 if ($PlaywrightBrowsersPath) { $env:PLAYWRIGHT_BROWSERS_PATH = $PlaywrightBrowsersPath }
 
 # Il task si auto-eleva: l'aggiornamento MSVC/Windows SDK richiede privilegi amministrativi.
@@ -19,14 +16,16 @@ if (-not $isAdmin) {
         # Apri Windows Terminal elevato, come ambiente interattivo per la task.
         $wt = Get-Command 'wt.exe' -ErrorAction SilentlyContinue
         if ($wt) {
-            $arguments = '-w new new-tab --title "Ciao-GUI - Aggiorna ambiente" pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated -PlaywrightBrowsersPath "' + $PlaywrightBrowsersPath + '" -ConfigPath "' + $ConfigPath + '"'
+            $arguments = '-w new new-tab --title "Ciao-GUI - Aggiorna ambiente" pwsh.exe -NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated -PlaywrightBrowsersPath "' + $PlaywrightBrowsersPath + '"'
+            if ($PSBoundParameters.ContainsKey('ConfigPath')) { $arguments += ' -ConfigPath "' + $ConfigPath + '"' }
             Start-Process -FilePath $wt.Source -Verb RunAs -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
             exit 0
         }
 
         # Ripiego: se Windows Terminal non è disponibile, usa PowerShell elevato.
         $hostExe = (Get-Process -Id $PID).Path
-        $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated -PlaywrightBrowsersPath "' + $PlaywrightBrowsersPath + '" -ConfigPath "' + $ConfigPath + '"'
+        $arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + $PSCommandPath + '" -Elevated -PlaywrightBrowsersPath "' + $PlaywrightBrowsersPath + '"'
+        if ($PSBoundParameters.ContainsKey('ConfigPath')) { $arguments += ' -ConfigPath "' + $ConfigPath + '"' }
         $process = Start-Process -FilePath $hostExe -Verb RunAs -Wait -PassThru -WorkingDirectory (Get-Location).Path -ArgumentList $arguments
         exit $process.ExitCode
     } catch {
@@ -72,10 +71,29 @@ function Get-RustTargets {
     return @($items | ForEach-Object { "$_".Trim() })
 }
 
+
+function Invoke-ConfiguredCommand([string]$Command, [string]$Label) {
+    $parts = @($Command -split '\s+')
+    if ($parts.Count -lt 2 -or $parts[0] -ne 'python') {
+        throw "Comando configurato non supportato per $Label: $Command"
+    }
+    $arguments = @($parts | Select-Object -Skip 1)
+    Invoke-Checked $parts[0] $arguments
+}
+
 function Get-PlaywrightBrowserState {
-    $planOutput = @(& python -m playwright install --dry-run chromium 2>&1 | ForEach-Object { "$_" })
+    if (-not $script:PlaywrightConfig.verify_installed_revisions) {
+        return [pscustomobject]@{ Expected = @(); Missing = @() }
+    }
+    if ($script:PlaywrightConfig.verify_commands.Count -lt 2) {
+        throw 'La configurazione Playwright richiede due comandi di verifica.'
+    }
+    $planParts = @($script:PlaywrightConfig.verify_commands[0] -split '\s+')
+    if ($planParts[0] -ne 'python') { throw 'Comando Playwright dry-run non supportato.' }
+    $planArgs = @($planParts | Select-Object -Skip 1)
+    $planOutput = @(& $planParts[0] @planArgs 2>&1 | ForEach-Object { "$_" })
     $planExit = $LASTEXITCODE
-    if ($planExit -ne 0) { throw "Playwright install --dry-run non riuscito (codice $planExit)." }
+    if ($planExit -ne 0) { throw "Playwright dry-run non riuscito (codice $planExit)." }
     $expected = @(
         foreach ($line in $planOutput) {
             if ($line -match '^\s*Install location:\s*(.+?)\s*$') {
@@ -86,7 +104,10 @@ function Get-PlaywrightBrowserState {
     if (-not $expected -or $expected.Count -eq 0) {
         throw 'Playwright --dry-run non ha restituito le directory delle revisioni richieste.'
     }
-    $listOutput = @(& python -m playwright install --list 2>&1 | ForEach-Object { "$_" })
+    $listParts = @($script:PlaywrightConfig.verify_commands[1] -split '\s+')
+    if ($listParts[0] -ne 'python') { throw 'Comando Playwright install-list non supportato.' }
+    $listArgs = @($listParts | Select-Object -Skip 1)
+    $listOutput = @(& $listParts[0] @listArgs 2>&1 | ForEach-Object { "$_" })
     $listExit = $LASTEXITCODE
     if ($listExit -ne 0) { throw "Playwright install --list non riuscito (codice $listExit)." }
     $installed = @{}
@@ -222,6 +243,7 @@ if (-not $env:PLAYWRIGHT_BROWSERS_PATH) {
     $browserPath = $browserPath.Replace('%LOCALAPPDATA%', $env:LOCALAPPDATA)
     $env:PLAYWRIGHT_BROWSERS_PATH = [Environment]::ExpandEnvironmentVariables($browserPath)
 }
+if ($PlaywrightBrowsersPath) { $env:PLAYWRIGHT_BROWSERS_PATH = $PlaywrightBrowsersPath }
 
 function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     $ErrorActionPreference = 'Continue'
@@ -257,10 +279,10 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         if ($pythonOutput -match '^Python (\d+)\.(\d+)\.(\d+)') {
             $pythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
             if ($pythonVersion -ge [version]$script:PythonConfig.minimum_version) {
-                Write-Ok "$pythonOutput (richiesto Python 3.11 o superiore)"
+                Write-Ok "$pythonOutput (richiesto Python $($script:PythonConfig.minimum_version) o superiore)"
             } else {
                 $script:PythonNeedsUpdate = $true
-                Write-Warn "${pythonOutput}: richiesto Python 3.11 o superiore."
+                Write-Warn "${pythonOutput}: richiesto Python $($script:PythonConfig.minimum_version) o superiore."
             }
         } else {
             $script:PythonNeedsUpdate = $true
@@ -302,7 +324,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         $rustOutput = (& rustc --version 2>&1 | Out-String).Trim()
         if ($rustOutput -match '^rustc ([0-9.]+)') {
             $rustVersion = $Matches[1]
-            if (Test-VersionAtLeast $rustVersion $script:RustConfig.minimum_version) { Write-Ok "rustc $rustVersion (MSRV 1.95)" } else { Write-Fail "rustc $rustVersion e inferiore alla MSRV 1.95." }
+            if (Test-VersionAtLeast $rustVersion $script:RustConfig.minimum_version) { Write-Ok "rustc $rustVersion (MSRV $($script:RustConfig.minimum_version))" } else { Write-Fail "rustc $rustVersion e inferiore alla MSRV $($script:RustConfig.minimum_version)." }
         } else { Write-Warn "Versione rustc non riconosciuta: $rustOutput" }
         Write-Host ((& cargo --version 2>&1 | Out-String).Trim())
         $active = (& rustup show active-toolchain 2>$null | Out-String).Trim()
@@ -310,10 +332,13 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         Write-Host 'Aggiornamenti Rust disponibili (rustup check):'
         & rustup check
         $components = & rustup component list --installed 2>$null
-        if ($components -match '^rustfmt-') { Write-Ok 'rustfmt installato' } else { Write-Warn 'rustfmt mancante.' }
-        if ($components -match '^clippy-') { Write-Ok 'clippy installato' } else { Write-Warn 'clippy mancante.' }
+        foreach ($component in $script:RustConfig.update.components) {
+            if ($components -match "^$component-") { Write-Ok "$component installato" } else { Write-Warn "$component mancante." }
+        }
         $targets = Get-RustTargets
-        if ($targets -contains $script:RustConfig.update.targets[0]) { Write-Ok 'Target WebAssembly installato' } else { Write-Warn 'Target wasm32-unknown-unknown mancante.' }
+        foreach ($rustTarget in $script:RustConfig.update.targets) {
+            if ($targets -contains $rustTarget) { Write-Ok "Target $rustTarget installato" } else { Write-Warn "Target $rustTarget mancante." }
+        }
         Push-Location $RepoDir
         & cargo metadata --locked --no-deps --format-version 1 *> $null
         $metadataExit = $LASTEXITCODE
@@ -323,7 +348,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     
     if (Test-Command 'trunk') {
         $trunkOutput = (& trunk --version 2>&1 | Out-String).Trim()
-        if ($trunkOutput -match '^trunk\s+\d+\.\d+\.\d+$') { Write-Ok "Trunk disponibile: $trunkOutput (policy latest)" } else { Write-Warn "Versione Trunk non riconosciuta: '$trunkOutput'." }
+        if ($trunkOutput -match '^trunk\s+([0-9.]+)
     } else { Write-Warn 'Trunk non installato (richiesto per Web).' }
     Write-Section 'Visual Studio, MSVC e Windows SDK'
     $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
@@ -334,7 +359,8 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     }
     if ($vsInstall) {
         $vcTools = Join-Path $vsInstall 'VC\Tools\MSVC'
-        $sdkInclude = Join-Path $programFilesX86 'Windows Kits\10\Include'
+        $sdkPath = [Environment]::ExpandEnvironmentVariables([string]$script:VisualStudioConfig.windows_sdk.verification_path)
+        $sdkInclude = $sdkPath.Replace('/', '\')
         if (Test-Path -LiteralPath $vcTools -PathType Container) { Write-Ok "MSVC C++ presente: $vcTools" } else { Write-Fail 'Visual Studio individuato ma MSVC C++ non presente.' }
         if (Test-Path -LiteralPath $sdkInclude -PathType Container) { Write-Ok "Windows SDK presente: $sdkInclude" } else { Write-Warn 'Windows SDK non rilevato nella cartella standard.' }
     } else { Write-Fail 'Visual Studio Build Tools con componente VC.Tools.x86.x64 non trovato.' }
@@ -433,22 +459,21 @@ if (-not (Test-Command 'python')) { throw 'Python non disponibile dopo la fase d
 $pythonVersionOutput = (& python --version 2>&1 | Out-String).Trim()
 if ($pythonVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta: $pythonVersionOutput" }
 $playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
-if ($playwrightPythonVersion -lt [version]$script:PythonConfig.minimum_version) { throw "Playwright richiede Python 3.11 o superiore; rilevato $pythonVersionOutput." }
+if ($playwrightPythonVersion -lt [version]$script:PlaywrightConfig.python_minimum_version) { throw "Playwright richiede Python $($script:PlaywrightConfig.python_minimum_version) o superiore; rilevato $pythonVersionOutput." }
 if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto." }
 Write-Host ''
 Write-Host ''
 Write-Host '==> Verifica/aggiornamento pip tramite confronto versioni pip' -ForegroundColor Cyan
-Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'pip')
-Write-Host ''
-Write-Host '==> Verifica/aggiornamento Playwright Python tramite confronto versioni pip' -ForegroundColor Cyan
-Invoke-Checked 'python' @('-m', 'pip', 'install', '--upgrade', 'playwright')
+foreach ($updateCommand in $script:PlaywrightConfig.update_commands) {
+    Invoke-ConfiguredCommand -Command $updateCommand -Label 'Playwright/Python packages'
+}
 
 Write-Host ''
 Write-Host '==> Verifica revisioni Chromium, Headless Shell e componenti ausiliari Playwright' -ForegroundColor Cyan
 $browserState = Get-PlaywrightBrowserState
 if ($browserState.Missing.Count -gt 0) {
     Write-Host "Revisioni da installare/aggiornare: $($browserState.Missing -join '; ')" -ForegroundColor Yellow
-    $playwrightInstall = @($script:PlaywrightConfig.install_command -split '\s+'); if ($playwrightInstall[0] -ne 'python') { throw 'Comando Playwright configurato non supportato.' }; Invoke-Checked $playwrightInstall[0] @($playwrightInstall[1..($playwrightInstall.Count - 1)])
+    $playwrightInstall = @($script:PlaywrightConfig.install_command -split '\s+'); if ($playwrightInstall[0] -ne 'python') { throw 'Comando Playwright configurato non supportato.' }; Invoke-ConfiguredCommand -Command $script:PlaywrightConfig.install_command -Label 'Playwright browser install'
     $browserState = Get-PlaywrightBrowserState
     if ($browserState.Missing.Count -gt 0) {
         throw "Installazione Playwright incompleta: revisioni ancora mancanti: $($browserState.Missing -join '; ')"
@@ -470,7 +495,9 @@ if (Test-Command 'code') {
 
     $marketplaceVersions = @{}
     try {
-        $marketplaceVersions = Get-VSCodeMarketplaceVersions -Extensions $extensions
+        if ($script:VSCodeConfig.compare_marketplace_versions) {
+            $marketplaceVersions = Get-VSCodeMarketplaceVersions -Extensions $extensions
+        }
     } catch {
         Write-Warning "Marketplace VS Code non consultabile: non verranno forzati aggiornamenti delle estensioni già installate. $_"
     }
@@ -481,6 +508,7 @@ if (Test-Command 'code') {
         $latestVersion = $marketplaceVersions[$key]
         try {
             if (-not $installedVersion) {
+                if (-not $script:VSCodeConfig.install_missing) { continue }
                 if ($latestVersion) {
                     Write-Host "==> Installazione $extension@$latestVersion (estensione mancante)" -ForegroundColor Cyan
                     Invoke-Checked 'code' @('--install-extension', "$extension@$latestVersion")
@@ -490,7 +518,7 @@ if (Test-Command 'code') {
                 }
                 continue
             }
-            if (-not $latestVersion) {
+            if (-not $script:VSCodeConfig.update_outdated -or -not $latestVersion) {
                 Write-Host "$extension $installedVersion già installata; versione Marketplace non verificabile, aggiornamento saltato." -ForegroundColor Yellow
                 continue
             }
@@ -512,10 +540,243 @@ if (Test-Command 'code') {
     Write-Warning 'Comando code non disponibile: aggiornamento estensioni VS Code saltato.'
 }
 
-if (Test-Command 'winget' -and $script:GitConfig.update) {
-    if (Test-Command 'git') {
+if (Test-Command 'winget') {
+    if (Test-Command 'git' -and $script:GitConfig.update) {
         Invoke-WingetUpgrade -PackageId $script:GitConfig.package_id -Label 'Git for Windows'
+    } elseif ($script:GitConfig.install_if_missing) {
+        Invoke-Checked 'winget' @('install', '--id', $script:GitConfig.package_id, '--exact', '--accept-source-agreements', '--accept-package-agreements')
+    }
+} else {
+    Write-Warning 'winget non disponibile: installare/aggiornare Git for Windows dal sito ufficiale.'
+}
+
+$programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+$vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+$installer = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\setup.exe'
+if ($script:VisualStudioConfig.update_existing_instances -and (Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) {
+    $instances = @(& $vswhere -all -products '*' -requires $script:VisualStudioConfig.required_components[0] -property installationPath 2>$null | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    if ($instances.Count -gt 0) {
+        foreach ($instance in $instances) {
+                Write-Host ''
+                Write-Host "==> Aggiornamento Visual Studio: $instance" -ForegroundColor Cyan
+                $arguments = @($script:VisualStudioConfig.update_arguments[0], '--installPath', ('"' + $instance + '"')) + @($script:VisualStudioConfig.update_arguments | Select-Object -Skip 1)
+                $process = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
+                if ($process.ExitCode -notin @(0, 3010)) { throw "Visual Studio Installer codice $($process.ExitCode) per $instance." }
+                if ($process.ExitCode -eq 3010) { Write-Warning "Visual Studio aggiornato: Windows richiede un riavvio per completare l'aggiornamento." }
+        }
     } else {
+        Write-Warning 'Nessuna istanza Visual Studio con MSVC rilevata: installare il workload Desktop development with C++ tramite Visual Studio Installer.'
+    }
+} else {
+    Write-Warning 'Visual Studio Installer/vswhere non trovato: aggiornare MSVC/Windows SDK con Visual Studio Installer.'
+}
+
+Write-Host ''
+Write-Host ''
+Write-Host '==== Verifica finale ambiente ====' -ForegroundColor Cyan
+Invoke-EnvironmentCheck
+$postCheckExit = [int]($script:FailCount -gt 0)
+if ($postCheckExit -ne 0) { throw "La verifica finale ha rilevato errori (codice $postCheckExit)." }
+Write-Host 'Verifica e aggiornamento ambiente completati.' -ForegroundColor Green
+Write-Host 'Gli aggiornamenti generali di Windows restano gestiti da Windows Update.'
+
+Read-Host 'Premi INVIO per chiudere'
+ -and (Test-VersionAtLeast $Matches[1] $script:TrunkConfig.minimum_version)) { Write-Ok "Trunk disponibile: $trunkOutput (minimo $($script:TrunkConfig.minimum_version), policy latest)" } else { Write-Warn "Versione Trunk non riconosciuta o inferiore a $($script:TrunkConfig.minimum_version): '$trunkOutput'." }
+    } else { Write-Warn 'Trunk non installato (richiesto per Web).' }
+    Write-Section 'Visual Studio, MSVC e Windows SDK'
+    $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
+    $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $vsInstall = $null
+    if (Test-Path -LiteralPath $vswhere) {
+        $vsInstall = (& $vswhere -latest -products '*' -requires $script:VisualStudioConfig.required_components[0] -property installationPath 2>$null | Select-Object -First 1)
+    }
+    if ($vsInstall) {
+        $vcTools = Join-Path $vsInstall 'VC\Tools\MSVC'
+        $sdkPath = [Environment]::ExpandEnvironmentVariables([string]$script:VisualStudioConfig.windows_sdk.verification_path)
+        $sdkInclude = $sdkPath.Replace('/', '\')
+        if (Test-Path -LiteralPath $vcTools -PathType Container) { Write-Ok "MSVC C++ presente: $vcTools" } else { Write-Fail 'Visual Studio individuato ma MSVC C++ non presente.' }
+        if (Test-Path -LiteralPath $sdkInclude -PathType Container) { Write-Ok "Windows SDK presente: $sdkInclude" } else { Write-Warn 'Windows SDK non rilevato nella cartella standard.' }
+    } else { Write-Fail 'Visual Studio Build Tools con componente VC.Tools.x86.x64 non trovato.' }
+    if ((Test-Command 'cl.exe') -and (Test-Command 'link.exe')) {
+        Write-Ok 'cl.exe e link.exe disponibili nel PATH'
+    } else {
+        Write-Warn 'cl.exe/link.exe assenti dal PATH corrente: aprire VS Code da Developer PowerShell for VS.'
+    }
+    
+    Write-Section 'Git, VS Code e aggiornamenti software'
+    if (Test-Command 'winget') {
+        Write-Host 'Inventario Git e Visual Studio tramite winget (sola lettura):'
+        & winget list --id $script:GitConfig.package_id --exact
+        & winget list --id $script:VisualStudioConfig.product_id --exact
+    } else { Write-Warn 'winget non disponibile: inventario Git/Visual Studio saltato.' }
+    if (Test-Command 'code') {
+        $extensions = & code --list-extensions 2>$null
+        foreach ($extension in @($script:WindowsShared.vscode_extensions)) {
+            if ($extensions -contains $extension) { Write-Ok "Estensione VS Code $extension" } else { Write-Warn "Estensione mancante: $extension" }
+        }
+    } else { Write-Warn 'CLI code non disponibile: controllo estensioni VS Code saltato.' }
+    
+    Write-Host ''
+    Write-Host '==== Riepilogo ===='
+    Write-Host "OK: $script:PassCount | Avvisi: $script:WarnCount | Errori: $script:FailCount"
+    Write-Host 'Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti.'
+    if ($script:PythonNeedsUpdate) {
+        Write-Host ''
+        Write-Host 'AZIONE RICHIESTA: la procedura di aggiornamento deve installare/aggiornare Python 3.11 o superiore.' -ForegroundColor Yellow
+    }
+    
+    if ($script:FailCount -gt 0) { return }
+}
+
+Write-Host ''
+Write-Host '==== Verifica iniziale ambiente (diagnostica, non blocca le correzioni) ====' -ForegroundColor Cyan
+Invoke-EnvironmentCheck -BeforeCorrections
+$preCheckExit = [int]($script:FailCount -gt 0)
+Write-Host "Verifica iniziale terminata (codice: $preCheckExit)." -ForegroundColor Yellow
+
+Write-Host 'Ciao-GUI | aggiornamento componenti Windows' -ForegroundColor Cyan
+Write-Host @'
+Operazioni previste:
+  - aggiornare Rust stable e rustfmt/clippy;
+  - garantire il target WebAssembly;
+  - installare/aggiornare Trunk alla release stabile più recente;
+  - installare/aggiornare Playwright per Python e il browser Chromium richiesto dagli E2E Web;
+  - installare/aggiornare le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
+  - aggiornare Git tramite winget, se disponibile;
+  - aggiornare Visual Studio Build Tools con il Visual Studio Installer.
+
+Non verranno eseguiti Windows Update, SFC /scannow, DISM /RestoreHealth, pulizie o rimozioni.
+'@
+Write-Host ''
+Write-Host '==> Aggiornamento rustup' -ForegroundColor Cyan
+foreach ($rustCommand in $script:RustConfig.update.commands) {
+    $parts = @($rustCommand -split '\s+')
+    if ($parts.Count -lt 2 -or $parts[0] -ne 'rustup') { throw "Comando Rust configurato non supportato: $rustCommand" }
+    & $parts[0] @($parts[1..($parts.Count - 1)])
+    if ($LASTEXITCODE -ne 0) {
+        if ($rustCommand -eq 'rustup self update') { Write-Warning 'rustup è gestito da un package manager esterno o non può auto-aggiornarsi.' }
+        else { throw "Comando Rust configurato fallito: $rustCommand (codice $LASTEXITCODE)." }
+    }
+}
+$stableComponents = @(& rustup component list --toolchain $($script:RustConfig.toolchain) --installed 2>$null)
+foreach ($component in @($script:RustConfig.update.components)) {
+    if ($stableComponents -match "^$component-") {
+        Write-Host "Componente Rust $component già installato: download saltato." -ForegroundColor Green
+    } else {
+        Invoke-Checked 'rustup' @('component', 'add', '--toolchain', $script:RustConfig.toolchain, $component)
+    }
+}
+$stableTargets = @(& rustup target list --toolchain $($script:RustConfig.toolchain) --installed 2>$null | ForEach-Object { "$_".Trim() })
+if ($stableTargets -contains $script:RustConfig.update.targets[0]) {
+    Write-Host 'Target wasm32-unknown-unknown già installato: download saltato.' -ForegroundColor Green
+} else {
+    Invoke-Checked 'rustup' @('target', 'add', '--toolchain', $script:RustConfig.toolchain, $script:RustConfig.update.targets[0])
+}
+$trunkVersion = $null
+if (Test-Command 'trunk') {
+    $trunkVersionOutput = (& trunk --version 2>$null | Select-Object -First 1)
+    if ($trunkVersionOutput -match '^trunk\s+([0-9]+\.[0-9]+\.[0-9]+)') {
+        $trunkVersion = $Matches[1]
+    }
+}
+
+if ($trunkVersion) {
+    Write-Host "Trunk $trunkVersion rilevato; Cargo verificherà la release stabile più recente." -ForegroundColor Cyan
+} else {
+    Write-Host 'Trunk non installato; installazione dell’ultima release stabile.' -ForegroundColor Cyan
+}
+$trunkCommand = @($script:TrunkConfig.install.command -split '\s+'); if ($trunkCommand.Count -lt 2 -or $trunkCommand[0] -ne 'cargo') { throw 'Comando Trunk configurato non supportato.' }; Invoke-Checked $trunkCommand[0] @($trunkCommand[1..($trunkCommand.Count - 1)])
+
+# Playwright e Chromium sono prerequisiti gestiti dalla task, non installazioni manuali.
+if (-not (Test-Command 'python')) { throw 'Python non disponibile dopo la fase di installazione: impossibile predisporre Playwright.' }
+$pythonVersionOutput = (& python --version 2>&1 | Out-String).Trim()
+if ($pythonVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta: $pythonVersionOutput" }
+$playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+if ($playwrightPythonVersion -lt [version]$script:PlaywrightConfig.python_minimum_version) { throw "Playwright richiede Python $($script:PlaywrightConfig.python_minimum_version) o superiore; rilevato $pythonVersionOutput." }
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto." }
+Write-Host ''
+Write-Host ''
+Write-Host '==> Verifica/aggiornamento pip tramite confronto versioni pip' -ForegroundColor Cyan
+foreach ($updateCommand in $script:PlaywrightConfig.update_commands) {
+    Invoke-ConfiguredCommand -Command $updateCommand -Label 'Playwright/Python packages'
+}
+
+Write-Host ''
+Write-Host '==> Verifica revisioni Chromium, Headless Shell e componenti ausiliari Playwright' -ForegroundColor Cyan
+$browserState = Get-PlaywrightBrowserState
+if ($browserState.Missing.Count -gt 0) {
+    Write-Host "Revisioni da installare/aggiornare: $($browserState.Missing -join '; ')" -ForegroundColor Yellow
+    $playwrightInstall = @($script:PlaywrightConfig.install_command -split '\s+'); if ($playwrightInstall[0] -ne 'python') { throw 'Comando Playwright configurato non supportato.' }; Invoke-ConfiguredCommand -Command $script:PlaywrightConfig.install_command -Label 'Playwright browser install'
+    $browserState = Get-PlaywrightBrowserState
+    if ($browserState.Missing.Count -gt 0) {
+        throw "Installazione Playwright incompleta: revisioni ancora mancanti: $($browserState.Missing -join '; ')"
+    }
+    Write-Host 'Tutte le revisioni Playwright richieste sono presenti.' -ForegroundColor Green
+} else {
+    Write-Host "Tutte le $($browserState.Expected.Count) revisioni Playwright richieste sono già presenti: download saltato." -ForegroundColor Green
+}
+
+if (Test-Command 'code') {
+    $extensions = @($script:WindowsShared.vscode_extensions)
+    $installedExtensions = @{}
+    $installedOutput = @(& code --list-extensions --show-versions 2>$null)
+    foreach ($line in $installedOutput) {
+        if ("$line" -match '^(?<Id>[^@]+)@(?<Version>.+)$') {
+            $installedExtensions[$Matches.Id.ToLowerInvariant()] = $Matches.Version
+        }
+    }
+
+    $marketplaceVersions = @{}
+    try {
+        if ($script:VSCodeConfig.compare_marketplace_versions) {
+            $marketplaceVersions = Get-VSCodeMarketplaceVersions -Extensions $extensions
+        }
+    } catch {
+        Write-Warning "Marketplace VS Code non consultabile: non verranno forzati aggiornamenti delle estensioni già installate. $_"
+    }
+
+    foreach ($extension in $extensions) {
+        $key = $extension.ToLowerInvariant()
+        $installedVersion = $installedExtensions[$key]
+        $latestVersion = $marketplaceVersions[$key]
+        try {
+            if (-not $installedVersion) {
+                if (-not $script:VSCodeConfig.install_missing) { continue }
+                if ($latestVersion) {
+                    Write-Host "==> Installazione $extension@$latestVersion (estensione mancante)" -ForegroundColor Cyan
+                    Invoke-Checked 'code' @('--install-extension', "$extension@$latestVersion")
+                } else {
+                    Write-Host "==> Installazione $extension (versione remota non verificata)" -ForegroundColor Cyan
+                    Invoke-Checked 'code' @('--install-extension', $extension)
+                }
+                continue
+            }
+            if (-not $script:VSCodeConfig.update_outdated -or -not $latestVersion) {
+                Write-Host "$extension $installedVersion già installata; versione Marketplace non verificabile, aggiornamento saltato." -ForegroundColor Yellow
+                continue
+            }
+            $installedComparable = ConvertTo-ComparableExtensionVersion $installedVersion
+            $latestComparable = ConvertTo-ComparableExtensionVersion $latestVersion
+            if ($null -eq $installedComparable -or $null -eq $latestComparable) {
+                Write-Warning "Versione non confrontabile per $extension (installata: $installedVersion; Marketplace: $latestVersion); download saltato."
+            } elseif ($installedComparable -ge $latestComparable) {
+                Write-Host "$extension $installedVersion è già aggiornata (Marketplace: $latestVersion): download saltato." -ForegroundColor Green
+            } else {
+                Write-Host "==> Aggiornamento $extension da $installedVersion a $latestVersion" -ForegroundColor Cyan
+                Invoke-Checked 'code' @('--install-extension', "$extension@$latestVersion")
+            }
+        } catch {
+            Write-Warning "Aggiornamento/installazione dell'estensione $extension non riuscito: $_"
+        }
+    }
+} else {
+    Write-Warning 'Comando code non disponibile: aggiornamento estensioni VS Code saltato.'
+}
+
+if (Test-Command 'winget') {
+    if (Test-Command 'git' -and $script:GitConfig.update) {
+        Invoke-WingetUpgrade -PackageId $script:GitConfig.package_id -Label 'Git for Windows'
+    } elseif ($script:GitConfig.install_if_missing) {
         Invoke-Checked 'winget' @('install', '--id', $script:GitConfig.package_id, '--exact', '--accept-source-agreements', '--accept-package-agreements')
     }
 } else {
