@@ -78,7 +78,7 @@ def propagate_android_serial(
             "Profilo execution.tools.android.app_test_runner.profiles.ui_e2e non disponibile."
         ) from error
     if not isinstance(profile, dict):
-        raise AvdSelectionError("Il profilo Android ui_e2e non è un oggetto valido.")
+        raise AvdSelectionError(f"Il profilo Android {profile_name} non è un oggetto valido.")
 
     active_avds = running_avds(adb, emulator)
     configured_name = profile.get("avd_name")
@@ -132,7 +132,7 @@ def capture_android_target_avd_state(
     try:
         profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][profile_name]
     except (KeyError, TypeError) as error:
-        raise AvdSelectionError("Profilo Android ui_e2e non disponibile.") from error
+        raise AvdSelectionError(f"Profilo Android {profile_name} non disponibile.") from error
     if not isinstance(profile, dict):
         raise AvdSelectionError("Il profilo Android ui_e2e non è un oggetto valido.")
     active = running_avds(adb, emulator)
@@ -587,6 +587,14 @@ def main() -> int:
                 verbalize=VERBOSE,
                 marker=False,
             )
+            if args.target == "android-tools" and step == "android-suite-prepare" and completed.returncode != 0:
+                for pending_step in selected_steps[selected_steps.index(step) + 1:]:
+                    aggregate_results.append({
+                        "name": pending_step,
+                        "status": "BLOCKED",
+                        "reason": "Suite interrotta: preparazione AVD non riuscita.",
+                    })
+                break
 
         if args.target in ("android", "android-tools"):
             try:
