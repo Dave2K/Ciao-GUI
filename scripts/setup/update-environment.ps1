@@ -1,5 +1,5 @@
 #requires -Version 5.1
-param([switch]$Elevated, [string]$PlaywrightBrowsersPath, [string]$ConfigPath)
+param([switch]$Elevated, [string]$PlaywrightBrowsersPath, [Alias('c')][string]$ConfigPath)
 
 $ErrorActionPreference = 'Stop'
 
@@ -219,6 +219,12 @@ if (-not $DetectedPython -or $DetectedPython -lt $BootstrapMinimumPython) {
         throw 'Python è stato installato/aggiornato, ma non è ancora disponibile nel PATH. Riaprire il terminale e rilanciare la procedura.'
     }
 }
+$bootstrapVersionOutput = (& python --version 2>&1 | Out-String).Trim()
+if ($bootstrapVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta dopo il bootstrap: $bootstrapVersionOutput" }
+$bootstrapDetectedVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
+if ($bootstrapDetectedVersion -lt $BootstrapMinimumPython) {
+    throw "Python $bootstrapVersionOutput è inferiore al minimo configurato $($BootstrapPython.minimum_version). Verificare winget/PATH e rilanciare."
+}
 $ConfigReader = Join-Path $PSScriptRoot 'read-environment-config.py'
 $readerArguments = @($ConfigReader)
 if ($PSBoundParameters.ContainsKey('ConfigPath')) { $readerArguments += @('-c', $ConfigPath) }
@@ -355,7 +361,8 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
     $vsInstall = $null
     if (Test-Path -LiteralPath $vswhere) {
-        $vsInstall = (& $vswhere -latest -products '*' -requires $script:VisualStudioConfig.required_components[0] -property installationPath 2>$null | Select-Object -First 1)
+        $vswhereArguments = @('-latest', '-products', '*', '-requires') + @($script:VisualStudioConfig.required_components) + @('-property', 'installationPath')
+        $vsInstall = (& $vswhere @vswhereArguments 2>$null | Select-Object -First 1)
     }
     if ($vsInstall) {
         $vcTools = Join-Path $vsInstall 'VC\Tools\MSVC'
@@ -408,7 +415,7 @@ Operazioni previste:
   - garantire il target WebAssembly;
   - installare/aggiornare Trunk alla release stabile più recente;
   - installare/aggiornare Playwright per Python e il browser Chromium richiesto dagli E2E Web;
-  - installare/aggiornare le estensioni VS Code raccomandate, inclusa Codex ufficiale OpenAI (openai.chatgpt), se la CLI code è disponibile;
+  - installare/aggiornare le estensioni VS Code configurate, se la CLI code è disponibile;
   - aggiornare Git tramite winget, se disponibile;
   - aggiornare Visual Studio Build Tools con il Visual Studio Installer.
 
@@ -554,7 +561,8 @@ $programFilesX86 = [Environment]::GetEnvironmentVariable('ProgramFiles(x86)')
 $vswhere = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\vswhere.exe'
 $installer = Join-Path $programFilesX86 'Microsoft Visual Studio\Installer\setup.exe'
 if ($script:VisualStudioConfig.update_existing_instances -and (Test-Path -LiteralPath $vswhere) -and (Test-Path -LiteralPath $installer)) {
-    $instances = @(& $vswhere -all -products '*' -requires $script:VisualStudioConfig.required_components[0] -property installationPath 2>$null | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    $vswhereArguments = @('-all', '-products', '*', '-requires') + @($script:VisualStudioConfig.required_components) + @('-property', 'installationPath')
+    $instances = @(& $vswhere @vswhereArguments 2>$null | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
     if ($instances.Count -gt 0) {
         foreach ($instance in $instances) {
                 Write-Host ''
@@ -565,10 +573,10 @@ if ($script:VisualStudioConfig.update_existing_instances -and (Test-Path -Litera
                 if ($process.ExitCode -eq 3010) { Write-Warning "Visual Studio aggiornato: Windows richiede un riavvio per completare l'aggiornamento." }
         }
     } else {
-        Write-Warning 'Nessuna istanza Visual Studio con MSVC rilevata: installare il workload Desktop development with C++ tramite Visual Studio Installer.'
+        Write-Warning "Nessuna istanza Visual Studio con MSVC rilevata: installare il workload richiesto tramite $($script:VisualStudioConfig.installer)."
     }
 } else {
-    Write-Warning 'Visual Studio Installer/vswhere non trovato: aggiornare MSVC/Windows SDK con Visual Studio Installer.'
+    Write-Warning "Visual Studio Installer/vswhere non trovato: aggiornare MSVC/Windows SDK tramite $($script:VisualStudioConfig.installer)."
 }
 
 Write-Host ''
