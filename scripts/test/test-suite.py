@@ -1084,7 +1084,6 @@ def main() -> int:
             print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
         else:
             try:
-                gradle_version = android_gradle_version(project)
                 gradle = android_gradle_executable(project, ROOT, host)
                 gradle_user_home = resolve_build_layout_path(
                     ROOT, project, "host.kubuntu", "target.native-android",
@@ -1103,7 +1102,7 @@ def main() -> int:
                 print(f"[BLOCKED] Configurazione Gradle/build non valida: {error}")
             else:
                 if not gradle.is_file():
-                    reason = f"Gradle {gradle_version} non predisposto: eseguire prima la preparazione Android"
+                    reason = f"Gradle stabile non predisposto: eseguire prima la task UPDATE Android ({gradle})"
                     results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": reason})
                     print(f"[BLOCKED] {reason}.")
                 else:
