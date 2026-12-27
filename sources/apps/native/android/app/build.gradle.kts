@@ -9,8 +9,20 @@ val androidCompileSdk = providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_
     .orNull?.toIntOrNull()
     ?: java.io.File(androidSdkRoot, "platforms").listFiles()
         ?.mapNotNull { directory ->
-            Regex("""android-(\d+)(?:\.\d+)?(?:-ext\d+)?""")
-                .matchEntire(directory.name)?.groupValues?.get(1)?.toIntOrNull()
+            val propertiesFile = java.io.File(directory, "source.properties")
+            if (!propertiesFile.isFile) {
+                null
+            } else {
+                val properties = java.util.Properties().apply {
+                    propertiesFile.inputStream().use { load(it) }
+                }
+                if (properties.getProperty("AndroidVersion.CodeName", "REL") != "REL") {
+                    null
+                } else {
+                    Regex("""android-(\d+)(?:\.\d+)?(?:-ext\d+)?""")
+                        .matchEntire(directory.name)?.groupValues?.get(1)?.toIntOrNull()
+                }
+            }
         }
         ?.maxOrNull()
     ?: error("Nessuna Android SDK Platform stabile installata.")
