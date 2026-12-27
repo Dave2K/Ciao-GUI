@@ -83,7 +83,11 @@ def main(argv: list[str] | None = None) -> int:
         print("BLOCKED: Trunk non disponibile nel PATH.")
         return 2
 
-    paths = web_e2e_paths(args.config_path)
+    try:
+        paths = web_e2e_paths(args.config_path)
+    except ProjectConfigError as error:
+        print(f"BLOCKED: configurazione Web E2E non valida: {error}")
+        return 2
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(paths["cargo_target_dir"])
     env["TRUNK_BUILD_DIST"] = str(paths["trunk_build_dist"])
