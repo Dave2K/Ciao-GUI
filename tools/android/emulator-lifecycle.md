@@ -1,6 +1,6 @@
 # Gestione ciclo di vita Android
 
-Documentazione dello strumento generico multipiattaforma emulator-lifecycle.py.
+Documentazione dell'utility Android configurabile emulator-lifecycle.py. Il rilevamento dei percorsi SDK include convenzioni Linux, Windows e macOS; la compatibilità runtime va certificata separatamente per host.
 
 ## Scopo
 
