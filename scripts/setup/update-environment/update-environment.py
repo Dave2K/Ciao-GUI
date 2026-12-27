@@ -281,9 +281,12 @@ def latest_sdk_package(android_cli: str, sdk: Path, pattern: str) -> str:
 
 
 def latest_android_system_image(android_cli: str, sdk: Path) -> str:
-    packages = sdk_package_listing(
-        android_cli, sdk, "system-images/android-*/google_apis*/x86_64"
-    )
+    packages = [
+        package for package in sdk_package_listing(
+            android_cli, sdk, "system-images/android-*/google_apis*/x86_64"
+        )
+        if package.split("/")[2] in {"google_apis", "google_apis_ps16k"}
+    ]
     if not packages:
         raise OperationError("Nessuna system image stabile Google APIs x86_64 disponibile.")
     def key(package: str) -> tuple[tuple[int, ...], int, str]:
@@ -304,7 +307,7 @@ def installed_ndk_directories(sdk: Path) -> list[tuple[tuple[int, ...], Path, st
         if not candidate.is_dir() or not properties.is_file():
             continue
         match = re.search(
-            r"^Pkg\.Revision\s*=\s*(.+?)\\s*$",
+            r"^Pkg\.Revision\s*=\s*(.+?)\s*$",
             properties.read_text(encoding="utf-8", errors="replace"),
             re.MULTILINE,
         )
