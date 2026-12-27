@@ -14,7 +14,7 @@ Il workflow usa tre job GitHub-hosted su Ubuntu:
 
 - **CI**: Python 3.12, dipendenze del validatore, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
 - **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, desktop-file-utils, Xvfb, Rust stable e target WASM; esecuzione del coordinatore workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging e Storage, Native UI E2E su Xvfb, test backend Web, controllo WebAssembly e Web E2E con Trunk/Playwright/Chromium.
-- **Android emulator runtime**: matrice AVD API 37 Beta Phone/Tablet. Il profilo Phone esegue i target `android` e `android-tools`; il profilo Tablet esegue `android-tools`. Il job installa JDK, Rust target Android, Gradle e NDK dalle versioni dichiarate in `project.json`, crea AVD effimeri e abilita KVM quando disponibile.
+- **Android emulator runtime**: matrice AVD API 37.0 Android 17 Phone/Tablet. Il profilo Phone esegue i target `android` e `android-tools`; il profilo Tablet esegue `android-tools`. Il job installa JDK, Rust target Android, Gradle e NDK dalle versioni dichiarate in `project.json`, crea AVD effimeri e abilita KVM quando disponibile.
 
 Il job Linux certifica i controlli desktop/Web su Ubuntu GitHub-hosted, non l'integrazione KDE/Wayland. Il job Android verifica la pipeline Android completa sul profilo Phone e gli strumenti/lifecycle su entrambi i form factor; non usa gli AVD locali di Kubuntu né dispositivi fisici.
 
@@ -46,7 +46,7 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 
 ## Limiti del controllo
 
-La CI Linux esegue build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless, validazione desktop entry e runtime Android su emulatori API 37 Beta Phone/Tablet. Non esegue l'aggiornamento reale dell'ambiente Kubuntu tramite updater, non verifica la sessione KDE/Wayland e non usa dispositivi fisici o account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
+La CI Linux esegue build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless, validazione desktop entry e runtime Android su emulatori API 37.0 Android 17 Phone/Tablet. Non esegue l'aggiornamento reale dell'ambiente Kubuntu tramite updater, non verifica la sessione KDE/Wayland e non usa dispositivi fisici o account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
 
 La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
 
@@ -58,4 +58,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — CI estesa a desktop entry, Native UI E2E/Xvfb, Web Playwright E2E e pipeline Android API 37 Beta Phone/Tablet; restano separate soltanto le prove host/device/account non riproducibili.
+**Ultimo aggiornamento:** 2026-12-27 — CI estesa a desktop entry, Native UI E2E/Xvfb, Web Playwright E2E e pipeline Android API 37.0 Android 17 Phone/Tablet; restano separate soltanto le prove host/device/account non riproducibili.
