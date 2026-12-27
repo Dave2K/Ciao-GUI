@@ -32,11 +32,6 @@ from tools.common.project_config import ProjectConfigError, add_config_argument,
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
-ANDROID_NDK_VERSION = ""
-ANDROID_PLATFORM = ""
-BUILD_TOOLS_VERSION = ""
-GRADLE_VERSION = ""
-GRADLE_SHA256 = ""
 ACTIVE_PROJECT_DOCUMENT: dict[str, Any] | None = None
 EXTENSIONS: tuple[str, ...] = ()
 
@@ -46,40 +41,19 @@ class ConfigError(ValueError):
 
 
 def apply_shared_settings(project_document: dict[str, Any]) -> None:
-    """Carica i parametri condivisi dal solo punto canonico project.json."""
+    """Carica i soli parametri condivisi che non sono versioni di release."""
     environment = project_document.get("execution", {}).get("environment", {})
     shared = environment.get("shared")
-    required = (
-        "android_ndk_version", "android_platform", "android_build_tools_version",
-        "gradle_version", "gradle_sha256", "vscode_extensions",
-    )
     if not isinstance(shared, dict):
         raise ConfigError("execution.environment.shared mancante o non valida.")
-    missing = [key for key in required if key not in shared]
-    if missing:
-        raise ConfigError("Configurazione shared incompleta: " + ", ".join(missing) + ".")
-    for key in required[:-1]:
-        if not isinstance(shared[key], str) or not shared[key].strip():
-            raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
-    if not re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", shared["gradle_version"]):
-        raise ConfigError("execution.environment.shared.gradle_version non è una versione Gradle valida.")
-    if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["gradle_sha256"]):
-        raise ConfigError("execution.environment.shared.gradle_sha256 deve contenere 64 cifre esadecimali.")
-    extensions = shared["vscode_extensions"]
+    extensions = shared.get("vscode_extensions")
     if not isinstance(extensions, list) or not all(
         isinstance(item, str) and item.strip() for item in extensions
     ):
         raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
-    global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION
-    global GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS, ACTIVE_PROJECT_DOCUMENT
+    global EXTENSIONS, ACTIVE_PROJECT_DOCUMENT
     ACTIVE_PROJECT_DOCUMENT = project_document
-    ANDROID_NDK_VERSION = shared["android_ndk_version"]
-    ANDROID_PLATFORM = shared["android_platform"]
-    BUILD_TOOLS_VERSION = shared["android_build_tools_version"]
-    GRADLE_VERSION = shared["gradle_version"]
-    GRADLE_SHA256 = shared["gradle_sha256"]
     EXTENSIONS = tuple(extensions)
-
 
 class OperationError(RuntimeError):
     pass
@@ -276,17 +250,99 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
     return ok
 
 
-def configured_android_jdk_version(apt_packages: Sequence[str]) -> str:
-    versions = {
-        match.group(1)
-        for package in apt_packages
-        if (match := re.fullmatch(r"openjdk-(\d+)-jdk(?:-headless)?", package))
-    }
-    if len(versions) != 1:
-        raise ConfigError(
-            "La configurazione APT Android deve dichiarare un solo pacchetto openjdk-<version>-jdk."
+def sdk_package_listing(android_cli: str, sdk: Path, pattern: str) -> list[str]:
+    result = command(
+        [android_cli, f"--sdk={sdk}", "sdk", "list", "--all", pattern],
+        check=False,
+    )
+    if result.returncode:
+        raise OperationError(f"Impossibile interrogare i pacchetti Android SDK ({pattern}): {result.stdout}")
+    packages: list[str] = []
+    for line in (result.stdout or "").splitlines():
+        match = re.match(r"^\\s*((?:platforms/android-[0-9.]+)|(?:build-tools/[0-9.]+)|(?:ndk/[0-9.]+)|(?:system-images/android-[^\\s]+))\\s+", line)
+        if match:
+            packages.append(match.group(1))
+    return list(dict.fromkeys(packages))
+
+
+def latest_sdk_package(android_cli: str, sdk: Path, pattern: str) -> str:
+    packages = sdk_package_listing(android_cli, sdk, pattern)
+    if not packages:
+        raise OperationError(f"Nessun pacchetto SDK stabile disponibile per {pattern}.")
+    def package_version(package: str) -> tuple[int, ...]:
+        value = package.rsplit("/", 1)[-1]
+        if value.startswith("android-"):
+            value = value.removeprefix("android-")
+        parsed = version_tuple(value)
+        if parsed is None:
+            raise OperationError(f"Versione non interpretabile nel pacchetto SDK {package!r}.")
+        return parsed
+    return max(packages, key=package_version)
+
+
+def latest_android_system_image(android_cli: str, sdk: Path) -> str:
+    packages = sdk_package_listing(
+        android_cli, sdk, "system-images/android-*/google_apis*/x86_64"
+    )
+    if not packages:
+        raise OperationError("Nessuna system image stabile Google APIs x86_64 disponibile.")
+    def key(package: str) -> tuple[tuple[int, ...], int, str]:
+        parts = package.split("/")
+        api = version_tuple(parts[1].removeprefix("android-")) or ()
+        preferred = 1 if parts[2] == "google_apis_ps16k" else 0
+        return api, preferred, package
+    return max(packages, key=key)
+
+
+def installed_ndk_directories(sdk: Path) -> list[tuple[tuple[int, ...], Path, str]]:
+    result: list[tuple[tuple[int, ...], Path, str]] = []
+    ndk_root = sdk / "ndk"
+    if not ndk_root.is_dir():
+        return result
+    for candidate in ndk_root.iterdir():
+        properties = candidate / "source.properties"
+        if not candidate.is_dir() or not properties.is_file():
+            continue
+        match = re.search(
+            r"^Pkg\\.Revision\\s*=\\s*(.+?)\\s*$",
+            properties.read_text(encoding="utf-8", errors="replace"),
+            re.MULTILINE,
         )
-    return next(iter(versions))
+        parsed = version_tuple(match.group(1)) if match else None
+        if parsed is not None:
+            result.append((parsed, candidate, match.group(1)))
+    return sorted(result, key=lambda item: item[0])
+
+
+def gradle_release_metadata() -> dict[str, str]:
+    try:
+        with urllib.request.urlopen("https://services.gradle.org/versions/current", timeout=30) as response:
+            metadata = json.load(response)
+    except (OSError, json.JSONDecodeError) as error:
+        raise OperationError(f"Impossibile determinare la release stabile corrente di Gradle: {error}") from error
+    version = metadata.get("version")
+    download_url = metadata.get("downloadUrl")
+    checksum_url = metadata.get("checksumUrl")
+    if (
+        not isinstance(version, str)
+        or version_tuple(version) is None
+        or not isinstance(download_url, str)
+        or not download_url.startswith("https://services.gradle.org/")
+        or not isinstance(checksum_url, str)
+        or not checksum_url.startswith("https://services.gradle.org/")
+        or metadata.get("current") is not True
+        or metadata.get("snapshot") is True
+        or metadata.get("broken") is True
+    ):
+        raise OperationError("Metadati della release stabile Gradle non validi o non attendibili.")
+    try:
+        with urllib.request.urlopen(checksum_url, timeout=30) as response:
+            checksum = response.read().decode("ascii").strip().split()[0]
+    except (OSError, UnicodeDecodeError, IndexError) as error:
+        raise OperationError(f"Checksum ufficiale Gradle non disponibile: {error}") from error
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", checksum):
+        raise OperationError("Checksum SHA-256 ufficiale Gradle non valido.")
+    return {"version": version, "download_url": download_url, "checksum": checksum}
 
 
 def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
@@ -323,53 +379,32 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
     errors += bool(missing and strict)
     if packages and has("apt-get"):
         simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
-        upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
+        upgrades = re.findall(r"^Inst (\\S+)", simulation.stdout or "", re.M)
         say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
 
     if check_android_sdk:
         section("Android SDK, NDK e JDK")
         sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
-        ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
         say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
         errors += not sdk.is_dir() and strict
         android_cli = android_cli_path()
+        latest_platform = latest_build_tools = latest_ndk = ""
         if not android_cli:
             say(f"[{issue}] Android CLI non trovata nel PATH o nelle directory locali standard")
             errors += strict
         else:
-            cli_result = command(
-                [android_cli, f"--sdk={sdk}", "sdk", "list", ".*", "--all", "--beta"],
-                check=False,
-            )
-            say(f"[OK] Android CLI: {android_cli}" if cli_result.returncode == 0 else f"[{issue}] Android CLI non risponde correttamente")
-            errors += cli_result.returncode != 0 and strict
-
-        source = ndk / "source.properties"
-        ndk_version = ""
-        if source.is_file():
-            match = re.search(r"^Pkg.Revision\s*=\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
-            ndk_version = match.group(1).strip() if match else ""
-        say(f"[OK] NDK {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
-        errors += ndk_version != ANDROID_NDK_VERSION and strict
-        java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
-        java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
-        javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
-        jdk_version = configured_android_jdk_version(apt_packages)
-        if java.is_file() and javac.is_file():
-            jv = command([java, "-version"], check=False).stdout
-            jcv = command([javac, "-version"], check=False).stdout
-            jdk_ok = bool(
-                re.search(rf'version "{re.escape(jdk_version)}[.]', jv)
-                and re.search(rf"javac {re.escape(jdk_version)}[.]", jcv)
-            )
-            say(f"[OK] JDK {jdk_version}" if jdk_ok else f"[{issue}] JDK {jdk_version} richiesto")
-            errors += not jdk_ok and strict
-        else:
-            say(f"[{issue}] JDK {jdk_version} non trovato")
-            errors += strict
+            try:
+                latest_platform = latest_sdk_package(android_cli, sdk, "platforms/android-*")
+                latest_build_tools = latest_sdk_package(android_cli, sdk, "build-tools/*")
+                latest_ndk = latest_sdk_package(android_cli, sdk, "ndk/*")
+                say(f"[OK] Release stabile Android SDK rilevata: {latest_platform}, {latest_build_tools}, {latest_ndk}")
+            except OperationError as error:
+                say(f"[{issue}] Impossibile verificare le release Android stabili: {error}")
+                errors += strict
         required_files = (
-            sdk / f"platforms/android-{ANDROID_PLATFORM}/android.jar",
-            sdk / f"build-tools/{BUILD_TOOLS_VERSION}/aapt2",
+            sdk / latest_platform / "android.jar" if latest_platform else sdk / "platforms",
+            sdk / latest_build_tools / "aapt2" if latest_build_tools else sdk / "build-tools",
+            sdk / latest_ndk / "source.properties" if latest_ndk else sdk / "ndk",
             sdk / "platform-tools/adb",
             sdk / "emulator/emulator",
         )
@@ -377,6 +412,22 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             present = item.exists()
             say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
             errors += not present and strict
+        java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
+        java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
+        javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
+        if java.is_file() and javac.is_file():
+            jv = command([java, "-version"], check=False).stdout
+            jcv = command([javac, "-version"], check=False).stdout
+            java_match = re.search(r'version "([0-9]+)', jv)
+            javac_match = re.search(r"javac ([0-9]+)", jcv)
+            java_major = int(java_match.group(1)) if java_match else 0
+            javac_major = int(javac_match.group(1)) if javac_match else 0
+            jdk_ok = java_major >= 17 and javac_major >= 17 and java_major == javac_major
+            say(f"[OK] JDK {java_major} (minimo 17)" if jdk_ok else f"[{issue}] JDK non conforme: java {java_major}, javac {javac_major}; minimo 17")
+            errors += not jdk_ok and strict
+        else:
+            say(f"[{issue}] JDK non trovato: servono java e javac (minimo 17)")
+            errors += strict
         avd_home = configured_avd_home()
         avd_names = installed_avd_names(sdk)
         if avd_names:
@@ -399,15 +450,22 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
                     )
                     errors += not image_ok and strict
         else:
-            say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds.")
+            say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds")
     if check_gradle:
-        version, _, _, _, _, gradle = gradle_installation_paths(gradle_module or {})
-        gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
-        gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {version}" in gradle_result.stdout)
-        say(f"[OK] Gradle {version} presente" if gradle_ok else f"[{issue}] Gradle {version} mancante o non valido: {gradle}")
-        errors += not gradle_ok and strict
+        try:
+            version, _, _, _, _, gradle = gradle_installation_paths(gradle_module or {})
+            metadata = gradle_release_metadata()
+            gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
+            gradle_ok = bool(
+                gradle_result and gradle_result.returncode == 0
+                and f"Gradle {metadata['version']}" in gradle_result.stdout
+            )
+            say(f"[OK] Gradle stabile {metadata['version']} presente" if gradle_ok else f"[{issue}] Gradle stabile {metadata['version']} mancante o non valido: {gradle}")
+            errors += not gradle_ok and strict
+        except (ConfigError, OperationError) as error:
+            say(f"[{issue}] Verifica Gradle non riuscita: {error}")
+            errors += strict
     return errors == 0
-
 
 def installed_avd_names(sdk: Path) -> list[str]:
     """Legge tutti i profili AVD installati senza imporre un nome predefinito."""
@@ -1009,6 +1067,9 @@ def update_android_sdk(module: dict[str, Any]) -> None:
     image_config = module.get("system_image")
     if not isinstance(image_config, dict) or not isinstance(image_config.get("use_avd_config_when_available"), bool):
         raise ConfigError("android.sdk.system_image deve dichiarare use_avd_config_when_available.")
+    latest_platform = latest_sdk_package(android_cli, sdk, "platforms/android-*")
+    latest_build_tools = latest_sdk_package(android_cli, sdk, "build-tools/*")
+    latest_ndk = latest_sdk_package(android_cli, sdk, "ndk/*")
     images: list[str] = []
     if image_config["use_avd_config_when_available"]:
         for image_path in avd_system_image_paths(sdk, installed_avd_names(sdk), avd_home):
@@ -1017,26 +1078,18 @@ def update_android_sdk(module: dict[str, Any]) -> None:
                 images.append(relative)
     if not images:
         default_image = image_config.get("default")
-        if not isinstance(default_image, str) or not default_image.strip():
-            raise ConfigError("android.sdk.system_image.default deve essere dichiarata in project.json.")
-        images = [default_image]
-    images = [item.replace("{android_platform}", ANDROID_PLATFORM) for item in images]
-    managed_packages = [
-        f"platforms/android-{ANDROID_PLATFORM}",
-        f"build-tools/{BUILD_TOOLS_VERSION}",
-        f"ndk/{ANDROID_NDK_VERSION}",
-    ]
+        if not isinstance(default_image, str) or "{latest_android_system_image}" not in default_image:
+            raise ConfigError("android.sdk.system_image.default deve usare {latest_android_system_image}.")
+        latest_image = latest_android_system_image(android_cli, sdk)
+        images = [default_image.replace("{latest_android_system_image}", latest_image.removeprefix("system-images/"))]
     configured_packages = module.get("packages")
     if not isinstance(configured_packages, list) or not all(
         isinstance(item, str) and item.strip() for item in configured_packages
     ):
         raise ConfigError("android.sdk.packages deve essere un elenco di stringhe.")
-    packages = list(dict.fromkeys(configured_packages + managed_packages + images))
+    packages = list(dict.fromkeys(configured_packages + [latest_platform, latest_build_tools, latest_ndk] + images))
     if packages:
-        command(
-            [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
-            capture=False,
-        )
+        command([android_cli, f"--sdk={sdk}", "sdk", "install", *packages], capture=False)
 
 def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None:
     """Estrae un archivio ZIP ripristinando i permessi Unix memorizzati negli entry."""
@@ -1067,13 +1120,7 @@ def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None
             path.chmod(permissions)
 
 
-def gradle_installation_paths(module: dict[str, Any]) -> tuple[str, str, Path, Path, Path, Path]:
-    version = GRADLE_VERSION
-    checksum = GRADLE_SHA256
-    if re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", version) is None:
-        raise ConfigError(f"Versione Gradle non valida: {version!r}.")
-    if re.fullmatch(r"[0-9a-fA-F]{64}", checksum) is None:
-        raise ConfigError("Checksum SHA-256 Gradle non valido.")
+def gradle_installation_paths(module: dict[str, Any]) -> tuple[Path, Path]:
     if ACTIVE_PROJECT_DOCUMENT is None:
         raise ConfigError("Documento project.json non inizializzato per il layout Gradle.")
     try:
@@ -1098,37 +1145,38 @@ def gradle_installation_paths(module: dict[str, Any]) -> tuple[str, str, Path, P
         return resolved
 
     root = managed_path(module.get("install_directory"), "gradle.install_directory")
-    archive = managed_path(module.get("archive"), "gradle.archive")
-    home = root / f"gradle-{version}"
-    binary = home / "bin/gradle"
-    return version, checksum, root, archive, home, binary
+    archive_directory = managed_path(module.get("archive_directory"), "gradle.archive_directory")
+    return root, archive_directory
 
 
 def update_gradle(module: dict[str, Any]) -> None:
-    version, checksum, root, archive, home, binary = gradle_installation_paths(module)
+    metadata = gradle_release_metadata()
+    version = metadata["version"]
+    root, archive_directory = gradle_installation_paths(module)
+    archive = archive_directory / f"gradle-{version}-bin.zip"
+    home = root / f"gradle-{version}"
+    binary = home / "bin/gradle"
     if binary.is_file():
         installed = command([binary, "--version"], check=False)
         if installed.returncode == 0 and f"Gradle {version}" in installed.stdout:
             say(f"[OK] Gradle {version} già installato")
             return
-    archive.parent.mkdir(parents=True, exist_ok=True)
+    archive_directory.mkdir(parents=True, exist_ok=True)
     root.mkdir(parents=True, exist_ok=True)
-    if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
-        temporary = archive.with_suffix(archive.suffix + ".tmp")
+    temporary = archive.with_suffix(archive.suffix + ".tmp")
+    temporary.unlink(missing_ok=True)
+    urllib.request.urlretrieve(metadata["download_url"], temporary)
+    if hashlib.sha256(temporary.read_bytes()).hexdigest() != metadata["checksum"]:
         temporary.unlink(missing_ok=True)
-        url = module.get("url", f"https://services.gradle.org/distributions/gradle-{version}-bin.zip")
-        urllib.request.urlretrieve(url, temporary)
-        if hashlib.sha256(temporary.read_bytes()).hexdigest() != checksum:
-            temporary.unlink(missing_ok=True)
-            raise OperationError(f"Checksum SHA-256 Gradle {version} non valido.")
-        temporary.replace(archive)
+        raise OperationError(f"Checksum SHA-256 Gradle {version} non valido.")
+    temporary.replace(archive)
     extract_zip_preserving_permissions(archive, root)
     if not binary.is_file():
         raise OperationError(f"Gradle {version} non predisposto correttamente.")
     installed = command([binary, "--version"], check=False)
     if installed.returncode or f"Gradle {version}" not in installed.stdout:
         raise OperationError(f"Verifica versione Gradle {version} non superata.")
-
+    say(f"[OK] Gradle {version} stabile installato e verificato con SHA-256 ufficiale.")
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     vscode_repository_ready = False
