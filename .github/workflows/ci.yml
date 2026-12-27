@@ -160,7 +160,7 @@ jobs:
           versions = {
               match.group(1)
               for package in packages
-              if (match := re.fullmatch(r"openjdk-(\\d+)-jdk(?:-headless)?", package))
+              if (match := re.fullmatch(r"openjdk-(\d+)-jdk(?:-headless)?", package))
           }
           if len(versions) != 1:
               raise SystemExit("Configurazione Android: atteso un solo pacchetto openjdk-<version>-jdk.")
