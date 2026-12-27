@@ -42,7 +42,7 @@ public class CiaoActivity extends NativeActivity {
         if (getIntent() != null
                 && getIntent().getBooleanExtra("ciao_gui_ui_testing", false)) {
             try {
-                int mcpPort = getIntent().getIntExtra("ciao_gui_ui_testing_port", 8091);
+                int mcpPort = getIntent().getIntExtra("ciao_gui_ui_testing_port", -1);
                 if (mcpPort < 1 || mcpPort > 65535) {
                     throw new IllegalArgumentException("Invalid UI-testing MCP port: " + mcpPort);
                 }
