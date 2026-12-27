@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from config import ConfigError, validate_boolean, validate_choice, validate_number  # noqa: E402
 from tools.common.project_config import (  # noqa: E402
-    ProjectConfigError, add_config_argument, load_project_config,
+    ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
 )
 sys.path.insert(0, str(TOOLS_ANDROID))
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
@@ -156,6 +156,18 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     if result["mode"] == "ui_e2e" and result["keep_app_open"]:
         raise ConfigError("mode=ui_e2e richiede keep_app_open=false.")
     return result
+
+
+def android_report_directory() -> Path:
+    if ACTIVE_PROJECT_CONFIG is None:
+        raise RunnerError("Configurazione project.json non inizializzata.")
+    try:
+        return resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_CONFIG, "host.kubuntu",
+            "target.native-android", "android/test-reports",
+        )
+    except ProjectConfigError as error:
+        raise RunnerError(f"Directory report Android non valida: {error}") from error
 
 
 def ui_e2e_test_command() -> list[str]:
@@ -456,7 +468,7 @@ def main(argv: list[str] | None = None) -> int:
             report["phases"]["cleanup"] = {"status": "SKIP", "reason": "dry_run"}
             report["finished_utc"] = datetime.now(timezone.utc).isoformat()
             report["duration_seconds"] = round(time.monotonic() - started, 2)
-            dry_report_dir = ROOT / "build" / "android" / "test-reports"
+            dry_report_dir = android_report_directory()
             dry_report_dir.mkdir(parents=True, exist_ok=True)
             dry_report_path = dry_report_dir / f"app-test-runner-dry-run-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
             dry_report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
@@ -747,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
         report["result"] = "SUCCESS"
         exit_code = 0
 
-    report_dir = ROOT / "build" / "android" / "test-reports"
+    report_dir = android_report_directory()
     report_dir.mkdir(parents=True, exist_ok=True)
     report_path = report_dir / f"app-test-runner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
