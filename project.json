@@ -1554,7 +1554,7 @@
         },
         "builder": {
           "profile": "Debug",
-          "serial": "emulator-5554",
+          "serial": null,
           "ui_testing": false,
           "adb_timeout": 15,
           "build_timeout": 1800,
