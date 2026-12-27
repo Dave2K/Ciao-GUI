@@ -1532,6 +1532,133 @@
           "ms-vscode.wasm-dwarf-debugging"
         ]
       }
+    },
+    "tools": {
+      "android": {
+        "lifecycle": {
+          "app_name": "Ciao-GUI",
+          "app_package": "com.dave2k.ciaogui",
+          "avd_name": null,
+          "avd_selection_confirmed": false,
+          "serial": null,
+          "timeout": 10,
+          "adb_timeout": 10,
+          "boot_timeout": 120,
+          "app_timeout": 20,
+          "wait_time": 5,
+          "app_mode": "restart",
+          "keep_emulator_open": false,
+          "defer_emulator_shutdown": false,
+          "shutdown_avd": false,
+          "dry_run": false,
+          "verbose": false
+        },
+        "builder": {
+          "profile": "Debug",
+          "serial": "emulator-5554",
+          "ui_testing": false,
+          "adb_timeout": 15,
+          "build_timeout": 1800,
+          "dry_run": false,
+          "verbose": false
+        },
+        "app_test_runner": {
+          "profiles": {
+            "default": {
+              "mode": "installed_app",
+              "app_name": "Impostazioni Android",
+              "app_package": "com.android.settings",
+              "avd_name": null,
+              "serial": null,
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": "tools/android/app-test-runner/test_android_settings.py",
+              "test_args": [],
+              "adb_timeout": 15,
+              "boot_timeout": 120,
+              "build_timeout": 1800,
+              "install_timeout": 120,
+              "app_timeout": 60,
+              "test_timeout": 60,
+              "cleanup_timeout": 120,
+              "wait_time": 5,
+              "keep_app_open": false,
+              "keep_emulator_open": false,
+              "dry_run": false,
+              "verbose": false
+            },
+            "pipeline": {
+              "mode": "pipeline",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "avd_name": null,
+              "serial": null,
+              "profile": "Release",
+              "apk_path": null,
+              "test_script": "scripts/test/test-android-smoke.py",
+              "test_args": [],
+              "adb_timeout": 15,
+              "boot_timeout": 120,
+              "build_timeout": 1800,
+              "install_timeout": 120,
+              "app_timeout": 60,
+              "test_timeout": 120,
+              "cleanup_timeout": 120,
+              "wait_time": 5,
+              "keep_app_open": true,
+              "keep_emulator_open": false,
+              "dry_run": false,
+              "verbose": false
+            },
+            "lifecycle_only": {
+              "mode": "lifecycle_only",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "avd_name": "Medium_Phone_API_37.0",
+              "serial": null,
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": null,
+              "test_args": [],
+              "adb_timeout": 15,
+              "boot_timeout": 120,
+              "build_timeout": 1800,
+              "install_timeout": 120,
+              "app_timeout": 60,
+              "test_timeout": 120,
+              "cleanup_timeout": 120,
+              "wait_time": 0,
+              "keep_app_open": false,
+              "keep_emulator_open": false,
+              "dry_run": false,
+              "verbose": true
+            },
+            "ui_e2e": {
+              "mode": "ui_e2e",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "avd_name": "Medium_Phone_API_37.0",
+              "serial": null,
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": null,
+              "test_args": [],
+              "adb_timeout": 15,
+              "boot_timeout": 120,
+              "build_timeout": 1800,
+              "install_timeout": 120,
+              "app_timeout": 60,
+              "test_timeout": 900,
+              "cleanup_timeout": 120,
+              "wait_time": 5,
+              "keep_app_open": false,
+              "keep_emulator_open": false,
+              "dry_run": false,
+              "verbose": false
+            }
+          }
+        }
+      }
     }
   }
 }
