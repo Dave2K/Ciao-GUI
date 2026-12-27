@@ -242,11 +242,17 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
         if pair in layout_pairs:
             errors.append(f"{location}: configurazione build duplicata per {pair}.")
         layout_pairs.add(pair)
-        for directory_index, directory in enumerate(item.get("directories", [])):
+        directories = item.get("directories", [])
+        if not isinstance(directories, list):
+            directories = []
+        for directory_index, directory in enumerate(directories):
             if isinstance(directory, str) and directory.strip():
                 path = Path(directory)
                 if path.is_absolute() or "\\" in directory or ".." in path.parts:
                     errors.append(f"{location}.directories[{directory_index}]: percorso non relativo o non sicuro {directory!r}.")
+                if directory in layout_directories:
+                    errors.append(f"{location}.directories[{directory_index}]: directory build duplicata {directory!r}.")
+                layout_directories.add(directory)
 
     host_targets = execution.get("host_targets", [])
     if not isinstance(host_targets, list):
