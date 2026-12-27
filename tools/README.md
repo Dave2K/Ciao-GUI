@@ -21,7 +21,7 @@ La configurazione persistente descrive il progetto e le preferenze operative con
 |---|---|---|---|
 | `common/project_config.py` | Lettore canonico di `project.json`: risoluzione dalla root, CLI `-c FILE`, controllo versione e struttura minima. | Comune a tutti gli strumenti che adottano il contratto v2. | [config.md](common/config.md) |
 | `common/config.py` | Lettore precedente per `params.json` e `-path`. | Legacy; non usare per nuovi strumenti. | [config.md](common/config.md) |
-| `common/interaction.py` | Primitive prompt della convenzione precedente. | Legacy; non è il selettore AVD moderno. | [interaction.md](common/interaction.md) |
+| `common/interaction.py` | Primitive di input/menu nate nella convenzione precedente; `avd_selection.py` usa `choose_value` per le scelte AVD. | Uso circoscritto alle selezioni esplicite; non usare per raccogliere configurazione persistente. | [interaction.md](common/interaction.md) |
 
 ## Componenti Android
 
