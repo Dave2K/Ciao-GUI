@@ -125,6 +125,17 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertIn("mantenuto acceso", message)
         run.assert_not_called()
 
+    def test_aggregate_cleanup_does_not_kill_an_avd_already_stopped(self) -> None:
+        with patch.object(module, "running_avds", return_value={}), patch.object(
+            module.subprocess, "run",
+        ) as run:
+            message = module.finalize_android_target_avd(
+                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                initial_serial=None, selected_serial="emulator-5554",
+            )
+        self.assertIn("già spento", message)
+        run.assert_not_called()
+
 
 class TestSuiteOutputTests(unittest.TestCase):
     def setUp(self) -> None:
