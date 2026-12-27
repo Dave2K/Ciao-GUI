@@ -1,7 +1,7 @@
 # Stato del progetto
 
 **Branch di integrazione:** `main`.  
-**Priorità corrente:** completare la centralizzazione in `project.json` v2. Contratto, schema, validatore, lettore comune, `setup-build`, updater Linux e tool Android (lifecycle, builder, runner) sono stati aggiornati; restano test Kubuntu e migrazione degli altri consumer. La prima validazione avverrà su Kubuntu; il completamento delle conversioni Bash/PowerShell su Windows e macOS è temporaneamente subordinato a questa attività. La copertura UI multipiattaforma resta un obiettivo successivo, non annullato.
+**Priorità corrente:** completare la centralizzazione in `project.json` v2. Contratto, schema, validatore, lettore comune, `setup-build`, updater Linux e tool Android (lifecycle, builder, runner) sono stati aggiornati; CI Linux PASS 11/11 gruppi; resta la verifica runtime sul clone Kubuntu e la migrazione degli altri consumer. La prima validazione avverrà su Kubuntu; il completamento delle conversioni Bash/PowerShell su Windows e macOS è temporaneamente subordinato a questa attività. La copertura UI multipiattaforma resta un obiettivo successivo, non annullato.
 
 ## Prodotto
 
