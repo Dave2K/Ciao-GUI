@@ -104,6 +104,23 @@ def desktop_build_root() -> Path:
     return ROOT / "build" / host
 
 
+def desktop_report_directory() -> Path:
+    if ACTIVE_PROJECT_DOCUMENT is None:
+        raise BlockedError("Configurazione project.json non inizializzata.")
+    if sys.platform == "win32":
+        host_id, target_id = "host.windows", "target.native-windows-desktop"
+    elif sys.platform.startswith("linux"):
+        host_id, target_id = "host.kubuntu", "target.native-linux-desktop"
+    else:
+        raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
+    try:
+        return resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_DOCUMENT, host_id, target_id, "test-reports",
+        )
+    except ProjectConfigError as error:
+        raise BlockedError(f"Directory report Native UI E2E non valida: {error}") from error
+
+
 def desktop_cargo_target() -> Path:
     if ACTIVE_PROJECT_DOCUMENT is None:
         raise BlockedError("Configurazione project.json non inizializzata.")
@@ -448,9 +465,8 @@ def run_desktop() -> tuple[SlintMcp, Any, Any]:
     cargo = shutil.which("cargo")
     if not cargo:
         raise BlockedError("cargo non disponibile")
-    build_root = desktop_build_root()
     target = desktop_cargo_target()
-    report_dir = build_root / "test-reports"
+    report_dir = desktop_report_directory()
     target.mkdir(parents=True, exist_ok=True)
     report_dir.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -823,7 +839,7 @@ def main(argv: list[str] | None = None) -> int:
                             if delete_control:
                                 client.click(delete_control)
                                 client.press_return(windows[0])
-                        report = desktop_build_root() / "test-reports"
+                        report = desktop_report_directory()
                         report.mkdir(parents=True, exist_ok=True)
                         client.screenshot(windows[0], report / f"{args.target}-ui-e2e-failure.png")
             except Exception:
