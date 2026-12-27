@@ -120,7 +120,7 @@ jobs:
         run: python scripts/test/test-suite.py --step web-e2e
 
   android-runtime:
-    name: Android emulator API 37.0 — ${{ matrix.avd_name }}
+    name: Android emulator API 37 — ${{ matrix.avd_name }}
     needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -219,8 +219,8 @@ jobs:
       - name: Run Android suites on configured API 37.0 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: "37.0"
-          system-image-api-level: "37.0"
+          api-level: "37"
+          system-image-api-level: "37"
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
