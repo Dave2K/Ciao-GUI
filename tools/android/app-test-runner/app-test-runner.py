@@ -35,9 +35,9 @@ PARAM_KEYS = {
     "keep_emulator_open", "dry_run", "verbose",
 }
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
-UI_E2E_PORT = 8091
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
+UI_E2E_PORT = 0
 
 
 class RunnerError(RuntimeError):
@@ -66,6 +66,12 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         project = load_project_config(ROOT, cli.config_path)
     except ProjectConfigError as error:
         raise ConfigError(str(error)) from error
+    native_ui_e2e = project.get("execution", {}).get("tools", {}).get("native_ui_e2e", {})
+    port = native_ui_e2e.get("port") if isinstance(native_ui_e2e, dict) else None
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise ConfigError("execution.tools.native_ui_e2e.port deve essere un intero tra 1 e 65535.")
+    global UI_E2E_PORT
+    UI_E2E_PORT = port
     profiles = (
         project.get("execution", {}).get("tools", {}).get("android", {})
         .get("app_test_runner", {}).get("profiles")
@@ -296,7 +302,8 @@ def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose
         raise RunnerError(f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}")
     started = run_process(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
-         "--ez", "ciao_gui_ui_testing", "true"],
+         "--ez", "ciao_gui_ui_testing", "true",
+         "--ei", "ciao_gui_ui_testing_port", str(UI_E2E_PORT)],
         timeout=timeout, verbose=verbose,
     )
     if started.returncode != 0:
