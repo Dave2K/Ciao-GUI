@@ -4,7 +4,7 @@
 
 Questo documento è la fonte canonica per lo stato della conversione degli script e per l'adozione dello standard JSON. Viene aggiornato insieme a ogni fase significativa della migrazione.
 
-La strategia multipiattaforma resta: **Kubuntu/Linux → Windows → macOS/iOS**. La logica condivisa viene implementata una volta in Python; le verifiche di compatibilità sono registrate separatamente per ogni piattaforma.
+La strategia multipiattaforma resta **Kubuntu/Linux → Windows → macOS/iOS**, ma la conversione degli script è temporaneamente sospesa per anticipare la centralizzazione in `project.json`. La priorità è aggiornare contratto dati, schema, lettore comune, script, task e test; la conversione Windows/macOS/iOS riprenderà dopo la stabilizzazione e la prima validazione su Kubuntu. La logica condivisa viene implementata una volta in Python; le verifiche di compatibilità sono registrate separatamente per ogni piattaforma.
 
 Gli esiti ammessi sono:
 - **PASS** — prova eseguita e superata, con evidenza disponibile;
@@ -44,17 +44,20 @@ Gli script Python che orchestrano test o verifiche automatiche adottano un outpu
 
 Gli script legacy Bash/PowerShell rimasti possono restare temporaneamente nel repository come riferimenti non evolutivi: non sono previsti interventi di conversione uno-a-uno per conservarli. La funzionalità viene trasferita nelle corrispondenti implementazioni Python e le task/guide convergono progressivamente su queste ultime.
 
-## Standard comune
+## Standard comune — transizione verso project.json
 
 | Requisito | Stato |
 |---|---|
-| Configurazione componenti in JSON; selezione platform/target e modalità output via CLI | IMPLEMENTATO IN update-environment |
-| Un `params.json` effettivo per ogni strumento | DA APPLICARE |
-| `params.example.json` per ogni strumento | DA APPLICARE |
-| Argomenti CLI `--platform`, `--target`, `-path`, `--silent` | IMPLEMENTATI IN update-environment; gli altri strumenti mantengono il proprio contratto |
-| Ricerca predefinita nella cartella dello strumento | IMPLEMENTATA NEL MODULO COMUNE; integrata in `update-environment` |
-| Validazione rigorosa e diagnostica | IMPLEMENTATA NEL MODULO COMUNE |
-| Test automatici del modulo comune | `config.py`: 13/13 PASS su Kubuntu; `interaction.py`: 11/11 PASS su Kubuntu (suite legacy) |
+| `project.json` come fonte unica dei dati strutturali e operativi condivisi | DECISO; contratto da definire e implementare |
+| Lettore comune con selezione `-c FILE` e risoluzione indipendente dalla directory corrente | DA IMPLEMENTARE |
+| Selezione automatica della sezione tramite ID stabili di host, target e operazione | DA IMPLEMENTARE |
+| Schema e validatore per configurazione strutturale e operativa | V1 IMPLEMENTATO; evoluzione versionata da realizzare |
+| Fixture dedicata per test, senza alterare la configurazione reale | DA IMPLEMENTARE |
+| `params.json` e `params.example.json` per parametri condivisi di progetto | LEGACY; da eliminare dopo la migrazione dei consumer |
+| Configurazioni locali per segreti, credenziali e valori specifici dell'host | DA DEFINIRE nel nuovo contratto |
+| Test automatici del lettore e dei contratti CLI | DA IMPLEMENTARE |
+
+Le righe dell'inventario sottostante descrivono ancora lo stato effettivo degli strumenti sul branch di origine: l'uso di `-path` e dei JSON dedicati non è stato ancora migrato.
 
 ## Inventario strumenti
 
