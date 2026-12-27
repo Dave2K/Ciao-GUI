@@ -286,6 +286,64 @@ class ToolchainDiscoveryTests(unittest.TestCase):
                 self.assertEqual(android_build.find_java_home(), home.resolve())
 
 
+
+class ProjectBuildLayoutTests(unittest.TestCase):
+    def test_prepare_context_uses_selected_android_build_layout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            directories = [
+                "custom-host/android/cargo/debug",
+                "custom-host/android/cargo/release",
+                "custom-host/android/logs/debug",
+                "custom-host/android/logs/release",
+                "custom-host/android/cache/gradle/user-home",
+                "custom-host/android/gradle/build",
+                "custom-host/android/cache/gradle/project-cache",
+                "custom-host/android/artifacts/jniLibs",
+                "custom-host/android/artifacts/apk",
+                "custom-host/android/cache/signing",
+            ]
+            project = {
+                "schema_version": 2,
+                "execution": {
+                    "build_layout": [{
+                        "host": "host.kubuntu",
+                        "target": "target.native-android",
+                        "directories": directories,
+                    }]
+                },
+            }
+            cargo_target = root / "build/custom-host/android/cargo"
+            cargo_target.mkdir(parents=True)
+            gradle_root = root / "build/custom-host/android/cache/tools/gradle"
+            gradle_bin = gradle_root / f"gradle-{android_build.GRADLE_VERSION}" / "bin"
+            gradle_bin.mkdir(parents=True)
+            (gradle_bin / "gradle").write_text("", encoding="utf-8")
+            args = mock.Mock(
+                profile="Debug", serial="emulator-5554",
+                ui_testing=False, dry_run=True,
+            )
+            with (
+                mock.patch.object(android_build, "ROOT", root),
+                mock.patch.object(android_build, "GRADLE_INSTALL_DIRECTORY", str(gradle_root)),
+                mock.patch.object(android_build, "find_sdk", return_value=root / "sdk"),
+                mock.patch.object(android_build, "find_ndk", return_value=(root / "ndk", "30.1.0")),
+                mock.patch.object(android_build, "find_java_home", return_value=root / "jdk"),
+                mock.patch.object(android_build, "find_adb", return_value="adb"),
+                mock.patch.object(android_build, "host_ndk_tag", return_value="linux-x86_64"),
+                mock.patch.object(android_build.platform, "system", return_value="Linux"),
+            ):
+                context = android_build.prepare_context(args, project)
+            self.assertEqual(context.cargo_target, cargo_target)
+            self.assertEqual(context.log_dir, root / "build/custom-host/android/logs/debug")
+            self.assertEqual(context.gradle_user_home, root / "build/custom-host/android/cache/gradle/user-home")
+            self.assertEqual(context.gradle_build_dir, root / "build/custom-host/android/gradle/build")
+            self.assertEqual(context.gradle_project_cache, root / "build/custom-host/android/cache/gradle/project-cache")
+            self.assertEqual(context.jni_libs_dir, root / "build/custom-host/android/artifacts/jniLibs")
+            self.assertEqual(context.apk_dir, root / "build/custom-host/android/artifacts/apk")
+            self.assertEqual(context.signing_dir, root / "build/custom-host/android/cache/signing")
+
+
 class BuildPreparationTests(unittest.TestCase):
     def make_context(self, root: Path) -> android_build.BuildContext:
         ndk = root / "ndk"
