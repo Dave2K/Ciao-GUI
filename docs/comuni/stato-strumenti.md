@@ -59,6 +59,10 @@ Gli script legacy Bash/PowerShell rimasti possono restare temporaneamente nel re
 
 Le righe dell'inventario sottostante distinguono i consumer migrati dai consumer legacy. La migrazione a `-c` e `project.json` non è ancora completa per tutti gli strumenti.
 
+## Suite di test e limiti di esecuzione
+
+`scripts/test/test-suite.py` applica timeout per comando e per step del target, configurati in `project.json` → `execution.tools.test_suite`. In modalità essenziale visualizza un punto per ogni step avviato; l'esito completo resta nel riepilogo e nei report. Il timeout è registrato come FAIL e l'output parziale viene conservato nel log.
+
 ## Inventario strumenti
 
 - Per lo stato verificato di `workspace-startup.py` e della task VS Code 40, fare riferimento alla relativa riga dell'inventario sottostante.
