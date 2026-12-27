@@ -5,6 +5,8 @@ import io
 import subprocess
 import symtable
 import sys
+import threading
+import time
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -36,23 +38,23 @@ class TestSuiteOutputTests(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("TARGET android: android-ui-e2e")
-        self.assertRegex(output.getvalue(), r"^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\] \\. TARGET android: android-ui-e2e\\n$")
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \. TARGET android: android-ui-e2e\n$")
 
     def test_report_uses_message_when_verbalized(self) -> None:
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("test in corso", verbalize=True)
-        self.assertRegex(output.getvalue(), r"^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\] test in corso\\n$")
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] test in corso\n$")
 
     def test_report_prints_end_timestamp_without_second_dot(self) -> None:
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("fine test", marker=False)
-        self.assertRegex(output.getvalue(), r"^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\]\\n$")
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\n$")
         self.assertNotIn(".", output.getvalue())
 
     def test_diagnostic_excerpt_prefers_stderr(self) -> None:
-        self.assertEqual(module.diagnostic_excerpt("stdout detail", "first error\\nsecond error"), "first error | second error")
+        self.assertEqual(module.diagnostic_excerpt("stdout detail", "first error\nsecond error"), "first error | second error")
 
     def test_diagnostic_excerpt_falls_back_to_stdout(self) -> None:
         self.assertEqual(module.diagnostic_excerpt("failure detail", ""), "failure detail")
@@ -99,6 +101,63 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertEqual(results[0]["reason"], "assertion failed")
         self.assertIn("[FAIL] Python child - assertion failed", output)
         self.assertIn("assertion failed", errors)
+
+    def test_stream_is_forwarded_before_child_exits(self) -> None:
+        class SignalingStream(io.StringIO):
+            def __init__(self) -> None:
+                super().__init__()
+                self.written = threading.Event()
+
+            def write(self, value: str) -> int:
+                result = super().write(value)
+                if "early output" in value:
+                    self.written.set()
+                return result
+
+        sink = SignalingStream()
+        command = [sys.executable, "-u", "-c", "import time; print('early output', flush=True); time.sleep(0.6)"]
+        result: list = []
+        worker = threading.Thread(
+            target=lambda: result.append(
+                module.run_streaming_process(command, cwd=ROOT, env={}, timeout=2)
+            )
+        )
+        with patch.object(module.sys, "stdout", sink):
+            worker.start()
+            self.assertTrue(sink.written.wait(0.3), "child output was not forwarded while it was running")
+            self.assertTrue(worker.is_alive(), "child had already exited before output was observed")
+            worker.join(timeout=2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(result[0].returncode, 0)
+
+    def test_keyboard_interrupt_terminates_child(self) -> None:
+        class FakeProcess:
+            def __init__(self) -> None:
+                self.stdout = io.StringIO("")
+                self.stderr = io.StringIO("")
+                self.returncode = None
+                self.terminated = False
+
+            def poll(self):
+                return self.returncode
+
+            def terminate(self) -> None:
+                self.terminated = True
+                self.returncode = -15
+
+            def wait(self, timeout=None):
+                return self.returncode
+
+            def kill(self) -> None:
+                self.returncode = -9
+
+        process = FakeProcess()
+        with patch.object(module.subprocess, "Popen", return_value=process), patch.object(
+            module.queue.Queue, "get", side_effect=KeyboardInterrupt
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                module.run_streaming_process(["fake"], cwd=ROOT, env={}, timeout=10)
+        self.assertTrue(process.terminated)
 
     def test_python_unit_test_suites_exist_and_exclude_runtime_settings_test(self) -> None:
         suites = module.python_unit_test_suites()
