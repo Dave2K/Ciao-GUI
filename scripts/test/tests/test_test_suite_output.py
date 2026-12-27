@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import subprocess
+import symtable
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -25,6 +26,12 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.COMMAND_TIMEOUT = 900
         module.TARGET_STEP_TIMEOUT = 300
 
+
+    def test_main_does_not_shadow_report_function(self) -> None:
+        source = (ROOT / "scripts" / "test" / "test-suite.py").read_text(encoding="utf-8")
+        module_symbols = symtable.symtable(source, "test-suite.py", "exec")
+        main_symbols = next(child for child in module_symbols.get_children() if child.get_name() == "main")
+        self.assertTrue(main_symbols.lookup("report").is_global())
 
     def test_report_uses_one_dot_when_not_verbalized(self) -> None:
         output = io.StringIO()

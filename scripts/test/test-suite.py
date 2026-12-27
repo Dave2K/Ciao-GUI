@@ -746,7 +746,7 @@ def main() -> int:
         status: sum(1 for item in results if item["status"] == status)
         for status in ("PASS", "FAIL", "BLOCKED", "SKIP")
     }
-    report = {
+    report_payload = {
         "project": "Ciao-GUI",
         "host": host,
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
@@ -756,7 +756,7 @@ def main() -> int:
         "summary": counts,
     }
     report_path = report_dir / f"test-suite-{args.step}.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(json.dumps(report_payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if LOG_CHUNKS:
         LOG_PATH.write_text("\n".join(LOG_CHUNKS), encoding="utf-8")
 
