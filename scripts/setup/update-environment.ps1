@@ -411,7 +411,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     
     Write-Host ''
     Write-Host '==== Riepilogo ===='
-    Write-Host "OK: $script:PassCount | Avvisi: $script:WarnCount | Errori: $script:FailCount"
+    Write-Host "OK: $($script:PassCount) | Avvisi: $($script:WarnCount) | Errori: $($script:FailCount)"
     Write-Host 'Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti.'
     if ($script:PythonNeedsUpdate) {
         Write-Host ''
