@@ -258,7 +258,7 @@ def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
 
 
 def lifecycle_params(
-    config: dict[str, Any], *, serial: str | None, app_mode: str, keep_open: bool,
+    config: dict[str, Any], *, serial: str | None, app_mode: str,
     emulator_policy: str | None = None,
 ) -> dict[str, Any]:
     return {
@@ -425,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         preflight_file = write_tool_config(
             temp_root, "lifecycle-preflight.json", "lifecycle",
             lifecycle_params(
-                config, serial=config["serial"], app_mode="none", keep_open=True,
+                config, serial=config["serial"], app_mode="none",
                 emulator_policy="keep_open",
             ),
         )
@@ -512,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
                 lifecycle_params(
                     config, serial=serial,
                     app_mode="none" if mode == "lifecycle_only" else "start",
-                    keep_open=True, emulator_policy="keep_open",
+                    emulator_policy="keep_open",
                 ),
             )
             launched = run_process(
@@ -637,7 +637,6 @@ def main(argv: list[str] | None = None) -> int:
                 temp_root, "lifecycle-cleanup.json", "lifecycle",
                 lifecycle_params(
                     config, serial=serial, app_mode=cleanup_mode,
-                    keep_open=True,
                     emulator_policy=config["emulator_policy"],
                 ),
             )
