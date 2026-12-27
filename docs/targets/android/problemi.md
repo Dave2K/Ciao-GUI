@@ -12,6 +12,18 @@
 - **Verifiche:** test unitari per profilo configurato con più emulatori attivi, profilo senza AVD esplicito e selezione singola senza prompt superati nella CI GitHub Actions della PR #34 (27/12/2026). La conferma runtime richiede una nuova esecuzione di `python3 scripts/test/test-suite.py --target android` su Kubuntu.
 - **Prossimo passo:** verificare che UI E2E, smoke e probe riportino e usino lo stesso seriale nell'esecuzione aggregata; poi aggiornare lo stato a TESTATO se l'esito è PASS.
 
+## AND-002 — Il runner UI E2E non ripristina lo stato iniziale dell'AVD
+
+- **Creato:** 2026-12-27.
+- **Ultimo aggiornamento:** 2026-12-27.
+- **Stato:** CORREZIONE INTEGRATA, VERIFICA RUNTIME DA ESEGUIRE.
+- **Target:** Android (host Kubuntu/Linux).
+- **Problema:** il target aggregato lasciava acceso l'AVD anche quando era stato avviato dalla suite.
+- **Diagnosi:** il profilo `ui_e2e` impostava `emulator_policy: keep_open`; il runner applicava correttamente tale policy nel cleanup. Il riepilogo aggregato poteva quindi risultare PASS pur lasciando l'emulatore aperto.
+- **Comportamento richiesto:** ripristinare lo stato iniziale. Se l'AVD era spento all'ingresso e viene avviato dal runner, deve essere spento al termine; se era già acceso, deve restare acceso.
+- **Correzione:** introdotta la policy runner `restore_initial`, risolta in `close_after` oppure `keep_open` in base al flag `avd_started_by_runner`. Il report cleanup registra sia la policy configurata sia quella effettivamente applicata.
+- **Verifica residua:** eseguire il target aggregato con AVD inizialmente spento e verificare lo spegnimento; ripetere con AVD inizialmente acceso e verificare che resti acceso.
+
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
 
 - **Creato:** non ricostruibile.

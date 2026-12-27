@@ -177,11 +177,24 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
             self.load(self.project_path)
 
-    def test_emulator_policy_accepts_both_end_states(self):
-        for policy in ("keep_open", "close_after"):
+    def test_emulator_policy_accepts_all_supported_policies(self):
+        for policy in ("keep_open", "close_after", "restore_initial"):
             with self.subTest(policy=policy):
                 config = self.load(self.write_params({"emulator_policy": policy}))
                 self.assertEqual(config["emulator_policy"], policy)
+
+    def test_restore_initial_closes_only_avd_started_by_runner(self):
+        config = {"emulator_policy": "restore_initial"}
+        self.assertEqual(RUNNER.cleanup_emulator_policy(config, avd_started_by_runner=True), "close_after")
+        self.assertEqual(RUNNER.cleanup_emulator_policy(config, avd_started_by_runner=False), "keep_open")
+
+    def test_explicit_emulator_policies_keep_their_meaning(self):
+        for policy in ("keep_open", "close_after"):
+            with self.subTest(policy=policy):
+                self.assertEqual(
+                    RUNNER.cleanup_emulator_policy({"emulator_policy": policy}, avd_started_by_runner=True),
+                    policy,
+                )
 
     def test_invalid_emulator_policy_is_rejected(self):
         self.write_params({"emulator_policy": "automatic"})

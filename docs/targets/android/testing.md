@@ -25,8 +25,9 @@ Il target aggregato esegue UI E2E prima di smoke e probe.
 1. UI E2E usa il profilo `execution.tools.android.app_test_runner.profiles.ui_e2e` di `project.json`. Il profilo corrente identifica `Medium_Phone_API_37.0`.
 2. Dopo il PASS dell'UI E2E, la suite individua il seriale ADB associato all'AVD dichiarato nel profilo e lo inserisce nell'ambiente condiviso dal coordinatore.
 3. Ogni step successivo riceve una copia aggiornata dell'ambiente e riutilizza lo stesso seriale. Non viene consultato nuovamente il menu se il seriale è ancora valido.
-4. Se il profilo non dichiara né `avd_name` né `serial`, è possibile proseguire automaticamente soltanto quando è attivo un unico AVD; con più AVD attivi la suite segnala una configurazione ambigua.
-5. Nei singoli step smoke e probe, un seriale esplicito viene convalidato. In assenza di seriale, un unico AVD pronto viene selezionato automaticamente; se ne risultano attivi più di uno viene richiesta la scelta.
+4. Il profilo `ui_e2e` usa `emulator_policy: restore_initial`: al termine il runner spegne l'AVD se lo ha avviato, mentre lo lascia acceso se era già attivo prima della suite. La regola vale anche in caso di errore.
+5. Se il profilo non dichiara né `avd_name` né `serial`, è possibile proseguire automaticamente soltanto quando è attivo un unico AVD; con più AVD attivi la suite segnala una configurazione ambigua.
+6. Nei singoli step smoke e probe, un seriale esplicito viene convalidato. In assenza di seriale, un unico AVD pronto viene selezionato automaticamente; se ne risultano attivi più di uno viene richiesta la scelta.
 
 Sono considerati disponibili soltanto gli AVD installati e pronti su ADB. Un profilo installato ma spento non compare nell'elenco degli AVD già avviati. I dispositivi fisici USB non sono un fallback dei test.
 
@@ -48,6 +49,7 @@ I test unitari verificano selezione, propagazione del seriale, configurazione, o
 - **26/12/2026 — Kubuntu, commit `f01343f`:** target aggregato Android PASS=5, FAIL=0, BLOCKED=0, SKIP=0. UI E2E, smoke e probe riusciti su `Medium_Phone_API_37.0`; in quella esecuzione l'AVD era già acceso. Report aggregato `build/linux/test-reports/test-suite-target-android.json`.
 - **26/12/2026 — Kubuntu:** `lifecycle_only` con AVD inizialmente spento ha verificato autostart e cleanup con spegnimento effettivo. Report `app-test-runner-20261226-032345.json`. Questa prova non certifica la suite aggregata.
 - **27/12/2026 — correzione seriale AVD:** PR #34 integrata in `main`; GitHub Actions CI PASS, inclusi i test unitari di propagazione seriale e selezione AVD. La nuova esecuzione runtime aggregata su Kubuntu resta necessaria per confermare il riuso sul dispositivo reale.
+- **27/12/2026 — runtime dopo PR #34:** target aggregato Kubuntu PASS=7, FAIL=0, BLOCKED=0, SKIP=0. L'esecuzione ha però lasciato acceso l'AVD avviato dalla suite: il profilo `ui_e2e` era configurato `keep_open`. La correzione della policy di ripristino dello stato iniziale è tracciata in AND-002; il nuovo runtime dovrà verificare sia l'AVD inizialmente spento sia quello inizialmente acceso.
 
 La probe UI è diagnostica: la gerarchia UIAutomator acquisita in precedenza conteneva due nodi e non esponeva i controlli Slint cliccabili. Per i flussi funzionali fare riferimento alla suite UI E2E.
 
