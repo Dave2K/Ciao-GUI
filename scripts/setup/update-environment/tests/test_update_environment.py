@@ -262,7 +262,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         path = self.write_config([])
         output = __import__("io").StringIO()
         with contextlib.redirect_stderr(output):
-            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-path", str(path)])
+            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-c", str(path)])
         self.assertEqual(code, 2)
         self.assertIn("radice", output.getvalue())
 
