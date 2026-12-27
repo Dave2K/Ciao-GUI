@@ -1081,12 +1081,15 @@ def update_android_sdk(module: dict[str, Any]) -> None:
             relative = image_path.relative_to(sdk).as_posix()
             if relative not in images:
                 images.append(relative)
-    if not images:
-        default_image = image_config.get("default")
-        if not isinstance(default_image, str) or "{latest_android_system_image}" not in default_image:
-            raise ConfigError("android.sdk.system_image.default deve usare {latest_android_system_image}.")
-        latest_image = latest_android_system_image(android_cli, sdk)
-        images = [default_image.replace("{latest_android_system_image}", latest_image.removeprefix("system-images/"))]
+    default_image = image_config.get("default")
+    if not isinstance(default_image, str) or "{latest_android_system_image}" not in default_image:
+        raise ConfigError("android.sdk.system_image.default deve usare {latest_android_system_image}.")
+    latest_image = latest_android_system_image(android_cli, sdk)
+    latest_image = default_image.replace(
+        "{latest_android_system_image}", latest_image.removeprefix("system-images/")
+    )
+    if latest_image not in images:
+        images.append(latest_image)
     configured_packages = module.get("packages")
     if not isinstance(configured_packages, list) or not all(
         isinstance(item, str) and item.strip() for item in configured_packages
