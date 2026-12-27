@@ -12,7 +12,8 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 
 ## Istruzioni operative dell'assistente
 
-- [Ruolo e procedure operative](assistente/ruolo-e-procedure.md) — da consultare prima della documentazione generale, comune e del target.
+- [Direttive astratte di comportamento](assistente/comportamento.md) — principi indipendenti dall'identità dell'istanza.
+- [Ruolo e procedure operative](assistente/ruolo-e-procedure.md) — applicazione delle direttive al repository corrente; da consultare prima della documentazione generale, comune e del target.
 - [Archivio delle baseline storiche](assistente/registro-operativo.md) — evidenze storiche recuperate dalla cronologia Git; non è un trace operativo corrente.
 
 ## Riferimenti principali
