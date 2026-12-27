@@ -54,10 +54,10 @@ La convenzione si applica alle conversioni future di script Bash/PowerShell che 
 ## Timeout e avanzamento della suite
 
 `scripts/test/test-suite.py` legge da `project.json` → `execution.tools.test_suite`:
-- `command_timeout`: timeout massimo in secondi per ciascun comando/test figlio;
-- `target_step_timeout`: timeout massimo in secondi per ciascuno step della suite di un target.
+- `command_timeout`: limite complessivo in secondi per l'intera esecuzione di un target;
+- `target_step_timeout`: limite in secondi per ciascun singolo step/test del target.
 
-In modalità normale la suite target stampa un punto `.` all'avvio di ogni step, sulla stessa riga; al termine mostra gli esiti sintetici. `--verbose` mantiene l'output dettagliato e disattiva la riga di avanzamento. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
+La funzione comune `report(message, verbalize)` centralizza l'avanzamento: in modalità essenziale stampa un punto all'avvio di ogni step e un secondo timestamp alla sua conclusione, senza duplicare il punto; in modalità `--verbose` stampa il messaggio di inizio e fine. I timestamp locali (`YYYY-MM-DD HH:MM:SS`) consentono di misurare la durata anche quando l'output dei processi figli è acquisito dal runner. Il budget complessivo è 15 minuti e il limite per singolo step è 5 minuti. `--verbose` mantiene l'output dettagliato. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
 
 ## Registro e tracciabilità
 

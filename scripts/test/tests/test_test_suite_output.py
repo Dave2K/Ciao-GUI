@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import subprocess
+import symtable
 import sys
 import unittest
 from contextlib import redirect_stdout
@@ -22,8 +23,34 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.VERBOSE = False
         module.LOG_CHUNKS = []
         module.LOG_PATH = None
-        module.COMMAND_TIMEOUT = 1800
-        module.TARGET_STEP_TIMEOUT = 2400
+        module.COMMAND_TIMEOUT = 900
+        module.TARGET_STEP_TIMEOUT = 300
+
+
+    def test_main_does_not_shadow_report_function(self) -> None:
+        source = (ROOT / "scripts" / "test" / "test-suite.py").read_text(encoding="utf-8")
+        module_symbols = symtable.symtable(source, "test-suite.py", "exec")
+        main_symbols = next(child for child in module_symbols.get_children() if child.get_name() == "main")
+        self.assertTrue(main_symbols.lookup("report").is_global())
+
+    def test_report_uses_one_dot_when_not_verbalized(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.report("test in corso", verbalize=False)
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \. $")
+
+    def test_report_uses_message_when_verbalized(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.report("test in corso", verbalize=True)
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] test in corso\n$")
+
+    def test_report_prints_end_timestamp_without_second_dot(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.report("fine test", verbalize=False, marker=False)
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\n$")
+        self.assertNotIn(".", output.getvalue())
 
     def test_diagnostic_excerpt_prefers_stderr(self) -> None:
         self.assertEqual(
@@ -73,11 +100,11 @@ class TestSuiteOutputTests(unittest.TestCase):
             module.subprocess, "run", side_effect=subprocess.TimeoutExpired(["fake"], 12, output="partial output")
         ), redirect_stdout(output):
             results = []
-            module.COMMAND_TIMEOUT = 12
+            module.TARGET_STEP_TIMEOUT = 12
             module.run_command("Slow test", ["fake"], {}, results)
-        self.assertIn("[FAIL] Slow test - TIMEOUT dopo 12s", output.getvalue())
+        self.assertIn("[FAIL] Slow test - TIMEOUT step dopo 12s", output.getvalue())
         self.assertEqual(results[0]["status"], "FAIL")
-        self.assertEqual(results[0]["reason"], "TIMEOUT dopo 12s")
+        self.assertEqual(results[0]["reason"], "TIMEOUT step dopo 12s")
         self.assertIn("partial output", module.LOG_CHUNKS[0])
 
     def test_verbose_mode_shows_full_output(self) -> None:
