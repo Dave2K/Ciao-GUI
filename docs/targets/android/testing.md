@@ -37,6 +37,7 @@ Le suite seguenti non richiedono un AVD:
 
 ```bash
 python3 tools/android/test_avd_selection.py
+python3 tools/android/test_android_app_process.py
 python3 tools/android/app-test-runner/test_app_test_runner.py
 python3 scripts/run/tests/test_run_android_os.py
 python3 -m unittest discover -s scripts/test/tests -p 'test_test_suite_output.py'
