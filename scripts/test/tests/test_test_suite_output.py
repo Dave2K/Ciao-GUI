@@ -75,6 +75,56 @@ class AndroidAvdPropagationTests(unittest.TestCase):
                     {}, self.profile_project(avd_name=None), "adb", "emulator",
                 )
 
+    def test_captures_configured_avd_initially_running(self) -> None:
+        with patch.object(
+            module, "running_avds",
+            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
+        ):
+            serial = module.capture_android_target_avd_state(
+                self.profile_project(avd_name="Medium_Phone_API_37.0"),
+                "adb", "emulator",
+            )
+        self.assertEqual(serial, "emulator-5554")
+
+    def test_captures_configured_avd_initially_stopped(self) -> None:
+        with patch.object(module, "running_avds", return_value={}):
+            serial = module.capture_android_target_avd_state(
+                self.profile_project(avd_name="Medium_Phone_API_37.0"),
+                "adb", "emulator",
+            )
+        self.assertIsNone(serial)
+
+    def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
+        active = {"Medium_Phone_API_37.0": "emulator-5554"}
+        devices_after_shutdown = subprocess.CompletedProcess(
+            ["adb", "devices"], 0, "List of devices attached\\n", "",
+        )
+        with patch.object(module, "running_avds", return_value=active), patch.object(
+            module.subprocess, "run",
+            side_effect=[
+                subprocess.CompletedProcess(["adb", "-s", "emulator-5554", "emu", "kill"], 0, "", ""),
+                devices_after_shutdown,
+            ],
+        ) as run:
+            message = module.finalize_android_target_avd(
+                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                initial_serial=None, selected_serial="emulator-5554", timeout=1,
+            )
+        self.assertIn("arrestato", message)
+        self.assertEqual(run.call_args_list[0].args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
+
+    def test_aggregate_cleanup_preserves_preexisting_avd(self) -> None:
+        with patch.object(
+            module, "running_avds",
+            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
+        ), patch.object(module.subprocess, "run") as run:
+            message = module.finalize_android_target_avd(
+                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                initial_serial="emulator-5554", selected_serial="emulator-5554",
+            )
+        self.assertIn("mantenuto acceso", message)
+        run.assert_not_called()
+
 
 class TestSuiteOutputTests(unittest.TestCase):
     def setUp(self) -> None:
