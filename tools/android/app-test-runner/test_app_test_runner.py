@@ -263,23 +263,22 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNAVAILABLE")
         self.assertIn("device offline", result["error"])
 
-    def test_ui_e2e_start_verifies_previous_process_is_stopped_before_launch(self):
+    def test_ui_e2e_force_stop_verifies_previous_process_is_stopped(self):
         responses = [
-            mock.Mock(returncode=0, stdout="1234"),  # PID prima del cleanup
-            mock.Mock(returncode=0, stdout=""),      # am force-stop
-            mock.Mock(returncode=1, stdout=""),      # pidof conferma processo assente
-            mock.Mock(returncode=0, stdout=""),      # avvio Activity
-            mock.Mock(returncode=0, stdout=""),      # port forwarding
+            mock.Mock(returncode=0, stdout="1234"),
+            mock.Mock(returncode=0, stdout=""),
+            mock.Mock(returncode=1, stdout=""),
         ]
         with mock.patch.object(RUNNER, "run_process", side_effect=responses) as run:
-            cleanup = RUNNER.start_ui_e2e(
-                "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False,
+            cleanup = RUNNER.force_stop_app_process(
+                "adb", "emulator-5554", "com.dave2k.ciaogui",
+                timeout=15, verbose=False,
             )
         self.assertEqual(cleanup, {
             "status": "PASS", "method": "am force-stop",
             "pid_before": "1234", "pid_after": None, "verified": True,
         })
-        self.assertEqual(run.call_count, 5)
+        self.assertEqual(run.call_count, 3)
         self.assertEqual(run.call_args_list[0].args[0], [
             "adb", "-s", "emulator-5554", "shell", "pidof", "com.dave2k.ciaogui",
         ])
@@ -289,16 +288,8 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[2].args[0], [
             "adb", "-s", "emulator-5554", "shell", "pidof", "com.dave2k.ciaogui",
         ])
-        self.assertEqual(run.call_args_list[3].args[0], [
-            "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
-            "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
-            "--ei", "ciao_gui_ui_testing_port", str(RUNNER.UI_E2E_PORT),
-        ])
-        self.assertEqual(run.call_args_list[4].args[0], [
-            "adb", "-s", "emulator-5554", "forward", f"tcp:{RUNNER.UI_E2E_PORT}", f"tcp:{RUNNER.UI_E2E_PORT}",
-        ])
 
-    def test_ui_e2e_does_not_launch_when_force_stop_is_not_confirmed(self):
+    def test_ui_e2e_force_stop_fails_if_process_remains_active(self):
         responses = [
             mock.Mock(returncode=0, stdout="1234"),
             mock.Mock(returncode=0, stdout=""),
@@ -310,10 +301,32 @@ class RunnerConfigTests(unittest.TestCase):
             mock.patch.object(RUNNER.time, "sleep"),
             self.assertRaisesRegex(RUNNER.RunnerError, "ancora attivo"),
         ):
-            RUNNER.start_ui_e2e(
-                "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=1, verbose=False,
+            RUNNER.force_stop_app_process(
+                "adb", "emulator-5554", "com.dave2k.ciaogui",
+                timeout=1, verbose=False,
             )
         self.assertEqual(run.call_count, 3)
+
+    def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
+        with mock.patch.object(
+            RUNNER, "run_process",
+            side_effect=[
+                mock.Mock(returncode=0, stdout=""),  # avvio Activity
+                mock.Mock(returncode=0, stdout=""),  # port forwarding
+            ],
+        ) as run:
+            RUNNER.start_ui_e2e(
+                "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False,
+            )
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0], [
+            "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
+            "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
+            "--ei", "ciao_gui_ui_testing_port", str(RUNNER.UI_E2E_PORT),
+        ])
+        self.assertEqual(run.call_args_list[1].args[0], [
+            "adb", "-s", "emulator-5554", "forward", f"tcp:{RUNNER.UI_E2E_PORT}", f"tcp:{RUNNER.UI_E2E_PORT}",
+        ])
 
     def test_ui_e2e_forward_cleanup_is_idempotent(self):
         listed = mock.Mock(returncode=0, stdout=f"emulator-5554\ttcp:{RUNNER.UI_E2E_PORT}\ttcp:{RUNNER.UI_E2E_PORT}\n")
