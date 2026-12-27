@@ -533,7 +533,7 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
     run_command(
         [
             str(context.gradle), "--no-daemon", "--console=plain",
-            "--project-cache-dir", str(context.build_root / "android" / "cache" / "gradle" / "project-cache"),
+            "--project-cache-dir", str(context.gradle_project_cache),
             "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
             f":app:{gradle_task}",
         ],
