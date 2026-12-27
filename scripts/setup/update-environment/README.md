@@ -24,18 +24,19 @@ Copertura implementata:
 - Android SDK/NDK/JDK, CLI Android, system image configurata e Gradle con verifica SHA-256;
 - diagnostica iniziale non bloccante e verifica finale con severità bloccante per i prerequisiti richiesti dal target.
 
-La CLI richiede `--platform linux` e `--target`; accetta più target, `-path FILE`, `--silent` e `--check-only`. La task seleziona `desktop web android` usando `params.example.json`. Le dipendenze condivise `common` vengono selezionate una sola volta prima dei target attivi.
+La CLI richiede `--platform linux` e `--target`; accetta più target, `-c FILE`, `--silent` e `--check-only`. La configurazione è letta da `project.json`, sezione `execution.environment`; la task seleziona `desktop web android` senza passare un JSON parallelo. Le dipendenze condivise `common` vengono selezionate una sola volta prima dei target attivi.
 
 **Suite automatica aggiornata:** su VM Ubuntu, il 2026-12-25 alle 10:54 (Europe/Rome), `setup-environment` ha restituito **38/38 test unitari PASS** e orchestratore `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La suite include il test di regressione che verifica il ripristino dei permessi Unix nell'estrazione ZIP di Gradle. I comandi esterni sono simulati: il risultato non certifica da solo l'installazione runtime. La precedente baseline 29/29 resta riferita al vecchio scaffold.
 
 La prova reale multi-target su VM Ubuntu vergine è stata completata. La prima esecuzione era stata superata dopo un workaround manuale (`chmod u+x .../bin/gradle`); la successiva prova del 2026-12-25 alle 10:57–10:58 ha rimosso la sola directory installata `gradle-9.3.1` e ha ripetuto l'aggiornamento senza modifiche manuali ai permessi. L'estrazione pulita è riuscita e la diagnostica finale ha rilevato Gradle 9.3.1, Rustup, Cargo e Rustc presenti e validi. L'aggiornamento ha quindi anche risolto i prerequisiti Rust inizialmente mancanti. È stata inoltre verificata la predisposizione delle directory richieste dallo script. Restano l'avviso non bloccante `apport-autoreport.service` e il warning relativo all'AVD `Medium_Phone_API_37.0` non configurato. Quest'ultimo descrive il controllo precedente, che cercava un singolo profilo fisso; la selezione aggiornata usa l'elenco completo di `emulator -list-avds` e non propone più il dispositivo fisico come fallback.
 
-**Stato architetturale: intermedio.** La versione attuale usa ancora la configurazione specifica `params.example.json`. Quando verrà ripreso il lavoro sul file di configurazione globale, questo script dovrà essere modificato per integrarsi con quella fonte comune. Tale adeguamento è un'attività futura e non invalida i test già superati sulla versione corrente.
+**Stato architetturale: migrazione Linux alla configurazione centrale applicata, verifica aggiornata pendente.** Lo script legge `execution.environment` da `project.json` tramite `tools/common/project_config.py`; le versioni Android/Gradle, checksum e lista estensioni VS Code provengono da `execution.environment.shared`. Le configurazioni Windows/macOS e gli altri consumer legacy non sono ancora migrati. Le baseline 38/38 e 42/42 precedono questa modifica e non certificano la nuova integrazione.
 
 ## 3. File e responsabilità
 
-- `params.example.json`: modello versionato della configurazione Linux.
-- `params.json`: configurazione operativa locale, non versionata.
+- `project.json` → `execution.environment`: fonte canonica della configurazione condivisa Linux.
+- `tools/common/project_config.py`: lettore comune con risoluzione `-c FILE` indipendente dalla directory corrente.
+- `params.example.json` e `params.json`: configurazione legacy, non più letta dall'implementazione Linux; mantenerla finché gli updater Windows/macOS non saranno migrati.
 - `update-environment.py`: implementazione operativa Python Linux.
 - `tests/`: test unitari per selezione, dispatch, diagnostica simulata e funzioni di supporto; suite aggiornata eseguita con 38/38 PASS su VM Ubuntu il 2026-12-25.
 - `README.md`: contratto operativo, copertura e stato della conversione.
@@ -46,9 +47,9 @@ macOS usa `scripts/setup/update-environment-macos.sh`; Windows usa `scripts/setu
 
 1. Le impostazioni e l'inventario dei componenti risiedono nel JSON; la CLI seleziona soltanto il contesto di esecuzione e il livello di output.
 2. `--platform` e `--target` sono obbligatori; `--target` accetta uno o più nomi nella stessa invocazione.
-3. `-path FILE` è facoltativo e seleziona un file JSON alternativo.
+3. `-c FILE` è facoltativo e seleziona un `project.json` alternativo (per esempio una fixture di test).
 4. `--silent` è facoltativo e sopprime tutti i messaggi ordinari, lasciando visibili soltanto gli errori su stderr.
-5. In assenza di `-path`, il programma cerca `params.json` accanto allo strumento. Non deve ripiegare silenziosamente su `params.example.json`.
+5. In assenza di `-c`, il lettore carica `project.json` dalla root della repository, indipendentemente dalla directory corrente.
 6. Tutti i target richiesti sono validati prima della selezione; nomi sconosciuti o duplicati producono errore. I target abilitati sono elaborati nell'ordine CLI. Se esiste `common` ed è richiesto almeno un target diverso da `common` effettivamente abilitato, viene incluso una sola volta e prima degli altri target. I target disabilitati sono riportati come saltati senza bloccare quelli abilitati; se tutti i target richiesti sono disabilitati, `common` non viene selezionato.
 7. I moduli seguono `modules.orders`; ogni `enabled` presente, anche nei componenti annidati, deve essere booleano. Se assente, l'elemento è considerato abilitato.
 8. La configurazione distingue piattaforme, target, moduli e categorie tecniche. Le operazioni di installazione, aggiornamento e verifica devono essere distinte.
@@ -74,7 +75,7 @@ La policy non sostituisce la verifica di compatibilità con il progetto. Per ese
 ### 4.1 Interfaccia CLI implementata
 
 ```text
-update-environment.py --platform linux --target TARGET [TARGET ...] [-path FILE] [--silent] [--check-only]
+update-environment.py --platform linux --target TARGET [TARGET ...] [-c FILE] [--silent] [--check-only]
 ```
 
 - Piattaforma ammessa: `linux`. macOS e Windows usano gli strumenti dedicati.
@@ -89,13 +90,15 @@ Esempi:
 ```bash
 python3 update-environment.py --platform linux --target desktop
 python3 update-environment.py --platform linux --target web --silent
-python3 update-environment.py --platform linux --target android -path /percorso/params.json
+python3 update-environment.py --platform linux --target android -c /percorso/project-test.json
 python3 update-environment.py --platform linux --target desktop web android
 ```
 
 La selezione determina quali controlli e aggiornamenti eseguire. La diagnostica iniziale segnala le anomalie riparabili; la diagnostica finale restituisce errore se i prerequisiti del target restano mancanti.
 
 ## 5. Modello JSON: struttura effettiva
+
+La struttura di configurazione descritta in questa sezione è ora contenuta in `project.json` sotto `execution.environment`. La sezione `shared` dello stesso oggetto contiene i valori comuni prima duplicati nelle costanti Python. Il file `params.example.json` è mantenuto temporaneamente soltanto per i consumer Windows/macOS non ancora migrati.
 
 ### 5.1 Ordine di elaborazione dei gruppi target
 
@@ -327,11 +330,11 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 1. **Suite automatica su VM Ubuntu:** `setup-environment`, 38/38 test unitari PASS; orchestratore PASS. I comandi esterni sono simulati.
 2. **Prova runtime multi-target su VM Ubuntu:** aggiornamenti completati e diagnostica finale senza errori bloccanti; Rustup/Cargo/Rustc inizialmente assenti sono stati installati.
 3. **Regressione permessi Gradle:** estrazione da directory installata assente e verifica di Gradle 9.3.1 completate con PASS, senza `chmod` manuale.
-4. **Prossimo lavoro:** mantenere `update-environment` nello stato intermedio attuale fino alla definizione della configurazione globale; in quella fase adeguare il caricamento e il modello di configurazione dello script. Non ripetere il test VM già superato.
+4. **Prossimo lavoro:** eseguire la suite aggiornata dopo la migrazione a `project.json`; correggere eventuali regressioni del lettore/configurazione. Poi migrare Windows e macOS alla stessa fonte centrale e rimuovere i JSON legacy soltanto dopo aver verificato tutti i consumer.
 
 ## 10. Regole di lavoro
 
-- Prima di ogni sessione rileggere questo README e params.example.json dal branch remoto main. Sono la fonte di verità; i riassunti di conversazione non sostituiscono i file.
+- Prima di ogni sessione rileggere questo README e `project.json` dal branch remoto operativo. `project.json` è la fonte canonica dei dati strutturati; questo README descrive il contratto operativo e i limiti dell'implementazione.
 - Procedere un gruppo alla volta. Non considerare completato un gruppo solo perché compare nel JSON.
 - Non inventare comandi o versioni. Se un comando non è verificato, registrare la lacuna.
 - Distinguere chiaramente decisioni approvate, ipotesi, proposte e modifiche effettivamente applicate.
@@ -346,7 +349,7 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Script Linux: update-environment.py\n- Script macOS: ../update-environment-macos.sh
 - Script Windows: ../update-environment.ps1
 - Registro conversioni: ../../../docs/comuni/stato-strumenti.md
-- Configurazione JSON: params.example.json
+- Configurazione canonica: `project.json` → `execution.environment`
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-26 — su Kubuntu, suite aggiornata 42/42 PASS e runtime multi-target completato; nessun warning APT per la sorgente VS Code duplicata dopo la correzione della sequenza di migrazione preventiva. Diagnostica finale OK, con il solo avviso non bloccante relativo al `config.ini` dell'AVD `Medium_Phone_API_37.0`. La prova VM Ubuntu vergine resta PASS. Lo script resta in uno stato intermedio: dovrà essere adeguato alla futura configurazione globale.
+**Ultimo aggiornamento:** 2026-12-27 — configurazione Linux migrata a `project.json` v2 tramite il lettore comune; suite e runtime aggiornati da eseguire. Le baseline Kubuntu/VM Ubuntu precedenti restano valide per la versione precedente, non certificano questa integrazione. Windows/macOS restano da migrare.
