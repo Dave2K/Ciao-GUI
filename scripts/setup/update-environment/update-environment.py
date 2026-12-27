@@ -484,41 +484,31 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
         return False
     python_ok = check_python() is not None
-    check_components = any(
-        group == "common" and name == "components" and module.get("rust", {}).get("enabled", True)
-        for group, name, module in selected_modules
-    )
+    check_components = False
     check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
-    check_trunk = any(
-        group == "web" and name == "cargo" and module.get("trunk", {}).get("enabled", True)
-        for group, name, module in selected_modules
-    )
-    check_playwright_required = any(
-        group == "web" and name == "python" and module.get("playwright", {}).get("enabled", True)
-        for group, name, module in selected_modules
-    )
+    check_trunk = False
+    check_playwright_required = False
     check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
     gradle_module = next(
         (module for group, name, module in selected_modules if group == "android" and name == "gradle"),
         None,
     )
     check_gradle = gradle_module is not None
-    trunk_config = next(
-        (module.get("trunk") for group, name, module in selected_modules
-         if group == "web" and name == "cargo" and isinstance(module.get("trunk"), dict)),
-        None,
-    )
-    playwright_config = next(
-        (module.get("playwright") for group, name, module in selected_modules
-         if group == "web" and name == "python" and isinstance(module.get("playwright"), dict)),
-        None,
-    )
-    rust_targets = [
-        target
-        for group, name, module in selected_modules
-        if name == "rust"
-        for target in module.get("targets", [])
-    ]
+    trunk_config: dict[str, Any] | None = None
+    playwright_config: dict[str, Any] | None = None
+    rust_targets: list[str] = []
+    for group, name, module in selected_modules:
+        if group == "common" and name == "components":
+            rust = required_config_object(module, "rust", "common.components.rust")
+            check_components = rust.get("enabled", True)
+        elif group == "web" and name == "cargo":
+            trunk_config = required_config_object(module, "trunk", "web.cargo.trunk")
+            check_trunk = trunk_config.get("enabled", True)
+        elif group == "web" and name == "python":
+            playwright_config = required_config_object(module, "playwright", "web.python.playwright")
+            check_playwright_required = playwright_config.get("enabled", True)
+        elif name == "rust":
+            rust_targets.extend(required_config_list(module, "targets", f"{group}.rust.targets"))
     linux_ok = check_linux(
         strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
         check_android_sdk=check_android_sdk, check_gradle=check_gradle,
@@ -528,7 +518,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     rust_ok = check_rust(
         strict=strict, check_components=check_components, check_trunk=check_trunk,
         check_vscode=check_vscode, rust_targets=rust_targets,
-        trunk_minimum_version=(trunk_config or {}).get("minimum_version"),
+        trunk_minimum_version=trunk_config.get("minimum_version") if trunk_config else None,
     )
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
@@ -574,6 +564,22 @@ def validate_enabled(value: Any, label: str) -> None:
     elif isinstance(value, list):
         for index, child in enumerate(value):
             validate_enabled(child, f"{label}[{index}]")
+
+
+def required_config_object(parent: dict[str, Any], key: str, label: str) -> dict[str, Any]:
+    value = parent.get(key)
+    if not isinstance(value, dict):
+        raise ConfigError(f"{label} deve essere un oggetto dichiarato in project.json.")
+    return value
+
+
+def required_config_list(parent: dict[str, Any], key: str, label: str) -> list[str]:
+    value = parent.get(key)
+    if not isinstance(value, list) or not all(
+        isinstance(item, str) and item.strip() for item in value
+    ):
+        raise ConfigError(f"{label} deve essere un elenco di stringhe non vuote in project.json.")
+    return value
 
 
 def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
@@ -1128,9 +1134,10 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     vscode_repository_ready = False
     for group, name, module in selected:
         if group == "common" and name == "executables":
-            vscode = module.get("vscode", {})
+            vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
-                ensure_vscode_repository(vscode.get("repository", {}))
+                repository = required_config_object(vscode, "repository", "common.executables.vscode.repository")
+                ensure_vscode_repository(repository)
                 vscode_repository_ready = True
 
     apt_packages: list[str] = []
@@ -1148,27 +1155,27 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     for group, name, module in selected:
         section(f"Aggiornamento {group}/{name}")
         if group == "common" and name == "executables":
-            rust = module.get("rust", {})
+            rust = required_config_object(module, "rust", "common.executables.rust")
             if rust.get("enabled", True):
                 ensure_rustup(rust)
-            vscode = module.get("vscode", {})
+            vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
                 update_vscode_package(vscode, repository_ready=vscode_repository_ready)
         elif group == "common" and name == "components":
-            rust = module.get("rust", {})
+            rust = required_config_object(module, "rust", "common.components.rust")
             if rust.get("enabled", True):
                 update_rust((), update_toolchain=True)
         elif group == "common" and name == "vscode":
             update_vscode_extensions()
         elif group == "web":
             if name == "rust":
-                update_rust(module["targets"])
-            elif name == "cargo" and "trunk" in module:
-                trunk = module["trunk"]
+                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
+            elif name == "cargo":
+                trunk = required_config_object(module, "trunk", "web.cargo.trunk")
                 if trunk.get("enabled", True):
                     update_trunk(trunk)
-            elif name == "python" and "playwright" in module:
-                playwright = module["playwright"]
+            elif name == "python":
+                playwright = required_config_object(module, "playwright", "web.python.playwright")
                 if playwright.get("enabled", True):
                     update_playwright(playwright)
         elif group == "android":
