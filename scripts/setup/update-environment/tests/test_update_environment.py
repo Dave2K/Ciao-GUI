@@ -33,7 +33,11 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def write_config(self, config: dict) -> Path:
         temporary = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", suffix=".json", delete=False)
-        if isinstance(config, dict) and "platform" in config:\n            project_document = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))\n            project_document["execution"]["environment"] = config\n            config = project_document\n        json.dump(config, temporary)
+        if isinstance(config, dict) and "platform" in config:
+            project_document = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+            project_document["execution"]["environment"] = config
+            config = project_document
+        json.dump(config, temporary)
         temporary.close()
         self.addCleanup(Path(temporary.name).unlink, missing_ok=True)
         return Path(temporary.name)
@@ -224,7 +228,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "apply_selected", side_effect=KeyboardInterrupt), \
              contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
             code = MODULE.main([
-                "--platform", "linux", "--target", "desktop", "-path", str(path)
+                "--platform", "linux", "--target", "desktop", "-c", str(path)
             ])
         self.assertEqual(code, 130)
         self.assertIn("Ctrl+C", output.getvalue())
@@ -234,7 +238,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         path = self.write_config(self.example_config())
         output = __import__("io").StringIO()
         with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
-            code = MODULE.main(["--platform", "linux", "--target", "missing", "-path", str(path)])
+            code = MODULE.main(["--platform", "linux", "--target", "missing", "-c", str(path)])
         self.assertEqual(code, 2)
         self.assertIn("Target non riconosciuto", output.getvalue())
 
@@ -242,7 +246,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         path = self.write_config([])
         output = __import__("io").StringIO()
         with contextlib.redirect_stderr(output):
-            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-path", str(path)])
+            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-c", str(path)])
         self.assertEqual(code, 2)
         self.assertIn("radice", output.getvalue())
 
@@ -296,7 +300,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_vscode_repository_configura_chiave_e_sorgente_ufficiali(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----
+key
+"
         source_text = {}
 
         def fake_command(args, **kwargs):
@@ -328,7 +334,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_vscode_repository_migra_la_vecchia_sorgente_duplicata(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----
+key
+"
         source_text = {}
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -338,7 +346,8 @@ class UpdateEnvironmentTests(unittest.TestCase):
         legacy_file = Path(temporary.name) / "vscode.list"
         legacy_file.write_text(
             "deb [arch=amd64,arm64,armhf signed-by=" + str(keyring) +
-            "] https://packages.microsoft.com/repos/code stable main\n",
+            "] https://packages.microsoft.com/repos/code stable main
+",
             encoding="utf-8",
         )
 
@@ -428,7 +437,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"#!/bin/sh\nexit 0\n"
+        response.__enter__.return_value.read.return_value = b"#!/bin/sh
+exit 0
+"
         with patch.object(MODULE, "has", side_effect=[False, True]), \
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
              patch.object(MODULE, "command") as run, \
@@ -439,7 +450,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(
                 ["sh", "-s", "--", "-y", "--profile", "minimal",
                  "--default-toolchain", "stable", "--no-modify-path"],
-                capture=False, input_text="#!/bin/sh\nexit 0\n",
+                capture=False, input_text="#!/bin/sh
+exit 0
+",
             ),
             call(["rustup", "self", "update"], capture=False),
         ])
@@ -454,7 +467,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_android_cli_installa_da_fonte_ufficiale_se_assente(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"#!/bin/bash\necho install\n"
+        response.__enter__.return_value.read.return_value = b"#!/bin/bash
+echo install
+"
         with patch.object(MODULE, "android_cli_path", side_effect=[None, "/home/test/.local/bin/android"]), \
              patch.object(MODULE.platform, "machine", return_value="x86_64"), \
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
@@ -468,7 +483,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh", timeout=30
         )
         self.assertEqual(run.call_args_list, [
-            call(["bash", "-s"], capture=False, input_text="#!/bin/bash\necho install\n"),
+            call(["bash", "-s"], capture=False, input_text="#!/bin/bash
+echo install
+"),
             call(["/home/test/.local/bin/android", "update"], capture=False),
         ])
 
@@ -566,9 +583,11 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
-            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
+            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu
+"),
             subprocess.CompletedProcess([], 0, ""),
-            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
+            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown
+"),
             subprocess.CompletedProcess([], 0, ""),
         ]
         with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
