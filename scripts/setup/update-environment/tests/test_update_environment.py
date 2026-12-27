@@ -53,12 +53,17 @@ class UpdateEnvironmentTests(unittest.TestCase):
             code = MODULE.main(arguments)
         return code, output.getvalue(), diagnostic, apply
 
-    def test_shared_toolchain_settings_come_from_project_json(self):
-        self.assertEqual(MODULE.ANDROID_NDK_VERSION, "30.0.16248370")
-        self.assertEqual(MODULE.ANDROID_PLATFORM, "37.0")
-        self.assertEqual(MODULE.BUILD_TOOLS_VERSION, "37.0.0")
-        self.assertEqual(MODULE.GRADLE_VERSION, "9.3.1")
+    def test_shared_project_settings_do_not_pin_toolchain_releases(self):
+        project = MODULE.load_project_config(MODULE.ROOT)
+        MODULE.apply_shared_settings(project)
         self.assertEqual(len(MODULE.EXTENSIONS), 5)
+        shared = project["execution"]["environment"]["shared"]
+        self.assertEqual(shared["android_min_sdk"], "26")
+        self.assertNotIn("android_ndk_version", shared)
+        self.assertNotIn("android_platform", shared)
+        self.assertNotIn("android_build_tools_version", shared)
+        self.assertNotIn("gradle_version", shared)
+        self.assertNotIn("gradle_sha256", shared)
 
     def test_alternate_config_loads_without_canonical_project_json(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -224,7 +229,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
             "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
             "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
-            "openjdk-17-jdk", "unzip",
+            "default-jdk", "unzip",
         ]
         self.assertEqual(diagnostic.call_args_list, [
             call(strict=False, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages, selected_modules=ANY),
@@ -325,36 +330,26 @@ class UpdateEnvironmentTests(unittest.TestCase):
         )
         playwright.assert_not_called()
 
-    def test_gradle_paths_honor_custom_install_directory_and_reject_escape(self):
+    def test_gradle_paths_honor_custom_install_and_archive_directories(self):
+        project = MODULE.load_project_config(MODULE.ROOT)
+        MODULE.apply_shared_settings(project)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "Ciao-GUI"
             root.mkdir()
-            with patch.object(MODULE, "ROOT", root):
-                version, _, install_root, archive, _, binary = MODULE.gradle_installation_paths({
+            project_document = dict(project)
+            with patch.object(MODULE, "ROOT", root), patch.object(MODULE, "ACTIVE_PROJECT_DOCUMENT", project_document):
+                install_root, archive_directory = MODULE.gradle_installation_paths({
                     "install_directory": "build/android/cache/custom-gradle",
-                    "archive": "build/android/cache/downloads/custom-gradle.zip",
+                    "archive_directory": "build/android/cache/downloads",
                 })
-                self.assertEqual(version, "9.3.1")
                 self.assertEqual(install_root, root / "build/android/cache/custom-gradle")
-                self.assertEqual(archive, root / "build/android/cache/downloads/custom-gradle.zip")
-                self.assertEqual(binary, install_root / "gradle-9.3.1/bin/gradle")
+                self.assertEqual(archive_directory, root / "build/android/cache/downloads")
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"install_directory": "../../outside"})
+                    MODULE.gradle_installation_paths({"install_directory": "../../outside", "archive_directory": "build/android/cache/downloads"})
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({
-                        "install_directory": "build/android/cache/tools/gradle",
-                        "archive": "../../outside.zip",
-                    })
+                    MODULE.gradle_installation_paths({"install_directory": "build/android/cache/custom-gradle", "archive_directory": "../../outside"})
                 with self.assertRaises(MODULE.ConfigError):
                     MODULE.gradle_installation_paths({"install_directory": "build/android/cache/custom-gradle"})
-                with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"archive": "build/android/cache/downloads/custom.zip"})
-                with patch.object(MODULE, "GRADLE_VERSION", "../../outside"):
-                    with self.assertRaises(MODULE.ConfigError):
-                        MODULE.gradle_installation_paths({
-                            "install_directory": "build/android/cache/custom-gradle",
-                            "archive": "build/android/cache/downloads/custom.zip",
-                        })
 
     def test_trunk_update_uses_configured_install_command(self):
         with patch.object(MODULE, "command") as run:
@@ -719,30 +714,50 @@ class UpdateEnvironmentTests(unittest.TestCase):
             self.assertEqual(readme.stat().st_mode & 0o777, 0o644)
 
 
-    def test_android_jdk_version_is_derived_from_configured_package(self):
-        self.assertEqual(MODULE.configured_android_jdk_version(["openjdk-17-jdk", "unzip"]), "17")
-        with self.assertRaises(MODULE.ConfigError):
-            MODULE.configured_android_jdk_version(["unzip"])
-        with self.assertRaises(MODULE.ConfigError):
-            MODULE.configured_android_jdk_version(["openjdk-17-jdk", "openjdk-21-jdk"])
+    def test_latest_sdk_package_selects_highest_stable_version(self):
+        output = """Available packages:
+  platforms/android-35    2.0    Android SDK Platform 35
+  platforms/android-37    3.0    Android SDK Platform 37
+  platforms/android-36    2.0    Android SDK Platform 36
+"""
+        with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
+            self.assertEqual(
+                MODULE.latest_sdk_package("/sdk/android", Path("/tmp/sdk"), "platforms/android-*"),
+                "platforms/android-37",
+            )
 
-    def test_update_android_sdk_installa_i_pacchetti_configurati(self):
+    def test_latest_android_system_image_prefers_latest_google_apis_image(self):
+        output = """Available packages:
+  system-images/android-36/google_apis/x86_64  1.0  Android 36
+  system-images/android-37/google_apis_ps16k/x86_64  1.0  Android 37
+"""
+        with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
+            self.assertEqual(
+                MODULE.latest_android_system_image("/sdk/android", Path("/tmp/sdk")),
+                "system-images/android-37/google_apis_ps16k/x86_64",
+            )
+
+    def test_update_android_sdk_installa_release_stabili_correnti(self):
         module = {
             "packages": ["cmdline-tools/latest", "platform-tools"],
             "system_image": {
-                "default": "system-images/android-37.0/google_apis/x86_64",
+                "default": "system-images/{latest_android_system_image}",
                 "use_avd_config_when_available": False,
             },
         }
         with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \
+             patch.object(MODULE, "latest_sdk_package", side_effect=[
+                 "platforms/android-37", "build-tools/37.0.0", "ndk/30.1.2",
+             ]), \
+             patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-37/google_apis_ps16k/x86_64"), \
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
             MODULE.update_android_sdk(module)
         run.assert_called_once_with([
-            "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install", "--beta",
+            "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install",
             "cmdline-tools/latest", "platform-tools",
-            "platforms/android-37.0", "build-tools/37.0.0", "ndk/30.0.16248370",
-            "system-images/android-37.0/google_apis/x86_64",
+            "platforms/android-37", "build-tools/37.0.0", "ndk/30.1.2",
+            "system-images/android-37/google_apis_ps16k/x86_64",
         ], capture=False)
 
     def test_update_android_sdk_risolve_config_ini_con_path_personalizzato(self):
