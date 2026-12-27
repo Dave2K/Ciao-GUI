@@ -39,6 +39,13 @@ class TestSuiteOutputTests(unittest.TestCase):
             module.report("test in corso", verbalize=True)
         self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] test in corso\n$")
 
+    def test_report_prints_end_timestamp_without_second_dot(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.report("fine test", verbalize=False, marker=False)
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]\n$")
+        self.assertNotIn(".", output.getvalue())
+
     def test_diagnostic_excerpt_prefers_stderr(self) -> None:
         self.assertEqual(
             module.diagnostic_excerpt("stdout detail", "first error\nsecond error"),
@@ -91,7 +98,7 @@ class TestSuiteOutputTests(unittest.TestCase):
             module.run_command("Slow test", ["fake"], {}, results)
         self.assertIn("[FAIL] Slow test - TIMEOUT step dopo 12s", output.getvalue())
         self.assertEqual(results[0]["status"], "FAIL")
-        self.assertEqual(results[0]["reason"], "TIMEOUT dopo 12s")
+        self.assertEqual(results[0]["reason"], "TIMEOUT step dopo 12s")
         self.assertIn("partial output", module.LOG_CHUNKS[0])
 
     def test_verbose_mode_shows_full_output(self) -> None:
