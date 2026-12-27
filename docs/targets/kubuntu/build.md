@@ -48,7 +48,7 @@ Legge la versione minima di Trunk dalla configurazione dell'host e risolve Cargo
 
 ## Output e verifiche
 
-`scripts/setup/setup-build.py` prepara tutte le directory dichiarate in `execution.build_layout`, comprese le directory E2E e i report. I report della suite host sono risolti dal layout Native dell'host; quelli Android dal layout Android.
+`scripts/setup/setup-build.py` prepara soltanto le directory dichiarate per l'host corrente. Su Kubuntu seleziona `host.kubuntu` e predispone i percorsi Native Linux, Web Linux e Android; non crea directory Windows, macOS o iOS. Le directory E2E e i report sono inclusi nei layout del rispettivo host/target.
 
 La CI Linux esegue su Ubuntu GitHub-hosted:
 - validazione del desktop entry;
