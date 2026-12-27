@@ -2,19 +2,19 @@
 
 ## Stato
 
-Questo modulo appartiene alla precedente convenzione di prompt basata su `params.json` e modalità interattiva/non interattiva. È mantenuto temporaneamente per i consumer legacy che lo importano.
+Questo modulo conserva primitive di input/menu nate nella precedente convenzione basata su `params.json`. Non è il lettore della configurazione e non deve essere usato per raccogliere parametri operativi da salvare: la configurazione condivisa segue `project.json` v2, descritto in [config.md](config.md).
 
-**Non usare questo modulo per nuovi strumenti o nuove conversioni.** La configurazione condivisa segue il contratto `project.json` v2 descritto in [config.md](config.md). Questo divieto riguarda le vecchie primitive generiche di raccolta parametri: non vieta interazioni esplicite che fanno parte del flusso funzionale di uno strumento.
+**Uso attuale:** `tools/android/avd_selection.py` importa `interactive_mode` e `choose_value` per presentare menu espliciti di selezione AVD. Questo uso è circoscritto a una scelta runtime e non scrive alcun dato nella configurazione persistente. Non rimuovere o modificare le primitive finché questo consumer e gli altri import residui non sono stati migrati e verificati.
 
-## Interazioni attuali non basate sul modulo legacy
+## Selezione AVD
 
-La selezione AVD è una specifica operazione di runtime, implementata in `tools/android/avd_selection.py`. Runner e suite Android:
+Runner e suite Android:
 
 - mostrano il menu quando `--avd-name` non è fornito, anche se è disponibile un solo AVD;
 - accettano `--avd-name NOME` per una scelta non interattiva;
 - mantengono la scelta soltanto per l'esecuzione corrente e non modificano `project.json`.
 
-Questa selezione non usa le primitive legacy di `interaction.py` e non costituisce un ritorno alla raccolta interattiva di parametri di configurazione.
+La selezione usa le primitive di menu di questo modulo, ma non reintroduce il vecchio modello di raccolta interattiva della configurazione.
 
 ## File legacy
 
