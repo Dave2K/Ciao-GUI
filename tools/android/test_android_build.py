@@ -309,6 +309,12 @@ class BuildPreparationTests(unittest.TestCase):
             build_root=root / "build",
             cargo_target=root / "build" / "android" / "cargo",
             log_dir=root / "build" / "android" / "logs" / "debug",
+            gradle_user_home=root / "build" / "android" / "cache" / "gradle" / "user-home",
+            gradle_build_dir=root / "build" / "android" / "gradle" / "build",
+            gradle_project_cache=root / "build" / "android" / "cache" / "gradle" / "project-cache",
+            jni_libs_dir=root / "build" / "android" / "artifacts" / "jniLibs",
+            apk_dir=root / "build" / "android" / "artifacts" / "apk",
+            signing_dir=root / "build" / "android" / "cache" / "signing",
             env={"PATH": os.environ.get("PATH", "")},
         )
 
@@ -351,7 +357,7 @@ class BuildPreparationTests(unittest.TestCase):
                 android_build.shutil, "which", return_value="/usr/bin/keytool"
             ):
                 android_build.prepare_signing(context, args)
-            self.assertFalse((context.build_root / "android" / "cache" / "signing").exists())
+            self.assertFalse(context.signing_dir.exists())
 
     def test_debug_profile_does_not_prepare_signing(self):
         with tempfile.TemporaryDirectory() as temp:
