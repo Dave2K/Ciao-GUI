@@ -31,19 +31,43 @@ Il target aggregato esegue UI E2E prima di smoke e probe.
 
 Sono considerati disponibili soltanto gli AVD installati e pronti su ADB. Un profilo installato ma spento non compare nell'elenco degli AVD già avviati. I dispositivi fisici USB non sono un fallback dei test.
 
-## Test unitari degli strumenti
+## Suite coordinata dei sette file Android
 
-Le suite seguenti non richiedono un AVD:
+Comando unico:
 
 ```bash
-python3 tools/android/test_avd_selection.py
-python3 tools/android/test_android_app_process.py
-python3 tools/android/app-test-runner/test_app_test_runner.py
-python3 scripts/run/tests/test_run_android_os.py
-python3 -m unittest discover -s scripts/test/tests -p 'test_test_suite_output.py'
+python3 scripts/test/test-suite.py --target android-tools
 ```
 
-I test unitari verificano selezione, propagazione del seriale, configurazione, orchestrazione e cleanup isolato. Non sostituiscono il target aggregato su Kubuntu con AVD reale.
+La suite coordina i sette file Android-specifici in un solo ciclo, nell'ordine seguente:
+
+1. **Preparazione AVD:** rileva se l'AVD configurato era già attivo; se è spento lo avvia e lo mantiene acceso per tutta la suite.
+2. `tools/android/test_android_app_process.py`
+3. `tools/android/test_android_build.py`
+4. `tools/android/test_avd_selection.py`
+5. `tools/android/test_emulator_lifecycle.py`
+6. `tools/android/app-test-runner/test_app_test_runner.py`
+7. `scripts/run/tests/test_run_android_os.py`
+8. **Test d'integrazione finale:** `tools/android/app-test-runner/test_android_settings.py`, eseguito tramite App Test Runner per avviare Android Settings e verificarne il foreground.
+
+I sei file intermedi sono test unitari isolati; non richiedono ADB né un AVD. Il test Settings è l'unico test runtime della sequenza. Il cleanup finale arresta e verifica il processo Settings e ripristina lo stato dell'AVD: se la suite lo ha avviato, lo spegne; se era già acceso all'ingresso, lo lascia acceso. Il ripristino viene tentato anche se un test fallisce o viene interrotto. L'esito del target e i dettagli sono registrati nel report aggregato sotto `build/linux/test-reports/`.
+
+Questa suite verifica gli strumenti Android e non sostituisce il target funzionale completo `--target android`, che esegue UI E2E, smoke e probe.
+
+## Test unitari degli strumenti
+
+Per eseguire singolarmente i sei file unitari, senza avviare un AVD:
+
+```bash
+python3 tools/android/test_android_app_process.py
+python3 tools/android/test_android_build.py
+python3 tools/android/test_avd_selection.py
+python3 tools/android/test_emulator_lifecycle.py
+python3 tools/android/app-test-runner/test_app_test_runner.py
+python3 scripts/run/tests/test_run_android_os.py
+```
+
+Questi test verificano configurazione, selezione AVD, builder, runner, launcher e cleanup isolato. Non sostituiscono il test d'integrazione Settings né il target funzionale completo su Kubuntu con AVD reale.
 
 ## Evidenze runtime
 
