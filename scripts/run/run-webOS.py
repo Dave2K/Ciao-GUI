@@ -2,6 +2,7 @@
 """Avvia il frontend Web e, su Linux, il backend locale Google Drive."""
 from __future__ import annotations
 
+import argparse
 import os
 import re
 import shutil
@@ -11,11 +12,16 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.common.project_config import (  # noqa: E402
+    ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
+)
 
 HEALTH_URL = "http://127.0.0.1:8081/api/health"
 TRUNK_URL = "http://127.0.0.1:8080"
-MIN_TRUNK = (0, 22, 2)
 
 
 class LauncherError(RuntimeError):
@@ -58,14 +64,53 @@ def parse_trunk_version(output: str) -> tuple[int, int, int]:
     return tuple(int(part) for part in match.groups())  # type: ignore[return-value]
 
 
-def check_trunk_version(output: str) -> str:
+def check_trunk_version(output: str, minimum_version: str) -> str:
     version = parse_trunk_version(output)
-    if version < MIN_TRUNK:
+    minimum = parse_trunk_version(minimum_version)
+    if version < minimum:
         raise LauncherError(
-            f"Trunk >=0.22.2 richiesto. Trovata: {'.'.join(map(str, version))}. "
+            f"Trunk >={minimum_version} richiesto. Trovata: {'.'.join(map(str, version))}. "
             "Aggiorna con: cargo install trunk --locked"
         )
     return ".".join(map(str, version))
+
+
+def load_web_configuration(
+    repo_dir: Path, host_os: str, config_path: str | None = None,
+) -> dict[str, Any]:
+    """Carica la versione minima Trunk e i percorsi Web dal project.json selezionato."""
+    host_ids = {"linux": "host.kubuntu", "macos": "host.macos"}
+    host_id = host_ids.get(host_os)
+    if host_id is None:
+        raise LauncherError(f"Host Web non supportato: {host_os}")
+    try:
+        project = load_project_config(repo_dir, config_path)
+        execution = project["execution"]
+        environment = execution["environment"]
+        platform_config = environment["platform"][host_os]
+        trunk = platform_config["targets"]["web"]["modules"]["cargo"]["trunk"]
+        minimum_version = trunk["minimum_version"]
+        if not isinstance(minimum_version, str) or not re.fullmatch(r"[0-9]+(?:\\.[0-9]+){1,2}", minimum_version):
+            raise ProjectConfigError(
+                f"execution.environment.platform.{host_os}.targets.web.modules.cargo.trunk.minimum_version non valida."
+            )
+        cargo_target_dir = resolve_build_layout_path(
+            repo_dir, project, host_id, "target.web-browser", "web/cargo",
+        )
+        trunk_build_dist = resolve_build_layout_path(
+            repo_dir, project, host_id, "target.web-browser", "web/artifacts/dist",
+        )
+        web_log_root = resolve_build_layout_path(
+            repo_dir, project, host_id, "target.web-browser", "web/logs",
+        )
+    except (ProjectConfigError, KeyError, TypeError) as error:
+        raise LauncherError(f"Configurazione Web non valida: {error}") from error
+    return {
+        "minimum_trunk_version": minimum_version,
+        "cargo_target_dir": cargo_target_dir,
+        "trunk_build_dist": trunk_build_dist,
+        "web_log_root": web_log_root,
+    }
 
 
 def health_check(url: str = HEALTH_URL, timeout: float = 1.0) -> bool:
@@ -172,16 +217,22 @@ def stream_trunk(args: Sequence[str], *, cwd: Path, env: dict[str, str], log_pat
 def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = None,
          system: str | None = None, input_fn: Callable[[str], str] = input,
          command_runner=run_command, backend_starter=start_backend,
-         trunk_runner=stream_trunk, check_health=health_check) -> int:
-    args = list(sys.argv[1:] if argv is None else argv)
+         trunk_runner=stream_trunk, check_health=None) -> int:
+    raw_args = list(sys.argv[1:] if argv is None else argv)
+    parser = argparse.ArgumentParser(description="Avvia il frontend Web Ciao-GUI.")
+    add_config_argument(parser)
+    profile_group = parser.add_mutually_exclusive_group()
+    profile_group.add_argument("--debug", action="store_true")
+    profile_group.add_argument("--release", action="store_true")
+    parsed = parser.parse_args(raw_args)
     backend: subprocess.Popen | None = None
     try:
         host_os = detect_host(system)
         repo_dir, web_dir = repository_paths(script_file or __file__)
-        build_root = repo_dir / "build"
-        cargo_target_dir = build_root / host_os / "web" / "cargo"
-        trunk_build_dist = build_root / host_os / "web" / "artifacts" / "dist"
-        web_log_root = build_root / host_os / "web" / "logs"
+        configured = load_web_configuration(repo_dir, host_os, parsed.config_path)
+        cargo_target_dir = configured["cargo_target_dir"]
+        trunk_build_dist = configured["trunk_build_dist"]
+        web_log_root = configured["web_log_root"]
 
         if not cargo_target_dir.is_dir() or not trunk_build_dist.is_dir():
             raise LauncherError("Directory Web assenti. Esegui prima: python3 scripts/setup/setup-build.py")
@@ -196,14 +247,15 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
             require_command(command)
         trunk_output = subprocess.run(["trunk", "--version"], check=True, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT).stdout
-        check_trunk_version(trunk_output)
+        check_trunk_version(trunk_output, configured["minimum_trunk_version"])
         installed_targets = subprocess.run(["rustup", "target", "list", "--installed"], check=True,
                                             text=True, stdout=subprocess.PIPE,
                                             stderr=subprocess.STDOUT).stdout.splitlines()
         if "wasm32-unknown-unknown" not in installed_targets:
             raise LauncherError("Target WASM mancante. Installa con: rustup target add wasm32-unknown-unknown")
 
-        profile = choose_profile(args, input_fn)
+        profile_args = ["--debug"] if parsed.debug else (["--release"] if parsed.release else [])
+        profile = choose_profile(profile_args, input_fn)
         api_log = web_log_root / "debug" / "google-drive-server.log"
         if host_os == "linux":
             if check_health():
@@ -231,7 +283,7 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
         print(f"Log Trunk: {trunk_log}")
         return trunk_runner(["trunk", "--config", trunk_config, "serve", *trunk_args],
                             cwd=web_dir, env=env, log_path=trunk_log)
-    except LauncherError as exc:
+    except (LauncherError, ProjectConfigError) as exc:
         return fail(str(exc))
     except (OSError, subprocess.SubprocessError) as exc:
         return fail(str(exc))
