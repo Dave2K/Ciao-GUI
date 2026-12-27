@@ -317,7 +317,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         Write-Warn 'Python non trovato nel PATH.'
     }
     
-    Write-Section 'Playwright e Chromium per Web E2E'
+    Write-Section 'Playwright e browser per Web E2E'
     if (Test-Command 'python') {
         $playwrightVersion = (& python -c "import sys; from importlib.metadata import version; print(version(sys.argv[1]))" $script:PlaywrightConfig.package 2>$null | Select-Object -Last 1)
         $playwrightExit = $LASTEXITCODE
@@ -326,7 +326,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
             try {
                 $browserState = Get-PlaywrightBrowserState
                 if ($browserState.Missing.Count -eq 0) {
-                    Write-Ok "Browser Chromium e componenti ausiliari presenti alle revisioni richieste ($($browserState.Expected.Count) elementi)"
+                    Write-Ok "Browser $($script:PlaywrightConfig.browsers -join ", ") e componenti ausiliari presenti alle revisioni richieste ($($browserState.Expected.Count) elementi)"
                 } else {
                     Write-RepairableIssue "Revisioni Playwright mancanti/non coerenti: $($browserState.Missing -join '; ')" ([bool]$BeforeCorrections)
                 }
@@ -491,7 +491,7 @@ $pythonVersionOutput = (& python --version 2>&1 | Out-String).Trim()
 if ($pythonVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta: $pythonVersionOutput" }
 $playwrightPythonVersion = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
 if ($playwrightPythonVersion -lt [version]$script:PlaywrightConfig.python_minimum_version) { throw "Playwright richiede Python $($script:PlaywrightConfig.python_minimum_version) o superiore; rilevato $pythonVersionOutput." }
-if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione Chromium nel profilo utente corretto." }
+if (-not $env:PLAYWRIGHT_BROWSERS_PATH) { throw "PLAYWRIGHT_BROWSERS_PATH non configurato: impossibile garantire l'installazione browser nel profilo utente corretto." }
 Write-Host ''
 Write-Host ''
 Write-Host '==> Verifica/aggiornamento pip tramite confronto versioni pip' -ForegroundColor Cyan
@@ -572,8 +572,10 @@ if (Test-Command 'code') {
 }
 
 if (Test-Command 'winget') {
-    if (Test-Command 'git' -and $script:GitConfig.update) {
-        Invoke-WingetUpgrade -PackageId $script:GitConfig.package_id -Label 'Git for Windows'
+    if (Test-Command 'git') {
+        if ($script:GitConfig.update) {
+            Invoke-WingetUpgrade -PackageId $script:GitConfig.package_id -Label 'Git for Windows'
+        }
     } elseif ($script:GitConfig.install_if_missing) {
         Invoke-Checked 'winget' @('install', '--id', $script:GitConfig.package_id, '--exact', '--accept-source-agreements', '--accept-package-agreements')
     }
