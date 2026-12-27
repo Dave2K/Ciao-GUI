@@ -995,8 +995,6 @@
         "id": "toolchain.rust",
         "name": "Rust",
         "kind": "language-toolchain",
-        "version": "stable",
-        "minimum_version": "1.95.0",
         "hosts": [
           "host.kubuntu",
           "host.windows",
@@ -1008,8 +1006,6 @@
         "id": "toolchain.trunk",
         "name": "Trunk",
         "kind": "web-build",
-        "version": "latest",
-        "minimum_version": "0.22.2",
         "hosts": [
           "host.kubuntu",
           "host.windows",
@@ -1021,7 +1017,6 @@
         "id": "toolchain.android-sdk",
         "name": "Android SDK",
         "kind": "mobile-build",
-        "version": "37.0",
         "hosts": [
           "host.kubuntu"
         ],
@@ -1031,7 +1026,6 @@
         "id": "toolchain.android-ndk",
         "name": "Android NDK",
         "kind": "native-cross-compile",
-        "version": "30.0.16248370",
         "hosts": [
           "host.kubuntu"
         ],
@@ -1041,7 +1035,6 @@
         "id": "toolchain.gradle",
         "name": "Gradle",
         "kind": "android-build",
-        "version": "9.3.1",
         "hosts": [
           "host.kubuntu"
         ],
@@ -1051,7 +1044,6 @@
         "id": "toolchain.xcode",
         "name": "Xcode",
         "kind": "apple-build",
-        "version": "managed-by-apple",
         "hosts": [
           "host.macos"
         ],
@@ -1061,7 +1053,6 @@
         "id": "toolchain.python",
         "name": "Python",
         "kind": "automation",
-        "minimum_version": "3.11",
         "hosts": [
           "host.kubuntu",
           "host.windows",
@@ -1152,14 +1143,7 @@
                   }
                 },
                 "vscode": {
-                  "enabled": true,
-                  "extensions": [
-                    "openai.chatgpt",
-                    "rust-lang.rust-analyzer",
-                    "Slint.slint",
-                    "vadimcn.vscode-lldb",
-                    "ms-vscode.wasm-dwarf-debugging"
-                  ]
+                  "enabled": true
                 }
               }
             },
@@ -1266,20 +1250,14 @@
                   "packages": [
                     "cmdline-tools/latest",
                     "platform-tools",
-                    "emulator",
-                    "platforms/android-37.0",
-                    "build-tools/37.0.0",
-                    "ndk/30.0.16248370"
+                    "emulator"
                   ],
                   "system_image": {
-                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "default": "system-images/android-{android_platform}/google_apis/x86_64",
                     "use_avd_config_when_available": true
                   }
                 },
                 "gradle": {
-                  "version": "9.3.1",
-                  "url": "https://services.gradle.org/distributions/gradle-9.3.1-bin.zip",
-                  "sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
                   "install_directory": "build/android/cache/tools/gradle",
                   "archive": "build/android/cache/downloads/gradle-9.3.1-bin.zip"
                 }
@@ -1328,15 +1306,7 @@
                     ]
                   }
                 },
-                "vscode": {
-                  "extensions": [
-                    "openai.chatgpt",
-                    "rust-lang.rust-analyzer",
-                    "Slint.slint",
-                    "vadimcn.vscode-lldb",
-                    "ms-vscode.wasm-dwarf-debugging"
-                  ]
-                },
+                "vscode": {},
                 "requirements": {
                   "xcode": {
                     "required": true,
@@ -1457,13 +1427,6 @@
                   "update": true
                 },
                 "vscode": {
-                  "extensions": [
-                    "openai.chatgpt",
-                    "rust-lang.rust-analyzer",
-                    "Slint.slint",
-                    "vadimcn.vscode-lldb",
-                    "ms-vscode.wasm-dwarf-debugging"
-                  ],
                   "compare_marketplace_versions": true,
                   "install_missing": true,
                   "update_outdated": true
