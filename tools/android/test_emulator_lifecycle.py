@@ -85,8 +85,21 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         params = self.load()
         self.assertEqual(params.app_name, "Ciao-GUI")
         self.assertEqual(params.app_mode, "restart")
+        self.assertEqual(params.emulator_policy, "keep_open")
         self.assertIsNone(params.serial)
         self.assertEqual(params.wait_time, 5)
+
+    def test_invalid_emulator_policy_is_rejected(self):
+        self.write_params({"emulator_policy": "automatic"})
+        with self.assertRaisesRegex(LIFECYCLE.ConfigError, "emulator_policy"):
+            self.load(self.project_path)
+
+    def test_emulator_policy_is_required(self):
+        params = dict(DEFAULT_PARAMS)
+        del params["emulator_policy"]
+        self.write_params(raw=json.dumps(params))
+        with self.assertRaisesRegex(LIFECYCLE.ConfigError, "emulator_policy"):
+            self.load(self.project_path)
 
     def test_avd_name_is_optional_and_has_no_profile_default(self):
         params = dict(DEFAULT_PARAMS)
