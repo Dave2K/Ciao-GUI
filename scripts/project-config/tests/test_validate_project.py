@@ -201,6 +201,29 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
         document["execution"]["build_layout"][0]["directories"].append("../outside")
         self.assertTrue(any("percorso non relativo o non sicuro" in error for error in validate_project.validate_execution(document)))
 
+    def test_rejects_windows_absolute_build_path_on_posix(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["build_layout"][0]["directories"].append("C:/outside")
+        self.assertTrue(any("percorso non relativo o non sicuro" in error for error in validate_project.validate_execution(document)))
+
+    def test_malformed_execution_references_return_schema_errors_without_traceback(self):
+        cases = []
+        malformed_build = copy.deepcopy(self.project)
+        malformed_build["execution"]["build_layout"] = None
+        cases.append(malformed_build)
+        malformed_host = copy.deepcopy(self.project)
+        malformed_host["execution"]["build_layout"][0]["host"] = []
+        cases.append(malformed_host)
+        malformed_target = copy.deepcopy(self.project)
+        malformed_target["execution"]["host_targets"][0]["target"] = {}
+        cases.append(malformed_target)
+        malformed_components = copy.deepcopy(self.project)
+        malformed_components["execution"]["features"][0]["components"] = None
+        cases.append(malformed_components)
+        for document in cases:
+            with self.subTest(document=document):
+                self.assertTrue(validate_project.validate_document(document, self.schema))
+
     def test_rejects_unknown_host_in_operation(self):
         document = copy.deepcopy(self.project)
         document["execution"]["operations"][0]["hosts"].append("host.unknown")

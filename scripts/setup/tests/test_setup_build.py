@@ -120,10 +120,15 @@ class SetupBuildTests(unittest.TestCase):
         with self.assertRaisesRegex(setup_build.SetupBuildError, "non è una directory"):
             setup_build.ensure_directory(build, "linux/native")
 
-    def test_rejects_path_traversal(self):
+    def test_rejects_path_traversal_without_creating_partial_layout(self):
         with patch.object(setup_build.platform, "system", return_value="Linux"), patch.object(setup_build.shutil, "which", return_value="git"), self._git_ok():
             with self.assertRaisesRegex(setup_build.SetupBuildError, "Percorso relativo non valido"):
-                setup_build.prepare(self.script, ["../outside"])
+                setup_build.prepare(self.script, ["valid/first", "../outside"])
+        self.assertFalse((self.root / "build").exists())
+
+    def test_rejects_windows_absolute_path_on_linux(self):
+        with self.assertRaisesRegex(setup_build.SetupBuildError, "Percorso relativo non valido"):
+            setup_build.configured_directories({"execution": {"build_layout": [{"directories": ["C:/outside"]}]}})
 
 
     def test_reads_alternate_project_config_with_c(self):

@@ -11,7 +11,7 @@
 
 ## Conversione di update-environment
 
-**Stato: configurazione centrale v2 integrata nei primi strumenti Linux.** `setup-build` ricava le 70 directory dalla sezione `execution.build_layout`; `update-environment` legge `execution.environment` e i parametri condivisi da `project.json`, tramite `-c FILE` opzionale. La nuova integrazione ha superato CI Linux (11/11 gruppi, 0 FAIL); le suite storiche Linux/VM restano baseline della precedente implementazione. La verifica runtime sul clone Kubuntu, inclusa la pipeline Android reale, resta da eseguire. Dettagli nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
+**Stato: configurazione centrale v2 integrata nei primi strumenti Linux.** `setup-build` ricava le directory da `execution.build_layout`; `update-environment` legge `execution.environment` e i parametri condivisi da `project.json`, tramite `-c FILE` opzionale. CI Linux PASS 11/11 gruppi, 0 FAIL. La verifica runtime sul clone Kubuntu è in corso; l'output del 27/12 ha evidenziato un test Native Logging che imponeva erroneamente `main` e un percorso AVD non risolto dal controllo ambiente. Dettagli nella [documentazione di update-environment](../../../scripts/setup/update-environment/README.md).
 
 
 Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.

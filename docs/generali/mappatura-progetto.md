@@ -71,7 +71,7 @@ Oltre alle entità e relazioni strutturali, la sezione `execution` contiene i da
 | `environment` | Moduli di preparazione per piattaforma/target e parametri condivisi, incluse versioni Android/Gradle, minimum SDK, checksum e ID estensioni VS Code |
 | `tools` | Configurazioni dei tool Android: lifecycle, builder e profili runner (`default`, `pipeline`, `lifecycle_only`, `ui_e2e`); porta MCP Native UI E2E condivisa |
 
-La matrice `host_targets` non sostituisce le relazioni strutturali componente-target. Per esempio, una relazione Native–iOS può essere prevista nel modello prodotto anche se la verifica funzionale completa su iOS non è ancora disponibile. Analogamente, `enabled`, `implementation` e `verification` non sono sinonimi.
+La matrice `host_targets` non sostituisce le relazioni strutturali componente-target. Per esempio, una relazione Native–iOS può essere prevista nel modello prodotto anche se la verifica funzionale completa su iOS non è ancora disponibile. Le voci `host_targets` espongono soltanto `implementation` e `verification`: non hanno un campo `enabled`. L'abilitazione è modellata separatamente in `features`, `operations` e nei moduli di `environment`.
 
 Le directory di build sono percorsi relativi alla root locale `build/`; i percorsi assoluti del clone, credenziali e segreti non sono parte del modello. Lo stato effettivo di SDK, toolchain e dispositivi viene rilevato a runtime e non memorizzato come dato statico.
 

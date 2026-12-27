@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import re
@@ -37,8 +38,8 @@ PARAM_KEYS = {
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
-DEFAULT_PROJECT_CONFIG = load_project_config(ROOT)
-UI_E2E_PORT = DEFAULT_PROJECT_CONFIG["execution"]["tools"]["native_ui_e2e"]["port"]
+ACTIVE_PROJECT_CONFIG: dict[str, Any] | None = None
+UI_E2E_PORT = 0
 
 
 class RunnerError(RuntimeError):
@@ -67,6 +68,8 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         project = load_project_config(ROOT, cli.config_path)
     except ProjectConfigError as error:
         raise ConfigError(str(error)) from error
+    global ACTIVE_PROJECT_CONFIG
+    ACTIVE_PROJECT_CONFIG = project
     native_ui_e2e = project.get("execution", {}).get("tools", {}).get("native_ui_e2e", {})
     port = native_ui_e2e.get("port") if isinstance(native_ui_e2e, dict) else None
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
@@ -152,9 +155,15 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     return result
 
 
-def write_tool_config(folder: Path, name: str, tool: str, data: dict[str, Any]) -> Path:
-    """Crea un project-test.json completo con la sola sezione tool temporaneamente sostituita."""
-    project = load_project_config(ROOT)
+def write_tool_config(
+    folder: Path, name: str, tool: str, data: dict[str, Any],
+    *, project_document: dict[str, Any] | None = None,
+) -> Path:
+    """Crea un project-test.json completo preservando la configurazione selezionata."""
+    source = project_document or ACTIVE_PROJECT_CONFIG
+    if source is None:
+        source = load_project_config(ROOT)
+    project = copy.deepcopy(source)
     project["execution"]["tools"]["android"][tool] = data
     path = folder / name
     path.write_text(json.dumps(project, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -540,6 +549,7 @@ def main(argv: list[str] | None = None) -> int:
                 "ADB": adb,
                 "CIAO_GUI_ANDROID_SERIAL": serial,
                 "CIAO_GUI_ANDROID_RUNNER_ACTIVE": "1",
+                "CIAO_GUI_UI_TESTING_PORT": str(UI_E2E_PORT),
             })
             tested = run_process(
                 [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"],

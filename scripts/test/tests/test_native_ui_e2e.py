@@ -18,6 +18,13 @@ class AndroidRestartTests(unittest.TestCase):
         project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
         self.assertEqual(MODULE.PORT, project["execution"]["tools"]["native_ui_e2e"]["port"])
 
+    def test_mcp_port_can_be_injected_by_runner_configuration(self):
+        with mock.patch.dict(MODULE.os.environ, {"CIAO_GUI_UI_TESTING_PORT": "8123"}):
+            self.assertEqual(MODULE.configured_mcp_port(), 8123)
+        with mock.patch.dict(MODULE.os.environ, {"CIAO_GUI_UI_TESTING_PORT": "70000"}):
+            with self.assertRaisesRegex(RuntimeError, "Porta MCP"):
+                MODULE.configured_mcp_port()
+
     def test_stop_android_app_uses_package_force_stop(self):
         with mock.patch.object(
             MODULE, "adb_run", return_value=mock.Mock(returncode=0, stdout="")

@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Sequence
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
@@ -21,6 +21,25 @@ from tools.common.project_config import ProjectConfigError, add_config_argument,
 
 class SetupBuildError(Exception):
     """Errore durante la validazione o la preparazione delle directory."""
+
+
+def validate_relative_directory(relative: str) -> str:
+    if not isinstance(relative, str) or not relative.strip():
+        raise SetupBuildError("Directory build non valida.")
+    posix_path = PurePosixPath(relative)
+    windows_path = PureWindowsPath(relative)
+    parts = relative.split("/")
+    if (
+        posix_path.is_absolute()
+        or windows_path.is_absolute()
+        or windows_path.drive
+        or windows_path.root
+        or "\\" in relative
+        or any(part in {"", ".", ".."} for part in parts)
+        or any(character not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._/-" for character in relative)
+    ):
+        raise SetupBuildError(f"Percorso relativo non valido: {relative}")
+    return relative
 
 
 def configured_directories(document: dict) -> tuple[str, ...]:
@@ -35,9 +54,10 @@ def configured_directories(document: dict) -> tuple[str, ...]:
         if not isinstance(entry, dict) or not isinstance(entry.get("directories"), list):
             raise SetupBuildError(f"execution.build_layout[{index}] non valido.")
         for relative in entry["directories"]:
-            if not isinstance(relative, str) or not relative.strip():
-                raise SetupBuildError(f"Directory build non valida in execution.build_layout[{index}].")
-            directories.append(relative)
+            try:
+                directories.append(validate_relative_directory(relative))
+            except SetupBuildError as error:
+                raise SetupBuildError(f"execution.build_layout[{index}]: {error}") from error
     if len(directories) != len(set(directories)):
         raise SetupBuildError("execution.build_layout contiene directory duplicate.")
     return tuple(directories)
@@ -84,6 +104,7 @@ def repository_root(script_path: Path) -> Path:
 
 
 def ensure_directory(build_root: Path, relative: str) -> None:
+    validate_relative_directory(relative)
     current = build_root
     for part in relative.split("/"):
         current = current / part
@@ -101,15 +122,27 @@ def prepare(script_path: Path, directories: Sequence[str] | None = None, config_
     if directories is None:
         document = load_project_config(root, config_path)
         directories = configured_directories(document)
+    directories = tuple(validate_relative_directory(item) for item in directories)
+    if len(directories) != len(set(directories)):
+        raise SetupBuildError("execution.build_layout contiene directory duplicate.")
     build_root = root / "build"
     if _is_reparse_point(build_root):
         raise SetupBuildError(f"La directory build è un collegamento simbolico o reparse point: {build_root}")
     if build_root.exists() and not build_root.is_dir():
         raise SetupBuildError(f"build esiste ma non è una directory: {build_root}")
+
+    # Preflight completo prima di creare qualsiasi directory.
+    for relative in directories:
+        current = build_root
+        for part in relative.split("/"):
+            current = current / part
+            if _is_reparse_point(current):
+                raise SetupBuildError(f"Collegamento simbolico o reparse point non previsto: {current}")
+            if current.exists() and not current.is_dir():
+                raise SetupBuildError(f"Il percorso non è una directory: {current}")
+
     build_root.mkdir(exist_ok=True)
     for relative in directories:
-        if Path(relative).is_absolute() or ".." in Path(relative).parts or "\\" in relative:
-            raise SetupBuildError(f"Percorso relativo non valido: {relative}")
         ensure_directory(build_root, relative)
     return root
 

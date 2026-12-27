@@ -45,6 +45,7 @@ DEFAULT_PARAMS = {
 
 class RunnerConfigTests(unittest.TestCase):
     def setUp(self) -> None:
+        RUNNER.load_configuration(["--scenario", "default"])
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.project_path = Path(self.temp.name) / "project-test.json"
@@ -73,6 +74,26 @@ class RunnerConfigTests(unittest.TestCase):
             config = RUNNER.load_configuration()
         self.assertEqual(config["mode"], "pipeline")
         self.assertEqual(config["profile"], "Release")
+
+    def test_selected_project_document_controls_mcp_port(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["native_ui_e2e"]["port"] = 8123
+        path = self.write_params()
+        path.write_text(json.dumps(project), encoding="utf-8")
+        self.load(path)
+        self.assertEqual(RUNNER.UI_E2E_PORT, 8123)
+
+    def test_temporary_tool_config_preserves_selected_project_document(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["environment"]["shared"]["android_platform"] = "custom-platform"
+        path = self.write_params()
+        path.write_text(json.dumps(project), encoding="utf-8")
+        self.load(path)
+        generated = RUNNER.write_tool_config(
+            Path(self.temp.name), "builder.json", "builder", {"profile": "Debug"}
+        )
+        saved = json.loads(generated.read_text(encoding="utf-8"))
+        self.assertEqual(saved["execution"]["environment"]["shared"]["android_platform"], "custom-platform")
 
     def test_unknown_scenario_is_rejected(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):

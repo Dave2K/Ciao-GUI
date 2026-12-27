@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 try:
@@ -212,9 +213,19 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
     execution = document.get("execution")
     if not isinstance(execution, dict):
         return errors
-    host_ids = {x.get("id") for x in document.get("hosts", []) if isinstance(x, dict) and isinstance(x.get("id"), str)}
-    target_ids = {x.get("id") for x in document.get("targets", []) if isinstance(x, dict) and isinstance(x.get("id"), str)}
-    component_ids = {x.get("id") for x in document.get("components", []) if isinstance(x, dict) and isinstance(x.get("id"), str)}
+    def entity_ids(collection_name: str) -> set[str]:
+        collection = document.get(collection_name, [])
+        if not isinstance(collection, list):
+            return set()
+        return {
+            item.get("id")
+            for item in collection
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+
+    host_ids = entity_ids("hosts")
+    target_ids = entity_ids("targets")
+    component_ids = entity_ids("components")
 
     def check_hosts(values: Any, location: str) -> None:
         if isinstance(values, list):
@@ -232,13 +243,13 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
             continue
         host_id, target_id = item.get("host"), item.get("target")
         location = f"execution.build_layout[{index}]"
-        if host_id not in host_ids:
+        if isinstance(host_id, str) and host_id not in host_ids:
             errors.append(f"{location}.host: host inesistente {host_id!r}.")
-        if not isinstance(target_id, str) or target_id not in target_ids:
+        if isinstance(target_id, str) and target_id not in target_ids:
             errors.append(f"{location}.target: target inesistente {target_id!r}.")
-        pair = (host_id, target_id)
         if not isinstance(host_id, str) or not isinstance(target_id, str):
             continue
+        pair = (host_id, target_id)
         if pair in layout_pairs:
             errors.append(f"{location}: configurazione build duplicata per {pair}.")
         layout_pairs.add(pair)
@@ -247,8 +258,19 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
             directories = []
         for directory_index, directory in enumerate(directories):
             if isinstance(directory, str) and directory.strip():
-                path = Path(directory)
-                if path.is_absolute() or "\\" in directory or ".." in path.parts:
+                posix_path = PurePosixPath(directory)
+                windows_path = PureWindowsPath(directory)
+                parts = directory.split("/")
+                unsafe = (
+                    posix_path.is_absolute()
+                    or windows_path.is_absolute()
+                    or bool(windows_path.drive)
+                    or bool(windows_path.root)
+                    or "\\" in directory
+                    or any(part in {"", ".", ".."} for part in parts)
+                    or re.fullmatch(r"[A-Za-z0-9._/-]+", directory) is None
+                )
+                if unsafe:
                     errors.append(f"{location}.directories[{directory_index}]: percorso non relativo o non sicuro {directory!r}.")
                 if directory in layout_directories:
                     errors.append(f"{location}.directories[{directory_index}]: directory build duplicata {directory!r}.")
@@ -263,13 +285,13 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
             continue
         host_id, target_id = item.get("host"), item.get("target")
         location = f"execution.host_targets[{index}]"
-        if host_id not in host_ids:
+        if isinstance(host_id, str) and host_id not in host_ids:
             errors.append(f"{location}.host: host inesistente {host_id!r}.")
-        if target_id not in target_ids:
+        if isinstance(target_id, str) and target_id not in target_ids:
             errors.append(f"{location}.target: target inesistente {target_id!r}.")
-        pair = (host_id, target_id)
         if not isinstance(host_id, str) or not isinstance(target_id, str):
             continue
+        pair = (host_id, target_id)
         if pair in host_target_pairs:
             errors.append(f"{location}: associazione Host-Target duplicata {pair}.")
         host_target_pairs.add(pair)
@@ -291,9 +313,11 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
         if feature_id in feature_ids:
             errors.append(f"{location}.id: feature duplicata {feature_id!r}.")
         feature_ids.add(feature_id)
-        for component_index, component_id in enumerate(item.get("components", [])):
-            if not isinstance(component_id, str) or component_id not in component_ids:
-                errors.append(f"{location}.components[{component_index}]: componente inesistente {component_id!r}.")
+        components = item.get("components", [])
+        if isinstance(components, list):
+            for component_index, component_id in enumerate(components):
+                if isinstance(component_id, str) and component_id not in component_ids:
+                    errors.append(f"{location}.components[{component_index}]: componente inesistente {component_id!r}.")
 
     for collection in ("operations", "toolchains"):
         ids: set[str] = set()

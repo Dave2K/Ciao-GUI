@@ -138,7 +138,7 @@ Il documento JSON contiene esattamente queste proprietà:
 
 | Proprietà | Tipo | Obbligatoria | Regola |
 |---|---|---:|---|
-| schema_version | integer | Sì | Valore esatto 1 |
+| schema_version | integer | Sì | Valore esatto 2 |
 | project | object | Sì | Un solo Project |
 | products | array | Sì | Può essere vuoto |
 | components | array | Sì | Può essere vuoto |
@@ -149,6 +149,7 @@ Il documento JSON contiene esattamente queste proprietà:
 | targets | array | Sì | Può essere vuoto |
 | artifacts | array | Sì | Può essere vuoto |
 | relations | array | Sì | Può essere vuoto |
+| execution | object | Sì | Configurazione operativa v2 |
 
 Le entità sono dichiarate una sola volta nelle rispettive collezioni. Le relazioni sono centralizzate in relations. L'appartenenza al Project è implicita nel documento: non si introducono relazioni ridondanti project_product, project_component o project_repository.
 
@@ -281,7 +282,7 @@ Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project
 Il contratto v2 aggiunge la sezione obbligatoria `execution`, suddivisa in:
 
 - **`build_layout`**: directory relative degli artefatti/cache per ogni coppia host-target. I percorsi sono relativi alla directory locale `build/`; non possono contenere traversal o percorsi assoluti.
-- **`host_targets`**: matrice esplicita di compatibilità operativa, con stato di implementazione e verifica. L'abilitazione è dichiarata separatamente nelle funzionalità, operazioni e moduli ambiente.
+- **`host_targets`**: matrice esplicita di compatibilità operativa, con i soli campi `host`, `target`, `implementation` e `verification`. Non contiene `enabled`: l'abilitazione è dichiarata separatamente nelle funzionalità, operazioni e moduli ambiente.
 - **`features`**: funzionalità di prodotto, relativa abilitazione, stato di implementazione e componenti coinvolti.
 - **`operations`**: catalogo delle operazioni condivise, loro abilitazione, stato di implementazione e host previsti.
 - **`toolchains`**: catalogo degli strumenti e degli host sui quali sono previsti; i valori di versione sono mantenuti nelle sezioni operative condivise che li consumano.

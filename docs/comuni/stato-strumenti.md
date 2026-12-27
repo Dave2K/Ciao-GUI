@@ -55,7 +55,7 @@ Gli script legacy Bash/PowerShell rimasti possono restare temporaneamente nel re
 | Fixture dedicata per test, senza alterare la configurazione reale | SUPPORTATA via `-c FILE`; test aggiunti |
 | JSON `params.*` per configurazione Android | RIMOSSI dopo migrazione di lifecycle, builder e runner; restano legacy per altri consumer non migrati, inclusi updater Windows/macOS |
 | Configurazioni locali per segreti, credenziali e valori specifici dell'host | FUORI dal file centrale; gestione locale da definire per ogni consumer sensibile |
-| Test automatici del lettore e dei contratti CLI | IMPLEMENTATI; esecuzione CI in attesa |
+| Test automatici del lettore e dei contratti CLI | IMPLEMENTATI; CI Linux PASS 11/11 gruppi, 0 FAIL |
 
 Le righe dell'inventario sottostante distinguono i consumer migrati dai consumer legacy. La migrazione a `-c` e `project.json` non è ancora completa per tutti gli strumenti.
 
@@ -179,7 +179,7 @@ Le righe dell'inventario sottostante distinguono i consumer migrati dai consumer
 2. Adattare e verificare lifecycle, builder e orchestratore su Windows, poi macOS/iOS.
 3. Completare la struttura dedicata dei singoli strumenti e proseguire con le altre famiglie secondo la sequenza Linux, Windows, macOS/iOS.
 
-**Ultimo aggiornamento:** 2026-12-27 — contratto `project.json` v2 e lettore comune; migrati setup-build, updater Linux, lifecycle Android, builder Android, runner Android e porta MCP; CI PASS 11/11 gruppi, 0 FAIL. Runtime Kubuntu da eseguire. `update-environment` verificato su Kubuntu con 42/42 test e runtime multi-target PASS; su VM Ubuntu vergine 38/38 test e runtime multi-target, inclusa estrazione pulita di Gradle 9.3.1 senza workaround, PASS. Diagnostica Kubuntu OK con il solo avviso non bloccante relativo al `config.ini` dell'AVD `Medium_Phone_API_37.0`. Restano distinti gli scenari esplicitamente `DA TESTARE` nell'inventario e le fasi successive Windows/macOS/iOS.
+**Ultimo aggiornamento:** 2026-12-27 — contratto `project.json` v2 e lettore comune; migrati setup-build, updater Linux, lifecycle Android, builder Android, runner Android e porta MCP; CI PASS 11/11 gruppi, 0 FAIL. Runtime Kubuntu da eseguire. `update-environment` verificato su Kubuntu con 42/42 test e runtime multi-target PASS; su VM Ubuntu vergine 38/38 test e runtime multi-target, inclusa estrazione pulita di Gradle 9.3.1 senza workaround, PASS. Diagnostica Kubuntu OK; il controllo del 27/12 ha rilevato un percorso `config.ini` AVD non risolto dal vecchio lookup diretto. La risoluzione è stata estesa al percorso dichiarato nel file `.ini` e richiede conferma runtime. Restano distinti gli scenari esplicitamente `DA TESTARE` nell'inventario e le fasi successive Windows/macOS/iOS.
 
 
 

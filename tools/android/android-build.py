@@ -38,7 +38,13 @@ class BuildError(RuntimeError):
     """Errore di preparazione o compilazione Android."""
 
 
-def apply_shared_settings(project: dict) -> None:
+GRADLE_VERSION = ""
+NDK_REVISION = ""
+ANDROID_API = ""
+GRADLE_INSTALL_DIRECTORY = "build/android/cache/tools/gradle"
+
+
+def apply_shared_settings(project: dict, *, root: Path = ROOT) -> None:
     shared = project.get("execution", {}).get("environment", {}).get("shared")
     required = ("gradle_version", "android_ndk_version", "android_min_sdk")
     if not isinstance(shared, dict):
@@ -49,17 +55,30 @@ def apply_shared_settings(project: dict) -> None:
     for key in required:
         if not isinstance(shared[key], str) or not shared[key].strip():
             raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
-    global GRADLE_VERSION, NDK_REVISION, ANDROID_API
+    environment = project.get("execution", {}).get("environment", {})
+    host = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}.get(platform.system())
+    platform_config = environment.get("platform", {}).get(host, {}) if host else {}
+    android_modules = (
+        platform_config.get("targets", {}).get("android", {}).get("modules", {})
+        if isinstance(platform_config, dict) else {}
+    )
+    gradle_config = android_modules.get("gradle", {}) if isinstance(android_modules, dict) else {}
+    install_directory = gradle_config.get("install_directory", "build/android/cache/tools/gradle")
+    if not isinstance(install_directory, str) or not install_directory.strip():
+        raise ConfigError("execution.environment.platform.*.targets.android.modules.gradle.install_directory non valido.")
+    candidate = Path(install_directory).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(root.resolve())
+    except ValueError as error:
+        raise ConfigError("Gradle install_directory deve rimanere nella repository.") from error
+    global GRADLE_VERSION, NDK_REVISION, ANDROID_API, GRADLE_INSTALL_DIRECTORY
     GRADLE_VERSION = shared["gradle_version"]
     NDK_REVISION = shared["android_ndk_version"]
     ANDROID_API = shared["android_min_sdk"]
-
-
-DEFAULT_PROJECT_CONFIG = load_project_config(ROOT)
-GRADLE_VERSION = ""
-NDK_REVISION = ""
-ANDROID_API = ""
-apply_shared_settings(DEFAULT_PROJECT_CONFIG)
+    GRADLE_INSTALL_DIRECTORY = str(resolved)
 
 
 @dataclass
@@ -265,7 +284,9 @@ def prepare_context(args: argparse.Namespace) -> BuildContext:
     java_home = find_java_home()
     adb = find_adb(sdk)
     ndk_tag = host_ndk_tag()
-    gradle_root = build_root / "android" / "cache" / "tools" / "gradle"
+    gradle_root = Path(GRADLE_INSTALL_DIRECTORY)
+    if not gradle_root.is_absolute():
+        gradle_root = ROOT / gradle_root
     gradle_dir = gradle_root / f"gradle-{GRADLE_VERSION}" / "bin"
     gradle = gradle_dir / executable_name("gradle")
     if not gradle.is_file():
@@ -499,8 +520,9 @@ def load_build_params(
     script_dir: Path | None = None,
 ) -> argparse.Namespace:
     """Carica i parametri builder da execution.tools.android.builder."""
-    project = load_project_config(script_dir or ROOT, path)
-    apply_shared_settings(project)
+    project_root = script_dir or ROOT
+    project = load_project_config(project_root, path)
+    apply_shared_settings(project, root=project_root)
     params = project.get("execution", {}).get("tools", {}).get("android", {}).get("builder")
     if not isinstance(params, dict):
         raise ConfigError("Sezione execution.tools.android.builder mancante o non valida.")

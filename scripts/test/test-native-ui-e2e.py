@@ -25,8 +25,22 @@ sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 PACKAGE = "com.dave2k.ciaogui"
-PROJECT_CONFIG = load_project_config(ROOT)
-PORT = PROJECT_CONFIG["execution"]["tools"]["native_ui_e2e"]["port"]
+def configured_mcp_port() -> int:
+    configured = os.environ.get("CIAO_GUI_UI_TESTING_PORT")
+    if configured is not None:
+        try:
+            port = int(configured)
+        except ValueError as error:
+            raise RuntimeError("CIAO_GUI_UI_TESTING_PORT deve essere un intero.") from error
+    else:
+        project = load_project_config(ROOT)
+        port = project["execution"]["tools"]["native_ui_e2e"]["port"]
+    if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
+        raise RuntimeError("Porta MCP Native UI E2E non valida.")
+    return port
+
+
+PORT = configured_mcp_port()
 URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
 

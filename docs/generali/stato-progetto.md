@@ -26,11 +26,11 @@ Il workspace principale comprende questi cinque package. `robius-android-env` è
 
 ## Configurazione del progetto
 
-Il contratto dati v1 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. Su Kubuntu il 2026-12-26, la validazione di `project.json` è risultata PASS e la suite automatica ha restituito 15/15 test PASS.
+Il contratto dati v2 è formalizzato in `docs/generali/configurazione-progetto.md`, con schema `schemas/project.schema.json`, validatore `scripts/project-config/validate-project.py` e configurazione reale `project.json`. La CI della PR #30 ha verificato la configurazione e completato le suite unitarie Python; la verifica runtime Kubuntu della migrazione resta distinta e in corso.
 
 ## Integrazione continua
 
-La CI GitHub Actions è attiva sulle Pull Request dirette a `main` e sui push su `main`. L'esecuzione post-merge del 2026-12-27 è terminata con esito **PASS**: validazione di `project.json`, 15 test del validatore e 144 test unitari Python superati (run [52031929873](https://github.com/Dave2K/Ciao-GUI/actions/runs/52031929873)). La CI non esegue build Rust, build Native/Web o test runtime/UI multipiattaforma; il suo perimetro è descritto in [GitHub Actions e integrazione](../comuni/github-actions.md).
+La CI GitHub Actions è attiva sulle Pull Request dirette a `main` e sui push su `main`. Per la PR #30, la run CI sul commit `1243127129ac26b910ace1231db868aa00f6c21d` è terminata con esito **PASS**; ha validato `project.json` e completato i test del validatore e le suite unitarie Python. La CI non esegue build Rust, build Native/Web o test runtime/UI multipiattaforma; il suo perimetro è descritto in [GitHub Actions e integrazione](../comuni/github-actions.md).
 
 ## Copertura verificata
 
