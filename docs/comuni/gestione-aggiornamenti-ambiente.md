@@ -1,6 +1,6 @@
 # Gestione degli aggiornamenti dell'ambiente
 
-Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain.
+Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La policy latest-stable è stata applicata in questa fase a Linux/Kubuntu e Android da host Linux; Windows, macOS e iOS sono parcheggiati e non vengono dichiarati migrati.
 
 ## Regola
 
