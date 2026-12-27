@@ -224,7 +224,7 @@ def find_adb(sdk: Path) -> str:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.search(r"(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?", value)
+    match = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", value)
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 
@@ -237,7 +237,7 @@ def find_ndk(sdk: Path) -> tuple[Path, str]:
         properties = candidate / "source.properties"
         if not candidate.is_dir() or not properties.is_file():
             continue
-        match = re.search(r"^Pkg\\.Revision\\s*=\\s*(.+?)\\s*$", properties.read_text(encoding="utf-8"), re.MULTILINE)
+        match = re.search(r"^Pkg\.Revision\s*=\s*(.+?)\s*$", properties.read_text(encoding="utf-8"), re.MULTILINE)
         revision = match.group(1) if match else ""
         if revision and version_tuple(revision):
             return candidate.resolve(), revision
@@ -248,7 +248,7 @@ def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
     platforms = sdk / "platforms"
     candidates: list[tuple[int, Path]] = []
     for item in platforms.glob("android-*"):
-        match = re.fullmatch(r"android-(\\d+)(?:\\.\\d+)?", item.name)
+        match = re.fullmatch(r"android-(\d+)(?:\.\d+)?", item.name)
         if match and (item / "android.jar").is_file():
             candidates.append((int(match.group(1)), item))
     if not candidates:
@@ -447,10 +447,10 @@ def verify_rust_target(context: BuildContext, args: argparse.Namespace) -> None:
 def prepare_linker(context: BuildContext) -> Path:
     toolchain = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "bin"
     names = {
-        "aarch64-linux-android": f"aarch64-linux-android{ANDROID_API}-clang",
-        "armv7-linux-androideabi": f"armv7a-linux-androideabi{ANDROID_API}-clang",
-        "x86_64-linux-android": f"x86_64-linux-android{ANDROID_API}-clang",
-        "i686-linux-android": f"i686-linux-android{ANDROID_API}-clang",
+        "aarch64-linux-android": f"aarch64-linux-android{ANDROID_MIN_SDK}-clang",
+        "armv7-linux-androideabi": f"armv7a-linux-androideabi{ANDROID_MIN_SDK}-clang",
+        "x86_64-linux-android": f"x86_64-linux-android{ANDROID_MIN_SDK}-clang",
+        "i686-linux-android": f"i686-linux-android{ANDROID_MIN_SDK}-clang",
     }
     linker = toolchain / executable_name(names[context.rust_target])
     if not linker.is_file():
