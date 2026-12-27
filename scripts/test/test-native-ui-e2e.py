@@ -94,16 +94,6 @@ class BlockedError(RuntimeError):
     """Prerequisito esterno non disponibile: il test non è stato eseguito."""
 
 
-def desktop_build_root() -> Path:
-    if sys.platform == "win32":
-        host = "windows"
-    elif sys.platform.startswith("linux"):
-        host = "linux"
-    else:
-        raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
-    return ROOT / "build" / host
-
-
 def desktop_report_directory() -> Path:
     if ACTIVE_PROJECT_DOCUMENT is None:
         raise BlockedError("Configurazione project.json non inizializzata.")
