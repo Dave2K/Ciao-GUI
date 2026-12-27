@@ -109,7 +109,7 @@ jobs:
       - name: Run Android tools suite on API 37 AVD
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 37
+          api-level: 36
           target: google_apis
           arch: x86_64
           profile: ${{ matrix.profile }}
