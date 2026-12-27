@@ -6,7 +6,7 @@ Definire un modello che descriva un progetto software come entità autonoma, sen
 
 Il modello descrive che cosa realizza il progetto, come è organizzato, quali tecnologie impiega, su quali piattaforme opera, quali ambienti possono essere usati per svilupparlo e quali destinazioni di build o distribuzione sono previste.
 
-Questo documento descrive il modello concettuale e il contratto normativo v1, implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di Ciao-GUI è mantenuta in `project.json`.
+Questo documento descrive il modello concettuale e il contratto normativo v1, implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di ogni istanza è mantenuta nel relativo file `project.json`; la sua mappatura è documentata separatamente nella documentazione specifica dell'istanza.
 
 ## Principi del modello
 
@@ -89,7 +89,7 @@ Esempi: Linux, Windows, macOS, Android, iOS e browser Web. Una piattaforma può 
 
 Rappresenta l'ambiente sul quale vengono svolte attività di sviluppo, configurazione, compilazione o test.
 
-Esempi: Kubuntu su macchina fisica, Windows su macchina virtuale, macOS su host dedicato. L'host può essere descritto mediante una piattaforma e attributi ambientali pertinenti.
+Esempi: una distribuzione Linux su macchina fisica, Windows su macchina virtuale, macOS su host dedicato. L'host può essere descritto mediante una piattaforma e attributi ambientali pertinenti.
 
 Il modello del progetto può elencare gli host di riferimento, ma non deve registrarne lo stato momentaneo, le directory locali, i pacchetti installati o le autorizzazioni operative.
 
@@ -101,7 +101,7 @@ Esempi: Native Desktop, Android, iOS e Web Browser. Un target può corrispondere
 
 Il target logico del progetto non va confuso con il target triple di una toolchain, come `x86_64-unknown-linux-gnu` o `wasm32-unknown-unknown`: quest'ultimo è un dettaglio tecnico di compilazione, eventualmente associato al profilo di destinazione.
 
-Un target non è un host: Kubuntu può essere host di sviluppo per target Native Linux, Android e Web.
+Un target non è un host: una distribuzione Linux può essere host di sviluppo per target desktop Linux, Android e Web.
 
 ### Artifact — Artefatto logico
 
@@ -126,7 +126,7 @@ Regole concettuali:
 - un ID ritirato non viene riassegnato a un'entità diversa;
 - eventuali riferimenti tra progetti distinti dovranno qualificare anche l'identità del progetto.
 
-La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo ASCII composto da lettere, numeri e trattini, senza trattino iniziale o finale. I prefissi sono `project.`, `product.`, `component.`, `repository.`, `technology.`, `platform.`, `host.`, `target.` e `artifact.`. L'unicità è globale nel documento. Gli ID assegnati alla configurazione Ciao-GUI sono riportati in `project.json`.
+La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo ASCII composto da lettere, numeri e trattini, senza trattino iniziale o finale. I prefissi sono `project.`, `product.`, `component.`, `repository.`, `technology.`, `platform.`, `host.`, `target.` e `artifact.`. L'unicità è globale nel documento. Gli ID assegnati a una specifica istanza sono riportati nel relativo `project.json`.
 
 ## Specifica dei dati — contratto normativo v1
 
@@ -322,72 +322,17 @@ Questi stati descrivono la maturità del supporto, non la disponibilità momenta
 
 Il catalogo operativo degli strumenti non sostituisce la configurazione del progetto. Analogamente, le istruzioni dell'assistente non sono attributi descrittivi del prodotto. I percorsi locali dei cloni, le versioni installate e i risultati delle esecuzioni appartengono ai livelli operativi o documentali appropriati.
 
-## Applicazione del modello a Ciao-GUI
+## Applicazione a una specifica istanza
 
-La mappatura concreta è registrata in `project.json`. Le fonti canoniche per verificarla sono [Architettura](architettura.md), [Workspace Cargo](workspace-cargo.md), [Moduli](moduli.md) e le guide dei target.
+Il modello è indipendente dalle singole istanze. Ogni progetto concreto deve mantenere la propria configurazione nel file canonico `project.json`, validato rispetto allo schema v1, e documentare separatamente le scelte di mappatura che richiedono spiegazioni.
 
-### Entità rappresentate
+La documentazione astratta definisce il modello, le entità, il contratto dati, le relazioni e i criteri di validazione. La documentazione specifica dell'istanza descrive invece i valori effettivi, le associazioni reali, le fonti di verifica e le decisioni locali. Non incorporare nel presente documento nomi di progetto, repository, package, host effettivi o risultati di test appartenenti a una singola istanza.
 
-| Entità | Istanza | Criterio |
-|---|---|---|
-| Project | Ciao-GUI | Identità del progetto, distinta dalla repository Git |
-| Product | Ciao-GUI | Un prodotto con interfacce Native e Web |
-| Component | `ciao-core`, `ciao-i18n` | Librerie condivise |
-| Component | Native, Web | Applicazioni distinte |
-| Component | Web Server | Servizio locale di supporto, non terza applicazione UI |
-| Repository | `Dave2K/Ciao-GUI` | Unica repository attualmente documentata |
-| Technology | Rust, Slint, Leptos, WebAssembly, HTML/CSS, Cargo, Trunk, IndexedDB, Google Drive API, Gradle, Android SDK, Xcode | Associate ai componenti secondo il ruolo effettivo |
-| Platform | Linux, Windows, macOS, Android, iOS, Web Browser | Piattaforme di esecuzione |
-| Host | Kubuntu/Linux, Windows, macOS | Sistemi di sviluppo/build/test distinti |
-| Target | Native Linux/Windows/macOS Desktop, Native Android/iOS, Web Browser, Web Server Linux/Windows | Profili di destinazione separati |
-| Artifact | Eseguibile desktop, APK, bundle iOS, bundle Web statico, eseguibile Web Server | Tipi logici, non singoli output di build |
-
-Gli asset SVG condivisi restano risorse delle applicazioni: non sono modellati come Component autonomo perché la documentazione non attribuisce loro un ciclo di responsabilità indipendente.
-
-### Dipendenze e comunicazioni rappresentate
-
-- `ciao-i18n` dipende da `ciao-core`.
-- Native dipende da `ciao-core` e `ciao-i18n`.
-- Web dipende da `ciao-core` e `ciao-i18n`.
-- Web Server dipende da `ciao-core`.
-- Web comunica con Web Server tramite HTTP su loopback (`127.0.0.1:8081)); il verso è bidirezionale perché il client invia richieste e riceve risposte.
-
-Le dipendenze interne sono state ricavate dai manifest Cargo e confermate dalla documentazione architetturale. Le dipendenze esterne sono rappresentate come Technology, non come Component del progetto.
-
-### Associazione tra componenti e target
-
-| Componente | Target | Stato registrato |
-|---|---|---|
-| Native | Linux Desktop | verified |
-| Native | Windows Desktop | verified |
-| Native | macOS Desktop | implemented |
-| Native | Android | verified |
-| Native | iOS | implemented |
-| Web | Web Browser | verified |
-| Web Server | Linux | implemented |
-| Web Server | Windows | implemented |
-
-Gli stati `verified` hanno riferimenti alle guide che documentano le prove. `implemented` indica che l'implementazione è presente ma che le evidenze disponibili non giustificano una dichiarazione di verifica completa. In particolare, la build iOS su dispositivo non equivale a una copertura funzionale completa; per macOS desktop la documentazione non conserva l'esito dettagliato dei profili.
-
-La relazione Host–Platform descrive soltanto i tre host documentati. Non codifica automaticamente quali operazioni siano abilitate su ciascun host: la matrice operativa resta nelle guide e negli strumenti dedicati.
-
-### Tipi di Artifact
-
-| Artifact | Produttore | Target |
-|---|---|---|
-| Eseguibile Native desktop | Native | Linux, Windows, macOS Desktop |
-| Android APK | Native | Android |
-| Bundle applicativo iOS | Native | iOS |
-| Bundle statico HTML/CSS/WebAssembly | Web | Web Browser |
-| Eseguibile Web Server | Web Server | Linux, Windows |
-
-Sono tipi logici formalizzati nella configurazione, non riferimenti a file generati. Gli output concreti, inclusi APK, IPA, DerivedData, directory Trunk e binari, restano nella directory locale `build/` secondo [Artefatti di build](../comuni/artefatti-build.md).
-
-I canali come store, sito di pubblicazione e registry restano fuori dal modello v1. Non sono sinonimi di Target né di Artifact: potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione.
+Per questa struttura documentale, la mappatura concreta è mantenuta in [Mappatura del progetto](mappatura-progetto.md).
 
 ## Verifica di robustezza del modello
 
-Il modello viene sottoposto a casi astratti diversi da Ciao-GUI per evitare che le entità siano modellate soltanto sulle caratteristiche del primo progetto.
+Il modello viene sottoposto a casi astratti diversi dall'istanza concreta descritta nella documentazione specifica per evitare che le entità siano modellate soltanto sulle caratteristiche del primo progetto.
 
 | Caso | Struttura rappresentabile | Esito concettuale |
 |---|---|---|
@@ -403,42 +348,8 @@ La verifica fa emergere i seguenti confini da preservare:
 - Distribution Channel descrive la pubblicazione e resta separato da Product, Target e Artifact;
 - gli identificatori stabili non dipendono da nomi, percorsi o package tecnici.
 
-## Sequenza di progettazione
-
-### Fase 1 — Modello del progetto
-
-- **Completata:** formalizzazione delle entità, relazioni, cardinalità e identificatori stabili.
-- **Completata:** verifica concettuale con esempi CLI, multi-prodotto, multi-repository e library-only.
-- **Completata:** applicazione del modello all'architettura e ai manifest Cargo di Ciao-GUI.
-
-### Fase 2 — Rappresentazione concreta
-
-- **Completata:** formato JSON, schema Draft 2020-12 e collocazione root `project.json`.
-- **Completata:** rappresentazione delle entità e relazioni con identificatori stabili.
-- **Completata:** validatore strutturale e semantico, esempi e suite automatica.
-- **Completata:** eseguire il validatore sul `project.json` reale nel clone Kubuntu e la suite automatica completa; validazione PASS e 15/15 test PASS il 2026-12-26.
-
-### Fase 3 — Sistema documentale
-
-Dopo aver consolidato il modo di descrivere e organizzare un progetto concreto, affrontare separatamente l'astrazione del sistema documentale: organizzazione dei file, livelli di istruzioni, comportamento dell'assistente, documentazione, decisioni, trace, evidenze, regole di aggiornamento e ciclo di vita.
-
-Questa fase è indipendente dalla configurazione del progetto e potrà essere affrontata dopo la chiusura della validazione del file reale.
-
-## Stato
-
-- Impostazione concettuale: formalizzata e tradotta nel contratto dati v1; la mappatura concreta resta soggetta a revisione.
-- Entità concettuali iniziali: Project, Product, Component, Repository, Technology, Platform, Host, Target e Artifact; Distribution Channel è un'estensione futura, non inclusa nel nucleo iniziale.
-- Relazioni e cardinalità: catalogo v1 formalizzato; i vincoli tra più entità richiedono il validatore semantico.
-- Identificatori: sintassi v1, prefissi tipizzati e unicità globale definiti; il non riuso richiede uno storico esterno.
-- Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; componenti, dipendenze, tecnologie, target e tipi di Artifact rappresentati in `project.json`. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate.
-- Contratto dei dati v1: specificato in questa sezione e implementato in JSON Schema e validatore semantico.
-- JSON Schema Draft 2020-12: presente in `schemas/project.schema.json`; il meta-schema è verificato dalla suite dedicata.
-- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; validazione di `project.json` PASS e suite automatica 15/15 PASS su Kubuntu il 2026-12-26.
-- Configurazione concreta di Ciao-GUI: presente in `project.json`; validazione locale e revisione delle associazioni completate il 2026-12-26.
-- Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
-
 ## Manutenzione
 
-Aggiornare questo documento quando cambiano le decisioni sul modello concettuale. La configurazione concreta e le relazioni correnti hanno come fonte dati `project.json`; mantenere qui soltanto spiegazioni, criteri e rimandi, evitando copie discordanti.
+Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati v1, le regole di validazione o i criteri generali di evoluzione. Non aggiornarlo per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
 
-**Ultimo aggiornamento:** 2026-12-26 — completate la mappatura concreta di Ciao-GUI e la validazione locale della configurazione e della suite automatica.
+**Ultimo aggiornamento:** 2026-12-27 — separati modello riutilizzabile e mappatura concreta dell'istanza.
