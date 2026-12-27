@@ -22,8 +22,6 @@ DEFAULT_PARAMS = {
     "mode": "installed_app",
     "app_name": "Impostazioni Android",
     "app_package": "com.android.settings",
-    "avd_name": None,
-    "serial": None,
     "profile": "Debug",
     "apk_path": None,
     "test_script": "tools/android/app-test-runner/test_android_settings.py",
@@ -64,22 +62,20 @@ class RunnerConfigTests(unittest.TestCase):
         self.project_path.write_text(serialized, encoding="utf-8")
         return self.project_path
 
-    def load(self, path: Path | None = None):
+    def load(self, path: Path | None = None, extra_args: list[str] | None = None):
         selected = path or self.write_params()
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(selected), "--scenario", "default"]):
+        argv = [str(SCRIPT), "-c", str(selected), "--scenario", "default", *(extra_args or [])]
+        with mock.patch.object(sys, "argv", argv):
             return RUNNER.load_configuration()
 
     def test_cli_avd_name_overrides_profile_without_persisting_it(self):
-        params = dict(DEFAULT_PARAMS)
-        params["avd_name"] = None
-        path = self.write_params(params)
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(path), "--scenario", "default", "--avd-name", "Tablet_API"]):
-            config = RUNNER.load_configuration()
+        path = self.write_params()
+        config = self.load(path, ["--avd-name", "Tablet_API"])
         self.assertEqual(config["avd_name"], "Tablet_API")
         saved = json.loads(path.read_text(encoding="utf-8"))
-        self.assertIsNone(
-            saved["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"]["avd_name"]
-        )
+        profile = saved["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"]
+        self.assertNotIn("avd_name", profile)
+        self.assertNotIn("serial", profile)
 
     def test_scenario_selects_the_centralized_profile(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "pipeline"]):
@@ -141,15 +137,10 @@ class RunnerConfigTests(unittest.TestCase):
     def test_avd_name_is_optional_and_has_no_profile_default(self):
         config = self.load(self.write_params())
         self.assertIsNone(config["avd_name"])
-        params = dict(DEFAULT_PARAMS)
-        params.pop("avd_name")
-        config = self.load(self.write_params(raw=json.dumps(params)))
-        self.assertIsNone(config["avd_name"])
 
-    def test_invalid_non_string_avd_name_is_rejected(self):
-        self.write_params({"avd_name": 12})
-        with self.assertRaisesRegex(RUNNER.ConfigError, "avd_name"):
-            self.load(self.project_path)
+    def test_empty_avd_name_cli_argument_is_rejected(self):
+        with self.assertRaisesRegex(RUNNER.ConfigError, "--avd-name"):
+            self.load(self.write_params(), ["--avd-name", ""])
 
     def test_missing_configuration_is_rejected(self):
         with self.assertRaises(RUNNER.ConfigError):
@@ -160,11 +151,12 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "unexpected"):
             self.load(self.project_path)
 
-    def test_missing_required_key_is_rejected(self):
-        params = dict(DEFAULT_PARAMS)
-        del params["serial"]
-        self.write_params(raw=json.dumps(params))
+    def test_runtime_device_identifiers_are_rejected_in_project_profile(self):
+        self.write_params({"serial": "emulator-5554"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "serial"):
+            self.load(self.project_path)
+        self.write_params({"avd_name": "Tablet_API"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "avd_name"):
             self.load(self.project_path)
 
     def test_only_supported_modes_are_accepted(self):
@@ -413,26 +405,30 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(params["serial"], "emulator-5554")
         self.assertEqual(params["profile"], "Debug")
 
-    def test_lifecycle_parameters_pass_selected_emulator_policy(self):
+    def test_lifecycle_parameters_contain_only_project_configuration(self):
         config = dict(DEFAULT_PARAMS)
-        config["serial"] = "emulator-5554"
         config["emulator_policy"] = "close_after"
-        result = RUNNER.lifecycle_params(
-            config, serial="emulator-5554", app_mode="stop"
-        )
-        self.assertEqual(result["serial"], "emulator-5554")
+        result = RUNNER.lifecycle_params(config, app_mode="stop")
         self.assertEqual(result["app_mode"], "stop")
         self.assertEqual(result["emulator_policy"], "close_after")
-        self.assertFalse(result["avd_selection_confirmed"])
+        self.assertNotIn("serial", result)
+        self.assertNotIn("avd_name", result)
+        self.assertNotIn("avd_selection_confirmed", result)
 
-    def test_lifecycle_parameters_confirm_selected_avd(self):
-        config = dict(DEFAULT_PARAMS)
-        config["avd_name"] = "Tablet_API"
-        params = RUNNER.lifecycle_params(
-            config, serial=None, app_mode="none"
+    def test_lifecycle_command_forwards_runtime_device_identifiers(self):
+        path = Path("/tmp/lifecycle-project.json")
+        self.assertEqual(
+            RUNNER.lifecycle_command(path, avd_name="Tablet_API")[-2:],
+            ["--avd-name", "Tablet_API"],
         )
-        self.assertEqual(params["avd_name"], "Tablet_API")
-        self.assertTrue(params["avd_selection_confirmed"])
+        self.assertEqual(
+            RUNNER.lifecycle_command(path, serial="emulator-5554")[-2:],
+            ["--serial", "emulator-5554"],
+        )
+        with self.assertRaisesRegex(ValueError, "serial oppure avd_name"):
+            RUNNER.lifecycle_command(
+                path, serial="emulator-5554", avd_name="Tablet_API",
+            )
 
     def test_diagnostic_line_is_parsed(self):
         result = RUNNER.extract_diagnostic(
