@@ -77,7 +77,7 @@ class SetupBuildTests(unittest.TestCase):
             result = setup_build.prepare(self.script)
         self.assertEqual(result, self.root)
         directories = setup_build.configured_directories(json.loads((self.root / "project.json").read_text(encoding="utf-8")))
-        self.assertEqual(len(directories), 70)
+        self.assertEqual(len(directories), 80)
         for relative in directories:
             self.assertTrue((self.root / "build" / relative).is_dir(), relative)
 
