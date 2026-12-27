@@ -24,6 +24,12 @@ La suite locale è `scripts/test/test-suite.py`. Usare `--step <nome>` per un co
 
 Il target `python-unit-tests` del runner esegue la discovery dei test `test_*.py` nelle directory censite di `scripts/` e `tools/`, comprese le suite per adattatori Windows/macOS. La discovery è unitaria: i test devono isolare le dipendenze di piattaforma tramite mock quando possibile. Non include gli script di collaudo con nome `test-*.py` né `tools/android/app-test-runner/test_android_settings.py`, che richiede un'app installata e un dispositivo/AVD attivo. Il file Settings è eseguito dalla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`, che affianca i sei test unitari Android e gestisce un solo AVD per l'intero ciclo. La suite chiede una scelta esplicita a ogni esecuzione, anche se è disponibile un solo AVD; `--avd-name NOME` consente di specificarlo senza menu e la scelta non viene salvata in configurazione. Gli altri test runtime restano negli step specifici (E2E, ADB/AVD, OAuth, logging e browser). I test che richiedono un host nativo o risorse reali devono essere eseguiti anche sul rispettivo host; la discovery cross-platform non certifica il runtime di Windows/macOS/iOS.
 
+## Esecuzione su GitHub e prove esterne
+
+La prima scelta per i test automatici è un runner GitHub-hosted compatibile. L'assistente deve verificare la copertura esistente e attivare o estendere i workflow per i test deterministici eseguibili su Linux, Windows o macOS, secondo le necessità reali. La discovery unitaria cross-platform con mock non sostituisce test d'integrazione o runtime nativi: questi vanno aggiunti a job su runner nativi quando tecnicamente fattibile.
+
+L'utente non deve essere incaricato di lanciare nuovamente test che l'assistente può eseguire e verificare nella CI. Le richieste manuali vanno limitate a risorse fisiche, account/segreti non disponibili, interazione umana o condizioni ambientali che non possono essere riprodotte in modo affidabile sui runner GitHub. La motivazione e l'ambito della prova richiesta devono essere espliciti.
+
 ## Priorità
 
 Dopo la tranche Android, la priorità è completare e verificare i test automatici Windows, macOS e iOS. I warning Android non bloccanti non devono rallentare tale sequenza. Non trasferire automaticamente gli esiti di un target a un altro.
