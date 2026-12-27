@@ -98,7 +98,7 @@ def section(title: str) -> None:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?", value)
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", value.strip())
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 
