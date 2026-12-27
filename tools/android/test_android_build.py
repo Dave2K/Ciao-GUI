@@ -83,6 +83,15 @@ class BuildConfigTests(unittest.TestCase):
             with self.assertRaises(android_build.ConfigError):
                 android_build.load_build_params(str(path), script_dir=folder)
 
+    def test_per_run_serial_overrides_empty_project_default(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.write_params(Path(temp), {
+                **self.valid_params(),
+                "serial": None,
+            })
+            args = android_build.load_build_params(str(path), serial_override="emulator-5556")
+        self.assertEqual(args.serial, "emulator-5556")
+
     def test_unknown_key_fails(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
