@@ -220,10 +220,28 @@ def main() -> int:
                 step_report.unlink()
             step_result_start = len(aggregate_results)
             child_command = [sys.executable, str(Path(__file__).resolve()), "--step", step]
+            if args.config_path:
+                child_command.extend(["-c", str(args.config_path)])
             if VERBOSE:
                 child_command.append("--verbose")
-            completed = subprocess.run(child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False)
-            aggregate_log_chunks.append(f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n")
+            if not VERBOSE:
+                print(".", end="", flush=True)
+            step_timed_out = False
+            try:
+                completed = subprocess.run(
+                    child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, timeout=TARGET_STEP_TIMEOUT, check=False,
+                )
+            except subprocess.TimeoutExpired as error:
+                step_timed_out = True
+                partial_stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+                partial_stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
+                completed = subprocess.CompletedProcess(child_command, 124, partial_stdout, partial_stderr)
+            aggregate_log_chunks.append(
+                f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n"
+                f"--- stderr ---\n{completed.stderr}\n"
+                + (f"TIMEOUT dopo {TARGET_STEP_TIMEOUT}s\n" if step_timed_out else "")
+            )
             if VERBOSE:
                 if completed.stdout:
                     print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
@@ -248,7 +266,9 @@ def main() -> int:
                         "status": "FAIL",
                         "reason": str(error),
                     })
-            if step_report.is_file():
+            if step_timed_out:
+                aggregate_results.append({"name": step, "status": "FAIL", "reason": f"TIMEOUT dopo {TARGET_STEP_TIMEOUT}s"})
+            elif step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
                     aggregate_results.extend(step_data.get("results", []))
@@ -260,6 +280,8 @@ def main() -> int:
             if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in step_results):
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": f"exit code {completed.returncode}"})
 
+        if not VERBOSE:
+            print()
         counts = {status: sum(1 for item in aggregate_results if item.get("status") == status) for status in ("PASS", "FAIL", "BLOCKED", "SKIP")}
         aggregate = {
             "project": "Ciao-GUI",
