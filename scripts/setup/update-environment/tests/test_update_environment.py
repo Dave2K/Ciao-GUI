@@ -717,24 +717,24 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_latest_sdk_package_selects_highest_stable_version(self):
         output = """Available packages:
   platforms/android-35    2.0    Android SDK Platform 35
-  platforms/android-42-ext15    3.0    Android SDK Platform 37
+  platforms/android-42.2-ext15    3.0    Android SDK Platform 37
   platforms/android-36    2.0    Android SDK Platform 36
 """
         with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
             self.assertEqual(
                 MODULE.latest_sdk_package("/sdk/android", Path("/tmp/sdk"), "platforms/android-*"),
-                "platforms/android-42-ext15",
+                "platforms/android-42.2-ext15",
             )
 
     def test_latest_android_system_image_prefers_latest_google_apis_image(self):
         output = """Available packages:
   system-images/android-36/google_apis/x86_64  1.0  Android 36
-  system-images/android-42-ext15/google_apis_ps16k/x86_64  1.0  Android 37
+  system-images/android-42.2-ext15/google_apis_ps16k/x86_64  1.0  Android 37
 """
         with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
             self.assertEqual(
                 MODULE.latest_android_system_image("/sdk/android", Path("/tmp/sdk")),
-                "system-images/android-42-ext15/google_apis_ps16k/x86_64",
+                "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
             )
 
     def test_update_android_sdk_installa_release_stabili_correnti(self):
@@ -747,17 +747,17 @@ class UpdateEnvironmentTests(unittest.TestCase):
         }
         with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \
              patch.object(MODULE, "latest_sdk_package", side_effect=[
-                 "platforms/android-42-ext15", "build-tools/42.0.0", "ndk/42.1.2",
+                 "platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2",
              ]), \
-             patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42-ext15/google_apis_ps16k/x86_64"), \
+             patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"), \
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
             MODULE.update_android_sdk(module)
         run.assert_called_once_with([
             "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install",
             "cmdline-tools/latest", "platform-tools",
-            "platforms/android-42-ext15", "build-tools/42.0.0", "ndk/42.1.2",
-            "system-images/android-42-ext15/google_apis_ps16k/x86_64",
+            "platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2",
+            "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
         ], capture=False)
 
     def test_update_android_sdk_risolve_config_ini_con_path_personalizzato(self):
@@ -792,8 +792,8 @@ class UpdateEnvironmentTests(unittest.TestCase):
             with (
                 patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
                 patch.object(MODULE, "command", side_effect=outputs) as run,
-                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
-                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42-ext15/google_apis_ps16k/x86_64"),
+                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
+                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
@@ -833,8 +833,8 @@ class UpdateEnvironmentTests(unittest.TestCase):
             with (
                 patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
                 patch.object(MODULE, "command", side_effect=outputs) as run,
-                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
-                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42-ext15/google_apis_ps16k/x86_64"),
+                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
+                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
