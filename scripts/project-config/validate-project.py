@@ -212,9 +212,9 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
     execution = document.get("execution")
     if not isinstance(execution, dict):
         return errors
-    host_ids = {x.get("id") for x in document.get("hosts", []) if isinstance(x, dict)}
-    target_ids = {x.get("id") for x in document.get("targets", []) if isinstance(x, dict)}
-    component_ids = {x.get("id") for x in document.get("components", []) if isinstance(x, dict)}
+    host_ids = {x.get("id") for x in document.get("hosts", []) if isinstance(x, dict) and isinstance(x.get("id"), str)}
+    target_ids = {x.get("id") for x in document.get("targets", []) if isinstance(x, dict) and isinstance(x.get("id"), str)}
+    component_ids = {x.get("id") for x in document.get("components", []) if isinstance(x, dict) and isinstance(x.get("id"), str)}
 
     def check_hosts(values: Any, location: str) -> None:
         if isinstance(values, list):
@@ -222,8 +222,12 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
                 if host_id not in host_ids:
                     errors.append(f"{location}[{index}]: host inesistente {host_id!r}.")
 
+    build_layout = execution.get("build_layout", [])
+    if not isinstance(build_layout, list):
+        build_layout = []
     layout_pairs: set[tuple[Any, Any]] = set()
-    for index, item in enumerate(execution.get("build_layout", [])):
+    layout_directories: set[str] = set()
+    for index, item in enumerate(build_layout):
         if not isinstance(item, dict):
             continue
         host_id, target_id = item.get("host"), item.get("target")
@@ -242,8 +246,11 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
                 if path.is_absolute() or "\\" in directory or ".." in path.parts:
                     errors.append(f"{location}.directories[{directory_index}]: percorso non relativo o non sicuro {directory!r}.")
 
+    host_targets = execution.get("host_targets", [])
+    if not isinstance(host_targets, list):
+        host_targets = []
     host_target_pairs: set[tuple[Any, Any]] = set()
-    for index, item in enumerate(execution.get("host_targets", [])):
+    for index, item in enumerate(host_targets):
         if not isinstance(item, dict):
             continue
         host_id, target_id = item.get("host"), item.get("target")
@@ -257,8 +264,14 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
             errors.append(f"{location}: associazione Host-Target duplicata {pair}.")
         host_target_pairs.add(pair)
 
+    for pair in layout_pairs - host_target_pairs:
+        errors.append(f"execution.build_layout: associazione host-target non dichiarata in execution.host_targets: {pair}.")
+
     feature_ids: set[Any] = set()
-    for index, item in enumerate(execution.get("features", [])):
+    features = execution.get("features", [])
+    if not isinstance(features, list):
+        features = []
+    for index, item in enumerate(features):
         if not isinstance(item, dict):
             continue
         feature_id = item.get("id")
