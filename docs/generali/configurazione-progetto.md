@@ -130,7 +130,7 @@ La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo 
 
 ## Specifica dei dati — contratto normativo v1
 
-Questa sezione definisce il contratto dati v1 implementato in `schemas/project.schema.json` e `scripts/project-config/validate-project.py`; la configurazione reale di Ciao-GUI è in `project.json`.
+Questa sezione definisce il contratto dati v1 implementato dallo schema canonico `schemas/project.schema.json` e da un validatore semantico dedicato. La collocazione e le caratteristiche implementative del validatore appartengono alla documentazione specifica dell'istanza; la configurazione concreta è mantenuta nel relativo `project.json`.
 
 ### Documento radice
 
