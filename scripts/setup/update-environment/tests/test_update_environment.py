@@ -468,6 +468,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
                 "keyring": str(Path(temporary) / "microsoft.gpg"),
                 "sources_file": str(Path(temporary) / "vscode.sources"),
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -512,6 +515,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
                 "keyring": str(keyring),
                 "sources_file": str(sources_file),
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -555,7 +561,14 @@ class UpdateEnvironmentTests(unittest.TestCase):
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, ""),
         ]
-        repository = {"keyring": "/tmp/microsoft.gpg"}
+        repository = {
+            "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+            "keyring": "/tmp/microsoft.gpg",
+            "sources_file": "/tmp/vscode.sources",
+            "uri": "https://packages.microsoft.com/repos/code",
+            "suite": "stable",
+            "component": "main",
+        }
         with patch.object(MODULE, "require"), \
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", side_effect=outputs) as run:
@@ -572,8 +585,22 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
              patch.object(MODULE, "apt_install") as install:
-            MODULE.update_vscode_package()
-        ensure.assert_called_once_with({})
+            MODULE.update_vscode_package({"repository": {
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": "/tmp/microsoft.gpg",
+                "sources_file": "/tmp/vscode.sources",
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
+            }})
+        ensure.assert_called_once_with({
+            "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+            "keyring": "/tmp/microsoft.gpg",
+            "sources_file": "/tmp/vscode.sources",
+            "uri": "https://packages.microsoft.com/repos/code",
+            "suite": "stable",
+            "component": "main",
+        })
         install.assert_called_once_with(["code"])
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
