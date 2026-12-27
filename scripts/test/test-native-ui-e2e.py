@@ -36,12 +36,21 @@ def load_ui_e2e_configuration(config_path: str | None = None) -> dict[str, Any]:
         project = load_project_config(ROOT, config_path)
     except ProjectConfigError as error:
         raise RuntimeError(f"Configurazione progetto non valida: {error}") from error
-    tools = project.get("execution", {}).get("tools", {})
-    native = tools.get("native_ui_e2e", {})
-    port = native.get("port") if isinstance(native, dict) else None
+    execution = project.get("execution")
+    if not isinstance(execution, dict):
+        raise RuntimeError("Sezione execution mancante o non valida in project.json.")
+    tools = execution.get("tools")
+    if not isinstance(tools, dict):
+        raise RuntimeError("Sezione execution.tools mancante o non valida in project.json.")
+    native = tools.get("native_ui_e2e")
+    if not isinstance(native, dict):
+        raise RuntimeError("Sezione execution.tools.native_ui_e2e mancante o non valida.")
+    port = native.get("port")
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
         raise RuntimeError("execution.tools.native_ui_e2e.port deve essere un intero tra 1 e 65535.")
-    profiles = tools.get("android", {}).get("app_test_runner", {}).get("profiles", {})
+    android = tools.get("android")
+    runner = android.get("app_test_runner") if isinstance(android, dict) else None
+    profiles = runner.get("profiles") if isinstance(runner, dict) else None
     profile = profiles.get("ui_e2e") if isinstance(profiles, dict) else None
     if not isinstance(profile, dict):
         raise RuntimeError("Profilo execution.tools.android.app_test_runner.profiles.ui_e2e mancante.")
