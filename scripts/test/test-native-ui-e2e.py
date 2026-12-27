@@ -318,6 +318,7 @@ def restart_android_app(adb: str, serial: str) -> None:
     started = adb_run(
         adb, serial, "shell", "am", "start", "-n", f"{PACKAGE}/.CiaoActivity",
         "--ez", "ciao_gui_ui_testing", "true",
+        "--ei", "ciao_gui_ui_testing_port", str(PORT),
     )
     if started.returncode:
         raise RuntimeError(f"avvio AVD fallito: {started.stdout.strip()}")
