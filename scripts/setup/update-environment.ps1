@@ -441,10 +441,12 @@ foreach ($component in @($script:RustConfig.update.components)) {
     }
 }
 $stableTargets = @(& rustup target list --toolchain $($script:RustConfig.toolchain) --installed 2>$null | ForEach-Object { "$_".Trim() })
-if ($stableTargets -contains $script:RustConfig.update.targets[0]) {
-    Write-Host 'Target wasm32-unknown-unknown già installato: download saltato.' -ForegroundColor Green
-} else {
-    Invoke-Checked 'rustup' @('target', 'add', '--toolchain', $script:RustConfig.toolchain, $script:RustConfig.update.targets[0])
+foreach ($rustTarget in $script:RustConfig.update.targets) {
+    if ($stableTargets -contains $rustTarget) {
+        Write-Host "Target $rustTarget già installato: download saltato." -ForegroundColor Green
+    } else {
+        Invoke-Checked 'rustup' @('target', 'add', '--toolchain', $script:RustConfig.toolchain, $rustTarget)
+    }
 }
 $trunkVersion = $null
 if (Test-Command 'trunk') {
