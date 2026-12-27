@@ -520,6 +520,16 @@ def app_state_diagnostics(adb: str, serial: str) -> dict[str, object]:
     }
 
 
+def force_stop_app_process(adb: str, serial: str) -> None:
+    """Arresta sempre il package, indipendentemente dalla presenza della task Recenti."""
+    stopped = adb_command(
+        adb, "shell", "am", "force-stop", APP_PACKAGE,
+        serial=serial, timeout=ADB_TIMEOUT,
+    )
+    if stopped.returncode != 0:
+        fail(f"Chiusura del processo {APP_PACKAGE} non riuscita: {stopped.stdout.strip()}")
+
+
 def close_app_from_recents(adb: str, serial: str) -> None:
     go_home_and_wait(adb, serial, "prima di aprire Recenti")
     open_recents(adb, serial)
@@ -835,15 +845,14 @@ def main() -> int:
         print("SKIP: modalità none; nessuna verifica o interazione con l'app.")
     elif app_mode == "stop":
         show_step(9, f"Chiusura app: {APP_NAME}")
+        # Arrestare prima il processo garantisce il cleanup anche se il gesto
+        # di rimozione della task Recenti dovesse fallire.
+        force_stop_app_process(adb, serial)
         if present:
             close_app_from_recents(adb, serial)
-        elif process_running:
-            stopped = adb_command(adb, "shell", "am", "force-stop", APP_PACKAGE,
-                                  serial=serial, timeout=ADB_TIMEOUT)
-            if stopped.returncode != 0:
-                fail(f"Chiusura del processo {APP_PACKAGE} non riuscita: {stopped.stdout.strip()}")
         else:
-            print("L'app non risulta attiva; nessuna chiusura necessaria.")
+            print("Nessuna scheda visibile in Recenti.")
+        # La diagnostica finale verifica che task e processo siano assenti.
     elif app_mode in ("restart", "start", "keep"):
         if app_mode == "restart" and (present or process_running):
             show_step(9, f"Chiusura iniziale app: {APP_NAME}")

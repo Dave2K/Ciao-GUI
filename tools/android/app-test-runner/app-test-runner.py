@@ -26,6 +26,7 @@ from tools.common.project_config import (  # noqa: E402
     ProjectConfigError, add_config_argument, load_project_config,
 )
 sys.path.insert(0, str(TOOLS_ANDROID))
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, avd_name_for_serial, choose_avd, resolve_emulator_path  # noqa: E402
 
 PARAM_KEYS = {
@@ -305,16 +306,21 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
     raise RunnerError(f"Il componente non ha restituito {marker.strip()}")
 
 
+def force_stop_app_process(
+    adb: str, serial: str, package: str, *, timeout: float, verbose: bool,
+) -> dict[str, Any]:
+    """Arresta il package e verifica via ADB che il processo non esista più."""
+    print(f"Arresto e verifica processo Android: {package}", flush=True)
+    try:
+        return force_stop_and_verify(adb, serial, package, timeout=timeout)
+    except AndroidAppProcessError as error:
+        raise RunnerError(str(error)) from error
+
+
 def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
+    # Il processo precedente è già stato arrestato e verificato dal chiamante.
     # NativeActivity usa launchMode=singleTop: am start può riutilizzare
-    # un'istanza esistente e saltare onCreate(), dove viene impostata
-    # SLINT_MCP_PORT. Forziamo un avvio pulito per la modalità UI E2E.
-    stopped = run_process(
-        [adb, "-s", serial, "shell", "am", "force-stop", package],
-        timeout=timeout, verbose=verbose,
-    )
-    if stopped.returncode != 0:
-        raise RunnerError(f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}")
+    # un'istanza esistente e saltare onCreate(), dove viene impostata SLINT_MCP_PORT.
     started = run_process(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
          "--ez", "ciao_gui_ui_testing", "true",
@@ -513,8 +519,14 @@ def main(argv: list[str] | None = None) -> int:
             report["phases"]["install"] = {"status": "SKIP", "reason": "app già installata"}
 
         if mode == "ui_e2e":
-            start_ui_e2e(adb, serial, config["app_package"],
-                         timeout=config["adb_timeout"], verbose=config["verbose"])
+            report["phases"]["prelaunch_cleanup"] = force_stop_app_process(
+                adb, serial, config["app_package"],
+                timeout=config["app_timeout"], verbose=config["verbose"],
+            )
+            start_ui_e2e(
+                adb, serial, config["app_package"],
+                timeout=config["app_timeout"], verbose=config["verbose"],
+            )
             report["phases"]["launch"] = {
                 "status": "PASS",
                 "method": "am start con ciao_gui_ui_testing=true",

@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
@@ -195,6 +196,18 @@ def finalize_android_target_avd(
             return f"AVD avviato dalla suite ({serial}) arrestato e disconnesso da ADB."
         time.sleep(0.5)
     raise AvdSelectionError(f"Timeout: AVD {serial} ancora presente in ADB dopo lo shutdown.")
+
+
+def cleanup_android_target_app(env: dict[str, str], project: dict[str, Any]) -> dict[str, Any] | None:
+    """Arresta l'app al termine del target aggregato, lasciando invariato lo stato AVD."""
+    serial = env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+    if not serial:
+        return None
+    profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+    package = profile["app_package"]
+    return force_stop_and_verify(
+        env.get("ADB", "adb"), serial, package, timeout=30,
+    )
 
 
 def terminate_process_tree(process: subprocess.Popen[str], *, force: bool) -> None:
@@ -555,6 +568,20 @@ def main() -> int:
             )
 
         if args.target == "android":
+            try:
+                app_cleanup = cleanup_android_target_app(base_env, project)
+                if app_cleanup is not None:
+                    aggregate_results.append({
+                        "name": "Cleanup finale app Android - processo arrestato e verificato",
+                        "status": "PASS",
+                    })
+            except (AndroidAppProcessError, OSError, subprocess.TimeoutExpired) as error:
+                aggregate_results.append({
+                    "name": "Cleanup finale app Android",
+                    "status": "FAIL",
+                    "reason": str(error),
+                })
+
             if not android_initial_state_known:
                 aggregate_results.append({
                     "name": "Ripristino stato iniziale AVD",

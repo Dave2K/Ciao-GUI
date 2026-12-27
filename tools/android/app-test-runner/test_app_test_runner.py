@@ -263,19 +263,52 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNAVAILABLE")
         self.assertIn("device offline", result["error"])
 
+    def test_ui_e2e_force_stop_helper_reports_verified_state(self):
+        expected = {
+            "status": "PASS", "method": "am force-stop",
+            "pid_before": "1234", "pid_after": None, "verified": True,
+        }
+        with mock.patch.object(RUNNER, "force_stop_and_verify", return_value=expected) as stop:
+            result = RUNNER.force_stop_app_process(
+                "adb", "emulator-5554", "com.dave2k.ciaogui",
+                timeout=15, verbose=False,
+            )
+        self.assertEqual(result, expected)
+        stop.assert_called_once_with(
+            "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15,
+        )
+
+    def test_ui_e2e_force_stop_helper_propagates_unverified_process(self):
+        with (
+            mock.patch.object(
+                RUNNER, "force_stop_and_verify",
+                side_effect=RUNNER.AndroidAppProcessError("process still running"),
+            ),
+            self.assertRaisesRegex(RUNNER.RunnerError, "process still running"),
+        ):
+            RUNNER.force_stop_app_process(
+                "adb", "emulator-5554", "com.dave2k.ciaogui",
+                timeout=15, verbose=False,
+            )
+
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
-        with mock.patch.object(RUNNER, "run_process", return_value=mock.Mock(returncode=0, stdout="")) as run:
-            RUNNER.start_ui_e2e("adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False)
-        self.assertEqual(run.call_count, 3)
+        with mock.patch.object(
+            RUNNER, "run_process",
+            side_effect=[
+                mock.Mock(returncode=0, stdout=""),  # avvio Activity
+                mock.Mock(returncode=0, stdout=""),  # port forwarding
+            ],
+        ) as run:
+            RUNNER.start_ui_e2e(
+                "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15, verbose=False,
+            )
+        self.assertEqual(run.call_count, 2)
         self.assertEqual(run.call_args_list[0].args[0], [
-            "adb", "-s", "emulator-5554", "shell", "am", "force-stop", "com.dave2k.ciaogui",
-        ])
-        self.assertEqual(run.call_args_list[1].args[0], [
             "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
             "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
             "--ei", "ciao_gui_ui_testing_port", str(RUNNER.UI_E2E_PORT),
         ])
-        self.assertEqual(run.call_args_list[2].args[0], [
+        self.assertEqual(run.call_args_list[1].args[0], [
             "adb", "-s", "emulator-5554", "forward", f"tcp:{RUNNER.UI_E2E_PORT}", f"tcp:{RUNNER.UI_E2E_PORT}",
         ])
 

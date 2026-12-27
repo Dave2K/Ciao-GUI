@@ -76,7 +76,7 @@ Se non sono impostate, SDK, ADB ed Emulator vengono cercati nei percorsi convenz
 - restart: chiude l'eventuale istanza presente e avvia nuovamente l'app; al termine la lascia aperta.
 - start: avvia l'app senza chiudere preventivamente un'eventuale istanza.
 - keep: conserva l'istanza già presente o in esecuzione; se non esiste, la avvia.
-- stop: chiude l'app e verifica che non abbia più una scheda visibile tra i Recenti, non sia in primo piano e non abbia un processo attivo. Le task che Android conserva soltanto in `mHiddenTasks` non sono schede visibili e non impediscono il cleanup.
+- stop: esegue sempre `am force-stop` sul package, rimuove poi la scheda dell'app dai Recenti quando presente e verifica che non abbia più una scheda visibile, non sia in primo piano e non abbia un processo attivo. La rimozione della scheda non è considerata sufficiente a terminare il processo. La primitive ADB condivisa `tools/android/app_process.py` consente anche a runner, smoke e probe di arrestare il package e verificare la scomparsa del PID prima di un nuovo avvio. Le task che Android conserva soltanto in `mHiddenTasks` non sono schede visibili e non impediscono il cleanup.
 - none: non interroga e non modifica lo stato dell'app.
 
 La diagnosi distingue scheda visibile tra Recenti, Activity in primo piano, processo in esecuzione e PID. Nel parsing di `dumpsys activity recents`, le righe `mHiddenTasks` vengono escluse: Android può conservarvi task già rimosse dalla schermata Recenti, senza che siano ancora schede visibili. La presenza tra Recenti non viene considerata prova sufficiente che il processo sia attivo. Per aprire Recenti usa un gesto di navigazione dal bordo inferiore con `motionevent DOWN/MOVE/UP`, dimensionato sulle coordinate effettive della gerarchia UIAutomator (che tengono conto della rotazione del display; `wm size` può esporre l'orientamento fisico naturale), e verifica la presenza del contenitore `overview_panel` prima di cercare la scheda. Il riconoscimento supporta le schede Pixel Launcher `task_view_single`: confronta il nome configurato con le etichette accessibili discendenti dello snapshot, ignorando maiuscole, accenti e il suffisso descrittivo `Android`. La chiusura resta uno swipe verso l'alto sulla scheda identificata; se Recenti non viene aperto o la scheda non corrisponde al nome richiesto, la procedura fallisce senza chiudere un'altra app.
@@ -115,10 +115,11 @@ Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari 
 
 ## Test automatici dello strumento
 
-La suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
+La suite `test_android_app_process.py` copre arresto forzato condiviso, attesa della scomparsa PID, errori ADB e timeout; la suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
 
 Esecuzione dalla root della repository:
 
+    python3 tools/android/test_android_app_process.py
     python3 tools/android/test_avd_selection.py
     python3 tools/android/test_emulator_lifecycle.py
 

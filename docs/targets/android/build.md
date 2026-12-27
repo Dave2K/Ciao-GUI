@@ -27,7 +27,7 @@ L'orchestratore `tools/android/app-test-runner/app-test-runner.py` coordina:
 5. selezione ABI e target Rust;
 6. build Rust e APK Gradle;
 7. installazione, avvio e test funzionale;
-8. cleanup dell'app, del port forwarding e dell'AVD secondo la policy.
+8. cleanup dell'app (rimozione dai Recenti quando presente, `am force-stop` e verifica del processo), del port forwarding e dell'AVD secondo la policy. Nel target aggregato smoke e probe arrestano/verificano il processo prima dell'avvio e il coordinatore ripete il cleanup dopo l'ultimo step.
 
 La build usa Gradle 9.3.1 già predisposto dalla task 30 UPDATE: non scarica né installa la toolchain. Il profilo `ui_e2e` configura attualmente `Medium_Phone_API_37.0`; il runner lo seleziona senza prompt e lo avvia se necessario.
 
