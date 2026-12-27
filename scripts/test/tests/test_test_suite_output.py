@@ -180,17 +180,24 @@ class TestSuiteOutputTests(unittest.TestCase):
                 }}}
             })
 
-    def test_android_gradle_path_uses_shared_project_version(self) -> None:
-        project = {
-            "execution": {
-                "environment": {
-                    "shared": {"gradle_version": "9.8.2"},
-                    "platform": {
-                        "linux": {
-                            "targets": {
-                                "android": {
-                                    "modules": {
-                                        "gradle": {"install_directory": "build/android/cache/tools/gradle"}
+    def test_android_gradle_path_selects_latest_installed_release(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            install = root / "build/android/cache/tools/gradle"
+            for version in ("9.8.2", "9.9.4"):
+                binary = install / f"gradle-{version}" / "bin/gradle"
+                binary.parent.mkdir(parents=True, exist_ok=True)
+                binary.write_text("", encoding="utf-8")
+            project = {
+                "execution": {
+                    "environment": {
+                        "platform": {
+                            "linux": {
+                                "targets": {
+                                    "android": {
+                                        "modules": {
+                                            "gradle": {"install_directory": "build/android/cache/tools/gradle"}
+                                        }
                                     }
                                 }
                             }
@@ -198,37 +205,21 @@ class TestSuiteOutputTests(unittest.TestCase):
                     }
                 }
             }
-        }
-        root = Path("/tmp/ciao-project")
-        self.assertEqual(
-            module.android_gradle_executable(project, root),
-            root / "build/android/cache/tools/gradle/gradle-9.8.2/bin/gradle",
-        )
+            self.assertEqual(
+                module.android_gradle_executable(project, root),
+                install / "gradle-9.9.4/bin/gradle",
+            )
 
-    def test_android_gradle_version_rejects_path_components(self) -> None:
+    def test_android_gradle_path_rejects_escape_and_missing_install_directory(self) -> None:
         project = {
             "execution": {
                 "environment": {
-                    "shared": {"gradle_version": "../9.3.1"}
-                }
-            }
-        }
-        with self.assertRaisesRegex(module.ProjectConfigError, "versione numerica valida"):
-            module.android_gradle_executable(project, Path("/tmp/ciao-project"))
-
-    def test_android_gradle_path_rejects_missing_version(self) -> None:
-        with self.assertRaisesRegex(module.ProjectConfigError, "gradle_version"):
-            module.android_gradle_executable({"execution": {"environment": {"shared": {}}}})
-        project = {
-            "execution": {
-                "environment": {
-                    "shared": {"gradle_version": "9.8.2"},
                     "platform": {
                         "linux": {
                             "targets": {
                                 "android": {
                                     "modules": {
-                                        "gradle": {"install_directory": "/tmp/outside"}
+                                        "gradle": {"install_directory": "../outside"}
                                     }
                                 }
                             }
@@ -239,6 +230,8 @@ class TestSuiteOutputTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
             module.android_gradle_executable(project, Path("/tmp/ciao-project"))
+        with self.assertRaisesRegex(module.ProjectConfigError, "install_directory"):
+            module.android_gradle_executable({"execution": {"environment": {"platform": {"linux": {}}}})
 
     def test_app_test_runner_command_forwards_config_and_avd(self) -> None:
         command = module.app_test_runner_command(
