@@ -528,7 +528,7 @@ def load_build_params(
     if not isinstance(params, dict):
         raise ConfigError("Sezione execution.tools.android.builder mancante o non valida.")
     unknown = sorted(set(params) - set(BUILD_PARAM_KEYS))
-    missing = sorted(set(BUILD_PARAM_KEYS) - set(params))
+    missing = sorted((set(BUILD_PARAM_KEYS) - {"serial"}) - set(params))
     if unknown or missing:
         detail = []
         if unknown:
