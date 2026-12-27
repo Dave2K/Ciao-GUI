@@ -20,7 +20,9 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
+from tools.common.project_config import (
+    ProjectConfigError, add_config_argument, load_project_config,
+)  # noqa: E402
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
