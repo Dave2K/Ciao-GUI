@@ -85,6 +85,22 @@ class RunningAvdTests(unittest.TestCase):
         self.assertIn("  1) Pixel_8", output)
         self.assertIn("  2) Tablet", output)
 
+    def test_single_running_avd_is_selected_without_prompt(self):
+        outputs = [
+            completed("Pixel_8\n"),
+            completed("List of devices attached\nemulator-5554 device\n"),
+            completed("Pixel_8\n"),
+        ]
+        output: list[str] = []
+        with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
+            serial = AVD.choose_running_avd(
+                "adb", "emulator", interactive=True,
+                input_fn=lambda _prompt: self.fail("non deve chiedere una scelta"),
+                output_fn=output.append,
+            )
+        self.assertEqual(serial, "emulator-5554")
+        self.assertEqual(output, [])
+
     def test_requested_serial_must_be_a_connected_installed_avd(self):
         outputs = [
             completed("Pixel_8\n"),

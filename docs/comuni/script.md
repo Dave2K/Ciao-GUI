@@ -57,7 +57,7 @@ La convenzione si applica alle conversioni future di script Bash/PowerShell che 
 - `command_timeout`: limite complessivo in secondi per l'intera esecuzione di un target;
 - `target_step_timeout`: limite in secondi per ciascun singolo step/test del target.
 
-La funzione comune `report(message, verbalize)` centralizza l'avanzamento: in modalità essenziale stampa un punto all'avvio di ogni step e un secondo timestamp alla sua conclusione, senza duplicare il punto; in modalità `--verbose` stampa il messaggio di inizio e fine. I timestamp locali (`YYYY-MM-DD HH:MM:SS`) consentono di misurare la durata anche quando l'output dei processi figli è acquisito dal runner. Il budget complessivo è 15 minuti e il limite per singolo step è 5 minuti. `--verbose` mantiene l'output dettagliato. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe l'attesa.
+La funzione comune `report(message, verbalize)` centralizza l'avanzamento: in modalità essenziale stampa timestamp, un punto e il nome del controllo all'avvio; alla conclusione stampa il timestamp senza un secondo punto. stdout e stderr dei processi figli sono inoltrati in tempo reale, riga per riga, e conservati nei log. In modalità `--verbose` vengono aggiunti intestazioni e dettagli dei comandi senza duplicare l'output dei figli. Il budget complessivo è 15 minuti e il limite per singolo step è 5 minuti. Un timeout produce `FAIL` con motivazione esplicita, conserva l'output parziale nel log e interrompe il processo figlio e il relativo albero.
 
 ## Registro e tracciabilità
 
@@ -89,3 +89,5 @@ Su Kubuntu/Linux la task invoca `scripts/setup/update-environment/update-environ
 - Non eseguire manualmente helper che sono chiamati da Xcode o da un altro launcher.
 - Usare le guide del target per i comandi operativi e le variabili specifiche.
 - Dopo una modifica a uno script, aggiornare la guida canonica interessata e il registro di conversione.
+
+**Ultimo aggiornamento:** 2026-12-27 — allineata la descrizione dell'avanzamento e dello streaming della suite.

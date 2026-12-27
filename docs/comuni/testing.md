@@ -25,9 +25,9 @@ Per una voce nel registro problemi usare:
 
 ## Suite e messaggistica
 
-La suite locale è `scripts/test/test-suite.py`. La modalità predefinita è **essenziale**: durante i target aggregati mostra un punto con timestamp all'avvio di ogni step e il timestamp di fine senza duplicare il punto; poi mostra una riga per ogni controllo (`[PASS]`, `[FAIL]`, `[BLOCKED]`, `[SKIP]`), senza riversare nel terminale l'output dei processi figli. Per `FAIL` e `BLOCKED` mostra anche una breve motivazione diagnostica.
+La suite locale è `scripts/test/test-suite.py`. La modalità predefinita è **essenziale**: all'avvio di ogni step mostra timestamp, un punto e il nome del controllo; alla fine mostra il timestamp senza un secondo punto e la riga di esito (`[PASS]`, `[FAIL]`, `[BLOCKED]`, `[SKIP]`). stdout e stderr dei processi figli vengono inoltrati in tempo reale, riga per riga, e conservati nei log. Per `FAIL` e `BLOCKED` viene mostrata anche una motivazione diagnostica sintetica.
 
-Per ottenere l'output completo dei comandi, dei test e della diagnostica usare `--verbose`, per esempio `python3 scripts/test/test-suite.py --step native-tests --verbose` oppure `python3 scripts/test/test-suite.py --target linux-desktop --verbose`. I task VS Code usano la modalità essenziale; per una diagnosi dettagliata si rilancia lo stesso step aggiungendo `--verbose`.
+Per aggiungere intestazioni e dettagli dei comandi usare `--verbose`, per esempio `python3 scripts/test/test-suite.py --step native-tests --verbose` oppure `python3 scripts/test/test-suite.py --target linux-desktop --verbose`. stdout e stderr dei processi figli sono già mostrati in tempo reale anche in modalità essenziale. I task VS Code usano la modalità essenziale; per una diagnosi più strutturata si rilancia lo stesso step aggiungendo `--verbose`.
 
 Entrambe le modalità eseguono gli stessi controlli e producono gli stessi codici di uscita e report JSON. stdout e stderr vengono acquisiti separatamente, inoltrati al terminale riga per riga e conservati nei file `.log` sotto `build/<host>/test-reports/`. `--verbose` aggiunge intestazioni e dettagli di comando, senza riprodurre una seconda volta l'output dei figli. I timeout interrompono il processo figlio e conservano l'output già ricevuto.
 
@@ -51,4 +51,4 @@ Non dichiarare un test superato senza output o altra evidenza. Non trasferire un
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — criteri comuni estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-27 — documentato l'inoltro in tempo reale di stdout/stderr della suite.

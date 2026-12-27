@@ -2,25 +2,20 @@
 
 **Host:** Kubuntu/Linux. **Target:** Android AVD.
 
-## Esito runtime — 26 dicembre 2026
+## Scopo e limiti
 
-Eseguito come parte del target aggregato:
+Il probe acquisisce screenshot e gerarchia UIAutomator per diagnosticare l'ambiente Android. Non è un test funzionale: Slint non espone a UIAutomator i controlli cliccabili necessari per certificare le interazioni. Un esito PASS conferma l'esecuzione e la raccolta delle evidenze, non la copertura dei controlli UI.
 
-```bash
-python3 scripts/test/test-suite.py --target android
-```
+Per i flussi funzionali usare [UI E2E Android](testing.md).
 
-Risultato dello step `android-ui-probe`: **PASS**. Il runner ha riutilizzato l'AVD `Medium_Phone_API_37.0` già attivo (`emulator-5554`), ha acquisito uno screenshot PNG e una gerarchia UIAutomator di 2 nodi. Il cleanup dell'app e del port forwarding è riuscito; l'AVD è stato mantenuto acceso.
+## Gestione AVD nel target aggregato
 
-Il probe è diagnostico, non un test funzionale: Slint non espone a UIAutomator i controlli cliccabili necessari per certificare l'interazione. Il risultato PASS conferma l'esecuzione e l'acquisizione delle evidenze, non la copertura dei controlli UI. Per i flussi funzionali fare riferimento a [UI E2E Android](testing.md).
+Nel target aggregato `--target android`, UI E2E viene eseguito prima del probe. Il profilo `ui_e2e` in `project.json` identifica l'AVD; dopo il PASS la suite risolve il relativo seriale ADB e lo propaga nell'ambiente condiviso dal coordinatore. Smoke e probe ricevono quindi lo stesso seriale e non devono ripetere la selezione.
 
-## Gestione AVD
+Per uno step probe eseguito singolarmente, se non viene fornito un seriale e risulta pronto un solo AVD, questo viene selezionato automaticamente. Se sono pronti più AVD, viene richiesta una scelta esplicita. Un dispositivo fisico USB non è accettato come fallback.
 
-Nel target aggregato `--target android`, l'orchestratore seleziona l'AVD configurato, lo avvia se spento e propaga il seriale agli step successivi. Non è richiesto avviare manualmente l'emulatore. Se l'AVD era già acceso prima dell'esecuzione, il runner lo lascia acceso; se lo avvia lui, applica la policy di ownership configurata.
+## Evidenza runtime disponibile
 
-La precedente esecuzione del 21/12, con nessun dispositivo ADB autorizzato, resta una baseline storica BLOCKED e non descrive più la procedura corrente.
+Il 26/12/2026, come parte del target aggregato su Kubuntu, il probe ha restituito PASS su `Medium_Phone_API_37.0` già attivo (`emulator-5554`). Ha acquisito uno screenshot PNG e una gerarchia UIAutomator di due nodi; cleanup app e port forwarding riuscito, AVD mantenuto acceso. Questa evidenza precede la correzione della propagazione del seriale del 27/12; il runtime aggregato aggiornato deve ancora essere confermato su Kubuntu.
 
-## Cronologia
-
-- **Cronologia introdotta:** 2026-12-21 17:29 — report storico riclassificato nella cartella Android e interpretazione BLOCKED preservata.
-- **Ultimo aggiornamento:** 2026-12-26 — registrato probe PASS con screenshot e gerarchia UIAutomator; chiarito il limite diagnostico.
+**Ultimo aggiornamento:** 2026-12-27.
