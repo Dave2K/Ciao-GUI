@@ -12,82 +12,35 @@ import time
 from pathlib import Path
 from typing import Sequence
 
-DIRECTORIES = tuple("""
-linux/native/cargo/debug
-linux/native/cargo/release
-linux/native/cargo/rust-analyzer
-linux/native/logs/debug
-linux/native/logs/release
-linux/native/artifacts
-linux/native/cache
-linux/native/temp
-linux/web/cargo/debug
-linux/web/cargo/release
-linux/web/logs/debug
-linux/web/logs/release
-linux/web/artifacts/dist
-linux/web/cache
-linux/web/temp
-macos/native/cargo/debug
-macos/native/cargo/release
-macos/native/cargo/rust-analyzer
-macos/native/logs/debug
-macos/native/logs/release
-macos/native/artifacts/app
-macos/native/cache
-macos/native/temp
-macos/web/cargo/debug
-macos/web/cargo/release
-macos/web/logs/debug
-macos/web/logs/release
-macos/web/artifacts/dist
-macos/web/cache
-macos/web/temp
-windows/native/cargo/debug
-windows/native/cargo/release
-windows/native/cargo/rust-analyzer
-windows/native/logs/debug
-windows/native/logs/release
-windows/native/artifacts
-windows/native/cache
-windows/native/temp
-windows/web/cargo/debug
-windows/web/cargo/release
-windows/web/logs/debug
-windows/web/logs/release
-windows/web/artifacts/dist
-windows/web/cache
-windows/web/temp
-android/cargo/debug
-android/cargo/release
-android/logs/debug
-android/logs/release
-android/artifacts/apk
-android/artifacts/aab
-android/artifacts/jniLibs
-android/gradle/build
-android/cache/tools/gradle
-android/cache/downloads
-android/cache/gradle/user-home
-android/cache/gradle/project-cache
-android/cache/signing
-android/temp
-ios/cargo/debug
-ios/cargo/release
-ios/logs/debug
-ios/logs/release
-ios/artifacts/app
-ios/artifacts/archive
-ios/artifacts/ipa
-ios/xcode/project
-ios/xcode/DerivedData
-ios/cache
-ios/temp
-""".split())
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
+from tools.common.project_config import add_config_argument, load_project_config
 
 
 class SetupBuildError(Exception):
     """Errore durante la validazione o la preparazione delle directory."""
+
+
+def configured_directories(document: dict) -> tuple[str, ...]:
+    execution = document.get("execution")
+    if not isinstance(execution, dict):
+        raise SetupBuildError("Sezione execution mancante in project.json.")
+    layout = execution.get("build_layout")
+    if not isinstance(layout, list) or not layout:
+        raise SetupBuildError("execution.build_layout deve contenere almeno una configurazione.")
+    directories: list[str] = []
+    for index, entry in enumerate(layout):
+        if not isinstance(entry, dict) or not isinstance(entry.get("directories"), list):
+            raise SetupBuildError(f"execution.build_layout[{index}] non valido.")
+        for relative in entry["directories"]:
+            if not isinstance(relative, str) or not relative.strip():
+                raise SetupBuildError(f"Directory build non valida in execution.build_layout[{index}].")
+            directories.append(relative)
+    if len(directories) != len(set(directories)):
+        raise SetupBuildError("execution.build_layout contiene directory duplicate.")
+    return tuple(directories)
 
 
 def _is_reparse_point(path: Path) -> bool:
@@ -141,10 +94,13 @@ def ensure_directory(build_root: Path, relative: str) -> None:
         current.mkdir(exist_ok=True)
 
 
-def prepare(script_path: Path, directories: Sequence[str] = DIRECTORIES) -> Path:
+def prepare(script_path: Path, directories: Sequence[str] | None = None, config_path: str | Path | None = None) -> Path:
     if platform.system() not in {"Linux", "Darwin", "Windows"}:
         raise SetupBuildError(f"Sistema non supportato: {platform.system()}")
     root = repository_root(script_path)
+    if directories is None:
+        document = load_project_config(root, config_path)
+        directories = configured_directories(document)
     build_root = root / "build"
     if _is_reparse_point(build_root):
         raise SetupBuildError(f"La directory build è un collegamento simbolico o reparse point: {build_root}")
@@ -160,14 +116,15 @@ def prepare(script_path: Path, directories: Sequence[str] = DIRECTORIES) -> Path
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Predispone le directory build locali Ciao-GUI.")
-    parser.parse_args(argv)  # Nessun file di configurazione: -path non è applicabile.
+    add_config_argument(parser)
+    args = parser.parse_args(argv)
     started = time.monotonic()
     print("\n=========================================")
     print(" CIAO-GUI WORKSPACE STARTUP | STEP 2/2")
     print(" Python setup-build")
     print("=========================================")
     try:
-        root = prepare(Path(__file__))
+        root = prepare(Path(__file__), config_path=args.config_path)
     except (SetupBuildError, OSError) as exc:
         elapsed = time.monotonic() - started
         print(f"ERRORE: {exc}", file=sys.stderr)
