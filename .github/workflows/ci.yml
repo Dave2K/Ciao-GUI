@@ -45,7 +45,7 @@ jobs:
   linux-host:
     name: Linux host infrastructure and Rust validation
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -66,7 +66,8 @@ jobs:
           sudo apt-get install --no-install-recommends -y \
             build-essential pkg-config git curl \
             libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev \
-            libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev
+            libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev \
+            desktop-file-utils xvfb
 
       - name: Setup Rust stable and WebAssembly target
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -76,6 +77,9 @@ jobs:
 
       - name: Prepare Linux workspace
         run: python scripts/setup/workspace-startup.py --vscode
+
+      - name: Validate generated Linux desktop entry
+        run: python scripts/run/tests/test_run_linux_os.py
 
       - name: Validate Cargo manifest
         run: python scripts/test/test-suite.py --step manifest
@@ -95,8 +99,21 @@ jobs:
       - name: Run Native storage tests
         run: python scripts/test/test-suite.py --step native-storage
 
+      - name: Run Native UI E2E in virtual X11
+        run: xvfb-run -a python scripts/test/test-suite.py --step native-ui-e2e
+
       - name: Run Web backend tests
         run: python scripts/test/test-suite.py --step web-tests
 
       - name: Check WebAssembly compilation
         run: python scripts/test/test-suite.py --step wasm
+
+      - name: Install Trunk and Playwright
+        run: |
+          cargo install trunk --locked
+          python -m venv build/linux/web-e2e-venv
+          build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip playwright
+          build/linux/web-e2e-venv/bin/python -m playwright install --with-deps chromium
+
+      - name: Run Web browser E2E
+        run: python scripts/test/test-suite.py --step web-e2e
