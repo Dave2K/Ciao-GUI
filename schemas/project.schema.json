@@ -1094,7 +1094,8 @@
       "additionalProperties": false,
       "required": [
         "android",
-        "native_ui_e2e"
+        "native_ui_e2e",
+        "test_suite"
       ],
       "properties": {
         "android": {
@@ -1113,6 +1114,9 @@
               "maximum": 65535
             }
           }
+        },
+        "test_suite": {
+          "$ref": "#/$defs/testSuiteConfig"
         }
       }
     },
@@ -1409,6 +1413,24 @@
         },
         "verbose": {
           "type": "boolean"
+        }
+      }
+    },
+    "testSuiteConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command_timeout",
+        "target_step_timeout"
+      ],
+      "properties": {
+        "command_timeout": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "target_step_timeout": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     }
