@@ -22,6 +22,8 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.VERBOSE = False
         module.LOG_CHUNKS = []
         module.LOG_PATH = None
+        module.COMMAND_TIMEOUT = 1800
+        module.TARGET_STEP_TIMEOUT = 2400
 
     def test_diagnostic_excerpt_prefers_stderr(self) -> None:
         self.assertEqual(
@@ -64,6 +66,19 @@ class TestSuiteOutputTests(unittest.TestCase):
             module.run_command("Rust tests", ["fake"], {}, results)
         self.assertIn("[FAIL] Rust tests - assertion failed", output.getvalue())
         self.assertEqual(results[0]["reason"], "assertion failed")
+
+    def test_run_command_reports_timeout_as_failure(self) -> None:
+        output = io.StringIO()
+        with patch.object(module.shutil, "which", return_value="/usr/bin/fake"), patch.object(
+            module.subprocess, "run", side_effect=subprocess.TimeoutExpired(["fake"], 12, output="partial output")
+        ), redirect_stdout(output):
+            results = []
+            module.COMMAND_TIMEOUT = 12
+            module.run_command("Slow test", ["fake"], {}, results)
+        self.assertIn("[FAIL] Slow test - TIMEOUT dopo 12s", output.getvalue())
+        self.assertEqual(results[0]["status"], "FAIL")
+        self.assertEqual(results[0]["reason"], "TIMEOUT dopo 12s")
+        self.assertIn("partial output", module.LOG_CHUNKS[0])
 
     def test_verbose_mode_shows_full_output(self) -> None:
         module.VERBOSE = True
