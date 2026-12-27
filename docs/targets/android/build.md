@@ -20,7 +20,7 @@ Senza `--avd-name`, il runner chiede una scelta esplicita dall'elenco degli AVD 
 
 Il builder `tools/android/android-build.py` legge:
 - profilo e parametri persistenti da `execution.tools.android.builder`;
-- versione Gradle e directory di installazione da `execution.environment.shared` e `execution.environment.platform.<host>.targets.android.modules.gradle`;
+- release Gradle stabile più recente risolta dai metadati ufficiali e directory di installazione da `execution.environment.platform.<host>.targets.android.modules.gradle`;
 - Cargo, log, Gradle user home/cache/build, JNI libs, APK e signing directory da `execution.build_layout`.
 
 I percorsi sono risolti con `resolve_build_layout_path` dal lettore comune. Il builder non ricostruisce autonomamente `build/android/...` e non applica un percorso Gradle di fallback se manca la configurazione. `scripts/setup/setup-build.py` prepara le directory dichiarate.
