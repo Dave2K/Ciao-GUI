@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. Su Kubuntu il 26/12/2026 la suite App Test Runner ha superato **29/29 test**, la selezione AVD **11/11** e la suite lifecycle **33/33**. Il target aggregato del 27/12 ha restituito PASS=7, ma l'AVD avviato dalla suite è rimasto acceso perché il profilo `ui_e2e` era configurato `keep_open`. La PR #36 introduce `restore_initial` per ripristinare lo stato iniziale; la CI e le prove runtime con AVD inizialmente acceso e spento sono ancora da verificare.
+**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. PR #36 e #37 hanno introdotto il ripristino dello stato iniziale AVD nel target aggregato. PR #38 ha uniformato il ciclo di vita dell'app: arresto verificato prima di ogni avvio di test, chiusura dopo smoke/probe e cleanup finale del target. La CI GitHub Actions della PR #38 è PASS 11/11 gruppi; restano le prove runtime su Kubuntu per verificare insieme stato iniziale/finale AVD e app.
 
 ## Componenti e responsabilità
 
