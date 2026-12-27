@@ -48,7 +48,7 @@ La preparazione Windows tramite task 30 installa e verifica Python, Playwright e
 
 ## Verifica updater ambiente su GitHub Actions
 
-Il job `windows-setup-config` su `windows-latest` esegue `py_compile` del bridge `scripts/setup/read-environment-config.py`, la suite `scripts/setup/tests/test_windows_environment_config.py` e il parsing sintattico di `scripts/setup/update-environment.ps1` tramite il parser PowerShell. La copertura comprende lettura `project.json`, selezione delle sezioni Windows/shared, rifiuto di configurazioni incomplete, CLI `-c FILE` e contratto di integrazione PowerShell. Non esegue la task 30, non installa toolchain e non verifica il comportamento runtime di winget, Visual Studio Installer, Marketplace o Playwright.
+Il job `windows-setup-config` su `windows-latest` esegue `py_compile` del bridge `scripts/setup/read-environment-config.py`, la suite `scripts/setup/tests/test_windows_environment_config.py` e il parsing sintattico di `scripts/setup/update-environment.ps1` tramite il parser PowerShell. La copertura comprende lettura `project.json`, selezione delle sezioni Windows/shared, rifiuto di configurazioni incomplete, CLI `-c FILE` e contratto di integrazione PowerShell. Non esegue la task 30, non installa toolchain e non verifica il comportamento runtime di winget, Visual Studio Installer, Marketplace o Playwright. Esito PR #53: **14/14 test PASS**, `py_compile` PASS e parsing PowerShell PASS (GitHub Actions run `52165574611`).
 
 ## Baseline registrate
 
