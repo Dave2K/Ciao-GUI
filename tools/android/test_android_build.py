@@ -248,24 +248,29 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             self.assertEqual(found, ndk.resolve())
             self.assertEqual(revision, "99.1.2")
 
-    def test_find_latest_android_platform_ignores_preview_and_prefers_extension(self):
+    def test_find_latest_android_platform_uses_stable_api_minor_and_extension(self):
         with tempfile.TemporaryDirectory() as temporary:
             sdk = Path(temporary)
-            for name, codename in (
-                ("android-35", "REL"),
-                ("android-36-ext15", "REL"),
-                ("android-37", "Baklava"),
-            ):
+            fixtures = (
+                ("android-36-ext15", "36", "0", "15", "REL"),
+                ("android-37.1-ext30", "37", "1", "30", "REL"),
+                ("android-37.2-ext25", "37", "2", "25", "REL"),
+                ("android-38", "38", "0", "0", "Baklava"),
+            )
+            for name, api, minor, extension, codename in fixtures:
                 platform = sdk / "platforms" / name
                 platform.mkdir(parents=True)
                 (platform / "android.jar").write_text("", encoding="utf-8")
                 (platform / "source.properties").write_text(
-                    f"AndroidVersion.CodeName={codename}\n",
+                    f"AndroidVersion.ApiLevel={api}\\n"
+                    f"AndroidVersion.Minor={minor}\\n"
+                    f"AndroidVersion.ExtensionLevel={extension}\\n"
+                    f"AndroidVersion.CodeName={codename}\\n",
                     encoding="utf-8",
                 )
-            api, selected = android_build.find_latest_android_platform(sdk)
-            self.assertEqual(api, 36)
-            self.assertEqual(selected.name, "android-36-ext15")
+            api, minor, extension, selected = android_build.find_latest_android_platform(sdk)
+            self.assertEqual((api, minor, extension), (37, 2, 25))
+            self.assertEqual(selected.name, "android-37.2-ext25")
 
     def test_find_ndk_accepts_explicit_revision(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -352,7 +357,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                 mock.patch.object(android_build, "find_adb", return_value="adb"),
                 mock.patch.object(android_build, "host_ndk_tag", return_value="linux-x86_64"),
                 mock.patch.object(android_build, "find_latest_gradle", return_value=("99.0.0", gradle_bin / "gradle")),
-                mock.patch.object(android_build, "find_latest_android_platform", return_value=(37, root / "sdk/platforms/android-37")),
+                mock.patch.object(android_build, "find_latest_android_platform", return_value=(37, 2, 25, root / "sdk/platforms/android-37.2-ext25")),
                 mock.patch.object(android_build.platform, "system", return_value="Linux"),
             ):
                 context = android_build.prepare_context(args, project)
@@ -361,6 +366,9 @@ class ProjectBuildLayoutTests(unittest.TestCase):
             self.assertEqual(context.gradle_user_home, root / "build/custom-host/android/cache/gradle/user-home")
             self.assertEqual(context.gradle_build_dir, root / "build/custom-host/android/gradle/build")
             self.assertEqual(context.gradle_project_cache, root / "build/custom-host/android/cache/gradle/project-cache")
+            self.assertEqual(context.env["CIAO_GUI_ANDROID_COMPILE_SDK"], "37")
+            self.assertEqual(context.env["CIAO_GUI_ANDROID_COMPILE_SDK_MINOR"], "2")
+            self.assertEqual(context.env["CIAO_GUI_ANDROID_COMPILE_SDK_EXTENSION"], "25")
             self.assertEqual(context.jni_libs_dir, root / "build/custom-host/android/artifacts/jniLibs")
             self.assertEqual(context.apk_dir, root / "build/custom-host/android/artifacts/apk")
             self.assertEqual(context.signing_dir, root / "build/custom-host/android/cache/signing")
