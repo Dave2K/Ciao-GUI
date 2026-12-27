@@ -207,6 +207,7 @@ fn android_main(app: slint::android::AndroidApp) {
     // e installa il panic hook condiviso, entrambi instradati anche verso Logcat.
     crate::logging::init();
     crate::logging::install_panic_hook();
+    configure_ui_testing_mcp_server(&app);
     crate::logging::info(format_args!("Avvio Ciao-GUI Native Android"));
 
     // android-activity 0.6 inizializza ndk-context con Application, mentre
