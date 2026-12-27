@@ -1653,7 +1653,7 @@
               "keep_app_open": false,
               "dry_run": false,
               "verbose": false,
-              "emulator_policy": "keep_open"
+              "emulator_policy": "restore_initial"
             }
           }
         }
