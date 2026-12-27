@@ -17,7 +17,7 @@ La logica comune non va riscritta tre volte e la compatibilità si dichiara solt
 
 Python è il linguaggio predefinito per la logica degli script, nuovi o convertiti. La logica condivisa deve risiedere in un'unica implementazione, con adattatori limitati alle differenze reali di sistema. Non creare wrapper Python che delegano la logica a Bash o PowerShell.
 
-Gli strumenti generici devono essere autonomi e riutilizzabili anche fuori da Ciao-GUI. La struttura dedicata con codice, test, documentazione e configurazione di esempio viene applicata progressivamente; non spostare o rimuovere componenti funzionanti prima di aver preservato responsabilità, invocazioni e verifiche.
+Gli strumenti generici devono essere autonomi e riutilizzabili anche fuori da Ciao-GUI. La struttura dedicata con codice, test, documentazione e configurazione di esempio viene applicata progressivamente; non spostare o rimuovere componenti funzionanti prima di aver preservato responsabilità, invocazioni e verifiche. La directory `tools/` è il punto di raccolta delle primitive e degli strumenti condivisi: [catalogo e confini di riutilizzabilità](../../tools/README.md). Non classificare automaticamente come generico un orchestratore solo perché è scritto in Python o usa `project.json`: vanno censite anche le dipendenze dal prodotto, dai package, dalle Activity, dal layout di build e dalle suite del repository.
 
 ## Configurazione centralizzata del progetto
 
@@ -33,12 +33,12 @@ python3 script.py -c /percorso/project-test.json
 - `-c FILE` è facoltativo; se omesso, viene individuato il `project.json` canonico della repository, indipendentemente dalla directory corrente.
 - Ogni script legge soltanto la propria sezione identificata da ID stabili e valida il contratto prima di eseguire operazioni con effetti collaterali.
 - Il lettore e il validatore comuni devono essere riutilizzati: non duplicare parsing, risoluzione dei percorsi o validazione nei singoli strumenti.
-- I parametri di selezione di un test (per esempio step o scenario), i flag di presentazione e i flag di contesto strettamente necessari non sono configurazione del progetto e possono restare nella CLI se documentati.
-- Non introdurre opzioni CLI che duplicano valori già presenti in `project.json`.
+- I parametri di selezione di un test (per esempio step o scenario), i flag di presentazione e i parametri runtime di una singola invocazione possono restare nella CLI se documentati.
+- Non introdurre opzioni CLI che duplicano preferenze persistenti del progetto. Un selettore temporaneo come `--avd-name NOME` rappresenta la scelta del dispositivo per quel run, non un valore da salvare in `project.json`.
 
 Restano fuori dal file versionato soltanto i dati strettamente locali o sensibili: segreti, credenziali, identificativi di dispositivi, percorsi assoluti del clone e preferenze personali. Un file locale separato può essere mantenuto soltanto per questi valori e non deve ridefinire la configurazione condivisa.
 
-La migrazione è progressiva: `setup-build`, l'updater Linux, Android lifecycle/builder/runner e la porta Native UI E2E leggono `project.json` v2 tramite il lettore comune o il documento selezionato. Restano da migrare altri consumer di build/run/test, task e updater Windows/macOS. I JSON legacy non vanno eliminati finché tutti i consumer corrispondenti non sono migrati e verificati. I test passano un file fixture dedicato tramite `-c`, senza modificare il `project.json` reale.
+La migrazione è progressiva: `setup-build`, l'updater Linux, Android lifecycle/builder/runner e la porta Native UI E2E leggono `project.json` v2 tramite il lettore comune o il documento selezionato. La riutilizzabilità Android non è uniforme: `avd_selection.py` e `app_process.py` sono primitive generiche; lifecycle è configurabile ma conserva fallback dell'istanza; builder e modalità `ui_e2e` del runner contengono assunzioni Ciao-GUI. Restano da migrare altri consumer di build/run/test, task e updater Windows/macOS. I JSON legacy non vanno eliminati finché tutti i consumer corrispondenti non sono migrati e verificati. I test passano un file fixture dedicato tramite `-c`, senza modificare il `project.json` reale.
 
 Il flag `--vscode` resta riservato come contesto per gli script che devono adattare le pause terminali; non modifica la configurazione operativa.
 
@@ -67,7 +67,7 @@ La funzione comune `report(message, verbalize)` centralizza l'avanzamento: in mo
 
 | Percorso | Responsabilità |
 |---|---|
-| `tools/` | Strumenti autonomi e riutilizzabili, non specifici di Ciao-GUI. |
+| `tools/` | Primitive e strumenti condivisi; il catalogo distingue componenti generici, configurabili e ancora specifici dell'istanza. |
 | `scripts/run/` | Avvio/build per target desktop, Web, Android e iOS |
 | `scripts/build/` | Helper di compilazione richiamati dai launcher o da Xcode |
 | `scripts/test/` | Suite e verifiche automatizzate |
@@ -90,4 +90,4 @@ Su Kubuntu/Linux la task invoca `scripts/setup/update-environment/update-environ
 - Usare le guide del target per i comandi operativi e le variabili specifiche.
 - Dopo una modifica a uno script, aggiornare la guida canonica interessata e il registro di conversione.
 
-**Ultimo aggiornamento:** 2026-12-27 — allineata la descrizione dell'avanzamento e dello streaming della suite.
+**Ultimo aggiornamento:** 2026-12-27 — chiariti i confini tra configurazione persistente, parametri per-run e strumenti riutilizzabili.

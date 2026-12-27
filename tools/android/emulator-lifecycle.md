@@ -1,12 +1,12 @@
 # Gestione ciclo di vita Android
 
-Documentazione dello strumento generico multipiattaforma emulator-lifecycle.py.
+Documentazione dell'utility Android configurabile emulator-lifecycle.py. Il rilevamento dei percorsi SDK include convenzioni Linux, Windows e macOS; la compatibilità runtime va certificata separatamente per host.
 
 ## Scopo
 
-Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Se non viene specificato un seriale, mostra l'elenco completo restituito da `emulator -list-avds` e richiede di scegliere un profilo. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico: la selezione degli AVD è comunque convalidata rispetto ai profili installati. Il rilevamento dell'SDK supporta Linux, Windows e macOS.
+Gestisce tramite Android SDK e ADB un dispositivo Android (AVD o dispositivo fisico) e il ciclo di vita di un'app configurabile. Se il seriale è null e non è già stata confermata una selezione dal chiamante, mostra l'elenco completo restituito da `emulator -list-avds` e richiede una scelta esplicita, anche se l'elenco contiene un solo AVD. Non sceglie automaticamente il primo elemento. Se è stato fornito un nome AVD confermato dal runner, riutilizza quella scelta senza riproporre il menu. Un seriale esplicito può identificare un AVD oppure un dispositivo fisico; gli AVD vengono convalidati rispetto ai profili installati. Il rilevamento SDK considera i percorsi convenzionali per Linux, Windows e macOS, ma la compatibilità runtime va verificata separatamente su ciascun host.
 
-Lo strumento è autonomo e riutilizzabile: Ciao-GUI è soltanto il valore predefinito di app e package.
+Il lifecycle è configurabile e riutilizzabile, ma il repository fornisce valori di esempio Ciao-GUI per nome e package. Un altro progetto deve fornire i propri valori nella sezione `execution.tools.android.lifecycle`; non deve fare affidamento sui fallback presenti nel codice.
 
 ## Configurazione obbligatoria
 
@@ -20,7 +20,7 @@ Per usare un JSON alternativo:
 
     python3 tools/android/emulator-lifecycle.py -c /percorso/project-test.json
 
-L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. Non sono previsti override CLI dei parametri operativi.
+L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è gestito da argparse. Il lifecycle non espone `--avd-name`: la selezione esplicita è ricevuta tramite la configurazione temporanea costruita dall'orchestratore. Se eseguito autonomamente, usa `serial` o la selezione interattiva prevista dal proprio contratto.
 
 ### Schema
 
@@ -28,16 +28,16 @@ L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è 
 |---|---|---:|---|
 | app_name | stringa | sì | Non vuota; nome visuale usato nei messaggi e in Recenti |
 | app_package | stringa | sì | Non vuota; package Android da verificare e avviare |
-| avd_name | stringa o null | no | Nome del profilo AVD scelto; normalmente viene selezionato dal menu e passato dall'orchestratore |
-| avd_selection_confirmed | booleano | no | Conferma interna della selezione già effettuata dall'orchestratore; default false |
-| serial | stringa o null | sì | null mostra il menu degli AVD installati; una stringa seleziona un dispositivo ADB |
+| avd_name | stringa o null | no | Nome AVD per la singola esecuzione; non è una preferenza da mantenere nel file condiviso |
+| avd_selection_confirmed | booleano | no | Flag interno usato dal runner per evitare una seconda richiesta dopo aver acquisito la scelta |
+| serial | stringa o null | sì | null richiede la selezione AVD se non già confermata; una stringa seleziona un dispositivo ADB (AVD o fisico) |
 | timeout | numero | sì | Maggiore di zero; timeout generale per le verifiche non coperte da timeout specifici |
 | adb_timeout | numero | sì | Maggiore di zero; timeout dei comandi ADB |
 | boot_timeout | numero | sì | Maggiore di zero; collegamento, boot e arresto AVD |
 | app_timeout | numero | sì | Maggiore di zero; avvio e verifica dell'app |
 | wait_time | numero | sì | Maggiore o uguale a zero; attese programmate |
 | app_mode | stringa | sì | restart, start, keep, stop oppure none |
-| emulator_policy | stringa | sì | `keep_open`: garantisce AVD acceso a fine script; `close_after`: garantisce AVD spento a fine script |
+| emulator_policy | stringa | sì | `keep_open`: lascia acceso l'AVD; `close_after`: spegne l'AVD anche se era già acceso all'ingresso. La policy runner `restore_initial` non è ammessa qui: viene risolta dall'orchestratore |
 | dry_run | booleano | sì | Mostra il piano senza eseguire operazioni ADB o UI |
 | verbose | booleano | sì | Mostra comandi e dettagli diagnostici |
 
@@ -98,13 +98,13 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 1. Carica `project.json` e valida la sezione `execution.tools.android.lifecycle`.
 2. Individua Android SDK, ADB ed Emulator.
 3. Avvia e verifica il server ADB.
-4. Se non è indicato un seriale, mostra tutti i nomi restituiti da `emulator -list-avds` e richiede una scelta; riutilizza l'AVD scelto se è già acceso oppure lo avvia. Un seriale esplicito viene verificato prima dell'uso.
+4. Se il chiamante non ha fornito un seriale né una selezione AVD già confermata, mostra tutti i nomi restituiti da `emulator -list-avds` e richiede una scelta esplicita; il menu viene mostrato anche con un solo AVD. Riutilizza l'AVD scelto se è già acceso oppure lo avvia. Un seriale esplicito viene verificato prima dell'uso.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
 8. Applica `emulator_policy` allo stato finale: `keep_open` lascia acceso l'AVD; `close_after` lo spegne anche se era già acceso prima dello script. La stessa policy viene applicata in caso di errore. I dispositivi fisici non vengono mai spenti. L'orchestratore mantiene l'AVD acceso durante preflight, build e test e applica la policy selezionata soltanto nel cleanup finale. La policy runner `restore_initial` non appartiene alla configurazione del lifecycle: l'orchestratore la risolve prima di invocarlo, usando `avd_started_by_runner` per passare `close_after` se ha avviato l'AVD oppure `keep_open` se lo ha trovato già attivo.
 
-## Verifica runtime della precedente policy di ownership AVD — 24/12/2026
+## Evidenza runtime storica della policy di ownership AVD — 24/12/2026
 
 Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari tramite `app-test-runner.py` in modalità `lifecycle_only` con `APP_MODE=none`:
 

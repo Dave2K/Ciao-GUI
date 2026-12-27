@@ -2,21 +2,22 @@
 
 ## Scopo e stato
 
-La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
+La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. **Non è un orchestratore completamente indipendente dal progetto:** le modalità generali riusano componenti configurabili, ma il builder e la modalità `ui_e2e` includono assunzioni specifiche Ciao-GUI (root/Cargo, package, Activity, porta MCP e suite E2E). Per un altro progetto occorre sostituire o separare questi adattatori; non basta cambiare il nome dell'app in `project.json`.
 
-**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. PR #36 e #37 hanno introdotto il ripristino dello stato iniziale AVD nel target aggregato. PR #38 ha uniformato il ciclo di vita dell'app: arresto verificato prima di ogni avvio di test, chiusura dopo smoke/probe e cleanup finale del target. La CI GitHub Actions della PR #38 è PASS 11/11 gruppi; restano le prove runtime su Kubuntu per verificare insieme stato iniziale/finale AVD e app.
+**Stato corrente:** selezione AVD per singola esecuzione, propagazione della scelta ai processi figli, ripristino dello stato iniziale AVD e arresto verificato del processo app sono integrati. PR #42 ha introdotto `--avd-name NOME` e rimosso le selezioni AVD/seriali predefiniti; PR #43 ha allineato il registro documentale. CI PR #42 (run 218), PR #43 (run 219) e push su `main` (run 220) PASS, 11/11 gruppi, 0 FAIL. La prova runtime della nuova selezione Phone/Tablet resta da eseguire su Kubuntu.
 
 ## Componenti e responsabilità
 
 | Componente | Responsabilità | Configurazione |
 |---|---|---|
-| `tools/android/emulator-lifecycle.py` | SDK/ADB, selezione e avvio AVD, boot, stato app, chiusura app e spegnimento AVD | `project.json` → `execution.tools.android.lifecycle` |
-| `tools/android/android-build.py` | ABI, toolchain, Cargo, JNI, Gradle e produzione APK | `project.json` → `execution.tools.android.builder` |
-| `tools/android/app-test-runner/app-test-runner.py` | Coordinamento delle fasi, report e cleanup garantito | `project.json` → `execution.tools.android.app_test_runner.profiles` |
-| `tools/android/app_process.py` | Arresto forzato condiviso e verifica PID del package prima/dopo i test | Parametri ADB, seriale, package e timeout ricevuti dal chiamante |
+| `tools/android/avd_selection.py` | Elenco AVD installati, selezione esplicita, mapping nome/seriale e scelta tra AVD già pronti | Android SDK/ADB; nome e seriale per-esecuzione |
+| `tools/android/app_process.py` | Arresto forzato e verifica PID di un package | Parametri ADB, seriale, package e timeout ricevuti dal chiamante |
+| `tools/android/emulator-lifecycle.py` | SDK/ADB, selezione/avvio AVD, boot, stato app, Recenti e policy shutdown | `project.json` → `execution.tools.android.lifecycle` |
+| `tools/android/android-build.py` | ABI, toolchain, Cargo, JNI, Gradle e APK | `project.json` → `execution.tools.android.builder`; attualmente legato alla root e al build layout Ciao-GUI |
+| `tools/android/app-test-runner/app-test-runner.py` | Coordinamento fasi, report e cleanup | `project.json` → `execution.tools.android.app_test_runner.profiles`; alcune modalità restano Ciao-GUI-specifiche |
 | Test funzionali | Verifica del comportamento specifico dell'app; non gestiscono AVD, build o installazione | Ricevono `--serial` e il contesto tramite ambiente |
 
-I tre componenti hanno sezioni distinte nello stesso `project.json`, con schemi validati dai rispettivi consumer. I JSON `params.example.json` precedenti sono stati superati e rimossi: la configurazione canonica è unica.
+Le sezioni lifecycle, builder e runner sono distinte nello stesso `project.json`; i parametri del singolo AVD non sono una preferenza persistente. I precedenti JSON `params.example.json` Android sono stati rimossi. Le primitive `avd_selection.py` e `app_process.py` sono indipendenti da package e nomi Ciao-GUI; lifecycle è configurabile ma conserva fallback dell'istanza; builder e modalità `ui_e2e` non sono ancora generici rispetto a un progetto arbitrario.
 
 ### Lifecycle
 
@@ -42,20 +43,28 @@ Entry point del launcher Android Linux:
 
     python3 scripts/run/run-androidOS.py
 
-Il launcher delega all'orchestratore e inoltra `-c FILE` e `--scenario ID`.
+Il launcher delega all'orchestratore e inoltra gli argomenti CLI supportati, inclusi `-c FILE`, `--scenario ID` e `--avd-name NOME`.
 
-Configurazione alternativa:
+Esempi di esecuzione:
 
-    python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline
+```bash
+# Selezione interattiva dell'AVD:
+python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline
+
+# Selezione esplicita, utile anche in automazione o senza terminale interattivo:
+python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline --avd-name "Nome_AVD"
+
+# Scenario UI E2E:
 python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e
+```
 
-La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato ai componenti figli tramite configurazioni temporanee e non viene mai scritto nel `project.json` o in configurazioni persistenti. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato ai componenti figli tramite configurazioni temporanee e non viene mai scritto nel `project.json` o in configurazioni persistenti. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Se lo script è eseguito senza un terminale interattivo, omettere `--avd-name` produce un errore di selezione mancante: nelle automazioni il parametro deve quindi essere specificato. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
 | `mode` | stringa | `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
 | `app_name`, `app_package` | stringhe | Nome e package Android |
-| `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso richiede la scelta interattiva |
+| `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso mostra il menu anche con un solo AVD. Non viene scritto nel file di progetto |
 | `serial` | stringa/null temporaneo | Serial ADB assegnato al dispositivo scelto; non è una preferenza persistente del progetto |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
@@ -73,7 +82,7 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `emulator_policy` | stringa | `keep_open` mantiene acceso l'AVD; `close_after` lo spegne anche se era già acceso; `restore_initial` (runner) ripristina lo stato iniziale in base a `avd_started_by_runner` |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
-Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale può essere null o una stringa non vuota. Se è specificato, deve appartenere a un AVD installato e già pronto su ADB; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
+Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale può essere null o una stringa non vuota. Il runner acquisisce una sola scelta AVD per run, la converte nel seriale ADB effettivo e la propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
 
 ## Modalità operative
 
@@ -97,7 +106,7 @@ Gli script funzionali:
 
 Il primo test è `tools/android/app-test-runner/test_android_settings.py`: verifica che il package Android Settings sia installato e che la sua Activity sia in primo piano. Non modifica né reinstalla l'app di sistema.
 
-Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, che accetta `--serial` e usa il package ricevuto dall'orchestratore.
+Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, che accetta `--serial` e usa il package ricevuto dall'orchestratore. Questo test e la suite E2E sono adattatori del progetto, non componenti generici da riutilizzare senza sostituzione.
 
 ## Sequenza e cleanup
 
@@ -128,7 +137,7 @@ Codice di uscita 0 indica pipeline completata; 1 indica errore operativo o clean
 
 ## Test automatici e piano di verifica
 
-Il runner seleziona e avvia un AVD installato. Gli step autonomi smoke e probe selezionano un AVD già avviato e pronto tramite menu anche quando ne esiste uno solo; `--avd-name NOME` consente di specificarlo. La scelta vale soltanto per l'esecuzione corrente; i dispositivi fisici non vengono usati come fallback.
+Il runner seleziona un solo AVD installato. Senza `--avd-name NOME` mostra il menu anche se è installato un solo dispositivo; con il parametro usa quello indicato senza menu. La scelta viene passata temporaneamente a lifecycle, builder e test figli e non viene salvata in `project.json`. Gli step autonomi smoke e probe selezionano invece un AVD già avviato e pronto; accettano `--avd-name NOME` e non usano dispositivi fisici come fallback.
 
 Le suite unitarie non richiedono un AVD:
 
