@@ -45,7 +45,7 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 
 ## Limiti del controllo
 
-La CI Linux esegue build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless e validazione della desktop entry. Non esegue la prova runtime dell'updater su un host Kubuntu con le sue preferenze reali, il runtime Android con AVD o verifiche dipendenti da dispositivi/account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
+La CI Linux esegue build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless, validazione desktop entry e runtime Android su emulatori API 37.0 Phone/Tablet. Non esegue l'aggiornamento dell'ambiente sull'host Kubuntu reale, prove su dispositivi fisici o verifiche dipendenti da account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
 
 La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
 
@@ -57,4 +57,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — il job Linux copre anche desktop entry, Native UI E2E su Xvfb e Web Playwright E2E; restano separate le prove Kubuntu host-specific e Android AVD.
+**Ultimo aggiornamento:** 2026-12-27 — CI estesa a desktop entry, Native UI E2E/Xvfb, Web Playwright E2E e runtime Android API 37.0 Phone/Tablet; restano separate soltanto le prove host/device/account non riproducibili.
