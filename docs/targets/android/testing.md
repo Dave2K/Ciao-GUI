@@ -47,7 +47,7 @@ I test unitari verificano selezione, propagazione del seriale, configurazione, o
 
 - **26/12/2026 — Kubuntu, commit `f01343f`:** target aggregato Android PASS=5, FAIL=0, BLOCKED=0, SKIP=0. UI E2E, smoke e probe riusciti su `Medium_Phone_API_37.0`; in quella esecuzione l'AVD era già acceso. Report aggregato `build/linux/test-reports/test-suite-target-android.json`.
 - **26/12/2026 — Kubuntu:** `lifecycle_only` con AVD inizialmente spento ha verificato autostart e cleanup con spegnimento effettivo. Report `app-test-runner-20261226-032345.json`. Questa prova non certifica la suite aggregata.
-- **27/12/2026 — revisione del codice:** individuato un difetto nella propagazione del seriale tra UI E2E e step successivi. La correzione è coperta da test unitari e dal gate CI della PR dedicata; la nuova esecuzione runtime aggregata su Kubuntu resta necessaria per confermare il riuso sul dispositivo reale.
+- **27/12/2026 — revisione del codice:** individuato un difetto nella propagazione del seriale tra UI E2E e step successivi. La correzione e i relativi test unitari sono nel branch dedicato; l'esito dei test automatici sarà determinato dalla CI della PR. La nuova esecuzione runtime aggregata su Kubuntu resta necessaria per confermare il riuso sul dispositivo reale.
 
 La probe UI è diagnostica: la gerarchia UIAutomator acquisita in precedenza conteneva due nodi e non esponeva i controlli Slint cliccabili. Per i flussi funzionali fare riferimento alla suite UI E2E.
 
