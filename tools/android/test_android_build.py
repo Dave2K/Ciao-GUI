@@ -279,9 +279,9 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             platform.mkdir(parents=True)
             (platform / "android.jar").write_text("", encoding="utf-8")
             (platform / "source.properties").write_text(
-                "AndroidVersion.ApiLevel=36.1\\n"
-                "AndroidVersion.ExtensionLevel=0\\n"
-                "AndroidVersion.CodeName=REL\\n",
+                "AndroidVersion.ApiLevel=36.1\n"
+                "AndroidVersion.ExtensionLevel=0\n"
+                "AndroidVersion.CodeName=REL\n",
                 encoding="utf-8",
             )
             api, minor, extension, selected = android_build.find_latest_android_platform(sdk)
