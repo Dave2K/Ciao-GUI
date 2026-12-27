@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
@@ -555,6 +556,27 @@ def main() -> int:
             )
 
         if args.target == "android":
+            selected_app_serial = base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+            if selected_app_serial:
+                app_package = android_profile.get("app_package", "com.dave2k.ciaogui")
+                try:
+                    app_cleanup = force_stop_and_verify(
+                        base_env.get("ADB", "adb"),
+                        selected_app_serial,
+                        app_package,
+                        timeout=30,
+                    )
+                    aggregate_results.append({
+                        "name": "Cleanup finale app Android - processo arrestato e verificato",
+                        "status": "PASS",
+                    })
+                except (AndroidAppProcessError, OSError, subprocess.TimeoutExpired) as error:
+                    aggregate_results.append({
+                        "name": "Cleanup finale app Android",
+                        "status": "FAIL",
+                        "reason": str(error),
+                    })
+
             if not android_initial_state_known:
                 aggregate_results.append({
                     "name": "Ripristino stato iniziale AVD",
