@@ -60,4 +60,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-27 — contratto v2 e migrazione iniziale di setup-build, updater Linux e tool Android; primitive Android riutilizzabili distinte dagli adattatori Ciao-GUI; CI PASS 11/11 gruppi; validazione runtime Kubuntu e consumer multipiattaforma restano aperti.
+**Ultimo aggiornamento:** 2026-12-27 — migrazione v2 di setup-build, updater Linux/Windows e tool Android; CI Windows estesa ai test contrattuali e al parsing PowerShell; updater macOS e consumer residui ancora da migrare.
