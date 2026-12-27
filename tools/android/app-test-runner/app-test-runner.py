@@ -362,13 +362,10 @@ def force_stop_app_process(
         time.sleep(0.25)
 
 
-def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> dict[str, Any]:
+def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
+    # Il processo precedente è già stato arrestato e verificato dal chiamante.
     # NativeActivity usa launchMode=singleTop: am start può riutilizzare
-    # un'istanza esistente e saltare onCreate(), dove viene impostata
-    # SLINT_MCP_PORT. Forziamo un avvio pulito per la modalità UI E2E.
-    prelaunch_cleanup = force_stop_app_process(
-        adb, serial, package, timeout=timeout, verbose=verbose,
-    )
+    # un'istanza esistente e saltare onCreate(), dove viene impostata SLINT_MCP_PORT.
     started = run_process(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
          "--ez", "ciao_gui_ui_testing", "true",
@@ -384,7 +381,6 @@ def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose
     if forwarded.returncode != 0:
         raise RunnerError(f"Port forwarding MCP non riuscito: {forwarded.stdout[-3000:]}")
     print(f"Server Slint MCP UI-testing inoltrato su http://127.0.0.1:{UI_E2E_PORT}/mcp")
-    return prelaunch_cleanup
 
 
 def remove_ui_e2e_forward(adb: str, serial: str, *, timeout: float, verbose: bool) -> None:
@@ -568,7 +564,11 @@ def main(argv: list[str] | None = None) -> int:
             report["phases"]["install"] = {"status": "SKIP", "reason": "app già installata"}
 
         if mode == "ui_e2e":
-            report["phases"]["prelaunch_cleanup"] = start_ui_e2e(
+            report["phases"]["prelaunch_cleanup"] = force_stop_app_process(
+                adb, serial, config["app_package"],
+                timeout=config["app_timeout"], verbose=config["verbose"],
+            )
+            start_ui_e2e(
                 adb, serial, config["app_package"],
                 timeout=config["app_timeout"], verbose=config["verbose"],
             )
