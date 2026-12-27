@@ -4,13 +4,13 @@
 
 - **Creato:** 2026-12-27.
 - **Ultimo aggiornamento:** 2026-12-27.
-- **Stato:** DA VERIFICARE.
+- **Stato:** CORREZIONE IN PR, CI E VERIFICA RUNTIME DA COMPLETARE.
 - **Target:** Android (host Kubuntu/Linux).
-- **Problema:** dopo il PASS dello step UI E2E, gli step smoke e probe riproponevano la selezione dell'AVD invece di riutilizzare automaticamente il dispositivo scelto.
-- **Diagnosi:** il coordinatore scriveva il seriale in `os.environ`, ma i processi figli successivi ricevevano copie di `base_env` create separatamente. Inoltre il seriale era ricavato da un nome AVD hardcoded anziché dal profilo `ui_e2e` di `project.json`. La selezione di un singolo AVD pronto mostrava comunque il menu.
-- **Correzione implementata:** risoluzione del seriale dal profilo `ui_e2e`, propagazione in `base_env` prima della creazione degli ambienti figli e selezione automatica quando è disponibile un solo AVD pronto. La selezione resta esplicita quando sono disponibili più AVD e manca un seriale.
-- **Verifiche:** test unitari per profilo configurato con più emulatori attivi, profilo senza AVD esplicito e selezione singola senza prompt superati nella CI GitHub Actions della PR #34 (27/12/2026). La conferma runtime richiede una nuova esecuzione di `python3 scripts/test/test-suite.py --target android` su Kubuntu.
-- **Prossimo passo:** verificare che UI E2E, smoke e probe riportino e usino lo stesso seriale nell'esecuzione aggregata; poi aggiornare lo stato a TESTATO se l'esito è PASS.
+- **Problema:** i profili Android contenevano un AVD predefinito e le esecuzioni aggregate non acquisivano una scelta unica e temporanea da riutilizzare per tutti gli step.
+- **Comportamento richiesto:** una sola selezione per esecuzione; `--avd-name NOME` usa il dispositivo indicato, altrimenti il menu deve essere mostrato anche con un solo AVD. La scelta non deve essere scritta in alcun file o configurazione persistente. Per provare un altro dispositivo si rilancia lo script.
+- **Correzione in lavorazione:** rimossi i nomi AVD e il seriale fisso dai valori di configurazione; aggiunti gli override CLI per runner e suite; il coordinatore acquisisce una sola scelta e la propaga a UI E2E, smoke, probe e suite Android Tools. Gli step autonomi chiedono una scelta esplicita tra gli AVD già pronti.
+- **Verifiche:** in attesa di CI sulla PR e della prova runtime su Kubuntu.
+- **Prossimo passo:** completare CI, quindi verificare una scelta singola e una scelta esplicita di AVD diverso in due esecuzioni separate.
 
 ## AND-002 — Il runner UI E2E non ripristina lo stato iniziale dell'AVD
 
