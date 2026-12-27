@@ -432,6 +432,19 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_cargo_minimum_rust_version_comes_from_workspace_manifest(self):
         self.assertEqual(MODULE.cargo_minimum_rust_version(), (1, 95, 0, 0))
 
+
+    def test_trunk_diagnostic_requires_minimum_version_from_project_config(self):
+        with patch.object(MODULE, "has", return_value=False):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.check_rust(
+                    strict=False,
+                    check_components=False,
+                    check_trunk=True,
+                    check_vscode=False,
+                    rust_targets=[],
+                    trunk_minimum_version=None,
+                )
+
     def test_version_tuple(self):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
         self.assertIsNone(MODULE.version_tuple("version unknown"))
