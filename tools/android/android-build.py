@@ -288,7 +288,7 @@ def find_java_home() -> tuple[Path, int]:
     java_result = subprocess.run([str(java), "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     javac_result = subprocess.run([str(javac), "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     java_match = re.search(r'version "([0-9]+)', java_result.stdout)
-    javac_match = re.search(r"javac\\s+([0-9]+)", javac_result.stdout)
+    javac_match = re.search(r"javac\s+([0-9]+)", javac_result.stdout)
     java_major = int(java_match.group(1)) if java_match else 0
     javac_major = int(javac_match.group(1)) if javac_match else 0
     if java_result.returncode or javac_result.returncode or java_major < 17 or javac_major < 17 or java_major != javac_major:
