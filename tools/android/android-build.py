@@ -224,7 +224,7 @@ def find_adb(sdk: Path) -> str:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", value.strip())
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value.strip())
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 
@@ -248,7 +248,7 @@ def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
     platforms = sdk / "platforms"
     candidates: list[tuple[int, Path]] = []
     for item in platforms.glob("android-*"):
-        match = re.fullmatch(r"android-(\d+)(?:\.\d+)?", item.name)
+        match = re.fullmatch(r"android-(\d+)(?:\.\d+)?(?:-ext(\d+))?", item.name)
         if match and (item / "android.jar").is_file():
             candidates.append((int(match.group(1)), item))
     if not candidates:
