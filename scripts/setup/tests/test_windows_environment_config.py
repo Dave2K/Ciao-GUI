@@ -51,6 +51,12 @@ class WindowsEnvironmentConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(MODULE.EnvironmentConfigError, "commands"):
             MODULE.select_windows_environment(document)
 
+    def test_rejects_missing_windows_requirements(self):
+        document = json.loads(json.dumps(self.document))
+        del document["execution"]["environment"]["platform"]["windows"]["targets"]["common"]["modules"]["requirements"]
+        with self.assertRaisesRegex(MODULE.EnvironmentConfigError, "requirements"):
+            MODULE.select_windows_environment(document)
+
     def test_rejects_invalid_shared_extensions(self):
         document = json.loads(json.dumps(self.document))
         document["execution"]["environment"]["shared"]["vscode_extensions"] = "openai.chatgpt"
@@ -114,6 +120,7 @@ class WindowsEnvironmentConfigTests(unittest.TestCase):
         self.assertIn("readerArguments += @('-c', $ConfigPath)", powershell)
         self.assertIn("WindowsShared.vscode_extensions", powershell)
         self.assertIn("PlaywrightConfig.update_commands", powershell)
+        self.assertIn("RequirementsConfig.cargo_validation_command", powershell)
         self.assertNotIn("Python.Python.3.11", powershell)
         self.assertNotIn("Git.Git", powershell)
         self.assertNotIn("1.95.0", powershell)
