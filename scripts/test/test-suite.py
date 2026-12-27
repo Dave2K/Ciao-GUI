@@ -100,6 +100,7 @@ def run_command(
             text=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            timeout=COMMAND_TIMEOUT,
             check=False,
         )
         duration = round(time.monotonic() - started, 3)
@@ -151,11 +152,21 @@ def main() -> int:
         choices=("linux-desktop", "web", "android", "windows-desktop", "macos-desktop", "python-unit-tests"),
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
+    add_config_argument(parser)
     parser.add_argument("--verbose", action="store_true", help="mostra output completo dei comandi e diagnostica dettagliata")
     args = parser.parse_args()
-    global VERBOSE, LOG_CHUNKS, LOG_PATH
+    global VERBOSE, LOG_CHUNKS, LOG_PATH, COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT
     VERBOSE = args.verbose
     LOG_CHUNKS = []
+    try:
+        project = load_project_config(ROOT, args.config_path)
+        test_config = project["execution"]["tools"]["test_suite"]
+        COMMAND_TIMEOUT = int(test_config["command_timeout"])
+        TARGET_STEP_TIMEOUT = int(test_config["target_step_timeout"])
+        if COMMAND_TIMEOUT <= 0 or TARGET_STEP_TIMEOUT <= 0:
+            raise ProjectConfigError("I timeout della suite devono essere interi positivi.")
+    except (ProjectConfigError, KeyError, TypeError, ValueError) as error:
+        parser.error(f"Configurazione test-suite non valida: {error}")
     if args.target and args.step:
         parser.error("--target e --step non possono essere usati insieme")
 
