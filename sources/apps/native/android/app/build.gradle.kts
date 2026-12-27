@@ -1,3 +1,6 @@
+import java.io.File as JavaFile
+import java.util.Properties as JavaProperties
+
 plugins {
     id("com.android.application")
 }
@@ -24,15 +27,15 @@ val androidCompileSdkVersion = providers.environmentVariable("CIAO_GUI_ANDROID_C
             providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK_MINOR").orNull?.toIntOrNull() ?: 0,
             providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK_EXTENSION").orNull?.toIntOrNull() ?: 0,
         )
-    } ?: java.io.File(androidSdkRoot, "platforms").listFiles()
+    } ?: JavaFile(androidSdkRoot, "platforms").listFiles()
         ?.mapNotNull { directory ->
-            val propertiesFile = java.io.File(directory, "source.properties")
+            val propertiesFile = JavaFile(directory, "source.properties")
             val match = Regex("""android-(\d+)(?:\.(\d+))?(?:-ext(\d+))?""")
                 .matchEntire(directory.name)
             if (!propertiesFile.isFile || match == null) {
                 null
             } else {
-                val properties = java.util.Properties()
+                val properties = JavaProperties()
                 propertiesFile.inputStream().use { input -> properties.load(input) }
                 if (properties.getProperty("AndroidVersion.CodeName", "REL") != "REL") {
                     null
