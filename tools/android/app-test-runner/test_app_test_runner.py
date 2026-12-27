@@ -327,7 +327,7 @@ class RunnerConfigTests(unittest.TestCase):
             self.assertIn("Ciao-GUI", content)
             self.assertNotIn("irrelevant background", content)
             run.assert_called_once_with(
-                ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "800"],
+                ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "5000"],
                 timeout=15,
                 verbose=False,
             )
