@@ -166,7 +166,7 @@ def finalize_android_target_avd(
     serial = selected_serial
     if not serial and avd_name:
         serial = active.get(avd_name)
-    if not serial:
+    if not serial or serial not in active.values():
         return "AVD target già spento; nessuno shutdown necessario."
     if not serial.startswith("emulator-"):
         raise AvdSelectionError(f"Il seriale target {serial!r} non identifica un AVD.")
@@ -572,9 +572,8 @@ def main() -> int:
                         timeout=30,
                     )
                     aggregate_results.append({
-                        "name": "Ripristino stato iniziale AVD",
+                        "name": "Ripristino stato iniziale AVD - " + cleanup_message,
                         "status": "PASS",
-                        "reason": cleanup_message,
                     })
                 except (AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
                     aggregate_results.append({
