@@ -25,8 +25,10 @@ SPEC.loader.exec_module(android_build)
 
 class BuildConfigTests(unittest.TestCase):
     def write_params(self, folder: Path, values: dict) -> Path:
-        path = folder / "params.json"
-        path.write_text(json.dumps(values), encoding="utf-8")
+        project = json.loads((android_build.ROOT / "project.json").read_text(encoding="utf-8"))
+        project["execution"]["tools"]["android"]["builder"] = values
+        path = folder / "project-test.json"
+        path.write_text(json.dumps(project), encoding="utf-8")
         return path
 
     def valid_params(self) -> dict:
