@@ -555,11 +555,7 @@
       ],
       "detail": "Build Debug usata dalla configurazione CodeLLDB desktop.",
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
