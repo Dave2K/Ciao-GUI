@@ -16,6 +16,7 @@ from pathlib import Path
 PACKAGE = "com.dave2k.ciaogui"
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 
@@ -48,6 +49,11 @@ def main() -> int:
             print(f"FAIL: {PACKAGE} non è installata sull'emulatore {serial}.")
             return 1
 
+        prelaunch = force_stop_and_verify(adb, serial, PACKAGE, timeout=30)
+        print(
+            "PASS: processo precedente arrestato e verificato "
+            f"(PID precedente: {prelaunch['pid_before'] or 'assente'})."
+        )
         launch = adb_run(
             adb, serial, "shell", "monkey", "-p", PACKAGE,
             "-c", "android.intent.category.LAUNCHER", "1",
@@ -133,10 +139,18 @@ def main() -> int:
         else:
             print("UIAutomator espone controlli cliccabili: la prossima iterazione può automatizzare le azioni usando i nodi identificati.")
         print("NOTA: probe diagnostico non distruttivo; non modifica dati, non simula tocchi e non è un test funzionale UI.")
+        cleanup = force_stop_and_verify(adb, serial, PACKAGE, timeout=30)
+        print(
+            "PASS: processo arrestato al termine della probe "
+            f"(PID precedente: {cleanup['pid_before'] or 'assente'})."
+        )
         return 0
     except AvdSelectionError as error:
         print(f"BLOCKED: selezione AVD: {error}")
         return 2
+    except AndroidAppProcessError as error:
+        print(f"FAIL: ciclo di vita processo app non riuscito: {error}")
+        return 1
     except subprocess.TimeoutExpired as error:
         print(f"FAIL: timeout ADB durante il probe: {error.cmd}")
         return 1
