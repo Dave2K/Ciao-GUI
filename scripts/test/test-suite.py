@@ -455,6 +455,57 @@ def android_gradle_executable(
     return resolved / f"gradle-{version}" / "bin" / "gradle"
 
 
+def build_layout_host_id(host: str) -> str:
+    try:
+        return {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}[host]
+    except KeyError as error:
+        raise ProjectConfigError(f"Host senza build layout: {host}") from error
+
+
+def native_target_id(host: str) -> str:
+    try:
+        return {
+            "linux": "target.native-linux-desktop",
+            "windows": "target.native-windows-desktop",
+            "macos": "target.native-macos-desktop",
+        }[host]
+    except KeyError as error:
+        raise ProjectConfigError(f"Target Native non definito per host {host}") from error
+
+
+def resolve_test_report_directory(project: dict[str, Any], root: Path, host: str) -> Path:
+    return resolve_build_layout_path(
+        root, project, build_layout_host_id(host), native_target_id(host), "test-reports",
+    )
+
+
+def web_e2e_python_executable(
+    project: dict[str, Any], root: Path, host: str,
+) -> Path:
+    """Risolve l'interprete Playwright dalla configurazione dell'host."""
+    try:
+        playwright = project["execution"]["environment"]["platform"][host]["targets"]["web"]["modules"]["python"]["playwright"]
+    except (KeyError, TypeError) as error:
+        raise ProjectConfigError(f"Configurazione Playwright mancante per {host}.") from error
+
+    if host == "linux":
+        enabled_on = playwright.get("enabled_on", [])
+        virtualenv = playwright.get("virtualenv")
+        if not isinstance(enabled_on, list) or "linux" not in enabled_on:
+            raise ProjectConfigError("Playwright non è abilitato su Linux.")
+        if not isinstance(virtualenv, str) or not virtualenv.strip():
+            raise ProjectConfigError("Percorso virtualenv Playwright Linux mancante.")
+        candidate = Path(virtualenv).expanduser()
+        if not candidate.is_absolute():
+            candidate = root / candidate
+        return candidate.resolve() / "bin" / "python"
+    if host == "windows":
+        if playwright.get("enabled") is not True:
+            raise ProjectConfigError("Playwright non è abilitato su Windows.")
+        return Path(sys.executable)
+    raise ProjectConfigError(f"Playwright E2E non abilitato su {host}.")
+
+
 def web_e2e_command(python_executable: str, config_path: str | None = None) -> list[str]:
     """Invoca il browser E2E con interprete e project.json selezionati."""
     command = [python_executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")]
@@ -516,7 +567,10 @@ def main() -> int:
         selected_steps = target_steps[args.target]
         if args.target == "web" and host != "linux":
             selected_steps = ("test-runner", "web-tests", "wasm")
-        report_dir = ROOT / "build" / host / "test-reports"
+        try:
+            report_dir = resolve_test_report_directory(project, ROOT, host)
+        except ProjectConfigError as error:
+            parser.error(f"Directory report non valida per host {host}: {error}")
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
         aggregate_log_chunks: list[str] = []
@@ -745,22 +799,17 @@ def main() -> int:
     if args.step is None:
         args.step = "all"
     build_root = ROOT / "build" / host
-    host_ids = {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}
-    native_targets = {
-        "linux": "target.native-linux-desktop",
-        "windows": "target.native-windows-desktop",
-        "macos": "target.native-macos-desktop",
-    }
     try:
+        host_id = build_layout_host_id(host)
         native_target = resolve_build_layout_path(
-            ROOT, project, host_ids[host], native_targets[host], "native/cargo",
+            ROOT, project, host_id, native_target_id(host), "native/cargo",
         )
         web_target = resolve_build_layout_path(
-            ROOT, project, host_ids[host], "target.web-browser", "web/cargo",
+            ROOT, project, host_id, "target.web-browser", "web/cargo",
         )
-    except (KeyError, ProjectConfigError) as error:
-        parser.error(f"Layout build non valido per host {host}: {error}")
-    report_dir = build_root / "test-reports"
+        report_dir = resolve_test_report_directory(project, ROOT, host)
+    except ProjectConfigError as error:
+        parser.error(f"Layout build/report non valido per host {host}: {error}")
     report_dir.mkdir(parents=True, exist_ok=True)
     LOG_PATH = report_dir / f"test-suite-{args.step}.log"
     if LOG_PATH.exists():
@@ -955,9 +1004,12 @@ def main() -> int:
             print("[BLOCKED] Trunk non disponibile nel PATH.")
         else:
             try:
-                venv_root = ROOT / "build" / host / "web-e2e-venv"
-                venv_python = venv_root / ("Scripts/python.exe" if host == "windows" else "bin/python")
-                python_executable = str(venv_python) if venv_python.is_file() else sys.executable
+                venv_python = web_e2e_python_executable(project, ROOT, host)
+                if not venv_python.is_file():
+                    raise ProjectConfigError(
+                        f"Interprete Playwright non predisposto nel percorso configurato: {venv_python}"
+                    )
+                python_executable = str(venv_python)
                 probe = subprocess.run(
                     [python_executable, "-c", "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()"],
                     cwd=ROOT, text=True, capture_output=True, check=False,
