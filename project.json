@@ -1701,13 +1701,6 @@
       "test_suite": {
         "command_timeout": 900,
         "target_step_timeout": 300
-      },
-      "web_runner": {
-        "bind_address": "127.0.0.1",
-        "trunk_port": 8080,
-        "backend_port": 8081,
-        "backend_health_path": "/api/health",
-        "browser_e2e_port": 18080
       }
     }
   }
