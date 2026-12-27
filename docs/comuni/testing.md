@@ -11,6 +11,7 @@ Questa guida definisce il metodo e i criteri comuni. I comandi e gli esiti di ci
 - Non ripetere prove già verificate senza una modifica pertinente.
 - Registrare test automatici, build, avvio e conferme manuali come eventi distinti.
 - I report sono separati per host sotto `build/<host>/test-reports/`.
+- Eseguire prima i controlli automatizzabili sui runner GitHub compatibili; richiedere all'utente soltanto le prove che dipendono da risorse o interazioni non disponibili su tali runner.
 
 ## Stati
 
@@ -47,6 +48,14 @@ Per ogni esecuzione annotare:
 - percorso del report o altra evidenza.
 
 Non dichiarare un test superato senza output o altra evidenza. Non trasferire un PASS da un target a un altro.
+
+## Ripartizione tra CI e verifiche locali
+
+La responsabilità primaria di eseguire i test automatizzabili su GitHub Actions è dell'assistente: deve consultare i workflow, avviare i controlli pertinenti e, quando necessario, proporre/realizzare l'estensione della CI con runner GitHub-hosted compatibili con il sistema operativo richiesto. Non delegare all'utente test unitari, controlli statici, validazioni, build o test d'integrazione soltanto perché non sono ancora inseriti nel workflow corrente.
+
+Le verifiche locali dell'utente sono riservate ai casi in cui il runner non può riprodurre la condizione necessaria: dispositivi fisici specifici, periferiche/hardware, simulatori o emulatori che non risultino concretamente eseguibili in CI, account e servizi non delegabili, segreti non disponibili, interazione visiva/manuale o configurazioni peculiari dell'host dell'utente. La classificazione va motivata per il singolo test; non presumere che un'intera categoria (per esempio Android, macOS o Windows) sia sempre esclusa da GitHub.
+
+Per ogni PR distinguere: test eseguiti su GitHub e commit verificato; test non coperti dal workflow ma aggiungibili alla CI; verifiche che richiedono davvero l'utente. Evitare di ripetere localmente un test già superato dalla CI con copertura equivalente.
 
 ## Cronologia
 
