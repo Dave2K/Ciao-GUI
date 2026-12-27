@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -22,6 +23,8 @@ class SetupBuildTests(unittest.TestCase):
         (self.root / "Cargo.lock").write_text("version = 4\n")
         self.script = self.root / "scripts/setup/setup-build.py"
         self.script.touch()
+        document = json.loads((setup_build.REPOSITORY_ROOT / "project.json").read_text(encoding="utf-8"))
+        (self.root / "project.json").write_text(json.dumps(document), encoding="utf-8")
 
     def tearDown(self):
         self.temp.cleanup()
@@ -73,8 +76,9 @@ class SetupBuildTests(unittest.TestCase):
         with patch.object(setup_build.platform, "system", return_value="Linux"), patch.object(setup_build.shutil, "which", return_value="git"), self._git_ok():
             result = setup_build.prepare(self.script)
         self.assertEqual(result, self.root)
-        self.assertEqual(len(setup_build.DIRECTORIES), 70)
-        for relative in setup_build.DIRECTORIES:
+        directories = setup_build.configured_directories(json.loads((self.root / "project.json").read_text(encoding="utf-8")))
+        self.assertEqual(len(directories), 70)
+        for relative in directories:
             self.assertTrue((self.root / "build" / relative).is_dir(), relative)
 
     def test_is_idempotent_and_preserves_existing_file(self):
@@ -120,6 +124,25 @@ class SetupBuildTests(unittest.TestCase):
         with patch.object(setup_build.platform, "system", return_value="Linux"), patch.object(setup_build.shutil, "which", return_value="git"), self._git_ok():
             with self.assertRaisesRegex(setup_build.SetupBuildError, "Percorso relativo non valido"):
                 setup_build.prepare(self.script, ["../outside"])
+
+
+    def test_reads_alternate_project_config_with_c(self):
+        document = json.loads((self.root / "project.json").read_text(encoding="utf-8"))
+        document["execution"]["build_layout"] = [{
+            "host": "host.kubuntu",
+            "target": "target.native-linux-desktop",
+            "directories": ["custom/output"],
+        }]
+        alternate = self.root / "project-test.json"
+        alternate.write_text(json.dumps(document), encoding="utf-8")
+        with patch.object(setup_build.platform, "system", return_value="Linux"), patch.object(setup_build.shutil, "which", return_value="git"), self._git_ok():
+            setup_build.prepare(self.script, config_path="project-test.json")
+        self.assertTrue((self.root / "build/custom/output").is_dir())
+
+    def test_rejects_missing_build_layout(self):
+        document = {"schema_version": 2, "execution": {"build_layout": []}}
+        with self.assertRaisesRegex(setup_build.SetupBuildError, "almeno una configurazione"):
+            setup_build.configured_directories(document)
 
     def test_rejects_unsupported_host(self):
         with patch.object(setup_build.platform, "system", return_value="FreeBSD"):
