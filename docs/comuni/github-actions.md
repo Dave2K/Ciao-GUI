@@ -57,4 +57,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — introdotta la CI iniziale e definito il flusso PR con verifica prima dell'integrazione.
+**Ultimo aggiornamento:** 2026-12-27 — formalizzata la responsabilità dell'assistente di eseguire su GitHub Actions i test compatibili e di richiedere all'utente soltanto verifiche che necessitano risorse non disponibili ai runner.
