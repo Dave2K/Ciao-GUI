@@ -307,7 +307,7 @@ class RunnerConfigTests(unittest.TestCase):
         config["serial"] = "emulator-5554"
         config["emulator_policy"] = "close_after"
         result = RUNNER.lifecycle_params(
-            config, serial="emulator-5554", app_mode="stop", keep_open=True
+            config, serial="emulator-5554", app_mode="stop"
         )
         self.assertEqual(result["serial"], "emulator-5554")
         self.assertEqual(result["app_mode"], "stop")
@@ -318,7 +318,7 @@ class RunnerConfigTests(unittest.TestCase):
         config = dict(DEFAULT_PARAMS)
         config["avd_name"] = "Tablet_API"
         params = RUNNER.lifecycle_params(
-            config, serial=None, app_mode="none", keep_open=True
+            config, serial=None, app_mode="none"
         )
         self.assertEqual(params["avd_name"], "Tablet_API")
         self.assertTrue(params["avd_selection_confirmed"])
