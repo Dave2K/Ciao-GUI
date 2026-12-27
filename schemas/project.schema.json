@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Ciao-GUI Project Configuration",
-  "description": "Schema strutturale v1 per la descrizione indipendente di un progetto software.",
+  "description": "Schema v2 per descrizione del progetto e configurazione operativa condivisa.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,11 +15,12 @@
     "hosts",
     "targets",
     "artifacts",
-    "relations"
+    "relations",
+    "execution"
   ],
   "properties": {
     "schema_version": {
-      "const": 1
+      "const": 2
     },
     "project": {
       "$ref": "#/$defs/project"
@@ -77,6 +78,9 @@
       "items": {
         "$ref": "#/$defs/relation"
       }
+    },
+    "execution": {
+      "$ref": "#/$defs/execution"
     }
   },
   "$defs": {
@@ -758,6 +762,287 @@
           "$ref": "#/$defs/artifactTarget"
         }
       ]
+    },
+    "configValue": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/configValue"
+          }
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/configValue"
+          }
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "build_layout",
+        "host_targets",
+        "features",
+        "operations",
+        "toolchains",
+        "environment"
+      ],
+      "properties": {
+        "build_layout": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/buildLayout"
+          },
+          "minItems": 1
+        },
+        "host_targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hostTarget"
+          },
+          "minItems": 1
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature"
+          }
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          }
+        },
+        "toolchains": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/toolchain"
+          }
+        },
+        "environment": {
+          "type": "object",
+          "required": [
+            "platform"
+          ],
+          "properties": {
+            "platform": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/configValue"
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "buildLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "target",
+        "directories"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/idHost"
+        },
+        "target": {
+          "$ref": "#/$defs/idTarget"
+        },
+        "directories": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"
+          }
+        }
+      }
+    },
+    "hostTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "target",
+        "enabled",
+        "implementation",
+        "verification"
+      ],
+      "properties": {
+        "host": {
+          "$ref": "#/$defs/idHost"
+        },
+        "target": {
+          "$ref": "#/$defs/idTarget"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "implementation": {
+          "enum": [
+            "not_implemented",
+            "partial",
+            "implemented"
+          ]
+        },
+        "verification": {
+          "enum": [
+            "not_tested",
+            "passed",
+            "failed"
+          ]
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "enabled",
+        "implementation",
+        "components"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^feature\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "implementation": {
+          "enum": [
+            "not_implemented",
+            "partial",
+            "implemented"
+          ]
+        },
+        "components": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/idComponent"
+          }
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "enabled",
+        "implementation",
+        "hosts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^operation\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "kind": {
+          "enum": [
+            "setup",
+            "build",
+            "test",
+            "run",
+            "package",
+            "deploy",
+            "diagnostics",
+            "cleanup",
+            "other"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "implementation": {
+          "enum": [
+            "not_implemented",
+            "partial",
+            "implemented"
+          ]
+        },
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/idHost"
+          }
+        }
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "hosts",
+        "enabled"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^toolchain\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "kind": {
+          "$ref": "#/$defs/name"
+        },
+        "version": {
+          "$ref": "#/$defs/name"
+        },
+        "minimum_version": {
+          "$ref": "#/$defs/name"
+        },
+        "hosts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/idHost"
+          }
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
     }
   },
   "$comment": "Lo schema valida la struttura. Un validatore semantico separato deve verificare unicità globale degli ID, integrità referenziale, cardinalità e duplicati."
