@@ -4,11 +4,12 @@
 
 ## Copertura GitHub Actions
 
-Il workflow `.github/workflows/ci.yml` usa tre job GitHub-hosted su Ubuntu:
+Il workflow `.github/workflows/ci.yml` usa questi job GitHub-hosted su Ubuntu:
 
-- **CI:** validazione schema/semantica di `project.json` e discovery delle suite unitarie Python censite.
-- **Linux host infrastructure and Rust validation:** preparazione workspace, validazione della desktop entry con `desktop-file-validate`, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
-- **Android emulator runtime:** job Android con resolver preliminare che individua l'API stabile più recente dotata di system image Google APIs x86_64. Il profilo Phone esegue i target `android` e `android-tools`; il profilo Tablet esegue `android-tools`. Il job prepara JDK >=17, Rust target, Gradle e NDK alle release stabili correnti e usa AVD effimeri con nomi indipendenti dall'API.
+- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (60 casi).
+- **Linux updater latest-stable runtime:** aggiornamento reale desktop/Web da `project.json`, preparazione del build layout, esecuzione degli step `test-runner` e `setup-environment`, quindi verifica `--check-only` sullo stesso runner.
+- **Linux host infrastructure and Rust validation:** preparazione workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
+- **Android SDK resolver + emulator runtime:** il resolver individua l'API stabile più recente con system image Google APIs x86_64. I job Phone/Tablet aggiornano la toolchain Android da `project.json`, verificano JDK e `--check-only`, poi eseguono i target `android` e `android-tools` su AVD effimeri con nomi indipendenti dall'API.
 
 Il target `android` sul Phone comprende Authorization Bridge JVM, build/installazione, Native UI E2E, smoke test e UI probe. `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, app-process, builder e integrazione runtime con Android Settings.
 
@@ -18,12 +19,13 @@ Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selez
 
 | Ambito | Comando |
 |---|---|
-| Tutte le suite unitarie Python censite | `python3 scripts/test/test-suite.py --target python-unit-tests` |
+| Tutte le suite unitarie Python censite (incluso updater) | `python3 scripts/test/test-suite.py --target python-unit-tests` |
 | Target Native Linux completo | `python3 scripts/test/test-suite.py --target linux-desktop` |
 | Singolo step Native UI E2E | `python3 scripts/test/test-suite.py --step native-ui-e2e` |
 | Target Web | `python3 scripts/test/test-suite.py --target web` |
 | Singolo step browser E2E | `python3 scripts/test/test-suite.py --step web-e2e` |
-| Test unitari updater Linux | `python3 scripts/test/test-suite.py --step setup-environment` |
+| Workspace startup / setup environment | `python3 scripts/test/test-suite.py --step setup-environment` |
+| Updater Linux non modificante | `python3 scripts/setup/update-environment/update-environment.py --platform linux --target desktop web android --check-only` |
 | Test Android Settings su un AVD locale specifico | `python3 scripts/test/test-suite.py --target android-tools --avd-name NOME_AVD` |
 
 La suite legge timeout, interprete Playwright, directory di build, log e report da `project.json`. Quando viene passato `-c FILE`, lo stesso documento è propagato agli step figli. Le directory di report sono dichiarate in `execution.build_layout`; il percorso predefinito host è `build/linux/test-reports/`.
@@ -37,7 +39,6 @@ Le verifiche seguenti non sono sostituite dal runner Ubuntu:
 - esecuzione non distruttiva dell'updater sullo stato reale di Kubuntu e verifica della toolchain già installata;
 - profili AVD locali personalizzati o dispositivi fisici differenti dall'emulatore x86_64/API stabile selezionato da GitHub Actions.
 
-
 Non ripetere test unitari, build, E2E o suite emulator già superati su GitHub sullo stesso commit con copertura equivalente. Richiedere prove locali soltanto per gli aspetti host-specifici elencati sopra o per dispositivi/AVD con configurazione diversa da quella CI.
 
 ## Report e diagnostica
@@ -46,4 +47,4 @@ I report della suite sono scritti nella directory di report host dichiarata in `
 
 Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Kubuntu, Windows, macOS, Android o iOS senza la relativa prova.
 
-**Ultimo aggiornamento:** 2026-12-27 — documentati i job CI Linux desktop/Web e Android con API stabile risolta dinamicamente; separate le prove Ubuntu dalle verifiche specifiche di Kubuntu.
+**Ultimo aggiornamento:** 2026-12-27 — documentati i job CI updater, Linux desktop/Web e Android con API stabile risolta dinamicamente; separate le prove Ubuntu dalle verifiche specifiche di Kubuntu.
