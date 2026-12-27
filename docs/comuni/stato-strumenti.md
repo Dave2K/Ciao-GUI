@@ -61,7 +61,7 @@ Le righe dell'inventario sottostante distinguono i consumer migrati dai consumer
 
 ## Suite di test e limiti di esecuzione
 
-`scripts/test/test-suite.py` applica timeout per comando e per step del target, configurati in `project.json` → `execution.tools.test_suite`. In modalità essenziale visualizza un punto per ogni step avviato; l'esito completo resta nel riepilogo e nei report. Il timeout è registrato come FAIL e l'output parziale viene conservato nel log.
+`scripts/test/test-suite.py` applica un budget complessivo di 15 minuti per target e un timeout di 5 minuti per singolo step, configurati in `project.json` → `execution.tools.test_suite`. In modalità essenziale visualizza un punto per ogni step avviato; l'esito completo resta nel riepilogo e nei report. Il timeout è registrato come FAIL e l'output parziale viene conservato nel log.
 
 ## Inventario strumenti
 
