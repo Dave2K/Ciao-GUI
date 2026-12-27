@@ -290,8 +290,8 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             say(f"[{issue}] JDK 17 non trovato")
             errors += strict
         required_files = (
-            sdk / "platforms/android-37.0/android.jar",
-            sdk / "build-tools/37.0.0/aapt2",
+            sdk / f"platforms/android-{ANDROID_PLATFORM}/android.jar",
+            sdk / f"build-tools/{BUILD_TOOLS_VERSION}/aapt2",
             sdk / "platform-tools/adb",
             sdk / "emulator/emulator",
         )
@@ -844,9 +844,15 @@ def update_android_sdk(module: dict[str, Any]) -> None:
                 images.append(relative)
     if not images:
         images = [image_config.get(
-            "default", "system-images/android-37.0/google_apis/x86_64"
+            "default", f"system-images/android-{ANDROID_PLATFORM}/google_apis/x86_64"
         )]
-    packages = list(dict.fromkeys(list(module.get("packages", [])) + images))
+    images = [item.replace("{android_platform}", ANDROID_PLATFORM) for item in images]
+    managed_packages = [
+        f"platforms/android-{ANDROID_PLATFORM}",
+        f"build-tools/{BUILD_TOOLS_VERSION}",
+        f"ndk/{ANDROID_NDK_VERSION}",
+    ]
+    packages = list(dict.fromkeys(list(module.get("packages", [])) + managed_packages + images))
     if packages:
         command(
             [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
