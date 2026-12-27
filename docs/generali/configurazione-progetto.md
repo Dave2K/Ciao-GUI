@@ -286,6 +286,7 @@ Il contratto v2 aggiunge la sezione obbligatoria `execution`, suddivisa in:
 - **`operations`**: catalogo delle operazioni condivise, loro abilitazione, stato di implementazione e host previsti.
 - **`toolchains`**: strumenti e requisiti/versioni condivisi, associati agli host previsti.
 - **`environment`**: configurazione dei moduli di preparazione ambiente per piattaforma/target, con ordine, abilitazioni, pacchetti, versioni, URL e checksum necessari agli updater.
+- **`tools`**: configurazioni specifiche dei tool, mantenute sotto identificatori stabili. In particolare `tools.android` contiene lifecycle, builder e profili del runner Android.
 
 Il contratto distingue esplicitamente:
 1. supporto previsto dal modello prodotto-target;
