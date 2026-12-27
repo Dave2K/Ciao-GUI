@@ -179,7 +179,7 @@ def run_command(
         return
 
     if VERBOSE:
-        print(f"\\n===== {name} =====")
+        print(f"\n===== {name} =====")
         print("$ " + subprocess.list2cmdline(command))
     report(name, verbalize=VERBOSE)
     started = time.monotonic()
@@ -189,8 +189,8 @@ def run_command(
         completed = run_streaming_process(command, cwd=ROOT, env=child_env, timeout=TARGET_STEP_TIMEOUT)
         duration = round(time.monotonic() - started, 3)
         LOG_CHUNKS.append(
-            f"===== {name} =====\\n$ {subprocess.list2cmdline(command)}\\n"
-            f"--- stdout ---\\n{completed.stdout}\\n--- stderr ---\\n{completed.stderr}\\n"
+            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
+            f"--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n"
         )
         status = "PASS" if completed.returncode == 0 else ("BLOCKED" if completed.returncode in blocked_codes else "FAIL")
         reason = None if status == "PASS" else (diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}")
@@ -208,9 +208,9 @@ def run_command(
         stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
         reason = f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s"
         LOG_CHUNKS.append(
-            f"===== {name} =====\\n$ {subprocess.list2cmdline(command)}\\n"
-            f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s\\n--- stdout parziale ---\\n{stdout}\\n"
-            f"--- stderr parziale ---\\n{stderr}\\n"
+            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
+            f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
+            f"--- stderr parziale ---\n{stderr}\n"
         )
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
         print(result_line(name, "FAIL", reason))
@@ -220,7 +220,7 @@ def run_command(
         results.append(item)
     except OSError as error:
         duration = round(time.monotonic() - started, 3)
-        LOG_CHUNKS.append(f"===== {name} =====\\n$ {subprocess.list2cmdline(command)}\\nBLOCKED: {error}\\n")
+        LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nBLOCKED: {error}\n")
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
         print(result_line(name, "BLOCKED", str(error)))
         results.append({"name": name, "status": "BLOCKED", "command": command, "reason": str(error), "duration_seconds": duration})
