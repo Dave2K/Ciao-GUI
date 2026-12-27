@@ -368,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
                     except ProcessLookupError:
                         pass
 
-    report_dir = build_root / "test-reports"
+    report_dir = paths["report_dir"]
     report_dir.mkdir(parents=True, exist_ok=True)
     report = {
         "project": "Ciao-GUI",
