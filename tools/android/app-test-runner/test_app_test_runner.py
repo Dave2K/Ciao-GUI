@@ -37,7 +37,7 @@ DEFAULT_PARAMS = {
     "cleanup_timeout": 120,
     "wait_time": 5,
     "keep_app_open": False,
-    "keep_emulator_open": False,
+    "emulator_policy": "close_after",
     "dry_run": False,
     "verbose": False,
 }
@@ -151,7 +151,7 @@ class RunnerConfigTests(unittest.TestCase):
             "app_name": "Ciao-GUI",
             "app_package": "com.dave2k.ciaogui",
             "test_script": None,
-            "keep_emulator_open": True,
+            "emulator_policy": "keep_open",
         }))
         self.assertEqual(config["mode"], "ui_e2e")
         self.assertIsNone(config["test_script"])
@@ -166,25 +166,27 @@ class RunnerConfigTests(unittest.TestCase):
             "mode": "ui_e2e",
             "app_package": "com.dave2k.ciaogui",
             "test_script": None,
-            "keep_emulator_open": True,
+            "emulator_policy": "keep_open",
             "apk_path": "build/app.apk",
         })
         with self.assertRaisesRegex(RUNNER.ConfigError, "apk_path"):
             self.load(self.project_path)
 
     def test_ui_e2e_mode_requires_ciao_gui_package(self):
-        self.write_params({"mode": "ui_e2e", "test_script": None, "keep_emulator_open": True})
+        self.write_params({"mode": "ui_e2e", "test_script": None, "emulator_policy": "keep_open"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "app_package"):
             self.load(self.project_path)
 
-    def test_ui_e2e_accepts_legacy_keep_emulator_open_false(self):
-        config = self.load(self.write_params({
-            "mode": "ui_e2e",
-            "app_package": "com.dave2k.ciaogui",
-            "test_script": None,
-            "keep_emulator_open": False,
-        }))
-        self.assertEqual(config["mode"], "ui_e2e")
+    def test_emulator_policy_accepts_both_end_states(self):
+        for policy in ("keep_open", "close_after"):
+            with self.subTest(policy=policy):
+                config = self.load(self.write_params({"emulator_policy": policy}))
+                self.assertEqual(config["emulator_policy"], policy)
+
+    def test_invalid_emulator_policy_is_rejected(self):
+        self.write_params({"emulator_policy": "automatic"})
+        with self.assertRaisesRegex(RUNNER.ConfigError, "emulator_policy"):
+            self.load(self.project_path)
 
 
     def test_failure_logcat_saves_only_relevant_lines(self):
@@ -274,13 +276,13 @@ class RunnerConfigTests(unittest.TestCase):
         config = self.load(self.write_params({"mode": "lifecycle_only", "test_script": None}))
         self.assertIsNone(config["test_script"])
 
-    def test_app_keep_policy_is_independent_from_avd_ownership(self):
+    def test_app_keep_policy_is_independent_from_emulator_policy(self):
         config = self.load(self.write_params({
             "keep_app_open": True,
-            "keep_emulator_open": False,
+            "emulator_policy": "close_after",
         }))
         self.assertTrue(config["keep_app_open"])
-        self.assertFalse(config["keep_emulator_open"])
+        self.assertEqual(config["emulator_policy"], "close_after")
 
     def test_boolean_parameters_are_strict(self):
         self.write_params({"verbose": "false"})
@@ -294,51 +296,29 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_ui_e2e_enables_builder_ui_testing_feature(self):
         config = dict(DEFAULT_PARAMS)
-        config.update({"mode": "ui_e2e", "keep_emulator_open": True})
+        config.update({"mode": "ui_e2e", "emulator_policy": "keep_open"})
         params = RUNNER.builder_params(config, "emulator-5554")
         self.assertTrue(params["ui_testing"])
         self.assertEqual(params["serial"], "emulator-5554")
         self.assertEqual(params["profile"], "Debug")
 
-    def test_ui_e2e_cleanup_always_keeps_avd_open(self):
-        self.assertEqual(
-            RUNNER.cleanup_avd_policy("ui_e2e", avd_started_by_runner=True),
-            {"defer_shutdown": True, "shutdown_avd": False},
-        )
-        self.assertEqual(
-            RUNNER.cleanup_avd_policy("ui_e2e", avd_started_by_runner=False),
-            {"defer_shutdown": True, "shutdown_avd": False},
-        )
-
-    def test_standard_cleanup_shuts_down_only_runner_owned_avd(self):
-        self.assertEqual(
-            RUNNER.cleanup_avd_policy("pipeline", avd_started_by_runner=True),
-            {"defer_shutdown": False, "shutdown_avd": True},
-        )
-        self.assertEqual(
-            RUNNER.cleanup_avd_policy("pipeline", avd_started_by_runner=False),
-            {"defer_shutdown": False, "shutdown_avd": False},
-        )
-
-    def test_lifecycle_parameters_keep_serial_and_cleanup_policy(self):
+    def test_lifecycle_parameters_pass_selected_emulator_policy(self):
         config = dict(DEFAULT_PARAMS)
         config["serial"] = "emulator-5554"
-        config["keep_emulator_open"] = True
+        config["emulator_policy"] = "close_after"
         result = RUNNER.lifecycle_params(
-            config, serial="emulator-5554", app_mode="stop", keep_open=True
+            config, serial="emulator-5554", app_mode="stop"
         )
         self.assertEqual(result["serial"], "emulator-5554")
         self.assertEqual(result["app_mode"], "stop")
-        self.assertTrue(result["keep_emulator_open"])
-        self.assertTrue(result["defer_emulator_shutdown"])
-        self.assertFalse(result["shutdown_avd"])
+        self.assertEqual(result["emulator_policy"], "close_after")
         self.assertFalse(result["avd_selection_confirmed"])
 
     def test_lifecycle_parameters_confirm_selected_avd(self):
         config = dict(DEFAULT_PARAMS)
         config["avd_name"] = "Tablet_API"
         params = RUNNER.lifecycle_params(
-            config, serial=None, app_mode="none", keep_open=True
+            config, serial=None, app_mode="none"
         )
         self.assertEqual(params["avd_name"], "Tablet_API")
         self.assertTrue(params["avd_selection_confirmed"])

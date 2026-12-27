@@ -31,7 +31,7 @@ Configurazione alternativa:
 
     python3 tools/android/emulator-lifecycle.py -c /percorso/project-test.json
 
-Le modalità applicazione sono definite dal parametro JSON app_mode: restart, start, keep, stop e none. Il parametro serial seleziona un dispositivo specifico; null seleziona l'AVD indicato da avd_name. `keep_emulator_open` è un campo legacy mantenuto per compatibilità e non controlla lo spegnimento; `dry_run` e `verbose` controllano rispettivamente anteprima e diagnostica.
+Le modalità applicazione sono definite dal parametro JSON app_mode: restart, start, keep, stop e none. Il parametro serial seleziona un dispositivo specifico; null seleziona l'AVD indicato da avd_name. `emulator_policy` determina lo stato finale dell'AVD: `keep_open` lo lascia acceso; `close_after` lo spegne anche se era già acceso all'ingresso. `dry_run` e `verbose` controllano rispettivamente anteprima e diagnostica.
 
 Non sono ammessi parametri operativi CLI, prompt o override tramite variabili d'ambiente. ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR restano informazioni tecniche per individuare SDK ed eseguibili.
 
@@ -41,7 +41,7 @@ La suite dello strumento generico è separata dai test funzionali dell'app Ciao-
 
     python3 tools/android/test_emulator_lifecycle.py
 
-La suite lifecycle include test della policy di ownership (AVD preesistente non spento, AVD avviato dallo script spento, shutdown differito e dispositivo fisico mai spento), oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 26/12/2026, la suite ha superato **33/33 test**. La suite è stata aggiornata al lettore `project.json` e all'opzione `-c`.
+La suite lifecycle include test della policy di stato finale (`keep_open`, `close_after`), del cleanup in caso di errore e del divieto di spegnere dispositivi fisici, oltre a configurazione e primitive isolate. Su Kubuntu 26.10, il 26/12/2026, la suite ha superato **33/33 test**. La suite è stata aggiornata al lettore `project.json` e all'opzione `-c`.
 
 **Esito 22/12/2026 — Kubuntu:** dopo la correzione dei fixture, la suite aggiornata è stata rieseguita: **27/27 PASS** (`Ran 27 tests` / `OK`). I fixture dei test task nascosta e task visibile usano `LIFECYCLE.APP_PACKAGE`, coerentemente con il `setUp` della classe. La suite è stata migrata a `project.json` v2 e verifica l'opzione comune `-c`; CI Linux ha superato tutti gli 11 gruppi di test, senza errori. I risultati 27/27 e 33/33 riportati sopra sono baseline storiche precedenti alla migrazione; resta da ripetere la suite sul clone Kubuntu.
 
@@ -62,11 +62,11 @@ Le modalità sono:
 - `pipeline`: esegue lifecycle, build Cargo/Gradle, installazione APK, avvio, test e cleanup.
 - `existing_apk`: installa un APK esistente, avvia, testa e pulisce.
 - `lifecycle_only`: verifica ADB/AVD senza avviare l'app.
-- `ui_e2e`: build con feature `ui-testing`, arresto dell'eventuale istanza precedente, avvio pulito di CiaoActivity con MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]` e `keep_app_open=false`. Il valore legacy `keep_emulator_open` non condiziona più la modalità. La suite e il cleanup arrestano l'app e rimuovono il port forwarding. **L'AVD resta sempre acceso**, anche se avviato dal runner e anche in caso di errore.
+- `ui_e2e`: build con feature `ui-testing`, arresto dell'eventuale istanza precedente, avvio pulito di CiaoActivity con MCP su AVD, port forwarding 8091 ed esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package Ciao-GUI, `test_script=null`, `test_args=[]` e `keep_app_open=false`. Il profilo applica `emulator_policy` anche in questa modalità: `keep_open` mantiene l'AVD acceso, `close_after` lo spegne al termine. La suite e il cleanup arrestano l'app e rimuovono il port forwarding. Lo stato finale dell'AVD segue `emulator_policy`, anche in caso di errore.
 
 Builder, lifecycle e runner usano sezioni distinte dello stesso `project.json`: `execution.tools.android.builder`, `execution.tools.android.lifecycle` e `execution.tools.android.app_test_runner.profiles`. I test usano fixture di progetto temporanee tramite `-c`.
 
-Il target aggregato `--target android` esegue prima UI E2E: il runner seleziona il profilo `Medium_Phone_API_37.0` dalla configurazione, lo avvia se spento e compila/installa/esegue il test senza interventi manuali. Il seriale rilevato viene propagato agli step smoke e probe, che riutilizzano lo stesso AVD. L'AVD resta acceso al termine perché la modalità UI E2E lo mantiene intenzionalmente aperto. L'esecuzione di un singolo step `android-ui-e2e` usa lo stesso runner automatico. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. Nelle modalità ordinarie l'orchestratore spegne soltanto un AVD avviato da lui; la modalità UI E2E è l'eccezione e non lo spegne. Il cleanup dell'app resta indipendente dall'ownership dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`. Il launcher Linux è Python e delega la policy ownership all'orchestratore. La prova runtime ownership 2/2 documentata sotto riguarda il runner Python.
+Il target aggregato `--target android` esegue prima UI E2E: il runner seleziona il profilo `Medium_Phone_API_37.0` dalla configurazione, lo avvia se spento e compila/installa/esegue il test senza interventi manuali. Il seriale rilevato viene propagato agli step smoke e probe, che riutilizzano lo stesso AVD. Lo stato finale dell'AVD dipende esclusivamente da `emulator_policy` del profilo selezionato. L'esecuzione di un singolo step `android-ui-e2e` usa lo stesso runner automatico. In tutte le modalità il cleanup viene tentato anche dopo errori successivi alla selezione/avvio del dispositivo. Il runner applica la policy configurata al termine di ogni modalità, indipendentemente dal fatto che l'AVD fosse già acceso o sia stato avviato dal runner. Il cleanup dell'app resta indipendente dallo stato finale dell'AVD. Per UI E2E vengono inoltre rimossi il port forwarding e l'eventuale processo app residuo. Il report separa lifecycle, build, installazione, avvio, test e cleanup in `build/android/test-reports/`. Il launcher Linux è Python e delega la policy di stato finale all'orchestratore. La prova runtime ownership 2/2 documentata sotto riguarda il runner Python.
 
 Suite automatiche dell'orchestratore, del launcher e del riavvio UI E2E:
 
@@ -76,9 +76,9 @@ Suite automatiche dell'orchestratore, del launcher e del riavvio UI E2E:
 
 La suite verifica configurazione e primitive isolate; non sostituisce la prova runtime su AVD.
 
-## Verifica runtime della policy ownership AVD
+## Verifica runtime della policy di stato finale AVD
 
-La verifica runtime del 24/12/2026 (2/2 scenari: AVD preesistente mantenuto acceso e AVD avviato dal runner spento) è stata estesa il 26/12/2026 con una nuova esecuzione su Kubuntu 26.10 e AVD `Medium_Phone_API_37.0`, inizialmente spento.
+Le verifiche runtime del 24/12 e 26/12/2026 documentano la precedente policy basata sull'ownership. La nuova policy `emulator_policy` deve essere verificata separatamente con entrambi i valori e con AVD inizialmente acceso e spento.
 
 Il 26/12/2026 `app-test-runner.py --scenario lifecycle_only` ha restituito **SUCCESS**, `avd_started_by_runner=true`, seriale `emulator-5554`, `phases.lifecycle.status=PASS` e `phases.cleanup.status=PASS`. Il log conferma l'avvio dell'AVD da parte del runner, il boot Android completato, il comando `adb emu kill` nel cleanup e la successiva disconnessione. L'AVD è risultato spento al termine. Report: `build/android/test-reports/app-test-runner-20261226-032345.json`; durata 5,68 s. La verifica copre esclusivamente lifecycle, ownership e shutdown: non esegue build, installazione APK, avvio app, smoke test o UI E2E.
 
@@ -136,4 +136,4 @@ Su Kubuntu, commit `f01343f70e50c00d44eaf470be0ceaad54c7c8f1`, `python3 scripts/
 
 ## Verifiche unitari aggiornate — 26/12/2026
 
-Su Kubuntu sono stati eseguiti `python3 tools/android/test_avd_selection.py` (**11/11 PASS**), `python3 tools/android/app-test-runner/test_app_test_runner.py` (**29/29 PASS**), `python3 tools/android/test_emulator_lifecycle.py` (**33/33 PASS**) e `python3 scripts/android/tests/test_diagnose_sdk_xml_warning.py` (**13/13 PASS**). I test unitari non avviano ADB o AVD. La prova runtime separata del 26/12/2026, con il profilo `lifecycle_only` di configurazione precedente e AVD spento all'ingresso, ha verificato autostart, ownership, cleanup e shutdown effettivo; `ui_e2e` non è adatta a questo controllo perché mantiene sempre acceso l'AVD.
+La prova runtime separata del 26/12/2026, con il profilo `lifecycle_only` e la precedente configurazione, ha verificato autostart e shutdown basati sull'ownership. Per la nuova policy occorre verificare `keep_open` e `close_after`; anche `ui_e2e` può essere usata impostando il valore desiderato nel profilo.

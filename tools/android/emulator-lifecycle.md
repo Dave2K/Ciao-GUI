@@ -37,9 +37,7 @@ L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è 
 | app_timeout | numero | sì | Maggiore di zero; avvio e verifica dell'app |
 | wait_time | numero | sì | Maggiore o uguale a zero; attese programmate |
 | app_mode | stringa | sì | restart, start, keep, stop oppure none |
-| keep_emulator_open | booleano | sì | Campo legacy mantenuto per compatibilità; non determina lo spegnimento |
-| defer_emulator_shutdown | booleano | no | Se true, rinvia lo spegnimento al coordinatore; default false |
-| shutdown_avd | booleano | no | Richiesta esplicita di spegnimento, usata dal coordinatore soltanto per un AVD di sua proprietà; default false |
+| emulator_policy | stringa | sì | `keep_open`: garantisce AVD acceso a fine script; `close_after`: garantisce AVD spento a fine script |
 | dry_run | booleano | sì | Mostra il piano senza eseguire operazioni ADB o UI |
 | verbose | booleano | sì | Mostra comandi e dettagli diagnostici |
 
@@ -57,9 +55,7 @@ Esempio completo:
       "app_timeout": 20,
       "wait_time": 5,
       "app_mode": "restart",
-      "keep_emulator_open": false,
-      "defer_emulator_shutdown": false,
-      "shutdown_avd": false,
+      "emulator_policy": "keep_open",
       "dry_run": false,
       "verbose": false
     }
@@ -106,9 +102,9 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
 7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
-8. Applica la policy di ownership: un AVD già acceso all'ingresso viene sempre lasciato acceso; un AVD avviato dallo script viene spento al termine. In caso di errore viene tentato il cleanup dell'AVD di proprietà. Il coordinatore può differire lo spegnimento con defer_emulator_shutdown e richiederlo esplicitamente con shutdown_avd. L'orchestratore Ciao-GUI differisce intenzionalmente lo shutdown in modalità `ui_e2e`, che lascia sempre acceso l'AVD; le modalità ordinarie, inclusa `lifecycle_only`, spengono l'AVD avviato dal runner. I dispositivi fisici non vengono mai spenti. keep_emulator_open resta soltanto per compatibilità e non decide l'ownership.
+8. Applica `emulator_policy` allo stato finale, indipendentemente dallo stato iniziale: `keep_open` lascia acceso l'AVD; `close_after` lo spegne anche se era già acceso prima dello script. La stessa policy viene applicata in caso di errore. I dispositivi fisici non vengono mai spenti. L'orchestratore mantiene l'AVD acceso durante preflight, build e test e applica la policy selezionata soltanto nel cleanup finale.
 
-## Verifica runtime della policy ownership AVD — 24/12/2026
+## Verifica runtime della precedente policy di ownership AVD — 24/12/2026
 
 Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari tramite `app-test-runner.py` in modalità `lifecycle_only` con `APP_MODE=none`:
 
@@ -119,11 +115,11 @@ Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari 
 
 ## Test automatici dello strumento
 
-La suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di ownership AVD (AVD preesistente, AVD avviato dallo script, shutdown differito e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
+La suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
 
 Esecuzione dalla root della repository:
 
     python3 tools/android/test_avd_selection.py
     python3 tools/android/test_emulator_lifecycle.py
 
-**Baseline 22/12/2026 — Kubuntu:** la suite aveva superato **27/27 test** (`Ran 27 tests` / `OK`). **Verifica aggiornata 24/12/2026 — Kubuntu 26.10:** dopo le modifiche alla policy ownership e al cleanup, la suite ha superato **33/33 test** (`Ran 33 tests` / `OK`). I test `test_hidden_task_is_not_reported_as_visible_in_recents` e `test_visible_task_is_reported_as_present_in_recents` verificano rispettivamente l'esclusione delle task nascoste e il riconoscimento di una task visibile usando il package configurato dal test. La suite è stata successivamente migrata al contratto `project.json` v2 e al selettore comune `-c`; i risultati storici citati qui si riferiscono alla versione precedente. La pipeline completa Ciao-GUI su AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`) ha restituito `SUCCESS`: preflight, build Cargo/Gradle Debug (ABI x86_64), installazione APK, avvio, smoke test, cleanup dell'app e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica cleanup: `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`. Report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s.
+**Baseline 22/12/2026 — Kubuntu:** la suite aveva superato **27/27 test** (`Ran 27 tests` / `OK`). **Verifica aggiornata 24/12/2026 — Kubuntu 26.10:** dopo le modifiche alla precedente policy di ownership e al cleanup, la suite ha superato **33/33 test** (`Ran 33 tests` / `OK`). I test `test_hidden_task_is_not_reported_as_visible_in_recents` e `test_visible_task_is_reported_as_present_in_recents` verificano rispettivamente l'esclusione delle task nascoste e il riconoscimento di una task visibile usando il package configurato dal test. La suite è stata successivamente migrata al contratto `project.json` v2 e al selettore comune `-c`; i risultati storici citati qui si riferiscono alla versione precedente. La pipeline completa Ciao-GUI su AVD Phone `Medium_Phone_API_37.0` (seriale `emulator-5554`) ha restituito `SUCCESS`: preflight, build Cargo/Gradle Debug (ABI x86_64), installazione APK, avvio, smoke test, cleanup dell'app e spegnimento/verifica chiusura AVD tutti PASS. Diagnostica cleanup: `in_recents=false`, `foreground=false`, `process_running=false`, `pid=null`. Report `build/android/test-reports/app-test-runner-20261222-222732.json`, durata 39,52 s.
