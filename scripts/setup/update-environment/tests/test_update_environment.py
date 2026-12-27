@@ -262,7 +262,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         path = self.write_config([])
         output = __import__("io").StringIO()
         with contextlib.redirect_stderr(output):
-            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-c", str(path)])
+            code = MODULE.main(["--platform", "linux", "--target", "desktop", "-path", str(path)])
         self.assertEqual(code, 2)
         self.assertIn("radice", output.getvalue())
 
@@ -358,8 +358,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         legacy_file = Path(temporary.name) / "vscode.list"
         legacy_file.write_text(
             "deb [arch=amd64,arm64,armhf signed-by=" + str(keyring) +
-            "] https://packages.microsoft.com/repos/code stable main
-",
+            "] https://packages.microsoft.com/repos/code stable main\n",
             encoding="utf-8",
         )
 
@@ -449,9 +448,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"#!/bin/sh
-exit 0
-"
+        response.__enter__.return_value.read.return_value = b"#!/bin/sh\nexit 0\n"
         with patch.object(MODULE, "has", side_effect=[False, True]), \
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
              patch.object(MODULE, "command") as run, \
@@ -462,9 +459,7 @@ exit 0
             call(
                 ["sh", "-s", "--", "-y", "--profile", "minimal",
                  "--default-toolchain", "stable", "--no-modify-path"],
-                capture=False, input_text="#!/bin/sh
-exit 0
-",
+                capture=False, input_text="#!/bin/sh\nexit 0\n",
             ),
             call(["rustup", "self", "update"], capture=False),
         ])
@@ -479,9 +474,7 @@ exit 0
 
     def test_ensure_android_cli_installa_da_fonte_ufficiale_se_assente(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"#!/bin/bash
-echo install
-"
+        response.__enter__.return_value.read.return_value = b"#!/bin/bash\necho install\n"
         with patch.object(MODULE, "android_cli_path", side_effect=[None, "/home/test/.local/bin/android"]), \
              patch.object(MODULE.platform, "machine", return_value="x86_64"), \
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
@@ -495,9 +488,7 @@ echo install
             "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh", timeout=30
         )
         self.assertEqual(run.call_args_list, [
-            call(["bash", "-s"], capture=False, input_text="#!/bin/bash
-echo install
-"),
+            call(["bash", "-s"], capture=False, input_text="#!/bin/bash\necho install\n"),
             call(["/home/test/.local/bin/android", "update"], capture=False),
         ])
 
@@ -596,11 +587,9 @@ echo install
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
-            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu
-"),
+            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
             subprocess.CompletedProcess([], 0, ""),
-            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown
-"),
+            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
             subprocess.CompletedProcess([], 0, ""),
         ]
         with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
