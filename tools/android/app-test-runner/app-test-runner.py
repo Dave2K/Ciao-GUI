@@ -305,16 +305,70 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
     raise RunnerError(f"Il componente non ha restituito {marker.strip()}")
 
 
-def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
-    # NativeActivity usa launchMode=singleTop: am start può riutilizzare
-    # un'istanza esistente e saltare onCreate(), dove viene impostata
-    # SLINT_MCP_PORT. Forziamo un avvio pulito per la modalità UI E2E.
+def force_stop_app_process(
+    adb: str, serial: str, package: str, *, timeout: float, verbose: bool,
+) -> dict[str, Any]:
+    """Arresta il package e verifica via pidof che il processo non esista più."""
+    before = run_process(
+        [adb, "-s", serial, "shell", "pidof", package],
+        timeout=min(timeout, 5), verbose=verbose,
+    )
+    if before.returncode not in (0, 1):
+        raise RunnerError(
+            f"Impossibile rilevare il processo precedente di {package}: {before.stdout[-2000:]}"
+        )
     stopped = run_process(
         [adb, "-s", serial, "shell", "am", "force-stop", package],
         timeout=timeout, verbose=verbose,
     )
     if stopped.returncode != 0:
-        raise RunnerError(f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}")
+        raise RunnerError(
+            f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}"
+        )
+
+    deadline = time.monotonic() + timeout
+    last_pid = ""
+    while True:
+        current = run_process(
+            [adb, "-s", serial, "shell", "pidof", package],
+            timeout=min(timeout, 5), verbose=verbose,
+        )
+        if current.returncode == 1 and not current.stdout.strip():
+            return {
+                "status": "PASS",
+                "method": "am force-stop",
+                "pid_before": before.stdout.strip() or None,
+                "pid_after": None,
+                "verified": True,
+            }
+        if current.returncode == 0 and not current.stdout.strip():
+            return {
+                "status": "PASS",
+                "method": "am force-stop",
+                "pid_before": before.stdout.strip() or None,
+                "pid_after": None,
+                "verified": True,
+            }
+        if current.returncode not in (0, 1):
+            raise RunnerError(
+                f"Verifica arresto del processo {package} non riuscita: {current.stdout[-2000:]}"
+            )
+        last_pid = current.stdout.strip()
+        if time.monotonic() >= deadline:
+            raise RunnerError(
+                f"Il processo {package} è ancora attivo dopo force-stop "
+                f"(PID: {last_pid or 'non determinato'})."
+            )
+        time.sleep(0.25)
+
+
+def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> dict[str, Any]:
+    # NativeActivity usa launchMode=singleTop: am start può riutilizzare
+    # un'istanza esistente e saltare onCreate(), dove viene impostata
+    # SLINT_MCP_PORT. Forziamo un avvio pulito per la modalità UI E2E.
+    prelaunch_cleanup = force_stop_app_process(
+        adb, serial, package, timeout=timeout, verbose=verbose,
+    )
     started = run_process(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
          "--ez", "ciao_gui_ui_testing", "true",
@@ -330,6 +384,7 @@ def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose
     if forwarded.returncode != 0:
         raise RunnerError(f"Port forwarding MCP non riuscito: {forwarded.stdout[-3000:]}")
     print(f"Server Slint MCP UI-testing inoltrato su http://127.0.0.1:{UI_E2E_PORT}/mcp")
+    return prelaunch_cleanup
 
 
 def remove_ui_e2e_forward(adb: str, serial: str, *, timeout: float, verbose: bool) -> None:
@@ -513,8 +568,10 @@ def main(argv: list[str] | None = None) -> int:
             report["phases"]["install"] = {"status": "SKIP", "reason": "app già installata"}
 
         if mode == "ui_e2e":
-            start_ui_e2e(adb, serial, config["app_package"],
-                         timeout=config["adb_timeout"], verbose=config["verbose"])
+            report["phases"]["prelaunch_cleanup"] = start_ui_e2e(
+                adb, serial, config["app_package"],
+                timeout=config["app_timeout"], verbose=config["verbose"],
+            )
             report["phases"]["launch"] = {
                 "status": "PASS",
                 "method": "am start con ciao_gui_ui_testing=true",
