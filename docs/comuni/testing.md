@@ -55,9 +55,9 @@ La responsabilità primaria di eseguire i test automatizzabili su GitHub Actions
 
 Le verifiche locali dell'utente sono riservate ai casi in cui il runner non può riprodurre la condizione necessaria: dispositivi fisici specifici, periferiche/hardware, simulatori o emulatori che non risultino concretamente eseguibili in CI, account e servizi non delegabili, segreti non disponibili, interazione visiva/manuale o configurazioni peculiari dell'host dell'utente. La classificazione va motivata per il singolo test; non presumere che un'intera categoria (per esempio Android, macOS o Windows) sia sempre esclusa da GitHub.
 
-Per ogni PR distinguere: test eseguiti su GitHub e commit verificato; test non coperti dal workflow ma aggiungibili alla CI; verifiche che richiedono davvero l'utente. Evitare di ripetere localmente un test già superato dalla CI con copertura equivalente.
+Per ogni PR distinguere: test eseguiti su GitHub e commit verificato; test non coperti dal workflow ma aggiungibili alla CI; verifiche che richiedono davvero l'utente. Il job Linux dedicato esegue manifest, formattazione, test Rust Native, check Native, Native Logging, storage Native, test backend Web e check WASM su Ubuntu. Evitare di ripetere localmente un test già superato dalla CI con copertura equivalente; mantenere separata la validazione runtime su Kubuntu e i test AVD.
 
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — criteri comuni estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-27 — definita la ripartizione CI-first tra test eseguibili su GitHub e verifiche realmente locali.
+- **Ultimo aggiornamento:** 2026-12-27 — definita la ripartizione CI-first e aggiunta la copertura GitHub-hosted Linux per test Rust Native/Web e strumenti di workspace.
