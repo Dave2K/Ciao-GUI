@@ -1,7 +1,7 @@
 # Stato del progetto
 
 **Branch di integrazione:** `main`.  
-**Priorità corrente:** centralizzare in `project.json` la configurazione strutturale e operativa del progetto, aggiornando schema, validatore, lettore comune, script, task e test. La prima implementazione e validazione avverranno su Kubuntu; il completamento delle conversioni Bash/PowerShell su Windows e macOS è temporaneamente subordinato a questa attività. La copertura UI multipiattaforma resta un obiettivo successivo, non annullato.
+**Priorità corrente:** completare la centralizzazione in `project.json` v2. Contratto, schema, validatore, lettore comune e primi consumer Linux (`setup-build`, `update-environment`) sono stati aggiornati; restano test Kubuntu e migrazione degli altri consumer. La prima validazione avverrà su Kubuntu; il completamento delle conversioni Bash/PowerShell su Windows e macOS è temporaneamente subordinato a questa attività. La copertura UI multipiattaforma resta un obiettivo successivo, non annullato.
 
 ## Prodotto
 
