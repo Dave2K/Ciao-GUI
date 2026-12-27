@@ -59,7 +59,9 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
 
     def test_ui_e2e_activity_must_be_a_non_empty_string(self):
         document = copy.deepcopy(self.project)
-        document["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]["app_activity"] = 12
+        document["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"][
+            "app_activity"
+        ] = 12
         self.assert_schema_error(document)
 
 
