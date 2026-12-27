@@ -569,7 +569,7 @@ def main() -> int:
         elif base_env.get("CIAO_GUI_ANDROID_RUNNER_ACTIVE") != "1":
             # Entry point pubblico: il runner prepara toolchain runtime, avvia l'AVD,
             # compila/installa l'APK e gestisce cleanup e report.
-                        run_command(
+            run_command(
                 "Orchestrazione completa UI E2E Android (AVD automatico)",
                 [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
                  "--scenario", "ui_e2e"],
