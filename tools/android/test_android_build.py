@@ -248,6 +248,25 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             self.assertEqual(found, ndk.resolve())
             self.assertEqual(revision, "99.1.2")
 
+    def test_find_latest_android_platform_ignores_preview_and_prefers_extension(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            for name, codename in (
+                ("android-35", "REL"),
+                ("android-36-ext15", "REL"),
+                ("android-37", "Baklava"),
+            ):
+                platform = sdk / "platforms" / name
+                platform.mkdir(parents=True)
+                (platform / "android.jar").write_text("", encoding="utf-8")
+                (platform / "source.properties").write_text(
+                    f"AndroidVersion.CodeName={codename}\n",
+                    encoding="utf-8",
+                )
+            api, selected = android_build.find_latest_android_platform(sdk)
+            self.assertEqual(api, 36)
+            self.assertEqual(selected.name, "android-36-ext15")
+
     def test_find_ndk_accepts_explicit_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             ndk = Path(temp) / "ndk-custom"
