@@ -44,10 +44,8 @@ class BuildConfigTests(unittest.TestCase):
             "verbose": False,
         }
 
-    def test_toolchain_versions_come_from_project_config(self):
-        self.assertEqual(android_build.GRADLE_VERSION, "9.3.1")
-        self.assertEqual(android_build.NDK_REVISION, "30.0.16248370")
-        self.assertEqual(android_build.ANDROID_API, "26")
+    def test_minimum_android_sdk_and_gradle_directory_come_from_project_config(self):
+        self.assertEqual(android_build.ANDROID_MIN_SDK, "26")
         self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/tools/gradle"))
 
     def test_gradle_install_directory_comes_from_selected_project_config(self):
@@ -239,16 +237,16 @@ class ToolchainDiscoveryTests(unittest.TestCase):
     def test_find_ndk_reads_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             sdk = Path(temp)
-            ndk = sdk / "ndk" / android_build.NDK_REVISION
+            ndk = sdk / "ndk" / "99.1.2"
             ndk.mkdir(parents=True)
             (ndk / "source.properties").write_text(
-                f"Pkg.Desc = Android NDK\nPkg.Revision = {android_build.NDK_REVISION}\n",
+                f"Pkg.Desc = Android NDK\nPkg.Revision = 99.1.2\n",
                 encoding="utf-8",
             )
             with mock.patch.dict(os.environ, {}, clear=True):
                 found, revision = android_build.find_ndk(sdk)
             self.assertEqual(found, ndk.resolve())
-            self.assertEqual(revision, android_build.NDK_REVISION)
+            self.assertEqual(revision, "99.1.2")
 
     def test_find_ndk_accepts_explicit_revision(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -269,7 +267,7 @@ class ToolchainDiscoveryTests(unittest.TestCase):
                 with self.assertRaises(android_build.BuildError):
                     android_build.find_ndk(Path(temp))
 
-    def test_find_java_home_requires_java_17(self):
+    def test_find_java_home_accepts_current_jdk_from_17_onward(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             bindir = home / "bin"
@@ -277,13 +275,13 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             (bindir / "java").write_text("", encoding="utf-8")
             (bindir / "javac").write_text("", encoding="utf-8")
             completed = [
-                subprocess.CompletedProcess([], 0, 'openjdk version "17.0.1"\n', ""),
-                subprocess.CompletedProcess([], 0, "javac 17.0.1\n", ""),
+                subprocess.CompletedProcess([], 0, 'openjdk version "21.0.1"\n', ""),
+                subprocess.CompletedProcess([], 0, "javac 21.0.1\n", ""),
             ]
             with mock.patch.dict(os.environ, {"ANDROID_JAVA_HOME": str(home)}, clear=True), mock.patch.object(
                 android_build.subprocess, "run", side_effect=completed
             ):
-                self.assertEqual(android_build.find_java_home(), home.resolve())
+                self.assertEqual(android_build.find_java_home(), (home.resolve(), 21))
 
 
 
@@ -319,7 +317,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
             cargo_target = root / "build/custom-host/android/cargo"
             cargo_target.mkdir(parents=True)
             gradle_root = root / "build/custom-host/android/cache/tools/gradle"
-            gradle_bin = gradle_root / f"gradle-{android_build.GRADLE_VERSION}" / "bin"
+            gradle_bin = gradle_root / "gradle-99.0.0" / "bin"
             gradle_bin.mkdir(parents=True)
             (gradle_bin / "gradle").write_text("", encoding="utf-8")
             args = mock.Mock(
@@ -331,9 +329,11 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                 mock.patch.object(android_build, "GRADLE_INSTALL_DIRECTORY", str(gradle_root)),
                 mock.patch.object(android_build, "find_sdk", return_value=root / "sdk"),
                 mock.patch.object(android_build, "find_ndk", return_value=(root / "ndk", "30.1.0")),
-                mock.patch.object(android_build, "find_java_home", return_value=root / "jdk"),
+                mock.patch.object(android_build, "find_java_home", return_value=(root / "jdk", 21)),
                 mock.patch.object(android_build, "find_adb", return_value="adb"),
                 mock.patch.object(android_build, "host_ndk_tag", return_value="linux-x86_64"),
+                mock.patch.object(android_build, "find_latest_gradle", return_value=("99.0.0", gradle_bin / "gradle")),
+                mock.patch.object(android_build, "find_latest_android_platform", return_value=(37, root / "sdk/platforms/android-37")),
                 mock.patch.object(android_build.platform, "system", return_value="Linux"),
             ):
                 context = android_build.prepare_context(args, project)
