@@ -124,7 +124,7 @@ def section(title: str) -> None:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.search(r"(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?", value)
+    match = re.search(r"(\d+)\.(\d+)(?:\.(\d+))?(?:\.(\d+))?", value)
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 
@@ -188,6 +188,21 @@ def check_playwright(config: dict[str, Any]) -> bool:
     return False
 
 
+def cargo_minimum_rust_version() -> tuple[int, ...] | None:
+    cargo_manifest = ROOT / "Cargo.toml"
+    if not cargo_manifest.is_file():
+        return None
+    try:
+        document = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))
+        value = document["workspace"]["package"]["rust-version"]
+    except (OSError, KeyError, TypeError, tomllib.TOMLDecodeError) as error:
+        raise ConfigError(f"Impossibile leggere workspace.package.rust-version da Cargo.toml: {error}") from error
+    parsed = version_tuple(value) if isinstance(value, str) else None
+    if parsed is None:
+        raise ConfigError("Cargo.toml workspace.package.rust-version non è una versione valida.")
+    return parsed
+
+
 def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str | None = None) -> bool:
     section("Git, Rust e workspace")
     ok = True
@@ -208,13 +223,18 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
             ok = False
         else:
             say("[OK] Workspace Cargo/Cargo.lock coerenti")
+    minimum_rust = cargo_minimum_rust_version()
+    if minimum_rust is None:
+        say("[ERRORE] MSRV non dichiarata in Cargo.toml workspace.package.rust-version")
+        ok = False
     if has("rustc"):
         rust_version = command(["rustc", "--version"], check=False).stdout.strip()
         found = version_tuple(rust_version)
-        if found and found >= (1, 95, 0):
-            say(f"[OK] {rust_version} (richiesto >= 1.95)")
+        if found and minimum_rust and found >= minimum_rust:
+            say(f"[OK] {rust_version} (richiesto >= {'.'.join(map(str, minimum_rust))})")
         else:
-            say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: inferiore alla MSRV 1.95")
+            required = ".".join(map(str, minimum_rust)) if minimum_rust else "non dichiarata"
+            say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: richiesto >= {required}")
             ok = False
     if has("rustup"):
         active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
@@ -232,6 +252,8 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
                 say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
                 ok = ok and (present or not strict)
     if check_trunk:
+        if not isinstance(trunk_minimum_version, str) or version_tuple(trunk_minimum_version) is None:
+            raise ConfigError("trunk.minimum_version deve essere dichiarata in project.json.")
         if has("trunk"):
             trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
             parsed = version_tuple(trunk_version)
@@ -489,7 +511,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     rust_ok = check_rust(
         strict=strict, check_components=check_components, check_trunk=check_trunk,
         check_vscode=check_vscode, rust_targets=rust_targets,
-        trunk_minimum_version=(trunk_config or {}).get("minimum_version", "0.22.2"),
+        trunk_minimum_version=(trunk_config or {}).get("minimum_version"),
     )
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
@@ -674,11 +696,9 @@ def update_playwright(config: dict[str, Any]) -> None:
     current = tuple(sys.version_info[:len(required)])
     if current < required:
         raise OperationError(f"Python {minimum} o superiore è richiesto per Playwright.")
-    venv = configured_project_path(
-        config.get("virtualenv"), "build/linux/web-e2e-venv", "playwright.virtualenv"
-    )
-    packages = config.get("packages", ["playwright"])
-    browsers = config.get("browsers", ["chromium"])
+    venv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
+    packages = config.get("packages")
+    browsers = config.get("browsers")
     if not isinstance(packages, list) or not packages or not all(isinstance(item, str) and item.strip() for item in packages):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
     if not isinstance(browsers, list) or not browsers or not all(isinstance(item, str) and item.strip() for item in browsers):
