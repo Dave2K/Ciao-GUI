@@ -610,7 +610,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
-            MODULE.ensure_rustup({})
+            MODULE.ensure_rustup({"install": {
+                "url": "https://sh.rustup.rs",
+                "args": ["-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path"],
+            }})
         download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
         self.assertEqual(run.call_args_list, [
             call(
@@ -638,7 +641,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
             result = MODULE.ensure_android_cli({
-                "cli": {"install": {"url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh"}}
+                "cli": {
+                    "install": {"url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh"},
+                    "update": {"args": ["update"]},
+                }
             })
         self.assertEqual(result, "/home/test/.local/bin/android")
         download.assert_called_once_with(
