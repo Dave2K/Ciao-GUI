@@ -20,11 +20,18 @@ class WebE2EProjectLayoutTests(unittest.TestCase):
         project = {
             "schema_version": 2,
             "execution": {
-                "build_layout": [{
-                    "host": "host.kubuntu",
-                    "target": "target.web-browser",
-                    "directories": directories,
-                }]
+                "build_layout": [
+                    {
+                        "host": "host.kubuntu",
+                        "target": "target.web-browser",
+                        "directories": directories,
+                    },
+                    {
+                        "host": "host.kubuntu",
+                        "target": "target.native-linux-desktop",
+                        "directories": ["linux/test-reports"],
+                    },
+                ]
             },
         }
         path = root / "project-test.json"
@@ -45,6 +52,7 @@ class WebE2EProjectLayoutTests(unittest.TestCase):
         self.assertEqual(paths["cargo_target_dir"], root / "build/linux/web/cargo")
         self.assertEqual(paths["trunk_build_dist"], root / "build/linux/web/artifacts/e2e-dist")
         self.assertEqual(paths["log_dir"], root / "build/linux/web/logs/e2e")
+        self.assertEqual(paths["report_dir"], root / "build/linux/test-reports")
 
     def test_rejects_missing_web_e2e_artifact_directory(self):
         with tempfile.TemporaryDirectory() as temp:
