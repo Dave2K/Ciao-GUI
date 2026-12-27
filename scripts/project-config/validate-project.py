@@ -280,6 +280,8 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
             continue
         feature_id = item.get("id")
         location = f"execution.features[{index}]"
+        if not isinstance(feature_id, str):
+            continue
         if feature_id in feature_ids:
             errors.append(f"{location}.id: feature duplicata {feature_id!r}.")
         feature_ids.add(feature_id)
@@ -288,8 +290,11 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
                 errors.append(f"{location}.components[{component_index}]: componente inesistente {component_id!r}.")
 
     for collection in ("operations", "toolchains"):
-        ids: set[Any] = set()
-        for index, item in enumerate(execution.get(collection, [])):
+        ids: set[str] = set()
+        entries = execution.get(collection, [])
+        if not isinstance(entries, list):
+            entries = []
+        for index, item in enumerate(entries):
             if not isinstance(item, dict):
                 continue
             item_id = item.get("id")
