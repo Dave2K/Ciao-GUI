@@ -58,7 +58,7 @@ class BuildConfigTests(unittest.TestCase):
             project["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["install_directory"] = "build/android/cache/gradle-custom"
             path = folder / "project-test.json"
             path.write_text(json.dumps(project), encoding="utf-8")
-            android_build.load_build_params(str(path))
+            android_build.load_build_params(str(path), serial_override="emulator-5554")
             self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/gradle-custom"))
 
     def test_valid_json_is_loaded(self):
