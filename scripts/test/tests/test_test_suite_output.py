@@ -31,13 +31,13 @@ class TestSuiteOutputTests(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("test in corso", verbalize=False)
-        self.assertRegex(output.getvalue(), r"^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\] \\. $")
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \. $")
 
     def test_report_uses_message_when_verbalized(self) -> None:
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("test in corso", verbalize=True)
-        self.assertEqual(output.getvalue(), "test in corso\n")
+        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] test in corso\n$")
 
     def test_diagnostic_excerpt_prefers_stderr(self) -> None:
         self.assertEqual(
