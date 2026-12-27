@@ -90,7 +90,7 @@ def load_web_configuration(
         platform_config = environment["platform"][host_os]
         trunk = platform_config["targets"]["web"]["modules"]["cargo"]["trunk"]
         minimum_version = trunk["minimum_version"]
-        if not isinstance(minimum_version, str) or not re.fullmatch(r"[0-9]+(?:\\.[0-9]+){1,2}", minimum_version):
+        if not isinstance(minimum_version, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,2}", minimum_version):
             raise ProjectConfigError(
                 f"execution.environment.platform.{host_os}.targets.web.modules.cargo.trunk.minimum_version non valida."
             )
@@ -224,6 +224,7 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
     profile_group = parser.add_mutually_exclusive_group()
     profile_group.add_argument("--debug", action="store_true")
     profile_group.add_argument("--release", action="store_true")
+    parser.add_argument("profile", nargs="?", choices=("debug", "release"))
     parsed = parser.parse_args(raw_args)
     backend: subprocess.Popen | None = None
     try:
@@ -254,11 +255,12 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
         if "wasm32-unknown-unknown" not in installed_targets:
             raise LauncherError("Target WASM mancante. Installa con: rustup target add wasm32-unknown-unknown")
 
-        profile_args = ["--debug"] if parsed.debug else (["--release"] if parsed.release else [])
+        profile_args = ["--debug"] if parsed.debug or parsed.profile == "debug" else (["--release"] if parsed.release or parsed.profile == "release" else [])
         profile = choose_profile(profile_args, input_fn)
+        health_probe = check_health or (lambda: health_check())
         api_log = web_log_root / "debug" / "google-drive-server.log"
         if host_os == "linux":
-            if check_health():
+            if health_probe():
                 print("Backend Google Drive già attivo su http://127.0.0.1:8081")
             else:
                 print("Compilazione backend Google Drive locale...")
@@ -267,7 +269,7 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
                 api_binary = cargo_target_dir / "debug" / "ciao-gui-web-server"
                 if not api_binary.is_file() or not os.access(api_binary, os.X_OK):
                     raise LauncherError(f"Backend compilato ma binario non trovato: {api_binary}")
-                backend = backend_starter(api_binary, api_log, check_health=check_health)
+                backend = backend_starter(api_binary, api_log, check_health=health_probe)
                 print("Backend Google Drive avviato su http://127.0.0.1:8081")
                 print(f"Log backend: {api_log}")
         else:
