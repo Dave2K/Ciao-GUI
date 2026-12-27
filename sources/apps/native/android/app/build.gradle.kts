@@ -37,8 +37,12 @@ val androidCompileSdkVersion = providers.environmentVariable("CIAO_GUI_ANDROID_C
                 if (properties.getProperty("AndroidVersion.CodeName", "REL") != "REL") {
                     null
                 } else {
-                    val api = properties.getProperty("AndroidVersion.ApiLevel", match.groupValues[1]).toIntOrNull()
-                    val minor = properties.getProperty("AndroidVersion.Minor", match.groupValues[2].ifBlank { "0" }).toIntOrNull()
+                    val apiValue = properties.getProperty("AndroidVersion.ApiLevel", match.groupValues[1])
+                    val apiParts = Regex("""(\d+)(?:\.(\d+))?""").matchEntire(apiValue)
+                    val api = apiParts?.groupValues?.get(1)?.toIntOrNull()
+                    val minorDefault = apiParts?.groupValues?.get(2)?.takeIf { it.isNotBlank() }
+                        ?: match.groupValues[2].ifBlank { "0" }
+                    val minor = properties.getProperty("AndroidVersion.Minor", minorDefault).toIntOrNull()
                     val extension = properties.getProperty("AndroidVersion.ExtensionLevel", match.groupValues[3].ifBlank { "0" }).toIntOrNull()
                     if (api == null || minor == null || extension == null) null else Triple(api, minor, extension)
                 }
