@@ -67,7 +67,7 @@ function Test-VersionAtLeast([string]$Actual, [string]$Required) {
 }
 function Get-RustTargets {
     if (-not (Test-Command 'rustup')) { return @() }
-    $items = & rustup target list --installed 2>$null
+    $items = & rustup target list --toolchain $script:RustConfig.toolchain --installed 2>$null
     return @($items | ForEach-Object { "$_".Trim() })
 }
 
@@ -215,6 +215,8 @@ if (-not $DetectedPython) {
     Invoke-WingetUpgrade -PackageId $BootstrapPython.package_id -Label "Python $($BootstrapPython.minimum_version)"
 } elseif ($DetectedPython -lt $BootstrapMinimumPython) {
     throw "Python $($BootstrapPython.minimum_version) richiesto ma winget non è disponibile per aggiornarlo."
+} elseif ($BootstrapPython.update) {
+    Write-Warning "Aggiornamento Python richiesto ma winget non è disponibile; versione corrente: $DetectedPython."
 }
 if (-not (Test-Command 'python')) {
     throw 'Python è stato installato/aggiornato, ma non è ancora disponibile nel PATH. Riaprire il terminale e rilanciare la procedura.'
@@ -353,7 +355,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         if ($active -match [regex]::Escape($script:RustConfig.toolchain)) { Write-Ok "Toolchain attiva: $active" } else { Write-Warn "Toolchain attiva non conforme ($($script:RustConfig.toolchain)): $active" }
         Write-Host 'Aggiornamenti Rust disponibili (rustup check):'
         & rustup check
-        $components = & rustup component list --installed 2>$null
+        $components = & rustup component list --toolchain $script:RustConfig.toolchain --installed 2>$null
         foreach ($component in $script:RustConfig.update.components) {
             if ($components -match "^$component-") { Write-Ok "$component installato" } else { Write-Warn "$component mancante." }
         }
@@ -419,7 +421,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     Write-Host 'Controllo non distruttivo: non installa, aggiorna, ripara o rimuove componenti.'
     if ($script:PythonNeedsUpdate) {
         Write-Host ''
-        Write-Host 'AZIONE RICHIESTA: la procedura di aggiornamento deve installare/aggiornare Python 3.11 o superiore.' -ForegroundColor Yellow
+        Write-Host "AZIONE RICHIESTA: la procedura deve installare/aggiornare Python $($script:PythonConfig.minimum_version) o superiore." -ForegroundColor Yellow
     }
     
     if ($script:FailCount -gt 0) { return }
@@ -432,18 +434,15 @@ $preCheckExit = [int]($script:FailCount -gt 0)
 Write-Host "Verifica iniziale terminata (codice: $preCheckExit)." -ForegroundColor Yellow
 
 Write-Host 'Ciao-GUI | aggiornamento componenti Windows' -ForegroundColor Cyan
-Write-Host @'
-Operazioni previste:
-  - aggiornare Rust stable e rustfmt/clippy;
-  - garantire il target WebAssembly;
-  - installare/aggiornare Trunk alla release stabile più recente;
-  - installare/aggiornare Playwright per Python e il browser Chromium richiesto dagli E2E Web;
-  - installare/aggiornare le estensioni VS Code configurate, se la CLI code è disponibile;
-  - aggiornare Git tramite winget, se disponibile;
-  - aggiornare Visual Studio Build Tools con il Visual Studio Installer.
-
-Non verranno eseguiti Windows Update, SFC /scannow, DISM /RestoreHealth, pulizie o rimozioni.
-'@
+Write-Host 'Operazioni previste:'
+Write-Host "  - toolchain Rust $($script:RustConfig.toolchain); componenti: $($script:RustConfig.update.components -join ', '); target: $($script:RustConfig.update.targets -join ', ')"
+Write-Host "  - Python $($script:PythonConfig.minimum_version) tramite $($script:PythonConfig.package_manager)"
+Write-Host "  - Trunk policy $($script:TrunkConfig.version), minimo $($script:TrunkConfig.minimum_version)"
+Write-Host "  - Playwright $($script:PlaywrightConfig.package), browser: $($script:PlaywrightConfig.browsers -join ', ')"
+Write-Host "  - estensioni VS Code: $($script:WindowsShared.vscode_extensions -join ', ')"
+Write-Host "  - Git package: $($script:GitConfig.package_id)"
+Write-Host "  - Visual Studio: $($script:VisualStudioConfig.product_id)"
+Write-Host 'Non verranno eseguiti Windows Update, SFC /scannow, DISM /RestoreHealth, pulizie o rimozioni.'
 Write-Host ''
 Write-Host '==> Aggiornamento rustup' -ForegroundColor Cyan
 foreach ($rustCommand in $script:RustConfig.update.commands) {
