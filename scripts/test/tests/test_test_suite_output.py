@@ -97,7 +97,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
     def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
         active = {"Medium_Phone_API_37.0": "emulator-5554"}
         devices_after_shutdown = subprocess.CompletedProcess(
-            ["adb", "devices"], 0, "List of devices attached\\n", "",
+            ["adb", "devices"], 0, "List of devices attached\n", "",
         )
         with patch.object(module, "running_avds", return_value=active), patch.object(
             module.subprocess, "run",
