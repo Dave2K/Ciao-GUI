@@ -54,7 +54,7 @@ class VscodeBuildLayoutTests(unittest.TestCase):
         expected = "${workspaceFolder}/" + (configured_target / "debug" / "ciao-gui").relative_to(ROOT).as_posix()
         debug = next(
             item for item in self.launch["configurations"]
-            if item.get("name") == "Ciao-GUI Native Debug"
+            if item.get("name") == "Ciao-GUI: Debug desktop (CodeLLDB)"
         )
         self.assertEqual(debug["program"], expected)
 
