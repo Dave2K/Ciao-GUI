@@ -429,6 +429,10 @@ class RunnerConfigTests(unittest.TestCase):
             RUNNER.lifecycle_command(
                 path, serial="emulator-5554", avd_name="Tablet_API",
             )
+        with self.assertRaisesRegex(ValueError, "seriale ADB non può essere vuoto"):
+            RUNNER.lifecycle_command(path, serial="")
+        with self.assertRaisesRegex(ValueError, "nome AVD non può essere vuoto"):
+            RUNNER.lifecycle_command(path, avd_name="")
 
     def test_diagnostic_line_is_parsed(self):
         result = RUNNER.extract_diagnostic(
