@@ -341,9 +341,16 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 with self.assertRaises(MODULE.ConfigError):
                     MODULE.gradle_installation_paths({"install_directory": "../../outside"})
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"archive": "../../outside.zip"})
+                    MODULE.gradle_installation_paths({
+                        "install_directory": "build/android/cache/tools/gradle",
+                        "archive": "../../outside.zip",
+                    })
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"version": "../../outside"})
+                    MODULE.gradle_installation_paths({
+                        "install_directory": "build/android/cache/tools/gradle",
+                        "archive": "build/android/cache/downloads/gradle.zip",
+                        "version": "../../outside",
+                    })
                 with self.assertRaises(MODULE.ConfigError):
                     MODULE.gradle_installation_paths({"install_directory": "build/android/cache/custom-gradle"})
                 with self.assertRaises(MODULE.ConfigError):
