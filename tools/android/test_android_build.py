@@ -42,6 +42,11 @@ class BuildConfigTests(unittest.TestCase):
             "verbose": False,
         }
 
+    def test_toolchain_versions_come_from_project_config(self):
+        self.assertEqual(android_build.GRADLE_VERSION, "9.3.1")
+        self.assertEqual(android_build.NDK_REVISION, "30.0.16248370")
+        self.assertEqual(android_build.ANDROID_API, "26")
+
     def test_valid_json_is_loaded(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
