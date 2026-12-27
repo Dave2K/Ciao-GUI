@@ -31,7 +31,7 @@ Configurazione alternativa:
 
     python3 tools/android/emulator-lifecycle.py -c /percorso/project-test.json
 
-Le modalità applicazione sono definite dal parametro JSON app_mode: restart, start, keep, stop e none. Il parametro serial seleziona un dispositivo specifico; null seleziona l'AVD indicato da avd_name. `keep_emulator_open` è un campo legacy mantenuto per compatibilità e non controlla lo spegnimento; `dry_run` e `verbose` controllano rispettivamente anteprima e diagnostica.
+Le modalità applicazione sono definite dal parametro JSON app_mode: restart, start, keep, stop e none. Il parametro serial seleziona un dispositivo specifico; null seleziona l'AVD indicato da avd_name. `emulator_policy` determina lo stato finale dell'AVD: `keep_open` lo lascia acceso; `close_after` lo spegne anche se era già acceso all'ingresso. `dry_run` e `verbose` controllano rispettivamente anteprima e diagnostica.
 
 Non sono ammessi parametri operativi CLI, prompt o override tramite variabili d'ambiente. ANDROID_HOME, ANDROID_SDK_ROOT, ADB ed EMULATOR restano informazioni tecniche per individuare SDK ed eseguibili.
 
