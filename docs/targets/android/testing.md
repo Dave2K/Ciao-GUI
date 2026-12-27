@@ -1,33 +1,32 @@
 # Testing — Android
 
-**Host CI:** Ubuntu GitHub-hosted. **Host di sviluppo:** Kubuntu/Linux. **Target:** Android API 37.0.
+**Host CI e sviluppo:** Ubuntu GitHub-hosted / Kubuntu Linux. **Target:** Android, API stabile corrente.
 
 ## Copertura GitHub Actions
 
-Il workflow crea emulatori API 37.0 Google APIs x86_64 con nomi espliciti:
+Un job preliminare interroga il catalogo Android SDK stabile e seleziona automaticamente l'API più recente per cui è disponibile una system image Google APIs x86_64. La matrice crea due AVD effimeri, Phone e Tablet, senza includere il numero API nel nome del dispositivo.
 
 | AVD CI | Profilo hardware | Suite |
 |---|---|---|
-| `Medium_Phone_API_37.0` | Pixel 7 Pro | Target `android` completo e `android-tools` |
-| `Small_Tablet_API_37.0` | Nexus 7 | Target `android-tools` |
+| `Ciao_CI_Phone` | Pixel 7 Pro | Target `android` completo e `android-tools` |
+| `Ciao_CI_Tablet` | Nexus 7 | Target `android-tools` |
 
-Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi gli emulatori copre selezione AVD, lifecycle, processi app, builder e test runtime Settings. Il profilo Settings mantiene l'app di sistema aperta durante il singolo runner; il cleanup finale della suite arresta il package, evitando di confondere un processo di sistema in cache con una finestra ancora visibile.
+Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, processi app, builder e test runtime Settings.
 
-La CI installa JDK, Android SDK/NDK e Gradle usando le versioni dichiarate nel progetto; il percorso Gradle è quello configurato in `execution.environment` e `execution.build_layout`. Il runner riceve sempre il nome AVD tramite `--avd-name`; non salva identificativi runtime in `project.json`.
+La CI prepara JDK corrente (minimo 17), SDK Platform, Build-Tools, NDK e Gradle alle release stabili più recenti. Il Gradle scaricato dall'updater viene verificato con il checksum SHA-256 ufficiale. Le dipendenze Android Gradle risolvono l'ultima release stabile. Il livello API è determinato al momento dell'esecuzione, non fissato nel workflow o in `project.json`.
 
-Il PASS certifica gli scenari, le immagini e i runner GitHub-hosted indicati. Non certifica dispositivi fisici, OEM differenti, account Google reali o configurazioni locali personalizzate.
+Il PASS certifica gli scenari, le immagini e i runner GitHub-hosted effettivamente individuati in quella esecuzione. Non certifica dispositivi fisici, OEM differenti, account Google reali o configurazioni locali personalizzate.
 
 ## Esecuzione su Kubuntu
 
-Per riprodurre le suite con un AVD installato:
+Per riprodurre le suite con un AVD locale:
 
 ```bash
-python3 scripts/test/test-suite.py --target android --avd-name Medium_Phone_API_37.0
-python3 scripts/test/test-suite.py --target android-tools --avd-name Medium_Phone_API_37.0
-python3 scripts/test/test-suite.py --target android-tools --avd-name Small_Tablet_API_37.0
+python3 scripts/test/test-suite.py --target android --avd-name NOME_AVD
+python3 scripts/test/test-suite.py --target android-tools --avd-name NOME_AVD
 ```
 
-La selezione esplicita evita il menu interattivo. Senza `--avd-name`, la suite propone una scelta esplicita tra gli AVD installati. Non crea AVD né installa immagini automaticamente.
+La selezione esplicita evita il menu interattivo. Senza `--avd-name`, la suite propone una scelta tra gli AVD installati. Non crea AVD né installa immagini automaticamente durante i test.
 
 ## Configurazione e report
 
@@ -37,9 +36,9 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 
 ## Limiti
 
-- La CI usa emulatori x86_64 API 37.0; non certifica ARM fisico o device OEM.
+- La CI usa emulatori x86_64 con la più recente API stabile per cui è disponibile un'immagine Google APIs; non certifica ARM fisico o device OEM.
 - OAuth/Google Drive con credenziali reali resta una verifica separata.
 - Non installare né creare AVD locali come parte automatica dei test. Se la ricognizione non trova un AVD, segnalare BLOCKED e fermarsi.
 - Non ripetere su Kubuntu test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
-**Ultimo aggiornamento:** 2026-12-27 — aggiunta copertura CI Android API 37.0 su profilo Phone e Tablet; builder e runner usano il layout centrale.
+**Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
