@@ -16,7 +16,8 @@ La toolchain Android è gestita dalla task 30 UPDATE. Le release non vengono fis
 | Gradle | Release stabile corrente dal servizio ufficiale; checksum SHA-256 ufficiale verificato prima dell'estrazione. |
 | Android Gradle Plugin e librerie Gradle | `latest.release`; la CI verifica la compatibilità effettiva. |
 | `minSdk` | 26: requisito di compatibilità minima dell'app, non versione della toolchain. |
-| `compileSdk` / `compileSdkMinor` / `compileSdkExtension` | API base, minor API e livello Extension della SDK Platform stabile più recente. |\n| `targetSdk` | API base stabile corrente; non fissa una release SDK nel progetto. |
+| `compileSdk` / `compileSdkMinor` / `compileSdkExtension` | API base, minor API e livello Extension della SDK Platform stabile più recente. |
+| `targetSdk` | API base stabile corrente; non fissa una release SDK nel progetto. |
 
 La versione minima del JDK resta 17 perché è il requisito tecnico della toolchain Android; qualsiasi major successiva è accettata se `java` e `javac` sono coerenti. La compatibilità Java source/bytecode resta al livello 17 per mantenere la compatibilità Android: non vincola la versione del JDK installato. La compatibilità minima Android dell'app resta distinta dal livello API usato per compilazione, target e test.
 
