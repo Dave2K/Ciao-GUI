@@ -691,6 +691,14 @@ class UpdateEnvironmentTests(unittest.TestCase):
             self.assertTrue(gradle.stat().st_mode & 0o111)
             self.assertEqual(readme.stat().st_mode & 0o777, 0o644)
 
+
+    def test_android_jdk_version_is_derived_from_configured_package(self):
+        self.assertEqual(MODULE.configured_android_jdk_version(["openjdk-17-jdk", "unzip"]), "17")
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.configured_android_jdk_version(["unzip"])
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.configured_android_jdk_version(["openjdk-17-jdk", "openjdk-21-jdk"])
+
     def test_update_android_sdk_installa_i_pacchetti_configurati(self):
         module = {
             "packages": ["cmdline-tools/latest", "platform-tools"],
