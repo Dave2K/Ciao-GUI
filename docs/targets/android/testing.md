@@ -22,12 +22,10 @@ La task 30 UPDATE su Kubuntu prepara e verifica Emulator, System Image, ADB, NDK
 
 Il target aggregato esegue UI E2E prima di smoke e probe.
 
-1. UI E2E usa il profilo `execution.tools.android.app_test_runner.profiles.ui_e2e` di `project.json`. Il profilo corrente identifica `Medium_Phone_API_37.0`. Prima del nuovo avvio, il runner esegue `am force-stop` e verifica con `pidof` che il processo precedente di `com.dave2k.ciaogui` sia terminato; in caso contrario interrompe il test senza riutilizzare l'istanza.
-2. Dopo il PASS dell'UI E2E, la suite individua il seriale ADB associato all'AVD dichiarato nel profilo e lo inserisce nell'ambiente condiviso dal coordinatore.
-3. Ogni step successivo riceve una copia aggiornata dell'ambiente e riutilizza lo stesso seriale. Non viene consultato nuovamente il menu se il seriale è ancora valido.
-4. Smoke arresta e verifica il processo precedente prima di avviare l'app per il controllo; al termine arresta nuovamente il processo. Probe applica lo stesso arresto/verifica prima del proprio avvio. Il coordinatore esegue inoltre un cleanup finale dopo tutti gli step, anche in caso di errore, e registra il risultato nel report aggregato. Al termine di UI E2E il cleanup rimuove la scheda Recenti quando presente, esegue sempre `am force-stop` e verifica che il processo sia assente. Il report registra anche la conferma di arresto precedente al lancio. Il profilo `ui_e2e` usa `emulator_policy: restore_initial`. Se eseguito da solo, il runner ripristina subito lo stato iniziale. Nel target aggregato, invece, il runner mantiene l'AVD disponibile per smoke e probe; il coordinatore ripristina lo stato iniziale soltanto dopo l'ultimo step. Se l'AVD era spento all'ingresso viene quindi spento alla fine dell'intero target; se era già acceso resta acceso. La regola vale anche in caso di errore.
-5. Se il profilo non dichiara né `avd_name` né `serial`, è possibile proseguire automaticamente soltanto quando è attivo un unico AVD; con più AVD attivi la suite segnala una configurazione ambigua.
-6. Nei singoli step smoke e probe, un seriale esplicito viene convalidato. In assenza di seriale, un unico AVD pronto viene selezionato automaticamente; se ne risultano attivi più di uno viene richiesta la scelta.
+1. All'avvio del target viene richiesto di scegliere un solo AVD dall'elenco degli AVD installati. La scelta può essere fornita con `--avd-name NOME`; se omessa, il menu compare anche quando è disponibile un solo AVD.
+2. Il coordinatore passa lo stesso nome AVD al runner UI E2E e conserva il seriale associato per gli step successivi. La selezione non viene scritta in `project.json`, in variabili persistenti o in altri file di configurazione.
+3. Smoke e probe riutilizzano il seriale dello stesso dispositivo senza riproporre la scelta. Eseguiti singolarmente, chiedono invece una scelta tra gli AVD già avviati e pronti, anche quando ce n'è uno solo; accettano anche `--avd-name NOME`.
+4. Prima di ogni nuovo avvio applicativo, il processo precedente viene arrestato e la terminazione verificata. Il cleanup finale chiude l'app e ripristina lo stato iniziale dell'AVD: se era spento all'ingresso viene spento al termine, se era già acceso resta acceso. La regola vale anche in caso di errore.
 
 Sono considerati disponibili soltanto gli AVD installati e pronti su ADB. Un profilo installato ma spento non compare nell'elenco degli AVD già avviati. I dispositivi fisici USB non sono un fallback dei test.
 
@@ -41,7 +39,7 @@ python3 scripts/test/test-suite.py --target android-tools
 
 La suite coordina i sette file Android-specifici in un solo ciclo, nell'ordine seguente:
 
-1. **Preparazione AVD:** rileva se l'AVD configurato era già attivo; se è spento lo avvia e lo mantiene acceso per tutta la suite.
+1. **Preparazione AVD:** usa il dispositivo scelto all'avvio del target; rileva se era già attivo e, se spento, lo avvia e lo mantiene acceso per tutta la suite.
 2. `tools/android/test_android_app_process.py`
 3. `tools/android/test_android_build.py`
 4. `tools/android/test_avd_selection.py`
