@@ -846,6 +846,12 @@
               "additionalProperties": {
                 "$ref": "#/$defs/configValue"
               }
+            },
+            "shared": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/configValue"
+              }
             }
           },
           "additionalProperties": false
