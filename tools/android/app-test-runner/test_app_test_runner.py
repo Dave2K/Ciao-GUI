@@ -123,6 +123,26 @@ class RunnerConfigTests(unittest.TestCase):
         saved = json.loads(generated.read_text(encoding="utf-8"))
         self.assertEqual(saved["execution"]["environment"]["shared"]["android_platform"], "custom-platform")
 
+
+    def test_android_report_directory_uses_selected_project_build_layout(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        entry = next(
+            item for item in project["execution"]["build_layout"]
+            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+        )
+        entry["directories"] = [
+            "custom-host/" + value
+            for value in entry["directories"]
+        ]
+        self.project_path.write_text(json.dumps(project), encoding="utf-8")
+        root = Path(self.temp.name)
+        with mock.patch.object(RUNNER, "ROOT", root):
+            self.load(self.project_path)
+            self.assertEqual(
+                RUNNER.android_report_directory(),
+                root / "build/custom-host/android/test-reports",
+            )
+
     def test_unknown_scenario_is_rejected(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
             with self.assertRaisesRegex(RUNNER.ConfigError, "Scenario Android sconosciuto"):
