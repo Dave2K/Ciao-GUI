@@ -34,7 +34,7 @@ DEFAULT_PARAMS = {
     "test_timeout": 60,
     "cleanup_timeout": 120,
     "wait_time": 5,
-    "keep_app_open": True,
+    "keep_app_open": False,
     "emulator_policy": "close_after",
     "dry_run": False,
     "verbose": False,
@@ -84,8 +84,10 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["profile"], "Release")
 
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
+        default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])
         settings = RUNNER.load_configuration(["--scenario", "android_suite_settings"])
+        self.assertTrue(default_settings["keep_app_open"])
         self.assertEqual(prepare["mode"], "lifecycle_only")
         self.assertEqual(prepare["emulator_policy"], "keep_open")
         self.assertEqual(settings["mode"], "installed_app")
