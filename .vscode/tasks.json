@@ -15,11 +15,7 @@
         "ciao-gui"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
@@ -41,11 +37,7 @@
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         },
         "command": "python3",
         "args": [
@@ -77,11 +69,7 @@
         "ciao-gui"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
@@ -103,11 +91,7 @@
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/release"
-          }
+          "cwd": "${workspaceFolder}"
         },
         "command": "python3",
         "args": [
@@ -275,19 +259,11 @@
         "core-tests"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         },
         "command": "python",
         "args": [
@@ -298,20 +274,12 @@
       },
       "osx": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "problemMatcher": [
@@ -333,19 +301,11 @@
         "$rustc"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         },
         "command": "python",
         "args": [
@@ -356,20 +316,12 @@
       },
       "osx": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "detail": "Test Cloud Native con output essenziale; usare --verbose per la diagnostica completa.",
@@ -388,17 +340,11 @@
         "$rustc"
       ],
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/web/cargo"
-          }
+          "cwd": "${workspaceFolder}"
         },
         "command": "python",
         "args": [
@@ -409,18 +355,12 @@
       },
       "osx": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/web/cargo"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/web/cargo"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "detail": "Test Cloud Web con output essenziale; usare --verbose per la diagnostica completa.",
@@ -515,46 +455,29 @@
     {
       "label": "20 CONTROL - Check Native",
       "type": "process",
-      "command": "cargo",
+      "command": "python3",
       "args": [
-        "check",
-        "--locked",
-        "-p",
-        "ciao-gui-native"
+        "scripts/test/test-suite.py",
+        "--step",
+        "native-check"
       ],
       "detail": "Controlla compilazione dell'app Native per il sistema operativo corrente, senza avviarla.",
       "options": {
-        "cwd": "${workspaceFolder}",
-        "env": {
-          "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-          "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-        }
+        "cwd": "${workspaceFolder}"
       },
       "windows": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/windows/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/windows/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "osx": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/macos/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/macos/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         }
       },
       "problemMatcher": [
@@ -658,11 +581,7 @@
       },
       "linux": {
         "options": {
-          "cwd": "${workspaceFolder}",
-          "env": {
-            "CARGO_TARGET_DIR": "${workspaceFolder}/build/linux/native/cargo",
-            "CIAO_GUI_LOG_DIR": "${workspaceFolder}/build/linux/native/logs/debug"
-          }
+          "cwd": "${workspaceFolder}"
         },
         "command": "python3",
         "args": [
