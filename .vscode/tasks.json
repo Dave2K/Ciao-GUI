@@ -574,8 +574,6 @@
         "desktop",
         "web",
         "android",
-        "-path",
-        "scripts/setup/update-environment/params.example.json"
       ],
       "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
       "options": {
@@ -614,8 +612,6 @@
           "desktop",
           "web",
           "android",
-          "-path",
-          "scripts/setup/update-environment/params.example.json"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
