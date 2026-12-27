@@ -135,6 +135,7 @@ class TestSuiteOutputTests(unittest.TestCase):
             def __init__(self) -> None:
                 self.stdout = io.StringIO("")
                 self.stderr = io.StringIO("")
+                self.pid = 43210
                 self.returncode = None
                 self.terminated = False
 
@@ -153,11 +154,11 @@ class TestSuiteOutputTests(unittest.TestCase):
 
         process = FakeProcess()
         with patch.object(module.subprocess, "Popen", return_value=process), patch.object(
-            module.queue.Queue, "get", side_effect=KeyboardInterrupt
-        ):
+            module.os, "killpg"
+        ) as killpg, patch.object(module.queue.Queue, "get", side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
                 module.run_streaming_process(["fake"], cwd=ROOT, env={}, timeout=10)
-        self.assertTrue(process.terminated)
+        killpg.assert_called_once_with(process.pid, module.signal.SIGTERM)
 
     def test_python_unit_test_suites_exist_and_exclude_runtime_settings_test(self) -> None:
         suites = module.python_unit_test_suites()
