@@ -116,7 +116,7 @@ class AndroidRestartTests(unittest.TestCase):
             if item["host"] == "host.kubuntu" and item["target"] == "target.native-linux-desktop"
         )
         entry["directories"] = [
-            value.replace("linux/native/cargo", "linux/native/custom-cargo")
+            value.replace("linux/", "custom-host/")
             for value in entry["directories"]
         ]
         with tempfile.TemporaryDirectory() as directory:
@@ -125,7 +125,7 @@ class AndroidRestartTests(unittest.TestCase):
             MODULE.configure_runtime(str(path))
         self.assertEqual(
             MODULE.desktop_cargo_target(),
-            MODULE.ROOT / "build/linux/native/custom-cargo",
+            MODULE.ROOT / "build/custom-host/native/cargo",
         )
 
 
