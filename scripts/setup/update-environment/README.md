@@ -352,4 +352,4 @@ La precedente suite 29/29 apparteneva alla sola selezione/visualizzazione JSON e
 - Configurazione canonica: `project.json` → `execution.environment`
 - Implementazione Python Linux: update-environment.py
 
-**Ultimo aggiornamento:** 2026-12-27 — configurazione Linux migrata a `project.json` v2 tramite il lettore comune; suite e runtime aggiornati da eseguire. Le baseline Kubuntu/VM Ubuntu precedenti restano valide per la versione precedente, non certificano questa integrazione. Windows/macOS restano da migrare.
+**Ultimo aggiornamento:** 2026-12-27 — configurazione Linux migrata a `project.json` v2 tramite il lettore comune; suite aggiornata PASS in CI Linux (44 test updater, suite aggregata 11/11 gruppi, 0 FAIL); runtime aggiornato da eseguire sul clone Kubuntu. Le baseline Kubuntu/VM Ubuntu precedenti restano valide per la versione precedente, non certificano questa integrazione. Windows/macOS restano da migrare.
