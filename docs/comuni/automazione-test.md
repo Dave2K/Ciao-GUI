@@ -39,3 +39,5 @@ Dopo la tranche Android, la priorità è completare e verificare i test automati
 Ogni test deve avere motivazione, criterio osservabile, codice di uscita affidabile e output leggibile. Registrare target, host, commit, ambiente, comando, data/ora, PASS/FAIL/BLOCKED ed evidenza. Non dichiarare PASS senza risultato effettivamente osservato.
 
 **Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
+
+**Ultimo aggiornamento:** 2026-12-27 — definita la priorità dei runner GitHub-hosted e la limitazione delle richieste manuali ai soli test non riproducibili in CI.
