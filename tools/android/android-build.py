@@ -248,11 +248,11 @@ def find_ndk(sdk: Path) -> tuple[Path, str]:
     fail("Android NDK stabile non trovato. Eseguire prima la task 30 UPDATE oppure impostare ANDROID_NDK_ROOT.")
 
 
-def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
+def find_latest_android_platform(sdk: Path) -> tuple[int, int, int, Path]:
     platforms = sdk / "platforms"
-    candidates: list[tuple[tuple[int, int], int, Path]] = []
+    candidates: list[tuple[tuple[int, int, int], int, int, int, Path]] = []
     for item in platforms.glob("android-*"):
-        match = re.fullmatch(r"android-(\d+)(?:\.\d+)?(?:-ext(\d+))?", item.name)
+        match = re.fullmatch(r"android-(\\d+)(?:\\.(\\d+))?(?:-ext(\\d+))?", item.name)
         source_properties = item / "source.properties"
         if not match or not (item / "android.jar").is_file() or not source_properties.is_file():
             continue
@@ -263,14 +263,14 @@ def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
                 properties[key.strip()] = value.strip()
         if properties.get("AndroidVersion.CodeName", "REL") != "REL":
             continue
-        api = int(match.group(1))
-        extension = int(match.group(2) or 0)
-        candidates.append(((api, extension), api, item))
+        api = int(properties.get("AndroidVersion.ApiLevel", match.group(1)))
+        minor = int(properties.get("AndroidVersion.Minor", match.group(2) or 0))
+        extension = int(properties.get("AndroidVersion.ExtensionLevel", match.group(3) or 0))
+        candidates.append(((api, minor, extension), api, minor, extension, item))
     if not candidates:
         fail(f"Nessuna Android SDK Platform stabile installata in {platforms}. Eseguire prima la task 30 UPDATE.")
-    _, api, path = max(candidates, key=lambda item: item[0])
-    return api, path
-
+    _, api, minor, extension, path = max(candidates, key=lambda item: item[0])
+    return api, minor, extension, path
 
 def find_latest_gradle(install_root: Path) -> tuple[str, Path]:
     candidates: list[tuple[tuple[int, ...], str, Path]] = []
@@ -359,10 +359,12 @@ def prepare_context(args: argparse.Namespace, project: dict | None = None) -> Bu
     if not gradle_root.is_absolute():
         gradle_root = ROOT / gradle_root
     gradle_version, gradle = find_latest_gradle(gradle_root)
-    android_compile_sdk, _ = find_latest_android_platform(sdk)
+    android_compile_sdk, android_compile_sdk_minor, android_compile_sdk_extension, _ = find_latest_android_platform(sdk)
     env = os.environ.copy()
     env.update({
         "CIAO_GUI_ANDROID_COMPILE_SDK": str(android_compile_sdk),
+        "CIAO_GUI_ANDROID_COMPILE_SDK_MINOR": str(android_compile_sdk_minor),
+        "CIAO_GUI_ANDROID_COMPILE_SDK_EXTENSION": str(android_compile_sdk_extension),
         "ANDROID_HOME": str(sdk),
         "ANDROID_SDK_ROOT": str(sdk),
         "ANDROID_NDK_ROOT": str(ndk),
