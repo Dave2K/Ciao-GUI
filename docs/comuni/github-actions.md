@@ -10,14 +10,14 @@ Il workflow `.github/workflows/ci.yml` si attiva:
 - sulle Pull Request con destinazione `main`;
 - sui push diretti a `main`, come verifica successiva all'integrazione.
 
-Il job usa un runner GitHub-hosted Ubuntu e Python 3.12. I controlli sono:
+Il workflow usa due job GitHub-hosted su Ubuntu:
 
-1. installazione della dipendenza dichiarata in `scripts/project-config/requirements.txt`;
-2. validazione di `project.json` rispetto a `schemas/project.schema.json` e ai vincoli semantici;
-3. test unitari del validatore di configurazione;
-4. target `python-unit-tests` della suite `scripts/test/test-suite.py`, che esegue i gruppi unitari Python censiti dal progetto.
+- **CI**: Python 3.12, dipendenze del validatore, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
+- **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, Rust stable e target WASM; esecuzione del coordinatore workspace, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging, storage Native, test backend Web e controllo di compilazione WebAssembly.
 
-Il job deve terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
+Il secondo job certifica i controlli automatizzati eseguiti su Ubuntu GitHub-hosted; non sostituisce le verifiche runtime specifiche di Kubuntu o i test che richiedono un AVD, un browser interattivo o un ambiente desktop reale.
+
+Entrambi i job devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
 ## Responsabilità di esecuzione dei test
 
@@ -45,7 +45,7 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 
 ## Limiti del controllo
 
-La CI iniziale non esegue build Rust, compilazioni Native/Web, test UI/E2E, test Android con AVD, test iOS/macOS o verifiche dipendenti da account e servizi esterni. Questi controlli richiedono toolchain, dispositivi, host o credenziali specifiche e restano disciplinati dalle guide dei target.
+La CI Linux esegue build e test Rust Native/Web e i controlli infrastrutturali elencati nel job dedicato. Non esegue ancora la prova runtime dell'updater su un host Kubuntu, UI/E2E con sessione desktop, test Android con AVD o verifiche dipendenti da account e servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
 
 La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
 
@@ -57,4 +57,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — formalizzata la responsabilità dell'assistente di eseguire su GitHub Actions i test compatibili e di richiedere all'utente soltanto verifiche che necessitano risorse non disponibili ai runner.
+**Ultimo aggiornamento:** 2026-12-27 — aggiunto il job Linux per workspace, toolchain e test Rust Native/Web; resta separata la copertura runtime Kubuntu e Android AVD.
