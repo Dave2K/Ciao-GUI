@@ -4,13 +4,13 @@
 
 - **Creato:** 2026-12-27.
 - **Ultimo aggiornamento:** 2026-12-27.
-- **Stato:** CORREZIONE IN PR, CI E VERIFICA RUNTIME DA COMPLETARE.
+- **Stato:** INTEGRATA; VERIFICA RUNTIME KUBUNTU DA COMPLETARE.
 - **Target:** Android (host Kubuntu/Linux).
 - **Problema:** i profili Android contenevano un AVD predefinito e le esecuzioni aggregate non acquisivano una scelta unica e temporanea da riutilizzare per tutti gli step.
-- **Comportamento richiesto:** una sola selezione per esecuzione; `--avd-name NOME` usa il dispositivo indicato, altrimenti il menu deve essere mostrato anche con un solo AVD. La scelta non deve essere scritta in alcun file o configurazione persistente. Per provare un altro dispositivo si rilancia lo script.
-- **Correzione in lavorazione:** rimossi i nomi AVD e il seriale fisso dai valori di configurazione; aggiunti gli override CLI per runner e suite; il coordinatore acquisisce una sola scelta e la propaga a UI E2E, smoke, probe e suite Android Tools. Gli step autonomi chiedono una scelta esplicita tra gli AVD già pronti.
-- **Verifiche:** in attesa di CI sulla PR e della prova runtime su Kubuntu.
-- **Prossimo passo:** completare CI, quindi verificare una scelta singola e una scelta esplicita di AVD diverso in due esecuzioni separate.
+- **Comportamento richiesto:** una sola selezione per esecuzione; `--avd-name NOME` usa il dispositivo indicato, altrimenti il menu viene mostrato anche con un solo AVD. La scelta non viene salvata in configurazioni persistenti. Per provare un altro dispositivo si rilancia lo script.
+- **Correzione integrata:** PR #42. Il coordinatore acquisisce una sola scelta e la propaga a UI E2E, smoke, probe e suite Android Tools. Gli step autonomi chiedono una scelta esplicita tra gli AVD già pronti.
+- **Verifiche:** GitHub Actions CI run 218 PASS (11/11 gruppi, 0 FAIL, 0 BLOCKED, 0 SKIP); validazione schema di `project.json` PASS. La prova runtime su Kubuntu resta da eseguire.
+- **Prossimo passo:** verificare la selezione del Phone e del Tablet in due esecuzioni separate su Kubuntu.
 
 ## AND-002 — Il runner UI E2E non ripristina lo stato iniziale dell'AVD
 
