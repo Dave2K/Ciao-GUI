@@ -37,7 +37,6 @@ class BuildConfigTests(unittest.TestCase):
     def valid_params(self) -> dict:
         return {
             "profile": "Debug",
-            "serial": "emulator-5554",
             "ui_testing": False,
             "adb_timeout": 15,
             "build_timeout": 1800,
@@ -58,14 +57,14 @@ class BuildConfigTests(unittest.TestCase):
             project["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["install_directory"] = "build/android/cache/gradle-custom"
             path = folder / "project-test.json"
             path.write_text(json.dumps(project), encoding="utf-8")
-            android_build.load_build_params(str(path), serial_override="emulator-5554")
+            android_build.load_build_params(str(path), serial="emulator-5554")
             self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/gradle-custom"))
 
     def test_valid_json_is_loaded(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             path = self.write_params(folder, self.valid_params())
-            args = android_build.load_build_params(str(path), script_dir=folder)
+            args = android_build.load_build_params(str(path), script_dir=folder, serial="emulator-5554")
             self.assertEqual(args.profile, "Debug")
             self.assertEqual(args.serial, "emulator-5554")
             self.assertFalse(args.ui_testing)
@@ -78,19 +77,36 @@ class BuildConfigTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
             values = self.valid_params()
-            del values["serial"]
+            del values["profile"]
             path = self.write_params(folder, values)
             with self.assertRaises(android_build.ConfigError):
                 android_build.load_build_params(str(path), script_dir=folder)
 
-    def test_per_run_serial_overrides_empty_project_default(self):
+    def test_serial_is_required_at_runtime(self):
         with tempfile.TemporaryDirectory() as temp:
-            path = self.write_params(Path(temp), {
-                **self.valid_params(),
-                "serial": None,
-            })
-            args = android_build.load_build_params(str(path), serial_override="emulator-5556")
+            path = self.write_params(Path(temp), self.valid_params())
+            with self.assertRaisesRegex(android_build.ConfigError, "--serial"):
+                android_build.load_build_params(str(path))
+
+    def test_serial_is_not_allowed_in_project_configuration(self):
+        with tempfile.TemporaryDirectory() as temp:
+            values = {**self.valid_params(), "serial": "emulator-5554"}
+            path = self.write_params(Path(temp), values)
+            with self.assertRaisesRegex(android_build.ConfigError, "serial"):
+                android_build.load_build_params(str(path), serial="emulator-5554")
+
+    def test_cli_serial_is_used_for_this_build(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.write_params(Path(temp), self.valid_params())
+            args = android_build.load_build_params(str(path), serial="emulator-5556")
         self.assertEqual(args.serial, "emulator-5556")
+
+    def test_builder_cli_requires_serial(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.write_params(Path(temp), self.valid_params())
+            with self.assertRaises(SystemExit) as caught:
+                android_build.main(["-c", str(path)])
+        self.assertEqual(caught.exception.code, 2)
 
     def test_unknown_key_fails(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -113,11 +129,9 @@ class BuildConfigTests(unittest.TestCase):
     def test_empty_serial_fails(self):
         with tempfile.TemporaryDirectory() as temp:
             folder = Path(temp)
-            values = self.valid_params()
-            values["serial"] = "  "
-            path = self.write_params(folder, values)
+            path = self.write_params(folder, self.valid_params())
             with self.assertRaises(android_build.ConfigError):
-                android_build.load_build_params(str(path), script_dir=folder)
+                android_build.load_build_params(str(path), script_dir=folder, serial="  ")
 
     def test_boolean_is_strict(self):
         with tempfile.TemporaryDirectory() as temp:
