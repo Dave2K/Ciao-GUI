@@ -130,7 +130,7 @@ La forma v1 è `prefisso.slug`: prefisso tipizzato per entità e slug minuscolo 
 
 ## Specifica dei dati — contratto normativo v1
 
-Questa sezione definisce il contratto dati v1 implementato dallo schema canonico `schemas/project.schema.json` e da un validatore semantico dedicato. La collocazione e le caratteristiche implementative del validatore appartengono alla documentazione specifica dell'istanza; la configurazione concreta è mantenuta nel relativo `project.json`.
+Questa sezione definisce il contratto dati v2 implementato dallo schema canonico `schemas/project.schema.json` e dal validatore semantico dedicato. La collocazione e le caratteristiche implementative del validatore appartengono alla documentazione specifica dell'istanza; la configurazione concreta è mantenuta nel relativo `project.json`.
 
 ### Documento radice
 
@@ -348,7 +348,7 @@ Il catalogo operativo degli strumenti non sostituisce la configurazione del prog
 
 ## Applicazione a una specifica istanza
 
-Il modello è indipendente dalle singole istanze. Ogni progetto concreto deve mantenere la propria configurazione nel file canonico `project.json`, validato rispetto allo schema v1, e documentare separatamente le scelte di mappatura che richiedono spiegazioni.
+Il modello è indipendente dalle singole istanze. Ogni progetto concreto deve mantenere la propria configurazione nel file canonico `project.json`, validato rispetto allo schema v2, e documentare separatamente le scelte di mappatura che richiedono spiegazioni.
 
 La documentazione astratta definisce il modello, le entità, il contratto dati, le relazioni e i criteri di validazione. La documentazione specifica dell'istanza descrive invece i valori effettivi, le associazioni reali, le fonti di verifica e le decisioni locali. Non incorporare nel presente documento nomi di progetto, repository, package, host effettivi o risultati di test appartenenti a una singola istanza.
 
@@ -374,6 +374,6 @@ La verifica fa emergere i seguenti confini da preservare:
 
 ## Manutenzione
 
-Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati, le regole di validazione o i criteri generali di evoluzione. La specifica v1 resta la descrizione del contratto attualmente implementato; la nuova configurazione operativa sarà definita in una versione successiva. Non aggiornare questo documento per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
+Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati, le regole di validazione o i criteri generali di evoluzione. La specifica v2 descrive il contratto attualmente implementato, inclusa la configurazione operativa condivisa. Non aggiornare questo documento per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
 
-**Ultimo aggiornamento:** 2026-12-27 — contratto v2 esteso alla configurazione operativa condivisa, matrice host-target e build layout.
+**Ultimo aggiornamento:** 2026-12-27 — contratto v2 implementato: configurazione operativa, matrice host-target, build layout, tool Android e parametri condivisi.
