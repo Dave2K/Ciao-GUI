@@ -127,6 +127,10 @@ class AndroidRestartTests(unittest.TestCase):
             MODULE.desktop_cargo_target(),
             MODULE.ROOT / "build/custom-host/native/cargo",
         )
+        self.assertEqual(
+            MODULE.desktop_report_directory(),
+            MODULE.ROOT / "build/custom-host/test-reports",
+        )
 
 
 class TodoListHandleTests(unittest.TestCase):
