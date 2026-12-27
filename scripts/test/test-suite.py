@@ -696,6 +696,39 @@ def main() -> int:
                 results,
             )
 
+    if args.step == "android-suite-prepare":
+        run_command(
+            "Avvio AVD per la suite Android (senza spegnerlo)",
+            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_prepare"],
+            base_env,
+            results,
+        )
+
+    android_file_tests = {
+        "android-app-process-tests": ROOT / "tools" / "android" / "test_android_app_process.py",
+        "android-build-tests": ROOT / "tools" / "android" / "test_android_build.py",
+        "android-avd-selection-tests": ROOT / "tools" / "android" / "test_avd_selection.py",
+        "android-emulator-lifecycle-tests": ROOT / "tools" / "android" / "test_emulator_lifecycle.py",
+        "android-app-test-runner-tests": ROOT / "tools" / "android" / "app-test-runner" / "test_app_test_runner.py",
+        "android-run-android-os-tests": ROOT / "scripts" / "run" / "tests" / "test_run_android_os.py",
+    }
+    if args.step in android_file_tests:
+        test_file = android_file_tests[args.step]
+        run_command(
+            f"Test Android: {test_file.relative_to(ROOT).as_posix()}",
+            [sys.executable, "-m", "unittest", "discover", "-s", str(test_file.parent), "-p", test_file.name, "-v"],
+            base_env,
+            results,
+        )
+
+    if args.step == "android-suite-settings":
+        run_command(
+            "Test d'integrazione Android Settings (ultimo test della suite)",
+            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_settings"],
+            base_env,
+            results,
+        )
+
     if args.step in ("all", "test-runner"):
         run_command(
             "Test automatici del runner e della messaggistica",
