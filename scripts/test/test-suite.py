@@ -10,6 +10,7 @@ import os
 import platform
 import queue
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -62,6 +63,32 @@ def report(message: str, verbalize: bool = False, *, marker: bool = True) -> Non
         print(f"[{timestamp}] . {message}", flush=True)
 
 
+def terminate_process_tree(process: subprocess.Popen[str], *, force: bool) -> None:
+    """Termina il processo e i discendenti creati dal comando della suite."""
+    try:
+        if os.name == "nt":
+            if force:
+                taskkill = shutil.which("taskkill")
+                if taskkill:
+                    subprocess.run(
+                        [taskkill, "/PID", str(process.pid), "/T", "/F"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=5,
+                        check=False,
+                    )
+                else:
+                    process.kill()
+            else:
+                process.terminate()
+        else:
+            os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
 def run_streaming_process(
     command: list[str],
     *,
@@ -73,6 +100,8 @@ def run_streaming_process(
     process = subprocess.Popen(
         command, cwd=cwd, env=env, text=True, encoding="utf-8",
         errors="replace", bufsize=1, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        start_new_session=(os.name != "nt"),
+        creationflags=(subprocess.CREATE_NEW_PROCESS_GROUP if os.name == "nt" else 0),
     )
     events: queue.Queue[tuple[str, str | None]] = queue.Queue()
     output: dict[str, list[str]] = {"stdout": [], "stderr": []}
@@ -100,7 +129,7 @@ def run_streaming_process(
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 timed_out = True
-                process.kill()
+                terminate_process_tree(process, force=True)
                 break
             try:
                 stream_name, line = events.get(timeout=min(0.1, remaining))
@@ -115,8 +144,21 @@ def run_streaming_process(
             destination.flush()
 
         return_code = process.wait()
+        drain_deadline = time.monotonic() + 3
         while active_readers:
-            stream_name, line = events.get()
+            remaining = drain_deadline - time.monotonic()
+            if remaining <= 0:
+                for stream in (process.stdout, process.stderr):
+                    if stream and not stream.closed:
+                        stream.close()
+                break
+            try:
+                stream_name, line = events.get(timeout=remaining)
+            except queue.Empty:
+                for stream in (process.stdout, process.stderr):
+                    if stream and not stream.closed:
+                        stream.close()
+                break
             if line is None:
                 active_readers -= 1
             else:
@@ -132,11 +174,11 @@ def run_streaming_process(
         return subprocess.CompletedProcess(command, return_code, stdout, stderr)
     except KeyboardInterrupt:
         if process.poll() is None:
-            process.terminate()
+            terminate_process_tree(process, force=False)
             try:
                 process.wait(timeout=2)
             except subprocess.TimeoutExpired:
-                process.kill()
+                terminate_process_tree(process, force=True)
                 process.wait()
         for reader in readers:
             reader.join(timeout=2)
