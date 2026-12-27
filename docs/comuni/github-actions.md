@@ -10,14 +10,14 @@ Il workflow `.github/workflows/ci.yml` si attiva:
 - sulle Pull Request con destinazione `main`;
 - sui push diretti a `main`, come verifica successiva all'integrazione.
 
-Il job usa un runner GitHub-hosted Ubuntu e Python 3.12. I controlli sono:
+Il workflow contiene due job GitHub-hosted. `quality` usa Ubuntu e Python 3.12 per:
 
 1. installazione della dipendenza dichiarata in `scripts/project-config/requirements.txt`;
 2. validazione di `project.json` rispetto a `schemas/project.schema.json` e ai vincoli semantici;
 3. test unitari del validatore di configurazione;
 4. target `python-unit-tests` della suite `scripts/test/test-suite.py`, che esegue i gruppi unitari Python censiti dal progetto.
 
-Il job deve terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
+Il job `windows-setup-config` usa `windows-latest` e Python 3.12: compila il bridge Windows, esegue i test del contratto updater e usa il parser PowerShell per verificare la sintassi di `update-environment.ps1`. Non avvia la task 30 e non esegue installazioni o aggiornamenti reali. Entrambi i job devono terminare con successo; un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
 ## Responsabilità di esecuzione dei test
 
@@ -45,9 +45,9 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 
 ## Limiti del controllo
 
-La CI iniziale non esegue build Rust, compilazioni Native/Web, test UI/E2E, test Android con AVD, test iOS/macOS o verifiche dipendenti da account e servizi esterni. Questi controlli richiedono toolchain, dispositivi, host o credenziali specifiche e restano disciplinati dalle guide dei target.
+La CI esegue ora anche test contrattuali e parsing PowerShell su Windows, ma non avvia la task 30 né installa/aggiorna toolchain. Non esegue build Rust, compilazioni Native/Web, test UI/E2E, test Android con AVD, test iOS/macOS o verifiche dipendenti da account e servizi esterni. Questi controlli richiedono toolchain, dispositivi, host o credenziali specifiche e restano disciplinati dalle guide dei target.
 
-La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
+La CI non certifica la compatibilità runtime multipiattaforma: i job Ubuntu e Windows verificano soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche runtime richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
 
 ## Applicazione del gate
 
@@ -57,4 +57,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — formalizzata la responsabilità dell'assistente di eseguire su GitHub Actions i test compatibili e di richiedere all'utente soltanto verifiche che necessitano risorse non disponibili ai runner.
+**Ultimo aggiornamento:** 2026-12-27 — CI estesa al runner Windows per test contrattuali e parsing PowerShell dell'updater; responsabilità GitHub-first confermata.
