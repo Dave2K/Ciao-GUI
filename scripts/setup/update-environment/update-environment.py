@@ -13,6 +13,7 @@ import shutil
 import shlex
 import stat
 import subprocess
+import tomllib
 import sys
 import tempfile
 import urllib.error
@@ -36,6 +37,7 @@ ANDROID_PLATFORM = ""
 BUILD_TOOLS_VERSION = ""
 GRADLE_VERSION = ""
 GRADLE_SHA256 = ""
+ACTIVE_PROJECT_DOCUMENT: dict[str, Any] | None = None
 EXTENSIONS: tuple[str, ...] = ()
 
 
@@ -135,10 +137,10 @@ def check_python() -> tuple[int, int, int] | None:
     return None
 
 
-def configured_project_path(value: Any, default: str, label: str) -> Path:
-    if value is not None and not isinstance(value, str):
-        raise ConfigError(f"{label} deve essere un percorso stringa.")
-    candidate = Path(value or default).expanduser()
+def configured_project_path(value: Any, label: str) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{label} deve essere una stringa non vuota in project.json.")
+    candidate = Path(value).expanduser()
     if not candidate.is_absolute():
         candidate = ROOT / candidate
     resolved = candidate.resolve()
@@ -149,15 +151,14 @@ def configured_project_path(value: Any, default: str, label: str) -> Path:
     return resolved
 
 
-def check_playwright(config: dict[str, Any] | None = None) -> bool:
+def check_playwright(config: dict[str, Any]) -> bool:
     section("Playwright e Chromium per Web E2E")
-    config = config or {}
-    virtualenv = configured_project_path(
-        config.get("virtualenv"), "build/linux/web-e2e-venv", "playwright.virtualenv"
-    )
+    if not isinstance(config, dict):
+        raise ConfigError("Configurazione Playwright mancante o non valida.")
+    virtualenv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
     python = virtualenv / "bin/python"
-    browsers = config.get("browsers", ["chromium"])
-    packages = config.get("packages", ["playwright"])
+    browsers = config.get("browsers")
+    packages = config.get("packages")
     if not isinstance(browsers, list) or not browsers or not all(
         isinstance(item, str) and item.strip() for item in browsers
     ):
@@ -186,7 +187,7 @@ def check_playwright(config: dict[str, Any] | None = None) -> bool:
     return False
 
 
-def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str = "0.22.2") -> bool:
+def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str | None = None) -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
@@ -665,7 +666,7 @@ def update_trunk(config: dict[str, Any]) -> None:
 
 
 def update_playwright(config: dict[str, Any]) -> None:
-    minimum = config.get("python_minimum", "3.11")
+    minimum = config.get("python_minimum")
     if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
         raise ConfigError("playwright.python_minimum non è una versione valida.")
     required = tuple(int(part) for part in minimum.split("."))
