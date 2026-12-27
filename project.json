@@ -725,7 +725,9 @@
           "linux/web/logs/release",
           "linux/web/artifacts/dist",
           "linux/web/cache",
-          "linux/web/temp"
+          "linux/web/temp",
+          "linux/web/artifacts/e2e-dist",
+          "linux/web/logs/e2e"
         ]
       },
       {
@@ -772,7 +774,9 @@
           "macos/web/logs/release",
           "macos/web/artifacts/dist",
           "macos/web/cache",
-          "macos/web/temp"
+          "macos/web/temp",
+          "macos/web/artifacts/e2e-dist",
+          "macos/web/logs/e2e"
         ]
       },
       {
@@ -816,7 +820,9 @@
           "windows/web/logs/release",
           "windows/web/artifacts/dist",
           "windows/web/cache",
-          "windows/web/temp"
+          "windows/web/temp",
+          "windows/web/artifacts/e2e-dist",
+          "windows/web/logs/e2e"
         ]
       }
     ],
@@ -1695,6 +1701,13 @@
       "test_suite": {
         "command_timeout": 900,
         "target_step_timeout": 300
+      },
+      "web_runner": {
+        "bind_address": "127.0.0.1",
+        "trunk_port": 8080,
+        "backend_port": 8081,
+        "backend_health_path": "/api/health",
+        "browser_e2e_port": 18080
       }
     }
   }
