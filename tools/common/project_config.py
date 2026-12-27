@@ -140,10 +140,12 @@ def resolve_build_layout_path(
             f"{host_id}/{target_id}: {detail}."
         )
 
-    build_root = (Path(root).resolve() / "build").resolve()
+    project_root = Path(root).resolve()
+    build_root = project_root / "build"
     resolved = (build_root / Path(*PurePosixPath(next(iter(candidates))).parts)).resolve()
     try:
-        resolved.relative_to(build_root)
+        resolved.relative_to(build_root.resolve())
+        resolved.relative_to(project_root)
     except ValueError as error:
         raise ProjectConfigError("Il percorso build risolto esce dalla directory build del progetto.") from error
     return resolved
