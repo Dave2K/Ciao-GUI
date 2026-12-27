@@ -712,7 +712,8 @@
           "linux/native/logs/release",
           "linux/native/artifacts",
           "linux/native/cache",
-          "linux/native/temp"
+          "linux/native/temp",
+          "linux/test-reports"
         ]
       },
       {
@@ -747,7 +748,8 @@
           "android/cache/gradle/user-home",
           "android/cache/gradle/project-cache",
           "android/cache/signing",
-          "android/temp"
+          "android/temp",
+          "android/test-reports"
         ]
       },
       {
@@ -761,7 +763,8 @@
           "macos/native/logs/release",
           "macos/native/artifacts/app",
           "macos/native/cache",
-          "macos/native/temp"
+          "macos/native/temp",
+          "macos/test-reports"
         ]
       },
       {
@@ -807,7 +810,8 @@
           "windows/native/logs/release",
           "windows/native/artifacts",
           "windows/native/cache",
-          "windows/native/temp"
+          "windows/native/temp",
+          "windows/test-reports"
         ]
       },
       {
