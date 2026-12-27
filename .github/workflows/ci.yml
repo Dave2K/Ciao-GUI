@@ -243,10 +243,7 @@ jobs:
       - name: Install Android host Rust test dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \\
-            build-essential pkg-config git curl \\
-            libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev \\
-            libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev
+          sudo apt-get install --no-install-recommends -y build-essential pkg-config git curl libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev
 
       - name: Setup Rust stable
         uses: actions-rust-lang/setup-rust-toolchain@v1
