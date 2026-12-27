@@ -24,6 +24,9 @@ android_build.apply_shared_settings(android_build.load_project_config(android_bu
 
 
 class BuildConfigTests(unittest.TestCase):
+    def setUp(self) -> None:
+        android_build.apply_shared_settings(android_build.load_project_config(android_build.ROOT))
+
     def write_params(self, folder: Path, values: dict) -> Path:
         project = json.loads((android_build.ROOT / "project.json").read_text(encoding="utf-8"))
         project["execution"]["tools"]["android"]["builder"] = values

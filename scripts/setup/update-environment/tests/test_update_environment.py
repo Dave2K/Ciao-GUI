@@ -313,7 +313,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             apt_packages=[],
             check_android_sdk=False,
             check_gradle=True,
-            gradle_module={"install_directory": "build/android/cache/tools/gradle"},
+            gradle_module={},
         )
         rust.assert_called_once_with(
             strict=True,

@@ -10,6 +10,7 @@ import os
 import platform
 import re
 import shutil
+import shlex
 import stat
 import subprocess
 import sys
