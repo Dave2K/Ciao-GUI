@@ -1636,6 +1636,7 @@
               "mode": "ui_e2e",
               "app_name": "Ciao-GUI",
               "app_package": "com.dave2k.ciaogui",
+              "app_activity": ".CiaoActivity",
               "avd_name": null,
               "serial": null,
               "profile": "Debug",
