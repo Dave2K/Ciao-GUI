@@ -111,9 +111,115 @@ jobs:
       - name: Install Trunk and Playwright
         run: |
           cargo install trunk --locked
-          python -m venv build/linux/web-e2e-venv
-          build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip playwright
-          build/linux/web-e2e-venv/bin/python -m playwright install --with-deps chromium
+          PLAYWRIGHT_VENV="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["platform"]["linux"]["targets"]["web"]["modules"]["python"]["playwright"]["virtualenv"])')"
+          python -m venv "$PLAYWRIGHT_VENV"
+          "$PLAYWRIGHT_VENV/bin/python" -m pip install --upgrade pip playwright
+          "$PLAYWRIGHT_VENV/bin/python" -m playwright install --with-deps chromium
 
       - name: Run Web browser E2E
         run: python scripts/test/test-suite.py --step web-e2e
+
+  android-runtime:
+    name: Android emulator API 37.0 — ${{ matrix.avd_name }}
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - avd_name: Medium_Phone_API_37.0
+            profile: pixel_7_pro
+            full_android: true
+          - avd_name: Small_Tablet_API_37.0
+            profile: Nexus 7
+            full_android: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/project-config/requirements.txt
+
+      - name: Install project configuration dependencies
+        run: python -m pip install -r scripts/project-config/requirements.txt
+
+      - name: Read configured Android JDK version
+        id: android-jdk
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import re
+          from pathlib import Path
+          project = json.loads(Path("project.json").read_text(encoding="utf-8"))
+          packages = project["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["apt"]["packages"]
+          versions = {
+              match.group(1)
+              for package in packages
+              if (match := re.fullmatch(r"openjdk-(\\d+)-jdk(?:-headless)?", package))
+          }
+          if len(versions) != 1:
+              raise SystemExit("Configurazione Android: atteso un solo pacchetto openjdk-<version>-jdk.")
+          print(f"version={next(iter(versions))}")
+          PY
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ steps.android-jdk.outputs.version }}
+
+      - name: Setup Rust stable
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Install Android Rust targets
+        run: rustup target add aarch64-linux-android x86_64-linux-android
+
+      - name: Prepare project build layout
+        run: python scripts/setup/setup-build.py
+
+      - name: Install configured Gradle distribution
+        run: |
+          GRADLE_VERSION="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["shared"]["gradle_version"])')"
+          GRADLE_SHA256="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["shared"]["gradle_sha256"])')"
+          GRADLE_ARCHIVE="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["archive"])')"
+          GRADLE_INSTALL="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["install_directory"])')"
+          mkdir -p "$(dirname "$GRADLE_ARCHIVE")" "$GRADLE_INSTALL"
+          curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "$GRADLE_ARCHIVE"
+          echo "${GRADLE_SHA256}  ${GRADLE_ARCHIVE}" | sha256sum --check
+          unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_INSTALL"
+          test -x "$GRADLE_INSTALL/gradle-${GRADLE_VERSION}/bin/gradle"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Android suites on configured API 37.0 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: "37.0"
+          system-image-api-level: "37.0"
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          avd-name: ${{ matrix.avd_name }}
+          force-avd-creation: true
+          channel: beta
+          ndk: "30.0.16248370"
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 8G
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          emulator-boot-timeout: 900
+          pre-emulator-launch-script: sdkmanager --install 'build-tools;37.0.0' --channel=1
+          script: python scripts/test/run-android-ci.py --avd-name "${{ matrix.avd_name }}" ${{ matrix.full_android && '--full-android' || '' }}
