@@ -853,7 +853,8 @@
                 "android_build_tools_version",
                 "gradle_version",
                 "gradle_sha256",
-                "vscode_extensions"
+                "vscode_extensions",
+                "android_min_sdk"
               ],
               "additionalProperties": false,
               "properties": {
@@ -885,6 +886,10 @@
                     "type": "string",
                     "minLength": 1
                   }
+                },
+                "android_min_sdk": {
+                  "type": "string",
+                  "minLength": 1
                 }
               }
             }
