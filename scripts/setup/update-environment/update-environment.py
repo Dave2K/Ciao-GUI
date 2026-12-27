@@ -276,6 +276,19 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
     return ok
 
 
+def configured_android_jdk_version(apt_packages: Sequence[str]) -> str:
+    versions = {
+        match.group(1)
+        for package in apt_packages
+        if (match := re.fullmatch(r"openjdk-(\d+)-jdk(?:-headless)?", package))
+    }
+    if len(versions) != 1:
+        raise ConfigError(
+            "La configurazione APT Android deve dichiarare un solo pacchetto openjdk-<version>-jdk."
+        )
+    return next(iter(versions))
+
+
 def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
     section("Integrità Kubuntu/Linux")
     errors = 0
@@ -341,14 +354,18 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
         java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
         java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
         javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
+        jdk_version = configured_android_jdk_version(apt_packages)
         if java.is_file() and javac.is_file():
             jv = command([java, "-version"], check=False).stdout
             jcv = command([javac, "-version"], check=False).stdout
-            jdk_ok = bool(re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv))
-            say("[OK] JDK 17" if jdk_ok else f"[{issue}] JDK 17 richiesto")
+            jdk_ok = bool(
+                re.search(rf'version "{re.escape(jdk_version)}[.]', jv)
+                and re.search(rf"javac {re.escape(jdk_version)}[.]", jcv)
+            )
+            say(f"[OK] JDK {jdk_version}" if jdk_ok else f"[{issue}] JDK {jdk_version} richiesto")
             errors += not jdk_ok and strict
         else:
-            say(f"[{issue}] JDK 17 non trovato")
+            say(f"[{issue}] JDK {jdk_version} non trovato")
             errors += strict
         required_files = (
             sdk / f"platforms/android-{ANDROID_PLATFORM}/android.jar",
