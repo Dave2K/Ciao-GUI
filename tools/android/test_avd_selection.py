@@ -85,7 +85,7 @@ class RunningAvdTests(unittest.TestCase):
         self.assertIn("  1) Pixel_8", output)
         self.assertIn("  2) Tablet", output)
 
-    def test_single_running_avd_is_selected_without_prompt(self):
+    def test_single_running_avd_still_requires_explicit_interactive_choice(self):
         outputs = [
             completed("Pixel_8\n"),
             completed("List of devices attached\nemulator-5554 device\n"),
@@ -95,11 +95,11 @@ class RunningAvdTests(unittest.TestCase):
         with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
             serial = AVD.choose_running_avd(
                 "adb", "emulator", interactive=True,
-                input_fn=lambda _prompt: self.fail("non deve chiedere una scelta"),
+                input_fn=lambda _prompt: "1",
                 output_fn=output.append,
             )
         self.assertEqual(serial, "emulator-5554")
-        self.assertEqual(output, [])
+        self.assertIn("  1) Pixel_8", output)
 
     def test_requested_serial_must_be_a_connected_installed_avd(self):
         outputs = [
@@ -119,6 +119,22 @@ class RunningAvdTests(unittest.TestCase):
         with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
             with self.assertRaisesRegex(AVD.AvdSelectionError, "non corrisponde a un AVD"):
                 AVD.choose_running_avd("adb", "emulator", requested_serial="R58M123456")
+
+    def test_requested_avd_name_selects_matching_running_device_without_prompt(self):
+        outputs = [
+            completed("Pixel_8\nTablet\n"),
+            completed("List of devices attached\nemulator-5554 device\nemulator-5556 device\n"),
+            completed("Pixel_8\n"),
+            completed("Tablet\n"),
+        ]
+        with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
+            self.assertEqual(
+                AVD.choose_running_avd(
+                    "adb", "emulator", requested_avd_name="Tablet",
+                    input_fn=lambda _prompt: self.fail("non deve chiedere una scelta"),
+                ),
+                "emulator-5556",
+            )
 
     def test_no_running_avd_is_reported(self):
         outputs = [
