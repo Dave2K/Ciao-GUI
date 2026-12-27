@@ -38,23 +38,15 @@ class BuildError(RuntimeError):
     """Errore di preparazione o compilazione Android."""
 
 
-GRADLE_VERSION = ""
-NDK_REVISION = ""
-ANDROID_API = ""
+ANDROID_MIN_SDK = ""
 GRADLE_INSTALL_DIRECTORY = ""
 
 
 def apply_shared_settings(project: dict, *, root: Path = ROOT) -> None:
     shared = project.get("execution", {}).get("environment", {}).get("shared")
-    required = ("gradle_version", "android_ndk_version", "android_min_sdk")
-    if not isinstance(shared, dict):
-        raise ConfigError("execution.environment.shared mancante o non valida.")
-    missing = [key for key in required if key not in shared]
-    if missing:
-        raise ConfigError("Parametri toolchain mancanti: " + ", ".join(missing))
-    for key in required:
-        if not isinstance(shared[key], str) or not shared[key].strip():
-            raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
+    minimum_sdk = shared.get("android_min_sdk") if isinstance(shared, dict) else None
+    if not isinstance(minimum_sdk, str) or not minimum_sdk.isdigit():
+        raise ConfigError("execution.environment.shared.android_min_sdk deve essere una versione minima numerica.")
     environment = project.get("execution", {}).get("environment", {})
     host = {"Linux": "linux", "Windows": "windows", "Darwin": "macos"}.get(platform.system())
     platform_config = environment.get("platform", {}).get(host, {}) if host else {}
@@ -74,12 +66,9 @@ def apply_shared_settings(project: dict, *, root: Path = ROOT) -> None:
         resolved.relative_to(root.resolve())
     except ValueError as error:
         raise ConfigError("Gradle install_directory deve rimanere nella repository.") from error
-    global GRADLE_VERSION, NDK_REVISION, ANDROID_API, GRADLE_INSTALL_DIRECTORY
-    GRADLE_VERSION = shared["gradle_version"]
-    NDK_REVISION = shared["android_ndk_version"]
-    ANDROID_API = shared["android_min_sdk"]
+    global ANDROID_MIN_SDK, GRADLE_INSTALL_DIRECTORY
+    ANDROID_MIN_SDK = minimum_sdk
     GRADLE_INSTALL_DIRECTORY = str(resolved)
-
 
 @dataclass
 class BuildContext:
@@ -234,34 +223,63 @@ def find_adb(sdk: Path) -> str:
     fail(f"ADB non trovato: {candidate}")
 
 
+def version_tuple(value: str) -> tuple[int, ...] | None:
+    match = re.search(r"(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?(?:\\.(\\d+))?", value)
+    return tuple(int(part or 0) for part in match.groups()) if match else None
+
+
 def find_ndk(sdk: Path) -> tuple[Path, str]:
     configured = os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME")
-    candidate = Path(configured).expanduser() if configured else sdk / "ndk" / NDK_REVISION
-    if not candidate.is_dir():
-        fail(
-            f"Android NDK non trovato: {candidate}. "
-            "Eseguire prima la task 30 UPDATE oppure impostare ANDROID_NDK_ROOT."
-        )
-    properties = candidate / "source.properties"
-    if not properties.is_file():
-        fail(f"source.properties mancante nell'NDK: {properties}")
-    match = re.search(r"^Pkg\.Revision\s*=\s*(.+?)\s*$", properties.read_text(encoding="utf-8"), re.MULTILINE)
-    if not match:
-        fail(f"Impossibile leggere la revisione NDK da {properties}")
-    revision = match.group(1)
-    if configured is None and revision != NDK_REVISION:
-        fail(f"Revisione NDK inattesa: {revision}; richiesta {NDK_REVISION}.")
-    return candidate.resolve(), revision
+    candidates = [Path(configured).expanduser()] if configured else sorted(
+        (sdk / "ndk").glob("*"), key=lambda item: version_tuple(item.name) or (), reverse=True
+    )
+    for candidate in candidates:
+        properties = candidate / "source.properties"
+        if not candidate.is_dir() or not properties.is_file():
+            continue
+        match = re.search(r"^Pkg\\.Revision\\s*=\\s*(.+?)\\s*$", properties.read_text(encoding="utf-8"), re.MULTILINE)
+        revision = match.group(1) if match else ""
+        if revision and version_tuple(revision):
+            return candidate.resolve(), revision
+    fail("Android NDK stabile non trovato. Eseguire prima la task 30 UPDATE oppure impostare ANDROID_NDK_ROOT.")
 
 
-def find_java_home() -> Path:
+def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
+    platforms = sdk / "platforms"
+    candidates: list[tuple[int, Path]] = []
+    for item in platforms.glob("android-*"):
+        match = re.fullmatch(r"android-(\\d+)(?:\\.\\d+)?", item.name)
+        if match and (item / "android.jar").is_file():
+            candidates.append((int(match.group(1)), item))
+    if not candidates:
+        fail(f"Nessuna Android SDK Platform stabile installata in {platforms}. Eseguire prima la task 30 UPDATE.")
+    return max(candidates, key=lambda item: item[0])
+
+
+def find_latest_gradle(install_root: Path) -> tuple[str, Path]:
+    candidates: list[tuple[tuple[int, ...], str, Path]] = []
+    for item in install_root.glob("gradle-*"):
+        if not item.is_dir():
+            continue
+        version = item.name.removeprefix("gradle-")
+        parsed = version_tuple(version)
+        binary = item / "bin" / executable_name("gradle")
+        if parsed and binary.is_file():
+            candidates.append((parsed, version, binary))
+    if not candidates:
+        fail(f"Nessuna distribuzione Gradle installata in {install_root}. Eseguire prima la task 30 UPDATE.")
+    _, version, binary = max(candidates, key=lambda item: item[0])
+    return version, binary
+
+
+def find_java_home() -> tuple[Path, int]:
     configured = os.environ.get("ANDROID_JAVA_HOME") or os.environ.get("JAVA_HOME")
     if configured:
         candidate = Path(configured).expanduser()
     else:
         javac = shutil.which("javac")
         if not javac:
-            fail("JDK 17 non trovato: installarlo o impostare ANDROID_JAVA_HOME.")
+            fail("JDK non trovato: installare il JDK corrente (minimo 17) o impostare ANDROID_JAVA_HOME.")
         candidate = Path(javac).resolve().parent.parent
     java = candidate / "bin" / executable_name("java")
     javac = candidate / "bin" / executable_name("javac")
@@ -269,14 +287,13 @@ def find_java_home() -> Path:
         fail(f"JDK incompleto in {candidate}: servono java e javac.")
     java_result = subprocess.run([str(java), "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
     javac_result = subprocess.run([str(javac), "-version"], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
-    java_match = re.search(r'version "(\d+)', java_result.stdout)
-    javac_match = re.search(r"javac\s+(\d+)", javac_result.stdout)
-    java_major = java_match.group(1) if java_match else "sconosciuta"
-    javac_major = javac_match.group(1) if javac_match else "sconosciuta"
-    if java_result.returncode or javac_result.returncode or java_major != "17" or javac_major != "17":
-        fail(f"Serve JDK 17 (java e javac). Rilevati: java {java_major}, javac {javac_major}.")
-    return candidate.resolve()
-
+    java_match = re.search(r'version "([0-9]+)', java_result.stdout)
+    javac_match = re.search(r"javac\\s+([0-9]+)", javac_result.stdout)
+    java_major = int(java_match.group(1)) if java_match else 0
+    javac_major = int(javac_match.group(1)) if javac_match else 0
+    if java_result.returncode or javac_result.returncode or java_major < 17 or javac_major < 17 or java_major != javac_major:
+        fail(f"Serve JDK >=17 con java e javac coerenti. Rilevati: java {java_major}, javac {javac_major}.")
+    return candidate.resolve(), java_major
 
 def prepare_context(args: argparse.Namespace, project: dict | None = None) -> BuildContext:
     if ROOT.name != "Ciao-GUI" or not (ROOT / "Cargo.toml").is_file() or not (ROOT / "Cargo.lock").is_file():
@@ -319,18 +336,17 @@ def prepare_context(args: argparse.Namespace, project: dict | None = None) -> Bu
         fail(f"Directory Cargo assente: {cargo_target}. Eseguire prima la preparazione directory build.")
     sdk = find_sdk()
     ndk, ndk_revision = find_ndk(sdk)
-    java_home = find_java_home()
+    java_home, java_major = find_java_home()
     adb = find_adb(sdk)
     ndk_tag = host_ndk_tag()
     gradle_root = Path(GRADLE_INSTALL_DIRECTORY)
     if not gradle_root.is_absolute():
         gradle_root = ROOT / gradle_root
-    gradle_dir = gradle_root / f"gradle-{GRADLE_VERSION}" / "bin"
-    gradle = gradle_dir / executable_name("gradle")
-    if not gradle.is_file():
-        fail(f"Gradle {GRADLE_VERSION} non disponibile: {gradle}. Eseguire prima la task 30 UPDATE.")
+    gradle_version, gradle = find_latest_gradle(gradle_root)
+    android_compile_sdk, _ = find_latest_android_platform(sdk)
     env = os.environ.copy()
     env.update({
+        "CIAO_GUI_ANDROID_COMPILE_SDK": str(android_compile_sdk),
         "ANDROID_HOME": str(sdk),
         "ANDROID_SDK_ROOT": str(sdk),
         "ANDROID_NDK_ROOT": str(ndk),
@@ -352,12 +368,13 @@ def prepare_context(args: argparse.Namespace, project: dict | None = None) -> Bu
     env["PATH"] = os.pathsep.join(part for part in path_parts if part)
     if not args.dry_run:
         version = run_command([str(gradle), "--version"], env=env, timeout=60)
-        if f"Gradle {GRADLE_VERSION}" not in version.stdout:
-            fail(f"Versione Gradle non valida: richiesta {GRADLE_VERSION}.")
+        if f"Gradle {gradle_version}" not in version.stdout:
+            fail(f"Versione Gradle non valida: attesa {gradle_version}.")
     print(f"SDK: {sdk}")
     print(f"NDK: {ndk} (versione {ndk_revision})")
-    print(f"JDK: {java_home} (Java 17)")
-    print(f"Gradle: {gradle} ({GRADLE_VERSION})")
+    print(f"JDK: {java_home} (Java {java_major}, minimo 17)")
+    print(f"Android SDK Platform: API {android_compile_sdk}")
+    print(f"Gradle: {gradle} ({gradle_version}, ultima release installata)")
     return BuildContext(
         profile=args.profile,
         serial=args.serial,
