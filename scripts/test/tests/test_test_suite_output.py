@@ -160,6 +160,12 @@ class TestSuiteOutputTests(unittest.TestCase):
                 with self.assertRaisesRegex(module.ProjectConfigError, "command_timeout"):
                     module.load_test_suite_timeouts(project)
 
+    def test_suite_timeouts_reject_malformed_parent_sections(self) -> None:
+        for project in ({}, {"execution": {"tools": None}}):
+            with self.subTest(project=project):
+                with self.assertRaises(module.ProjectConfigError):
+                    module.load_test_suite_timeouts(project)
+
     def test_suite_timeouts_reject_missing_and_unknown_keys(self) -> None:
         with self.assertRaisesRegex(module.ProjectConfigError, "target_step_timeout"):
             module.load_test_suite_timeouts({
