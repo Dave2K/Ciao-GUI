@@ -102,56 +102,56 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
     def test_malformed_json_is_rejected(self):
         self.write_params(raw='{"app_mode": }')
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "JSON non valido"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_duplicate_json_keys_are_rejected(self):
         raw = json.dumps(DEFAULT_PARAMS)[:-1] + ',"app_mode":"stop"}'
         self.write_params(raw=raw)
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "duplicata"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_unknown_key_is_rejected(self):
         self.write_params({"unexpected": True})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "unexpected"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_every_parameter_is_required(self):
         params = dict(DEFAULT_PARAMS)
         del params["serial"]
         self.write_params(raw=json.dumps(params))
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "serial"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_required_text_values_must_be_non_empty_strings(self):
         for key, value in (("app_name", ""), ("app_package", None), ("avd_name", 12)):
             with self.subTest(key=key):
                 self.write_params({key: value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, key):
-                    self.load(self.params_path)
+                    self.load(self.project_path)
 
     def test_serial_must_be_null_or_non_empty_string(self):
         for value in ("", 5554, False):
             with self.subTest(value=value):
                 self.write_params({"serial": value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, "serial"):
-                    self.load(self.params_path)
+                    self.load(self.project_path)
 
     def test_app_mode_must_be_supported(self):
         self.write_params({"app_mode": "launch"})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "app_mode"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_boolean_parameters_are_strict(self):
         self.write_params({"dry_run": "true"})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "dry_run"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_timeouts_must_be_positive_numbers(self):
         for key, value in (("timeout", 0), ("adb_timeout", -1), ("boot_timeout", True)):
             with self.subTest(key=key):
                 self.write_params({key: value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, key):
-                    self.load(self.params_path)
+                    self.load(self.project_path)
 
     def test_wait_time_can_be_zero(self):
         params = self.load(self.write_params({"wait_time": 0}))
@@ -160,7 +160,7 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
     def test_wait_time_cannot_be_negative(self):
         self.write_params({"wait_time": -0.1})
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "wait_time"):
-            self.load(self.params_path)
+            self.load(self.project_path)
 
     def test_only_project_config_cli_argument_is_accepted(self):
         args = LIFECYCLE.parse_arguments(["-c", "project-test.json"])
@@ -215,7 +215,7 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
     def test_invalid_configuration_stops_before_sdk_detection(self):
         self.write_params({"app_mode": "invalid"})
         with (
-            mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(self.params_path)]),
+            mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(self.project_path)]),
             mock.patch.object(LIFECYCLE, "find_sdk") as find_sdk,
             contextlib.redirect_stderr(io.StringIO()),
         ):
