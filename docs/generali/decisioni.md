@@ -91,6 +91,22 @@
 
 **Regola:** applicare il fuso `Europe/Rome`; non inventare timestamp storici. Dettagli e flusso sono definiti in [Tracciabilità delle attività](../comuni/documentazione-e-cronologia.md).
 
+## D-012 — Configurazione strutturale e operativa centralizzata
+
+**Decisione attuale:** anticipare la centralizzazione della configurazione in `project.json` rispetto al completamento della conversione degli strumenti Bash/PowerShell su Windows e macOS. Il contratto dovrà comprendere sia la descrizione strutturale del progetto sia i dati operativi condivisi necessari agli strumenti, inclusa la matrice host-target e le abilitazioni.
+
+**Motivazione:** completare prima le conversioni multipiattaforma e modificare successivamente ogni strumento per introdurre la configurazione centrale produrrebbe lavoro duplicato e più cicli di adeguamento. La prima implementazione viene quindi consolidata su Kubuntu e successivamente riutilizzata sugli altri host.
+
+**Vincoli:**
+- `project.json` è la fonte canonica dei dati strutturati propri del progetto e dei parametri operativi condivisi.
+- La documentazione mantiene spiegazioni, motivazioni, procedure e prove; non duplica valori configurabili.
+- Segreti, credenziali, identificativi di dispositivi e percorsi assoluti o preferenze strettamente locali restano fuori dal file versionato.
+- Stato di implementazione, abilitazione e verifica sono dimensioni distinte; lo stato runtime dell'ambiente non viene memorizzato come configurazione statica.
+- Gli strumenti selezionano la configurazione tramite `-c FILE`; in assenza del parametro usano il `project.json` canonico della repository.
+- La conversione Bash/PowerShell residua riprende dopo la stabilizzazione del contratto e della prima implementazione Kubuntu.
+
+**Stato:** decisione approvata; contratto dati e migrazione degli strumenti da realizzare.
+
 ## Manutenzione del registro
 
 - Aggiungere una decisione quando un vincolo architetturale o operativo viene scelto e mantenuto nel progetto.
