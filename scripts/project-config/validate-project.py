@@ -205,6 +205,103 @@ def validate_semantics(document: dict[str, Any]) -> list[str]:
     return errors
 
 
+
+def validate_execution(document: dict[str, Any]) -> list[str]:
+    """Valida riferimenti e vincoli della configurazione operativa v2."""
+    errors: list[str] = []
+    execution = document.get("execution")
+    if not isinstance(execution, dict):
+        return errors
+    host_ids = {x.get("id") for x in document.get("hosts", []) if isinstance(x, dict)}
+    target_ids = {x.get("id") for x in document.get("targets", []) if isinstance(x, dict)}
+    component_ids = {x.get("id") for x in document.get("components", []) if isinstance(x, dict)}
+
+    def check_hosts(values: Any, location: str) -> None:
+        if isinstance(values, list):
+            for index, host_id in enumerate(values):
+                if host_id not in host_ids:
+                    errors.append(f"{location}[{index}]: host inesistente {host_id!r}.")
+
+    layout_pairs: set[tuple[Any, Any]] = set()
+    for index, item in enumerate(execution.get("build_layout", [])):
+        if not isinstance(item, dict):
+            continue
+        host_id, target_id = item.get("host"), item.get("target")
+        location = f"execution.build_layout[{index}]"
+        if host_id not in host_ids:
+            errors.append(f"{location}.host: host inesistente {host_id!r}.")
+        if target_id not in target_ids:
+            errors.append(f"{location}.target: target inesistente {target_id!r}.")
+        pair = (host_id, target_id)
+        if pair in layout_pairs:
+            errors.append(f"{location}: configurazione build duplicata per {pair}.")
+        layout_pairs.add(pair)
+        for directory_index, directory in enumerate(item.get("directories", [])):
+            if isinstance(directory, str) and directory.strip():
+                path = Path(directory)
+                if path.is_absolute() or "\\" in directory or ".." in path.parts:
+                    errors.append(f"{location}.directories[{directory_index}]: percorso non relativo o non sicuro {directory!r}.")
+
+    host_target_pairs: set[tuple[Any, Any]] = set()
+    for index, item in enumerate(execution.get("host_targets", [])):
+        if not isinstance(item, dict):
+            continue
+        host_id, target_id = item.get("host"), item.get("target")
+        location = f"execution.host_targets[{index}]"
+        if host_id not in host_ids:
+            errors.append(f"{location}.host: host inesistente {host_id!r}.")
+        if target_id not in target_ids:
+            errors.append(f"{location}.target: target inesistente {target_id!r}.")
+        pair = (host_id, target_id)
+        if pair in host_target_pairs:
+            errors.append(f"{location}: associazione Host-Target duplicata {pair}.")
+        host_target_pairs.add(pair)
+
+    feature_ids: set[Any] = set()
+    for index, item in enumerate(execution.get("features", [])):
+        if not isinstance(item, dict):
+            continue
+        feature_id = item.get("id")
+        location = f"execution.features[{index}]"
+        if feature_id in feature_ids:
+            errors.append(f"{location}.id: feature duplicata {feature_id!r}.")
+        feature_ids.add(feature_id)
+        for component_index, component_id in enumerate(item.get("components", [])):
+            if component_id not in component_ids:
+                errors.append(f"{location}.components[{component_index}]: componente inesistente {component_id!r}.")
+
+    for collection in ("operations", "toolchains"):
+        ids: set[Any] = set()
+        for index, item in enumerate(execution.get(collection, [])):
+            if not isinstance(item, dict):
+                continue
+            item_id = item.get("id")
+            location = f"execution.{collection}[{index}]"
+            if item_id in ids:
+                errors.append(f"{location}.id: identificatore duplicato {item_id!r}.")
+            ids.add(item_id)
+            check_hosts(item.get("hosts"), f"{location}.hosts")
+
+    environment = execution.get("environment")
+    if isinstance(environment, dict):
+        platform_config = environment.get("platform")
+        if not isinstance(platform_config, dict):
+            errors.append("execution.environment.platform: deve essere un oggetto.")
+        else:
+            def check_enabled(value: Any, location: str) -> None:
+                if isinstance(value, dict):
+                    if "enabled" in value and not isinstance(value["enabled"], bool):
+                        errors.append(f"{location}.enabled: deve essere booleano.")
+                    for key, child in value.items():
+                        if key != "enabled":
+                            check_enabled(child, f"{location}.{key}")
+                elif isinstance(value, list):
+                    for child_index, child in enumerate(value):
+                        check_enabled(child, f"{location}[{child_index}]")
+            check_enabled(platform_config, "execution.environment.platform")
+    return errors
+
+
 def validate_document(
     document: Any,
     schema: dict[str, Any],
@@ -230,6 +327,7 @@ def validate_document(
 
     if isinstance(document, dict):
         errors.extend(validate_semantics(document))
+        errors.extend(validate_execution(document))
 
     return errors
 
