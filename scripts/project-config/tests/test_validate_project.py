@@ -178,6 +178,24 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
     def test_project_execution_build_layout_and_host_target_references_are_valid(self):
         self.assertEqual(validate_project.validate_execution(self.project), [])
 
+    def test_rejects_build_layout_without_host_target_mapping(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["host_targets"] = document["execution"]["host_targets"][1:]
+        self.assertTrue(any(
+            "associazione host-target non dichiarata" in error
+            for error in validate_project.validate_execution(document)
+        ))
+
+    def test_rejects_duplicate_build_directory_across_layouts(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["build_layout"][1]["directories"].append(
+            document["execution"]["build_layout"][0]["directories"][0]
+        )
+        self.assertTrue(any(
+            "directory build duplicata" in error
+            for error in validate_project.validate_execution(document)
+        ))
+
     def test_rejects_build_layout_path_traversal(self):
         document = copy.deepcopy(self.project)
         document["execution"]["build_layout"][0]["directories"].append("../outside")
