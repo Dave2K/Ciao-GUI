@@ -30,12 +30,13 @@ from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E
 from avd_selection import AvdSelectionError, avd_name_for_serial, choose_avd, resolve_emulator_path  # noqa: E402
 
 PARAM_KEYS = {
-    "mode", "app_name", "app_package", "avd_name", "serial", "profile",
+    "mode", "app_name", "app_package", "app_activity", "avd_name", "serial", "profile",
     "apk_path", "test_script", "test_args", "adb_timeout",
     "boot_timeout", "build_timeout", "install_timeout", "app_timeout",
     "test_timeout", "cleanup_timeout", "wait_time", "keep_app_open",
     "emulator_policy", "dry_run", "verbose",
 }
+OPTIONAL_PARAM_KEYS = {"avd_name", "app_activity"}
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
@@ -94,7 +95,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     if not isinstance(params, dict):
         raise ConfigError(f"Profilo Android {cli.scenario!r} non valido.")
     unknown = sorted(set(params) - PARAM_KEYS)
-    missing = sorted((PARAM_KEYS - {"avd_name"}) - set(params))
+    missing = sorted((PARAM_KEYS - OPTIONAL_PARAM_KEYS) - set(params))
     if unknown or missing:
         detail = []
         if unknown:
@@ -106,6 +107,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         "mode": validate_choice(params, "mode", MODES),
         "app_name": required_text(params, "app_name"),
         "app_package": required_text(params, "app_package"),
+        "app_activity": required_text(params, "app_activity") if params.get("app_activity") is not None else None,
         "avd_name": cli.avd_name.strip() if cli.avd_name and cli.avd_name.strip() else params.get("avd_name"),
         "serial": params["serial"],
         "profile": validate_choice(params, "profile", ("Debug", "Release")),
@@ -151,8 +153,8 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         raise ConfigError("'test_script' deve essere null con mode=ui_e2e: viene usata la suite android-ui-e2e.")
     if result["mode"] == "ui_e2e" and result["apk_path"] is not None:
         raise ConfigError("'apk_path' deve essere null con mode=ui_e2e: l'APK viene prodotto dal builder.")
-    if result["mode"] == "ui_e2e" and result["app_package"] != "com.dave2k.ciaogui":
-        raise ConfigError("mode=ui_e2e richiede app_package=com.dave2k.ciaogui.")
+    if result["mode"] == "ui_e2e" and not result["app_activity"]:
+        raise ConfigError("mode=ui_e2e richiede app_activity non vuota.")
     if result["mode"] == "ui_e2e" and result["test_args"]:
         raise ConfigError("test_args deve essere vuoto con mode=ui_e2e: la suite ha argomenti fissi.")
     if result["mode"] == "ui_e2e" and result["keep_app_open"]:
@@ -329,12 +331,12 @@ def force_stop_app_process(
         raise RunnerError(str(error)) from error
 
 
-def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
+def start_ui_e2e(adb: str, serial: str, package: str, activity: str, *, timeout: float, verbose: bool) -> None:
     # Il processo precedente è già stato arrestato e verificato dal chiamante.
     # NativeActivity usa launchMode=singleTop: am start può riutilizzare
     # un'istanza esistente e saltare onCreate(), dove viene impostata SLINT_MCP_PORT.
     started = run_process(
-        [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/.CiaoActivity",
+        [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/{activity}",
          "--ez", "ciao_gui_ui_testing", "true",
          "--ei", "ciao_gui_ui_testing_port", str(UI_E2E_PORT)],
         timeout=timeout, verbose=verbose,
@@ -536,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
                 timeout=config["app_timeout"], verbose=config["verbose"],
             )
             start_ui_e2e(
-                adb, serial, config["app_package"],
+                adb, serial, config["app_package"], config["app_activity"],
                 timeout=config["app_timeout"], verbose=config["verbose"],
             )
             report["phases"]["launch"] = {
@@ -578,7 +580,6 @@ def main(argv: list[str] | None = None) -> int:
                 "ADB": adb,
                 "CIAO_GUI_ANDROID_SERIAL": serial,
                 "CIAO_GUI_ANDROID_RUNNER_ACTIVE": "1",
-                "CIAO_GUI_UI_TESTING_PORT": str(UI_E2E_PORT),
             })
             tested = run_process(
                 ui_e2e_test_command(),
