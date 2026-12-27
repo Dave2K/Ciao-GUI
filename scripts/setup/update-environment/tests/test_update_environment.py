@@ -13,7 +13,6 @@ from unittest.mock import ANY, MagicMock, call, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "update-environment.py"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "params.test.json"
-PARAMS_EXAMPLE = Path(__file__).resolve().parents[1] / "params.example.json"
 
 SPEC = importlib.util.spec_from_file_location("update_environment", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
@@ -52,6 +51,23 @@ class UpdateEnvironmentTests(unittest.TestCase):
              contextlib.redirect_stdout(output):
             code = MODULE.main(arguments)
         return code, output.getvalue(), diagnostic, apply
+
+    def test_shared_toolchain_settings_come_from_project_json(self):
+        self.assertEqual(MODULE.ANDROID_NDK_VERSION, "30.0.16248370")
+        self.assertEqual(MODULE.ANDROID_PLATFORM, "37.0")
+        self.assertEqual(MODULE.BUILD_TOOLS_VERSION, "37.0.0")
+        self.assertEqual(MODULE.GRADLE_VERSION, "9.3.1")
+        self.assertEqual(len(MODULE.EXTENSIONS), 5)
+
+    def test_cli_uses_c_and_rejects_legacy_path(self):
+        args = MODULE.parse_arguments([
+            "--platform", "linux", "--target", "desktop", "-c", "project-test.json"
+        ])
+        self.assertEqual(args.config_path, "project-test.json")
+        with self.assertRaises(SystemExit):
+            MODULE.parse_arguments([
+                "--platform", "linux", "--target", "desktop", "-path", "params.json"
+            ])
 
     def test_order_automatico(self):
         order = MODULE.resolve_target_order(self.example_config()["platform"]["linux"]["targets"])
@@ -534,6 +550,7 @@ echo install
         run.assert_called_once_with([
             "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install", "--beta",
             "cmdline-tools/latest", "platform-tools",
+            "platforms/android-37.0", "build-tools/37.0.0", "ndk/30.0.16248370",
             "system-images/android-37.0/google_apis/x86_64",
         ], capture=False)
 
