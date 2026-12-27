@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -13,6 +14,10 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AndroidRestartTests(unittest.TestCase):
+    def test_mcp_port_comes_from_project_configuration(self):
+        project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
+        self.assertEqual(MODULE.PORT, project["execution"]["tools"]["native_ui_e2e"]["port"])
+
     def test_stop_android_app_uses_package_force_stop(self):
         with mock.patch.object(
             MODULE, "adb_run", return_value=mock.Mock(returncode=0, stdout="")
