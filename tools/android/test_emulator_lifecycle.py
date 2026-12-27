@@ -141,8 +141,10 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
                     self.load(self.project_path)
 
     def test_device_cli_arguments_must_be_non_empty_and_mutually_exclusive(self):
-        with self.assertRaisesRegex(LIFECYCLE.ConfigError, "non può essere vuoto"):
-            self.load(extra_args=["--serial", ""])
+        for argument in ("--serial", "--avd-name"):
+            with self.subTest(argument=argument):
+                with self.assertRaisesRegex(LIFECYCLE.ConfigError, "non può essere vuoto"):
+                    self.load(extra_args=[argument, ""])
         with self.assertRaises(SystemExit) as caught:
             LIFECYCLE.parse_arguments([
                 "--serial", "emulator-5554", "--avd-name", "Tablet_API",
