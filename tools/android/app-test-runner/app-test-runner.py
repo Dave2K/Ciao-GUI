@@ -37,7 +37,8 @@ PARAM_KEYS = {
 MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
-UI_E2E_PORT = 0
+DEFAULT_PROJECT_CONFIG = load_project_config(ROOT)
+UI_E2E_PORT = DEFAULT_PROJECT_CONFIG["execution"]["tools"]["native_ui_e2e"]["port"]
 
 
 class RunnerError(RuntimeError):
