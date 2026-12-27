@@ -133,12 +133,15 @@ def choose_running_avd(
     emulator: str,
     *,
     requested_serial: str | None = None,
+    requested_avd_name: str | None = None,
     interactive: bool | None = None,
     input_fn: Callable[[str], str] = input,
     output_fn: Callable[[str], object] = print,
 ) -> str:
     """Seleziona un AVD installato e già collegato; non accetta dispositivi fisici."""
     running = running_avds(adb, emulator)
+    if requested_serial and requested_avd_name:
+        raise AvdSelectionError("Specificare il seriale oppure il nome AVD, non entrambi.")
     if requested_serial:
         for serial in running.values():
             if serial == requested_serial:
@@ -147,13 +150,18 @@ def choose_running_avd(
             f"Il seriale {requested_serial!r} non corrisponde a un AVD installato e pronto. "
             f"AVD collegati: {', '.join(running) or 'nessuno'}."
         )
+    if requested_avd_name:
+        if requested_avd_name not in running:
+            raise AvdSelectionError(
+                f"L'AVD {requested_avd_name!r} non risulta installato e pronto su ADB. "
+                f"AVD collegati: {', '.join(running) or 'nessuno'}."
+            )
+        return running[requested_avd_name]
     if not running:
         raise AvdSelectionError(
             "Nessun AVD installato risulta già avviato e pronto su ADB. "
             "Avviare prima un AVD e ripetere il test."
         )
-    if len(running) == 1:
-        return next(iter(running.values()))
     try:
         selected = choose_value(
             "AVD già avviati e pronti: scegliere quello su cui eseguire il test.",
