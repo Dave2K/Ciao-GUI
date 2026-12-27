@@ -125,7 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("=========================================")
     try:
         root = prepare(Path(__file__), config_path=args.config_path)
-    except (SetupBuildError, OSError) as exc:
+    except (SetupBuildError, ProjectConfigError, OSError) as exc:
         elapsed = time.monotonic() - started
         print(f"ERRORE: {exc}", file=sys.stderr)
         print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s (exit 1)")
