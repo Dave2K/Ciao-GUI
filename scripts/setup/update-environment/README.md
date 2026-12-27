@@ -40,6 +40,6 @@ La directory dell'Android SDK resta una preferenza locale: viene rilevata tramit
 
 I test unitari sono in `scripts/setup/update-environment/tests/test_update_environment.py` e fanno parte della discovery Python della CI. Coprono selezione dei moduli, diagnostica, installazione configurata, percorsi Gradle, versioni e rifiuto di parametri mancanti o traversal.
 
-La CI Linux verifica anche compilazione Native/Web, Native UI E2E e Web Playwright E2E. Questi test non sostituiscono la verifica dell'aggiornamento effettivo sul sistema Kubuntu dell'utente.
+La CI verifica compilazione Native/Web, Native UI E2E e Web Playwright E2E; un job Android separato esegue le suite runtime su emulatori API 37.0 Phone/Tablet. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Kubuntu dell'utente.
 
 **Ultimo aggiornamento:** 2026-12-27 — rimossi i fallback dei percorsi Linux; versioni e directory operative derivano dalle fonti canoniche.
