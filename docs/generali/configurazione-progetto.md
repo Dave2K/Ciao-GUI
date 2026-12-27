@@ -6,7 +6,7 @@ Definire un modello che descriva un progetto software come entità autonoma, sen
 
 Il modello descrive che cosa realizza il progetto, come è organizzato, quali tecnologie impiega, su quali piattaforme opera, quali ambienti possono essere usati per svilupparlo e quali destinazioni di build o distribuzione sono previste.
 
-Questo documento descrive il modello concettuale e il contratto normativo v1 attualmente implementato nello JSON Schema e nel validatore semantico. La configurazione concreta di ogni istanza è mantenuta nel relativo file `project.json`; la sua mappatura è documentata separatamente nella documentazione specifica dell'istanza. È stata approvata l'evoluzione a un contratto successivo che includa anche la configurazione operativa condivisa: fino alla sua implementazione, le sezioni che descrivono il perimetro v1 restano la specifica dello stato corrente, non il modello finale desiderato.
+Il modello strutturale originario v1 è stato esteso al contratto v2, che aggiunge la configurazione operativa condivisa. Lo schema v2 e il validatore semantico definiscono il contratto corrente; `project.json` contiene la configurazione concreta dell'istanza. La documentazione specifica dell'istanza continua a descrivere motivazioni, procedure e dettagli non adatti a una rappresentazione strutturata.
 
 ## Principi del modello
 
@@ -16,12 +16,12 @@ Questo documento descrive il modello concettuale e il contratto normativo v1 att
 4. **Le repository descrivono la collocazione versionata.** Una repository può contenere più componenti e un componente può avere contenuti distribuiti su più repository; non si assume una corrispondenza uno-a-uno.
 5. **Le tecnologie descrivono come è realizzato un componente.** Linguaggi, framework, librerie, runtime e strumenti di build devono essere distinguibili per tipologia e ruolo.
 6. **Piattaforma, host e target sono concetti distinti.** La piattaforma identifica un ambiente tecnologico; l'host è l'ambiente sul quale si sviluppa o compila; il target è la destinazione per cui si costruisce o distribuisce un prodotto o componente.
-7. **Il modello è descrittivo, non operativo.** Non deve contenere comandi, task, autorizzazioni, disponibilità momentanea degli strumenti o risultati dettagliati delle esecuzioni.
-8. **Le informazioni devono avere una fonte canonica.** La configurazione conterrà identificatori e riferimenti essenziali, senza duplicare documentazione architetturale, istruzioni o registri di test.
+7. **La configurazione separa progetto e stato runtime.** Può contenere abilitazioni, capacità implementate, requisiti, associazioni host-target e parametri operativi condivisi; non contiene disponibilità momentanea degli strumenti, credenziali, percorsi assoluti locali o risultati volatili delle esecuzioni.
+8. **Le informazioni devono avere una fonte canonica.** La configurazione contiene i dati strutturati consumati dagli strumenti, senza duplicare spiegazioni architetturali, istruzioni procedurali o registri di test.
 
 ## Entità concettuali
 
-Le entità seguenti costituiscono il modello concettuale v1. I nomi identificano i tipi del dominio; la loro rappresentazione JSON è definita nella specifica dei dati.
+Le entità seguenti costituiscono il modello concettuale strutturale. I nomi identificano i tipi del dominio; la loro rappresentazione JSON è definita nella specifica dei dati.
 
 ### Project — Progetto
 
@@ -276,31 +276,28 @@ Lo JSON Schema eseguibile è [schemas/project.schema.json](../../schemas/project
 - I documenti v1 non possono contenere proprietà sconosciute; non si applica una tolleranza silenziosa.
 - Distribution Channel resta fuori da v1 e richiederà un'estensione versionata quando esisterà un requisito concreto.
 
-## Evoluzione approvata — configurazione operativa centralizzata
+## Configurazione operativa v2
 
-La decisione D-012 estende il perimetro futuro di `project.json`: il file dovrà descrivere non soltanto le entità strutturali, ma anche i dati condivisi necessari agli strumenti per operare sul progetto.
+Il contratto v2 aggiunge la sezione obbligatoria `execution`, suddivisa in:
 
-L'evoluzione dovrà introdurre, con contratto versionato e schema esplicito:
+- **`build_layout`**: directory relative degli artefatti/cache per ogni coppia host-target. I percorsi sono relativi alla directory locale `build/`; non possono contenere traversal o percorsi assoluti.
+- **`host_targets`**: matrice esplicita di compatibilità operativa. `enabled`, `implementation` e `verification` sono dimensioni indipendenti.
+- **`features`**: funzionalità di prodotto, relativa abilitazione, stato di implementazione e componenti coinvolti.
+- **`operations`**: catalogo delle operazioni condivise, loro abilitazione, stato di implementazione e host previsti.
+- **`toolchains`**: strumenti e requisiti/versioni condivisi, associati agli host previsti.
+- **`environment`**: configurazione dei moduli di preparazione ambiente per piattaforma/target, con ordine, abilitazioni, pacchetti, versioni, URL e checksum necessari agli updater.
 
-- associazioni operative tra Host e Target, senza confonderle con le relazioni strutturali v1;
-- categorie di operazione (per esempio setup, build, test, run, packaging, diagnostica e pulizia);
-- stato implementato e abilitato separatamente per host, target, operazione e moduli;
-- prerequisiti, toolchain, componenti, vincoli di versione, package e dipendenze operative;
-- configurazioni di build condivise, inclusi layout relativi degli artefatti;
-- identificatori stabili e riferimenti alla documentazione canonica per i dettagli procedurali.
+Il contratto distingue esplicitamente:
+1. supporto previsto dal modello prodotto-target;
+2. compatibilità host-target;
+3. abilitazione della funzionalità o dell'operazione;
+4. disponibilità del codice/strumento che implementa l'operazione;
+5. verifica effettivamente eseguita, con evidenza nella documentazione canonica.
 
-Il nuovo modello dovrà distinguere almeno quattro dimensioni che non sono intercambiabili:
+La presenza di una voce in configurazione non prova che sia implementata o verificata. Lo stato runtime (tool installati, dispositivi collegati, SDK disponibili) deve essere rilevato dagli strumenti e non scritto nel file centrale.
 
-1. **supporto previsto**: il progetto dichiara di voler coprire un target;
-2. **implementazione disponibile**: esiste il codice/strumento necessario;
-3. **abilitazione**: l'operazione è autorizzata nella configurazione;
-4. **verifica**: esistono evidenze per uno specifico host, target e scenario.
+La CLI comune usa `-c FILE`; se omesso, il lettore individua `project.json` nella root della repository indipendentemente dalla directory corrente. Le fixture di test possono usare un `project-test.json` separato.
 
-La disponibilità effettiva di SDK, toolchain, dispositivi, servizi e credenziali è uno stato runtime rilevato durante i controlli: non va registrato come valore statico in `project.json`.
-
-I percorsi relativi convenzionali del progetto possono essere configurati centralmente; percorsi assoluti del clone, preferenze personali, credenziali, segreti e identificativi locali restano fuori dal file versionato. I dettagli dei comandi e le procedure continuano a essere spiegati nei documenti canonici, mentre i valori strutturati consumati dagli script hanno una sola fonte.
-
-Il contratto v1 resta invariato finché schema, validatore, esempi, lettore comune, script e test non vengono aggiornati insieme. Le modifiche incompatibili richiederanno una nuova `schema_version`; non si aggiungeranno campi operativi v2 al documento v1 senza un'evoluzione esplicita dello schema.
 
 ## Relazioni e cardinalità
 
@@ -378,4 +375,4 @@ La verifica fa emergere i seguenti confini da preservare:
 
 Aggiornare questo documento quando cambiano il modello concettuale, il contratto dati, le regole di validazione o i criteri generali di evoluzione. La specifica v1 resta la descrizione del contratto attualmente implementato; la nuova configurazione operativa sarà definita in una versione successiva. Non aggiornare questo documento per registrare i valori o lo stato di una singola istanza: tali informazioni appartengono al relativo `project.json` e alla documentazione specifica di mappatura.
 
-**Ultimo aggiornamento:** 2026-12-27 — separati modello riutilizzabile e mappatura concreta dell'istanza; registrata l'evoluzione approvata verso la configurazione operativa centralizzata.
+**Ultimo aggiornamento:** 2026-12-27 — contratto v2 esteso alla configurazione operativa condivisa, matrice host-target e build layout.
