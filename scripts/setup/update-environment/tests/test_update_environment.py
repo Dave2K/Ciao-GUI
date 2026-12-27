@@ -321,7 +321,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_trunk=False,
             check_vscode=True,
             rust_targets=[],
-            trunk_minimum_version="0.22.2",
+            trunk_minimum_version=None,
         )
         playwright.assert_not_called()
 
@@ -344,6 +344,16 @@ class UpdateEnvironmentTests(unittest.TestCase):
                     MODULE.gradle_installation_paths({"archive": "../../outside.zip"})
                 with self.assertRaises(MODULE.ConfigError):
                     MODULE.gradle_installation_paths({"version": "../../outside"})
+                with self.assertRaises(MODULE.ConfigError):
+                    MODULE.gradle_installation_paths({"install_directory": "build/android/cache/custom-gradle"})
+                with self.assertRaises(MODULE.ConfigError):
+                    MODULE.gradle_installation_paths({"archive": "build/android/cache/downloads/custom.zip"})
+                with patch.object(MODULE, "GRADLE_VERSION", "../../outside"):
+                    with self.assertRaises(MODULE.ConfigError):
+                        MODULE.gradle_installation_paths({
+                            "install_directory": "build/android/cache/custom-gradle",
+                            "archive": "build/android/cache/downloads/custom.zip",
+                        })
 
     def test_trunk_update_uses_configured_install_command(self):
         with patch.object(MODULE, "command") as run:
@@ -392,6 +402,28 @@ class UpdateEnvironmentTests(unittest.TestCase):
             rust_targets=[], trunk_minimum_version="0.23.0",
         )
         playwright.assert_called_once_with(playwright_config)
+
+
+    def test_configured_project_path_requires_a_value_and_rejects_escape(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.configured_project_path(None, "playwright.virtualenv")
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.configured_project_path("../outside", "playwright.virtualenv")
+
+    def test_check_playwright_requires_configured_virtualenv(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.check_playwright({"packages": ["playwright"], "browsers": ["chromium"]})
+
+    def test_update_playwright_requires_configured_package_and_browser_lists(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.update_playwright({
+                "python_minimum": "3.11",
+                "virtualenv": "build/custom-playwright-env",
+                "packages": ["playwright"],
+            })
+
+    def test_cargo_minimum_rust_version_comes_from_workspace_manifest(self):
+        self.assertEqual(MODULE.cargo_minimum_rust_version(), (1, 95, 0, 0))
 
     def test_version_tuple(self):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
