@@ -26,7 +26,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.x"
           cache: pip
           cache-dependency-path: scripts/project-config/requirements.txt
 
@@ -53,7 +53,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.x"
           cache: pip
           cache-dependency-path: scripts/project-config/requirements.txt
 
@@ -119,19 +119,75 @@ jobs:
       - name: Run Web browser E2E
         run: python scripts/test/test-suite.py --step web-e2e
 
+  android-sdk-metadata:
+    name: Resolve latest stable Android SDK
+    runs-on: ubuntu-latest
+    outputs:
+      api-level: ${{ steps.sdk.outputs.api-level }}
+      system-image-target: ${{ steps.sdk.outputs.system-image-target }}
+    steps:
+      - name: Install latest Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve newest stable platform with Google APIs image
+        id: sdk
+        shell: bash
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import re
+          import subprocess
+
+          def package_list(pattern):
+              result = subprocess.run(
+                  ["android", f"--sdk={__import__('os').environ.get('RUNNER_TEMP', '/tmp')}/android-sdk",
+                   "sdk", "list", "--all", pattern],
+                  text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
+              )
+              if result.returncode:
+                  raise SystemExit(result.stdout)
+              return result.stdout.splitlines()
+
+          platforms = set()
+          for line in package_list("platforms/android-*"):
+              match = re.match(r"^\\s*platforms/android-([0-9.]+)\\s+", line)
+              if match:
+                  platforms.add(match.group(1))
+
+          images = []
+          for line in package_list("system-images/android-*/google_apis*/x86_64"):
+              match = re.match(
+                  r"^\\s*system-images/android-([0-9.]+)/([^/\\s]+)/x86_64\\s+",
+                  line,
+              )
+              if match and match.group(1) in platforms:
+                  images.append((tuple(int(part) for part in match.group(1).split(".")),
+                                 match.group(1), match.group(2)))
+
+          if not images:
+              raise SystemExit("Nessuna system image stabile Google APIs x86_64 disponibile.")
+          _, api, target = max(
+              images,
+              key=lambda item: (item[0], item[2] == "google_apis_ps16k", item[2]),
+          )
+          print(f"api-level={api}")
+          print(f"system-image-target={target}")
+          PY
+
   android-runtime:
-    name: Android emulator API 37 — ${{ matrix.avd_name }}
-    needs: quality
+    name: Android emulator current stable — ${{ matrix.avd_name }}
+    needs: [quality, android-sdk-metadata]
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - avd_name: Medium_Phone_API_37.0
+          - avd_name: Ciao_CI_Phone
             profile: pixel_7_pro
             full_android: true
-          - avd_name: Small_Tablet_API_37.0
+          - avd_name: Ciao_CI_Tablet
             profile: Nexus 7
             full_android: false
     steps:
@@ -141,37 +197,37 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.x"
           cache: pip
           cache-dependency-path: scripts/project-config/requirements.txt
 
       - name: Install project configuration dependencies
         run: python -m pip install -r scripts/project-config/requirements.txt
 
-      - name: Read configured Android JDK version
-        id: android-jdk
-        run: |
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          import re
-          from pathlib import Path
-          project = json.loads(Path("project.json").read_text(encoding="utf-8"))
-          packages = project["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["apt"]["packages"]
-          versions = {
-              match.group(1)
-              for package in packages
-              if (match := re.fullmatch(r"openjdk-(\d+)-jdk(?:-headless)?", package))
-          }
-          if len(versions) != 1:
-              raise SystemExit("Configurazione Android: atteso un solo pacchetto openjdk-<version>-jdk.")
-          print(f"version={next(iter(versions))}")
-          PY
-
-      - name: Setup Java
+      - name: Setup latest stable Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: ${{ steps.android-jdk.outputs.version }}
+          java-version: latest
+          check-latest: true
+
+      - name: Verify Android JDK minimum
+        run: |
+          java -version
+          javac -version
+          python - <<'PY'
+          import re
+          import subprocess
+          import sys
+          java = subprocess.run(["java", "-version"], text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, check=False).stdout
+          javac = subprocess.run(["javac", "-version"], text=True, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, check=False).stdout
+          jm = re.search(r'version "([0-9]+)', java)
+          cm = re.search(r"javac\\s+([0-9]+)", javac)
+          if not jm or not cm or int(jm.group(1)) < 17 or jm.group(1) != cm.group(1):
+              raise SystemExit(f"JDK >=17 coerente richiesto; java={java!r}, javac={javac!r}")
+          PY
 
       - name: Setup Rust stable
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -194,21 +250,12 @@ jobs:
           timeouts["command_timeout"] = max(timeouts["command_timeout"], 1800)
           timeouts["target_step_timeout"] = max(timeouts["target_step_timeout"], 3600)
           Path("build/project-ci-android.json").write_text(
-              json.dumps(config, indent=2) + "\n", encoding="utf-8"
+              json.dumps(config, indent=2) + "\\n", encoding="utf-8"
           )
           PY
 
-      - name: Install configured Gradle distribution
-        run: |
-          GRADLE_VERSION="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["shared"]["gradle_version"])')"
-          GRADLE_SHA256="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["shared"]["gradle_sha256"])')"
-          GRADLE_ARCHIVE="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["archive"])')"
-          GRADLE_INSTALL="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["install_directory"])')"
-          mkdir -p "$(dirname "$GRADLE_ARCHIVE")" "$GRADLE_INSTALL"
-          curl -fsSL "https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip" -o "$GRADLE_ARCHIVE"
-          echo "${GRADLE_SHA256}  ${GRADLE_ARCHIVE}" | sha256sum --check
-          unzip -q "$GRADLE_ARCHIVE" -d "$GRADLE_INSTALL"
-          test -x "$GRADLE_INSTALL/gradle-${GRADLE_VERSION}/bin/gradle"
+      - name: Install and verify latest stable Android toolchain
+        run: python scripts/setup/update-environment/update-environment.py --platform linux --target android
 
       - name: Enable KVM
         run: |
@@ -216,18 +263,16 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run Android suites on configured API 37.0 emulator
+      - name: Run Android suites on latest stable emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: "37.0"
-          system-image-api-level: "37.0"
-          target: google_apis_ps16k
+          api-level: ${{ needs.android-sdk-metadata.outputs.api-level }}
+          system-image-api-level: ${{ needs.android-sdk-metadata.outputs.api-level }}
+          target: ${{ needs.android-sdk-metadata.outputs.system-image-target }}
           arch: x86_64
           profile: ${{ matrix.profile }}
           avd-name: ${{ matrix.avd_name }}
           force-avd-creation: true
-          channel: beta
-          ndk: "30.0.16248370"
           cores: 4
           ram-size: 4096M
           heap-size: 512M
