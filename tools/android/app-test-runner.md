@@ -45,12 +45,20 @@ Entry point del launcher Android Linux:
 
 Il launcher delega all'orchestratore e inoltra gli argomenti CLI supportati, inclusi `-c FILE`, `--scenario ID` e `--avd-name NOME`.
 
-Configurazione alternativa:
+Esempi di esecuzione:
 
-    python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline
+```bash
+# Selezione interattiva dell'AVD:
+python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline
+
+# Selezione esplicita, utile anche in automazione o senza terminale interattivo:
+python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline --avd-name "Nome_AVD"
+
+# Scenario UI E2E:
 python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e
+```
 
-La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato ai componenti figli tramite configurazioni temporanee e non viene mai scritto nel `project.json` o in configurazioni persistenti. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato ai componenti figli tramite configurazioni temporanee e non viene mai scritto nel `project.json` o in configurazioni persistenti. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Se lo script è eseguito senza un terminale interattivo, omettere `--avd-name` produce un errore di selezione mancante: nelle automazioni il parametro deve quindi essere specificato. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
