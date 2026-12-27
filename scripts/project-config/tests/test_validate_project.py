@@ -60,6 +60,31 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
     def test_schema_is_valid_draft_2020_12(self):
         validate_project.Draft202012Validator.check_schema(self.schema)
 
+    def test_config_path_defaults_to_repository_project_json(self):
+        args = validate_project.parse_args([])
+        self.assertIsNone(args.config_path)
+        self.assertEqual(
+            validate_project.resolve_config_path(args.config_path),
+            validate_project.DEFAULT_CONFIG_PATH,
+        )
+
+    def test_config_path_relative_to_repository_root(self):
+        args = validate_project.parse_args(["-c", "schemas/examples/cli.json"])
+        self.assertEqual(
+            validate_project.resolve_config_path(args.config_path),
+            (ROOT / "schemas" / "examples" / "cli.json").resolve(),
+        )
+
+    def test_config_path_accepts_absolute_path(self):
+        absolute = ROOT / "schemas" / "examples" / "cli.json"
+        args = validate_project.parse_args(["-c", str(absolute)])
+        self.assertEqual(validate_project.resolve_config_path(args.config_path), absolute)
+
+    def test_legacy_path_argument_is_rejected(self):
+        with self.assertRaises(SystemExit) as caught:
+            validate_project.parse_args(["-path", "project.json"])
+        self.assertEqual(caught.exception.code, 2)
+
     def test_rejects_duplicate_ids_across_collections(self):
         self.document["components"].append(
             copy.deepcopy(self.document["components"][0])
