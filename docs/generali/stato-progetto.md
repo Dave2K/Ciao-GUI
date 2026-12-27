@@ -1,7 +1,7 @@
 # Stato del progetto
 
 **Branch di integrazione:** `main`.  
-**Priorità corrente:** completare la copertura automatica e UI multipiattaforma. La baseline E2E Native Desktop e Web Playwright presente su Kubuntu deve essere allineata anche su Windows e macOS; gli scenari Native condivisi devono essere adattati e verificati su Android e iOS. Le anomalie Android non bloccanti non devono rallentare il lavoro, ma le verifiche UI Android/iOS restano parte della copertura mobile.
+**Priorità corrente:** centralizzare in `project.json` la configurazione strutturale e operativa del progetto, aggiornando schema, validatore, lettore comune, script, task e test. La prima implementazione e validazione avverranno su Kubuntu; il completamento delle conversioni Bash/PowerShell su Windows e macOS è temporaneamente subordinato a questa attività. La copertura UI multipiattaforma resta un obiettivo successivo, non annullato.
 
 ## Prodotto
 
