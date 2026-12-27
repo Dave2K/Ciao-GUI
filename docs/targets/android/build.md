@@ -28,7 +28,8 @@ L'orchestratore `tools/android/app-test-runner/app-test-runner.py` coordina:
 3. verifica SDK/NDK e JDK 17;
 4. avvio dell'AVD soltanto se spento e attesa del boot;
 5. selezione ABI e target Rust;
-6. build Rust e APK Gradle;
+6. invocazione del builder con il seriale runtime tramite `--serial` e configurazione persistente selezionata tramite `-c FILE`;
+7. build Rust e APK Gradle;
 7. installazione, avvio e test funzionale;
 8. cleanup dell'app (rimozione dai Recenti quando presente, `am force-stop` e verifica del processo), del port forwarding e dell'AVD secondo la policy. Nel target aggregato smoke e probe arrestano/verificano il processo prima dell'avvio e il coordinatore ripete il cleanup dopo l'ultimo step.
 
