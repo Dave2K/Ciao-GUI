@@ -206,18 +206,18 @@ if (Test-Command 'python') {
         $DetectedPython = [version]::new([int]$Matches[1], [int]$Matches[2], [int]$Matches[3])
     }
 }
-if (-not $DetectedPython -or $DetectedPython -lt $BootstrapMinimumPython) {
+if (-not $DetectedPython) {
     if (-not (Test-Command 'winget')) {
         throw "Python $($BootstrapPython.minimum_version) richiesto ma winget non è disponibile per installare $($BootstrapPython.package_id)."
     }
-    if (-not $DetectedPython) {
-        Invoke-Checked 'winget' @('install', '--id', $BootstrapPython.package_id, '--exact', '--scope', $BootstrapPython.install_scope, '--accept-source-agreements', '--accept-package-agreements')
-    } elseif ($BootstrapPython.update) {
-        Invoke-WingetUpgrade -PackageId $BootstrapPython.package_id -Label "Python $($BootstrapPython.minimum_version)"
-    }
-    if (-not (Test-Command 'python')) {
-        throw 'Python è stato installato/aggiornato, ma non è ancora disponibile nel PATH. Riaprire il terminale e rilanciare la procedura.'
-    }
+    Invoke-Checked 'winget' @('install', '--id', $BootstrapPython.package_id, '--exact', '--scope', $BootstrapPython.install_scope, '--accept-source-agreements', '--accept-package-agreements')
+} elseif ($BootstrapPython.update -and (Test-Command 'winget')) {
+    Invoke-WingetUpgrade -PackageId $BootstrapPython.package_id -Label "Python $($BootstrapPython.minimum_version)"
+} elseif ($DetectedPython -lt $BootstrapMinimumPython) {
+    throw "Python $($BootstrapPython.minimum_version) richiesto ma winget non è disponibile per aggiornarlo."
+}
+if (-not (Test-Command 'python')) {
+    throw 'Python è stato installato/aggiornato, ma non è ancora disponibile nel PATH. Riaprire il terminale e rilanciare la procedura.'
 }
 $bootstrapVersionOutput = (& python --version 2>&1 | Out-String).Trim()
 if ($bootstrapVersionOutput -notmatch '^Python (\d+)\.(\d+)\.(\d+)') { throw "Versione Python non riconosciuta dopo il bootstrap: $bootstrapVersionOutput" }
@@ -236,11 +236,24 @@ $script:WindowsPlatform = $script:WindowsConfig.platform
 $script:WindowsShared = $script:WindowsConfig.shared
 $script:RustConfig = $script:WindowsPlatform.targets.common.modules.rust
 $script:PythonConfig = $script:WindowsPlatform.targets.common.modules.python
+$script:RequirementsConfig = $script:WindowsPlatform.targets.common.modules.requirements
 $script:GitConfig = $script:WindowsPlatform.targets.common.modules.git
 $script:VSCodeConfig = $script:WindowsPlatform.targets.common.modules.vscode
 $script:VisualStudioConfig = $script:WindowsPlatform.targets.desktop.modules.visual_studio
 $script:TrunkConfig = $script:WindowsPlatform.targets.web.modules.trunk
 $script:PlaywrightConfig = $script:WindowsPlatform.targets.web.modules.playwright
+if ([version]$PSVersionTable.PSVersion -lt [version]$script:RequirementsConfig.powershell_minimum_version) {
+    throw "PowerShell $($script:RequirementsConfig.powershell_minimum_version) o superiore richiesto."
+}
+if ($script:RequirementsConfig.repository_root_required) {
+    $rootPrefix = & git -C $RepoDir rev-parse --show-prefix 2>$null
+    if ($LASTEXITCODE -ne 0 -or $rootPrefix) { throw "La procedura deve essere avviata dalla root Git: $RepoDir" }
+}
+foreach ($requiredFile in $script:RequirementsConfig.required_files) {
+    if (-not (Test-Path -LiteralPath (Join-Path $RepoDir $requiredFile) -PathType Leaf)) {
+        throw "File richiesto dalla configurazione non trovato: $requiredFile"
+    }
+}
 if (-not $script:WindowsPlatform.enabled -or -not $script:PlaywrightConfig.enabled) {
     throw 'La configurazione Windows/Web risulta disabilitata ma l’updater Windows richiede entrambi i target.'
 }
@@ -270,9 +283,12 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
             Write-Fail "La cartella attesa non coincide con la root Git (percorso relativo: $gitPrefixOutput)."
         } else { Write-Fail "La cartella non appartiene a un repository Git: $RepoDir" }
     } else { Write-Fail 'Git non trovato nel PATH.' }
-    if (-not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.toml') -PathType Leaf) -or
-        -not (Test-Path -LiteralPath (Join-Path $RepoDir 'Cargo.lock') -PathType Leaf)) {
-        Write-Fail 'Cargo.toml o Cargo.lock non trovato nella root del repository.'
+    foreach ($requiredFile in $script:RequirementsConfig.required_files) {
+        if (Test-Path -LiteralPath (Join-Path $RepoDir $requiredFile) -PathType Leaf) {
+            Write-Ok "File richiesto presente: $requiredFile"
+        } else {
+            Write-Fail "File richiesto mancante: $requiredFile"
+        }
     }
     
     Write-Host "Ciao-GUI | controllo ambiente | $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss K')"
@@ -345,11 +361,14 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
         foreach ($rustTarget in $script:RustConfig.update.targets) {
             if ($targets -contains $rustTarget) { Write-Ok "Target $rustTarget installato" } else { Write-Warn "Target $rustTarget mancante." }
         }
+        $cargoValidation = @($script:RequirementsConfig.cargo_validation_command -split '\s+')
+        if ($cargoValidation[0] -ne 'cargo') { throw "Comando di validazione Cargo non supportato: $($script:RequirementsConfig.cargo_validation_command)" }
+        $cargoArguments = @($cargoValidation | Select-Object -Skip 1)
         Push-Location $RepoDir
-        & cargo metadata --locked --no-deps --format-version 1 *> $null
+        & $cargoValidation[0] @cargoArguments *> $null
         $metadataExit = $LASTEXITCODE
         Pop-Location
-        if ($metadataExit -eq 0) { Write-Ok 'Workspace Cargo e Cargo.lock coerenti' } else { Write-Fail 'cargo metadata --locked non riuscito.' }
+        if ($metadataExit -eq 0) { Write-Ok 'Workspace Cargo coerente con la configurazione' } else { Write-Fail 'Comando di validazione Cargo configurato non riuscito.' }
     }
     
     if (Test-Command 'trunk') {
