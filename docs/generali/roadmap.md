@@ -19,6 +19,10 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 - **Rendere non interattivi gli script selezionati.** Aggiungere parametri opzionali soltanto agli script che ne hanno bisogno, per consentire l'esecuzione automatizzata senza prompt; mantenere il comportamento interattivo predefinito quando tali parametri non sono forniti. Definire come gestire input mancanti, valori non validi, EOF e conferme, senza introdurre risposte implicite o comportamenti distruttivi.
 - **Allineare il contratto CLI allo standard comune.** Definire come questi parametri di presentazione e non-interattività convivono con la configurazione JSON e con l'argomento `-path`, evitando duplicazioni di configurazione operativa. Centralizzare implementazione, documentazione e test di contratto; migrare gli script per gruppi selezionati e verificare sia le modalità interattive sia quelle automatizzate.
 
+## Strumenti di consultazione del progetto
+
+- **Sviluppare un viewer di `project.json`** che consenta di selezionare le sezioni da consultare e visualizzare in modo leggibile configurazione, stato e TODO del progetto. Attività futura, da affrontare dopo il consolidamento del modello e del relativo schema.
+
 ## Manutenzione della documentazione dell'assistente
 
 - **Introdurre un livello di astrazione per le direttive dell'assistente.** Definire una fonte di livello superiore che raccolga principi fondamentali, gerarchia e regole comuni, da cui derivino in modo coerente `docs/assistente/comportamento.md` e `docs/assistente/ruolo-e-procedure.md`. Chiarire responsabilità e confini dei tre livelli, eliminare sovrapposizioni e duplicazioni e aggiornare i rimandi tra i documenti. Valutare in questa progettazione se e come una configurazione globale dell'assistente debba essere separata dalla configurazione centralizzata degli strumenti di progetto già descritta più avanti.
@@ -64,4 +68,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
 
-**Ultimo aggiornamento:** 2026-12-26 — rimossa la voce di roadmap relativa al modello astratto del progetto, completato e documentato nella relativa fonte canonica.
+**Ultimo aggiornamento:** 2026-12-27 — aggiunto il viewer di `project.json` tra gli strumenti futuri di consultazione.
