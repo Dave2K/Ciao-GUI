@@ -95,6 +95,24 @@ class WindowsEnvironmentConfigTests(unittest.TestCase):
             "1.96.0",
         )
 
+    def test_powershell_updater_uses_common_reader_and_alternate_config(self):
+        powershell = (SCRIPT.parent / "update-environment.ps1").read_text(encoding="utf-8")
+        self.assertIn("read-environment-config.py", powershell)
+        self.assertIn("readerArguments += @('-c', $ConfigPath)", powershell)
+        self.assertIn("WindowsShared.vscode_extensions", powershell)
+        self.assertIn("PlaywrightConfig.update_commands", powershell)
+        self.assertNotIn("Python.Python.3.11", powershell)
+        self.assertNotIn("Git.Git", powershell)
+        self.assertNotIn("1.95.0", powershell)
+        self.assertNotIn("3.11.0", powershell)
+        self.assertNotIn("wasm32-unknown-unknown", powershell)
+
+    def test_powershell_updater_has_one_complete_main_sequence(self):
+        powershell = (SCRIPT.parent / "update-environment.ps1").read_text(encoding="utf-8")
+        self.assertEqual(powershell.count("Write-Host '==== Verifica iniziale ambiente"), 1)
+        self.assertEqual(powershell.count("Write-Host '==== Verifica finale ambiente"), 1)
+        self.assertTrue(powershell.rstrip().endswith("Read-Host 'Premi INVIO per chiudere'"))
+
     def test_cli_rejects_invalid_project_without_traceback(self):
         with tempfile.TemporaryDirectory() as temporary:
             config_path = Path(temporary) / "invalid.json"
