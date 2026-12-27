@@ -1,6 +1,7 @@
 from __future__ import annotations
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -27,6 +28,22 @@ class RunLinuxOSTests(unittest.TestCase):
         (self.repo / "scripts/build").mkdir(parents=True)
         (self.repo / "scripts/build/linux-native-cargo.py").touch()
         (self.repo / "Cargo.lock").touch()
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": [
+                        "linux/native/cargo/debug",
+                        "linux/native/cargo/release",
+                        "linux/native/logs/debug",
+                        "linux/native/logs/release",
+                    ],
+                }]
+            },
+        }
+        (self.repo / "project.json").write_text(json.dumps(project), encoding="utf-8")
         self.icon = self.repo / "sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
         self.icon.parent.mkdir(parents=True)
         self.icon.touch()
