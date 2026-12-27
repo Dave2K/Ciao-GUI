@@ -455,9 +455,9 @@ def android_gradle_executable(
     return resolved / f"gradle-{version}" / "bin" / "gradle"
 
 
-def web_e2e_command(config_path: str | None = None) -> list[str]:
-    """Invoca il browser E2E con il project.json selezionato."""
-    command = [sys.executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")]
+def web_e2e_command(python_executable: str, config_path: str | None = None) -> list[str]:
+    """Invoca il browser E2E con interprete e project.json selezionati."""
+    command = [python_executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")]
     if config_path:
         command.extend(["-c", config_path])
     return command
@@ -975,7 +975,7 @@ def main() -> int:
                 else:
                     run_command(
                         "Test browser Web Playwright",
-                        web_e2e_command(args.config_path),
+                        web_e2e_command(python_executable, args.config_path),
                         base_env,
                         results,
                     )
