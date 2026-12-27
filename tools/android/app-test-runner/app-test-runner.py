@@ -108,7 +108,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         "test_script": params["test_script"],
         "test_args": params["test_args"],
         "keep_app_open": validate_boolean(params, "keep_app_open"),
-        "emulator_policy": validate_choice(params, "emulator_policy", ("keep_open", "close_after")),
+        "emulator_policy": validate_choice(params, "emulator_policy", ("keep_open", "close_after", "restore_initial")),
         "dry_run": validate_boolean(params, "dry_run"),
         "verbose": validate_boolean(params, "verbose"),
         "wait_time": validate_number(params, "wait_time", minimum=0, allow_zero=True),
@@ -277,6 +277,14 @@ def lifecycle_params(
         "dry_run": False,
         "verbose": config["verbose"],
     }
+
+
+def cleanup_emulator_policy(config: dict[str, Any], *, avd_started_by_runner: bool) -> str:
+    """Resolve the runner policy to the lifecycle's explicit end-state policy."""
+    policy = config["emulator_policy"]
+    if policy == "restore_initial":
+        return "close_after" if avd_started_by_runner else "keep_open"
+    return policy
 
 
 def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
@@ -633,11 +641,14 @@ def main(argv: list[str] | None = None) -> int:
                 else "stop" if config["mode"] == "ui_e2e"
                 else "keep" if config["keep_app_open"] else "stop"
             )
+            effective_emulator_policy = cleanup_emulator_policy(
+                config, avd_started_by_runner=avd_started_by_runner,
+            )
             cleanup_file = write_tool_config(
                 temp_root, "lifecycle-cleanup.json", "lifecycle",
                 lifecycle_params(
                     config, serial=serial, app_mode=cleanup_mode,
-                    emulator_policy=config["emulator_policy"],
+                    emulator_policy=effective_emulator_policy,
                 ),
             )
             try:
@@ -651,7 +662,9 @@ def main(argv: list[str] | None = None) -> int:
                 report["phases"]["cleanup"] = {
                     "status": "PASS" if cleanup_ok else "FAIL",
                     "diagnostic": cleanup_diag,
-                    "avd_policy": config["emulator_policy"],
+                    "avd_policy": effective_emulator_policy,
+                    "configured_avd_policy": config["emulator_policy"],
+                    "avd_started_by_runner": avd_started_by_runner,
                     "port_forwarding": "rimosso" if config["mode"] == "ui_e2e" else "non applicabile",
                     "output": cleaned.stdout[-12000:] if not cleanup_ok else "",
                 }
