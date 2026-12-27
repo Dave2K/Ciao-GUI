@@ -420,5 +420,95 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertEqual(runner_pattern, "test_app_test_runner.py")
 
 
+
+class ProjectBuildLayoutTests(unittest.TestCase):
+    def test_linux_playwright_interpreter_uses_configured_virtualenv(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "python": {
+                                            "playwright": {
+                                                "enabled_on": ["linux"],
+                                                "virtualenv": "build/linux/custom-web-venv",
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux"),
+            Path("/tmp/ciao/build/linux/custom-web-venv/bin/python"),
+        )
+
+    def test_windows_playwright_uses_configured_global_python(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "windows": {
+                            "targets": {
+                                "web": {
+                                    "modules": {"playwright": {"enabled": True}}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "windows"),
+            Path(sys.executable),
+        )
+
+    def test_linux_playwright_missing_virtualenv_is_rejected(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "web": {
+                                    "modules": {"python": {"playwright": {"enabled_on": ["linux"]}}}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "virtualenv"):
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
+
+    def test_report_directory_comes_from_native_build_layout(self) -> None:
+        project = {
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": ["custom-host/test-reports"],
+                }]
+            }
+        }
+        self.assertEqual(
+            module.resolve_test_report_directory(project, Path("/tmp/ciao"), "linux"),
+            Path("/tmp/ciao/build/custom-host/test-reports"),
+        )
+
+    def test_web_e2e_command_forwards_selected_config(self) -> None:
+        command = module.web_e2e_command("/tmp/web-venv/bin/python", "project-test.json")
+        self.assertEqual(command[-2:], ["-c", "project-test.json"])
+
+
 if __name__ == "__main__":
     unittest.main()
