@@ -20,6 +20,62 @@ module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(module)
 
 
+class AndroidAvdPropagationTests(unittest.TestCase):
+    def profile_project(self, *, avd_name: str | None, serial: str | None = None) -> dict:
+        return {
+            "execution": {
+                "tools": {
+                    "android": {
+                        "app_test_runner": {
+                            "profiles": {
+                                "ui_e2e": {"avd_name": avd_name, "serial": serial}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+    def test_propagates_serial_for_configured_avd_when_other_avds_are_running(self) -> None:
+        env = {}
+        active = {
+            "Medium_Phone_API_37.0": "emulator-5554",
+            "Small_Tablet_API_37.0": "emulator-5556",
+        }
+        with patch.object(module, "running_avds", return_value=active):
+            selected = module.propagate_android_serial(
+                env, self.profile_project(avd_name="Medium_Phone_API_37.0"),
+                "adb", "emulator",
+            )
+        self.assertEqual(selected, "emulator-5554")
+        self.assertEqual(env["CIAO_GUI_ANDROID_SERIAL"], "emulator-5554")
+
+    def test_uses_the_only_active_avd_when_profile_does_not_name_one(self) -> None:
+        env = {}
+        with patch.object(
+            module, "running_avds",
+            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
+        ):
+            selected = module.propagate_android_serial(
+                env, self.profile_project(avd_name=None), "adb", "emulator",
+            )
+        self.assertEqual(selected, "emulator-5554")
+        self.assertEqual(env["CIAO_GUI_ANDROID_SERIAL"], "emulator-5554")
+
+    def test_rejects_multiple_active_avds_without_explicit_profile_selection(self) -> None:
+        with patch.object(
+            module, "running_avds",
+            return_value={
+                "Medium_Phone_API_37.0": "emulator-5554",
+                "Small_Tablet_API_37.0": "emulator-5556",
+            },
+        ):
+            with self.assertRaisesRegex(module.AvdSelectionError, "Impostare avd_name o serial"):
+                module.propagate_android_serial(
+                    {}, self.profile_project(avd_name=None), "adb", "emulator",
+                )
+
+
 class TestSuiteOutputTests(unittest.TestCase):
     def setUp(self) -> None:
         module.VERBOSE = False
