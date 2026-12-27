@@ -28,9 +28,6 @@ SPEC.loader.exec_module(LIFECYCLE)
 DEFAULT_PARAMS = {
     "app_name": "Ciao-GUI",
     "app_package": "com.dave2k.ciaogui",
-    "avd_name": None,
-    "avd_selection_confirmed": False,
-    "serial": None,
     "timeout": 10,
     "adb_timeout": 10,
     "boot_timeout": 60,
@@ -76,9 +73,10 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         self.project_path.write_text(serialized, encoding="utf-8")
         return self.project_path
 
-    def load(self, path: Path | None = None):
+    def load(self, path: Path | None = None, extra_args: list[str] | None = None):
         selected = path or self.write_params()
-        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(selected)]):
+        argv = [str(SCRIPT), "-c", str(selected), *(extra_args or [])]
+        with mock.patch.object(sys, "argv", argv):
             return LIFECYCLE.load_configuration()
 
     def test_complete_configuration_is_loaded_from_path(self):
@@ -101,14 +99,16 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "emulator_policy"):
             self.load(self.project_path)
 
-    def test_avd_name_is_optional_and_has_no_profile_default(self):
-        params = dict(DEFAULT_PARAMS)
-        del params["avd_name"]
-        del params["avd_selection_confirmed"]
-        self.write_params(raw=json.dumps(params))
-        loaded = self.load(self.project_path)
+    def test_device_selection_is_per_run_cli_not_project_configuration(self):
+        loaded = self.load()
         self.assertIsNone(loaded.avd_name)
-        self.assertFalse(loaded.avd_selection_confirmed)
+        self.assertIsNone(loaded.serial)
+        selected_avd = self.load(extra_args=["--avd-name", "Tablet_API"])
+        self.assertEqual(selected_avd.avd_name, "Tablet_API")
+        self.assertIsNone(selected_avd.serial)
+        selected_serial = self.load(extra_args=["--serial", "emulator-5554"])
+        self.assertEqual(selected_serial.serial, "emulator-5554")
+        self.assertIsNone(selected_serial.avd_name)
 
     def test_malformed_json_is_rejected(self):
         self.write_params(raw='{"app_mode": }')
@@ -126,26 +126,28 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "unexpected"):
             self.load(self.project_path)
 
-    def test_every_parameter_is_required(self):
+    def test_every_persistent_parameter_is_required(self):
         params = dict(DEFAULT_PARAMS)
-        del params["serial"]
+        del params["app_name"]
         self.write_params(raw=json.dumps(params))
-        with self.assertRaisesRegex(LIFECYCLE.ConfigError, "serial"):
+        with self.assertRaisesRegex(LIFECYCLE.ConfigError, "app_name"):
             self.load(self.project_path)
 
     def test_required_text_values_must_be_non_empty_strings(self):
-        for key, value in (("app_name", ""), ("app_package", None), ("avd_name", 12)):
+        for key, value in (("app_name", ""), ("app_package", None)):
             with self.subTest(key=key):
                 self.write_params({key: value})
                 with self.assertRaisesRegex(LIFECYCLE.ConfigError, key):
                     self.load(self.project_path)
 
-    def test_serial_must_be_null_or_non_empty_string(self):
-        for value in ("", 5554, False):
-            with self.subTest(value=value):
-                self.write_params({"serial": value})
-                with self.assertRaisesRegex(LIFECYCLE.ConfigError, "serial"):
-                    self.load(self.project_path)
+    def test_device_cli_arguments_must_be_non_empty_and_mutually_exclusive(self):
+        with self.assertRaisesRegex(LIFECYCLE.ConfigError, "non può essere vuoto"):
+            self.load(extra_args=["--serial", ""])
+        with self.assertRaises(SystemExit) as caught:
+            LIFECYCLE.parse_arguments([
+                "--serial", "emulator-5554", "--avd-name", "Tablet_API",
+            ])
+        self.assertEqual(caught.exception.code, 2)
 
     def test_app_mode_must_be_supported(self):
         self.write_params({"app_mode": "launch"})
@@ -173,12 +175,14 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(LIFECYCLE.ConfigError, "wait_time"):
             self.load(self.project_path)
 
-    def test_only_project_config_cli_argument_is_accepted(self):
-        args = LIFECYCLE.parse_arguments(["-c", "project-test.json"])
+    def test_project_config_and_runtime_device_cli_arguments_are_accepted(self):
+        args = LIFECYCLE.parse_arguments([
+            "-c", "project-test.json", "--avd-name", "Tablet_API",
+        ])
         self.assertEqual(args.config_path, "project-test.json")
-        with self.assertRaises(SystemExit) as caught:
-            LIFECYCLE.parse_arguments(["--serial", "emulator-5554"])
-        self.assertEqual(caught.exception.code, 2)
+        self.assertEqual(args.avd_name, "Tablet_API")
+        args = LIFECYCLE.parse_arguments(["--serial", "emulator-5554"])
+        self.assertEqual(args.serial, "emulator-5554")
 
     def test_android_home_is_used_when_sdk_directory_exists(self):
         sdk = self.root / "Android" / "Sdk"
