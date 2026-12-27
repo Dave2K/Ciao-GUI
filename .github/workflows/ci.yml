@@ -64,6 +64,14 @@ jobs:
       - name: Update Linux desktop and Web environment from project.json
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target desktop web
 
+      - name: Prepare Linux build layout
+        run: python scripts/setup/setup-build.py
+
+      - name: Verify test runner branch and setup environment steps
+        run: |
+          python scripts/test/test-suite.py --step test-runner
+          python scripts/test/test-suite.py --step setup-environment
+
       - name: Verify Linux desktop and Web environment after update
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target desktop web --check-only
 
@@ -257,13 +265,17 @@ jobs:
           )
           PY
 
-      - name: Install and verify latest stable Android toolchain
+      - name: Install latest stable Android toolchain
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target android
+
+      - name: Verify Android toolchain after update
+        run: python scripts/setup/update-environment/update-environment.py --platform linux --target android --check-only
 
       - name: Select distro default JDK installed by updater
         run: |
           JAVA_HOME="$(dirname "$(dirname "$(readlink -f /usr/bin/javac)")")"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
           echo "$JAVA_HOME/bin" >> "$GITHUB_PATH"
 
       - name: Verify current JDK minimum
@@ -278,7 +290,7 @@ jobs:
           javac = subprocess.run(["javac", "-version"], text=True, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, check=False).stdout
           jm = re.search(r'version "([0-9]+)', java)
-          cm = re.search(r"javac\\s+([0-9]+)", javac)
+          cm = re.search(r"javac\s+([0-9]+)", javac)
           if not jm or not cm or int(jm.group(1)) < 17 or jm.group(1) != cm.group(1):
               raise SystemExit(f"JDK >=17 coerente richiesto; java={java!r}, javac={javac!r}")
           PY
