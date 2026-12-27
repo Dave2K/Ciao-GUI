@@ -124,6 +124,79 @@ def propagate_android_serial(
     return selected_serial
 
 
+def capture_android_target_avd_state(
+    project: dict[str, Any], adb: str, emulator: str,
+) -> str | None:
+    """Restituisce il seriale dell'AVD target se era già attivo all'ingresso."""
+    try:
+        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+    except (KeyError, TypeError) as error:
+        raise AvdSelectionError("Profilo Android ui_e2e non disponibile.") from error
+    if not isinstance(profile, dict):
+        raise AvdSelectionError("Il profilo Android ui_e2e non è un oggetto valido.")
+    active = running_avds(adb, emulator)
+    configured_serial = str(profile.get("serial") or "").strip()
+    configured_name = str(profile.get("avd_name") or "").strip()
+    if configured_serial:
+        return configured_serial if configured_serial in active.values() else None
+    if configured_name:
+        return active.get(configured_name)
+    if len(active) == 1:
+        return next(iter(active.values()))
+    if not active:
+        return None
+    raise AvdSelectionError(
+        "Impossibile rilevare lo stato iniziale: il profilo ui_e2e non identifica "
+        "un AVD e ne risultano già attivi più di uno."
+    )
+
+
+def finalize_android_target_avd(
+    adb: str, emulator: str, *, avd_name: str | None,
+    initial_serial: str | None, selected_serial: str | None, timeout: float = 30,
+) -> str:
+    """Ripristina lo stato AVD del target aggregato dopo smoke e probe."""
+    active = running_avds(adb, emulator)
+    if initial_serial:
+        if initial_serial not in active.values():
+            raise AvdSelectionError(
+                f"L'AVD già attivo all'ingresso ({initial_serial}) non risulta più pronto al termine."
+            )
+        return f"AVD preesistente {initial_serial} mantenuto acceso."
+    serial = selected_serial
+    if not serial and avd_name:
+        serial = active.get(avd_name)
+    if not serial or serial not in active.values():
+        return "AVD target già spento; nessuno shutdown necessario."
+    if not serial.startswith("emulator-"):
+        raise AvdSelectionError(f"Il seriale target {serial!r} non identifica un AVD.")
+    stopped = subprocess.run(
+        [adb, "-s", serial, "emu", "kill"],
+        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        timeout=max(timeout, 5), check=False,
+    )
+    if stopped.returncode != 0:
+        raise AvdSelectionError(
+            f"Arresto AVD {serial} non riuscito (exit {stopped.returncode}): {stopped.stdout.strip()}"
+        )
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        devices = subprocess.run(
+            [adb, "devices"], text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, timeout=max(timeout, 5), check=False,
+        )
+        if devices.returncode != 0:
+            raise AvdSelectionError(f"Verifica shutdown ADB non riuscita: {devices.stdout.strip()}")
+        present = any(
+            line.split() and line.split()[0] == serial
+            for line in devices.stdout.splitlines()[1:]
+        )
+        if not present:
+            return f"AVD avviato dalla suite ({serial}) arrestato e disconnesso da ADB."
+        time.sleep(0.5)
+    raise AvdSelectionError(f"Timeout: AVD {serial} ancora presente in ADB dopo lo shutdown.")
+
+
 def terminate_process_tree(process: subprocess.Popen[str], *, force: bool) -> None:
     """Termina il processo e i discendenti creati dal comando della suite."""
     try:
@@ -387,6 +460,23 @@ def main() -> int:
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
         aggregate_log_chunks: list[str] = []
+        android_initial_serial: str | None = None
+        android_initial_state_known = True
+        android_profile_name: str | None = None
+        if args.target == "android":
+            android_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
+            android_profile_name = android_profile.get("avd_name")
+            try:
+                android_initial_serial = capture_android_target_avd_state(
+                    project, base_env.get("ADB", "adb"), resolve_emulator_path(),
+                )
+            except AvdSelectionError as error:
+                android_initial_state_known = False
+                aggregate_results.append({
+                    "name": "Rilevamento stato iniziale AVD",
+                    "status": "BLOCKED",
+                    "reason": str(error),
+                })
         command_deadline = time.monotonic() + COMMAND_TIMEOUT
         for step in selected_steps:
             step_report = report_dir / f"test-suite-{step}.json"
@@ -411,6 +501,9 @@ def main() -> int:
             try:
                 child_env = base_env.copy()
                 child_env["PYTHONUNBUFFERED"] = "1"
+                if args.target == "android" and step == "android-ui-e2e":
+                    # Il runner deve lasciare vivo l'AVD fino al termine di smoke e probe.
+                    child_env["CIAO_GUI_ANDROID_AGGREGATE"] = "1"
                 completed = run_streaming_process(child_command, cwd=ROOT, env=child_env, timeout=step_timeout)
             except subprocess.TimeoutExpired as error:
                 step_timed_out = True
@@ -460,6 +553,34 @@ def main() -> int:
                 verbalize=VERBOSE,
                 marker=False,
             )
+
+        if args.target == "android":
+            if not android_initial_state_known:
+                aggregate_results.append({
+                    "name": "Ripristino stato iniziale AVD",
+                    "status": "BLOCKED",
+                    "reason": "Stato iniziale non determinabile; nessuno shutdown automatico eseguito.",
+                })
+            else:
+                try:
+                    cleanup_message = finalize_android_target_avd(
+                        base_env.get("ADB", "adb"),
+                        resolve_emulator_path(),
+                        avd_name=android_profile_name,
+                        initial_serial=android_initial_serial,
+                        selected_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL") or None,
+                        timeout=30,
+                    )
+                    aggregate_results.append({
+                        "name": "Ripristino stato iniziale AVD - " + cleanup_message,
+                        "status": "PASS",
+                    })
+                except (AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
+                    aggregate_results.append({
+                        "name": "Ripristino stato iniziale AVD",
+                        "status": "FAIL",
+                        "reason": str(error),
+                    })
 
         if not VERBOSE:
             print()

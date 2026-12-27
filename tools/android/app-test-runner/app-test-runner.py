@@ -279,10 +279,16 @@ def lifecycle_params(
     }
 
 
-def cleanup_emulator_policy(config: dict[str, Any], *, avd_started_by_runner: bool) -> str:
+def cleanup_emulator_policy(
+    config: dict[str, Any], *, avd_started_by_runner: bool,
+    aggregate_suite: bool = False,
+) -> str:
     """Resolve the runner policy to the lifecycle's explicit end-state policy."""
     policy = config["emulator_policy"]
     if policy == "restore_initial":
+        if aggregate_suite and config["mode"] == "ui_e2e":
+            # The target coordinator still needs the AVD for smoke and probe.
+            return "keep_open"
         return "close_after" if avd_started_by_runner else "keep_open"
     return policy
 
@@ -642,7 +648,9 @@ def main(argv: list[str] | None = None) -> int:
                 else "keep" if config["keep_app_open"] else "stop"
             )
             effective_emulator_policy = cleanup_emulator_policy(
-                config, avd_started_by_runner=avd_started_by_runner,
+                config,
+                avd_started_by_runner=avd_started_by_runner,
+                aggregate_suite=os.environ.get("CIAO_GUI_ANDROID_AGGREGATE") == "1",
             )
             cleanup_file = write_tool_config(
                 temp_root, "lifecycle-cleanup.json", "lifecycle",

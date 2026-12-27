@@ -196,6 +196,21 @@ class RunnerConfigTests(unittest.TestCase):
                     policy,
                 )
 
+    def test_restore_initial_defers_shutdown_for_aggregate_ui_e2e(self):
+        config = {"mode": "ui_e2e", "emulator_policy": "restore_initial"}
+        self.assertEqual(
+            RUNNER.cleanup_emulator_policy(
+                config, avd_started_by_runner=True, aggregate_suite=True,
+            ),
+            "keep_open",
+        )
+        self.assertEqual(
+            RUNNER.cleanup_emulator_policy(
+                config, avd_started_by_runner=True, aggregate_suite=False,
+            ),
+            "close_after",
+        )
+
     def test_invalid_emulator_policy_is_rejected(self):
         self.write_params({"emulator_policy": "automatic"})
         with self.assertRaisesRegex(RUNNER.ConfigError, "emulator_policy"):

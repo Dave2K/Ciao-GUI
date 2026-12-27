@@ -21,8 +21,8 @@
 - **Problema:** il target aggregato lasciava acceso l'AVD anche quando era stato avviato dalla suite.
 - **Diagnosi:** il profilo `ui_e2e` impostava `emulator_policy: keep_open`; il runner applicava correttamente tale policy nel cleanup. Il riepilogo aggregato poteva quindi risultare PASS pur lasciando l'emulatore aperto.
 - **Comportamento richiesto:** ripristinare lo stato iniziale. Se l'AVD era spento all'ingresso e viene avviato dal runner, deve essere spento al termine; se era già acceso, deve restare acceso.
-- **Correzione:** introdotta la policy runner `restore_initial`, risolta in `close_after` oppure `keep_open` in base al flag `avd_started_by_runner`. Il report cleanup registra sia la policy configurata sia quella effettivamente applicata.
-- **Verifica residua:** eseguire il target aggregato con AVD inizialmente spento e verificare lo spegnimento; ripetere con AVD inizialmente acceso e verificare che resti acceso.
+- **Correzione:** introdotta la policy runner `restore_initial`. Nell'esecuzione autonoma viene risolta in `close_after` oppure `keep_open` in base a `avd_started_by_runner`. Nel target aggregato il runner mantiene l'AVD disponibile per smoke e probe; il coordinatore rileva lo stato iniziale e ripristina lo stato al termine dell'intera suite. Il report del runner registra policy configurata, policy applicata e ownership.
+- **Verifica residua:** eseguire il target aggregato con AVD inizialmente spento e verificare lo spegnimento dopo probe; ripetere con AVD inizialmente acceso e verificare che resti acceso.
 
 ## K01 — Google Drive Android: bridge AuthorizationClient e rinnovo HTTP 401
 
