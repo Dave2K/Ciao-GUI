@@ -60,4 +60,4 @@ Per ogni PR distinguere: test eseguiti su GitHub e commit verificato; test non c
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — criteri comuni estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-27 — documentato l'inoltro in tempo reale di stdout/stderr della suite.
+- **Ultimo aggiornamento:** 2026-12-27 — definita la ripartizione CI-first tra test eseguibili su GitHub e verifiche realmente locali.
