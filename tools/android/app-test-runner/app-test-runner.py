@@ -18,8 +18,12 @@ TOOLS_ANDROID = Path(__file__).resolve().parents[1]
 ROOT = TOOLS_ANDROID.parents[1]
 LIFECYCLE = TOOLS_ANDROID / "emulator-lifecycle.py"
 BUILDER = TOOLS_ANDROID / "android-build.py"
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
-from config import ConfigError, load_params, parse_params_path, validate_boolean, validate_choice, validate_number  # noqa: E402
+from config import ConfigError, validate_boolean, validate_choice, validate_number  # noqa: E402
+from tools.common.project_config import (  # noqa: E402
+    ProjectConfigError, add_config_argument, load_project_config,
+)
 sys.path.insert(0, str(TOOLS_ANDROID))
 from avd_selection import AvdSelectionError, avd_name_for_serial, choose_avd, resolve_emulator_path  # noqa: E402
 
@@ -47,13 +51,42 @@ def required_text(params: dict[str, Any], key: str, *, allow_empty: bool = False
     return value.strip()
 
 
-def load_configuration() -> dict[str, Any]:
-    params = load_params(
-        Path(__file__).resolve().parent,
-        parse_params_path(),
-        allowed_keys=PARAM_KEYS,
-        required_keys=PARAM_KEYS - {"avd_name"},
+def parse_arguments(argv: list[str] | None = None):
+    import argparse
+    parser = argparse.ArgumentParser(description="Orchestratore test Android.")
+    add_config_argument(parser)
+    parser.add_argument("--scenario", default="default", metavar="ID",
+                        help="profilo in execution.tools.android.app_test_runner.profiles")
+    return parser.parse_args(argv)
+
+
+def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
+    cli = parse_arguments(argv)
+    try:
+        project = load_project_config(ROOT, cli.config_path)
+    except ProjectConfigError as error:
+        raise ConfigError(str(error)) from error
+    profiles = (
+        project.get("execution", {}).get("tools", {}).get("android", {})
+        .get("app_test_runner", {}).get("profiles")
     )
+    if not isinstance(profiles, dict) or cli.scenario not in profiles:
+        available = ", ".join(sorted(profiles)) if isinstance(profiles, dict) else "nessuno"
+        raise ConfigError(
+            f"Scenario Android sconosciuto {cli.scenario!r}. Disponibili: {available}."
+        )
+    params = profiles[cli.scenario]
+    if not isinstance(params, dict):
+        raise ConfigError(f"Profilo Android {cli.scenario!r} non valido.")
+    unknown = sorted(set(params) - PARAM_KEYS)
+    missing = sorted((PARAM_KEYS - {"avd_name"}) - set(params))
+    if unknown or missing:
+        detail = []
+        if unknown:
+            detail.append("chiavi non riconosciute: " + ", ".join(unknown))
+        if missing:
+            detail.append("chiavi mancanti: " + ", ".join(missing))
+        raise ConfigError("Configurazione runner non valida: " + "; ".join(detail))
     result: dict[str, Any] = {
         "mode": validate_choice(params, "mode", MODES),
         "app_name": required_text(params, "app_name"),
@@ -112,9 +145,12 @@ def load_configuration() -> dict[str, Any]:
     return result
 
 
-def write_json(folder: Path, name: str, data: dict[str, Any]) -> Path:
+def write_tool_config(folder: Path, name: str, tool: str, data: dict[str, Any]) -> Path:
+    """Crea un project-test.json completo con la sola sezione tool temporaneamente sostituita."""
+    project = load_project_config(ROOT)
+    project["execution"]["tools"]["android"][tool] = data
     path = folder / name
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(project, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return path
 
 
@@ -315,7 +351,7 @@ def find_adb() -> str:
     raise RunnerError("ADB non trovato. Impostare ANDROID_HOME oppure rendere adb disponibile nel PATH.")
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     report: dict[str, Any] = {
         "tool": "app-test-runner",
@@ -333,7 +369,7 @@ def main() -> int:
     temp_root = Path(temp_context.name)
 
     try:
-        config = load_configuration()
+        config = load_configuration(argv)
         report["mode"] = config["mode"]
         report["profile"] = config["profile"]
         report["dry_run"] = config["dry_run"]
@@ -378,15 +414,15 @@ def main() -> int:
         print(f"AVD selezionato: {config['avd_name']}", flush=True)
 
         # Il lifecycle avvia/riutilizza l'AVD scelto e restituisce il seriale effettivo.
-        preflight_file = write_json(
-            temp_root, "lifecycle-preflight.json",
+        preflight_file = write_tool_config(
+            temp_root, "lifecycle-preflight.json", "lifecycle",
             lifecycle_params(
                 config, serial=config["serial"], app_mode="none", keep_open=True,
                 defer_shutdown=True,
             ),
         )
         preflight = run_process(
-            [sys.executable, str(LIFECYCLE), "-path", str(preflight_file)],
+            [sys.executable, str(LIFECYCLE), "-c", str(preflight_file)],
             timeout=config["boot_timeout"] * 2 + config["adb_timeout"] * 6 + 30,
             verbose=config["verbose"],
         )
@@ -411,7 +447,7 @@ def main() -> int:
         apk_path: Path | None = None
         mode = config["mode"]
         if mode in ("pipeline", "ui_e2e"):
-            build_file = write_json(temp_root, "build-params.json", builder_params(config, serial))
+            build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config, serial))
             built = run_process(
                 [sys.executable, str(BUILDER), "-path", str(build_file)],
                 timeout=config["build_timeout"] * 2 + config["adb_timeout"] * 4 + 60,
@@ -463,8 +499,8 @@ def main() -> int:
                 "mcp_url": f"http://127.0.0.1:{UI_E2E_PORT}/mcp",
             }
         else:
-            start_file = write_json(
-                temp_root, "lifecycle-start.json",
+            start_file = write_tool_config(
+                temp_root, "lifecycle-start.json", "lifecycle",
                 lifecycle_params(
                     config, serial=serial,
                     app_mode="none" if mode == "lifecycle_only" else "start",
@@ -588,8 +624,8 @@ def main() -> int:
                 else "stop" if config["mode"] == "ui_e2e"
                 else "keep" if config["keep_app_open"] else "stop"
             )
-            cleanup_file = write_json(
-                temp_root, "lifecycle-cleanup.json",
+            cleanup_file = write_tool_config(
+                temp_root, "lifecycle-cleanup.json", "lifecycle",
                 lifecycle_params(
                     config, serial=serial, app_mode=cleanup_mode,
                     keep_open=True,
