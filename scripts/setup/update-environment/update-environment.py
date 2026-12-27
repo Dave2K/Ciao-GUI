@@ -1016,35 +1016,37 @@ def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None
 
 
 def gradle_installation_paths(module: dict[str, Any]) -> tuple[str, str, Path, Path, Path, Path]:
-    version = str(module.get("version") or GRADLE_VERSION)
-    checksum = str(module.get("sha256") or GRADLE_SHA256)
+    version = GRADLE_VERSION
+    checksum = GRADLE_SHA256
     if re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", version) is None:
         raise ConfigError(f"Versione Gradle non valida: {version!r}.")
     if re.fullmatch(r"[0-9a-fA-F]{64}", checksum) is None:
         raise ConfigError("Checksum SHA-256 Gradle non valido.")
-    cache_root = (ROOT / "build/android/cache").resolve()
+    if ACTIVE_PROJECT_DOCUMENT is None:
+        raise ConfigError("Documento project.json non inizializzato per il layout Gradle.")
+    try:
+        cache_root = resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_DOCUMENT, "host.kubuntu",
+            "target.native-android", "android/cache",
+        )
+    except ProjectConfigError as error:
+        raise ConfigError(f"Layout cache Android non valido: {error}") from error
 
-    def managed_path(value: Any, default: str, label: str) -> Path:
-        if value is not None and not isinstance(value, str):
-            raise ConfigError(f"{label} deve essere un percorso stringa.")
-        candidate = Path(value or default).expanduser()
+    def managed_path(value: Any, label: str) -> Path:
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigError(f"{label} deve essere dichiarato in project.json.")
+        candidate = Path(value).expanduser()
         if not candidate.is_absolute():
             candidate = ROOT / candidate
         resolved = candidate.resolve()
         try:
-            resolved.relative_to(cache_root)
+            resolved.relative_to(cache_root.resolve())
         except ValueError as error:
             raise ConfigError(f"{label} deve rimanere in {cache_root}: {value!r}.") from error
         return resolved
 
-    root = managed_path(
-        module.get("install_directory"), "build/android/cache/tools/gradle",
-        "gradle.install_directory",
-    )
-    archive = managed_path(
-        module.get("archive"), f"build/android/cache/downloads/gradle-{version}-bin.zip",
-        "gradle.archive",
-    )
+    root = managed_path(module.get("install_directory"), "gradle.install_directory")
+    archive = managed_path(module.get("archive"), "gradle.archive")
     home = root / f"gradle-{version}"
     binary = home / "bin/gradle"
     return version, checksum, root, archive, home, binary
