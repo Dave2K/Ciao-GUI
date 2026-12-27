@@ -16,6 +16,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  windows-setup-config:
+    name: Windows setup configuration
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile Windows environment config bridge
+        run: python -m py_compile scripts/setup/read-environment-config.py
+
+      - name: Test Windows environment config bridge and updater contract
+        run: python -m unittest discover -s scripts/setup/tests -p "test_windows_environment_config.py"
+
+      - name: Parse Windows updater PowerShell
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "scripts/setup/update-environment.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
+
   quality:
     name: CI
     runs-on: ubuntu-latest
