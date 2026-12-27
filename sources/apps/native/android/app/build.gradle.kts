@@ -32,9 +32,8 @@ val androidCompileSdkVersion = providers.environmentVariable("CIAO_GUI_ANDROID_C
             if (!propertiesFile.isFile || match == null) {
                 null
             } else {
-                val properties = java.util.Properties().apply {
-                    propertiesFile.inputStream().use { load(it) }
-                }
+                val properties = java.util.Properties()
+                propertiesFile.inputStream().use { input -> properties.load(input) }
                 if (properties.getProperty("AndroidVersion.CodeName", "REL") != "REL") {
                     null
                 } else {
