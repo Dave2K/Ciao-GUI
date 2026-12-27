@@ -162,7 +162,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
 
 def ui_e2e_test_command() -> list[str]:
     """Invoca la suite UI E2E con lo stesso project.json selezionato dal runner."""
-    command = ui_e2e_test_command()
+    command = [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"]
     if ACTIVE_PROJECT_CONFIG_PATH:
         command.extend(["-c", ACTIVE_PROJECT_CONFIG_PATH])
     return command
@@ -581,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
                 "CIAO_GUI_UI_TESTING_PORT": str(UI_E2E_PORT),
             })
             tested = run_process(
-                [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"],
+                ui_e2e_test_command(),
                 timeout=config["test_timeout"],
                 env=test_env,
                 verbose=config["verbose"],
