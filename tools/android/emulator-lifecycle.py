@@ -543,11 +543,14 @@ def close_app_from_recents(adb: str, serial: str) -> None:
 def parse_arguments(argv: list[str] | None = None):
     parser = argparse.ArgumentParser(description="Gestione lifecycle Android.")
     add_config_argument(parser)
+    device = parser.add_mutually_exclusive_group()
+    device.add_argument("--serial", metavar="SERIALE", help="seriale ADB del dispositivo per questa esecuzione")
+    device.add_argument("--avd-name", metavar="NOME", help="nome AVD selezionato per questa esecuzione")
     return parser.parse_args(argv)
 
 
 def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
-    """Carica la sezione lifecycle e valida i parametri prima di ogni operazione esterna."""
+    """Carica i parametri persistenti dal progetto e i riferimenti dispositivo dalla CLI."""
     args = parse_arguments(argv)
     try:
         project = load_project_config(ROOT, args.config_path)
@@ -559,13 +562,11 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
     if not isinstance(params, dict):
         raise ConfigError("Sezione execution.tools.android.lifecycle mancante o non valida.")
     allowed = {
-        "app_name", "app_package", "avd_name", "avd_selection_confirmed",
-        "serial", "timeout", "adb_timeout", "boot_timeout", "app_timeout",
-        "wait_time", "app_mode", "emulator_policy", "dry_run", "verbose",
+        "app_name", "app_package", "timeout", "adb_timeout", "boot_timeout",
+        "app_timeout", "wait_time", "app_mode", "emulator_policy", "dry_run", "verbose",
     }
-    optional_keys = {"avd_name", "avd_selection_confirmed"}
     unknown = sorted(set(params) - allowed)
-    missing = sorted((allowed - optional_keys) - set(params))
+    missing = sorted(allowed - set(params))
     if unknown or missing:
         detail = []
         if unknown:
@@ -580,23 +581,14 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
             raise ConfigError(f"Il parametro {key!r} deve essere una stringa non vuota.")
         text_values[key] = value.strip()
 
-    avd_name = params.get("avd_name")
-    if avd_name is not None and (not isinstance(avd_name, str) or not avd_name.strip()):
-        raise ConfigError("Il parametro 'avd_name' deve essere null oppure una stringa non vuota.")
-    avd_name = avd_name.strip() if isinstance(avd_name, str) else None
-
-    serial = params["serial"]
-    if serial is not None and (not isinstance(serial, str) or not serial.strip()):
-        raise ConfigError("Il parametro 'serial' deve essere null oppure una stringa non vuota.")
-    if isinstance(serial, str):
-        serial = serial.strip()
+    for key, value in (("serial", args.serial), ("avd_name", args.avd_name)):
+        if value is not None and not value.strip():
+            raise ConfigError(f"L'argomento --{key.replace('_', '-')} non può essere vuoto.")
 
     return SimpleNamespace(
         **text_values,
-        avd_name=avd_name,
-        avd_selection_confirmed=validate_boolean(params, "avd_selection_confirmed")
-            if "avd_selection_confirmed" in params else False,
-        serial=serial,
+        avd_name=args.avd_name.strip() if args.avd_name else None,
+        serial=args.serial.strip() if args.serial else None,
         timeout=validate_number(params, "timeout", minimum=0),
         adb_timeout=validate_number(params, "adb_timeout", minimum=0),
         boot_timeout=validate_number(params, "boot_timeout", minimum=0),
@@ -622,7 +614,7 @@ def main() -> int:
 
     APP_NAME = args.app_name
     APP_PACKAGE = args.app_package
-    AVD_NAME = args.avd_name if args.avd_selection_confirmed else None
+    AVD_NAME = args.avd_name
     TIMEOUT = args.timeout
     ADB_TIMEOUT = args.adb_timeout
     BOOT_TIMEOUT = args.boot_timeout
