@@ -259,7 +259,7 @@ def sdk_package_listing(android_cli: str, sdk: Path, pattern: str) -> list[str]:
         raise OperationError(f"Impossibile interrogare i pacchetti Android SDK ({pattern}): {result.stdout}")
     packages: list[str] = []
     for line in (result.stdout or "").splitlines():
-        match = re.match(r"^\\s*((?:platforms/android-[0-9.]+)|(?:build-tools/[0-9.]+)|(?:ndk/[0-9.]+)|(?:system-images/android-[^\\s]+))\\s+", line)
+        match = re.match(r"^\s*((?:platforms/android-[0-9.]+)|(?:build-tools/[0-9.]+)|(?:ndk/[0-9.]+)|(?:system-images/android-[^\s]+))\s+", line)
         if match:
             packages.append(match.group(1))
     return list(dict.fromkeys(packages))
@@ -304,7 +304,7 @@ def installed_ndk_directories(sdk: Path) -> list[tuple[tuple[int, ...], Path, st
         if not candidate.is_dir() or not properties.is_file():
             continue
         match = re.search(
-            r"^Pkg\\.Revision\\s*=\\s*(.+?)\\s*$",
+            r"^Pkg\.Revision\s*=\s*(.+?)\\s*$",
             properties.read_text(encoding="utf-8", errors="replace"),
             re.MULTILINE,
         )
@@ -379,7 +379,7 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
     errors += bool(missing and strict)
     if packages and has("apt-get"):
         simulation = command(["apt-get", "-s", "install", "--only-upgrade", *packages], check=False)
-        upgrades = re.findall(r"^Inst (\\S+)", simulation.stdout or "", re.M)
+        upgrades = re.findall(r"^Inst (\S+)", simulation.stdout or "", re.M)
         say("[OK] Nessun aggiornamento APT rilevato per i pacchetti richiesti" if simulation.returncode == 0 and not upgrades else "[AVVISO] Aggiornamenti APT: " + " ".join(upgrades))
 
     if check_android_sdk:
@@ -453,8 +453,10 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds")
     if check_gradle:
         try:
-            version, _, _, _, _, gradle = gradle_installation_paths(gradle_module or {})
+            gradle_root, _ = gradle_installation_paths(gradle_module or {})
             metadata = gradle_release_metadata()
+            version = metadata["version"]
+            gradle = gradle_root / f"gradle-{version}" / "bin/gradle"
             gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
             gradle_ok = bool(
                 gradle_result and gradle_result.returncode == 0
