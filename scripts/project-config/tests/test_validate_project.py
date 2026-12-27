@@ -175,6 +175,34 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
         self.document["project"]["id"] = "project.invalid-"
         self.assert_schema_error(self.document)
 
+    def test_project_execution_build_layout_and_host_target_references_are_valid(self):
+        self.assertEqual(validate_project.validate_execution(self.project), [])
+
+    def test_rejects_build_layout_path_traversal(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["build_layout"][0]["directories"].append("../outside")
+        self.assertTrue(any("percorso non relativo o non sicuro" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_unknown_host_in_operation(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["operations"][0]["hosts"].append("host.unknown")
+        self.assertTrue(any("host inesistente" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_duplicate_host_target_mapping(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["host_targets"].append(copy.deepcopy(document["execution"]["host_targets"][0]))
+        self.assertTrue(any("associazione Host-Target duplicata" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_unknown_component_in_feature(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["features"][0]["components"].append("component.unknown")
+        self.assertTrue(any("componente inesistente" in error for error in validate_project.validate_execution(document)))
+
+    def test_rejects_non_boolean_nested_environment_enabled(self):
+        document = copy.deepcopy(self.project)
+        document["execution"]["environment"]["platform"]["linux"]["enabled"] = "yes"
+        self.assertTrue(any(".enabled: deve essere booleano" in error for error in validate_project.validate_execution(document)))
+
 
 if __name__ == "__main__":
     unittest.main()
