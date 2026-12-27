@@ -7,13 +7,14 @@
 Il launcher Python è l'unico entry point Linux previsto:
 
 ```bash
+# Senza parametro AVD: menu interattivo, anche con un solo AVD installato.
 python3 scripts/run/run-androidOS.py --scenario pipeline
 python3 scripts/run/run-androidOS.py --scenario ui_e2e
 # Selezione esplicita, senza menu:
 python3 scripts/run/run-androidOS.py --scenario ui_e2e --avd-name Small_Tablet
 ```
 
-La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili sono letti da `project.json` → `execution.tools.android.app_test_runner.profiles`; `-c FILE` seleziona una configurazione alternativa.
+La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili sono letti da `project.json` → `execution.tools.android.app_test_runner.profiles`; `-c FILE` seleziona una configurazione alternativa. `--avd-name NOME` seleziona un solo AVD per la singola esecuzione; se omesso viene richiesto il menu, anche quando è installato un solo AVD. La selezione non viene scritta nel file di progetto e per usare un altro dispositivo si rilancia il comando.
 
 - `pipeline`: build Debug/Release, installazione APK, avvio, smoke test e cleanup.
 - `ui_e2e`: build con feature Slint `ui-testing`, avvio pulito di `CiaoActivity` con MCP, port forwarding configurato e suite Native UI E2E.
