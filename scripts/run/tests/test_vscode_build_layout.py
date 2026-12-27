@@ -45,6 +45,8 @@ class VscodeBuildLayoutTests(unittest.TestCase):
         self.assertEqual(build["linux"]["args"][0], "scripts/build/linux-native-cargo.py")
         self.assertEqual(build["linux"]["args"][1], "build")
         self.assertNotIn("CARGO_TARGET_DIR", json.dumps(build["linux"]))
+        self.assertNotIn("CARGO_TARGET_DIR", json.dumps(build.get("options", {})))
+        self.assertNotIn("CIAO_GUI_LOG_DIR", json.dumps(build.get("options", {})))
 
     def test_debugger_binary_matches_configured_native_build_layout(self):
         configured_target = resolve_build_layout_path(
