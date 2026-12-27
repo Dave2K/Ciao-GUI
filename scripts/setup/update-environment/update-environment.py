@@ -771,13 +771,17 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     if architecture not in ("amd64", "arm64"):
         raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
 
-    key_url = repository.get("key_url", "https://packages.microsoft.com/keys/microsoft.asc")
-    keyring = Path(repository.get("keyring", "/usr/share/keyrings/microsoft.gpg"))
-    sources_file = Path(repository.get("sources_file", "/etc/apt/sources.list.d/vscode.sources"))
+    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component")
+    missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
+    if missing:
+        raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
+    key_url = repository["key_url"]
+    keyring = Path(repository["keyring"])
+    sources_file = Path(repository["sources_file"])
     legacy_list = sources_file.with_name("vscode.list")
-    uri = repository.get("uri", "https://packages.microsoft.com/repos/code")
-    suite = repository.get("suite", "stable")
-    component = repository.get("component", "main")
+    uri = repository["uri"]
+    suite = repository["suite"]
+    component = repository["component"]
 
     architectures = [architecture]
     remove_legacy_list = False
@@ -871,12 +875,15 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
 
 
 def update_vscode_package(
-    module: dict[str, Any] | None = None, *, repository_ready: bool = False
+    module: dict[str, Any], *, repository_ready: bool = False
 ) -> None:
     require("apt-get")
     require("sudo")
     if not repository_ready:
-        ensure_vscode_repository((module or {}).get("repository", {}))
+        repository = module.get("repository")
+        if not isinstance(repository, dict):
+            raise ConfigError("vscode.repository deve essere dichiarato in project.json.")
+        ensure_vscode_repository(repository)
     status = command(
         ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
         check=False,
@@ -1129,7 +1136,12 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     apt_packages: list[str] = []
     for group, name, module in selected:
         if group in ("common", "desktop", "android") and name == "apt":
-            apt_packages.extend(module.get("packages", []))
+            packages = module.get("packages")
+        if not isinstance(packages, list) or not all(
+            isinstance(item, str) and item.strip() for item in packages
+        ):
+            raise ConfigError(f"{group}.{name}.packages deve essere un elenco di stringhe.")
+        apt_packages.extend(packages)
     if apt_packages:
         section("Pacchetti APT richiesti da Ciao-GUI")
         apt_install(list(dict.fromkeys(apt_packages)))
@@ -1150,7 +1162,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
             update_vscode_extensions()
         elif group == "web":
             if name == "rust":
-                update_rust(module.get("targets", []))
+                update_rust(module["targets"])
             elif name == "cargo" and "trunk" in module:
                 trunk = module["trunk"]
                 if trunk.get("enabled", True):
