@@ -79,7 +79,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         ), patch.object(module.subprocess, "run") as run:
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Medium_Phone_API_37.0",
-                initial_serial="emulator-5554", selected_serial="emulator-5554",
+                initial_serial="emulator-5554", selected_serial="emulator-5554", timeout=120,
             )
         self.assertIn("mantenuto acceso", message)
         run.assert_not_called()
@@ -90,7 +90,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         ) as run:
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Medium_Phone_API_37.0",
-                initial_serial=None, selected_serial="emulator-5554",
+                initial_serial=None, selected_serial="emulator-5554", timeout=120,
             )
         self.assertIn("già spento", message)
         run.assert_not_called()
@@ -103,7 +103,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
                     "android": {
                         "app_test_runner": {
                             "profiles": {
-                                "ui_e2e": {"app_package": "com.dave2k.ciaogui"}
+                                "ui_e2e": {"app_package": "com.dave2k.ciaogui", "cleanup_timeout": 75}
                             }
                         }
                     }
@@ -116,7 +116,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertEqual(result, expected)
         stop.assert_called_once_with(
             "/sdk/platform-tools/adb", "emulator-5554",
-            "com.dave2k.ciaogui", timeout=30,
+            "com.dave2k.ciaogui", timeout=75,
         )
 
     def test_aggregate_app_cleanup_skips_when_no_device_serial_was_selected(self) -> None:
@@ -128,8 +128,86 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.VERBOSE = False
         module.LOG_CHUNKS = []
         module.LOG_PATH = None
-        module.COMMAND_TIMEOUT = 900
-        module.TARGET_STEP_TIMEOUT = 300
+        module.COMMAND_TIMEOUT = 60
+        module.TARGET_STEP_TIMEOUT = 30
+
+    def test_suite_timeouts_are_loaded_from_selected_project_document(self) -> None:
+        project = {
+            "execution": {
+                "tools": {
+                    "test_suite": {
+                        "command_timeout": 240,
+                        "target_step_timeout": 75,
+                    }
+                }
+            }
+        }
+        self.assertEqual(module.load_test_suite_timeouts(project), (240, 75))
+
+    def test_suite_timeouts_reject_non_integer_or_non_positive_values(self) -> None:
+        for value in (True, 1.5, 0, -1, "60"):
+            with self.subTest(value=value):
+                project = {
+                    "execution": {
+                        "tools": {
+                            "test_suite": {
+                                "command_timeout": value,
+                                "target_step_timeout": 30,
+                            }
+                        }
+                    }
+                }
+                with self.assertRaisesRegex(module.ProjectConfigError, "command_timeout"):
+                    module.load_test_suite_timeouts(project)
+
+    def test_suite_timeouts_reject_malformed_parent_sections(self) -> None:
+        for project in ({}, {"execution": {"tools": None}}):
+            with self.subTest(project=project):
+                with self.assertRaises(module.ProjectConfigError):
+                    module.load_test_suite_timeouts(project)
+
+    def test_suite_timeouts_reject_missing_and_unknown_keys(self) -> None:
+        with self.assertRaisesRegex(module.ProjectConfigError, "target_step_timeout"):
+            module.load_test_suite_timeouts({
+                "execution": {"tools": {"test_suite": {"command_timeout": 60}}}
+            })
+        with self.assertRaisesRegex(module.ProjectConfigError, "unexpected"):
+            module.load_test_suite_timeouts({
+                "execution": {"tools": {"test_suite": {
+                    "command_timeout": 60,
+                    "target_step_timeout": 30,
+                    "unexpected": 1,
+                }}}
+            })
+
+    def test_android_gradle_path_uses_shared_project_version(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "shared": {"gradle_version": "9.8.2"}
+                }
+            }
+        }
+        root = Path("/tmp/ciao-project")
+        self.assertEqual(
+            module.android_gradle_executable(project, root),
+            root / "build/android/cache/tools/gradle/gradle-9.8.2/bin/gradle",
+        )
+
+    def test_android_gradle_version_rejects_path_components(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "shared": {"gradle_version": "../9.3.1"}
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "versione numerica valida"):
+            module.android_gradle_executable(project, Path("/tmp/ciao-project"))
+
+    def test_android_gradle_path_rejects_missing_version(self) -> None:
+        with self.assertRaisesRegex(module.ProjectConfigError, "gradle_version"):
+            module.android_gradle_executable({"execution": {"environment": {"shared": {}}}})
 
     def test_app_test_runner_command_forwards_config_and_avd(self) -> None:
         command = module.app_test_runner_command(
