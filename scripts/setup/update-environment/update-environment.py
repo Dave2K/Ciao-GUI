@@ -30,19 +30,47 @@ from tools.common.project_config import ProjectConfigError, add_config_argument,
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
-ANDROID_NDK_VERSION = "30.0.16248370"
-ANDROID_PLATFORM = "37.0"
-BUILD_TOOLS_VERSION = "37.0.0"
-GRADLE_VERSION = "9.3.1"
-GRADLE_SHA256 = "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06"
-EXTENSIONS = (
-    "openai.chatgpt", "rust-lang.rust-analyzer", "Slint.slint",
-    "vadimcn.vscode-lldb", "ms-vscode.wasm-dwarf-debugging",
-)
 
 
 class ConfigError(ValueError):
     pass
+
+
+def apply_shared_settings(project_document: dict[str, Any]) -> None:
+    """Carica i parametri condivisi dal solo punto canonico project.json."""
+    environment = project_document.get("execution", {}).get("environment", {})
+    shared = environment.get("shared")
+    required = (
+        "android_ndk_version", "android_platform", "android_build_tools_version",
+        "gradle_version", "gradle_sha256", "vscode_extensions",
+    )
+    if not isinstance(shared, dict):
+        raise ConfigError("execution.environment.shared mancante o non valida.")
+    missing = [key for key in required if key not in shared]
+    if missing:
+        raise ConfigError("Configurazione shared incompleta: " + ", ".join(missing) + ".")
+    for key in required[:-1]:
+        if not isinstance(shared[key], str) or not shared[key].strip():
+            raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["gradle_sha256"]):
+        raise ConfigError("execution.environment.shared.gradle_sha256 deve contenere 64 cifre esadecimali.")
+    extensions = shared["vscode_extensions"]
+    if not isinstance(extensions, list) or not all(
+        isinstance(item, str) and item.strip() for item in extensions
+    ):
+        raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
+    global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION
+    global GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS
+    ANDROID_NDK_VERSION = shared["android_ndk_version"]
+    ANDROID_PLATFORM = shared["android_platform"]
+    BUILD_TOOLS_VERSION = shared["android_build_tools_version"]
+    GRADLE_VERSION = shared["gradle_version"]
+    GRADLE_SHA256 = shared["gradle_sha256"]
+    EXTENSIONS = tuple(extensions)
+
+
+DEFAULT_PROJECT_CONFIG = load_project_config(ROOT)
+apply_shared_settings(DEFAULT_PROJECT_CONFIG)
 
 
 class OperationError(RuntimeError):
@@ -950,20 +978,7 @@ def main(argv: list[str] | None = None) -> int:
         config = environment
         if not isinstance(config, dict):
             raise ConfigError("execution.environment deve essere un oggetto.")
-        shared = config.get("shared", {})
-        required_shared = ("android_ndk_version", "android_platform", "android_build_tools_version", "gradle_version", "gradle_sha256", "vscode_extensions")
-        missing_shared = [key for key in required_shared if key not in shared]
-        if missing_shared:
-            raise ConfigError("Configurazione execution.environment.shared incompleta: " + ", ".join(missing_shared))
-        global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION, GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS
-        ANDROID_NDK_VERSION = str(shared["android_ndk_version"])
-        ANDROID_PLATFORM = str(shared["android_platform"])
-        BUILD_TOOLS_VERSION = str(shared["android_build_tools_version"])
-        GRADLE_VERSION = str(shared["gradle_version"])
-        GRADLE_SHA256 = str(shared["gradle_sha256"])
-        EXTENSIONS = tuple(shared["vscode_extensions"])
-        if not all(isinstance(item, str) and item.strip() for item in EXTENSIONS):
-            raise ConfigError("execution.environment.shared.vscode_extensions deve contenere stringhe non vuote.")
+        apply_shared_settings(project_document)
         order = validate_config(config)
         selected = select_modules(config, order, args.target)
         apt_packages = list(dict.fromkeys(
