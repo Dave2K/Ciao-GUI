@@ -807,15 +807,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/buildLayout"
-          },
-          "minItems": 1
+          }
         },
         "host_targets": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/hostTarget"
-          },
-          "minItems": 1
+          }
         },
         "features": {
           "type": "array",
