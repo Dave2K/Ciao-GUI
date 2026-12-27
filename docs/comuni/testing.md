@@ -29,7 +29,7 @@ La suite locale è `scripts/test/test-suite.py`. La modalità predefinita è **e
 
 Per ottenere l'output completo dei comandi, dei test e della diagnostica usare `--verbose`, per esempio `python3 scripts/test/test-suite.py --step native-tests --verbose` oppure `python3 scripts/test/test-suite.py --target linux-desktop --verbose`. I task VS Code usano la modalità essenziale; per una diagnosi dettagliata si rilancia lo stesso step aggiungendo `--verbose`.
 
-Entrambe le modalità eseguono gli stessi controlli e producono gli stessi codici di uscita e report JSON. L'output integrale dei processi figli viene conservato nei file `.log` sotto `build/<host>/test-reports/`; la modalità verbosa lo mostra anche nel terminale. La modalità essenziale non sopprime la motivazione degli esiti negativi.
+Entrambe le modalità eseguono gli stessi controlli e producono gli stessi codici di uscita e report JSON. stdout e stderr vengono acquisiti separatamente, inoltrati al terminale riga per riga e conservati nei file `.log` sotto `build/<host>/test-reports/`. `--verbose` aggiunge intestazioni e dettagli di comando, senza riprodurre una seconda volta l'output dei figli. I timeout interrompono il processo figlio e conservano l'output già ricevuto.
 
 I comandi per host/target sono riportati nelle guide specifiche. I comandi aggregati `--target` eseguono tutti gli step previsti; gli step singoli evitano prove non pertinenti.
 
