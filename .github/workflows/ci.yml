@@ -162,7 +162,7 @@ jobs:
                   r"^\s*system-images/android-([0-9.]+(?:-ext[0-9]+)?)/([^\s]+)/x86_64\s+",
                   line,
               )
-              if match and match.group(1) in platforms:
+              if match and match.group(1) in platforms and match.group(2) in {"google_apis", "google_apis_ps16k"}:
                   api_match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:-ext(\d+))?", match.group(1))
                   if api_match:
                       version_key = tuple(int(part or 0) for part in api_match.groups())
