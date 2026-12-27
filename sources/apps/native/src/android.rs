@@ -13,6 +13,44 @@ pub(super) fn log_android_error(message: &str) {
 }
 
 #[cfg(target_os = "android")]
+pub(super) fn configure_ui_testing_mcp_server(app: &slint::android::AndroidApp) {
+    use jni::{objects::JObject, refs::Global};
+
+    // Legge la porta dall'Intent della NativeActivity e configura l'ambiente
+    // nativo prima di slint::android::init(), che inizializza i backend MCP.
+    let vm = unsafe { jni::JavaVM::from_raw(app.vm_as_ptr().cast()) };
+    let activity_ptr = app.activity_as_ptr() as jni::sys::jobject;
+    let port = vm.attach_current_thread(|env| -> jni::errors::Result<i32> {
+        let activity = unsafe { env.as_cast_raw::<Global<JObject>>(&activity_ptr)? };
+        env.call_method(
+            activity.as_ref(),
+            jni::jni_str!("getUiTestingMcpPort"),
+            jni::jni_sig!(() -> int),
+            &[],
+        )?
+        .i()
+    });
+
+    match port {
+        Ok(port) if (1..=65535).contains(&port) => {
+            // android_main è ancora nella fase iniziale: non sono stati avviati
+            // thread applicativi, quindi la variabile può essere impostata qui.
+            unsafe { std::env::set_var("SLINT_MCP_PORT", port.to_string()) };
+            crate::logging::info(format_args!(
+                "Server MCP UI-testing configurato sulla porta {port}"
+            ));
+        }
+        Ok(-1) => {}
+        Ok(port) => crate::logging::warn(format_args!(
+            "Porta MCP UI-testing non valida ricevuta da Activity: {port}"
+        )),
+        Err(error) => crate::logging::warn(format_args!(
+            "Lettura della porta MCP UI-testing da Activity fallita: {error}"
+        )),
+    }
+}
+
+#[cfg(target_os = "android")]
 pub(super) fn finish_android_activity(app: slint::android::AndroidApp) {
     use jni::{objects::JObject, refs::Global};
 
