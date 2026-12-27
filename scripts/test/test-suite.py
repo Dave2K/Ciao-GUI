@@ -484,7 +484,8 @@ def web_e2e_python_executable(
 ) -> Path:
     """Risolve l'interprete Playwright dalla configurazione dell'host."""
     try:
-        playwright = project["execution"]["environment"]["platform"][host]["targets"]["web"]["modules"]["python"]["playwright"]
+        modules = project["execution"]["environment"]["platform"][host]["targets"]["web"]["modules"]
+        playwright = modules["python"]["playwright"] if host == "linux" else modules["playwright"]
     except (KeyError, TypeError) as error:
         raise ProjectConfigError(f"Configurazione Playwright mancante per {host}.") from error
 
