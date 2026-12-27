@@ -26,7 +26,7 @@ Documentazione: [emulator-lifecycle.md](emulator-lifecycle.md).
 
 ### Builder
 
-Il builder riceve un seriale ADB già pronto e non avvia né spegne AVD, non installa APK e non avvia app. La configurazione del builder è in `project.json` → `execution.tools.android.builder`. La build non scarica o aggiorna la toolchain: la preparazione resta responsabilità della task UPDATE.
+Il builder riceve un seriale ADB già pronto tramite la configurazione temporanea generata dall'orchestratore oppure tramite `--serial` quando viene invocato direttamente. Il seriale non è un valore predefinito persistente in `project.json`. Il builder non avvia né spegne AVD, non installa APK e non avvia app. La build non scarica o aggiorna la toolchain: la preparazione resta responsabilità della task UPDATE.
 
 La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifacts/apk/app-debug.apk` con AVD Phone, ABI x86_64, JDK 17, NDK 30.0.16248370 e Gradle 9.3.1. Questa evidenza certifica la build del builder in quella configurazione, non l'orchestratore.
 
@@ -49,14 +49,14 @@ Configurazione alternativa:
     python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline
 python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e
 
-La CLI accetta `-c FILE` per un progetto alternativo e `--scenario ID` per selezionare un profilo. I parametri operativi sono definiti nel JSON; `avd_name` è facoltativo e non impone un profilo. Durante un'esecuzione reale, prima di avviare il lifecycle l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede la scelta dell'utente. Se l'elenco è vuoto, comunica che non esiste alcun AVD installato e interrompe l'esecuzione prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Il menu viene eseguito nel processo principale, così la richiesta resta visibile anche quando il lifecycle è lanciato come processo figlio. Non sono ammessi override CLI o parametri operativi tramite variabili d'ambiente. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato ai componenti figli tramite configurazioni temporanee e non viene mai scritto nel `project.json` o in configurazioni persistenti. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
 | `mode` | stringa | `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
 | `app_name`, `app_package` | stringhe | Nome e package Android |
-| `avd_name` | stringa/null | Campo interno per il profilo scelto dal menu; nei JSON di esempio è null |
-| `serial` | stringa/null | Serial ADB esplicito; null mostra la lista degli AVD installati e avvia quello scelto |
+| `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso richiede la scelta interattiva |
+| `serial` | stringa/null temporaneo | Serial ADB assegnato al dispositivo scelto; non è una preferenza persistente del progetto |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
 | `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio salvo `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
@@ -128,7 +128,7 @@ Codice di uscita 0 indica pipeline completata; 1 indica errore operativo o clean
 
 ## Test automatici e piano di verifica
 
-Il test runner seleziona e avvia un profilo AVD dall'elenco installato. Gli step autonomi smoke, probe UI ed E2E selezionano invece un AVD già avviato e pronto tramite un menu. Un seriale esplicito deve corrispondere a uno degli AVD installati e collegati; i dispositivi fisici non vengono usati come fallback.
+Il runner seleziona e avvia un AVD installato. Gli step autonomi smoke e probe selezionano un AVD già avviato e pronto tramite menu anche quando ne esiste uno solo; `--avd-name NOME` consente di specificarlo. La scelta vale soltanto per l'esecuzione corrente; i dispositivi fisici non vengono usati come fallback.
 
 Le suite unitarie non richiedono un AVD:
 

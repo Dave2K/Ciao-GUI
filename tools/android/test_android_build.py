@@ -58,7 +58,7 @@ class BuildConfigTests(unittest.TestCase):
             project["execution"]["environment"]["platform"]["linux"]["targets"]["android"]["modules"]["gradle"]["install_directory"] = "build/android/cache/gradle-custom"
             path = folder / "project-test.json"
             path.write_text(json.dumps(project), encoding="utf-8")
-            android_build.load_build_params(str(path))
+            android_build.load_build_params(str(path), serial_override="emulator-5554")
             self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/gradle-custom"))
 
     def test_valid_json_is_loaded(self):
@@ -82,6 +82,15 @@ class BuildConfigTests(unittest.TestCase):
             path = self.write_params(folder, values)
             with self.assertRaises(android_build.ConfigError):
                 android_build.load_build_params(str(path), script_dir=folder)
+
+    def test_per_run_serial_overrides_empty_project_default(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = self.write_params(Path(temp), {
+                **self.valid_params(),
+                "serial": None,
+            })
+            args = android_build.load_build_params(str(path), serial_override="emulator-5556")
+        self.assertEqual(args.serial, "emulator-5556")
 
     def test_unknown_key_fails(self):
         with tempfile.TemporaryDirectory() as temp:

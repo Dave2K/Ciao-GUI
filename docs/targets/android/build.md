@@ -9,6 +9,8 @@ Il launcher Python è l'unico entry point Linux previsto:
 ```bash
 python3 scripts/run/run-androidOS.py --scenario pipeline
 python3 scripts/run/run-androidOS.py --scenario ui_e2e
+# Selezione esplicita, senza menu:
+python3 scripts/run/run-androidOS.py --scenario ui_e2e --avd-name Small_Tablet
 ```
 
 La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili sono letti da `project.json` → `execution.tools.android.app_test_runner.profiles`; `-c FILE` seleziona una configurazione alternativa.
@@ -21,7 +23,7 @@ La task VS Code `05 RUN - Android (Kubuntu)` richiama il launcher. I profili son
 L'orchestratore `tools/android/app-test-runner/app-test-runner.py` coordina:
 
 1. caricamento e validazione del profilo da `project.json`;
-2. selezione dell'AVD configurato oppure richiesta di scelta secondo la configurazione;
+2. selezione temporanea di un solo AVD: `--avd-name NOME` usa il dispositivo indicato, altrimenti viene richiesto di scegliere dall'elenco degli AVD installati;
 3. verifica SDK/NDK e JDK 17;
 4. avvio dell'AVD soltanto se spento e attesa del boot;
 5. selezione ABI e target Rust;
@@ -29,7 +31,7 @@ L'orchestratore `tools/android/app-test-runner/app-test-runner.py` coordina:
 7. installazione, avvio e test funzionale;
 8. cleanup dell'app (rimozione dai Recenti quando presente, `am force-stop` e verifica del processo), del port forwarding e dell'AVD secondo la policy. Nel target aggregato smoke e probe arrestano/verificano il processo prima dell'avvio e il coordinatore ripete il cleanup dopo l'ultimo step.
 
-La build usa Gradle 9.3.1 già predisposto dalla task 30 UPDATE: non scarica né installa la toolchain. Il profilo `ui_e2e` configura attualmente `Medium_Phone_API_37.0`; il runner lo seleziona senza prompt e lo avvia se necessario.
+La build usa Gradle 9.3.1 già predisposto dalla task 30 UPDATE: non scarica né installa la toolchain. Nessun AVD è preimpostato in `project.json`: senza `--avd-name NOME`, il runner mostra l'elenco completo degli AVD installati e richiede una scelta esplicita, anche quando l'elenco contiene un solo dispositivo. La scelta vale soltanto per l'esecuzione corrente.
 
 ## AVD e policy di stato finale
 
@@ -39,7 +41,7 @@ La build usa Gradle 9.3.1 già predisposto dalla task 30 UPDATE: non scarica né
 - `close_after`: spegne l'AVD al termine, anche se era già acceso all'ingresso;
 - `restore_initial` (profili del runner): ripristina lo stato iniziale. Nel runner autonomo il cleanup avviene al termine del profilo; nel target aggregato il coordinatore mantiene l'AVD tra UI E2E, smoke e probe e lo ripristina dopo l'ultimo step.
 
-La policy si applica anche in caso di errore. `restore_initial` viene risolta dal runner in una delle due policy esplicite del lifecycle, usando il dato `avd_started_by_runner` rilevato durante il preflight. Il cleanup dell'app è indipendente dallo stato finale dell'AVD. I dispositivi fisici non vengono mai spenti. Per i test della suite aggregata Android, il profilo UI E2E deve identificare l'AVD da riutilizzare tramite `avd_name` o `serial`.
+La policy si applica anche in caso di errore. `restore_initial` viene risolta dal runner in una delle due policy esplicite del lifecycle, usando il dato `avd_started_by_runner` rilevato durante il preflight. Il cleanup dell'app è indipendente dallo stato finale dell'AVD. I dispositivi fisici non vengono mai spenti. Il target aggregato acquisisce una sola scelta AVD all'ingresso e la propaga ai passaggi successivi; il nome non è memorizzato nei profili di `project.json`.
 
 ## Output e configurazione
 

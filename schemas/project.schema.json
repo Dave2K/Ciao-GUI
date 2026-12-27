@@ -1228,7 +1228,6 @@
       "additionalProperties": false,
       "required": [
         "profile",
-        "serial",
         "ui_testing",
         "adb_timeout",
         "build_timeout",
@@ -1243,7 +1242,10 @@
           ]
         },
         "serial": {
-          "type": "string",
+          "type": [
+            "string",
+            "null"
+          ],
           "minLength": 1
         },
         "ui_testing": {

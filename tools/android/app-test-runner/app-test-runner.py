@@ -60,6 +60,8 @@ def parse_arguments(argv: list[str] | None = None):
     add_config_argument(parser)
     parser.add_argument("--scenario", default="default", metavar="ID",
                         help="profilo in execution.tools.android.app_test_runner.profiles")
+    parser.add_argument("--avd-name", metavar="NOME",
+                        help="AVD da utilizzare; se omesso viene richiesta una scelta interattiva")
     return parser.parse_args(argv)
 
 
@@ -102,7 +104,7 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         "mode": validate_choice(params, "mode", MODES),
         "app_name": required_text(params, "app_name"),
         "app_package": required_text(params, "app_package"),
-        "avd_name": params.get("avd_name"),
+        "avd_name": cli.avd_name.strip() if cli.avd_name and cli.avd_name.strip() else params.get("avd_name"),
         "serial": params["serial"],
         "profile": validate_choice(params, "profile", ("Debug", "Release")),
         "apk_path": params["apk_path"],

@@ -518,6 +518,7 @@ def load_build_params(
     path: str | None = None,
     *,
     script_dir: Path | None = None,
+    serial_override: str | None = None,
 ) -> argparse.Namespace:
     """Carica i parametri builder da execution.tools.android.builder."""
     project_root = script_dir or ROOT
@@ -527,7 +528,7 @@ def load_build_params(
     if not isinstance(params, dict):
         raise ConfigError("Sezione execution.tools.android.builder mancante o non valida.")
     unknown = sorted(set(params) - set(BUILD_PARAM_KEYS))
-    missing = sorted(set(BUILD_PARAM_KEYS) - set(params))
+    missing = sorted((set(BUILD_PARAM_KEYS) - {"serial"}) - set(params))
     if unknown or missing:
         detail = []
         if unknown:
@@ -535,9 +536,9 @@ def load_build_params(
         if missing:
             detail.append("chiavi mancanti: " + ", ".join(missing))
         raise ConfigError("Configurazione builder non valida: " + "; ".join(detail))
-    serial = params["serial"]
+    serial = serial_override if serial_override is not None else params.get("serial")
     if not isinstance(serial, str) or not serial.strip():
-        raise ConfigError("Il parametro 'serial' deve essere una stringa non vuota.")
+        raise ConfigError("Specificare il seriale ADB selezionato con --serial oppure nella configurazione temporanea del builder.")
     return argparse.Namespace(
         profile=validate_choice(params, "profile", ("Debug", "Release")),
         serial=serial.strip(),
@@ -552,9 +553,10 @@ def load_build_params(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build Android Ciao-GUI.")
     add_config_argument(parser)
+    parser.add_argument("--serial", help="seriale ADB dell'AVD selezionato per questa build")
     cli = parser.parse_args(argv)
     try:
-        args = load_build_params(cli.config_path)
+        args = load_build_params(cli.config_path, serial_override=cli.serial)
         context = prepare_context(args)
         detect_device_abi(context, args)
         verify_rust_target(context, args)

@@ -69,6 +69,18 @@ class RunnerConfigTests(unittest.TestCase):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(selected), "--scenario", "default"]):
             return RUNNER.load_configuration()
 
+    def test_cli_avd_name_overrides_profile_without_persisting_it(self):
+        params = dict(DEFAULT_PARAMS)
+        params["avd_name"] = None
+        path = self.write_params(params)
+        with mock.patch.object(sys, "argv", [str(SCRIPT), "-c", str(path), "--scenario", "default", "--avd-name", "Tablet_API"]):
+            config = RUNNER.load_configuration()
+        self.assertEqual(config["avd_name"], "Tablet_API")
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        self.assertIsNone(
+            saved["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"]["avd_name"]
+        )
+
     def test_scenario_selects_the_centralized_profile(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "pipeline"]):
             config = RUNNER.load_configuration()

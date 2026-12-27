@@ -32,13 +32,16 @@ def run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.Comp
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", help="seriale ADB selezionato dall'orchestratore")
+    parser.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
     args = parser.parse_args()
     adb = os.environ.get("ADB", "adb")
     serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
     package = os.environ.get("CIAO_GUI_ANDROID_PACKAGE", PACKAGE)
     try:
         serial = choose_running_avd(
-            adb, resolve_emulator_path(), requested_serial=serial or None
+            adb, resolve_emulator_path(),
+            requested_serial=serial or None if not args.avd_name else None,
+            requested_avd_name=args.avd_name,
         )
         print(f"AVD selezionato: {serial}")
         installed = run(adb, serial, "shell", "pm", "path", package)

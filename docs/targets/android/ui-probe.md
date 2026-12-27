@@ -10,9 +10,9 @@ Per i flussi funzionali usare [UI E2E Android](testing.md).
 
 ## Gestione AVD nel target aggregato
 
-Nel target aggregato `--target android`, UI E2E viene eseguito prima del probe. Il profilo `ui_e2e` in `project.json` identifica l'AVD; dopo il PASS la suite risolve il relativo seriale ADB e lo propaga nell'ambiente condiviso dal coordinatore. Smoke e probe ricevono quindi lo stesso seriale e non devono ripetere la selezione.
+Nel target aggregato `--target android`, la suite acquisisce una sola scelta AVD all'ingresso e la passa a UI E2E; dopo il PASS propaga il seriale ADB dello stesso dispositivo agli step smoke e probe. La scelta non viene salvata in `project.json` o in altri file di configurazione. Per selezionare un dispositivo senza menu usare `--avd-name NOME`.
 
-Per uno step probe eseguito singolarmente, se non viene fornito un seriale e risulta pronto un solo AVD, questo viene selezionato automaticamente. Se sono pronti più AVD, viene richiesta una scelta esplicita. Un dispositivo fisico USB non è accettato come fallback.
+Per uno step probe eseguito singolarmente, senza `--avd-name` viene richiesto di scegliere tra gli AVD installati e già pronti, anche quando ne è disponibile uno solo. Un dispositivo fisico USB non è accettato come fallback.
 
 ## Evidenza runtime disponibile
 

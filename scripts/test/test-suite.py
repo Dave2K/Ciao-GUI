@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT / "tools" / "android"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
-from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
+from avd_selection import AvdSelectionError, choose_avd, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
 
 def host_name() -> str:
@@ -66,90 +66,26 @@ def report(message: str, verbalize: bool = False, *, marker: bool = True) -> Non
 
 def propagate_android_serial(
     env: dict[str, str],
-    project: dict[str, Any],
     adb: str,
     emulator: str,
+    avd_name: str,
 ) -> str:
-    """Propaga agli step aggregati il seriale dell'AVD usato dal profilo UI E2E."""
-    try:
-        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
-    except (KeyError, TypeError) as error:
-        raise AvdSelectionError(
-            "Profilo execution.tools.android.app_test_runner.profiles.ui_e2e non disponibile."
-        ) from error
-    if not isinstance(profile, dict):
-        raise AvdSelectionError(f"Il profilo Android {profile_name} non è un oggetto valido.")
-
+    """Propaga agli step aggregati il seriale dell'AVD scelto all'ingresso."""
     active_avds = running_avds(adb, emulator)
-    configured_name = profile.get("avd_name")
-    configured_serial = profile.get("serial")
-
-    if configured_serial:
-        selected_serial = str(configured_serial).strip()
-        selected_name = next(
-            (name for name, serial in active_avds.items() if serial == selected_serial),
-            None,
-        )
-        if selected_name is None:
-            raise AvdSelectionError(
-                f"Il seriale configurato {selected_serial!r} non identifica un AVD attivo e pronto."
-            )
-        if configured_name and selected_name != configured_name:
-            raise AvdSelectionError(
-                f"Il seriale configurato identifica {selected_name!r}, "
-                f"ma il profilo ui_e2e richiede {configured_name!r}."
-            )
-    elif configured_name:
-        selected_serial = active_avds.get(str(configured_name))
-        if not selected_serial:
-            raise AvdSelectionError(
-                f"L'AVD configurato {configured_name!r} non risulta attivo e pronto dopo UI E2E."
-            )
-    elif env.get("CIAO_GUI_ANDROID_SERIAL", "").strip():
-        selected_serial = env["CIAO_GUI_ANDROID_SERIAL"].strip()
-        if selected_serial not in active_avds.values():
-            raise AvdSelectionError(
-                f"Il seriale ereditato {selected_serial!r} non identifica un AVD attivo e pronto."
-            )
-    elif len(active_avds) == 1:
-        selected_serial = next(iter(active_avds.values()))
-    elif not active_avds:
-        raise AvdSelectionError("Nessun AVD risulta attivo e pronto dopo UI E2E.")
-    else:
+    selected_serial = active_avds.get(avd_name)
+    if not selected_serial:
         raise AvdSelectionError(
-            "Sono attivi più AVD e il profilo ui_e2e non ne identifica uno. "
-            "Impostare avd_name o serial nel profilo project.json."
+            f"L'AVD scelto {avd_name!r} non risulta attivo e pronto dopo UI E2E."
         )
-
     env["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
     return selected_serial
 
 
 def capture_android_target_avd_state(
-    project: dict[str, Any], adb: str, emulator: str, *, profile_name: str = "ui_e2e",
+    adb: str, emulator: str, *, avd_name: str,
 ) -> str | None:
-    """Restituisce il seriale dell'AVD target se era già attivo all'ingresso."""
-    try:
-        profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][profile_name]
-    except (KeyError, TypeError) as error:
-        raise AvdSelectionError(f"Profilo Android {profile_name} non disponibile.") from error
-    if not isinstance(profile, dict):
-        raise AvdSelectionError("Il profilo Android ui_e2e non è un oggetto valido.")
-    active = running_avds(adb, emulator)
-    configured_serial = str(profile.get("serial") or "").strip()
-    configured_name = str(profile.get("avd_name") or "").strip()
-    if configured_serial:
-        return configured_serial if configured_serial in active.values() else None
-    if configured_name:
-        return active.get(configured_name)
-    if len(active) == 1:
-        return next(iter(active.values()))
-    if not active:
-        return None
-    raise AvdSelectionError(
-        "Impossibile rilevare lo stato iniziale: il profilo ui_e2e non identifica "
-        "un AVD e ne risultano già attivi più di uno."
-    )
+    """Restituisce il seriale dell'AVD scelto se era già attivo all'ingresso."""
+    return running_avds(adb, emulator).get(avd_name)
 
 
 def finalize_android_target_avd(
@@ -430,6 +366,7 @@ def main() -> int:
     )
     add_config_argument(parser)
     parser.add_argument("--verbose", action="store_true", help="mostra output completo dei comandi e diagnostica dettagliata")
+    parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; se omesso viene richiesta una scelta interattiva")
     args = parser.parse_args()
     global VERBOSE, LOG_CHUNKS, LOG_PATH, COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT
     VERBOSE = args.verbose
@@ -479,18 +416,20 @@ def main() -> int:
         android_initial_state_known = True
         android_profile_name: str | None = None
         if args.target in ("android", "android-tools"):
-            android_profile_key = "ui_e2e" if args.target == "android" else "android_suite_prepare"
-            android_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][android_profile_key]
-            android_profile_name = android_profile.get("avd_name")
             try:
-                android_initial_serial = capture_android_target_avd_state(
-                    project, base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    profile_name=android_profile_key,
+                android_profile_name = choose_avd(
+                    resolve_emulator_path(), selected=args.avd_name,
                 )
+                android_initial_serial = capture_android_target_avd_state(
+                    base_env.get("ADB", "adb"), resolve_emulator_path(),
+                    avd_name=android_profile_name,
+                )
+                print(f"AVD selezionato per il target {args.target}: {android_profile_name}")
             except AvdSelectionError as error:
                 android_initial_state_known = False
+                selected_steps = ()
                 aggregate_results.append({
-                    "name": "Rilevamento stato iniziale AVD",
+                    "name": "Selezione AVD e rilevamento stato iniziale",
                     "status": "BLOCKED",
                     "reason": str(error),
                 })
@@ -504,6 +443,10 @@ def main() -> int:
             child_command = [sys.executable, str(Path(__file__).resolve()), "--step", step]
             if args.config_path:
                 child_command.extend(["-c", str(args.config_path)])
+            if args.target in ("android", "android-tools") and android_profile_name and step in (
+                "android-ui-e2e", "android-suite-prepare", "android-suite-settings",
+            ):
+                child_command.extend(["--avd-name", android_profile_name])
             if VERBOSE:
                 child_command.append("--verbose")
             remaining_command_time = command_deadline - time.monotonic()
@@ -544,9 +487,9 @@ def main() -> int:
                 try:
                     selected_serial = propagate_android_serial(
                         base_env,
-                        project,
                         base_env.get("ADB", "adb"),
                         resolve_emulator_path(),
+                        android_profile_name or "",
                     )
                     if VERBOSE:
                         print(f"AVD per gli step Android successivi: {selected_serial}")
@@ -721,7 +664,7 @@ def main() -> int:
     if args.step == "android-suite-prepare":
         run_command(
             "Avvio AVD per la suite Android (senza spegnerlo)",
-            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_prepare"],
+            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_prepare", *(["--avd-name", args.avd_name] if args.avd_name else [])],
             base_env,
             results,
         )
@@ -746,7 +689,7 @@ def main() -> int:
     if args.step == "android-suite-settings":
         run_command(
             "Test d'integrazione Android Settings (ultimo test della suite)",
-            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_settings"],
+            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_settings", *(["--avd-name", args.avd_name] if args.avd_name else [])],
             base_env,
             results,
         )
@@ -1001,7 +944,10 @@ def main() -> int:
             try:
                 selected_device = choose_running_avd(
                     base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
+                    requested_serial=(
+                        base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
+                    ) if not args.avd_name else None,
+                    requested_avd_name=args.avd_name,
                 )
             except AvdSelectionError as error:
                 results.append({"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": str(error)})
@@ -1040,7 +986,7 @@ def main() -> int:
             run_command(
                 "Orchestrazione completa UI E2E Android (AVD automatico)",
                 [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
-                 "--scenario", "ui_e2e"],
+                 "--scenario", "ui_e2e", *(["--avd-name", args.avd_name] if args.avd_name else [])],
                 base_env,
                 results,
             )
@@ -1080,7 +1026,10 @@ def main() -> int:
             try:
                 selected_device = choose_running_avd(
                     base_env.get("ADB", "adb"), resolve_emulator_path(),
-                    requested_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None,
+                    requested_serial=(
+                        base_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
+                    ) if not args.avd_name else None,
+                    requested_avd_name=args.avd_name,
                 )
             except AvdSelectionError as error:
                 results.append({"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": str(error)})

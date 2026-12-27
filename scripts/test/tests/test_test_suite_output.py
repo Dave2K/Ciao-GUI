@@ -21,93 +21,37 @@ SPEC.loader.exec_module(module)
 
 
 class AndroidAvdPropagationTests(unittest.TestCase):
-    def profile_project(self, *, avd_name: str | None, serial: str | None = None) -> dict:
-        return {
-            "execution": {
-                "tools": {
-                    "android": {
-                        "app_test_runner": {
-                            "profiles": {
-                                "ui_e2e": {"avd_name": avd_name, "serial": serial}
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-    def test_propagates_serial_for_configured_avd_when_other_avds_are_running(self) -> None:
+    def test_propagates_the_avd_selected_for_this_run(self) -> None:
         env = {}
         active = {
-            "Medium_Phone_API_37.0": "emulator-5554",
-            "Small_Tablet_API_37.0": "emulator-5556",
+            "Phone": "emulator-5554",
+            "Tablet": "emulator-5556",
         }
         with patch.object(module, "running_avds", return_value=active):
             selected = module.propagate_android_serial(
-                env, self.profile_project(avd_name="Medium_Phone_API_37.0"),
-                "adb", "emulator",
+                env, "adb", "emulator", "Tablet",
             )
-        self.assertEqual(selected, "emulator-5554")
-        self.assertEqual(env["CIAO_GUI_ANDROID_SERIAL"], "emulator-5554")
+        self.assertEqual(selected, "emulator-5556")
+        self.assertEqual(env["CIAO_GUI_ANDROID_SERIAL"], "emulator-5556")
 
-    def test_uses_the_only_active_avd_when_profile_does_not_name_one(self) -> None:
-        env = {}
-        with patch.object(
-            module, "running_avds",
-            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
-        ):
-            selected = module.propagate_android_serial(
-                env, self.profile_project(avd_name=None), "adb", "emulator",
-            )
-        self.assertEqual(selected, "emulator-5554")
-        self.assertEqual(env["CIAO_GUI_ANDROID_SERIAL"], "emulator-5554")
+    def test_propagation_fails_if_selected_avd_is_not_running(self) -> None:
+        with patch.object(module, "running_avds", return_value={"Phone": "emulator-5554"}):
+            with self.assertRaisesRegex(module.AvdSelectionError, "Tablet"):
+                module.propagate_android_serial({}, "adb", "emulator", "Tablet")
 
-    def test_rejects_multiple_active_avds_without_explicit_profile_selection(self) -> None:
-        with patch.object(
-            module, "running_avds",
-            return_value={
-                "Medium_Phone_API_37.0": "emulator-5554",
-                "Small_Tablet_API_37.0": "emulator-5556",
-            },
-        ):
-            with self.assertRaisesRegex(module.AvdSelectionError, "Impostare avd_name o serial"):
-                module.propagate_android_serial(
-                    {}, self.profile_project(avd_name=None), "adb", "emulator",
-                )
-
-    def test_captures_configured_avd_initially_running(self) -> None:
-        with patch.object(
-            module, "running_avds",
-            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
-        ):
+    def test_captures_selected_avd_initially_running(self) -> None:
+        with patch.object(module, "running_avds", return_value={"Tablet": "emulator-5556"}):
             serial = module.capture_android_target_avd_state(
-                self.profile_project(avd_name="Medium_Phone_API_37.0"),
-                "adb", "emulator",
+                "adb", "emulator", avd_name="Tablet",
             )
-        self.assertEqual(serial, "emulator-5554")
+        self.assertEqual(serial, "emulator-5556")
 
-    def test_captures_configured_avd_initially_stopped(self) -> None:
+    def test_captures_selected_avd_initially_stopped(self) -> None:
         with patch.object(module, "running_avds", return_value={}):
             serial = module.capture_android_target_avd_state(
-                self.profile_project(avd_name="Medium_Phone_API_37.0"),
-                "adb", "emulator",
+                "adb", "emulator", avd_name="Tablet",
             )
         self.assertIsNone(serial)
-
-    def test_captures_avd_state_from_named_android_suite_profile(self) -> None:
-        project = self.profile_project(avd_name=None)
-        project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["android_suite_prepare"] = {
-            "avd_name": "Medium_Phone_API_37.0",
-            "serial": None,
-        }
-        with patch.object(
-            module, "running_avds",
-            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
-        ):
-            serial = module.capture_android_target_avd_state(
-                project, "adb", "emulator", profile_name="android_suite_prepare",
-            )
-        self.assertEqual(serial, "emulator-5554")
 
     def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
         active = {"Medium_Phone_API_37.0": "emulator-5554"}

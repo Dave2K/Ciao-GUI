@@ -43,6 +43,7 @@ def configured_mcp_port() -> int:
 PORT = configured_mcp_port()
 URL = f"http://127.0.0.1:{PORT}/mcp"
 ACTIVE_TEST_GROUP = ""
+AVD_NAME_OVERRIDE: str | None = None
 
 # La lista mobile è condivisa da gruppi e attività; mantenere un solo insieme di ID.
 TODO_LIST_HINTS = (
@@ -315,7 +316,8 @@ def choose_avd(adb: str) -> str:
     requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
     try:
         return choose_running_avd(
-            adb, resolve_emulator_path(), requested_serial=requested
+            adb, resolve_emulator_path(), requested_serial=requested if not AVD_NAME_OVERRIDE else None,
+            requested_avd_name=AVD_NAME_OVERRIDE,
         )
     except AvdSelectionError as error:
         raise BlockedError(str(error)) from error
@@ -715,7 +717,10 @@ def functional_flow(client: SlintMcp, window: dict[str, Any], root: dict[str, An
 def main() -> int:
     parser = argparse.ArgumentParser(description="Test UI Native Slint Desktop/Android.")
     parser.add_argument("--target", choices=("desktop", "android"), required=True)
+    parser.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
     args = parser.parse_args()
+    global AVD_NAME_OVERRIDE
+    AVD_NAME_OVERRIDE = args.avd_name
     client: SlintMcp | None = None
     cleanup = lambda: None
     try:
