@@ -23,8 +23,8 @@ from typing import Any
 VERBOSE = False
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
-COMMAND_TIMEOUT = 900
-TARGET_STEP_TIMEOUT = 300
+COMMAND_TIMEOUT: int | None = None
+TARGET_STEP_TIMEOUT: int | None = None
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -120,7 +120,7 @@ def capture_android_target_avd_state(
 
 def finalize_android_target_avd(
     adb: str, emulator: str, *, avd_name: str | None,
-    initial_serial: str | None, selected_serial: str | None, timeout: float = 30,
+    initial_serial: str | None, selected_serial: str | None, timeout: float,
 ) -> str:
     """Ripristina lo stato AVD del target aggregato dopo smoke e probe."""
     active = running_avds(adb, emulator)
@@ -172,7 +172,7 @@ def cleanup_android_target_app(env: dict[str, str], project: dict[str, Any]) -> 
     profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
     package = profile["app_package"]
     return force_stop_and_verify(
-        env.get("ADB", "adb"), serial, package, timeout=30,
+        env.get("ADB", "adb"), serial, package, timeout=profile["cleanup_timeout"],
     )
 
 
@@ -381,6 +381,41 @@ def run_command(
         results.append({"name": name, "status": "BLOCKED", "command": command, "reason": str(error), "duration_seconds": duration})
 
 
+def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
+    """Legge timeout strettamente positivi dalla sezione canonica della suite."""
+    test_config = project.get("execution", {}).get("tools", {}).get("test_suite")
+    if not isinstance(test_config, dict):
+        raise ProjectConfigError("Sezione execution.tools.test_suite mancante o non valida.")
+    expected = {"command_timeout", "target_step_timeout"}
+    unknown = sorted(set(test_config) - expected)
+    missing = sorted(expected - set(test_config))
+    if unknown or missing:
+        details = []
+        if unknown:
+            details.append("chiavi non riconosciute: " + ", ".join(unknown))
+        if missing:
+            details.append("chiavi mancanti: " + ", ".join(missing))
+        raise ProjectConfigError("Configurazione test-suite non valida: " + "; ".join(details))
+    values: list[int] = []
+    for key in ("command_timeout", "target_step_timeout"):
+        value = test_config[key]
+        if type(value) is not int or value <= 0:
+            raise ProjectConfigError(f"{key} deve essere un intero positivo.")
+        values.append(value)
+    return values[0], values[1]
+
+
+def android_gradle_executable(project: dict[str, Any], root: Path = ROOT) -> Path:
+    """Risolve il Gradle predisposto usando la versione condivisa di project.json."""
+    shared = project.get("execution", {}).get("environment", {}).get("shared")
+    if not isinstance(shared, dict):
+        raise ProjectConfigError("Sezione execution.environment.shared mancante o non valida.")
+    version = shared.get("gradle_version")
+    if not isinstance(version, str) or not version.strip():
+        raise ProjectConfigError("execution.environment.shared.gradle_version deve essere una stringa non vuota.")
+    return root / "build" / "android" / "cache" / "tools" / "gradle" / f"gradle-{version.strip()}" / "bin" / "gradle"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Esegue la suite Ciao-GUI per passaggi.")
     parser.add_argument(
@@ -403,11 +438,7 @@ def main() -> int:
     LOG_CHUNKS = []
     try:
         project = load_project_config(ROOT, args.config_path)
-        test_config = project["execution"]["tools"]["test_suite"]
-        COMMAND_TIMEOUT = int(test_config["command_timeout"])
-        TARGET_STEP_TIMEOUT = int(test_config["target_step_timeout"])
-        if COMMAND_TIMEOUT <= 0 or TARGET_STEP_TIMEOUT <= 0:
-            raise ProjectConfigError("I timeout della suite devono essere interi positivi.")
+        COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT = load_test_suite_timeouts(project)
     except (ProjectConfigError, KeyError, TypeError, ValueError) as error:
         parser.error(f"Configurazione test-suite non valida: {error}")
     if args.target and args.step:
@@ -594,7 +625,7 @@ def main() -> int:
                         active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
                         serial = active_avds.get(android_profile_name or "", "")
                     app_cleanup = (
-                        force_stop_and_verify(base_env.get("ADB", "adb"), serial, settings_profile["app_package"], timeout=30)
+                        force_stop_and_verify(base_env.get("ADB", "adb"), serial, settings_profile["app_package"], timeout=settings_profile["cleanup_timeout"])
                         if serial else None
                     )
                 if app_cleanup is not None:
@@ -617,13 +648,15 @@ def main() -> int:
                 })
             else:
                 try:
+                    cleanup_profile_name = "ui_e2e" if args.target == "android" else "android_suite_settings"
+                    cleanup_profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"][cleanup_profile_name]
                     cleanup_message = finalize_android_target_avd(
                         base_env.get("ADB", "adb"),
                         resolve_emulator_path(),
                         avd_name=android_profile_name,
                         initial_serial=android_initial_serial,
                         selected_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL") or None,
-                        timeout=30,
+                        timeout=cleanup_profile["cleanup_timeout"],
                     )
                     aggregate_results.append({
                         "name": "Ripristino stato iniziale AVD - " + cleanup_message,
@@ -936,13 +969,13 @@ def main() -> int:
 
     if args.step == "android-auth-bridge":
         # Test JVM del gateway Google: proxy locale, nessun account o accesso di rete.
-        gradle = ROOT / "build" / "android" / "cache" / "tools" / "gradle" / "gradle-9.3.1" / "bin" / "gradle"
+        gradle = android_gradle_executable(project)
         if host != "linux":
             results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
             print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
         elif not gradle.is_file():
-            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "Gradle 9.3.1 non predisposto: eseguire prima la preparazione Android"})
-            print("[BLOCKED] Gradle 9.3.1 non predisposto: eseguire prima la preparazione Android.")
+            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": f"Gradle {project['execution']['environment']['shared']['gradle_version']} non predisposto: eseguire prima la preparazione Android"})
+            print(f"[BLOCKED] Gradle {project['execution']['environment']['shared']['gradle_version']} non predisposto: eseguire prima la preparazione Android.")
         else:
             android_test_env = base_env.copy()
             android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
