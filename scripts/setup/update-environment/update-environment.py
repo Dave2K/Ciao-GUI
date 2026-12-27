@@ -297,26 +297,6 @@ def latest_android_system_image(android_cli: str, sdk: Path) -> str:
     return max(packages, key=key)
 
 
-def installed_ndk_directories(sdk: Path) -> list[tuple[tuple[int, ...], Path, str]]:
-    result: list[tuple[tuple[int, ...], Path, str]] = []
-    ndk_root = sdk / "ndk"
-    if not ndk_root.is_dir():
-        return result
-    for candidate in ndk_root.iterdir():
-        properties = candidate / "source.properties"
-        if not candidate.is_dir() or not properties.is_file():
-            continue
-        match = re.search(
-            r"^Pkg\.Revision\s*=\s*(.+?)\s*$",
-            properties.read_text(encoding="utf-8", errors="replace"),
-            re.MULTILINE,
-        )
-        parsed = version_tuple(match.group(1)) if match else None
-        if parsed is not None:
-            result.append((parsed, candidate, match.group(1)))
-    return sorted(result, key=lambda item: item[0])
-
-
 def gradle_release_metadata() -> dict[str, str]:
     try:
         with urllib.request.urlopen("https://services.gradle.org/versions/current", timeout=30) as response:
@@ -415,7 +395,8 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             present = item.exists()
             say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
             errors += not present and strict
-        java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
+        java_home_value = os.environ.get("ANDROID_JAVA_HOME") or os.environ.get("JAVA_HOME")
+        java_home = Path(java_home_value).expanduser() if java_home_value else None
         java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
         javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
         if java.is_file() and javac.is_file():
