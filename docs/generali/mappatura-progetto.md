@@ -8,11 +8,9 @@ La fonte dati canonica per identità, entità e relazioni è il file [`project.j
 
 ## Fonti di verifica
 
-Le fonti canoniche per verificare la mappatura sono [Architettura](architettura.md), [Workspace Cargo](workspace-cargo.md), [Moduli](moduli.md), le guide dei target e i manifest effettivi.
+Le fonti canoniche per verificare la mappatura sono [Architettura](architettura.md), [Workspace Cargo](workspace-cargo.md), [Moduli](moduli.md), le guide dei target, i manifest effettivi e il file [`project.json`](../../project.json).
 
 ## Applicazione del modello a Ciao-GUI
-
-La mappatura concreta è registrata in `project.json`. Le fonti canoniche per verificarla sono [Architettura](architettura.md), [Workspace Cargo](workspace-cargo.md), [Moduli](moduli.md) e le guide dei target.
 
 ### Entità rappresentate
 
@@ -38,7 +36,7 @@ Gli asset SVG condivisi restano risorse delle applicazioni: non sono modellati c
 - Native dipende da `ciao-core` e `ciao-i18n`.
 - Web dipende da `ciao-core` e `ciao-i18n`.
 - Web Server dipende da `ciao-core`.
-- Web comunica con Web Server tramite HTTP su loopback (`127.0.0.1:8081)); il verso è bidirezionale perché il client invia richieste e riceve risposte.
+- Web comunica con Web Server tramite HTTP su loopback (`127.0.0.1:8081`); il verso è bidirezionale perché il client invia richieste e riceve risposte.
 
 Le dipendenze interne sono state ricavate dai manifest Cargo e confermate dalla documentazione architetturale. Le dipendenze esterne sono rappresentate come Technology, non come Component del progetto.
 
@@ -73,39 +71,9 @@ Sono tipi logici formalizzati nella configurazione, non riferimenti a file gener
 
 I canali come store, sito di pubblicazione e registry restano fuori dal modello v1. Non sono sinonimi di Target né di Artifact: potranno essere introdotti come Distribution Channel quando esisteranno requisiti concreti di pubblicazione.
 
-## Sequenza di progettazione
+## Stato della mappatura
 
-### Fase 1 — Modello del progetto
-
-- **Completata:** formalizzazione delle entità, relazioni, cardinalità e identificatori stabili.
-- **Completata:** verifica concettuale con esempi CLI, multi-prodotto, multi-repository e library-only.
-- **Completata:** applicazione del modello all'architettura e ai manifest Cargo di Ciao-GUI.
-
-### Fase 2 — Rappresentazione concreta
-
-- **Completata:** formato JSON, schema Draft 2020-12 e collocazione root `project.json`.
-- **Completata:** rappresentazione delle entità e relazioni con identificatori stabili.
-- **Completata:** validatore strutturale e semantico, esempi e suite automatica.
-- **Completata:** eseguire il validatore sul `project.json` reale nel clone Kubuntu e la suite automatica completa; validazione PASS e 15/15 test PASS il 2026-12-26.
-
-### Fase 3 — Sistema documentale
-
-Dopo aver consolidato il modo di descrivere e organizzare un progetto concreto, affrontare separatamente l'astrazione del sistema documentale: organizzazione dei file, livelli di istruzioni, comportamento dell'assistente, documentazione, decisioni, trace, evidenze, regole di aggiornamento e ciclo di vita.
-
-Questa fase è indipendente dalla configurazione del progetto e potrà essere affrontata dopo la chiusura della validazione del file reale.
-
-## Stato
-
-- Impostazione concettuale: formalizzata e tradotta nel contratto dati v1; la mappatura concreta resta soggetta a revisione.
-- Entità concettuali iniziali: Project, Product, Component, Repository, Technology, Platform, Host, Target e Artifact; Distribution Channel è un'estensione futura, non inclusa nel nucleo iniziale.
-- Relazioni e cardinalità: catalogo v1 formalizzato; i vincoli tra più entità richiedono il validatore semantico.
-- Identificatori: sintassi v1, prefissi tipizzati e unicità globale definiti; il non riuso richiede uno storico esterno.
-- Mappatura Ciao-GUI: un Product con applicazioni Native e Web; Web Server come servizio di supporto; componenti, dipendenze, tecnologie, target e tipi di Artifact rappresentati in `project.json`. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate.
-- Contratto dei dati v1: specificato in questa sezione e implementato in JSON Schema e validatore semantico.
-- JSON Schema Draft 2020-12: presente in `schemas/project.schema.json`; il meta-schema è verificato dalla suite dedicata.
-- Validatore semantico Python: presente in `scripts/project-config/validate-project.py`; validazione di `project.json` PASS e suite automatica 15/15 PASS su Kubuntu il 2026-12-26.
-- Configurazione concreta di Ciao-GUI: presente in `project.json`; validazione locale e revisione delle associazioni completate il 2026-12-26.
-- Astrazione del sistema documentale: fase successiva, non inclusa in questo primo obiettivo.
+Il modello e il contratto dati v1 sono definiti in [Configurazione astratta del progetto](configurazione-progetto.md). La configurazione concreta dell'istanza è mantenuta in `project.json`; questo documento ne descrive le associazioni e i criteri interpretativi. Gli stati `verified` sono assegnati soltanto alle combinazioni con evidenze documentate nelle fonti dei target. La validazione strutturale e semantica è affidata allo schema e al validatore dedicato; i relativi esiti di esecuzione sono registrati nelle fonti di verifica e non costituiscono attributi permanenti della mappatura.
 
 ## Manutenzione
 
