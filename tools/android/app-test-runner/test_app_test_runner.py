@@ -116,7 +116,7 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_temporary_tool_config_preserves_selected_project_document(self):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
-        project["execution"]["environment"]["shared"]["android_platform"] = "custom-platform"
+        project["execution"]["environment"]["shared"]["android_min_sdk"] = "27"
         path = self.write_params()
         path.write_text(json.dumps(project), encoding="utf-8")
         self.load(path)
@@ -124,7 +124,7 @@ class RunnerConfigTests(unittest.TestCase):
             Path(self.temp.name), "builder.json", "builder", {"profile": "Debug"}
         )
         saved = json.loads(generated.read_text(encoding="utf-8"))
-        self.assertEqual(saved["execution"]["environment"]["shared"]["android_platform"], "custom-platform")
+        self.assertEqual(saved["execution"]["environment"]["shared"]["android_min_sdk"], "27")
 
 
     def test_android_report_directory_uses_selected_project_build_layout(self):
