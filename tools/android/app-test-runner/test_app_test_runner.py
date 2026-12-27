@@ -222,13 +222,14 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[1].args[0], [
             "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
             "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
+            "--ei", "ciao_gui_ui_testing_port", str(RUNNER.UI_E2E_PORT),
         ])
         self.assertEqual(run.call_args_list[2].args[0], [
-            "adb", "-s", "emulator-5554", "forward", "tcp:8091", "tcp:8091",
+            "adb", "-s", "emulator-5554", "forward", f"tcp:{RUNNER.UI_E2E_PORT}", f"tcp:{RUNNER.UI_E2E_PORT}",
         ])
 
     def test_ui_e2e_forward_cleanup_is_idempotent(self):
-        listed = mock.Mock(returncode=0, stdout="emulator-5554\ttcp:8091\ttcp:8091\n")
+        listed = mock.Mock(returncode=0, stdout=f"emulator-5554\ttcp:{RUNNER.UI_E2E_PORT}\ttcp:{RUNNER.UI_E2E_PORT}\n")
         with mock.patch.object(RUNNER, "run_process", side_effect=[listed, mock.Mock(returncode=0, stdout="")]) as run:
             RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
         self.assertEqual(run.call_count, 2)
