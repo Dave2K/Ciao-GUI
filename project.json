@@ -1585,7 +1585,7 @@
               "test_timeout": 60,
               "cleanup_timeout": 120,
               "wait_time": 5,
-              "keep_app_open": false,
+              "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
               "emulator_policy": "close_after"
@@ -1691,7 +1691,7 @@
               "test_timeout": 60,
               "cleanup_timeout": 120,
               "wait_time": 5,
-              "keep_app_open": false,
+              "keep_app_open": true,
               "dry_run": false,
               "verbose": false,
               "emulator_policy": "keep_open"
