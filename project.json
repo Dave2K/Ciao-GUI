@@ -1548,11 +1548,9 @@
           "app_timeout": 20,
           "wait_time": 5,
           "app_mode": "restart",
-          "keep_emulator_open": false,
-          "defer_emulator_shutdown": false,
-          "shutdown_avd": false,
           "dry_run": false,
-          "verbose": false
+          "verbose": false,
+          "emulator_policy": "keep_open"
         },
         "builder": {
           "profile": "Debug",
@@ -1584,9 +1582,9 @@
               "cleanup_timeout": 120,
               "wait_time": 5,
               "keep_app_open": false,
-              "keep_emulator_open": false,
               "dry_run": false,
-              "verbose": false
+              "verbose": false,
+              "emulator_policy": "close_after"
             },
             "pipeline": {
               "mode": "pipeline",
@@ -1607,9 +1605,9 @@
               "cleanup_timeout": 120,
               "wait_time": 5,
               "keep_app_open": true,
-              "keep_emulator_open": false,
               "dry_run": false,
-              "verbose": false
+              "verbose": false,
+              "emulator_policy": "close_after"
             },
             "lifecycle_only": {
               "mode": "lifecycle_only",
@@ -1630,9 +1628,9 @@
               "cleanup_timeout": 120,
               "wait_time": 0,
               "keep_app_open": false,
-              "keep_emulator_open": false,
               "dry_run": false,
-              "verbose": true
+              "verbose": true,
+              "emulator_policy": "close_after"
             },
             "ui_e2e": {
               "mode": "ui_e2e",
@@ -1653,9 +1651,9 @@
               "cleanup_timeout": 120,
               "wait_time": 5,
               "keep_app_open": false,
-              "keep_emulator_open": false,
               "dry_run": false,
-              "verbose": false
+              "verbose": false,
+              "emulator_policy": "keep_open"
             }
           }
         }
