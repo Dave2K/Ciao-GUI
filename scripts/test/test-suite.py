@@ -384,7 +384,13 @@ def run_command(
 
 def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
     """Legge timeout strettamente positivi dalla sezione canonica della suite."""
-    test_config = project.get("execution", {}).get("tools", {}).get("test_suite")
+    execution = project.get("execution")
+    if not isinstance(execution, dict):
+        raise ProjectConfigError("Sezione execution mancante o non valida.")
+    tools_config = execution.get("tools")
+    if not isinstance(tools_config, dict):
+        raise ProjectConfigError("Sezione execution.tools mancante o non valida.")
+    test_config = tools_config.get("test_suite")
     if not isinstance(test_config, dict):
         raise ProjectConfigError("Sezione execution.tools.test_suite mancante o non valida.")
     expected = {"command_timeout", "target_step_timeout"}
@@ -408,7 +414,13 @@ def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
 
 def android_gradle_version(project: dict[str, Any]) -> str:
     """Valida la versione Gradle condivisa prima di usarla in un percorso."""
-    shared = project.get("execution", {}).get("environment", {}).get("shared")
+    execution = project.get("execution")
+    if not isinstance(execution, dict):
+        raise ProjectConfigError("Sezione execution mancante o non valida.")
+    environment = execution.get("environment")
+    if not isinstance(environment, dict):
+        raise ProjectConfigError("Sezione execution.environment mancante o non valida.")
+    shared = environment.get("shared")
     if not isinstance(shared, dict):
         raise ProjectConfigError("Sezione execution.environment.shared mancante o non valida.")
     version = shared.get("gradle_version")
