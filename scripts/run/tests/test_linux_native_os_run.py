@@ -138,9 +138,12 @@ class LinuxNativeOsRunTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.script.write_bytes(MODULE_PATH.read_bytes())
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(MODULE_PATH.parents[2])
         result = subprocess.run(
             [os.sys.executable, str(self.script), "release"],
             cwd=self.temp.name,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
