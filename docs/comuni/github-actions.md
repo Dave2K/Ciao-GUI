@@ -19,6 +19,20 @@ Il job usa un runner GitHub-hosted Ubuntu e Python 3.12. I controlli sono:
 
 Il job deve terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
+## Responsabilità di esecuzione dei test
+
+L'assistente è responsabile di eseguire e verificare direttamente, tramite GitHub Actions, tutti i test pertinenti che possono essere eseguiti in modo affidabile su runner GitHub-hosted. La pubblicità della repository consente di accedere al codice, ma non rende disponibili automaticamente dispositivi, account, segreti o ambienti locali.
+
+Prima di chiedere test all'utente, l'assistente deve:
+1. controllare quali verifiche sono già comprese nei workflow e riutilizzare i risultati validi sul commit esatto;
+2. individuare i test pertinenti non ancora eseguiti dalla CI;
+3. aggiungere o estendere i job e scegliere il runner GitHub-hosted compatibile (Linux, Windows o macOS) quando il test è automatizzabile e non richiede risorse non disponibili;
+4. avviare la CI e analizzarne i risultati, correggendo gli eventuali errori prima di richiedere verifiche esterne.
+
+All'utente vanno richieste soltanto le verifiche che richiedono realmente risorse non disponibili ai runner utilizzabili, per esempio un dispositivo fisico specifico, hardware collegato, un account o servizio non delegabile, credenziali non configurate nei secrets, interazione manuale o una condizione del suo ambiente locale. Un test non va classificato come locale soltanto perché oggi non è ancora incluso nel workflow: prima va valutata la possibilità concreta di automatizzarlo su GitHub.
+
+Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso commit e con copertura equivalente. Registrare separatamente i test eseguiti su GitHub e le verifiche residue richieste all'utente, senza estendere un PASS oltre runner, OS, target e scenario effettivamente coperti.
+
 ## Procedura
 
 1. Creare un branch dedicato partendo da `main`.
