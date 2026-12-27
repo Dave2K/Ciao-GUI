@@ -1036,9 +1036,21 @@ def main() -> int:
             try:
                 gradle_version = android_gradle_version(project)
                 gradle = android_gradle_executable(project, ROOT, host)
+                gradle_user_home = resolve_build_layout_path(
+                    ROOT, project, "host.kubuntu", "target.native-android",
+                    "android/cache/gradle/user-home",
+                )
+                gradle_build_dir = resolve_build_layout_path(
+                    ROOT, project, "host.kubuntu", "target.native-android",
+                    "android/gradle/build",
+                )
+                gradle_project_cache = resolve_build_layout_path(
+                    ROOT, project, "host.kubuntu", "target.native-android",
+                    "android/cache/gradle/project-cache",
+                )
             except ProjectConfigError as error:
                 results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": str(error)})
-                print(f"[BLOCKED] Configurazione Gradle non valida: {error}")
+                print(f"[BLOCKED] Configurazione Gradle/build non valida: {error}")
             else:
                 if not gradle.is_file():
                     reason = f"Gradle {gradle_version} non predisposto: eseguire prima la preparazione Android"
@@ -1046,18 +1058,8 @@ def main() -> int:
                     print(f"[BLOCKED] {reason}.")
                 else:
                     android_test_env = base_env.copy()
-                    android_test_env["GRADLE_USER_HOME"] = str(resolve_build_layout_path(
-                        ROOT, project, "host.kubuntu", "target.native-android",
-                        "android/cache/gradle/user-home",
-                    ))
-                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(resolve_build_layout_path(
-                        ROOT, project, "host.kubuntu", "target.native-android",
-                        "android/gradle/build",
-                    ))
-                    gradle_project_cache = resolve_build_layout_path(
-                        ROOT, project, "host.kubuntu", "target.native-android",
-                        "android/cache/gradle/project-cache",
-                    )
+                    android_test_env["GRADLE_USER_HOME"] = str(gradle_user_home)
+                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(gradle_build_dir)
                     run_command(
                         "Test JVM Google Authorization gateway (proxy Play Services)",
                         [
