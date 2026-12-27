@@ -207,31 +207,6 @@ jobs:
       - name: Install project configuration dependencies
         run: python -m pip install -r scripts/project-config/requirements.txt
 
-      - name: Setup latest stable Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: latest
-          check-latest: true
-
-      - name: Verify Android JDK minimum
-        run: |
-          java -version
-          javac -version
-          python - <<'PY'
-          import re
-          import subprocess
-          import sys
-          java = subprocess.run(["java", "-version"], text=True, stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, check=False).stdout
-          javac = subprocess.run(["javac", "-version"], text=True, stdout=subprocess.PIPE,
-                                 stderr=subprocess.STDOUT, check=False).stdout
-          jm = re.search(r'version "([0-9]+)', java)
-          cm = re.search(r"javac\s+([0-9]+)", javac)
-          if not jm or not cm or int(jm.group(1)) < 17 or jm.group(1) != cm.group(1):
-              raise SystemExit(f"JDK >=17 coerente richiesto; java={java!r}, javac={javac!r}")
-          PY
-
       - name: Setup Rust stable
         uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
@@ -259,6 +234,23 @@ jobs:
 
       - name: Install and verify latest stable Android toolchain
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target android
+
+      - name: Verify current JDK minimum
+        run: |
+          java -version
+          javac -version
+          python - <<'PY'
+          import re
+          import subprocess
+          java = subprocess.run(["java", "-version"], text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT, check=False).stdout
+          javac = subprocess.run(["javac", "-version"], text=True, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, check=False).stdout
+          jm = re.search(r'version "([0-9]+)', java)
+          cm = re.search(r"javac\\s+([0-9]+)", javac)
+          if not jm or not cm or int(jm.group(1)) < 17 or jm.group(1) != cm.group(1):
+              raise SystemExit(f"JDK >=17 coerente richiesto; java={java!r}, javac={javac!r}")
+          PY
 
       - name: Enable KVM
         run: |
