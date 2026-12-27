@@ -219,7 +219,7 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
     def check_hosts(values: Any, location: str) -> None:
         if isinstance(values, list):
             for index, host_id in enumerate(values):
-                if host_id not in host_ids:
+                if not isinstance(host_id, str) or host_id not in host_ids:
                     errors.append(f"{location}[{index}]: host inesistente {host_id!r}.")
 
     build_layout = execution.get("build_layout", [])
@@ -234,9 +234,11 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
         location = f"execution.build_layout[{index}]"
         if host_id not in host_ids:
             errors.append(f"{location}.host: host inesistente {host_id!r}.")
-        if target_id not in target_ids:
+        if not isinstance(target_id, str) or target_id not in target_ids:
             errors.append(f"{location}.target: target inesistente {target_id!r}.")
         pair = (host_id, target_id)
+        if not isinstance(host_id, str) or not isinstance(target_id, str):
+            continue
         if pair in layout_pairs:
             errors.append(f"{location}: configurazione build duplicata per {pair}.")
         layout_pairs.add(pair)
@@ -260,6 +262,8 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
         if target_id not in target_ids:
             errors.append(f"{location}.target: target inesistente {target_id!r}.")
         pair = (host_id, target_id)
+        if not isinstance(host_id, str) or not isinstance(target_id, str):
+            continue
         if pair in host_target_pairs:
             errors.append(f"{location}: associazione Host-Target duplicata {pair}.")
         host_target_pairs.add(pair)
@@ -280,7 +284,7 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
             errors.append(f"{location}.id: feature duplicata {feature_id!r}.")
         feature_ids.add(feature_id)
         for component_index, component_id in enumerate(item.get("components", [])):
-            if component_id not in component_ids:
+            if not isinstance(component_id, str) or component_id not in component_ids:
                 errors.append(f"{location}.components[{component_index}]: componente inesistente {component_id!r}.")
 
     for collection in ("operations", "toolchains"):
@@ -290,6 +294,8 @@ def validate_execution(document: dict[str, Any]) -> list[str]:
                 continue
             item_id = item.get("id")
             location = f"execution.{collection}[{index}]"
+            if not isinstance(item_id, str):
+                continue
             if item_id in ids:
                 errors.append(f"{location}.id: identificatore duplicato {item_id!r}.")
             ids.add(item_id)
