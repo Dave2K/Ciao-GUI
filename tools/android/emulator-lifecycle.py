@@ -8,6 +8,7 @@ SDK, ADB ed Emulator vengono rilevati dall'ambiente tecnico.
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
