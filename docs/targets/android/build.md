@@ -5,13 +5,14 @@
 ## Avvio
 
 ```bash
-python3 scripts/run/run-androidOS.py
+python3 scripts/run/run-androidOS.py --scenario pipeline
 ```
 
 Il launcher Python legge i profili da `project.json` → `execution.tools.android.app_test_runner.profiles`. Per la pipeline ordinaria usare `--scenario pipeline`; per UI E2E `--scenario ui_e2e`. Il file alternativo si seleziona con `-c FILE`. Il launcher Python è l'unico entry point Linux previsto:
 
 ```bash
-python3 scripts/run/run-androidOS.py
+python3 scripts/run/run-androidOS.py --scenario pipeline
+python3 scripts/run/run-androidOS.py --scenario ui_e2e
 ```
 
 La task VS Code `05 RUN - Android (Kubuntu)` è definita nel workspace Kubuntu.
@@ -36,7 +37,7 @@ L'orchestratore Python supporta la modalità `ui_e2e`: abilita la feature Slint 
 
 È stato aggiunto l'orchestratore generico `tools/android/app-test-runner/app-test-runner.py`, che coordina lifecycle, build, installazione, avvio, test funzionale e cleanup. La configurazione è centralizzata in `project.json`; i profili e le modalità sono documentati in [Orchestratore Android](../../../../tools/android/app-test-runner.md).
 
-La pipeline Python è implementata e verificata su Kubuntu 26.10. Suite automatiche: orchestratore **24/24**, lifecycle **33/33**, launcher **5/5**, Native UI E2E **6/6** (68 test complessivi). Ownership AVD runtime 2/2 PASS. Pipeline ordinaria runtime PASS con JDK 17 (report `app-test-runner-20261224-232533.json`). Modalità `ui_e2e` runtime PASS su AVD Phone `Medium_Phone_API_37.0`: build Cargo/Gradle Debug x86_64, installazione, avvio MCP, scenari funzionali e cleanup; report `app-test-runner-20261224-235005.json`, durata 40,19 s. Fino al completamento delle prove di parità multipiattaforma, la task VS Code e il launcher Bash restano operativi.
+La pipeline Python e le suite indicate sono baseline verificate su Kubuntu 26.10 prima della migrazione a `project.json` v2. Le nuove fixture e i consumer sono stati migrati; la nuova esecuzione dei test e la verifica runtime su Kubuntu restano da raccogliere. Le baseline storiche erano: orchestratore **24/24**, lifecycle **33/33**, launcher **5/5**, Native UI E2E **6/6** (68 test complessivi). Ownership AVD runtime 2/2 PASS. Pipeline ordinaria runtime PASS con JDK 17 (report `app-test-runner-20261224-232533.json`). Modalità `ui_e2e` runtime PASS su AVD Phone `Medium_Phone_API_37.0`: build Cargo/Gradle Debug x86_64, installazione, avvio MCP, scenari funzionali e cleanup; report `app-test-runner-20261224-235005.json`, durata 40,19 s. Fino al completamento delle prove di parità multipiattaforma, la task VS Code e il launcher Bash restano operativi.
 
 ## AVD e dispositivo
 
@@ -57,7 +58,7 @@ Cargo, Gradle, JNI, APK, cache e log restano sotto `build/android/` nel clone Ku
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — procedura Android separata dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-26 — UI E2E runtime e target Android aggregato PASS; chiarita la differenza tra policy AVD `ui_e2e` (sempre acceso) e modalità ordinarie (shutdown solo se avviato dal runner).
+- **Ultimo aggiornamento:** 2026-12-27 — configurazioni lifecycle, builder e runner centralizzate in `project.json`; test e runtime Kubuntu aggiornati da eseguire.
 
 Prerequisiti in [toolchain.md](toolchain.md); test in [testing.md](testing.md).
 
