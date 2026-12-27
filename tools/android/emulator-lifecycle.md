@@ -115,10 +115,11 @@ Su Kubuntu 26.10, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari 
 
 ## Test automatici dello strumento
 
-La suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
+La suite `test_android_app_process.py` copre arresto forzato condiviso, attesa della scomparsa PID, errori ADB e timeout; la suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Kubuntu 26.10, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
 
 Esecuzione dalla root della repository:
 
+    python3 tools/android/test_android_app_process.py
     python3 tools/android/test_avd_selection.py
     python3 tools/android/test_emulator_lifecycle.py
 
