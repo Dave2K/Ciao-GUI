@@ -1146,7 +1146,6 @@
       "required": [
         "app_name",
         "app_package",
-        "serial",
         "timeout",
         "adb_timeout",
         "boot_timeout",
@@ -1164,23 +1163,6 @@
         },
         "app_package": {
           "type": "string",
-          "minLength": 1
-        },
-        "avd_name": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1
-        },
-        "avd_selection_confirmed": {
-          "type": "boolean"
-        },
-        "serial": {
-          "type": [
-            "string",
-            "null"
-          ],
           "minLength": 1
         },
         "timeout": {
@@ -1290,7 +1272,6 @@
         "mode",
         "app_name",
         "app_package",
-        "serial",
         "profile",
         "apk_path",
         "test_script",
@@ -1328,20 +1309,6 @@
         },
         "app_activity": {
           "type": "string",
-          "minLength": 1
-        },
-        "avd_name": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "minLength": 1
-        },
-        "serial": {
-          "type": [
-            "string",
-            "null"
-          ],
           "minLength": 1
         },
         "profile": {
