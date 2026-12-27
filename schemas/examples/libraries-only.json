@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "project": {
     "id": "project.libraries",
     "name": "Libraries only"
@@ -79,5 +79,15 @@
       "from": "component.beta",
       "to": "artifact.beta-package"
     }
-  ]
+  ],
+  "execution": {
+    "build_layout": [],
+    "host_targets": [],
+    "features": [],
+    "operations": [],
+    "toolchains": [],
+    "environment": {
+      "platform": {}
+    }
+  }
 }
