@@ -424,7 +424,7 @@ def android_gradle_version(project: dict[str, Any]) -> str:
     if not isinstance(shared, dict):
         raise ProjectConfigError("Sezione execution.environment.shared mancante o non valida.")
     version = shared.get("gradle_version")
-    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+(?:\\.[0-9]+){1,3}", version.strip()):
+    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", version.strip()):
         raise ProjectConfigError("execution.environment.shared.gradle_version deve essere una versione numerica valida.")
     return version.strip()
 
