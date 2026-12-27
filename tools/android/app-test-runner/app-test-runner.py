@@ -26,6 +26,7 @@ from tools.common.project_config import (  # noqa: E402
     ProjectConfigError, add_config_argument, load_project_config,
 )
 sys.path.insert(0, str(TOOLS_ANDROID))
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, avd_name_for_serial, choose_avd, resolve_emulator_path  # noqa: E402
 
 PARAM_KEYS = {
@@ -308,58 +309,12 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
 def force_stop_app_process(
     adb: str, serial: str, package: str, *, timeout: float, verbose: bool,
 ) -> dict[str, Any]:
-    """Arresta il package e verifica via pidof che il processo non esista più."""
-    before = run_process(
-        [adb, "-s", serial, "shell", "pidof", package],
-        timeout=min(timeout, 5), verbose=verbose,
-    )
-    if before.returncode not in (0, 1):
-        raise RunnerError(
-            f"Impossibile rilevare il processo precedente di {package}: {before.stdout[-2000:]}"
-        )
-    stopped = run_process(
-        [adb, "-s", serial, "shell", "am", "force-stop", package],
-        timeout=timeout, verbose=verbose,
-    )
-    if stopped.returncode != 0:
-        raise RunnerError(
-            f"Arresto dell'istanza Android precedente non riuscito: {stopped.stdout[-3000:]}"
-        )
-
-    deadline = time.monotonic() + timeout
-    last_pid = ""
-    while True:
-        current = run_process(
-            [adb, "-s", serial, "shell", "pidof", package],
-            timeout=min(timeout, 5), verbose=verbose,
-        )
-        if current.returncode == 1 and not current.stdout.strip():
-            return {
-                "status": "PASS",
-                "method": "am force-stop",
-                "pid_before": before.stdout.strip() or None,
-                "pid_after": None,
-                "verified": True,
-            }
-        if current.returncode == 0 and not current.stdout.strip():
-            return {
-                "status": "PASS",
-                "method": "am force-stop",
-                "pid_before": before.stdout.strip() or None,
-                "pid_after": None,
-                "verified": True,
-            }
-        if current.returncode not in (0, 1):
-            raise RunnerError(
-                f"Verifica arresto del processo {package} non riuscita: {current.stdout[-2000:]}"
-            )
-        last_pid = current.stdout.strip()
-        if time.monotonic() >= deadline:
-            raise RunnerError(
-                f"Il processo {package} è ancora attivo dopo force-stop "
-                f"(PID: {last_pid or 'non determinato'})."
-            )
-        time.sleep(0.25)
+    """Arresta il package e verifica via ADB che il processo non esista più."""
+    print(f"Arresto e verifica processo Android: {package}", flush=True)
+    try:
+        return force_stop_and_verify(adb, serial, package, timeout=timeout)
+    except AndroidAppProcessError as error:
+        raise RunnerError(str(error)) from error
 
 
 def start_ui_e2e(adb: str, serial: str, package: str, *, timeout: float, verbose: bool) -> None:
