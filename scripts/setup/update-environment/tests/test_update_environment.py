@@ -670,6 +670,26 @@ class UpdateEnvironmentTests(unittest.TestCase):
         download.assert_not_called()
         run.assert_called_once_with(["/usr/bin/android", "update"], capture=False)
 
+
+    def test_rustup_install_requires_configured_url_and_arguments(self):
+        with patch.object(MODULE, "has", return_value=False), patch.object(MODULE, "command"):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.ensure_rustup({})
+
+    def test_android_cli_install_requires_configured_installer(self):
+        with patch.object(MODULE, "android_cli_path", return_value=None):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.ensure_android_cli({"cli": {"update": {"args": ["update"]}}})
+
+    def test_android_sdk_requires_configured_default_system_image(self):
+        with patch.object(MODULE, "ensure_android_cli", return_value="/usr/bin/android"), \
+             patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.update_android_sdk({
+                    "packages": ["cmdline-tools/latest"],
+                    "system_image": {"use_avd_config_when_available": False},
+                })
+
     def test_estrazione_gradle_ripristina_permesso_esecuzione_unix(self):
         with tempfile.TemporaryDirectory() as temporary:
             archive = Path(temporary) / "gradle-test.zip"
