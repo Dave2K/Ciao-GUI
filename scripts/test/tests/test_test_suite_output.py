@@ -131,6 +131,26 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.COMMAND_TIMEOUT = 900
         module.TARGET_STEP_TIMEOUT = 300
 
+    def test_app_test_runner_command_forwards_config_and_avd(self) -> None:
+        command = module.app_test_runner_command(
+            "ui_e2e", config_path="fixtures/project-test.json", avd_name="Tablet",
+        )
+        self.assertEqual(
+            command,
+            [
+                sys.executable,
+                str(module.ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
+                "--scenario", "ui_e2e",
+                "-c", "fixtures/project-test.json",
+                "--avd-name", "Tablet",
+            ],
+        )
+
+    def test_app_test_runner_command_omits_unselected_config_and_avd(self) -> None:
+        command = module.app_test_runner_command("android_suite_prepare")
+        self.assertNotIn("-c", command)
+        self.assertNotIn("--avd-name", command)
+
     def test_main_does_not_shadow_report_function(self) -> None:
         source = (ROOT / "scripts" / "test" / "test-suite.py").read_text(encoding="utf-8")
         symbols = symtable.symtable(source, "test-suite.py", "exec")

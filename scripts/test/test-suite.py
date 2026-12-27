@@ -64,6 +64,23 @@ def report(message: str, verbalize: bool = False, *, marker: bool = True) -> Non
         print(f"[{timestamp}] . {message}", flush=True)
 
 
+def app_test_runner_command(
+    scenario: str, *, config_path: str | None = None, avd_name: str | None = None,
+) -> list[str]:
+    """Costruisce il comando runner preservando la configurazione selezionata."""
+    command = [
+        sys.executable,
+        str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
+        "--scenario",
+        scenario,
+    ]
+    if config_path:
+        command.extend(["-c", config_path])
+    if avd_name:
+        command.extend(["--avd-name", avd_name])
+    return command
+
+
 def propagate_android_serial(
     env: dict[str, str],
     adb: str,
@@ -664,7 +681,7 @@ def main() -> int:
     if args.step == "android-suite-prepare":
         run_command(
             "Avvio AVD per la suite Android (senza spegnerlo)",
-            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_prepare", *(["--avd-name", args.avd_name] if args.avd_name else [])],
+            app_test_runner_command("android_suite_prepare", config_path=args.config_path, avd_name=args.avd_name),
             base_env,
             results,
         )
@@ -689,7 +706,7 @@ def main() -> int:
     if args.step == "android-suite-settings":
         run_command(
             "Test d'integrazione Android Settings (ultimo test della suite)",
-            [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"), "--scenario", "android_suite_settings", *(["--avd-name", args.avd_name] if args.avd_name else [])],
+            app_test_runner_command("android_suite_settings", config_path=args.config_path, avd_name=args.avd_name),
             base_env,
             results,
         )
@@ -985,8 +1002,7 @@ def main() -> int:
             # compila/installa l'APK e gestisce cleanup e report.
             run_command(
                 "Orchestrazione completa UI E2E Android (AVD automatico)",
-                [sys.executable, str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
-                 "--scenario", "ui_e2e", *(["--avd-name", args.avd_name] if args.avd_name else [])],
+                app_test_runner_command("ui_e2e", config_path=args.config_path, avd_name=args.avd_name),
                 base_env,
                 results,
             )

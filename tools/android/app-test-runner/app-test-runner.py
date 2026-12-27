@@ -40,6 +40,7 @@ MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e"
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 ACTIVE_PROJECT_CONFIG: dict[str, Any] | None = None
+ACTIVE_PROJECT_CONFIG_PATH: str | None = None
 UI_E2E_PORT = 0
 
 
@@ -71,8 +72,9 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         project = load_project_config(ROOT, cli.config_path)
     except ProjectConfigError as error:
         raise ConfigError(str(error)) from error
-    global ACTIVE_PROJECT_CONFIG
+    global ACTIVE_PROJECT_CONFIG, ACTIVE_PROJECT_CONFIG_PATH
     ACTIVE_PROJECT_CONFIG = project
+    ACTIVE_PROJECT_CONFIG_PATH = cli.config_path
     native_ui_e2e = project.get("execution", {}).get("tools", {}).get("native_ui_e2e", {})
     port = native_ui_e2e.get("port") if isinstance(native_ui_e2e, dict) else None
     if isinstance(port, bool) or not isinstance(port, int) or not 1 <= port <= 65535:
@@ -156,6 +158,14 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     if result["mode"] == "ui_e2e" and result["keep_app_open"]:
         raise ConfigError("mode=ui_e2e richiede keep_app_open=false.")
     return result
+
+
+def ui_e2e_test_command() -> list[str]:
+    """Invoca la suite UI E2E con lo stesso project.json selezionato dal runner."""
+    command = [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"]
+    if ACTIVE_PROJECT_CONFIG_PATH:
+        command.extend(["-c", ACTIVE_PROJECT_CONFIG_PATH])
+    return command
 
 
 def write_tool_config(
@@ -571,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
                 "CIAO_GUI_UI_TESTING_PORT": str(UI_E2E_PORT),
             })
             tested = run_process(
-                [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"],
+                ui_e2e_test_command(),
                 timeout=config["test_timeout"],
                 env=test_env,
                 verbose=config["verbose"],
