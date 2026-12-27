@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import re
 import subprocess
 import sys
 import unittest
@@ -30,7 +31,7 @@ class TestSuiteOutputTests(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("test in corso", verbalize=False)
-        self.assertEqual(output.getvalue(), ".")
+        self.assertRegex(output.getvalue(), r"^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}\\] \\. $")
 
     def test_report_uses_message_when_verbalized(self) -> None:
         output = io.StringIO()
