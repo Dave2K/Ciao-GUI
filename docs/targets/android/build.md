@@ -41,7 +41,7 @@ La build usa Gradle 9.3.1 già predisposto dalla task 30 UPDATE: non scarica né
 - `close_after`: spegne l'AVD al termine, anche se era già acceso all'ingresso;
 - `restore_initial` (profili del runner): ripristina lo stato iniziale. Nel runner autonomo il cleanup avviene al termine del profilo; nel target aggregato il coordinatore mantiene l'AVD tra UI E2E, smoke e probe e lo ripristina dopo l'ultimo step.
 
-La policy si applica anche in caso di errore. `restore_initial` viene risolta dal runner in una delle due policy esplicite del lifecycle, usando il dato `avd_started_by_runner` rilevato durante il preflight. Il cleanup dell'app è indipendente dallo stato finale dell'AVD. I dispositivi fisici non vengono mai spenti. Per i test della suite aggregata Android, il profilo UI E2E deve identificare l'AVD da riutilizzare tramite `avd_name` o `serial`.
+La policy si applica anche in caso di errore. `restore_initial` viene risolta dal runner in una delle due policy esplicite del lifecycle, usando il dato `avd_started_by_runner` rilevato durante il preflight. Il cleanup dell'app è indipendente dallo stato finale dell'AVD. I dispositivi fisici non vengono mai spenti. Il target aggregato acquisisce una sola scelta AVD all'ingresso e la propaga ai passaggi successivi; il nome non è memorizzato nei profili di `project.json`.
 
 ## Output e configurazione
 
