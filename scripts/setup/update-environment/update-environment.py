@@ -644,11 +644,17 @@ def ensure_rustup(module: dict[str, Any]) -> None:
     cargo_bin = Path.home() / ".cargo" / "bin"
     os.environ["PATH"] = str(cargo_bin) + os.pathsep + os.environ.get("PATH", "")
     if not has("rustup"):
-        install = module.get("install", {})
-        url = install.get("url", "https://sh.rustup.rs")
-        arguments = install.get("args", [
-            "-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path",
-        ])
+        install = module.get("install")
+        if not isinstance(install, dict):
+            raise ConfigError("rust.install deve essere dichiarato in project.json.")
+        url = install.get("url")
+        arguments = install.get("args")
+        if not isinstance(url, str) or not url.strip():
+            raise ConfigError("rust.install.url deve essere una stringa non vuota.")
+        if not isinstance(arguments, list) or not arguments or not all(
+            isinstance(item, str) and item.strip() for item in arguments
+        ):
+            raise ConfigError("rust.install.args deve essere un elenco non vuoto di stringhe.")
         say("Rustup non presente: avvio l'installazione dalla fonte ufficiale.")
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
@@ -921,8 +927,12 @@ def android_cli_path() -> str | None:
 def ensure_android_cli(module: dict[str, Any]) -> str:
     """Installa Android CLI ufficiale per l'utente se assente e la aggiorna."""
     android_cli = android_cli_path()
-    cli_config = module.get("cli", {})
-    install_config = cli_config.get("install", {})
+    cli_config = module.get("cli")
+    if not isinstance(cli_config, dict):
+        raise ConfigError("android.sdk.cli deve essere dichiarato in project.json.")
+    install_config = cli_config.get("install")
+    if not isinstance(install_config, dict):
+        raise ConfigError("android.sdk.cli.install deve essere dichiarato in project.json.")
     if not android_cli:
         machine = platform.machine().lower()
         architectures = {
@@ -932,10 +942,9 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
         platform_name = architectures.get(machine)
         if not platform_name:
             raise OperationError(f"Architettura Linux non supportata da Android CLI: {machine}")
-        url = install_config.get(
-            "arm64_url" if platform_name == "linux_arm64" else "url",
-            f"https://dl.google.com/android/cli/latest/{platform_name}/install.sh",
-        )
+        url = install_config.get("arm64_url" if platform_name == "linux_arm64" else "url")
+        if not isinstance(url, str) or not url.strip():
+            raise ConfigError("URL installer Android CLI mancante in project.json.")
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
                 installer = response.read().decode("utf-8")
@@ -953,7 +962,12 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
         if not android_cli:
             raise OperationError("Installer Android CLI terminato, ma il comando android non è stato trovato.")
         os.environ["PATH"] = str(Path(android_cli).parent) + os.pathsep + os.environ.get("PATH", "")
-    update_args = cli_config.get("update", {}).get("args", ["update"])
+    update_config = cli_config.get("update")
+    update_args = update_config.get("args") if isinstance(update_config, dict) else None
+    if not isinstance(update_args, list) or not update_args or not all(
+        isinstance(item, str) and item.strip() for item in update_args
+    ):
+        raise ConfigError("android.sdk.cli.update.args deve essere un elenco non vuoto di stringhe.")
     command([android_cli, *update_args], capture=False)
     return android_cli
 
@@ -962,24 +976,32 @@ def update_android_sdk(module: dict[str, Any]) -> None:
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
     android_cli = ensure_android_cli(module)
     avd_home = configured_avd_home()
-    image_config = module.get("system_image", {})
+    image_config = module.get("system_image")
+    if not isinstance(image_config, dict) or not isinstance(image_config.get("use_avd_config_when_available"), bool):
+        raise ConfigError("android.sdk.system_image deve dichiarare use_avd_config_when_available.")
     images: list[str] = []
-    if image_config.get("use_avd_config_when_available"):
+    if image_config["use_avd_config_when_available"]:
         for image_path in avd_system_image_paths(sdk, installed_avd_names(sdk), avd_home):
             relative = image_path.relative_to(sdk).as_posix()
             if relative not in images:
                 images.append(relative)
     if not images:
-        images = [image_config.get(
-            "default", f"system-images/android-{ANDROID_PLATFORM}/google_apis/x86_64"
-        )]
+        default_image = image_config.get("default")
+        if not isinstance(default_image, str) or not default_image.strip():
+            raise ConfigError("android.sdk.system_image.default deve essere dichiarata in project.json.")
+        images = [default_image]
     images = [item.replace("{android_platform}", ANDROID_PLATFORM) for item in images]
     managed_packages = [
         f"platforms/android-{ANDROID_PLATFORM}",
         f"build-tools/{BUILD_TOOLS_VERSION}",
         f"ndk/{ANDROID_NDK_VERSION}",
     ]
-    packages = list(dict.fromkeys(list(module.get("packages", [])) + managed_packages + images))
+    configured_packages = module.get("packages")
+    if not isinstance(configured_packages, list) or not all(
+        isinstance(item, str) and item.strip() for item in configured_packages
+    ):
+        raise ConfigError("android.sdk.packages deve essere un elenco di stringhe.")
+    packages = list(dict.fromkeys(configured_packages + managed_packages + images))
     if packages:
         command(
             [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
