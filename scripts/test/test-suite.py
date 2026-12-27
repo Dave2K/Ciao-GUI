@@ -515,6 +515,7 @@ def main() -> int:
             command_budget_limited_step = remaining_command_time <= TARGET_STEP_TIMEOUT + 10
             report(f"TARGET {args.target}: {step}", verbalize=VERBOSE)
             step_timed_out = False
+            step_interrupted = False
             try:
                 child_env = base_env.copy()
                 child_env["PYTHONUNBUFFERED"] = "1"
@@ -527,6 +528,11 @@ def main() -> int:
                 partial_stdout = error.output.decode(errors="replace") if isinstance(error.output, bytes) else (error.output or "")
                 partial_stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
                 completed = subprocess.CompletedProcess(child_command, 124, partial_stdout, partial_stderr)
+            except KeyboardInterrupt:
+                step_interrupted = True
+                completed = subprocess.CompletedProcess(
+                    child_command, 130, "", "Esecuzione interrotta dall'utente.",
+                )
             aggregate_log_chunks.append(
                 f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n"
                 f"--- stderr ---\n{completed.stderr}\n"
@@ -593,6 +599,14 @@ def main() -> int:
                         "name": pending_step,
                         "status": "BLOCKED",
                         "reason": "Suite interrotta: preparazione AVD non riuscita.",
+                    })
+                break
+            if args.target == "android-tools" and step_interrupted:
+                for pending_step in selected_steps[selected_steps.index(step) + 1:]:
+                    aggregate_results.append({
+                        "name": pending_step,
+                        "status": "SKIP",
+                        "reason": "Suite interrotta dall'utente.",
                     })
                 break
 
