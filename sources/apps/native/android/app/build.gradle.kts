@@ -17,12 +17,19 @@ val androidMinSdk = shared["android_min_sdk"]?.toString()?.toIntOrNull()
 val androidSdkRoot = providers.environmentVariable("ANDROID_SDK_ROOT").orNull
     ?: providers.environmentVariable("ANDROID_HOME").orNull
     ?: error("ANDROID_SDK_ROOT/ANDROID_HOME non configurata.")
-val androidCompileSdk = providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK")
-    .orNull?.toIntOrNull()
-    ?: java.io.File(androidSdkRoot, "platforms").listFiles()
+val androidCompileSdkVersion = providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK")
+    .orNull?.toIntOrNull()?.let { api ->
+        Triple(
+            api,
+            providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK_MINOR").orNull?.toIntOrNull() ?: 0,
+            providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_SDK_EXTENSION").orNull?.toIntOrNull() ?: 0,
+        )
+    } ?: java.io.File(androidSdkRoot, "platforms").listFiles()
         ?.mapNotNull { directory ->
             val propertiesFile = java.io.File(directory, "source.properties")
-            if (!propertiesFile.isFile) {
+            val match = Regex("""android-(\\d+)(?:\\.(\\d+))?(?:-ext(\\d+))?""")
+                .matchEntire(directory.name)
+            if (!propertiesFile.isFile || match == null) {
                 null
             } else {
                 val properties = java.util.Properties().apply {
@@ -31,13 +38,18 @@ val androidCompileSdk = providers.environmentVariable("CIAO_GUI_ANDROID_COMPILE_
                 if (properties.getProperty("AndroidVersion.CodeName", "REL") != "REL") {
                     null
                 } else {
-                    Regex("""android-(\d+)(?:\.\d+)?(?:-ext\d+)?""")
-                        .matchEntire(directory.name)?.groupValues?.get(1)?.toIntOrNull()
+                    val api = properties.getProperty("AndroidVersion.ApiLevel", match.groupValues[1]).toIntOrNull()
+                    val minor = properties.getProperty("AndroidVersion.Minor", match.groupValues[2].ifBlank { "0" }).toIntOrNull()
+                    val extension = properties.getProperty("AndroidVersion.ExtensionLevel", match.groupValues[3].ifBlank { "0" }).toIntOrNull()
+                    if (api == null || minor == null || extension == null) null else Triple(api, minor, extension)
                 }
             }
         }
-        ?.maxOrNull()
+        ?.maxWithOrNull(compareBy<Triple<Int, Int, Int>> { it.first }.thenBy { it.second }.thenBy { it.third })
     ?: error("Nessuna Android SDK Platform stabile installata.")
+val androidCompileSdk = androidCompileSdkVersion.first
+val androidCompileSdkMinor = androidCompileSdkVersion.second.takeIf { it > 0 }
+val androidCompileSdkExtension = androidCompileSdkVersion.third.takeIf { it > 0 }
 
 val generatedJniLibs = System.getenv("CIAO_GUI_ANDROID_JNI_LIBS_DIR")
     ?: "src/main/jniLibs"
@@ -50,6 +62,8 @@ if (!externalBuildDir.isNullOrBlank()) {
 android {
     namespace = "com.dave2k.ciaogui"
     compileSdk = androidCompileSdk
+    compileSdkMinor = androidCompileSdkMinor
+    compileSdkExtension = androidCompileSdkExtension
 
     defaultConfig {
         applicationId = "com.dave2k.ciaogui"
