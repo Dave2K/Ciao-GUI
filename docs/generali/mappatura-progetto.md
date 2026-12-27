@@ -68,8 +68,8 @@ Oltre alle entità e relazioni strutturali, la sezione `execution` contiene i da
 | `features` | Native Desktop, Native Android, Native iOS, Web e integrazione Google Drive; abilitazione e implementazione |
 | `operations` | Preparazione workspace/ambiente, build, test, run e packaging; abilitazione, implementazione e host previsti |
 | `toolchains` | Catalogo degli strumenti e degli host sui quali sono previsti |
-| `environment` | Moduli di preparazione per piattaforma/target e parametri condivisi, incluse versioni Android/Gradle, checksum e ID estensioni VS Code |
-| `tools` | Configurazioni dei tool Android: lifecycle, builder e profili runner (`default`, `pipeline`, `lifecycle_only`, `ui_e2e`) |
+| `environment` | Moduli di preparazione per piattaforma/target e parametri condivisi, incluse versioni Android/Gradle, minimum SDK, checksum e ID estensioni VS Code |
+| `tools` | Configurazioni dei tool Android: lifecycle, builder e profili runner (`default`, `pipeline`, `lifecycle_only`, `ui_e2e`); porta MCP Native UI E2E condivisa |
 
 La matrice `host_targets` non sostituisce le relazioni strutturali componente-target. Per esempio, una relazione Native–iOS può essere prevista nel modello prodotto anche se la verifica funzionale completa su iOS non è ancora disponibile. Analogamente, `enabled`, `implementation` e `verification` non sono sinonimi.
 
