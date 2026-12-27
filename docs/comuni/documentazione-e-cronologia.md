@@ -1,6 +1,6 @@
 # Documentazione e cronologia
 
-Standard comune per problemi, attività, decisioni, modifiche e verifiche.
+Regole documentali condivise tra i target di questa istanza per problemi, attività, decisioni, modifiche e verifiche. I prefissi ID, i percorsi e i nomi dei documenti qui indicati appartengono alla struttura concreta del progetto; non costituiscono uno standard universale da copiare senza adattamento.
 
 ## Timestamp
 
