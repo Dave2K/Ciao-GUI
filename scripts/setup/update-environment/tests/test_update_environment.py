@@ -846,7 +846,6 @@ class UpdateEnvironmentTests(unittest.TestCase):
             install_args = run.call_args_list[1].args[0]
             self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
             self.assertIn("system-images/android-36/google_apis_playstore/x86_64", install_args)
-            self.assertNotIn("system-images/android-35/google_apis/x86_64", install_args)
 
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [
