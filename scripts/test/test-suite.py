@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime
 import importlib.util
 import json
 import os
@@ -53,10 +54,11 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
 
 def report(message: str, verbalize: bool = False) -> None:
     """Centralizza l’avanzamento: messaggio verboso oppure un punto."""
+    timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
     if verbalize:
-        print(message, flush=True)
+        print(f"[{timestamp}] {message}", flush=True)
     else:
-        print(".", end="", flush=True)
+        print(f"[{timestamp}] . ", end="", flush=True)
 
 
 def python_unit_test_suites() -> tuple[tuple[Path, str], ...]:
