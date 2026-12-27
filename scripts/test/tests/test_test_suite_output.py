@@ -151,6 +151,24 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertNotIn("-c", command)
         self.assertNotIn("--avd-name", command)
 
+    def test_native_ui_e2e_command_forwards_selected_project_config(self) -> None:
+        command = module.native_ui_e2e_command(
+            "desktop", config_path="fixtures/project-test.json",
+        )
+        self.assertEqual(
+            command,
+            [
+                sys.executable,
+                str(module.ROOT / "scripts" / "test" / "test-native-ui-e2e.py"),
+                "--target", "desktop",
+                "-c", "fixtures/project-test.json",
+            ],
+        )
+
+    def test_native_ui_e2e_command_omits_config_when_not_selected(self) -> None:
+        command = module.native_ui_e2e_command("android")
+        self.assertNotIn("-c", command)
+
     def test_main_does_not_shadow_report_function(self) -> None:
         source = (ROOT / "scripts" / "test" / "test-suite.py").read_text(encoding="utf-8")
         symbols = symtable.symtable(source, "test-suite.py", "exec")
