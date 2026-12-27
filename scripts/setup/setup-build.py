@@ -42,7 +42,21 @@ def validate_relative_directory(relative: str) -> str:
     return relative
 
 
-def configured_directories(document: dict) -> tuple[str, ...]:
+def host_id_for_platform(system: str | None = None) -> str:
+    current = system or platform.system()
+    host_id = {
+        "Linux": "host.kubuntu",
+        "Darwin": "host.macos",
+        "Windows": "host.windows",
+    }.get(current)
+    if host_id is None:
+        raise SetupBuildError(f"Sistema non supportato: {current}")
+    return host_id
+
+
+def configured_directories(document: dict, host_id: str) -> tuple[str, ...]:
+    if not isinstance(host_id, str) or not host_id.strip():
+        raise SetupBuildError("Host build non valido.")
     execution = document.get("execution")
     if not isinstance(execution, dict):
         raise SetupBuildError("Sezione execution mancante in project.json.")
@@ -51,15 +65,23 @@ def configured_directories(document: dict) -> tuple[str, ...]:
         raise SetupBuildError("execution.build_layout deve contenere almeno una configurazione.")
     directories: list[str] = []
     for index, entry in enumerate(layout):
-        if not isinstance(entry, dict) or not isinstance(entry.get("directories"), list):
+        if (
+            not isinstance(entry, dict)
+            or not isinstance(entry.get("host"), str)
+            or not isinstance(entry.get("directories"), list)
+        ):
             raise SetupBuildError(f"execution.build_layout[{index}] non valido.")
+        if entry["host"] != host_id:
+            continue
         for relative in entry["directories"]:
             try:
                 directories.append(validate_relative_directory(relative))
             except SetupBuildError as error:
                 raise SetupBuildError(f"execution.build_layout[{index}]: {error}") from error
+    if not directories:
+        raise SetupBuildError(f"execution.build_layout non contiene directory per {host_id}.")
     if len(directories) != len(set(directories)):
-        raise SetupBuildError("execution.build_layout contiene directory duplicate.")
+        raise SetupBuildError(f"execution.build_layout contiene directory duplicate per {host_id}.")
     return tuple(directories)
 
 
@@ -116,12 +138,11 @@ def ensure_directory(build_root: Path, relative: str) -> None:
 
 
 def prepare(script_path: Path, directories: Sequence[str] | None = None, config_path: str | Path | None = None) -> Path:
-    if platform.system() not in {"Linux", "Darwin", "Windows"}:
-        raise SetupBuildError(f"Sistema non supportato: {platform.system()}")
+    host_id = host_id_for_platform()
     root = repository_root(script_path)
     if directories is None:
         document = load_project_config(root, config_path)
-        directories = configured_directories(document)
+        directories = configured_directories(document, host_id)
     directories = tuple(validate_relative_directory(item) for item in directories)
     if len(directories) != len(set(directories)):
         raise SetupBuildError("execution.build_layout contiene directory duplicate.")
@@ -167,8 +188,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     elapsed = time.monotonic() - started
     print("\nStruttura build pronta.")
     print(f"Repository: {root}")
-    print("Layout host-target letto da project.json.")
-    print("Native e Web sono separati per host; Android e iOS hanno output Cargo, log, cache e artefatti indipendenti.")
+    print(f"Host corrente: {host_id_for_platform()}.")
+    print("Layout host-target letto da project.json soltanto per l'host corrente.")
+    print("Nessuna directory di altri host o piattaforme viene predisposta.")
     print("Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.")
     print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s")
     print("[CIAO-GUI STARTUP] STEP 2/2 COMPLETATO")
