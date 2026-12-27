@@ -326,7 +326,7 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
             try {
                 $browserState = Get-PlaywrightBrowserState
                 if ($browserState.Missing.Count -eq 0) {
-                    Write-Ok "Browser $($script:PlaywrightConfig.browsers -join ", ") e componenti ausiliari presenti alle revisioni richieste ($($browserState.Expected.Count) elementi)"
+                    Write-Ok "Browser $($script:PlaywrightConfig.browsers -join ', ') e componenti ausiliari presenti alle revisioni richieste ($($browserState.Expected.Count) elementi)"
                 } else {
                     Write-RepairableIssue "Revisioni Playwright mancanti/non coerenti: $($browserState.Missing -join '; ')" ([bool]$BeforeCorrections)
                 }
