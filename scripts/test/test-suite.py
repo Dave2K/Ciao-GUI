@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
 import importlib.util
 import json
 import os
@@ -52,13 +51,15 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
     return f"[{status}] {name}{suffix}"
 
 
-def report(message: str, verbalize: bool = False) -> None:
-    """Centralizza l’avanzamento: messaggio verboso oppure un punto."""
+def report(message: str, verbalize: bool = False, *, marker: bool = True) -> None:
+    """Stampa timestamp di inizio/fine e un solo punto per step in modalità essenziale."""
     timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
     if verbalize:
         print(f"[{timestamp}] {message}", flush=True)
-    else:
+    elif marker:
         print(f"[{timestamp}] . ", end="", flush=True)
+    else:
+        print(f"[{timestamp}]", flush=True)
 
 
 def python_unit_test_suites() -> tuple[tuple[Path, str], ...]:
@@ -233,6 +234,7 @@ def main() -> int:
             if step_report.exists():
                 step_report.unlink()
             step_result_start = len(aggregate_results)
+            step_started = time.monotonic()
             child_command = [sys.executable, str(Path(__file__).resolve()), "--step", step]
             if args.config_path:
                 child_command.extend(["-c", str(args.config_path)])
@@ -300,6 +302,12 @@ def main() -> int:
             step_results = aggregate_results[step_result_start:]
             if completed.returncode != 0 and not any(item.get("status") in ("FAIL", "BLOCKED") for item in step_results):
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": f"exit code {completed.returncode}"})
+            elapsed = time.monotonic() - step_started
+            report(
+                f"FINE TARGET {args.target}: {step} ({elapsed:.1f}s)",
+                verbalize=VERBOSE,
+                marker=False,
+            )
 
         if not VERBOSE:
             print()
