@@ -256,16 +256,25 @@ def collect_failure_logcat(
     except (RunnerError, OSError, ValueError) as error:
         return {"status": "UNAVAILABLE", "error": str(error)}
 
-def builder_params(config: dict[str, Any], serial: str) -> dict[str, Any]:
+def builder_params(config: dict[str, Any]) -> dict[str, Any]:
     return {
         "profile": config["profile"],
-        "serial": serial,
         "ui_testing": config["mode"] == "ui_e2e",
         "adb_timeout": config["adb_timeout"],
         "build_timeout": config["build_timeout"],
         "dry_run": False,
         "verbose": config["verbose"],
     }
+
+
+def builder_command(config_path: Path, serial: str) -> list[str]:
+    """Invoca il builder con il seriale del solo run corrente."""
+    if not serial.strip():
+        raise ValueError("Il seriale ADB del builder non può essere vuoto.")
+    return [
+        sys.executable, str(BUILDER), "-c", str(config_path),
+        "--serial", serial.strip(),
+    ]
 
 
 def lifecycle_params(
@@ -501,9 +510,9 @@ def main(argv: list[str] | None = None) -> int:
         apk_path: Path | None = None
         mode = config["mode"]
         if mode in ("pipeline", "ui_e2e"):
-            build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config, serial))
+            build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config))
             built = run_process(
-                [sys.executable, str(BUILDER), "-c", str(build_file)],
+                builder_command(build_file, serial),
                 timeout=config["build_timeout"] * 2 + config["adb_timeout"] * 4 + 60,
                 verbose=config["verbose"],
             )
