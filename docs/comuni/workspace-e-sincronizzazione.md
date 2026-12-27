@@ -8,7 +8,7 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
 | macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
-Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git` e il branch operativo `main`.
+Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git`. `main` è il branch di integrazione e sincronizzazione ordinaria; le modifiche passano da branch dedicati e Pull Request.
 
 ## Regole
 
@@ -19,6 +19,18 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
 6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
+
+## Flusso di modifica e integrazione tramite Pull Request
+
+1. Sincronizzare il clone locale con `main` e verificare che la working tree sia pulita.
+2. Creare un branch dedicato alla modifica, senza lavorare direttamente su `main`.
+3. Eseguire i controlli locali pertinenti, quindi pubblicare il branch e aprire una Pull Request verso `main`.
+4. Attendere il completamento dei controlli GitHub Actions previsti dalla PR.
+5. Se un controllo fallisce, correggere sullo stesso branch e attendere una nuova esecuzione completa.
+6. Integrare la PR soltanto quando tutti i controlli richiesti risultano PASS.
+7. Dopo il merge, sincronizzare i cloni locali su `main`.
+
+La sincronizzazione ordinaria continua a usare `main`; il parametro `--branch` di `scripts/chk-pull.py` serve per selezionare esplicitamente un branch quando necessario. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
 
 ## Avvio automatico del workspace VS Code
 
@@ -99,4 +111,5 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
 - **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
-- **2026-12-26:** confermato `main` come branch operativo e allineata la sincronizzazione senza parametri di `chk-pull.py`.
+- **2026-12-26:** confermato `main` come branch di integrazione e allineata la sincronizzazione senza parametri di `chk-pull.py`.
+- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.

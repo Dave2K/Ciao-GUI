@@ -21,6 +21,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 - [Trace generale del progetto](generali/trace-generale.md) — unico archivio degli eventi generali consolidati.
 - [Roadmap](generali/roadmap.md)
 - [Workspace e sincronizzazione Git](comuni/workspace-e-sincronizzazione.md)
+- [GitHub Actions e integrazione](comuni/github-actions.md)
 - [Documentazione e cronologia](comuni/documentazione-e-cronologia.md)
 - [Testing comune](comuni/testing.md)
 - [Problemi trasversali](comuni/problemi-trasversali.md)
@@ -48,4 +49,4 @@ Per attività trasversali consultare separatamente i target coinvolti e registra
 
 Quando cambia una procedura, aggiornare la sua fonte canonica e soltanto gli indici o i riferimenti coinvolti. Prima di rimuovere un documento, verificare che contenuto utile e link siano stati migrati.
 
-**Ultimo aggiornamento:** 2026-12-26 — consolidato il trace generale unico e riallineati i riferimenti documentali.
+**Ultimo aggiornamento:** 2026-12-27 — aggiunto il riferimento alla guida GitHub Actions.

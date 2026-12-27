@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 SCRIPT = Path(__file__).resolve().parents[1] / "webOS-run.py"
 spec = importlib.util.spec_from_file_location("web_os_windows", SCRIPT)
@@ -144,7 +144,8 @@ class WebWindowsTests(unittest.TestCase):
             _, script, _ = self.make_repo(temp)
             self.assertEqual(module.main([], script_file=script, environ={"OS": "Linux"}), 1)
 
-    def test_main_existing_backend_runs_trunk(self):
+    @patch.object(module, "require_command")
+    def test_main_existing_backend_runs_trunk(self, _mock_require_command):
         with tempfile.TemporaryDirectory() as temp:
             root, script, web = self.make_repo(temp)
             runner = Mock(side_effect=[
@@ -160,7 +161,8 @@ class WebWindowsTests(unittest.TestCase):
             self.assertEqual(args[0], ["trunk", "--config", "Trunk.debug.toml", "serve"])
             self.assertEqual(kwargs["cwd"], web)
 
-    def test_main_builds_backend_and_cleans_up(self):
+    @patch.object(module, "require_command")
+    def test_main_builds_backend_and_cleans_up(self, _mock_require_command):
         with tempfile.TemporaryDirectory() as temp:
             root, script, _ = self.make_repo(temp)
             binary = root / "build/windows/web/cargo/debug/ciao-gui-web-server.exe"
@@ -181,7 +183,8 @@ class WebWindowsTests(unittest.TestCase):
             self.assertEqual(runner.call_args_list[2].args[0],
                              ["cargo", "build", "--locked", "--package", "ciao-gui-web-server"])
 
-    def test_main_propagates_trunk_exit_code(self):
+    @patch.object(module, "require_command")
+    def test_main_propagates_trunk_exit_code(self, _mock_require_command):
         with tempfile.TemporaryDirectory() as temp:
             _, script, _ = self.make_repo(temp)
             runner = Mock(side_effect=[

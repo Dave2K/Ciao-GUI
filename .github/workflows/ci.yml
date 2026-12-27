@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: CI
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/project-config/requirements.txt
+
+      - name: Install project configuration dependencies
+        run: python -m pip install -r scripts/project-config/requirements.txt
+
+      - name: Validate project configuration
+        run: python scripts/project-config/validate-project.py
+
+      - name: Test project configuration validator
+        run: python -m unittest discover -s scripts/project-config/tests -p "test_validate_project.py" -v
+
+      - name: Run Python unit test suites
+        run: python scripts/test/test-suite.py --target python-unit-tests --verbose

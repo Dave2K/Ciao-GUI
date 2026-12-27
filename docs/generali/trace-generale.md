@@ -19,6 +19,7 @@
 | 26 dicembre 2026 | Ripristino di `main` come branch operativo | `main` è il branch ordinario; `da-sistemare` è riservato a richieste esplicite | [PR #24](https://github.com/Dave2K/Ciao-GUI/pull/24), direttive in [ruolo-e-procedure.md](../assistente/ruolo-e-procedure.md) |
 | 26 dicembre 2026 | Standard comune di messaggistica test | Output essenziale predefinito e diagnostica completa con `--verbose`; esiti e report restano invariati | Commit [cc0f8d23](https://github.com/Dave2K/Ciao-GUI/commit/cc0f8d23f6a46a346f141e6313c7f59383b03df9) |
 | 26 dicembre 2026 | Discovery trasversale test Python e policy conversione multipiattaforma | Target `python-unit-tests` per tutte le suite unitarie censite; conversioni future Windows/macOS/iOS adottano output essenziale/verboso; script legacy non convertiti singolarmente | Commit [2cb78867](https://github.com/Dave2K/Ciao-GUI/commit/2cb78867555200186cfc9b0540880badb8954f73) |
+| 27 dicembre 2026 | Introduzione della CI GitHub Actions iniziale | Workflow `CI` attivo sulle PR verso `main` e sui push su `main`; validazione configurazione e suite Python superate prima dell'integrazione | [PR #26](https://github.com/Dave2K/Ciao-GUI/pull/26), [workflow CI](../../.github/workflows/ci.yml) |
 
 [PR #5](https://github.com/Dave2K/Ciao-GUI/pull/5), relativo alla centralizzazione delle azioni condivise To Do Web, è stato chiuso senza merge e non è indicato come modifica entrata in main.
 
