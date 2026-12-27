@@ -17,17 +17,23 @@ python3 scripts/setup/setup-build.py
 python3 scripts/setup/setup-build.py -c project-test.json
 ```
 
-La validazione completa dello schema e dei vincoli semantici è eseguita da `scripts/project-config/validate-project.py`. Gli strumenti devono selezionare la propria sezione di `execution` e validare i dati specifici prima di avviare operazioni con effetti collaterali.
+La validazione completa dello schema e dei vincoli semantici è eseguita da `scripts/project-config/validate-project.py`. Il lettore comune controlla il contenitore e la versione; ogni consumer deve validare anche i campi specifici della propria sezione prima di avviare operazioni con effetti collaterali.
 
-## Dati locali e sensibili
+## Dati persistenti e stato runtime
 
-Non inserire in `project.json` segreti, credenziali, identificativi di dispositivi, percorsi assoluti del clone o preferenze personali. I percorsi di build condivisi sono relativi a `build/` e dichiarati in `execution.build_layout`. Lo stato runtime (tool installati, dispositivi collegati, SDK disponibili) viene rilevato durante l'esecuzione e non memorizzato come configurazione statica.
+`project.json` contiene dati strutturali e operativi condivisi dell'istanza: ad esempio nome/package dell'app, profili, toolchain, timeout e layout di build. Non deve contenere segreti, credenziali, percorsi assoluti del clone o stato volatile dell'host.
+
+Non registrare come preferenza persistente la selezione di un dispositivo collegato o di un AVD scelto per un singolo test. Per Android, `avd_name` e `serial` restano null nella configurazione condivisa; il runner riceve la scelta tramite `--avd-name NOME` oppure la richiede interattivamente. Il nome e il seriale vengono propagati soltanto nell'esecuzione corrente, anche tramite configurazioni temporanee per i processi figli.
+
+I percorsi di build condivisi sono relativi a `build/` e dichiarati in `execution.build_layout`. Lo stato runtime (tool installati, dispositivi collegati, SDK disponibili) viene rilevato durante l'esecuzione e non memorizzato come configurazione statica.
 
 ## CLI
 
-`-c FILE` è l'unico selettore comune del file di configurazione. Se omesso, viene caricato `project.json` dalla root della repository. I parametri che selezionano la singola invocazione (per esempio `--target`, `--step`, `--silent` o `--verbose`) possono restare nella CLI quando descrivono il contesto dell'esecuzione e non duplicano valori persistenti del progetto.
+`-c FILE` è il selettore comune del file di configurazione. Se omesso, viene caricato `project.json` dalla root della repository. I parametri che selezionano la singola invocazione (per esempio `--target`, `--step`, `--scenario`, `--avd-name` o `--serial`) possono restare nella CLI quando descrivono il contesto di quel run e non devono aggiornare la configurazione persistente.
 
-Il flag `--vscode` resta un flag di contesto riservato agli strumenti che devono adattare la sola interazione del terminale; non modifica la configurazione.
+I parametri CLI non sono tutti universali: ogni strumento documenta le opzioni che effettivamente supporta. `--avd-name`, per esempio, è previsto dal runner Android e dai coordinatori che lo espongono, non da ogni utility Android.
+
+Il flag `--vscode` resta un flag di contesto riservato agli strumenti che devono adattare la sola interazione del terminale; non modifica la configurazione operativa.
 
 ## Compatibilità legacy
 
