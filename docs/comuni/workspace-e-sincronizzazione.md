@@ -76,8 +76,7 @@ Per una sessione ordinaria, dalla shell:
 
 ```bash
 clear
-cd /home/davide/My_Workspace/repos/Ciao-GUI || exit 1
-python3 scripts/chk-pull.py
+cd /home/davide/My_Workspace/repos/Ciao-GUI && python3 scripts/chk-pull.py
 ```
 
 La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata.
@@ -100,9 +99,7 @@ git pull --ff-only origin main
 
 ```bash
 clear
-cd /Volumes/My_Workspace/repos/Ciao-GUI || exit 1
-git status --short --branch
-git pull --ff-only origin main
+cd /Volumes/My_Workspace/repos/Ciao-GUI && git status --short --branch && git pull --ff-only origin main
 ```
 
 Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
