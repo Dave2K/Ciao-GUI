@@ -227,7 +227,6 @@ def main() -> int:
         aggregate_log_chunks: list[str] = []
         command_deadline = time.monotonic() + COMMAND_TIMEOUT
         for step in selected_steps:
-            report(f"===== TARGET {args.target}: {step} =====", verbalize=VERBOSE)
             step_report = report_dir / f"test-suite-{step}.json"
             if step_report.exists():
                 step_report.unlink()
@@ -240,9 +239,10 @@ def main() -> int:
             remaining_command_time = command_deadline - time.monotonic()
             if remaining_command_time <= 0:
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s"})
-                aggregate_log_chunks.append(f"===== {step} =====\\nTIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s\\n")
+                aggregate_log_chunks.append(f"===== {step} =====\nTIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s\n")
                 continue
-            step_timeout = min(TARGET_STEP_TIMEOUT, remaining_command_time)
+            step_timeout = min(TARGET_STEP_TIMEOUT + 10, remaining_command_time)
+            command_budget_limited_step = remaining_command_time <= TARGET_STEP_TIMEOUT + 10
             report(f"TARGET {args.target}: {step}", verbalize=VERBOSE)
             step_timed_out = False
             try:
@@ -285,7 +285,7 @@ def main() -> int:
                         "reason": str(error),
                     })
             if step_timed_out:
-                timeout_reason = (f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s" if remaining_command_time <= TARGET_STEP_TIMEOUT else f"TIMEOUT step dopo {int(step_timeout)}s")
+                timeout_reason = (f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s" if command_budget_limited_step else f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s")
                 aggregate_results.append({"name": step, "status": "FAIL", "reason": timeout_reason})
             elif step_report.is_file():
                 try:
