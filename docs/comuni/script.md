@@ -18,19 +18,28 @@ Python è il linguaggio predefinito per la logica degli script, nuovi o converti
 
 Gli strumenti generici devono essere autonomi e riutilizzabili anche fuori da Ciao-GUI. La struttura dedicata con codice, test, documentazione e configurazione di esempio viene applicata progressivamente; non spostare o rimuovere componenti funzionanti prima di aver preservato responsabilità, invocazioni e verifiche.
 
-## Configurazione JSON obbligatoria
+## Configurazione centralizzata del progetto
 
-La configurazione operativa di ogni strumento Python risiede esclusivamente in un file JSON. La convenzione nasce in Ciao-GUI con l'obiettivo di essere riutilizzabile negli strumenti degli altri progetti.
+La configurazione strutturale e operativa condivisa degli strumenti risiede nel file canonico `project.json` nella root della repository. Gli script non devono mantenere copie locali di parametri che descrivono il progetto, le piattaforme, i target, le funzionalità, le toolchain o le operazioni.
 
-Ogni strumento deve distribuire:
-- `params.json`: configurazione effettiva locale;
-- `params.example.json`: modello versionabile della configurazione.
+L'interfaccia comune per selezionare un file di configurazione è:
 
-L'unico argomento CLI di configurazione ammesso è `-path`, facoltativo, per indicare un file JSON alternativo. È riservato `--vscode` come flag di contesto per gli script che devono modificare il comportamento delle pause terminali quando invocati da una task VS Code; non è un parametro operativo e non va aggiunto agli strumenti che non ne hanno necessità. Se assente, lo strumento cerca `params.json` nella propria cartella. I percorsi relativi indicati con `-path` sono risolti rispetto alla directory corrente.
+```text
+python3 script.py
+python3 script.py -c /percorso/project-test.json
+```
 
-Non sono ammessi parametri operativi in linea né override tramite variabili d'ambiente. Profilo, seriale, timeout, modalità, dry-run e ogni altra scelta operativa appartengono al JSON. Eccezione circoscritta: il test runner `scripts/test/test-suite.py` accetta `--step`, `--target` e il flag di sola presentazione `--verbose`; quest'ultimo modifica esclusivamente la quantità di output mostrata, non la configurazione né l'esecuzione dei controlli. La suite espone inoltre il target trasversale `python-unit-tests`, che esegue la discovery di tutti i gruppi di test unitari Python censiti nel repository, indipendentemente dal sistema operativo host. Le informazioni tecniche individuabili (SDK, ADB, NDK, JDK, ABI e percorsi installati) continuano a essere rilevate automaticamente.
+- `-c FILE` è facoltativo; se omesso, viene individuato il `project.json` canonico della repository, indipendentemente dalla directory corrente.
+- Ogni script legge soltanto la propria sezione identificata da ID stabili e valida il contratto prima di eseguire operazioni con effetti collaterali.
+- Il lettore e il validatore comuni devono essere riutilizzati: non duplicare parsing, risoluzione dei percorsi o validazione nei singoli strumenti.
+- I parametri di selezione di un test (per esempio step o scenario), i flag di presentazione e i flag di contesto strettamente necessari non sono configurazione del progetto e possono restare nella CLI se documentati.
+- Non introdurre opzioni CLI che duplicano valori già presenti in `project.json`.
 
-Il modulo condiviso e il contratto dettagliato sono descritti in [tools/common/config.md](../../tools/common/config.md). Gli strumenti non ancora migrati mantengono temporaneamente l'interfaccia precedente, esplicitamente registrata come legacy nel [registro di conversione](stato-strumenti.md); non si devono aggiungere nuove opzioni CLI a tali strumenti.
+Restano fuori dal file versionato soltanto i dati strettamente locali o sensibili: segreti, credenziali, identificativi di dispositivi, percorsi assoluti del clone e preferenze personali. Un file locale separato può essere mantenuto soltanto per questi valori e non deve ridefinire la configurazione condivisa.
+
+La migrazione è progressiva: gli strumenti che usano ancora `params.json`, `params.example.json`, `-path` o configurazioni autonome sono legacy fino al loro adeguamento. Non rimuovere i file esistenti finché script, task VS Code, test e documentazione non sono stati migrati e verificati insieme. I test devono poter passare un file fixture dedicato tramite `-c`, senza modificare il `project.json` reale.
+
+Il flag `--vscode` resta riservato come contesto per gli script che devono adattare le pause terminali; non modifica la configurazione operativa.
 
 ## Convenzione di messaggistica per test e verifiche
 
