@@ -24,6 +24,8 @@ Il target esegue soltanto suite unitarie `test_*.py` con dipendenze isolate. Non
 
 Build e avvio Debug/Release sono verifiche distinte dalla suite.
 
+Il job GitHub Actions `Linux host infrastructure and Rust validation` esegue su Ubuntu: preparazione workspace, manifest, formattazione Rust, test Native, check Native, Native Logging, storage Native, test backend Web e check WebAssembly. Questi controlli non richiedono una seconda esecuzione su Kubuntu sullo stesso commit. Restano specifiche di Kubuntu le prove che dipendono dalla sessione desktop, dall'updater reale dell'host e dagli AVD locali.
+
 ### Messaggistica
 
 Tutti gli step della suite usano per impostazione predefinita l'output essenziale: ogni controllo mostra timestamp, un solo punto e il proprio nome all'avvio; al termine compare il timestamp senza un secondo punto e la riga `[PASS]`, `[FAIL]` o `[BLOCKED]` con la motivazione. stdout e stderr dei processi figli sono inoltrati in tempo reale, riga per riga, anche senza `--verbose`, e vengono contemporaneamente conservati nei report `.log` sotto `build/linux/test-reports/`. Aggiungere `--verbose` per visualizzare anche intestazioni e dettagli dei comandi, senza duplicare l'output dei figli. Le due modalità non cambiano i test eseguiti né i report JSON.
