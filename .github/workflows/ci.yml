@@ -43,9 +43,9 @@ jobs:
         run: python scripts/test/test-suite.py --target python-unit-tests --verbose
 
   linux-host:
-    name: Linux host infrastructure and Rust validation
+    name: Linux host infrastructure and desktop E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -60,11 +60,11 @@ jobs:
       - name: Install project configuration dependencies
         run: python -m pip install -r scripts/project-config/requirements.txt
 
-      - name: Install Linux native build dependencies
+      - name: Install Linux native build and virtual-display dependencies
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            build-essential pkg-config git curl \
+            build-essential pkg-config git curl xvfb xauth \
             libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev \
             libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev
 
@@ -74,29 +74,42 @@ jobs:
           toolchain: stable
           target: wasm32-unknown-unknown
 
-      - name: Prepare Linux workspace
-        run: python scripts/setup/workspace-startup.py --vscode
+      - name: Run complete Linux desktop target under virtual X11
+        run: xvfb-run -a python scripts/test/test-suite.py --target linux-desktop
 
-      - name: Validate Cargo manifest
-        run: python scripts/test/test-suite.py --step manifest
+  android-tools:
+    name: Android tools integration (${{ matrix.device }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - device: phone
+            profile: pixel_2
+            avd_name: ciao_gui_ci_phone
+          - device: tablet
+            profile: pixel_c
+            avd_name: ciao_gui_ci_tablet
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Check Rust formatting
-        run: python scripts/test/test-suite.py --step format
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-      - name: Run Native Rust tests
-        run: python scripts/test/test-suite.py --step native-tests
-
-      - name: Check Native Linux compilation
-        run: python scripts/test/test-suite.py --step native-check
-
-      - name: Run Native logging infrastructure checks
-        run: python scripts/test/test-suite.py --step native-logging
-
-      - name: Run Native storage tests
-        run: python scripts/test/test-suite.py --step native-storage
-
-      - name: Run Web backend tests
-        run: python scripts/test/test-suite.py --step web-tests
-
-      - name: Check WebAssembly compilation
-        run: python scripts/test/test-suite.py --step wasm
+      - name: Run Android tools suite on API 37 AVD
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 37
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          avd-name: ${{ matrix.avd_name }}
+          disable-linux-hw-accel: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: python scripts/test/test-suite.py --target android-tools --avd-name ${{ matrix.avd_name }}
