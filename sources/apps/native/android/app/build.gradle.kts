@@ -27,7 +27,7 @@ val androidCompileSdkVersion = providers.environmentVariable("CIAO_GUI_ANDROID_C
     } ?: java.io.File(androidSdkRoot, "platforms").listFiles()
         ?.mapNotNull { directory ->
             val propertiesFile = java.io.File(directory, "source.properties")
-            val match = Regex("""android-(\d+)(?:\\.(\d+))?(?:-ext(\d+))?""")
+            val match = Regex("""android-(\d+)(?:\.(\d+))?(?:-ext(\d+))?""")
                 .matchEntire(directory.name)
             if (!propertiesFile.isFile || match == null) {
                 null
