@@ -1,6 +1,6 @@
 # Documentazione comune
 
-Contiene regole e procedure applicabili a tutti i target. Le istruzioni specifiche di un sistema operativo o di una destinazione mobile/Web appartengono invece alla cartella del target.
+Contiene regole e procedure condivise tra tutti i target di questa istanza. Non è documentazione astratta riutilizzabile senza adattamento: i riferimenti a strumenti, percorsi, identificativi e procedure descrivono il progetto concreto. Le istruzioni specifiche di un sistema operativo o di una destinazione mobile/Web appartengono invece alla cartella del target.
 
 ## Fonti canoniche
 

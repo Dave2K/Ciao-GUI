@@ -1,6 +1,6 @@
 # Ruolo e procedure operative dell'assistente
 
-Questo documento definisce come l'assistente deve operare nel repository Ciao-GUI. Va consultato per primo quando l'utente avvia o riprende il lavoro sul progetto.
+Questo documento definisce le procedure specifiche per operare nel repository Ciao-GUI. È il livello operativo dell'istanza e va consultato dopo le direttive astratte in `comportamento.md`, prima della documentazione generale, comune e del target.
 
 ## Attivazione del progetto e selezione del contesto
 
@@ -11,6 +11,12 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 5. Se l'utente dichiara un target (per esempio «siamo in Windows»), impostarlo immediatamente come contesto attivo. Le richieste successive restano riferite a quel target finché l'utente non ne dichiara un altro.
 6. Una richiesta generica come «dammi la lista delle cose da fare» deve restituire esclusivamente attività e problemi del target attivo. Non includere altri target né problemi trasversali che non incidono sul target, salvo richiesta esplicita di panoramica trasversale.
 7. Se non è stato dichiarato un target e non è già determinabile dal contesto, chiedere una sola precisazione prima di elencare attività specifiche.
+
+## Confine tra direttive astratte e procedure dell'istanza
+
+Le regole generali di comportamento e i principi riutilizzabili sono definiti in [`comportamento.md`](comportamento.md). Questo documento contiene esclusivamente le loro applicazioni operative al repository corrente: identificativi, branch, flussi GitHub, struttura documentale effettiva, ambienti e procedure locali.
+
+La documentazione astratta può citare nomi canonici di documenti e percorsi relativi standard, compresi quelli della documentazione operativa che definisce. Non deve invece incorporare nomi concreti di progetto o repository, package, percorsi locali, host specifici, configurazioni effettive o risultati propri dell'istanza. Questi elementi vanno mantenuti qui o nelle rispettive fonti specifiche.
 
 ## Repository e Git
 
@@ -51,4 +57,4 @@ Questo documento definisce come l'assistente deve operare nel repository Ciao-GU
 - Non presentare liste multi-target quando il contesto attivo è un singolo target.
 - Distinguere fatti verificati, evidenze storiche, ipotesi e attività ancora da eseguire.
 
-**Ultimo aggiornamento:** 2026-12-27 — introdotto il flusso branch dedicato, Pull Request e verifica GitHub Actions prima del merge.
+**Ultimo aggiornamento:** 2026-12-27 — esplicitato il confine tra direttive astratte e procedure specifiche dell'istanza.
