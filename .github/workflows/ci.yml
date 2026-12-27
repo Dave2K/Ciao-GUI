@@ -235,5 +235,4 @@ jobs:
           emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           emulator-boot-timeout: 900
-          pre-emulator-launch-script: sdkmanager --install 'build-tools;37.0.0' --channel=1
           script: python scripts/test/run-android-ci.py --avd-name "${{ matrix.avd_name }}" --config build/project-ci-android.json ${{ matrix.full_android && '--full-android' || '' }}
