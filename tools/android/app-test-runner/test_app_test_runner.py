@@ -263,49 +263,33 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(result["status"], "UNAVAILABLE")
         self.assertIn("device offline", result["error"])
 
-    def test_ui_e2e_force_stop_verifies_previous_process_is_stopped(self):
-        responses = [
-            mock.Mock(returncode=0, stdout="1234"),
-            mock.Mock(returncode=0, stdout=""),
-            mock.Mock(returncode=1, stdout=""),
-        ]
-        with mock.patch.object(RUNNER, "run_process", side_effect=responses) as run:
-            cleanup = RUNNER.force_stop_app_process(
+    def test_ui_e2e_force_stop_helper_reports_verified_state(self):
+        expected = {
+            "status": "PASS", "method": "am force-stop",
+            "pid_before": "1234", "pid_after": None, "verified": True,
+        }
+        with mock.patch.object(RUNNER, "force_stop_and_verify", return_value=expected) as stop:
+            result = RUNNER.force_stop_app_process(
                 "adb", "emulator-5554", "com.dave2k.ciaogui",
                 timeout=15, verbose=False,
             )
-        self.assertEqual(cleanup, {
-            "status": "PASS", "method": "am force-stop",
-            "pid_before": "1234", "pid_after": None, "verified": True,
-        })
-        self.assertEqual(run.call_count, 3)
-        self.assertEqual(run.call_args_list[0].args[0], [
-            "adb", "-s", "emulator-5554", "shell", "pidof", "com.dave2k.ciaogui",
-        ])
-        self.assertEqual(run.call_args_list[1].args[0], [
-            "adb", "-s", "emulator-5554", "shell", "am", "force-stop", "com.dave2k.ciaogui",
-        ])
-        self.assertEqual(run.call_args_list[2].args[0], [
-            "adb", "-s", "emulator-5554", "shell", "pidof", "com.dave2k.ciaogui",
-        ])
+        self.assertEqual(result, expected)
+        stop.assert_called_once_with(
+            "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15,
+        )
 
-    def test_ui_e2e_force_stop_fails_if_process_remains_active(self):
-        responses = [
-            mock.Mock(returncode=0, stdout="1234"),
-            mock.Mock(returncode=0, stdout=""),
-            mock.Mock(returncode=0, stdout="1234"),
-        ]
+    def test_ui_e2e_force_stop_helper_propagates_unverified_process(self):
         with (
-            mock.patch.object(RUNNER, "run_process", side_effect=responses) as run,
-            mock.patch.object(RUNNER.time, "monotonic", side_effect=[0, 2]),
-            mock.patch.object(RUNNER.time, "sleep"),
-            self.assertRaisesRegex(RUNNER.RunnerError, "ancora attivo"),
+            mock.patch.object(
+                RUNNER, "force_stop_and_verify",
+                side_effect=RUNNER.AndroidAppProcessError("process still running"),
+            ),
+            self.assertRaisesRegex(RUNNER.RunnerError, "process still running"),
         ):
             RUNNER.force_stop_app_process(
                 "adb", "emulator-5554", "com.dave2k.ciaogui",
-                timeout=1, verbose=False,
+                timeout=15, verbose=False,
             )
-        self.assertEqual(run.call_count, 3)
 
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
         with mock.patch.object(
