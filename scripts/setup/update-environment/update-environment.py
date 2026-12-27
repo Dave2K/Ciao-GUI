@@ -22,6 +22,11 @@ from pathlib import Path
 from typing import Any, Sequence
 
 ROOT = Path(__file__).resolve().parents[3]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
+
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
@@ -483,7 +488,7 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Diagnostica e aggiorna i componenti Ciao-GUI su Kubuntu/Linux.")
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
     parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
-    parser.add_argument("-path", dest="params_path", metavar="FILE")
+    add_config_argument(parser)
     parser.add_argument("--silent", action="store_true")
     parser.add_argument("--check-only", action="store_true", help="esegue soltanto la diagnostica")
     return parser.parse_args(argv)
@@ -939,12 +944,26 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if ROOT.name != "Ciao-GUI" or not (ROOT / ".git").exists():
             raise OperationError(f"Root repository inattesa: {ROOT}")
-        params_path = Path(args.params_path).expanduser() if args.params_path else SCRIPT_DIR / "params.json"
-        if not params_path.is_file():
-            raise ConfigError(f"Configurazione non trovata: {params_path}. Copiare params.example.json in params.json o usare -path.")
-        config = json.loads(params_path.read_text(encoding="utf-8"))
+        project_document = load_project_config(ROOT, args.config_path)
+        execution = project_document.get("execution", {})
+        environment = execution.get("environment", {})
+        config = environment
         if not isinstance(config, dict):
-            raise ConfigError("La radice della configurazione JSON deve essere un oggetto.")
+            raise ConfigError("execution.environment deve essere un oggetto.")
+        shared = config.get("shared", {})
+        required_shared = ("android_ndk_version", "android_platform", "android_build_tools_version", "gradle_version", "gradle_sha256", "vscode_extensions")
+        missing_shared = [key for key in required_shared if key not in shared]
+        if missing_shared:
+            raise ConfigError("Configurazione execution.environment.shared incompleta: " + ", ".join(missing_shared))
+        global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION, GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS
+        ANDROID_NDK_VERSION = str(shared["android_ndk_version"])
+        ANDROID_PLATFORM = str(shared["android_platform"])
+        BUILD_TOOLS_VERSION = str(shared["android_build_tools_version"])
+        GRADLE_VERSION = str(shared["gradle_version"])
+        GRADLE_SHA256 = str(shared["gradle_sha256"])
+        EXTENSIONS = tuple(shared["vscode_extensions"])
+        if not all(isinstance(item, str) and item.strip() for item in EXTENSIONS):
+            raise ConfigError("execution.environment.shared.vscode_extensions deve contenere stringhe non vuote.")
         order = validate_config(config)
         selected = select_modules(config, order, args.target)
         apt_packages = list(dict.fromkeys(
@@ -982,7 +1001,7 @@ def main(argv: list[str] | None = None) -> int:
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
         return 0
-    except (ConfigError, json.JSONDecodeError) as error:
+    except (ConfigError, ProjectConfigError, json.JSONDecodeError) as error:
         print(f"ERRORE configurazione: {error}", file=sys.stderr)
         return 2
     except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:
