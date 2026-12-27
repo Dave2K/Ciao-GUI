@@ -22,8 +22,21 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.VERBOSE = False
         module.LOG_CHUNKS = []
         module.LOG_PATH = None
-        module.COMMAND_TIMEOUT = 1800
-        module.TARGET_STEP_TIMEOUT = 2400
+        module.COMMAND_TIMEOUT = 900
+        module.TARGET_STEP_TIMEOUT = 300
+
+
+    def test_report_uses_one_dot_when_not_verbalized(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.report("test in corso", verbalize=False)
+        self.assertEqual(output.getvalue(), ".")
+
+    def test_report_uses_message_when_verbalized(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.report("test in corso", verbalize=True)
+        self.assertEqual(output.getvalue(), "test in corso\n")
 
     def test_diagnostic_excerpt_prefers_stderr(self) -> None:
         self.assertEqual(
