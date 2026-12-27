@@ -824,56 +824,48 @@
       {
         "host": "host.kubuntu",
         "target": "target.native-linux-desktop",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "passed"
       },
       {
         "host": "host.kubuntu",
         "target": "target.web-browser",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "passed"
       },
       {
         "host": "host.kubuntu",
         "target": "target.native-android",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "passed"
       },
       {
         "host": "host.windows",
         "target": "target.native-windows-desktop",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "passed"
       },
       {
         "host": "host.windows",
         "target": "target.web-browser",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "passed"
       },
       {
         "host": "host.macos",
         "target": "target.native-macos-desktop",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "not_tested"
       },
       {
         "host": "host.macos",
         "target": "target.web-browser",
-        "enabled": true,
         "implementation": "partial",
         "verification": "not_tested"
       },
       {
         "host": "host.macos",
         "target": "target.native-ios",
-        "enabled": true,
         "implementation": "implemented",
         "verification": "not_tested"
       }
