@@ -16,7 +16,8 @@ La task 30 UPDATE su Kubuntu prepara e verifica Emulator, System Image, ADB, NDK
 | Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Verifica avvio e sopravvivenza del processo installato |
 | Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Acquisisce screenshot e gerarchia UI; diagnostica, non certificazione funzionale |
 | Logging | `python3 scripts/test/test-suite.py --step native-logging` | Logger Native e sink Logcat |
-| Target aggregato | `python3 scripts/test/test-suite.py --target android` | Esegue in sequenza tutti gli step Android previsti |
+| Target aggregato | `python3 scripts/test/test-suite.py --target android` | Esegue in sequenza tutti gli step Android previsti, chiedendo una sola scelta AVD |
+| Target aggregato su AVD esplicito | `python3 scripts/test/test-suite.py --target android --avd-name Small_Tablet` | Usa l'AVD indicato senza menu |
 
 ## Selezione e riuso dell'AVD
 
