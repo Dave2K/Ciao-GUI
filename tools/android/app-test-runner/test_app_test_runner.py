@@ -104,6 +104,17 @@ class RunnerConfigTests(unittest.TestCase):
         self.load(path)
         self.assertEqual(RUNNER.UI_E2E_PORT, 8123)
 
+    def test_ui_e2e_child_suite_receives_selected_project_config(self):
+        path = self.write_params()
+        self.load(path)
+        command = RUNNER.ui_e2e_test_command()
+        self.assertEqual(command[-2:], ["-c", str(path)])
+
+    def test_ui_e2e_child_suite_uses_canonical_project_without_override(self):
+        RUNNER.load_configuration(["--scenario", "default"])
+        command = RUNNER.ui_e2e_test_command()
+        self.assertNotIn("-c", command)
+
     def test_temporary_tool_config_preserves_selected_project_document(self):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         project["execution"]["environment"]["shared"]["android_platform"] = "custom-platform"
