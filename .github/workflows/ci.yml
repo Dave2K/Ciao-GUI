@@ -41,3 +41,62 @@ jobs:
 
       - name: Run Python unit test suites
         run: python scripts/test/test-suite.py --target python-unit-tests --verbose
+
+  linux-host:
+    name: Linux host infrastructure and Rust validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/project-config/requirements.txt
+
+      - name: Install project configuration dependencies
+        run: python -m pip install -r scripts/project-config/requirements.txt
+
+      - name: Install Linux native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            build-essential pkg-config git curl \
+            libx11-xcb-dev xinput libxcursor-dev libxkbcommon-x11-dev \
+            libx11-dev libwayland-dev libxkbcommon-dev libfontconfig-dev
+
+      - name: Setup Rust stable and WebAssembly target
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+          target: wasm32-unknown-unknown
+
+      - name: Prepare Linux workspace
+        run: python scripts/setup/workspace-startup.py --vscode
+
+      - name: Validate Cargo manifest
+        run: python scripts/test/test-suite.py --step manifest
+
+      - name: Check Rust formatting
+        run: python scripts/test/test-suite.py --step format
+
+      - name: Run Native Rust tests
+        run: python scripts/test/test-suite.py --step native-tests
+
+      - name: Check Native Linux compilation
+        run: python scripts/test/test-suite.py --step native-check
+
+      - name: Run Native logging infrastructure checks
+        run: python scripts/test/test-suite.py --step native-logging
+
+      - name: Run Native storage tests
+        run: python scripts/test/test-suite.py --step native-storage
+
+      - name: Run Web backend tests
+        run: python scripts/test/test-suite.py --step web-tests
+
+      - name: Check WebAssembly compilation
+        run: python scripts/test/test-suite.py --step wasm
