@@ -373,8 +373,6 @@ function Invoke-EnvironmentCheck([switch]$BeforeCorrections) {
     
     if (Test-Command 'trunk') {
         $trunkOutput = (& trunk --version 2>&1 | Out-String).Trim()
-    if (Test-Command 'trunk') {
-        $trunkOutput = (& trunk --version 2>&1 | Out-String).Trim()
         if ($trunkOutput -match '^trunk\s+([0-9.]+)' -and (Test-VersionAtLeast $Matches[1] $script:TrunkConfig.minimum_version)) {
             Write-Ok "Trunk disponibile: $trunkOutput (minimo $($script:TrunkConfig.minimum_version), policy $($script:TrunkConfig.version))"
         } else {
