@@ -87,7 +87,7 @@ def write_desktop_entry(app_executable: Path, icon_source: Path, env: dict[str, 
         "[Desktop Entry]", "Version=1.0", "Type=Application", "Name=Ciao-GUI",
         "Comment=Applicazione Ciao-GUI", f"Exec={desktop_exec_arg(str(app_executable))}",
         f"Icon={icon_source}", "Terminal=false", "StartupNotify=true",
-        "StartupWMClass=ciao-gui", "Categories=Utility;Development;", "",
+        "StartupWMClass=ciao-gui", "Categories=Development;", "",
     ))
     desktop_entry.write_text(content, encoding="utf-8")
     return desktop_entry
