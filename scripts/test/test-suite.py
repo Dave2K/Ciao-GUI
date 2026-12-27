@@ -31,7 +31,7 @@ TARGET_STEP_TIMEOUT: int | None = None
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
-from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
+from project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path  # noqa: E402
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_avd, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
@@ -429,10 +429,38 @@ def android_gradle_version(project: dict[str, Any]) -> str:
     return version.strip()
 
 
-def android_gradle_executable(project: dict[str, Any], root: Path = ROOT) -> Path:
-    """Risolve il Gradle predisposto usando la versione condivisa di project.json."""
+def android_gradle_executable(
+    project: dict[str, Any], root: Path = ROOT, host: str = "linux",
+) -> Path:
+    """Risolve Gradle da versione e directory installazione dichiarate nel progetto."""
     version = android_gradle_version(project)
-    return root / "build" / "android" / "cache" / "tools" / "gradle" / f"gradle-{version}" / "bin" / "gradle"
+    try:
+        environment = project["execution"]["environment"]
+        platform_config = environment["platform"][host]
+        install_directory = platform_config["targets"]["android"]["modules"]["gradle"]["install_directory"]
+    except (KeyError, TypeError) as error:
+        raise ProjectConfigError(
+            f"execution.environment.platform.{host}.targets.android.modules.gradle.install_directory mancante."
+        ) from error
+    if not isinstance(install_directory, str) or not install_directory.strip():
+        raise ProjectConfigError("Gradle install_directory deve essere una stringa non vuota.")
+    candidate = Path(install_directory).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(root.resolve())
+    except ValueError as error:
+        raise ProjectConfigError("Gradle install_directory deve rimanere nella repository.") from error
+    return resolved / f"gradle-{version}" / "bin" / "gradle"
+
+
+def web_e2e_command(config_path: str | None = None) -> list[str]:
+    """Invoca il browser E2E con il project.json selezionato."""
+    command = [sys.executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")]
+    if config_path:
+        command.extend(["-c", config_path])
+    return command
 
 
 def main() -> int:
@@ -717,8 +745,21 @@ def main() -> int:
     if args.step is None:
         args.step = "all"
     build_root = ROOT / "build" / host
-    native_target = build_root / "native" / "cargo"
-    web_target = build_root / "web" / "cargo"
+    host_ids = {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}
+    native_targets = {
+        "linux": "target.native-linux-desktop",
+        "windows": "target.native-windows-desktop",
+        "macos": "target.native-macos-desktop",
+    }
+    try:
+        native_target = resolve_build_layout_path(
+            ROOT, project, host_ids[host], native_targets[host], "native/cargo",
+        )
+        web_target = resolve_build_layout_path(
+            ROOT, project, host_ids[host], "target.web-browser", "web/cargo",
+        )
+    except (KeyError, ProjectConfigError) as error:
+        parser.error(f"Layout build non valido per host {host}: {error}")
     report_dir = build_root / "test-reports"
     report_dir.mkdir(parents=True, exist_ok=True)
     LOG_PATH = report_dir / f"test-suite-{args.step}.log"
@@ -934,7 +975,7 @@ def main() -> int:
                 else:
                     run_command(
                         "Test browser Web Playwright",
-                        [python_executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")],
+                        web_e2e_command(args.config_path),
                         base_env,
                         results,
                     )
@@ -954,7 +995,7 @@ def main() -> int:
             run_command(
                 "Test logging Native Linux",
                 [sys.executable, str(ROOT / "scripts" / "test" / "test-native-logging.py")],
-                base_env,
+                native_env,
                 results,
             )
 
@@ -994,7 +1035,7 @@ def main() -> int:
         else:
             try:
                 gradle_version = android_gradle_version(project)
-                gradle = android_gradle_executable(project)
+                gradle = android_gradle_executable(project, ROOT, host)
             except ProjectConfigError as error:
                 results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": str(error)})
                 print(f"[BLOCKED] Configurazione Gradle non valida: {error}")
@@ -1005,13 +1046,23 @@ def main() -> int:
                     print(f"[BLOCKED] {reason}.")
                 else:
                     android_test_env = base_env.copy()
-                    android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
-                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
+                    android_test_env["GRADLE_USER_HOME"] = str(resolve_build_layout_path(
+                        ROOT, project, "host.kubuntu", "target.native-android",
+                        "android/cache/gradle/user-home",
+                    ))
+                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(resolve_build_layout_path(
+                        ROOT, project, "host.kubuntu", "target.native-android",
+                        "android/gradle/build",
+                    ))
+                    gradle_project_cache = resolve_build_layout_path(
+                        ROOT, project, "host.kubuntu", "target.native-android",
+                        "android/cache/gradle/project-cache",
+                    )
                     run_command(
                         "Test JVM Google Authorization gateway (proxy Play Services)",
                         [
                             str(gradle), "--no-daemon", "--console=plain",
-                            "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
+                            "--project-cache-dir", str(gradle_project_cache),
                             "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
                             ":app:testDebugUnitTest",
                         ],
