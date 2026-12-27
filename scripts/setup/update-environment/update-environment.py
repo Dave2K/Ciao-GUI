@@ -98,8 +98,12 @@ def section(title: str) -> None:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value.strip())
-    return tuple(int(part or 0) for part in match.groups()) if match else None
+    match = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value)
+    if not match:
+        return None
+    parts = tuple(int(part or 0) for part in match.groups()[:4])
+    extension = match.group(5)
+    return parts + ((int(extension),) if extension else ())
 
 
 def check_python() -> tuple[int, int, int] | None:
@@ -1047,12 +1051,15 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
 
 
 def update_android_sdk(module: dict[str, Any]) -> None:
-    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
-    android_cli = ensure_android_cli(module)
-    avd_home = configured_avd_home()
     image_config = module.get("system_image")
     if not isinstance(image_config, dict) or not isinstance(image_config.get("use_avd_config_when_available"), bool):
         raise ConfigError("android.sdk.system_image deve dichiarare use_avd_config_when_available.")
+    default_image = image_config.get("default")
+    if not isinstance(default_image, str) or "{latest_android_system_image}" not in default_image:
+        raise ConfigError("android.sdk.system_image.default deve usare {latest_android_system_image}.")
+    sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
+    android_cli = ensure_android_cli(module)
+    avd_home = configured_avd_home()
     latest_platform = latest_sdk_package(android_cli, sdk, "platforms/android-*")
     latest_build_tools = latest_sdk_package(android_cli, sdk, "build-tools/*")
     latest_ndk = latest_sdk_package(android_cli, sdk, "ndk/*")
@@ -1062,9 +1069,6 @@ def update_android_sdk(module: dict[str, Any]) -> None:
             relative = image_path.relative_to(sdk).as_posix()
             if relative not in images:
                 images.append(relative)
-    default_image = image_config.get("default")
-    if not isinstance(default_image, str) or "{latest_android_system_image}" not in default_image:
-        raise ConfigError("android.sdk.system_image.default deve usare {latest_android_system_image}.")
     latest_image = latest_android_system_image(android_cli, sdk)
     latest_image = default_image.replace(
         "{latest_android_system_image}", latest_image.removeprefix("system-images/")
