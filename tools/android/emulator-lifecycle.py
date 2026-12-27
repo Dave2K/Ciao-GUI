@@ -53,8 +53,7 @@ ACTIVE_SERIAL: str | None = None
 ACTIVE_AVD_NAME: str | None = None
 ACTIVE_EMULATOR_PROCESS: subprocess.Popen | None = None
 AVD_STARTED_BY_SCRIPT = False
-DEFER_EMULATOR_SHUTDOWN = False
-SHUTDOWN_AVD_REQUESTED = False
+EMULATOR_POLICY = "keep_open"
 
 
 class LifecycleError(RuntimeError):
@@ -77,19 +76,15 @@ def fail(message: str) -> None:
     raise LifecycleError(message)
 
 
-def should_shutdown_emulator(
-    *, is_emulator: bool, started_by_script: bool,
-    defer_shutdown: bool, shutdown_requested: bool,
-) -> bool:
-    if not is_emulator or defer_shutdown:
-        return False
-    return shutdown_requested or started_by_script
+def should_shutdown_emulator(*, is_emulator: bool, emulator_policy: str) -> bool:
+    """La policy definisce lo stato finale, indipendentemente dallo stato iniziale."""
+    return is_emulator and emulator_policy == "close_after"
 
 
 def cleanup_owned_emulator_on_error() -> None:
-    """Arresta l'AVD posseduto o affidato dal coordinatore quando la procedura fallisce."""
+    """Applica la policy close_after anche se la procedura termina con un errore."""
     global AVD_STARTED_BY_SCRIPT
-    if not (AVD_STARTED_BY_SCRIPT or SHUTDOWN_AVD_REQUESTED) or not ACTIVE_ADB:
+    if EMULATOR_POLICY != "close_after" or not ACTIVE_ADB:
         return
     serial = ACTIVE_SERIAL
     try:
@@ -107,7 +102,7 @@ def cleanup_owned_emulator_on_error() -> None:
                 return
             print(f"AVVISO: adb emu kill non riuscito: {result.stdout.strip()}", file=sys.stderr)
         process = ACTIVE_EMULATOR_PROCESS
-        if AVD_STARTED_BY_SCRIPT and process is not None and process.poll() is None:
+        if process is not None and process.poll() is None:
             process.terminate()
             try:
                 process.wait(timeout=5)
@@ -556,13 +551,9 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
     allowed = {
         "app_name", "app_package", "avd_name", "avd_selection_confirmed",
         "serial", "timeout", "adb_timeout", "boot_timeout", "app_timeout",
-        "wait_time", "app_mode", "keep_emulator_open", "defer_emulator_shutdown",
-        "shutdown_avd", "dry_run", "verbose",
+        "wait_time", "app_mode", "emulator_policy", "dry_run", "verbose",
     }
-    optional_keys = {
-        "avd_name", "avd_selection_confirmed", "defer_emulator_shutdown",
-        "shutdown_avd",
-    }
+    optional_keys = {"avd_name", "avd_selection_confirmed"}
     unknown = sorted(set(params) - allowed)
     missing = sorted((allowed - optional_keys) - set(params))
     if unknown or missing:
@@ -602,11 +593,7 @@ def load_configuration(argv: list[str] | None = None) -> SimpleNamespace:
         app_timeout=validate_number(params, "app_timeout", minimum=0),
         wait_time=validate_number(params, "wait_time", minimum=0, allow_zero=True),
         app_mode=validate_choice(params, "app_mode", ("restart", "start", "keep", "stop", "none")),
-        keep_emulator_open=validate_boolean(params, "keep_emulator_open"),
-        defer_emulator_shutdown=validate_boolean(params, "defer_emulator_shutdown")
-            if "defer_emulator_shutdown" in params else False,
-        shutdown_avd=validate_boolean(params, "shutdown_avd")
-            if "shutdown_avd" in params else False,
+        emulator_policy=validate_choice(params, "emulator_policy", ("keep_open", "close_after")),
         dry_run=validate_boolean(params, "dry_run"),
         verbose=validate_boolean(params, "verbose"),
     )
@@ -616,7 +603,7 @@ def main() -> int:
     global APP_NAME, APP_PACKAGE, AVD_NAME, TIMEOUT, ADB_TIMEOUT
     global BOOT_TIMEOUT, APP_TIMEOUT, WAIT_TIME, DRY_RUN, VERBOSE
     global ACTIVE_ADB, ACTIVE_SERIAL, ACTIVE_AVD_NAME, ACTIVE_EMULATOR_PROCESS, AVD_STARTED_BY_SCRIPT
-    global DEFER_EMULATOR_SHUTDOWN, SHUTDOWN_AVD_REQUESTED
+    global EMULATOR_POLICY
 
     try:
         args = load_configuration()
@@ -633,8 +620,7 @@ def main() -> int:
     WAIT_TIME = args.wait_time
     DRY_RUN = args.dry_run
     VERBOSE = args.verbose
-    DEFER_EMULATOR_SHUTDOWN = args.defer_emulator_shutdown
-    SHUTDOWN_AVD_REQUESTED = args.shutdown_avd
+    EMULATOR_POLICY = args.emulator_policy
     AVD_STARTED_BY_SCRIPT = False
     ACTIVE_SERIAL = None
     ACTIVE_AVD_NAME = AVD_NAME
@@ -666,9 +652,7 @@ def main() -> int:
     print(f"  WAIT_TIME={WAIT_TIME:g} secondi")
     print(f"  SERIAL={args.serial or 'automatico'}")
     print(f"  APP_MODE={args.app_mode}")
-    print(f"  KEEP_EMULATOR_OPEN={args.keep_emulator_open} (legacy; non determina l'ownership)")
-    print(f"  DEFER_EMULATOR_SHUTDOWN={args.defer_emulator_shutdown}")
-    print(f"  SHUTDOWN_AVD={args.shutdown_avd}")
+    print(f"  EMULATOR_POLICY={args.emulator_policy}")
     print(f"  DRY_RUN={args.dry_run}")
     print(f"  VERBOSE={args.verbose}")
     print(f"  Android SDK={sdk}")
@@ -718,7 +702,7 @@ def main() -> int:
     if serial:
         states = {device: state for device, state in device_rows(adb)}
         if serial not in states:
-            if args.shutdown_avd and serial.startswith("emulator-"):
+            if args.emulator_policy == "close_after" and serial.startswith("emulator-"):
                 FINAL_DIAGNOSTICS.update({
                     "result": "SUCCESS", "exit_code": 0, "stage": "AVD già arrestato",
                     "serial": serial, "device_type": "emulator", "avd_started_by_script": False,
@@ -926,12 +910,10 @@ def main() -> int:
 
     if not should_shutdown_emulator(
         is_emulator=is_emulator,
-        started_by_script=AVD_STARTED_BY_SCRIPT,
-        defer_shutdown=DEFER_EMULATOR_SHUTDOWN,
-        shutdown_requested=SHUTDOWN_AVD_REQUESTED,
+        emulator_policy=EMULATOR_POLICY,
     ):
         show_step(14, "Chiusura emulatore")
-        print("SKIP: AVD preesistente, shutdown differito o dispositivo fisico.")
+        print("SKIP: policy keep_open oppure dispositivo fisico.")
         show_step(15, "Verifica chiusura emulatore")
         print("SKIP: nessuna chiusura richiesta per questo dispositivo.")
     else:
