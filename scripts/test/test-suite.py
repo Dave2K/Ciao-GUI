@@ -8,9 +8,11 @@ import importlib.util
 import json
 import os
 import platform
+import queue
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -52,14 +54,93 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
 
 
 def report(message: str, verbalize: bool = False, *, marker: bool = True) -> None:
-    """Stampa timestamp di inizio/fine e un solo punto per step in modalità essenziale."""
+    """Stampa timestamp e nome del controllo; un solo punto all'avvio in modalità essenziale."""
     timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
-    if verbalize:
-        print(f"[{timestamp}] {message}", flush=True)
-    elif marker:
-        print(f"[{timestamp}] . ", end="", flush=True)
+    if verbalize or not marker:
+        print(f"[{timestamp}] {message}" if verbalize else f"[{timestamp}]", flush=True)
     else:
-        print(f"[{timestamp}]", flush=True)
+        print(f"[{timestamp}] . {message}", flush=True)
+
+
+def run_streaming_process(
+    command: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    timeout: float,
+) -> subprocess.CompletedProcess[str]:
+    """Esegue un figlio acquisendo e mostrando stdout/stderr riga per riga."""
+    process = subprocess.Popen(
+        command, cwd=cwd, env=env, text=True, encoding="utf-8",
+        errors="replace", bufsize=1, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+    )
+    events: queue.Queue[tuple[str, str | None]] = queue.Queue()
+    output: dict[str, list[str]] = {"stdout": [], "stderr": []}
+
+    def forward(stream_name: str, stream: Any) -> None:
+        try:
+            for line in stream:
+                events.put((stream_name, line))
+        finally:
+            stream.close()
+            events.put((stream_name, None))
+
+    readers = [
+        threading.Thread(target=forward, args=("stdout", process.stdout), daemon=True),
+        threading.Thread(target=forward, args=("stderr", process.stderr), daemon=True),
+    ]
+    for reader in readers:
+        reader.start()
+
+    active_readers = len(readers)
+    deadline = time.monotonic() + timeout
+    timed_out = False
+    try:
+        while active_readers:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                process.kill()
+                break
+            try:
+                stream_name, line = events.get(timeout=min(0.1, remaining))
+            except queue.Empty:
+                continue
+            if line is None:
+                active_readers -= 1
+                continue
+            output[stream_name].append(line)
+            destination = sys.stdout if stream_name == "stdout" else sys.stderr
+            destination.write(line)
+            destination.flush()
+
+        return_code = process.wait()
+        while active_readers:
+            stream_name, line = events.get()
+            if line is None:
+                active_readers -= 1
+            else:
+                output[stream_name].append(line)
+                destination = sys.stdout if stream_name == "stdout" else sys.stderr
+                destination.write(line)
+                destination.flush()
+        for reader in readers:
+            reader.join()
+        stdout, stderr = "".join(output["stdout"]), "".join(output["stderr"])
+        if timed_out:
+            raise subprocess.TimeoutExpired(command, timeout, output=stdout, stderr=stderr)
+        return subprocess.CompletedProcess(command, return_code, stdout, stderr)
+    except KeyboardInterrupt:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        for reader in readers:
+            reader.join(timeout=2)
+        raise
 
 
 def python_unit_test_suites() -> tuple[tuple[Path, str], ...]:
@@ -94,41 +175,27 @@ def run_command(
         status = "BLOCKED" if required else "SKIP"
         reason = f"comando non disponibile: {executable}"
         print(result_line(name, status, reason))
-        results.append(
-            {"name": name, "status": status, "command": command, "reason": reason}
-        )
+        results.append({"name": name, "status": status, "command": command, "reason": reason})
         return
 
     if VERBOSE:
-        print(f"\n===== {name} =====")
+        print(f"\\n===== {name} =====")
         print("$ " + subprocess.list2cmdline(command))
+    report(name, verbalize=VERBOSE)
     started = time.monotonic()
+    child_env = env.copy()
+    child_env["PYTHONUNBUFFERED"] = "1"
     try:
-        completed = subprocess.run(
-            command,
-            cwd=ROOT,
-            env=env,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=TARGET_STEP_TIMEOUT,
-            check=False,
-        )
+        completed = run_streaming_process(command, cwd=ROOT, env=child_env, timeout=TARGET_STEP_TIMEOUT)
         duration = round(time.monotonic() - started, 3)
         LOG_CHUNKS.append(
-            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
-            f"--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n"
+            f"===== {name} =====\\n$ {subprocess.list2cmdline(command)}\\n"
+            f"--- stdout ---\\n{completed.stdout}\\n--- stderr ---\\n{completed.stderr}\\n"
         )
         status = "PASS" if completed.returncode == 0 else ("BLOCKED" if completed.returncode in blocked_codes else "FAIL")
         reason = None if status == "PASS" else (diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}")
-        if VERBOSE:
-            if completed.stdout:
-                print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
-            if completed.stderr:
-                print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
-            print(f"[{status}] {name} ({duration}s, exit={completed.returncode})")
-        else:
-            print(result_line(name, status, reason))
+        report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
+        print(f"[{status}] {name} (exit={completed.returncode})" if VERBOSE else result_line(name, status, reason))
         item = {"name": name, "status": status, "command": command, "exit_code": completed.returncode, "duration_seconds": duration}
         if reason:
             item["reason"] = reason
@@ -137,19 +204,15 @@ def run_command(
         results.append(item)
     except subprocess.TimeoutExpired as error:
         duration = round(time.monotonic() - started, 3)
-        stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+        stdout = error.output.decode(errors="replace") if isinstance(error.output, bytes) else (error.output or "")
         stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
         reason = f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s"
         LOG_CHUNKS.append(
-            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
-            f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
-            f"--- stderr parziale ---\n{stderr}\n"
+            f"===== {name} =====\\n$ {subprocess.list2cmdline(command)}\\n"
+            f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s\\n--- stdout parziale ---\\n{stdout}\\n"
+            f"--- stderr parziale ---\\n{stderr}\\n"
         )
-        if VERBOSE:
-            if stdout:
-                print(stdout, end="" if stdout.endswith("\n") else "\n")
-            if stderr:
-                print(stderr, end="" if stderr.endswith("\n") else "\n", file=sys.stderr)
+        report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
         print(result_line(name, "FAIL", reason))
         item = {"name": name, "status": "FAIL", "command": command, "reason": reason, "duration_seconds": duration}
         if LOG_PATH is not None:
@@ -157,17 +220,10 @@ def run_command(
         results.append(item)
     except OSError as error:
         duration = round(time.monotonic() - started, 3)
-        LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nBLOCKED: {error}\n")
+        LOG_CHUNKS.append(f"===== {name} =====\\n$ {subprocess.list2cmdline(command)}\\nBLOCKED: {error}\\n")
+        report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
         print(result_line(name, "BLOCKED", str(error)))
-        results.append(
-            {
-                "name": name,
-                "status": "BLOCKED",
-                "command": command,
-                "reason": str(error),
-                "duration_seconds": duration,
-            }
-        )
+        results.append({"name": name, "status": "BLOCKED", "command": command, "reason": str(error), "duration_seconds": duration})
 
 
 def main() -> int:
@@ -250,13 +306,12 @@ def main() -> int:
             report(f"TARGET {args.target}: {step}", verbalize=VERBOSE)
             step_timed_out = False
             try:
-                completed = subprocess.run(
-                    child_command, cwd=ROOT, text=True, stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE, timeout=step_timeout, check=False,
-                )
+                child_env = base_env.copy()
+                child_env["PYTHONUNBUFFERED"] = "1"
+                completed = run_streaming_process(child_command, cwd=ROOT, env=child_env, timeout=step_timeout)
             except subprocess.TimeoutExpired as error:
                 step_timed_out = True
-                partial_stdout = error.stdout.decode(errors="replace") if isinstance(error.stdout, bytes) else (error.stdout or "")
+                partial_stdout = error.output.decode(errors="replace") if isinstance(error.output, bytes) else (error.output or "")
                 partial_stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
                 completed = subprocess.CompletedProcess(child_command, 124, partial_stdout, partial_stderr)
             aggregate_log_chunks.append(
@@ -264,11 +319,6 @@ def main() -> int:
                 f"--- stderr ---\n{completed.stderr}\n"
                 + (f"TIMEOUT step dopo {int(step_timeout)}s\n" if step_timed_out else "")
             )
-            if VERBOSE:
-                if completed.stdout:
-                    print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n")
-                if completed.stderr:
-                    print(completed.stderr, end="" if completed.stderr.endswith("\n") else "\n", file=sys.stderr)
             if args.target == "android" and step == "android-ui-e2e" and completed.returncode == 0:
                 # L'E2E ha avviato l'AVD configurato e lo mantiene disponibile
                 # per smoke e probe successivi: propagare il seriale senza prompt.
