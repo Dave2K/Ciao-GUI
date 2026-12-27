@@ -98,7 +98,7 @@ def section(title: str) -> None:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", value.strip())
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value.strip())
     return tuple(int(part or 0) for part in match.groups()) if match else None
 
 
@@ -259,7 +259,7 @@ def sdk_package_listing(android_cli: str, sdk: Path, pattern: str) -> list[str]:
         raise OperationError(f"Impossibile interrogare i pacchetti Android SDK ({pattern}): {result.stdout}")
     packages: list[str] = []
     for line in (result.stdout or "").splitlines():
-        match = re.match(r"^\s*((?:platforms/android-[0-9.]+)|(?:build-tools/[0-9.]+)|(?:ndk/[0-9.]+)|(?:system-images/android-[^\s]+))\s+", line)
+        match = re.match(r"^\s*((?:platforms/android-[0-9.]+(?:-ext[0-9]+)?)|(?:build-tools/[0-9.]+)|(?:ndk/[0-9.]+)|(?:system-images/android-[^\s]+))\s+", line)
         if match:
             packages.append(match.group(1))
     return list(dict.fromkeys(packages))
