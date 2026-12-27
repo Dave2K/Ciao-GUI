@@ -4,7 +4,7 @@
 
 La pipeline Python coordina lifecycle Android, build, installazione, avvio, test funzionale e cleanup. È generica: non contiene verifiche funzionali specifiche di Ciao-GUI.
 
-**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. Su Kubuntu il 26/12/2026 la suite App Test Runner ha superato **29/29 test**, la selezione AVD **11/11** e la suite lifecycle **33/33**. La policy ownership è verificata a runtime: il 24/12 sono passati 2/2 scenari (AVD preesistente mantenuto acceso; AVD avviato dal runner spento); il 26/12 è stato ripetuto con AVD inizialmente spento e il runner ha restituito `SUCCESS`, `avd_started_by_runner=true`, cleanup `PASS` e AVD spento. Il target Android aggregato del 26/12 è PASS 5/5; in quella esecuzione l'AVD era già acceso e la modalità `ui_e2e` lo ha lasciato acceso intenzionalmente.
+**Stato corrente:** orchestratore, modalità `ui_e2e`, configurazioni separate e launcher Python implementati. Su Kubuntu il 26/12/2026 la suite App Test Runner ha superato **29/29 test**, la selezione AVD **11/11** e la suite lifecycle **33/33**. La policy di stato finale è verificata a runtime: il 24/12 sono passati 2/2 scenari (AVD preesistente mantenuto acceso; AVD avviato dal runner spento); il 26/12 è stato ripetuto con AVD inizialmente spento e il runner ha restituito `SUCCESS`, `avd_started_by_runner=true`, cleanup `PASS` e AVD spento. Il target Android aggregato del 26/12 è PASS 5/5; in quella esecuzione l'AVD era già acceso e la modalità `ui_e2e` lo ha lasciato acceso intenzionalmente.
 
 ## Componenti e responsabilità
 
@@ -69,7 +69,7 @@ La CLI accetta `-c FILE` per un progetto alternativo e `--scenario ID` per selez
 | `cleanup_timeout` | numero | Timeout cleanup |
 | `wait_time` | numero | Attesa programmata dopo l'avvio |
 | `keep_app_open` | booleano | Mantiene aperta l'app al cleanup dove previsto; non controlla lo shutdown AVD |
-| `keep_emulator_open` | booleano | Campo legacy; non determina la policy di spegnimento AVD |
+| `emulator_policy` | stringa | `keep_open` mantiene acceso l'AVD; `close_after` lo chiude a fine script, anche se era già acceso |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
 Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale può essere null o una stringa non vuota. Se è specificato, deve appartenere a un AVD installato e già pronto su ADB; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
@@ -80,7 +80,7 @@ Tutti i timeout devono essere positivi; `wait_time` può essere zero. Il seriale
 - **existing_apk:** lifecycle, installazione dell'APK indicato, avvio, test e cleanup.
 - **installed_app:** usa un'app già installata, la avvia, esegue il test e applica il cleanup. È la modalità della prima prova d'integrazione con Android Settings.
 - **lifecycle_only:** verifica preparazione e disponibilità del dispositivo senza avviare l'app o un test funzionale.
-- **ui_e2e:** build Debug/Release con feature Slint `ui-testing`, installazione APK, avvio di `CiaoActivity` con extra `ciao_gui_ui_testing=true`, port forwarding ADB sulla porta `execution.tools.native_ui_e2e.port`, esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package `com.dave2k.ciaogui`, `test_script=null`, `test_args=[]` e `keep_app_open=false`. `keep_emulator_open` è legacy e non determina lo shutdown: la modalità `ui_e2e` lascia sempre acceso l'AVD selezionato, sia che fosse già attivo sia che sia stato avviato dal runner. Questo vale anche dopo errori di build, installazione, avvio o test. La suite chiude l'app tramite la voce UI **Esci** e gestisce i riavvii interni; il cleanup arresta l'eventuale processo app residuo e rimuove il port forwarding MCP senza spegnere l'AVD.
+- **ui_e2e:** build Debug/Release con feature Slint `ui-testing`, installazione APK, avvio di `CiaoActivity` con extra `ciao_gui_ui_testing=true`, port forwarding ADB sulla porta `execution.tools.native_ui_e2e.port`, esecuzione della suite canonica `scripts/test/test-suite.py --step android-ui-e2e`. Richiede package `com.dave2k.ciaogui`, `test_script=null`, `test_args=[]` e `keep_app_open=false`. La modalità `ui_e2e` usa la stessa policy `emulator_policy` degli altri profili: il valore `keep_open` lascia acceso l'AVD, mentre `close_after` lo chiude anche se era già acceso all'ingresso. La policy viene applicata anche dopo errori di build, installazione, avvio o test. La suite chiude l'app tramite la voce UI **Esci** e gestisce i riavvii interni; il cleanup arresta l'eventuale processo app residuo e rimuove il port forwarding MCP senza spegnere l'AVD.
 
 Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB. Il profilo `ui_e2e` imposta un timeout E2E di 900 secondi. Esecuzione diretta dalla root: `python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e`.
 
@@ -107,7 +107,7 @@ Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, ch
 5. Installa l'APK quando previsto.
 6. Per `ui_e2e`, avvia l'Activity con l'extra MCP e prepara il port forwarding; per le altre modalità usa il lifecycle per l'avvio standard.
 7. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`.
-8. Nel blocco `finally`, le modalità standard invocano il lifecycle per chiudere l'app e gestire l'AVD. `ui_e2e` conserva sempre l'AVD acceso, anche se avviato dal runner e anche in caso di errore; arresta l'eventuale processo app residuo e rimuove il port forwarding MCP residuo.
+8. Nel blocco `finally`, il runner invoca il lifecycle per chiudere l'app secondo `keep_app_open` e applicare `emulator_policy`. La policy è indipendente dalla modalità funzionale: `keep_open` conserva l'AVD tra gli script; `close_after` lo arresta al termine. Per `ui_e2e` viene inoltre rimosso il port forwarding MCP residuo.
 
 Il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale, inclusi errori di build, installazione, avvio e test. Se il boot va in timeout dopo che il seriale è stato rilevato, viene tentato ugualmente. Un errore di cleanup resta distinto dall'errore primario e non trasforma un test fallito in PASS. Se il dispositivo non è mai comparso su ADB, non esiste ancora un seriale su cui effettuare il cleanup.
 
