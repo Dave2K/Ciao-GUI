@@ -18,7 +18,7 @@ La root del clone locale non va duplicata qui: è mantenuta esclusivamente in [W
 
 Per le toolchain Android non vengono memorizzate release specifiche: UPDATE installa le versioni stabili più recenti, accetta JDK >=17, verifica Gradle tramite checksum SHA-256 ufficiale e usa la SDK Platform stabile più recente. `minSdk=26` resta il requisito di compatibilità minima dell'app; `compileSdk` e `targetSdk` seguono l'API stabile installata.
 
-La CI Linux verifica i test dell'updater, il workspace, la desktop entry, Rust Native/Web, Native UI E2E su Xvfb e Web Playwright E2E. Un job Android separato risolve dinamicamente l'ultima API stabile con immagine Google APIs x86_64 e verifica Phone/Tablet.
+La CI esegue l'updater desktop/Web su runner Ubuntu e ripete `--check-only`; verifica anche i passi `test-runner` e `setup-environment`, il workspace, la desktop entry, Rust Native/Web, Native UI E2E su Xvfb e Web Playwright E2E. I job Android aggiornano la toolchain, risolvono dinamicamente l'ultima API stabile con immagine Google APIs x86_64 e verificano Phone/Tablet. Resta necessaria soltanto la conferma dell'ambiente locale Kubuntu.
 
 Per i comandi e i criteri di verifica consultare la [documentazione dell'updater](../../../scripts/setup/update-environment/README.md) e la [guida testing Kubuntu](testing.md).
 
