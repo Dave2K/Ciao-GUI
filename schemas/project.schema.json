@@ -1153,7 +1153,7 @@
         "app_timeout",
         "wait_time",
         "app_mode",
-        "keep_emulator_open",
+        "emulator_policy",
         "dry_run",
         "verbose"
       ],
@@ -1212,14 +1212,8 @@
             "none"
           ]
         },
-        "keep_emulator_open": {
-          "type": "boolean"
-        },
-        "defer_emulator_shutdown": {
-          "type": "boolean"
-        },
-        "shutdown_avd": {
-          "type": "boolean"
+        "emulator_policy": {
+          "enum": ["keep_open", "close_after"]
         },
         "dry_run": {
           "type": "boolean"
@@ -1308,7 +1302,7 @@
         "cleanup_timeout",
         "wait_time",
         "keep_app_open",
-        "keep_emulator_open",
+        "emulator_policy",
         "dry_run",
         "verbose"
       ],
@@ -1405,8 +1399,8 @@
         "keep_app_open": {
           "type": "boolean"
         },
-        "keep_emulator_open": {
-          "type": "boolean"
+        "emulator_policy": {
+          "enum": ["keep_open", "close_after"]
         },
         "dry_run": {
           "type": "boolean"
