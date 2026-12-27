@@ -224,8 +224,12 @@ def find_adb(sdk: Path) -> str:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value.strip())
-    return tuple(int(part or 0) for part in match.groups()) if match else None
+    match = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value)
+    if not match:
+        return None
+    parts = tuple(int(part or 0) for part in match.groups()[:4])
+    extension = match.group(5)
+    return parts + ((int(extension),) if extension else ())
 
 
 def find_ndk(sdk: Path) -> tuple[Path, str]:
