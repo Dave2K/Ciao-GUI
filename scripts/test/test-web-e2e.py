@@ -43,10 +43,19 @@ def wait_for_server(process: subprocess.Popen[str], timeout: float = 180.0) -> N
 def web_e2e_paths(config_path: str | None = None) -> dict[str, Path]:
     host_ids = {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}
     host_id = host_ids.get(HOST)
-    if host_id is None:
+    native_target_ids = {
+        "linux": "target.native-linux-desktop",
+        "windows": "target.native-windows-desktop",
+        "macos": "target.native-macos-desktop",
+    }
+    native_target_id = native_target_ids.get(HOST)
+    if host_id is None or native_target_id is None:
         raise ProjectConfigError(f"Host Web E2E non supportato: {HOST}")
     project = load_project_config(ROOT, config_path)
     return {
+        "report_dir": resolve_build_layout_path(
+            ROOT, project, host_id, native_target_id, "test-reports",
+        ),
         "cargo_target_dir": resolve_build_layout_path(
             ROOT, project, host_id, "target.web-browser", "web/cargo",
         ),
@@ -74,7 +83,6 @@ def main(argv: list[str] | None = None) -> int:
         print("BLOCKED: Trunk non disponibile nel PATH.")
         return 2
 
-    build_root = ROOT / "build" / HOST
     paths = web_e2e_paths(args.config_path)
     env = os.environ.copy()
     env["CARGO_TARGET_DIR"] = str(paths["cargo_target_dir"])
@@ -85,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         trunk, "--config", "Trunk.toml", "serve",
         "--address", "127.0.0.1", "--port", "18080", "--no-autoreload",
     ]
-    server_log = build_root / "test-reports" / "web-e2e-trunk.log"
+    server_log = paths["report_dir"] / "web-e2e-trunk.log"
     server_log.parent.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, str]] = []
     server: subprocess.Popen[str] | None = None
