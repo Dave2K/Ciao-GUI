@@ -12,6 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 PACKAGE = "com.dave2k.ciaogui"
@@ -47,12 +48,11 @@ def main() -> int:
             return 1
         print(f"PASS: pacchetto installato su {serial}.")
 
-        stopped = run(adb, serial, "shell", "am", "force-stop", package)
-        if stopped.returncode != 0:
-            print("FAIL: impossibile arrestare l'app prima dello smoke test.")
-            print(stopped.stdout.strip())
-            return 1
-        print("PASS: arresto forzato completato.")
+        prelaunch = force_stop_and_verify(adb, serial, package, timeout=30)
+        print(
+            "PASS: processo precedente arrestato e verificato "
+            f"(PID precedente: {prelaunch['pid_before'] or 'assente'})."
+        )
 
         launched = run(
             adb, serial, "shell", "monkey", "-p", package,
@@ -87,12 +87,20 @@ def main() -> int:
                 print("\n".join(relevant[-80:]))
             return 1
 
-        print(f"PASS: processo attivo (PID {pid}).")
+        print(f"PASS: processo attivo durante lo smoke test (PID {pid}).")
+        cleanup = force_stop_and_verify(adb, serial, package, timeout=30)
+        print(
+            "PASS: processo arrestato al termine dello smoke test "
+            f"(PID precedente: {cleanup['pid_before'] or 'assente'})."
+        )
         print("ESITO: smoke test Android superato; nessun dato app cancellato o modificato intenzionalmente.")
         return 0
     except AvdSelectionError as error:
         print(f"BLOCKED: selezione AVD: {error}")
         return 2
+    except AndroidAppProcessError as error:
+        print(f"FAIL: ciclo di vita processo app non riuscito: {error}")
+        return 1
     except subprocess.TimeoutExpired as error:
         print(f"FAIL: timeout durante il test ADB: {error.cmd}")
         return 1
