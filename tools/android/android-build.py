@@ -249,10 +249,19 @@ def find_latest_android_platform(sdk: Path) -> tuple[int, Path]:
     candidates: list[tuple[tuple[int, int], int, Path]] = []
     for item in platforms.glob("android-*"):
         match = re.fullmatch(r"android-(\d+)(?:\.\d+)?(?:-ext(\d+))?", item.name)
-        if match and (item / "android.jar").is_file():
-            api = int(match.group(1))
-            extension = int(match.group(2) or 0)
-            candidates.append(((api, extension), api, item))
+        source_properties = item / "source.properties"
+        if not match or not (item / "android.jar").is_file() or not source_properties.is_file():
+            continue
+        properties = {}
+        for line in source_properties.read_text(encoding="utf-8", errors="replace").splitlines():
+            if "=" in line:
+                key, value = line.split("=", 1)
+                properties[key.strip()] = value.strip()
+        if properties.get("AndroidVersion.CodeName", "REL") != "REL":
+            continue
+        api = int(match.group(1))
+        extension = int(match.group(2) or 0)
+        candidates.append(((api, extension), api, item)
     if not candidates:
         fail(f"Nessuna Android SDK Platform stabile installata in {platforms}. Eseguire prima la task 30 UPDATE.")
     _, api, path = max(candidates, key=lambda item: item[0])
