@@ -8,11 +8,11 @@ Il workflow `.github/workflows/ci.yml` usa tre job GitHub-hosted su Ubuntu:
 
 - **CI:** validazione schema/semantica di `project.json` e discovery delle suite unitarie Python censite.
 - **Linux host infrastructure and Rust validation:** preparazione workspace, validazione della desktop entry con `desktop-file-validate`, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
-- **Android emulator runtime:** matrice API 37.0 Android 17 Google APIs PS16K x86_64 (SDK channel Beta). Il profilo Phone esegue i target `android` e `android-tools`; il profilo Tablet esegue `android-tools`. Il job prepara JDK, Rust target, Gradle e NDK dalle versioni dichiarate nel progetto e usa AVD effimeri con nomi espliciti.
+- **Android emulator runtime:** job Android con resolver preliminare che individua l'API stabile più recente dotata di system image Google APIs x86_64. Il profilo Phone esegue i target `android` e `android-tools`; il profilo Tablet esegue `android-tools`. Il job prepara JDK >=17, Rust target, Gradle e NDK alle release stabili correnti e usa AVD effimeri con nomi indipendenti dall'API.
 
 Il target `android` sul Phone comprende Authorization Bridge JVM, build/installazione, Native UI E2E, smoke test e UI probe. `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, app-process, builder e integrazione runtime con Android Settings.
 
-Il PASS è limitato agli emulatori x86_64, alle immagini API 37.0 Android 17 e agli step effettivamente eseguiti; non certifica dispositivi fisici o profili OEM diversi.
+Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selezionata durante il run; non certifica dispositivi fisici o profili OEM diversi.
 
 ## Comandi della suite
 
@@ -35,7 +35,7 @@ Le verifiche seguenti non sono sostituite dal runner Ubuntu:
 - sessione grafica KDE/Wayland e comportamento della desktop entry nella sessione reale;
 - avvio dei launcher Native Debug/Release e Web Debug/Release sull'host;
 - esecuzione non distruttiva dell'updater sullo stato reale di Kubuntu e verifica della toolchain già installata;
-- profili AVD locali personalizzati o dispositivi fisici differenti dagli emulatori API 37.0 Android 17 GitHub.
+- profili AVD locali personalizzati o dispositivi fisici differenti dall'emulatore x86_64/API stabile selezionato da GitHub Actions.
 
 
 Non ripetere test unitari, build, E2E o suite emulator già superati su GitHub sullo stesso commit con copertura equivalente. Richiedere prove locali soltanto per gli aspetti host-specifici elencati sopra o per dispositivi/AVD con configurazione diversa da quella CI.
@@ -46,4 +46,4 @@ I report della suite sono scritti nella directory di report host dichiarata in `
 
 Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Kubuntu, Windows, macOS, Android o iOS senza la relativa prova.
 
-**Ultimo aggiornamento:** 2026-12-27 — documentati i tre job CI: Linux desktop/Web, Android API 37.0 Android 17 Phone/Tablet e verifiche Python; separate le prove Ubuntu dalle verifiche specifiche di Kubuntu.
+**Ultimo aggiornamento:** 2026-12-27 — documentati i job CI Linux desktop/Web e Android con API stabile risolta dinamicamente; separate le prove Ubuntu dalle verifiche specifiche di Kubuntu.
