@@ -845,14 +845,14 @@ def main() -> int:
         print("SKIP: modalità none; nessuna verifica o interazione con l'app.")
     elif app_mode == "stop":
         show_step(9, f"Chiusura app: {APP_NAME}")
+        # Arrestare prima il processo garantisce il cleanup anche se il gesto
+        # di rimozione della task Recenti dovesse fallire.
+        force_stop_app_process(adb, serial)
         if present:
             close_app_from_recents(adb, serial)
         else:
             print("Nessuna scheda visibile in Recenti.")
-        # Rimuovere la task non garantisce da solo la terminazione del processo.
-        # force-stop è quindi sempre eseguito; la diagnostica finale verifica
-        # che task e processo siano effettivamente assenti.
-        force_stop_app_process(adb, serial)
+        # La diagnostica finale verifica che task e processo siano assenti.
     elif app_mode in ("restart", "start", "keep"):
         if app_mode == "restart" and (present or process_running):
             show_step(9, f"Chiusura iniziale app: {APP_NAME}")
