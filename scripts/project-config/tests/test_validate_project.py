@@ -64,6 +64,29 @@ class ProjectConfigurationValidationTests(unittest.TestCase):
         ] = 12
         self.assert_schema_error(document)
 
+    def test_android_device_identifiers_are_not_project_configuration(self):
+        lifecycle = self.project["execution"]["tools"]["android"]["lifecycle"]
+        self.assertNotIn("serial", lifecycle)
+        self.assertNotIn("avd_name", lifecycle)
+        self.assertNotIn("avd_selection_confirmed", lifecycle)
+        for profile in self.project["execution"]["tools"]["android"]["app_test_runner"]["profiles"].values():
+            self.assertNotIn("serial", profile)
+            self.assertNotIn("avd_name", profile)
+
+        for section, key, value in (
+            (lifecycle, "serial", "emulator-5554"),
+            (lifecycle, "avd_name", "Tablet_API"),
+        ):
+            document = copy.deepcopy(self.project)
+            document["execution"]["tools"]["android"]["lifecycle"][key] = value
+            self.assert_schema_error(document)
+
+        document = copy.deepcopy(self.project)
+        document["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["default"][
+            "serial"
+        ] = "emulator-5554"
+        self.assert_schema_error(document)
+
 
     def test_schema_is_valid_draft_2020_12(self):
         validate_project.Draft202012Validator.check_schema(self.schema)
