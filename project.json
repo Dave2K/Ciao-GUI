@@ -1235,7 +1235,7 @@
                 ],
                 "apt": {
                   "packages": [
-                    "openjdk-17-jdk",
+                    "default-jdk",
                     "unzip"
                   ]
                 },
@@ -1263,13 +1263,13 @@
                     "emulator"
                   ],
                   "system_image": {
-                    "default": "system-images/android-{android_platform}/google_apis/x86_64",
+                    "default": "system-images/{latest_android_system_image}",
                     "use_avd_config_when_available": true
                   }
                 },
                 "gradle": {
                   "install_directory": "build/android/cache/tools/gradle",
-                  "archive": "build/android/cache/downloads/gradle-9.3.1-bin.zip"
+                  "archive_directory": "build/android/cache/downloads"
                 }
               }
             }
@@ -1529,11 +1529,6 @@
         }
       },
       "shared": {
-        "android_ndk_version": "30.0.16248370",
-        "android_platform": "37.0",
-        "android_build_tools_version": "37.0.0",
-        "gradle_version": "9.3.1",
-        "gradle_sha256": "b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06",
         "vscode_extensions": [
           "openai.chatgpt",
           "rust-lang.rust-analyzer",
