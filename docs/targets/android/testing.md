@@ -42,4 +42,6 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 - Non ripetere su Kubuntu test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
 **Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
-\n\nLa CI Phone/Tablet verifica inoltre che il builder includa nell'APK `libc++_shared.so` proveniente dalla NDK effettivamente selezionata; il controllo evita incompatibilità ABI tra il runtime C++ del binario Rust e quello disponibile nell'immagine dell'emulatore.\n
+
+
+La CI Phone/Tablet verifica inoltre che il builder includa nell'APK `libc++_shared.so` proveniente dalla NDK effettivamente selezionata; il controllo evita incompatibilità ABI tra il runtime C++ del binario Rust e quello disponibile nell'immagine dell'emulatore.
