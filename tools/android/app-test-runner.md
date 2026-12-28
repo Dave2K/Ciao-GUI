@@ -89,7 +89,7 @@ Tutti i timeout devono essere positivi; `wait_time` può essere zero. `wait_time
 
 ## Modalità operative
 
-- **run_debug:** build APK Ciao-GUI Debug, installazione e avvio standard senza test funzionali o smoke test. Richiede `test_script=null`, `test_args=[]`, `keep_app_open=true` ed `emulator_policy=keep_open`; è la modalità della task VS Code `05 RUN - Android (Linux)`. La task `06 RUN - Android Release (Linux)` usa `run_release` per lo stesso flusso con build Release.
+- **run_debug:** build APK Ciao-GUI Debug, installazione e avvio standard senza test funzionali o smoke test. Richiede `test_script=null`, `test_args=[]`, `keep_app_open=true` ed `emulator_policy=keep_open`; è la modalità della task VS Code `05 RUN - Android Debug (Linux)`. La task `06 RUN - Android Release (Linux)` usa `run_release` per lo stesso flusso con build Release.
 - **pipeline:** lifecycle, build APK, installazione, avvio, test funzionale e cleanup.
 - **existing_apk:** lifecycle, installazione dell'APK indicato, avvio, test e cleanup.
 - **installed_app:** usa un'app già installata, la avvia, esegue il test e applica il cleanup. È la modalità della prima prova d'integrazione con Android Settings.

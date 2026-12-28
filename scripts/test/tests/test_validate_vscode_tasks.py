@@ -28,12 +28,12 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
 
-    def test_linux_android_run_task_uses_run_only_scenario(self) -> None:
+    def test_linux_android_debug_task_uses_run_debug_scenario(self) -> None:
         workspace_path = ROOT / "Ciao-GUI.Linux.code-workspace"
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "05 RUN - Android (Linux)"
+            if item["label"] == "05 RUN - Android Debug (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_debug"])
