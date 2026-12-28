@@ -175,7 +175,7 @@ def android_log_directory(profile: str) -> Path:
         raise RunnerError(f"Profilo Android non valido per la directory log: {profile!r}")
     try:
         return resolve_build_layout_path(
-            ROOT, ACTIVE_PROJECT_CONFIG, "host.kubuntu",
+            ROOT, ACTIVE_PROJECT_CONFIG, "host.linux",
             "target.native-android", f"android/logs/{profile.lower()}",
         )
     except ProjectConfigError as error:
@@ -187,7 +187,7 @@ def android_report_directory() -> Path:
         raise RunnerError("Configurazione project.json non inizializzata.")
     try:
         return resolve_build_layout_path(
-            ROOT, ACTIVE_PROJECT_CONFIG, "host.kubuntu",
+            ROOT, ACTIVE_PROJECT_CONFIG, "host.linux",
             "target.native-android", "android/test-reports",
         )
     except ProjectConfigError as error:
