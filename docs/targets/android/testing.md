@@ -45,3 +45,5 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 
 
 La CI Phone/Tablet verifica inoltre che il builder selezioni la NDK stabile più recente installata anche in presenza di un `ANDROID_NDK_ROOT` obsoleto, che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che l'APK includa il runtime della medesima NDK.
+
+La matrice degli scenari funzionali Native (avvio/smoke, navigazione, Indovinello, To Do/CRUD, persistenza e uscita) costituisce il riferimento applicativo per la corrispondente copertura iOS. Sono condivisi gli scenari e i risultati attesi, non gli strumenti di infrastruttura Android: l'adattamento iOS con automazione nativa, Simulator e iPhone reale è documentato in [Testing iOS](../ios/testing.md).
