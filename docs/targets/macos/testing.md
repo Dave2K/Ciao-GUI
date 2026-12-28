@@ -10,7 +10,7 @@ La discovery trasversale dei test unitari Python è disponibile su macOS:
 python3 scripts/test/test-suite.py --target python-unit-tests
 ```
 
-Include i test dei moduli macOS/iOS con dipendenze simulate; non sostituisce build Xcode, firma/provisioning, Simulator, test su iPhone reale o prove runtime Native/Web.
+Include i test dei moduli macOS/iOS con dipendenze simulate. Nella fase corrente vanno eseguiti su host macOS anche i test delle componenti Python provenienti dal flusso Linux che sono condivise o necessarie al workspace macOS; i mock verificano i contratti isolati, ma non sostituiscono le verifiche d'integrazione con le API e gli strumenti nativi dell'host. Il comando non sostituisce build Xcode, firma/provisioning, Simulator, test su iPhone reale o prove runtime Native/Web.
 
 Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Linux non certifica il runtime macOS.
 
@@ -24,8 +24,11 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 ## Copertura da allineare
 
-- **Native Desktop:** riprodurre su macOS gli scenari E2E già presenti su Linux, con report macOS dedicato.
+- **Python Linux utilizzato su macOS:** verificare i moduli condivisi, i runner, gli strumenti di setup e gli script effettivamente richiesti dai flussi macOS. Per ogni componente distinguere logica comune, adattatore host e dipendenza esclusiva Linux; allineare il comportamento comune e testare su macOS le parti che devono funzionare su questo host. Non portare su macOS strumenti legati esclusivamente a Linux.
+- **Runner e suite Python:** verificare su macOS la discovery `python-unit-tests` e gli step del runner necessari al workspace; registrare separatamente test unitari, integrazione e runtime. La discovery con dipendenze simulate non basta a certificare l'esecuzione nativa.
+- **Native Desktop:** riprodurre su macOS gli scenari funzionali E2E già presenti su Linux, con report macOS dedicato.
 - **Web:** integrare Playwright nella suite macOS, includendo navigazione, To Do, IndexedDB e import/export JSON.
+- **Native iOS:** realizzare su Simulator e iPhone gli scenari applicativi condivisi con Android; la matrice e i criteri sono definiti in [Testing iOS](../ios/testing.md).
 - La suite aggregata `macos-desktop` attualmente non include gli step E2E Native Desktop e Web. Predisporre Playwright soltanto quando l'integrazione Web E2E macOS sarà implementata.
 
 ## Baseline registrate
@@ -50,4 +53,4 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 ## Distinzioni
 
-macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
+macOS è l'host anche per build e test iOS, ma i risultati dei diversi target non sono intercambiabili. macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
