@@ -27,7 +27,7 @@ Prefissi per nuove voci:
 - `LIN`: Linux; `WIN`: Windows; `MAC`: macOS.
 - `AND`: Android; `IOS`: iOS; `WEB`: Web.
 
-Gli ID già assegnati sono permanenti e non vengono rinominati durante la migrazione (compresi gli eventuali ID storici con prefisso `KUB`). Gli ID nuovi usano il prefisso dell'ambito e un progressivo, ad esempio `AND-001`. Non riutilizzare ID.
+Gli ID già assegnati sono permanenti e non vengono rinominati durante la migrazione (compresi gli eventuali ID storici con prefisso `LIN`). Gli ID nuovi usano il prefisso dell'ambito e un progressivo, ad esempio `AND-001`. Non riutilizzare ID.
 
 ## Fonti canoniche dei trace
 
