@@ -229,7 +229,7 @@ class RunnerConfigTests(unittest.TestCase):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         entry = next(
             item for item in project["execution"]["build_layout"]
-            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+            if item["host"] == "host.linux" and item["target"] == "target.native-android"
         )
         entry["directories"] = [
             "custom-host/" + value
@@ -249,7 +249,7 @@ class RunnerConfigTests(unittest.TestCase):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         entry = next(
             item for item in project["execution"]["build_layout"]
-            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+            if item["host"] == "host.linux" and item["target"] == "target.native-android"
         )
         entry["directories"] = [
             "custom-host/" + value
