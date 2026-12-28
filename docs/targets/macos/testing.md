@@ -30,6 +30,8 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 ## Baseline registrate
 
+- **28/12/2026:** `scripts/setup/setup-build.py` verificato OK su host macOS, come confermato dall'utente; numero dei test e dettagli runtime non riportati. La verifica riguarda lo script `setup-build.py`, non certifica da sola il coordinatore `workspace-startup.py` né la task VS Code 40.
+
 - **21/12/2026:** CONTROL ambiente macOS superato.
 - **21/12/2026:** Native Desktop Debug/Release eseguiti; il registro operativo non conserva l'esito dettagliato per ciascun profilo.
 - **28/12/2026:** due esecuzioni iniziali consecutive di `python3 scripts/setup/tests/test_update_environment_macos.py -v` hanno eseguito 20 test con **19 PASS e 1 FAIL**; il solo fallimento era `test_repository_root_is_derived_from_script`, dovuto al confronto tra il path temporaneo non canonico `/var/...` e il path canonico `/private/var/...` passato a Git.
