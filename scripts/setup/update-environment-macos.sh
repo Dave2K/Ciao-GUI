@@ -136,7 +136,7 @@ check_rust() {
 }
 
 check_linux() {
-  section "Integrità Kubuntu/Linux"
+  section "Integrità Linux"
   if has dpkg; then
     AUDIT="$(dpkg --audit 2>&1 || true)"
     [ -z "$AUDIT" ] && ok "dpkg senza pacchetti incompleti" || fail "dpkg segnala pacchetti incompleti: $AUDIT"
