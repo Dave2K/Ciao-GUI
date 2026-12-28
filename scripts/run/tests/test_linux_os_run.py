@@ -36,7 +36,7 @@ class LinuxOSRunTests(unittest.TestCase):
             "schema_version": 2,
             "execution": {
                 "build_layout": [{
-                    "host": "host.kubuntu",
+                    "host": "host.linux",
                     "target": "target.native-linux-desktop",
                     "directories": [
                         "linux/native/cargo/debug",
@@ -107,7 +107,7 @@ class LinuxOSRunTests(unittest.TestCase):
 
     @patch.object(launcher.sys, "platform", "win32")
     def test_rejects_non_linux_host(self):
-        with self.assertRaisesRegex(launcher.LauncherError, "Kubuntu/Linux"):
+        with self.assertRaisesRegex(launcher.LauncherError, "Linux"):
             launcher.run(script_path=self.script)
 
     def test_propagates_helper_exit_code_and_invocation(self):
