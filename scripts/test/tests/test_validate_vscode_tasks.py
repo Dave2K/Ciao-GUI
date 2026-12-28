@@ -286,6 +286,27 @@ class VscodeTaskValidationTests(unittest.TestCase):
                 )
             self.assertEqual(module.validate_repository(root), [])
 
+    def test_workspace_cannot_depend_on_another_host_workspace_task(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vscode = root / ".vscode"
+            vscode.mkdir()
+            (vscode / "tasks.json").write_text(
+                '{"version":"2.0.0","tasks":[]}', encoding="utf-8"
+            )
+            (root / "Ciao-GUI.Kubuntu.code-workspace").write_text(
+                '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
+                '{"label":"android-task","dependsOn":"windows-task"}]}}',
+                encoding="utf-8",
+            )
+            (root / "Ciao-GUI.Windows.code-workspace").write_text(
+                '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
+                '{"label":"windows-task","command":"python"}]}}',
+                encoding="utf-8",
+            )
+            errors = module.validate_repository(root)
+            self.assertTrue(any("windows-task" in error and "non presente" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
