@@ -28,7 +28,7 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 - [iOS](ios/problemi.md)
 - [Web](web/problemi.md)
 
-Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.
+Kubuntu e Windows non hanno un file `problemi.md` perché non risultano problemi esclusivi aperti per questi target. Crearlo quando necessario.
 
 ## Regole di isolamento
 
@@ -39,4 +39,4 @@ Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi de
 - I nomi omologhi sono identici quando pertinenti; non creare file vuoti.
 - Le cronologie restano nel documento del target finché le attività sono aperte; creare `cronologia.md` soltanto quando serve.
 
-**Ultimo aggiornamento:** 2026-12-21 17:29.
+**Ultimo aggiornamento:** 2026-12-28 — aggiornato l'indice dei registri dei problemi aperti.
