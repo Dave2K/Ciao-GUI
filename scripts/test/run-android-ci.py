@@ -24,7 +24,7 @@ def run_run_only_scenario(
         sys.executable,
         str(LAUNCHER_SCRIPT),
         "--scenario",
-        "run",
+        "run_debug",
         "--avd-name",
         avd_name,
     ]

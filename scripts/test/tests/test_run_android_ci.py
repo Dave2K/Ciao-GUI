@@ -106,7 +106,7 @@ class RunAndroidCiTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         command, kwargs = calls[0]
         self.assertIn(str(MODULE.LAUNCHER_SCRIPT), command)
-        self.assertEqual(command[command.index("--scenario") + 1], "run")
+        self.assertEqual(command[command.index("--scenario") + 1], "run_debug")
         self.assertEqual(command[command.index("--avd-name") + 1], "Ciao_CI_Phone")
         self.assertEqual(command[-2:], ["-c", "project-ci.json"])
         self.assertTrue(kwargs["capture_output"])
@@ -238,7 +238,7 @@ class RunAndroidCiTests(unittest.TestCase):
         self.assertEqual(task["command"], "python3")
         self.assertEqual(
             task["args"],
-            ["scripts/run/run-androidOS.py", "--scenario", "run"],
+            ["scripts/run/run-androidOS.py", "--scenario", "run_debug"],
         )
         self.assertEqual(task["options"]["cwd"], "${workspaceFolder}")
         self.assertNotIn("windows", task)

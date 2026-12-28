@@ -86,8 +86,8 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "pipeline")
         self.assertEqual(config["profile"], "Release")
 
-    def test_run_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
-        config = RUNNER.load_configuration(["--scenario", "run"])
+    def test_run_debug_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
+        config = RUNNER.load_configuration(["--scenario", "run_debug"])
         self.assertEqual(config["mode"], "run")
         self.assertEqual(config["app_name"], "Ciao-GUI")
         self.assertEqual(config["app_package"], "com.dave2k.ciaogui")
@@ -107,7 +107,7 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["emulator_policy"], "keep_open")
 
     def test_run_mode_builder_and_cleanup_preserve_interactive_app(self):
-        config = RUNNER.load_configuration(["--scenario", "run"])
+        config = RUNNER.load_configuration(["--scenario", "run_debug"])
         self.assertFalse(RUNNER.builder_params(config)["ui_testing"])
         self.assertEqual(
             RUNNER.cleanup_emulator_policy(config, avd_started_by_runner=True),
@@ -115,7 +115,7 @@ class RunnerConfigTests(unittest.TestCase):
         )
 
     def test_run_cleanup_keeps_app_only_after_successful_launch(self):
-        config = RUNNER.load_configuration(["--scenario", "run"])
+        config = RUNNER.load_configuration(["--scenario", "run_debug"])
         self.assertEqual(RUNNER.cleanup_app_mode(config, primary_error=None), "keep")
         self.assertEqual(
             RUNNER.cleanup_app_mode(config, primary_error="build failed"),

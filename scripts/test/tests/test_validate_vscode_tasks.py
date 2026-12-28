@@ -36,7 +36,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
             if item["label"] == "05 RUN - Android (Linux)"
         )
 
-        self.assertEqual(task["args"][-2:], ["--scenario", "run"])
+        self.assertEqual(task["args"][-2:], ["--scenario", "run_debug"])
 
     def test_linux_android_release_task_uses_run_release_scenario(self) -> None:
         workspace_path = ROOT / "Ciao-GUI.Linux.code-workspace"

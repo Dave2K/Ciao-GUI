@@ -1606,7 +1606,7 @@
               "verbose": false,
               "emulator_policy": "close_after"
             },
-            "run": {
+            "run_debug": {
               "mode": "run",
               "app_name": "Ciao-GUI",
               "app_package": "com.dave2k.ciaogui",

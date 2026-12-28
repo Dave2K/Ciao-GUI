@@ -7,7 +7,7 @@
 Il launcher Python è l'entry point della suite Android:
 
 ```bash
-python3 scripts/run/run-androidOS.py --scenario run
+python3 scripts/run/run-androidOS.py --scenario run_debug
 python3 scripts/run/run-androidOS.py --scenario run_release
 python3 scripts/run/run-androidOS.py --scenario pipeline
 python3 scripts/run/run-androidOS.py --scenario ui_e2e
@@ -42,7 +42,7 @@ Anche App Test Runner risolve log e report dal layout selezionato. I report aggr
 
 `tools/android/app-test-runner/app-test-runner.py` coordina selezione AVD, boot, preflight SDK/NDK/JDK, build Cargo/JNI/Gradle, installazione, avvio, test e cleanup. Il builder non gestisce il lifecycle ADB: riceve un seriale già pronto.
 
-Gli scenari `run` e `run_release` compilano rispettivamente in Debug e Release, installano e avviano Ciao-GUI senza eseguire test funzionali o smoke test; mantengono app ed AVD aperti. La pipeline `pipeline` esegue build/installazione/smoke test; `ui_e2e` abilita la feature Slint di test, avvia l'app con MCP e delega gli scenari a Native UI E2E.
+Gli scenari `run_debug` e `run_release` compilano rispettivamente in Debug e Release, installano e avviano Ciao-GUI senza eseguire test funzionali o smoke test; mantengono app ed AVD aperti. La pipeline `pipeline` esegue build/installazione/smoke test; `ui_e2e` abilita la feature Slint di test, avvia l'app con MCP e delega gli scenari a Native UI E2E.
 
 La policy AVD (`keep_open`, `close_after`, `restore_initial`) è configurata per profilo in `project.json`. I dispositivi fisici non vengono spenti. La gestione dei Recenti e del processo app è indipendente dallo stato finale dell'AVD.
 

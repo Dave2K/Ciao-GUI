@@ -14,7 +14,7 @@ RUNNER = ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"
 
 
 def build_command(arguments: Sequence[str]) -> list[str]:
-    """Costruisce il comando del componente Android condiviso."""
+    """Inoltra la CLI; gli ID scenario sono risolti dal runner tramite project.json."""
     return [sys.executable, str(RUNNER), *arguments]
 
 

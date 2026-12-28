@@ -32,7 +32,7 @@
         "args": [
           "scripts/run/run-androidOS.py",
           "--scenario",
-          "run"
+          "run_debug"
         ],
         "detail": "Solo Linux: compila Ciao-GUI in Debug, installa l'APK, avvia l'app e lascia app ed emulatore aperti; non esegue test.",
         "options": {

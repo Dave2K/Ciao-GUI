@@ -33,13 +33,13 @@ La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifac
 
 ## Configurazione dell'orchestratore
 
-I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `run`, `run_release`, `lifecycle_only`, `ui_e2e`, `android_suite_prepare` e `android_suite_settings`. Il profilo `run` esegue build Debug, installazione e avvio senza test funzionali, lasciando app e AVD aperti; `run_release` ripete lo stesso flusso con build Release. Gli ultimi due profili sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
+I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `run_debug`, `run_release`, `lifecycle_only`, `ui_e2e`, `android_suite_prepare` e `android_suite_settings`. Il profilo `run_debug` esegue build Debug, installazione e avvio senza test funzionali, lasciando app e AVD aperti; `run_release` ripete lo stesso flusso con build Release. Gli ultimi due profili sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
 
 Avvio diretto dell'orchestratore dalla root della repository:
 
-    python3 tools/android/app-test-runner/app-test-runner.py --scenario run
+    python3 tools/android/app-test-runner/app-test-runner.py --scenario run_debug
 
-Il profilo `run` compila l'APK Debug; `run_release` compila l'APK Release. Entrambi installano e avviano Ciao-GUI senza eseguire test funzionali, lasciando app ed AVD aperti.
+Il profilo `run_debug` compila l'APK Debug; `run_release` compila l'APK Release. Entrambi installano e avviano Ciao-GUI senza eseguire test funzionali, lasciando app ed AVD aperti.
 
 Entry point del launcher Android Linux:
 
@@ -64,15 +64,15 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 
 | Chiave | Tipo | Significato |
 |---|---|---|
-| `mode` | stringa | `run`, `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
+| `mode` | stringa | `run_debug`, `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
 | `app_name`, `app_package` | stringhe | Nome e package Android |
 | `app_activity` | stringa | Componente Activity avviato dalla modalità `ui_e2e`, relativo al package (per esempio `.CiaoActivity`) |
 | `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso mostra il menu anche con un solo AVD. Non viene scritto nel file di progetto |
 | `--serial` | argomento CLI interno | Serial ADB assegnato dal lifecycle e passato alle fasi figlie; resta nello stato runtime e nei report |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
-| `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio per `pipeline`, `existing_apk` e `installed_app`; deve essere null per `run`, `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
-| `test_args` | array di stringhe | Argomenti specifici del test funzionale; deve essere vuoto per `run` e `ui_e2e` |
+| `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio per `pipeline`, `existing_apk` e `installed_app`; deve essere null per `run_debug`, `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
+| `test_args` | array di stringhe | Argomenti specifici del test funzionale; deve essere vuoto per `run_debug` e `ui_e2e` |
 | `adb_timeout` | numero | Timeout dei comandi ADB |
 | `boot_timeout` | numero | Timeout collegamento e avvio Android |
 | `build_timeout` | numero | Timeout build Cargo/Gradle |
@@ -85,11 +85,11 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `emulator_policy` | stringa | `keep_open` mantiene acceso l'AVD; `close_after` lo spegne anche se era già acceso; `restore_initial` (runner) ripristina lo stato iniziale in base a `avd_started_by_runner` |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
-Tutti i timeout devono essere positivi; `wait_time` può essere zero. `wait_time` stampa un warning con fase, comando e ultimo output quando un'operazione resta in corso oltre la soglia, ma continua ad attendere e consente l'interruzione manuale con `Ctrl+C`. I timeout sono limiti massimi indipendenti: al loro superamento il runner interrompe automaticamente il processo e registra l'errore con output diagnostico. `Ctrl+C` termina il sottoprocesso attivo, registra il report con esito `INTERRUPTED` e codice 130, quindi tenta il cleanup. Nello scenario `run` il cleanup non avvia una vecchia istanza dell'app. I profili non contengono identificativi di dispositivi: il runner acquisisce una sola scelta AVD per run tramite `--avd-name`, la converte nel seriale ADB effettivo e lo propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
+Tutti i timeout devono essere positivi; `wait_time` può essere zero. `wait_time` stampa un warning con fase, comando e ultimo output quando un'operazione resta in corso oltre la soglia, ma continua ad attendere e consente l'interruzione manuale con `Ctrl+C`. I timeout sono limiti massimi indipendenti: al loro superamento il runner interrompe automaticamente il processo e registra l'errore con output diagnostico. `Ctrl+C` termina il sottoprocesso attivo, registra il report con esito `INTERRUPTED` e codice 130, quindi tenta il cleanup. Nello scenario `run_debug` il cleanup non avvia una vecchia istanza dell'app. I profili non contengono identificativi di dispositivi: il runner acquisisce una sola scelta AVD per run tramite `--avd-name`, la converte nel seriale ADB effettivo e lo propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
 
 ## Modalità operative
 
-- **run:** build APK Ciao-GUI Debug, installazione e avvio standard senza test funzionali o smoke test. Richiede `test_script=null`, `test_args=[]`, `keep_app_open=true` ed `emulator_policy=keep_open`; è la modalità della task VS Code `05 RUN - Android (Linux)`. La task `06 RUN - Android Release (Linux)` usa `run_release` per lo stesso flusso con build Release.
+- **run_debug:** build APK Ciao-GUI Debug, installazione e avvio standard senza test funzionali o smoke test. Richiede `test_script=null`, `test_args=[]`, `keep_app_open=true` ed `emulator_policy=keep_open`; è la modalità della task VS Code `05 RUN - Android (Linux)`. La task `06 RUN - Android Release (Linux)` usa `run_release` per lo stesso flusso con build Release.
 - **pipeline:** lifecycle, build APK, installazione, avvio, test funzionale e cleanup.
 - **existing_apk:** lifecycle, installazione dell'APK indicato, avvio, test e cleanup.
 - **installed_app:** usa un'app già installata, la avvia, esegue il test e applica il cleanup. È la modalità della prima prova d'integrazione con Android Settings.
@@ -117,11 +117,11 @@ Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, ch
 1. Carica e valida integralmente il JSON prima di avviare processi.
 2. Invoca il lifecycle in modalità `none` per selezionare/avviare l'AVD e attenderne il boot.
 3. Per `existing_apk`, verifica il file APK configurato.
-4. Per `pipeline`, `run` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
+4. Per `pipeline`, `run_debug` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
 5. Installa l'APK quando previsto.
 6. Per `ui_e2e`, prima esegue `am force-stop` sul package e interroga `pidof` fino a confermare che il processo precedente sia terminato; solo dopo avvia l'Activity con l'extra MCP e prepara il port forwarding. Se il processo resta attivo o la verifica ADB fallisce, l'Activity non viene avviata e la fase fallisce. Per le altre modalità usa il lifecycle per l'avvio standard.
-7. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`; `run` salta esplicitamente questa fase.
-8. Nel blocco `finally`, il runner invoca il lifecycle per chiudere l'app secondo `keep_app_open` e applicare la policy AVD effettiva. Per `run`, il cleanup mantiene l'app in esecuzione e non spegne l'AVD; se build, installazione o avvio falliscono, non tenta di rilanciare un'eventuale versione precedente dell'app. Per `app_mode=stop`, il lifecycle rimuove la scheda Recenti quando presente, esegue sempre `am force-stop` e verifica l'assenza del processo. Anche smoke e probe arrestano e verificano il processo prima di avviare l'app; smoke lo arresta anche dopo il controllo. Il coordinatore aggregato esegue un ultimo cleanup dopo tutti gli step, così il target non lascia Ciao-GUI in esecuzione. Per `restore_initial`, in esecuzione autonoma traduce `avd_started_by_runner=true` in `close_after` e `false` in `keep_open`; nel target aggregato mantiene l'AVD acceso e delega il ripristino al coordinatore dopo smoke e probe. Il report registra policy configurata, policy applicata e ownership rilevata. Per `ui_e2e` viene inoltre rimosso il port forwarding MCP residuo.
+7. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`; `run_debug` salta esplicitamente questa fase.
+8. Nel blocco `finally`, il runner invoca il lifecycle per chiudere l'app secondo `keep_app_open` e applicare la policy AVD effettiva. Per `run_debug`, il cleanup mantiene l'app in esecuzione e non spegne l'AVD; se build, installazione o avvio falliscono, non tenta di rilanciare un'eventuale versione precedente dell'app. Per `app_mode=stop`, il lifecycle rimuove la scheda Recenti quando presente, esegue sempre `am force-stop` e verifica l'assenza del processo. Anche smoke e probe arrestano e verificano il processo prima di avviare l'app; smoke lo arresta anche dopo il controllo. Il coordinatore aggregato esegue un ultimo cleanup dopo tutti gli step, così il target non lascia Ciao-GUI in esecuzione. Per `restore_initial`, in esecuzione autonoma traduce `avd_started_by_runner=true` in `close_after` e `false` in `keep_open`; nel target aggregato mantiene l'AVD acceso e delega il ripristino al coordinatore dopo smoke e probe. Il report registra policy configurata, policy applicata e ownership rilevata. Per `ui_e2e` viene inoltre rimosso il port forwarding MCP residuo.
 
 Il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale, inclusi errori di build, installazione, avvio e test. Build, installazione, avvio, test e cleanup usano `wait_time` soltanto per avvisare che il processo è ancora in corso; il rispettivo timeout resta il limite che determina l'interruzione automatica. Se il boot va in timeout dopo che il seriale è stato rilevato, viene tentato ugualmente. Un errore di cleanup resta distinto dall'errore primario e non trasforma un test fallito in PASS. Se il dispositivo non è mai comparso su ADB, non esiste ancora un seriale su cui effettuare il cleanup.
 
