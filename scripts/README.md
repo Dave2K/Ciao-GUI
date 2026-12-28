@@ -18,7 +18,7 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 
 ### Wrapper Bash moderno macOS
 
-`lib/with-modern-bash.py` è la conversione Python di `lib/with-modern-bash.sh`: individua Homebrew, risolve `brew --prefix bash`, verifica che l'eseguibile sia Bash major >= 4 e inoltra tutti gli argomenti allo script richiesto tramite `exec`. La suite `python3 scripts/lib/tests/test_with_modern_bash.py -v` ha restituito **8/8 PASS nel container Linux dell'assistente** (`py_compile` incluso). I comandi Homebrew/Bash sono simulati: nessuna verifica con Homebrew o Bash installato su macOS è stata effettuata. **DA TESTARE su macOS**. Il wrapper Bash e le task VS Code che lo invocano restano invariati e operativi.
+`lib/with-modern-bash.py` è la conversione Python di `lib/with-modern-bash.sh`: individua Homebrew, risolve `brew --prefix bash`, verifica che l'eseguibile sia Bash major >= 4 e inoltra tutti gli argomenti allo script richiesto tramite `exec`. La suite `python3 scripts/lib/tests/test_with_modern_bash.py -v` ha restituito **8/8 PASS su host macOS (2026-12-29)**. Prova d'integrazione tramite wrapper completata con Bash Homebrew reale **5.3.20(1)-release**, eseguibile `/usr/local/opt/bash/bin/bash`, e argomenti `-c` inoltrati correttamente. Il wrapper Bash e le task VS Code che lo invocano restano invariati e disponibili come riferimento/fallback.
 
 ## Launcher principali
 
