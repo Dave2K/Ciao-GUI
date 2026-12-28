@@ -45,7 +45,7 @@ def validate_relative_directory(relative: str) -> str:
 def host_id_for_platform(system: str | None = None) -> str:
     current = system or platform.system()
     host_id = {
-        "Linux": "host.kubuntu",
+        "Linux": "host.linux",
         "Darwin": "host.macos",
         "Windows": "host.windows",
     }.get(current)
