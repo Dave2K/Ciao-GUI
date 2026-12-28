@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Callable, Sequence
 
 ROOT = Path(__file__).resolve().parents[2]
-RUNNER_SCRIPT = ROOT / "tools/android/app-test-runner/app-test-runner.py"
+LAUNCHER_SCRIPT = ROOT / "scripts/run/run-androidOS.py"
 
 
 def run_run_only_scenario(
@@ -22,7 +22,7 @@ def run_run_only_scenario(
     """Exercise the real RUN-only profile and verify its reported contract."""
     command = [
         sys.executable,
-        str(RUNNER_SCRIPT),
+        str(LAUNCHER_SCRIPT),
         "--scenario",
         "run",
         "--avd-name",
