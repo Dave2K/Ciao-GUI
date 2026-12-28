@@ -28,12 +28,12 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
 
-    def test_kubuntu_android_run_task_uses_run_only_scenario(self) -> None:
-        workspace_path = ROOT / "Ciao-GUI.Kubuntu.code-workspace"
+    def test_linux_android_run_task_uses_run_only_scenario(self) -> None:
+        workspace_path = ROOT / "Ciao-GUI.Linux.code-workspace"
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "05 RUN - Android (Kubuntu)"
+            if item["label"] == "05 RUN - Android (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run"])
@@ -298,7 +298,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
                 '{"version":"2.0.0","tasks":[{"label":"shared","command":"python"}]}',
                 encoding="utf-8",
             )
-            for name in ("Kubuntu", "Windows"):
+            for name in ("Linux", "Windows"):
                 (root / f"Ciao-GUI.{name}.code-workspace").write_text(
                     '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
                     '{"label":"host-task","dependsOn":"shared"}]}}',
@@ -314,7 +314,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
             (vscode / "tasks.json").write_text(
                 '{"version":"2.0.0","tasks":[]}', encoding="utf-8"
             )
-            (root / "Ciao-GUI.Kubuntu.code-workspace").write_text(
+            (root / "Ciao-GUI.Linux.code-workspace").write_text(
                 '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
                 '{"label":"android-task","dependsOn":"windows-task"}]}}',
                 encoding="utf-8",
