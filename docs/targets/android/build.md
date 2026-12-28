@@ -51,4 +51,8 @@ Se `CARGO_APK_RELEASE_KEYSTORE` non è impostata, le build locali usano `build/a
 Prerequisiti e versioni sono in [toolchain.md](toolchain.md); suite e limiti runtime sono in [testing.md](testing.md).
 
 **Ultimo aggiornamento:** 2026-12-27 — builder e App Test Runner risolvono directory Cargo, Gradle, APK, JNI, log e report dal build layout centrale.
-\n\n### Runtime C++ condiviso\n\nIl builder Android copia nell'albero `jniLibs/<abi>` anche `libc++_shared.so` dalla stessa NDK selezionata per il linker Rust. In questo modo l'APK distribuisce il runtime C++ compatibile con le librerie native compilate e non dipende da una copia eventualmente diversa o assente nell'immagine Android. La presenza del runtime è verificata dal builder prima di invocare Gradle.\n
+
+
+### Runtime C++ condiviso
+
+Il builder Android copia nell'albero `jniLibs/<abi>` anche `libc++_shared.so` dalla stessa NDK selezionata per il linker Rust. In questo modo l'APK distribuisce il runtime C++ compatibile con le librerie native compilate e non dipende da una copia eventualmente diversa o assente nell'immagine Android. La presenza del runtime è verificata dal builder prima di invocare Gradle.
