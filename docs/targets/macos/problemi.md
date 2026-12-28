@@ -15,6 +15,18 @@
   - 2026-12-28 — due esecuzioni iniziali: 19/20 PASS; falliva esclusivamente `test_repository_root_is_derived_from_script` per la differenza tra `/var/...` e `/private/var/...`.
   - 2026-12-28 — fixture corretta; esecuzione successiva al pull: 20/20 PASS. Problema chiuso.
 
+## MAC-002 — Test repository root: fixture temporanea non canonica
+
+- **Creato:** 2026-12-28 (ora non riportata nell'output).
+- **Ultimo aggiornamento:** 2026-12-28.
+- **Stato:** DA VERIFICARE.
+- **Target:** macOS / test unitario del launcher Native desktop.
+- **Gravità/Priorità:** S3/P2.
+- **Problema:** il test `test_repository_root` confrontava il percorso temporaneo non canonico `/var/folders/...` con il percorso canonico `/private/var/folders/...` restituito da `repository_root()`.
+- **Diagnosi:** l'implementazione usa correttamente `Path.resolve()`; la divergenza è nel fixture del test, che non canonicalizza la directory temporanea.
+- **Correzione:** il fixture costruisce la root con `Path(self.temp.name).resolve()`. L'implementazione `scripts/run/run-macOS.py` non viene modificata.
+- **Verifica iniziale:** il 28/12/2026 la suite `python3 scripts/run/tests/test_run_macos.py -v` ha eseguito 19 test: **18 PASS e 1 FAIL**, esclusivamente `test_repository_root`. La nuova esecuzione dopo la correzione è ancora da effettuare.
+
 ## K02 — Google Drive Native macOS richiede la password di sistema
 
 - **Creato:** non ricostruibile.
