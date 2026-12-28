@@ -32,6 +32,7 @@ from tools.common.project_config import (  # noqa: E402
 )
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from avd_selection import AvdSelectionError, choose_avd, list_available_avds  # noqa: E402
+from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 
 APP_NAME = "Ciao-GUI"
 APP_PACKAGE = "com.dave2k.ciaogui"
@@ -58,6 +59,10 @@ EMULATOR_POLICY = "keep_open"
 
 class LifecycleError(RuntimeError):
     """Errore operativo che interrompe la procedura."""
+
+
+class CommandTimeoutError(LifecycleError):
+    """Un singolo comando esterno ha superato il proprio limite massimo."""
 
 
 def show_step(number: int, title: str) -> None:
@@ -91,10 +96,9 @@ def cleanup_owned_emulator_on_error() -> None:
         if not serial and ACTIVE_AVD_NAME:
             serial = find_running_avd(ACTIVE_ADB, ACTIVE_AVD_NAME)
         if serial and serial.startswith("emulator-"):
-            result = subprocess.run(
+            result = command(
                 [ACTIVE_ADB, "-s", serial, "emu", "kill"],
-                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                timeout=max(ADB_TIMEOUT, 5.0), check=False,
+                timeout=max(ADB_TIMEOUT, 5.0),
             )
             if result.returncode == 0:
                 AVD_STARTED_BY_SCRIPT = False
@@ -173,23 +177,61 @@ def command(
             fail(f"Tempo esaurito durante il comando: {' '.join(args)}")
         effective_timeout = min(effective_timeout, remaining)
 
+    started = time.monotonic()
+    process = None
     try:
-        result = subprocess.run(
-            args,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=effective_timeout,
-            check=False,
+        process = subprocess.Popen(
+            args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
-    except subprocess.TimeoutExpired as error:
-        output = error.stdout or ""
-        if isinstance(output, bytes):
-            output = output.decode(errors="replace")
-        fail(f"Comando scaduto: {' '.join(args)}\n{output.strip()}")
+        if 0 < WAIT_TIME < effective_timeout:
+            try:
+                output, _ = process.communicate(timeout=WAIT_TIME)
+            except subprocess.TimeoutExpired as warning:
+                elapsed = time.monotonic() - started
+                partial = warning.output or ""
+                if isinstance(partial, bytes):
+                    partial = partial.decode(errors="replace")
+                print(
+                    f"WARNING [Android/lifecycle]: comando ancora in esecuzione dopo "
+                    f"{elapsed:.1f}s; wait_time={WAIT_TIME:g}s, "
+                    f"timeout={effective_timeout:g}s. Fase={CURRENT_STAGE}; "
+                    f"AVD={AVD_NAME or 'n/d'}; seriale={ACTIVE_SERIAL or 'n/d'}; "
+                    f"comando={' '.join(args)}. Continuo ad attendere; Ctrl+C interrompe. "
+                    f"Ultimo output: {partial.strip()[-1000:] or 'nessun output.'}",
+                    flush=True,
+                )
+                try:
+                    output, _ = process.communicate(timeout=max(0.01, effective_timeout - elapsed))
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    output, _ = process.communicate()
+                    raise CommandTimeoutError(
+                        f"TIMEOUT dopo {effective_timeout:g}s durante {CURRENT_STAGE}: "
+                        f"{' '.join(args)}\n{(output or '').strip()[-3000:]}"
+                    )
+        else:
+            try:
+                output, _ = process.communicate(timeout=effective_timeout)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate()
+                raise CommandTimeoutError(
+                    f"TIMEOUT dopo {effective_timeout:g}s durante {CURRENT_STAGE}: "
+                    f"{' '.join(args)}\n{(output or '').strip()[-3000:]}"
+                )
+    except KeyboardInterrupt:
+        if process is not None and process.poll() is None:
+            process.terminate()
+            try:
+                process.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+        raise
     except OSError as error:
         fail(f"Impossibile eseguire {' '.join(args)}: {error}")
 
+    result = subprocess.CompletedProcess(args, process.returncode, output or "")
     if check and result.returncode != 0:
         fail(f"Comando non riuscito ({result.returncode}): {' '.join(args)}\n{result.stdout.strip()}")
     return result
@@ -240,8 +282,10 @@ def wait_for(
 ) -> None:
     global ACTIVE_DEADLINE
     limit = TIMEOUT if timeout is None else timeout
-    deadline = time.monotonic() + limit
+    started = time.monotonic()
+    deadline = started + limit
     last_detail = "nessun risultato"
+    warned = False
     while True:
         ACTIVE_DEADLINE = deadline
         try:
@@ -249,15 +293,31 @@ def wait_for(
             last_detail = detail or last_detail
             if complete:
                 return
+        except CommandTimeoutError:
+            raise
         except LifecycleError as error:
             last_detail = str(error)
         finally:
             ACTIVE_DEADLINE = None
 
-        remaining = deadline - time.monotonic()
+        now = time.monotonic()
+        elapsed = now - started
+        if not warned and 0 < WAIT_TIME < limit and elapsed >= WAIT_TIME:
+            print(
+                f"WARNING [Android/lifecycle]: {description} ancora in attesa "
+                f"dopo {elapsed:.1f}s. Fase={CURRENT_STAGE}; AVD={AVD_NAME or 'n/d'}; "
+                f"seriale={ACTIVE_SERIAL or 'n/d'}; wait_time={WAIT_TIME:g}s; "
+                f"timeout={limit:g}s. Ultima risposta: {last_detail}. "
+                "Continuo ad attendere; premi Ctrl+C per interrompere.",
+                flush=True,
+            )
+            warned = True
+        remaining = deadline - now
         if remaining <= 0:
             fail(
-                f"TIMEOUT: {description} non confermata entro {limit:g} secondi.\n"
+                f"TIMEOUT dopo {limit:g}s: {description} non confermata.\n"
+                f"Fase: {CURRENT_STAGE}; AVD: {AVD_NAME or 'n/d'}; "
+                f"seriale: {ACTIVE_SERIAL or 'n/d'}.\n"
                 f"Ultima diagnostica: {last_detail}"
             )
         time.sleep(min(POLL_INTERVAL, remaining))
@@ -416,16 +476,34 @@ def dismiss_app_card(adb: str, serial: str) -> None:
     if dismissed.returncode != 0:
         fail(f"Swipe per rimuovere la scheda di {APP_NAME} non riuscito: {dismissed.stdout.strip()}")
     print(f"Swipe di rimozione eseguito sulla scheda di {APP_NAME}.")
-    print(f"Attendo {WAIT_TIME:g} secondi dopo lo swipe.")
-    time.sleep(WAIT_TIME)
+
+    def card_removed() -> tuple[bool, str]:
+        still_present, detail, _ = recents_contains_app(adb, serial)
+        return not still_present, detail
+
+    wait_for(
+        f"rimozione della scheda di {APP_NAME} da Recenti",
+        card_removed,
+        timeout=APP_TIMEOUT,
+    )
+    print(f"Scheda di {APP_NAME} rimossa da Recenti e verifica completata.")
 
 
 def go_home_and_wait(adb: str, serial: str, reason: str) -> None:
     home = adb_command(adb, "shell", "input", "keyevent", "KEYCODE_HOME", serial=serial, timeout=ADB_TIMEOUT)
     if home.returncode != 0:
         fail(f"Impossibile tornare alla Home {reason}: {home.stdout.strip()}")
-    print(f"Home richiesta {reason}. Attendo {WAIT_TIME:g} secondi.")
-    time.sleep(WAIT_TIME)
+
+    def app_left_foreground() -> tuple[bool, str]:
+        foreground, detail = app_in_foreground(adb, serial)
+        return not foreground, detail
+
+    wait_for(
+        f"uscita di {APP_NAME} dal primo piano {reason}",
+        app_left_foreground,
+        timeout=APP_TIMEOUT,
+    )
+    print(f"Home confermata {reason}.")
 
 
 def display_dimensions_from_xml(xml_text: str) -> tuple[int, int] | None:
@@ -480,6 +558,8 @@ def open_recents(adb: str, serial: str) -> None:
         adb_command(adb, "shell", "input", "motionevent", "CANCEL",
                     str(center_x), str(hold_y), serial=serial, timeout=ADB_TIMEOUT)
         fail(f"Impossibile completare il movimento per aprire Recenti: {move.stdout.strip()}")
+    # Breve permanenza richiesta dal gesto touch per aprire Recenti:
+    # non è un'attesa di disponibilità e non sostituisce le verifiche di stato.
     time.sleep(0.8)
     up = adb_command(
         adb, "shell", "input", "motionevent", "UP",
@@ -521,13 +601,19 @@ def app_state_diagnostics(adb: str, serial: str) -> dict[str, object]:
 
 
 def force_stop_app_process(adb: str, serial: str) -> None:
-    """Arresta sempre il package, indipendentemente dalla presenza della task Recenti."""
-    stopped = adb_command(
-        adb, "shell", "am", "force-stop", APP_PACKAGE,
-        serial=serial, timeout=ADB_TIMEOUT,
+    """Arresta il package e verifica la scomparsa del PID entro il timeout."""
+    try:
+        result = force_stop_and_verify(
+            adb, serial, APP_PACKAGE,
+            timeout=APP_TIMEOUT, warning_after=WAIT_TIME,
+            adb_timeout=ADB_TIMEOUT, poll_interval=POLL_INTERVAL,
+        )
+    except AndroidAppProcessError as error:
+        fail(str(error))
+    print(
+        f"Processo {APP_PACKAGE} arrestato; assenza del PID verificata "
+        f"(PID precedente: {result.get('pid_before') or 'nessuno'})."
     )
-    if stopped.returncode != 0:
-        fail(f"Chiusura del processo {APP_PACKAGE} non riuscita: {stopped.stdout.strip()}")
 
 
 def close_app_from_recents(adb: str, serial: str) -> None:
@@ -850,11 +936,7 @@ def main() -> int:
             show_step(9, f"Chiusura iniziale app: {APP_NAME}")
             if present:
                 close_app_from_recents(adb, serial)
-            else:
-                stopped = adb_command(adb, "shell", "am", "force-stop", APP_PACKAGE,
-                                      serial=serial, timeout=ADB_TIMEOUT)
-                if stopped.returncode != 0:
-                    fail(f"Chiusura iniziale di {APP_NAME} non riuscita: {stopped.stdout.strip()}")
+            force_stop_app_process(adb, serial)
         elif app_mode == "keep" and process_running:
             print(f"Modalità keep: l'istanza esistente di {APP_NAME} viene conservata.")
         elif app_mode == "start" and (present or process_running):
@@ -890,14 +972,7 @@ def main() -> int:
     else:
         fail(f"Modalità app non riconosciuta: {app_mode}")
 
-    show_step(12, "Attesa programmata")
-    if app_mode in ("restart", "start", "keep"):
-        print(f"Attendo {WAIT_TIME:g} secondi.")
-        time.sleep(WAIT_TIME)
-    else:
-        print("SKIP: nessuna attesa richiesta dalla modalità app.")
-
-    show_step(13, "Diagnostica finale app")
+    show_step(12, "Diagnostica finale app")
     if app_mode != "none":
         final_state = app_state_diagnostics(adb, serial)
         FINAL_DIAGNOSTICS["app_final_state"] = final_state
@@ -913,17 +988,17 @@ def main() -> int:
         is_emulator=is_emulator,
         emulator_policy=EMULATOR_POLICY,
     ):
-        show_step(14, "Chiusura emulatore")
+        show_step(13, "Chiusura emulatore")
         print("SKIP: policy keep_open oppure dispositivo fisico.")
-        show_step(15, "Verifica chiusura emulatore")
+        show_step(14, "Verifica chiusura emulatore")
         print("SKIP: nessuna chiusura richiesta per questo dispositivo.")
     else:
-        show_step(14, "Chiusura emulatore")
+        show_step(13, "Chiusura emulatore")
         killed = adb_command(adb, "emu", "kill", serial=serial, timeout=ADB_TIMEOUT)
         if killed.returncode != 0:
             print(f"Avviso: adb emu kill ha restituito {killed.returncode}: {killed.stdout.strip()}")
 
-        show_step(15, "Verifica chiusura emulatore")
+        show_step(14, "Verifica chiusura emulatore")
 
         def emulator_stopped() -> tuple[bool, str]:
             rows = device_rows(adb)
@@ -943,6 +1018,22 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
+    except KeyboardInterrupt:
+        cleanup_owned_emulator_on_error()
+        FINAL_DIAGNOSTICS.update({
+            "result": "INTERRUPTED", "exit_code": 130, "stage": CURRENT_STAGE,
+            "error": "Operazione interrotta dall'utente con Ctrl+C.",
+        })
+        print(
+            f"\nINTERRUZIONE [{CURRENT_STAGE}]: operazione annullata da Ctrl+C.",
+            file=sys.stderr,
+            flush=True,
+        )
+        print(
+            "DIAGNOSTICA_FINALE=" + json.dumps(FINAL_DIAGNOSTICS, ensure_ascii=False),
+            file=sys.stderr,
+        )
+        raise SystemExit(130)
     except LifecycleError as error:
         cleanup_owned_emulator_on_error()
         FINAL_DIAGNOSTICS.update({

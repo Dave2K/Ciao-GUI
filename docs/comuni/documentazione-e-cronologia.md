@@ -24,10 +24,10 @@ Non confondere correzione applicata, test superato e conferma manuale. Un esito 
 
 Prefissi per nuove voci:
 - `GEN`: generale; `COM`: comune/trasversale.
-- `KUB`: Kubuntu/Linux; `WIN`: Windows; `MAC`: macOS.
+- `LIN`: Linux; `WIN`: Windows; `MAC`: macOS.
 - `AND`: Android; `IOS`: iOS; `WEB`: Web.
 
-Gli ID già assegnati sono permanenti e non vengono rinominati durante la migrazione (ad esempio `K01`–`K13`). Gli ID nuovi usano il prefisso dell'ambito e un progressivo, ad esempio `AND-001`. Non riutilizzare ID.
+Gli ID già assegnati sono permanenti e non vengono rinominati durante la migrazione (compresi gli eventuali ID storici con prefisso `LIN`). Gli ID nuovi usano il prefisso dell'ambito e un progressivo, ad esempio `AND-001`. Non riutilizzare ID.
 
 ## Fonti canoniche dei trace
 

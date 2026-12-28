@@ -8,7 +8,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 |---|---|
 | [generali/](generali/README.md) | Prodotto, architettura e decisioni valide per l'intero progetto |
 | [comuni/](comuni/README.md) | Regole, procedure e strumenti condivisi |
-| [targets/](targets/README.md) | Documentazione isolata per Kubuntu, Windows, macOS, Android, iOS e Web |
+| [targets/](targets/README.md) | Documentazione isolata per Linux, Windows, macOS, Android, iOS e Web |
 
 ## Istruzioni operative dell'assistente
 
@@ -53,7 +53,7 @@ La presenza di un nome di file nella documentazione astratta non costituisce di 
 - Nessun file vuoto creato per uniformità.
 - Una sola fonte canonica per ogni informazione; gli altri documenti rimandano a essa.
 - Documenti brevi, mirati e senza duplicazioni.
-- ID nuovi: `GEN`, `COM`, `KUB`, `WIN`, `MAC`, `AND`, `IOS`, `WEB`. Gli ID già assegnati restano invariati.
+- ID nuovi: `GEN`, `COM`, `LIN`, `WIN`, `MAC`, `AND`, `IOS`, `WEB`. Gli ID già assegnati restano invariati.
 - Timestamp in formato `AAAA-MM-GG HH:MM`, fuso `Europe/Rome`.
 
 ## Manutenzione

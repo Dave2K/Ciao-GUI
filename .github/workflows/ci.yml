@@ -36,6 +36,9 @@ jobs:
       - name: Validate project configuration
         run: python scripts/project-config/validate-project.py
 
+      - name: Validate VS Code tasks and workspaces
+        run: python scripts/test/validate-vscode-tasks.py
+
       - name: Test project configuration validator
         run: python -m unittest discover -s scripts/project-config/tests -p "test_validate_project.py" -v
 

@@ -24,7 +24,7 @@ Le fonti canoniche per verificare la mappatura sono [Architettura](architettura.
 | Repository | `Dave2K/Ciao-GUI` | Unica repository attualmente documentata |
 | Technology | Rust, Slint, Leptos, WebAssembly, HTML/CSS, Cargo, Trunk, IndexedDB, Google Drive API, Gradle, Android SDK, Xcode | Associate ai componenti secondo il ruolo effettivo |
 | Platform | Linux, Windows, macOS, Android, iOS, Web Browser | Piattaforme di esecuzione |
-| Host | Kubuntu/Linux, Windows, macOS | Sistemi di sviluppo/build/test distinti |
+| Host | Linux, Windows, macOS | Sistemi di sviluppo/build/test distinti |
 | Target | Native Linux/Windows/macOS Desktop, Native Android/iOS, Web Browser, Web Server Linux/Windows | Profili di destinazione separati |
 | Artifact | Eseguibile desktop, APK, bundle iOS, bundle Web statico, eseguibile Web Server | Tipi logici, non singoli output di build |
 

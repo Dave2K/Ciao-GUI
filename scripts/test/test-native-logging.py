@@ -85,7 +85,7 @@ def main() -> int:
         try:
             project = load_project_config(ROOT)
             env["CARGO_TARGET_DIR"] = str(resolve_build_layout_path(
-                ROOT, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+                ROOT, project, "host.linux", "target.native-linux-desktop", "native/cargo",
             ))
         except ProjectConfigError as error:
             print(f"FAIL: configurazione build Native non valida: {error}", file=sys.stderr)
@@ -156,7 +156,7 @@ def main() -> int:
 
         print("\n===== LIMITI NON COPERTI DA QUESTO TEST =====")
         print("DA VERIFICARE MANUALMENTE: apertura visiva del MessageBox dopo la registrazione.")
-        print("WRITE/FLUSH: guasti simulati nei test unitari; resta la conferma pratica sul filesystem Kubuntu.")
+        print("WRITE/FLUSH: guasti simulati nei test unitari; resta la conferma pratica sul filesystem Linux.")
         print("UI: il callback è invocato sul cambio sincrono di opened; il rendering grafico resta da verificare manualmente.")
         print("ESITO: test Rust, cablaggio statico, write/flush simulati e logger runtime; test UI end-to-end non eseguito.")
         return 0

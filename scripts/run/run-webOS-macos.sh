@@ -5,7 +5,7 @@ set -Eeuo pipefail
 fail() { echo "ERRORE: $*" >&2; exit 1; }
 require_command() { command -v "$1" >/dev/null 2>&1 || fail "Comando '$1' non trovato."; }
 
-[[ "$(uname -s)" == "Darwin" ]] || fail "Script riservato a macOS. Su Kubuntu/Linux usare: python3 scripts/run/run-webOS.py"
+[[ "$(uname -s)" == "Darwin" ]] || fail "Script riservato a macOS. Su Linux usare: python3 scripts/run/run-webOS.py"
 HOST_OS="macos"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
@@ -94,7 +94,7 @@ if [[ "$HOST_OS" == "linux" ]]; then
         echo "Log backend: $API_LOG"
     fi
 else
-    echo "Backend Google Drive locale automatico disponibile per ora soltanto su Kubuntu/Linux."
+    echo "Backend Google Drive locale automatico disponibile per ora soltanto su Linux."
 fi
 
 case "$PROFILE" in

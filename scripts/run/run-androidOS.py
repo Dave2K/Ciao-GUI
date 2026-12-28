@@ -14,13 +14,13 @@ RUNNER = ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"
 
 
 def build_command(arguments: Sequence[str]) -> list[str]:
-    """Costruisce il comando del componente Android condiviso."""
+    """Inoltra la CLI; gli ID scenario sono risolti dal runner tramite project.json."""
     return [sys.executable, str(RUNNER), *arguments]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     if not sys.platform.startswith("linux"):
-        print("Questo launcher Android deve essere eseguito su Kubuntu/Linux.", file=sys.stderr)
+        print("Questo launcher Android deve essere eseguito su Linux.", file=sys.stderr)
         return 1
     if not RUNNER.is_file():
         print(f"Orchestratore Android non trovato: {RUNNER}", file=sys.stderr)

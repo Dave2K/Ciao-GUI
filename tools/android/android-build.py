@@ -339,7 +339,7 @@ def prepare_context(args: argparse.Namespace, project: dict | None = None) -> Bu
     project = project or getattr(args, "project", None)
     if not isinstance(project, dict):
         fail("Configurazione project.json non disponibile per il build layout Android.")
-    host = {"Linux": "host.kubuntu", "Windows": "host.windows", "Darwin": "host.macos"}.get(platform.system())
+    host = {"Linux": "host.linux", "Windows": "host.windows", "Darwin": "host.macos"}.get(platform.system())
     if host is None:
         fail(f"Host Android non supportato: {platform.system()}")
     try:

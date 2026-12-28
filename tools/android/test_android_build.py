@@ -371,7 +371,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                 "schema_version": 2,
                 "execution": {
                     "build_layout": [{
-                        "host": "host.kubuntu",
+                        "host": "host.linux",
                         "target": "target.native-android",
                         "directories": directories,
                     }]

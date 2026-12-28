@@ -2,9 +2,9 @@
 
 **Target:** Leptos CSR / WebAssembly tramite Trunk.
 
-## Kubuntu e macOS
+## Linux e macOS
 
-Su Kubuntu/Linux:
+Su Linux:
 
 ```bash
 python3 scripts/run/run-webOS.py --debug
@@ -41,7 +41,7 @@ Senza `-Profile`, lo script usa Release.
 
 Su Linux l'interprete Playwright è il virtualenv dichiarato in `execution.environment.platform.linux.targets.web.modules.python.playwright.virtualenv`; la suite non ripiega su un Python globale se il virtualenv configurato manca. Il test usa Chromium headless e non interagisce con il browser personale.
 
-La CI Linux installa Trunk e Playwright/Chromium sul runner GitHub-hosted e lancia `python3 scripts/test/test-suite.py --step web-e2e`. La CI esegue inoltre i test backend e il check di compilazione WASM. Questi risultati non certificano l'avvio del launcher interattivo nella sessione Kubuntu o macOS.
+La CI Linux installa Trunk e Playwright/Chromium sul runner GitHub-hosted e lancia `python3 scripts/test/test-suite.py --step web-e2e`. La CI esegue inoltre i test backend e il check di compilazione WASM. Questi risultati non certificano l'avvio del launcher interattivo nella sessione Linux o macOS.
 
 ## VS Code e debug WebAssembly
 

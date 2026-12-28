@@ -4,7 +4,7 @@ Prima di intervenire su un problema raccogliere evidenze riproducibili. Il probl
 
 ## Dati da raccogliere
 
-- host e target (ad esempio Kubuntu → Android);
+- host e target (ad esempio Linux → Android);
 - versione OS, toolchain, SDK e runtime;
 - branch e commit;
 - profilo Debug/Release;

@@ -21,14 +21,16 @@ SPEC.loader.exec_module(LAUNCHER)
 
 class AndroidLauncherTests(unittest.TestCase):
     def test_command_delegates_to_shared_runner_and_preserves_arguments(self):
-        command = LAUNCHER.build_command(["-path", "/tmp/android-params.json"])
+        command = LAUNCHER.build_command(["-c", "/tmp/android-params.json", "--scenario", "run_debug"])
         self.assertEqual(
             command,
             [
                 sys.executable,
                 str(LAUNCHER.RUNNER),
-                "-path",
+                "-c",
                 "/tmp/android-params.json",
+                "--scenario",
+                "run_debug",
             ],
         )
 
@@ -49,14 +51,16 @@ class AndroidLauncherTests(unittest.TestCase):
     def test_propagates_runner_exit_code_and_uses_repository_root(self, run):
         run.return_value = subprocess.CompletedProcess([], 7)
         with mock.patch.object(LAUNCHER.sys, "platform", "linux"):
-            result = LAUNCHER.main(["-path", "custom.json"])
+            result = LAUNCHER.main(["-c", "custom.json", "--scenario", "run_debug"])
         self.assertEqual(result, 7)
         run.assert_called_once_with(
             [
                 sys.executable,
                 str(LAUNCHER.RUNNER),
-                "-path",
+                "-c",
                 "custom.json",
+                "--scenario",
+                "run_debug",
             ],
             cwd=LAUNCHER.ROOT,
             check=False,

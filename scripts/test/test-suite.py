@@ -119,9 +119,71 @@ def capture_android_target_avd_state(
     return running_avds(adb, emulator).get(avd_name)
 
 
+def run_adb_command_with_warning(
+    command: list[str],
+    *,
+    timeout: float,
+    warning_after: float,
+    description: str,
+    serial: str,
+) -> subprocess.CompletedProcess[str]:
+    """Esegue un comando ADB: wait_time avvisa, timeout termina il comando."""
+    started = time.monotonic()
+    process = subprocess.Popen(
+        command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    )
+    try:
+        if 0 < warning_after < timeout:
+            try:
+                output, _ = process.communicate(timeout=warning_after)
+            except subprocess.TimeoutExpired as warning:
+                elapsed = time.monotonic() - started
+                partial = warning.output or ""
+                if isinstance(partial, bytes):
+                    partial = partial.decode(errors="replace")
+                print(
+                    f"WARNING [Android/test-suite]: {description} ancora in corso dopo "
+                    f"{elapsed:.1f}s; AVD serial={serial}; wait_time={warning_after:g}s; "
+                    f"timeout={timeout:g}s; comando={' '.join(command)}. "
+                    "Continuo ad attendere; Ctrl+C interrompe. "
+                    f"Ultima risposta: {partial.strip()[-1000:] or 'nessun output.'}",
+                    flush=True,
+                )
+                try:
+                    output, _ = process.communicate(timeout=max(0.01, timeout - elapsed))
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    output, _ = process.communicate()
+                    raise AvdSelectionError(
+                        f"TIMEOUT dopo {timeout:g}s durante {description} per AVD {serial}: "
+                        f"{' '.join(command)}. Output: {(output or '').strip()[-2000:]}"
+                    )
+        else:
+            try:
+                output, _ = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate()
+                raise AvdSelectionError(
+                    f"TIMEOUT dopo {timeout:g}s durante {description} per AVD {serial}: "
+                    f"{' '.join(command)}. Output: {(output or '').strip()[-2000:]}"
+                )
+    except KeyboardInterrupt:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.communicate(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.communicate()
+        raise
+    return subprocess.CompletedProcess(command, process.returncode, output or "")
+
+
 def finalize_android_target_avd(
     adb: str, emulator: str, *, avd_name: str | None,
     initial_serial: str | None, selected_serial: str | None, timeout: float,
+    warning_after: float, adb_timeout: float,
 ) -> str:
     """Ripristina lo stato AVD del target aggregato dopo smoke e probe."""
     active = running_avds(adb, emulator)
@@ -138,20 +200,42 @@ def finalize_android_target_avd(
         return "AVD target già spento; nessuno shutdown necessario."
     if not serial.startswith("emulator-"):
         raise AvdSelectionError(f"Il seriale target {serial!r} non identifica un AVD.")
-    stopped = subprocess.run(
+    if timeout <= 0 or adb_timeout <= 0 or warning_after < 0:
+        raise AvdSelectionError("Timeout e wait_time per lo shutdown AVD non validi.")
+    started = time.monotonic()
+    deadline = started + timeout
+
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise AvdSelectionError(f"TIMEOUT dopo {timeout:g}s prima di arrestare AVD {serial}.")
+    stopped = run_adb_command_with_warning(
         [adb, "-s", serial, "emu", "kill"],
-        text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        timeout=max(timeout, 5), check=False,
+        timeout=min(adb_timeout, remaining),
+        warning_after=min(warning_after, remaining),
+        description="richiesta di arresto AVD",
+        serial=serial,
     )
     if stopped.returncode != 0:
         raise AvdSelectionError(
             f"Arresto AVD {serial} non riuscito (exit {stopped.returncode}): {stopped.stdout.strip()}"
         )
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        devices = subprocess.run(
-            [adb, "devices"], text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=max(timeout, 5), check=False,
+
+    warned = False
+    last_response = "richiesta adb emu kill completata"
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise AvdSelectionError(
+                f"TIMEOUT dopo {timeout:g}s: AVD {serial} ancora presente in ADB. "
+                f"Ultima risposta: {last_response}"
+            )
+        elapsed = time.monotonic() - started
+        devices = run_adb_command_with_warning(
+            [adb, "devices"],
+            timeout=min(adb_timeout, remaining),
+            warning_after=max(0, min(warning_after - elapsed, remaining)),
+            description="verifica disconnessione AVD",
+            serial=serial,
         )
         if devices.returncode != 0:
             raise AvdSelectionError(f"Verifica shutdown ADB non riuscita: {devices.stdout.strip()}")
@@ -159,10 +243,22 @@ def finalize_android_target_avd(
             line.split() and line.split()[0] == serial
             for line in devices.stdout.splitlines()[1:]
         )
+        last_response = (
+            f"seriale {serial} ancora presente; output adb devices: "
+            f"{devices.stdout.strip()[-1000:]}"
+        )
         if not present:
             return f"AVD avviato dalla suite ({serial}) arrestato e disconnesso da ADB."
-        time.sleep(0.5)
-    raise AvdSelectionError(f"Timeout: AVD {serial} ancora presente in ADB dopo lo shutdown.")
+        elapsed = time.monotonic() - started
+        if not warned and warning_after > 0 and elapsed >= warning_after:
+            print(
+                f"WARNING [Android/test-suite]: AVD {serial} ancora presente dopo "
+                f"{elapsed:.1f}s; wait_time={warning_after:g}s, timeout={timeout:g}s. "
+                f"Ultima risposta: {last_response}. Continuo ad attendere; Ctrl+C interrompe.",
+                flush=True,
+            )
+            warned = True
+        time.sleep(min(0.5, max(0, deadline - time.monotonic())))
 
 
 def cleanup_android_target_app(env: dict[str, str], project: dict[str, Any]) -> dict[str, Any] | None:
@@ -173,7 +269,9 @@ def cleanup_android_target_app(env: dict[str, str], project: dict[str, Any]) -> 
     profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
     package = profile["app_package"]
     return force_stop_and_verify(
-        env.get("ADB", "adb"), serial, package, timeout=profile["cleanup_timeout"],
+        env.get("ADB", "adb"), serial, package,
+        timeout=profile["cleanup_timeout"], warning_after=profile["wait_time"],
+        adb_timeout=profile["adb_timeout"],
     )
 
 
@@ -450,7 +548,7 @@ def android_gradle_executable(
 
 def build_layout_host_id(host: str) -> str:
     try:
-        return {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}[host]
+        return {"linux": "host.linux", "windows": "host.windows", "macos": "host.macos"}[host]
     except KeyError as error:
         raise ProjectConfigError(f"Host senza build layout: {host}") from error
 
@@ -543,6 +641,9 @@ def main() -> int:
 
     os.chdir(ROOT)
     base_env = os.environ.copy()
+    android_profiles = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]
+    base_env["CIAO_GUI_ANDROID_WAIT_TIME"] = str(android_profiles["ui_e2e"]["wait_time"])
+    base_env["CIAO_GUI_ANDROID_ADB_TIMEOUT"] = str(android_profiles["ui_e2e"]["adb_timeout"])
     host = host_name()
     target_steps = {
         "linux-desktop": ("manifest", "format", "test-runner", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
@@ -725,7 +826,12 @@ def main() -> int:
                         active_avds = running_avds(base_env.get("ADB", "adb"), resolve_emulator_path())
                         serial = active_avds.get(android_profile_name or "", "")
                     app_cleanup = (
-                        force_stop_and_verify(base_env.get("ADB", "adb"), serial, settings_profile["app_package"], timeout=settings_profile["cleanup_timeout"])
+                        force_stop_and_verify(
+                            base_env.get("ADB", "adb"), serial, settings_profile["app_package"],
+                            timeout=settings_profile["cleanup_timeout"],
+                            warning_after=settings_profile["wait_time"],
+                            adb_timeout=settings_profile["adb_timeout"],
+                        )
                         if serial else None
                     )
                 if app_cleanup is not None:
@@ -757,6 +863,8 @@ def main() -> int:
                         initial_serial=android_initial_serial,
                         selected_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL") or None,
                         timeout=cleanup_profile["cleanup_timeout"],
+                        warning_after=cleanup_profile["wait_time"],
+                        adb_timeout=cleanup_profile["adb_timeout"],
                     )
                     aggregate_results.append({
                         "name": "Ripristino stato iniziale AVD - " + cleanup_message,
@@ -865,6 +973,12 @@ def main() -> int:
         )
 
     if args.step in ("all", "test-runner"):
+        run_command(
+            "Validazione configurazione task e workspace VS Code",
+            [sys.executable, str(ROOT / "scripts" / "test" / "validate-vscode-tasks.py")],
+            base_env,
+            results,
+        )
         run_command(
             "Test automatici del runner e della messaggistica",
             [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts" / "test" / "tests"), "-p", "test_test_suite_output.py"],
@@ -992,9 +1106,9 @@ def main() -> int:
     if args.step == "web-e2e":
         if host not in ("linux", "windows"):
             results.append(
-                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux e Windows"}
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Linux e Windows"}
             )
-            print("[BLOCKED] Web browser E2E: step supportato su Kubuntu/Linux e Windows.")
+            print("[BLOCKED] Web browser E2E: step supportato su Linux e Windows.")
         elif shutil.which("trunk") is None:
             results.append(
                 {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Trunk non disponibile nel PATH"}
@@ -1038,9 +1152,9 @@ def main() -> int:
     if args.step == "native-logging":
         if host != "linux":
             results.append(
-                {"name": "Logging Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Logging Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Logging Native: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Logging Native: step supportato solo su Linux.")
         else:
             run_command(
                 "Test logging Native Linux",
@@ -1052,9 +1166,9 @@ def main() -> int:
     if args.step == "native-storage":
         if host != "linux":
             results.append(
-                {"name": "Storage To Do Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Storage To Do Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Storage Native: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Storage Native: step supportato solo su Linux.")
         else:
             run_command(
                 "Test storage To Do Native Linux",
@@ -1080,21 +1194,21 @@ def main() -> int:
     if args.step == "android-auth-bridge":
         # Test JVM del gateway Google: proxy locale, nessun account o accesso di rete.
         if host != "linux":
-            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
-            print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
+            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Linux"})
+            print("[BLOCKED] Test JVM bridge Google: step supportato su Linux.")
         else:
             try:
                 gradle = android_gradle_executable(project, ROOT, host)
                 gradle_user_home = resolve_build_layout_path(
-                    ROOT, project, "host.kubuntu", "target.native-android",
+                    ROOT, project, "host.linux", "target.native-android",
                     "android/cache/gradle/user-home",
                 )
                 gradle_build_dir = resolve_build_layout_path(
-                    ROOT, project, "host.kubuntu", "target.native-android",
+                    ROOT, project, "host.linux", "target.native-android",
                     "android/gradle/build",
                 )
                 gradle_project_cache = resolve_build_layout_path(
-                    ROOT, project, "host.kubuntu", "target.native-android",
+                    ROOT, project, "host.linux", "target.native-android",
                     "android/cache/gradle/project-cache",
                 )
             except ProjectConfigError as error:
@@ -1124,9 +1238,9 @@ def main() -> int:
     if args.step == "android-smoke":
         if host != "linux":
             results.append(
-                {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Smoke test Android: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Smoke test Android: step supportato solo su Linux.")
         elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
@@ -1157,8 +1271,8 @@ def main() -> int:
 
     if args.step == "native-ui-e2e":
         if host not in ("linux", "windows"):
-            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux e Windows"})
-            print("[BLOCKED] UI E2E Native Desktop: step supportato su Kubuntu/Linux e Windows.")
+            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Linux e Windows"})
+            print("[BLOCKED] UI E2E Native Desktop: step supportato su Linux e Windows.")
         else:
             run_command(
                 "UI E2E Native Desktop Slint",
@@ -1170,8 +1284,8 @@ def main() -> int:
 
     if args.step == "android-ui-e2e":
         if host != "linux":
-            results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
-            print("[BLOCKED] UI E2E Android: step supportato su Kubuntu/Linux.")
+            results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Linux"})
+            print("[BLOCKED] UI E2E Android: step supportato su Linux.")
         elif base_env.get("CIAO_GUI_ANDROID_RUNNER_ACTIVE") != "1":
             # Entry point pubblico: il runner prepara toolchain runtime, avvia l'AVD,
             # compila/installa l'APK e gestisce cleanup e report.
@@ -1205,9 +1319,9 @@ def main() -> int:
     if args.step == "android-ui-probe":
         if host != "linux":
             results.append(
-                {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Probe UI Android: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Probe UI Android: step supportato solo su Linux.")
         elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}

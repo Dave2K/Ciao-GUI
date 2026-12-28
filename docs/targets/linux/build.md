@@ -1,6 +1,6 @@
-# Build e avvio — Kubuntu / Linux desktop
+# Build e avvio — Linux desktop
 
-**Host:** Kubuntu/Linux. **Target:** Native desktop.
+**Host:** Linux. **Target:** Native desktop.
 
 ## Launcher principale
 
@@ -29,6 +29,7 @@ I percorsi di Cargo, log e report sono risolti da `project.json` → `execution.
 
 - `01 RUN - Desktop Debug`
 - `02 RUN - Desktop Release`
+- `05 RUN - Android Debug (Linux)` — build Debug, installazione e avvio Ciao-GUI senza test; app ed emulatore restano aperti.
 - `20 CONTROL - Check Native`
 - `Ciao-GUI: build desktop Debug` — build preliminare del debugger CodeLLDB.
 
@@ -48,7 +49,7 @@ Legge la versione minima di Trunk dalla configurazione dell'host e risolve Cargo
 
 ## Output e verifiche
 
-`scripts/setup/setup-build.py` prepara soltanto le directory dichiarate per l'host corrente. Su Kubuntu seleziona `host.kubuntu` e predispone i percorsi Native Linux, Web Linux e Android; non crea directory Windows, macOS o iOS. Le directory E2E e i report sono inclusi nei layout del rispettivo host/target.
+`scripts/setup/setup-build.py` prepara soltanto le directory dichiarate per l'host corrente. Su Linux seleziona `host.linux` e predispone i percorsi Native Linux, Web Linux e Android; non crea directory Windows, macOS o iOS. Le directory E2E e i report sono inclusi nei layout del rispettivo host/target.
 
 La CI Linux esegue su Ubuntu GitHub-hosted:
 - validazione del desktop entry;
@@ -56,7 +57,7 @@ La CI Linux esegue su Ubuntu GitHub-hosted:
 - Native UI E2E tramite Xvfb;
 - test backend Web, compilazione WASM e Web E2E tramite Playwright.
 
-Questi risultati coprono i runner e gli scenari dichiarati nella [guida testing](testing.md). Le verifiche che richiedono l'host Kubuntu reale o AVD locali restano distinte; non sono dedotte dal PASS Ubuntu.
+Questi risultati coprono i runner e gli scenari dichiarati nella [guida testing](testing.md). Le verifiche che richiedono l'host Linux reale o AVD locali restano distinte; non sono dedotte dal PASS Ubuntu.
 
 Prerequisiti e toolchain sono descritti in [toolchain.md](toolchain.md).
 

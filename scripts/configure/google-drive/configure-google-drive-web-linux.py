@@ -71,7 +71,7 @@ def configure(home: Path, xdg_config_home: str | None, input_fn=input, secret_fn
     output("\nConfigurazione Google Drive Web per Ciao-GUI (Linux)")
     output(f"Cartella privata: {app_dir}\n")
     output("Inserisci il Client ID e il Client Secret del client OAuth di tipo Applicazione web.")
-    output("Il Client Secret viene richiesto senza mostrarlo e resta soltanto su Kubuntu.")
+    output("Il Client Secret viene richiesto senza mostrarlo e resta soltanto su Linux.")
     output("Invio senza digitare un valore mantiene il dato già salvato.\n")
 
     id_prompt = ("Client ID già presente. Nuovo Client ID (Invio per mantenere quello attuale): "

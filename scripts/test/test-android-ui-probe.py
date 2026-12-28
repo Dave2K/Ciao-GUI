@@ -44,6 +44,14 @@ def main() -> int:
 
     serial = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
     try:
+        warning_after = float(os.environ.get("CIAO_GUI_ANDROID_WAIT_TIME", "5"))
+        adb_timeout = float(os.environ.get("CIAO_GUI_ANDROID_ADB_TIMEOUT", "15"))
+        if warning_after < 0 or adb_timeout <= 0:
+            raise ValueError("CIAO_GUI_ANDROID_WAIT_TIME deve essere >= 0 e CIAO_GUI_ANDROID_ADB_TIMEOUT > 0.")
+    except ValueError as error:
+        print(f"FAIL: soglia wait_time non valida: {error}")
+        return 2
+    try:
         serial = choose_running_avd(
             adb, resolve_emulator_path(),
             requested_serial=serial or None if not args.avd_name else None,
@@ -55,7 +63,10 @@ def main() -> int:
             print(f"FAIL: {PACKAGE} non è installata sull'emulatore {serial}.")
             return 1
 
-        prelaunch = force_stop_and_verify(adb, serial, PACKAGE, timeout=30)
+        prelaunch = force_stop_and_verify(
+            adb, serial, PACKAGE, timeout=30,
+            warning_after=warning_after, adb_timeout=adb_timeout,
+        )
         print(
             "PASS: processo precedente arrestato e verificato "
             f"(PID precedente: {prelaunch['pid_before'] or 'assente'})."
@@ -145,7 +156,10 @@ def main() -> int:
         else:
             print("UIAutomator espone controlli cliccabili: la prossima iterazione può automatizzare le azioni usando i nodi identificati.")
         print("NOTA: probe diagnostico non distruttivo; non modifica dati, non simula tocchi e non è un test funzionale UI.")
-        cleanup = force_stop_and_verify(adb, serial, PACKAGE, timeout=30)
+        cleanup = force_stop_and_verify(
+            adb, serial, PACKAGE, timeout=30,
+            warning_after=warning_after, adb_timeout=adb_timeout,
+        )
         print(
             "PASS: processo arrestato al termine della probe "
             f"(PID precedente: {cleanup['pid_before'] or 'assente'})."

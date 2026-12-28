@@ -4,10 +4,13 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -83,6 +86,101 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "pipeline")
         self.assertEqual(config["profile"], "Release")
 
+    def test_run_debug_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
+        config = RUNNER.load_configuration(["--scenario", "run_debug"])
+        self.assertEqual(config["mode"], "run")
+        self.assertEqual(config["app_name"], "Ciao-GUI")
+        self.assertEqual(config["app_package"], "com.dave2k.ciaogui")
+        self.assertEqual(config["profile"], "Debug")
+        self.assertIsNone(config["test_script"])
+        self.assertTrue(config["keep_app_open"])
+        self.assertEqual(config["emulator_policy"], "keep_open")
+
+    def test_run_release_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
+        config = RUNNER.load_configuration(["--scenario", "run_release"])
+        self.assertEqual(config["mode"], "run")
+        self.assertEqual(config["app_name"], "Ciao-GUI")
+        self.assertEqual(config["app_package"], "com.dave2k.ciaogui")
+        self.assertEqual(config["profile"], "Release")
+        self.assertIsNone(config["test_script"])
+        self.assertTrue(config["keep_app_open"])
+        self.assertEqual(config["emulator_policy"], "keep_open")
+
+    def test_run_mode_builder_and_cleanup_preserve_interactive_app(self):
+        config = RUNNER.load_configuration(["--scenario", "run_debug"])
+        self.assertFalse(RUNNER.builder_params(config)["ui_testing"])
+        self.assertEqual(
+            RUNNER.cleanup_emulator_policy(config, avd_started_by_runner=True),
+            "keep_open",
+        )
+
+    def test_run_cleanup_keeps_app_only_after_successful_launch(self):
+        config = RUNNER.load_configuration(["--scenario", "run_debug"])
+        self.assertEqual(RUNNER.cleanup_app_mode(config, primary_error=None), "keep")
+        self.assertEqual(
+            RUNNER.cleanup_app_mode(config, primary_error="build failed"),
+            "none",
+        )
+
+    def test_other_cleanup_modes_keep_existing_contract(self):
+        lifecycle = RUNNER.load_configuration(["--scenario", "lifecycle_only"])
+        ui_e2e = RUNNER.load_configuration(["--scenario", "ui_e2e"])
+        installed = RUNNER.load_configuration(["--scenario", "default"])
+        self.assertEqual(RUNNER.cleanup_app_mode(lifecycle, primary_error=None), "none")
+        self.assertEqual(RUNNER.cleanup_app_mode(ui_e2e, primary_error=None), "stop")
+        self.assertEqual(RUNNER.cleanup_app_mode(installed, primary_error=None), "keep")
+
+    def test_run_mode_rejects_functional_test_script(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": "tools/android/app-test-runner/test_android_settings.py",
+            "keep_app_open": True,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "mode=run"):
+            self.load(self.project_path)
+
+    def test_run_mode_rejects_functional_test_args(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": ["--smoke"],
+            "keep_app_open": True,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
+            self.load(self.project_path)
+
+    def test_run_mode_requires_app_to_remain_open(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": [],
+            "keep_app_open": False,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_app_open"):
+            self.load(self.project_path)
+
+    def test_run_mode_requires_avd_to_remain_open(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": [],
+            "keep_app_open": True,
+            "emulator_policy": "close_after",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "emulator_policy"):
+            self.load(self.project_path)
+
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
         default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])
@@ -131,7 +229,7 @@ class RunnerConfigTests(unittest.TestCase):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         entry = next(
             item for item in project["execution"]["build_layout"]
-            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+            if item["host"] == "host.linux" and item["target"] == "target.native-android"
         )
         entry["directories"] = [
             "custom-host/" + value
@@ -151,7 +249,7 @@ class RunnerConfigTests(unittest.TestCase):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
         entry = next(
             item for item in project["execution"]["build_layout"]
-            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+            if item["host"] == "host.linux" and item["target"] == "target.native-android"
         )
         entry["directories"] = [
             "custom-host/" + value
@@ -165,6 +263,48 @@ class RunnerConfigTests(unittest.TestCase):
                 RUNNER.android_log_directory("Debug"),
                 root / "build/custom-host/android/logs/debug",
             )
+
+    def test_run_process_wait_time_warns_without_terminating_the_process(self):
+        process = mock.Mock()
+        process.returncode = 0
+        process.poll.return_value = 0
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired("android-build", 1, output="gradle task running"),
+            ("build complete", None),
+        ]
+        output = io.StringIO()
+        with (
+            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
+            mock.patch.object(RUNNER.time, "monotonic", side_effect=[0, 1]),
+            redirect_stdout(output),
+        ):
+            completed = RUNNER.run_process(
+                ["python", "android-build.py"], timeout=30,
+                warning_after=1, label="build APK",
+            )
+        self.assertEqual(completed.stdout, "build complete")
+        self.assertIn("WARNING [Android/runner]", output.getvalue())
+        self.assertIn("build APK", output.getvalue())
+        self.assertIn("Ctrl+C", output.getvalue())
+
+    def test_run_process_ctrl_c_terminates_the_running_child(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.communicate.side_effect = [
+            KeyboardInterrupt(),
+            subprocess.TimeoutExpired("android-build", 5),
+            ("", None),
+        ]
+        with (
+            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            RUNNER.run_process(
+                ["python", "android-build.py"], timeout=30,
+                warning_after=0, label="build APK",
+            )
+        process.terminate.assert_called_once_with()
+        process.communicate.assert_called_with(timeout=2)
 
     def test_unknown_scenario_is_rejected(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
@@ -359,7 +499,8 @@ class RunnerConfigTests(unittest.TestCase):
             )
         self.assertEqual(result, expected)
         stop.assert_called_once_with(
-            "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15,
+            "adb", "emulator-5554", "com.dave2k.ciaogui",
+            timeout=15, warning_after=0, adb_timeout=None,
         )
 
     def test_ui_e2e_force_stop_helper_propagates_unverified_process(self):

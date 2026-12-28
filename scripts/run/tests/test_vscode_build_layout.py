@@ -50,7 +50,7 @@ class VscodeBuildLayoutTests(unittest.TestCase):
 
     def test_debugger_binary_matches_configured_native_build_layout(self):
         configured_target = resolve_build_layout_path(
-            ROOT, self.project, "host.kubuntu",
+            ROOT, self.project, "host.linux",
             "target.native-linux-desktop", "native/cargo",
         )
         expected = "${workspaceFolder}/" + (configured_target / "debug" / "ciao-gui").relative_to(ROOT).as_posix()

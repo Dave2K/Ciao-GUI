@@ -41,7 +41,7 @@ def wait_for_server(process: subprocess.Popen[str], timeout: float = 180.0) -> N
 
 
 def web_e2e_paths(config_path: str | None = None) -> dict[str, Path]:
-    host_ids = {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}
+    host_ids = {"linux": "host.linux", "windows": "host.windows", "macos": "host.macos"}
     host_id = host_ids.get(HOST)
     native_target_ids = {
         "linux": "target.native-linux-desktop",

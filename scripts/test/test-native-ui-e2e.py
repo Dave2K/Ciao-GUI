@@ -100,7 +100,7 @@ def desktop_report_directory() -> Path:
     if sys.platform == "win32":
         host_id, target_id = "host.windows", "target.native-windows-desktop"
     elif sys.platform.startswith("linux"):
-        host_id, target_id = "host.kubuntu", "target.native-linux-desktop"
+        host_id, target_id = "host.linux", "target.native-linux-desktop"
     else:
         raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
     try:
@@ -117,7 +117,7 @@ def desktop_cargo_target() -> Path:
     if sys.platform == "win32":
         host_id, target_id = "host.windows", "target.native-windows-desktop"
     elif sys.platform.startswith("linux"):
-        host_id, target_id = "host.kubuntu", "target.native-linux-desktop"
+        host_id, target_id = "host.linux", "target.native-linux-desktop"
     else:
         raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
     try:

@@ -4,7 +4,7 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 
 | Host | Root locale |
 |---|---|
-| Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Linux | `/home/davide/My_Workspace/repos/Ciao-GUI` |
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
 | macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
@@ -17,18 +17,19 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 3. Prima di un pull verificare e salvaguardare le modifiche locali.
 4. Usare `git pull --ff-only origin main` per la sincronizzazione ordinaria; non creare merge impliciti.
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
-6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
+6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Linux.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
 
 ## Flusso di modifica e integrazione tramite Pull Request
 
 1. Sincronizzare il clone locale con `main` e verificare che la working tree sia pulita.
 2. Creare un branch dedicato alla modifica, senza lavorare direttamente su `main`.
-3. Eseguire i controlli locali pertinenti, quindi pubblicare il branch e aprire una Pull Request verso `main`.
-4. Attendere il completamento dei controlli GitHub Actions previsti dalla PR.
-5. Se un controllo fallisce, correggere sullo stesso branch e attendere una nuova esecuzione completa.
-6. Integrare la PR soltanto quando tutti i controlli richiesti risultano PASS.
-7. Dopo il merge, sincronizzare i cloni locali su `main`.
+3. Eseguire i controlli locali in modo progressivo: controlli mirati dopo modifiche circoscritte, suite pertinente dopo un insieme coerente, CI locale completa dopo una modifica sostanziale.
+4. Revisionare il diff e creare commit coerenti dopo i controlli locali pertinenti; non attendere la conclusione delle Actions per committare o proseguire con attività indipendenti.
+5. Pubblicare il branch e aprire o aggiornare la Pull Request verso `main`. Ogni push sul branch PR aggiorna la CI remota; le run superate possono essere annullate.
+6. Proseguire con attività indipendenti mentre la CI è in corso. In caso di FAIL, correggere sullo stesso branch e pubblicare un nuovo commit.
+7. Integrare la PR soltanto quando tutti i controlli richiesti sono PASS sullo SHA esatto della head corrente.
+8. Dopo il merge, verificare la CI avviata dal push su `main` e sincronizzare i cloni locali.
 
 La sincronizzazione ordinaria continua a usare `main`. **Nei comandi operativi destinati all'utente il branch va sempre selezionato esplicitamente**: invocare `scripts/chk-pull.py --branch main` per la sincronizzazione ordinaria e `--branch NOME` per qualsiasi altro branch. Non affidarsi al branch predefinito dello script o al branch che risulta già selezionato nel clone. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
 
@@ -50,7 +51,7 @@ La preparazione delle directory è idempotente e locale al clone. Stato e copert
 
 Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
 
-## Utility check-pull per Kubuntu
+## Utility check-pull per Linux
 
 L'utility Python è `scripts/chk-pull.py`. La CLI supporta un branch predefinito, ma nei comandi documentati e copiabili va sempre passato esplicitamente `--branch BRANCH`. Per la sincronizzazione ordinaria:
 
@@ -61,8 +62,6 @@ python3 scripts/chk-pull.py --branch main
 Per passare a un altro branch remoto:
 
 ```bash
-python3 scripts/chk-pull.py -b nome-branch
-# oppure
 python3 scripts/chk-pull.py --branch nome-branch
 ```
 
@@ -70,7 +69,7 @@ La sequenza è: verifica del repository e del remote `origin`; controllo della w
 
 Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia. Il precedente collaudo Bash è una baseline storica e non certifica la nuova implementazione Python, che sarà verificata nel giro di test successivo.
 
-## Procedura di avvio Kubuntu
+## Procedura di avvio Linux
 
 Per una sessione ordinaria, dalla shell:
 
@@ -109,4 +108,6 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
 - **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
 - **2026-12-26:** confermato `main` come branch di integrazione e allineata la sincronizzazione senza parametri di `chk-pull.py`.
-- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.\n- **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch (`--branch main` per la sincronizzazione ordinaria); aggiornate le procedure Kubuntu, Windows e macOS.
+- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.
+- **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch con `--branch` (`--branch main` per la sincronizzazione ordinaria); allineato anche l'esempio per gli altri branch.
+- **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.

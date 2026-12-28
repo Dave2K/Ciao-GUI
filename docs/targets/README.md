@@ -4,32 +4,31 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 
 | Target | Prefisso ID | Host di sviluppo | Cartella |
 |---|---|---|---|
-| Kubuntu / Linux desktop | `KUB` | Kubuntu | [kubuntu/](kubuntu/README.md) |
+| Linux desktop | `LIN` | Linux | [Linux](linux/README.md) |
 | Windows desktop | `WIN` | VM Windows | [windows/](windows/README.md) |
 | macOS desktop | `MAC` | VM macOS | [macos/](macos/README.md) |
-| Android | `AND` | Kubuntu/Linux | [android/](android/README.md) |
+| Android | `AND` | Linux | [android/](android/README.md) |
 | iOS | `IOS` | macOS con Xcode | [ios/](ios/README.md) |
-| Web | `WEB` | Kubuntu, Windows o macOS | [web/](web/README.md) |
+| Web | `WEB` | Linux, Windows o macOS | [web/](web/README.md) |
 
 ## Guide omologhe
 
-| Argomento | Kubuntu | Windows | macOS | Android | iOS | Web |
+| Argomento | Linux | Windows | macOS | Android | iOS | Web |
 |---|---|---|---|---|---|---|
-| Ambiente | [ambiente](kubuntu/ambiente.md) | [ambiente](windows/ambiente.md) | [ambiente](macos/ambiente.md) | [ambiente](android/ambiente.md) | [ambiente](ios/ambiente.md) | [ambiente](web/ambiente.md) |
-| Build | [build](kubuntu/build.md) | [build](windows/build.md) | [build](macos/build.md) | [build](android/build.md) | [build](ios/build.md) | [build](web/build.md) |
-| Toolchain | [toolchain](kubuntu/toolchain.md) | [toolchain](windows/toolchain.md) | [toolchain](macos/toolchain.md) | [toolchain](android/toolchain.md) | [toolchain](ios/toolchain.md) | [toolchain](web/toolchain.md) |
-| Testing | [testing](kubuntu/testing.md) | [testing](windows/testing.md) | [testing](macos/testing.md) | [testing](android/testing.md) | [testing](ios/testing.md) | [testing](web/testing.md) |
+| Ambiente | [ambiente](linux/ambiente.md) | [ambiente](windows/ambiente.md) | [ambiente](macos/ambiente.md) | [ambiente](android/ambiente.md) | [ambiente](ios/ambiente.md) | [ambiente](web/ambiente.md) |
+| Build | [build](linux/build.md) | [build](windows/build.md) | [build](macos/build.md) | [build](android/build.md) | [build](ios/build.md) | [build](web/build.md) |
+| Toolchain | [toolchain](linux/toolchain.md) | [toolchain](windows/toolchain.md) | [toolchain](macos/toolchain.md) | [toolchain](android/toolchain.md) | [toolchain](ios/toolchain.md) | [toolchain](web/toolchain.md) |
+| Testing | [testing](linux/testing.md) | [testing](windows/testing.md) | [testing](macos/testing.md) | [testing](android/testing.md) | [testing](ios/testing.md) | [testing](web/testing.md) |
 
 ## Problemi aperti
 
 - [Problemi trasversali](../comuni/problemi-trasversali.md)
 - [Android](android/problemi.md)
-- [Windows](windows/problemi.md)
 - [macOS](macos/problemi.md)
 - [iOS](ios/problemi.md)
 - [Web](web/problemi.md)
 
-Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi del target nel registro precedente. Crearlo quando necessario.
+Linux e Windows non hanno un file `problemi.md` perché non risultano problemi esclusivi aperti per questi target. Crearlo quando necessario.
 
 ## Regole di isolamento
 
@@ -40,4 +39,4 @@ Kubuntu non ha un file `problemi.md` perché non risultano problemi esclusivi de
 - I nomi omologhi sono identici quando pertinenti; non creare file vuoti.
 - Le cronologie restano nel documento del target finché le attività sono aperte; creare `cronologia.md` soltanto quando serve.
 
-**Ultimo aggiornamento:** 2026-12-21 17:29.
+**Ultimo aggiornamento:** 2026-12-28 — aggiornato l'indice dei registri dei problemi aperti.

@@ -1,6 +1,6 @@
 # Testing — Android
 
-**Host CI e sviluppo:** Ubuntu GitHub-hosted / Kubuntu Linux. **Target:** Android, API stabile corrente.
+**Host CI e sviluppo:** Ubuntu GitHub-hosted / Linux Linux. **Target:** Android, API stabile corrente.
 
 ## Copertura GitHub Actions
 
@@ -11,13 +11,13 @@ Un job preliminare interroga il catalogo Android SDK stabile e seleziona automat
 | `Ciao_CI_Phone` | Pixel 7 Pro | Target `android` completo e `android-tools` |
 | `Ciao_CI_Tablet` | Nexus 7 | Target `android-tools` |
 
-Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, processi app, builder e test runtime Settings.
+Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, processi app, builder e test runtime Settings. Dopo le suite, il job Phone esegue anche il profilo App Test Runner `run_debug` tramite `scripts/run/run-androidOS.py`, lo stesso launcher della task Android (Linux); il report deve attestare build/install/launch/cleanup PASS, test funzionale SKIP, policy AVD `keep_open`, processo app attivo e Activity in primo piano.
 
 Il job Phone installa inoltre le librerie native Linux richieste dai test Rust eseguiti sull'host (incluso Fontconfig e le dipendenze X11/Wayland). Per la UI E2E, il launcher passa la porta MCP come extra dell'Intent Android; `android_main` la legge dalla `NativeActivity` e imposta `SLINT_MCP_PORT` prima di `slint::android::init`, così il server Slint viene attivato prima della creazione della finestra. La CI prepara JDK corrente (minimo 17), SDK Platform, Build-Tools, NDK e Gradle alle release stabili più recenti. Il Gradle scaricato dall'updater viene verificato con il checksum SHA-256 ufficiale. Le dipendenze Android Gradle risolvono l'ultima release stabile. Il livello API è determinato al momento dell'esecuzione, non fissato nel workflow o in `project.json`.
 
 Il PASS certifica gli scenari, le immagini e i runner GitHub-hosted effettivamente individuati in quella esecuzione. Non certifica dispositivi fisici, OEM differenti, account Google reali o configurazioni locali personalizzate.
 
-## Esecuzione su Kubuntu
+## Esecuzione su Linux
 
 Per riprodurre le suite con un AVD locale:
 
@@ -39,7 +39,7 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 - La CI usa emulatori x86_64 con la più recente API stabile per cui è disponibile un'immagine Google APIs; non certifica ARM fisico o device OEM.
 - OAuth/Google Drive con credenziali reali resta una verifica separata.
 - Non installare né creare AVD locali come parte automatica dei test. Se la ricognizione non trova un AVD, segnalare BLOCKED e fermarsi.
-- Non ripetere su Kubuntu test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
+- Non ripetere su Linux test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
 **Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
 
