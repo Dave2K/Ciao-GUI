@@ -422,6 +422,37 @@ class BuildPreparationTests(unittest.TestCase):
             env={"PATH": os.environ.get("PATH", "")},
         )
 
+    def test_copy_runtime_cxx_library_packages_matching_ndk_runtime(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            context = self.make_context(root)
+            runtime = (
+                context.ndk / "toolchains" / "llvm" / "prebuilt"
+                / context.ndk_host_tag / "sysroot" / "usr" / "lib"
+                / context.rust_target / "libc++_shared.so"
+            )
+            runtime.parent.mkdir(parents=True)
+            runtime.write_bytes(b"ndk-libcxx-runtime")
+            destination = android_build.copy_runtime_cxx_library(
+                context, context.jni_libs_dir
+            )
+            self.assertEqual(
+                destination,
+                context.jni_libs_dir / "x86_64" / "libc++_shared.so",
+            )
+            self.assertEqual(destination.read_bytes(), b"ndk-libcxx-runtime")
+
+    def test_copy_runtime_cxx_library_fails_when_ndk_runtime_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            context = self.make_context(root)
+            with self.assertRaisesRegex(
+                android_build.BuildError, "libc\+\+_shared.so"
+            ):
+                android_build.copy_runtime_cxx_library(
+                    context, context.jni_libs_dir
+                )
+
     def test_prepare_linker_sets_cargo_environment(self):
         with tempfile.TemporaryDirectory() as temp:
             context = self.make_context(Path(temp))
