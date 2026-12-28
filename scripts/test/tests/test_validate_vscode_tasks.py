@@ -182,6 +182,18 @@ class VscodeTaskValidationTests(unittest.TestCase):
         }
         self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
 
+    def test_invalid_platform_task_type_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "invalid-platform-type",
+                "command": "python",
+                "windows": {"type": "invalid"},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any(".windows: type deve essere" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
