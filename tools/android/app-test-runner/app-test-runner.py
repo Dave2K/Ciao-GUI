@@ -37,7 +37,7 @@ PARAM_KEYS = {
     "emulator_policy", "dry_run", "verbose",
 }
 OPTIONAL_PARAM_KEYS = {"app_activity"}
-MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
+MODES = ("run", "pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 ACTIVE_PROJECT_CONFIG: dict[str, Any] | None = None
@@ -141,10 +141,20 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     result["test_script"] = result["test_script"].strip() if result["test_script"] else None
     if result["mode"] == "existing_apk" and not result["apk_path"]:
         raise ConfigError("'apk_path' è obbligatorio con mode=existing_apk.")
-    if result["mode"] == "pipeline" and result["apk_path"]:
-        raise ConfigError("'apk_path' deve essere null con mode=pipeline: l'APK viene prodotto dal builder.")
+    if result["mode"] in ("pipeline", "run") and result["apk_path"]:
+        raise ConfigError("'apk_path' deve essere null con mode=pipeline/run: l'APK viene prodotto dal builder.")
     if result["mode"] in ("pipeline", "existing_apk", "installed_app") and not result["test_script"]:
         raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
+    if result["mode"] == "run" and result["test_script"] is not None:
+        raise ConfigError("'test_script' deve essere null con mode=run: RUN non esegue test funzionali.")
+    if result["mode"] == "run" and result["test_args"]:
+        raise ConfigError("test_args deve essere vuoto con mode=run: RUN non esegue test funzionali.")
+    if result["mode"] == "run" and result["apk_path"] is not None:
+        raise ConfigError("'apk_path' deve essere null con mode=run: APK prodotto dal builder.")
+    if result["mode"] == "run" and not result["keep_app_open"]:
+        raise ConfigError("keep_app_open deve essere true con mode=run.")
+    if result["mode"] == "run" and result["emulator_policy"] != "keep_open":
+        raise ConfigError("emulator_policy deve essere keep_open con mode=run.")
     if result["mode"] == "ui_e2e" and result["test_script"] is not None:
         raise ConfigError("'test_script' deve essere null con mode=ui_e2e: viene usata la suite android-ui-e2e.")
     if result["mode"] == "ui_e2e" and result["apk_path"] is not None:
@@ -345,6 +355,17 @@ def lifecycle_command(
     return command
 
 
+def cleanup_app_mode(config: dict[str, Any], *, primary_error: str | None) -> str:
+    """Evita di avviare un'app vecchia durante il cleanup di un RUN fallito."""
+    if config["mode"] == "lifecycle_only":
+        return "none"
+    if config["mode"] == "ui_e2e":
+        return "stop"
+    if config["mode"] == "run" and primary_error:
+        return "none"
+    return "keep" if config["keep_app_open"] else "stop"
+
+
 def cleanup_emulator_policy(
     config: dict[str, Any], *, avd_started_by_runner: bool,
     aggregate_suite: bool = False,
@@ -474,8 +495,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  modalità: {config['mode']}")
             print(f"  AVD: {config['avd_name'] or 'da scegliere dall’elenco AVD'}")
             print(f"  app: {config['app_name']} ({config['app_package']})")
-            print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e') else 'no'}")
-            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'existing_apk') else 'no'}")
+            print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'run') else 'no'}")
+            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'run', 'existing_apk') else 'no'}")
             test_label = "suite android-ui-e2e" if config["mode"] == "ui_e2e" else (config["test_script"] or "nessuno")
             cleanup_label = f"cleanup app/forwarding; policy AVD={config['emulator_policy']}"
             print(f"  test: {test_label}")
@@ -537,7 +558,7 @@ def main(argv: list[str] | None = None) -> int:
 
         apk_path: Path | None = None
         mode = config["mode"]
-        if mode in ("pipeline", "ui_e2e"):
+        if mode in ("pipeline", "ui_e2e", "run"):
             build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config))
             built = run_process(
                 builder_command(build_file, serial),
@@ -644,6 +665,8 @@ def main(argv: list[str] | None = None) -> int:
             }
             if tested.returncode != 0:
                 raise RunnerError(f"Suite UI E2E Android non superata (exit {tested.returncode}).")
+        elif mode == "run":
+            report["phases"]["test"] = {"status": "SKIP", "reason": "mode=run: esecuzione applicativa senza test"}
         elif mode != "lifecycle_only":
             test_script = (ROOT / config["test_script"]).resolve()
             if not test_script.is_file() or ROOT not in test_script.parents:
@@ -716,11 +739,7 @@ def main(argv: list[str] | None = None) -> int:
             except (RunnerError, OSError, ValueError) as error:
                 ui_forward_cleanup_error = str(error)
         if config is not None and not config["dry_run"] and (serial or avd_started_by_runner):
-            cleanup_mode = (
-                "none" if config["mode"] == "lifecycle_only"
-                else "stop" if config["mode"] == "ui_e2e"
-                else "keep" if config["keep_app_open"] else "stop"
-            )
+            cleanup_mode = cleanup_app_mode(config, primary_error=primary_error)
             effective_emulator_policy = cleanup_emulator_policy(
                 config,
                 avd_started_by_runner=avd_started_by_runner,

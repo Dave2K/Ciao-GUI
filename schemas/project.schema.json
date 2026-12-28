@@ -1170,7 +1170,10 @@
           ]
         },
         "emulator_policy": {
-          "enum": ["keep_open", "close_after"]
+          "enum": [
+            "keep_open",
+            "close_after"
+          ]
         },
         "dry_run": {
           "type": "boolean"
@@ -1260,6 +1263,7 @@
       "properties": {
         "mode": {
           "enum": [
+            "run",
             "pipeline",
             "existing_apk",
             "installed_app",
@@ -1341,7 +1345,11 @@
           "type": "boolean"
         },
         "emulator_policy": {
-          "enum": ["keep_open", "close_after", "restore_initial"]
+          "enum": [
+            "keep_open",
+            "close_after",
+            "restore_initial"
+          ]
         },
         "dry_run": {
           "type": "boolean"

@@ -83,6 +83,91 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "pipeline")
         self.assertEqual(config["profile"], "Release")
 
+    def test_run_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
+        config = RUNNER.load_configuration(["--scenario", "run"])
+        self.assertEqual(config["mode"], "run")
+        self.assertEqual(config["app_name"], "Ciao-GUI")
+        self.assertEqual(config["app_package"], "com.dave2k.ciaogui")
+        self.assertEqual(config["profile"], "Debug")
+        self.assertIsNone(config["test_script"])
+        self.assertTrue(config["keep_app_open"])
+        self.assertEqual(config["emulator_policy"], "keep_open")
+
+    def test_run_mode_builder_and_cleanup_preserve_interactive_app(self):
+        config = RUNNER.load_configuration(["--scenario", "run"])
+        self.assertFalse(RUNNER.builder_params(config)["ui_testing"])
+        self.assertEqual(
+            RUNNER.cleanup_emulator_policy(config, avd_started_by_runner=True),
+            "keep_open",
+        )
+
+    def test_run_cleanup_keeps_app_only_after_successful_launch(self):
+        config = RUNNER.load_configuration(["--scenario", "run"])
+        self.assertEqual(RUNNER.cleanup_app_mode(config, primary_error=None), "keep")
+        self.assertEqual(
+            RUNNER.cleanup_app_mode(config, primary_error="build failed"),
+            "none",
+        )
+
+    def test_other_cleanup_modes_keep_existing_contract(self):
+        lifecycle = RUNNER.load_configuration(["--scenario", "lifecycle_only"])
+        ui_e2e = RUNNER.load_configuration(["--scenario", "ui_e2e"])
+        installed = RUNNER.load_configuration(["--scenario", "default"])
+        self.assertEqual(RUNNER.cleanup_app_mode(lifecycle, primary_error=None), "none")
+        self.assertEqual(RUNNER.cleanup_app_mode(ui_e2e, primary_error=None), "stop")
+        self.assertEqual(RUNNER.cleanup_app_mode(installed, primary_error=None), "keep")
+
+    def test_run_mode_rejects_functional_test_script(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": "tools/android/app-test-runner/test_android_settings.py",
+            "keep_app_open": True,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "mode=run"):
+            self.load(self.project_path)
+
+    def test_run_mode_rejects_functional_test_args(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": ["--smoke"],
+            "keep_app_open": True,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
+            self.load(self.project_path)
+
+    def test_run_mode_requires_app_to_remain_open(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": [],
+            "keep_app_open": False,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_app_open"):
+            self.load(self.project_path)
+
+    def test_run_mode_requires_avd_to_remain_open(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": [],
+            "keep_app_open": True,
+            "emulator_policy": "close_after",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "emulator_policy"):
+            self.load(self.project_path)
+
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
         default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])

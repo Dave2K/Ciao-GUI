@@ -11,7 +11,11 @@ Il workflow `.github/workflows/ci.yml` usa questi job GitHub-hosted su Ubuntu:
 - **Linux host infrastructure and Rust validation:** preparazione workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
 - **Android SDK resolver + emulator runtime:** il resolver individua l'API stabile più recente e seleziona esclusivamente system image con percorso API numerico associato a una SDK Platform stabile. Le directory Preview/Canary e le API non corrispondenti sono escluse. I job Phone/Tablet aggiornano la toolchain Android da `project.json`, verificano JDK e `--check-only`, poi eseguono i target `android` e `android-tools` su AVD effimeri con nomi indipendenti dall'API.
 
-Il target `android` sul Phone comprende Authorization Bridge JVM, build/installazione, Native UI E2E, smoke test e UI probe. `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, app-process, builder e integrazione runtime con Android Settings.
+Il target `android` sul Phone comprende Authorization Bridge JVM, build/installazione, Native UI E2E, smoke test e UI probe. `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, app-process, builder e integrazione runtime con Android Settings. Il job Phone esegue inoltre lo scenario RUN-only reale tramite `scripts/run/run-androidOS.py`, verificando dal report build/install/launch/cleanup PASS, test funzionale SKIP, policy AVD `keep_open`, processo app attivo e Activity in primo piano.
+
+## Separazione RUN / TEST Android
+
+La task VS Code `05 RUN - Android (Kubuntu)` richiama `--scenario run`: compila Ciao-GUI in Debug, installa l'APK e avvia l'app senza eseguire test funzionali o smoke test. App ed emulatore restano aperti al termine. Per le verifiche usare le suite Android dedicate oppure gli scenari `pipeline` e `ui_e2e` dell'App Test Runner.
 
 Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selezionata durante il run; non certifica dispositivi fisici o profili OEM diversi.
 

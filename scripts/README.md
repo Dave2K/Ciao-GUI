@@ -86,7 +86,7 @@ La ricerca dei log è circoscritta ai log di build Android e ai file `daemon-*.o
 
 ### Launcher Android Python
 
-`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è centralizzata in `project.json` → `execution.tools.android.app_test_runner.profiles`: usare `--scenario pipeline` per la pipeline ordinaria Ciao-GUI oppure `--scenario ui_e2e` per UI E2E. `-c FILE` seleziona un progetto alternativo. Su Kubuntu 26.10, `py_compile` e 5/5 test unitari sono PASS; pipeline ordinaria e UI E2E runtime sono PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`). Non è previsto un launcher Bash alternativo su Linux.
+`run/run-androidOS.py` è l'entry point Python Linux del launcher Android e delega l'intero flusso a `tools/android/app-test-runner/app-test-runner.py`, senza duplicare lifecycle, build, installazione, test o cleanup. La configurazione è centralizzata in `project.json` → `execution.tools.android.app_test_runner.profiles`: usare `--scenario run` per compilare/installare/avviare Ciao-GUI senza test e lasciare app/AVD aperti; `--scenario pipeline` per la pipeline ordinaria Ciao-GUI oppure `--scenario ui_e2e` per UI E2E. `-c FILE` seleziona un progetto alternativo. Su Kubuntu 26.10, `py_compile` e 5/5 test unitari sono PASS; pipeline ordinaria e UI E2E runtime sono PASS con JDK 17 (report UI E2E `app-test-runner-20261224-235005.json`). Non è previsto un launcher Bash alternativo su Linux.
 
 ### Launcher Web Windows Python
 
