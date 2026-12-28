@@ -78,6 +78,24 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                 self.assertEqual(module.main([], script_file=MODULE_PATH), 1)
         runner.assert_not_called()
 
+
+    def test_main_requires_rustup_before_running_commands(self):
+        with patch.object(module.platform, "system", return_value="Darwin"):
+            with patch.object(module.shutil, "which", return_value=None):
+                with patch.object(module.subprocess, "run") as runner:
+                    self.assertEqual(module.main([], script_file=MODULE_PATH), 1)
+        runner.assert_not_called()
+
+    def test_main_requires_cargo_before_running_commands(self):
+        def which(name):
+            return "/usr/bin/rustup" if name == "rustup" else None
+
+        with patch.object(module.platform, "system", return_value="Darwin"):
+            with patch.object(module.shutil, "which", side_effect=which):
+                with patch.object(module.subprocess, "run") as runner:
+                    self.assertEqual(module.main([], script_file=MODULE_PATH), 1)
+        runner.assert_not_called()
+
     def test_ios_targets_for_apple_silicon(self):
         self.assertEqual(
             module.ios_rust_targets("arm64"),
