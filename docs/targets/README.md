@@ -24,7 +24,6 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 
 - [Problemi trasversali](../comuni/problemi-trasversali.md)
 - [Android](android/problemi.md)
-- [Windows](windows/problemi.md)
 - [macOS](macos/problemi.md)
 - [iOS](ios/problemi.md)
 - [Web](web/problemi.md)

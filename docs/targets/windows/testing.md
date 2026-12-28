@@ -48,6 +48,8 @@ La preparazione Windows tramite task 30 installa e verifica Python, Playwright e
 
 ## Baseline registrate
 
+- **Data esatta non ricostruita — collaudo ACL OAuth Desktop (PowerShell): PASS su Windows.** Il test isolato `scripts/test/test-google-drive-oauth-windows.ps1` ha verificato la creazione dei due file temporanei con valori fittizi e ACL con accesso completo soltanto all'utente corrente, a SYSTEM e ad Administrators. Commit testato: `b251a73bc81efdf81659a0ced386b2302e1c0b49`. La prova riguarda l'helper PowerShell e non dimostra il consenso OAuth reale né la parità della conversione Python, ancora da verificare su Windows.
+
 - **22/12/2026 — suite aggregata Windows desktop:** eseguito `python scripts/test/test-suite.py --target windows-desktop`. **Esito: PASS=6, FAIL=0, BLOCKED=0, SKIP=1.** Sono riusciti manifest Cargo, formattazione Rust, test Rust, Native check, UI E2E Native Desktop Slint e Web E2E Playwright. La fase di test Rust ha superato 52 test complessivi: 24 `ciao-core`, 24 Native e 4 i18n. L'E2E Native Desktop ha superato tutti i 7 scenari; Web Playwright ha superato tutti i 15 controlli. L'unico SKIP riguarda il controllo della sintassi shell, non eseguito perché Bash non è disponibile nell'ambiente Windows. Report aggregato: `build/windows/test-reports/test-suite-target-windows-desktop.json`. L'output non identifica lo SHA del commit testato: non viene quindi attribuito un commit a questa esecuzione.
 
 - **21/12/2026:** task `22 CONTROL - Verifica test e check Rust`: 84/84 test superati su Windows (24 `ciao-core`, 24 `ciao-gui-native`, 36 `ciao-gui-web-server`); doc-test 0, nessun errore. `cargo check --locked -p ciao-gui-native` completato senza errori o avvisi riportati. Le fasi hanno riutilizzato gli artefatti già compilati.

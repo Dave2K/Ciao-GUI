@@ -8,6 +8,5 @@
 - [Toolchain](toolchain.md)
 - [Build](build.md)
 - [Testing](testing.md)
-- [Problemi](problemi.md)
 
-**Ultimo aggiornamento:** 2026-12-21 17:29.
+**Ultimo aggiornamento:** 2026-12-28 — rimossi i riferimenti al registro problemi Windows, ora privo di voci aperte.
