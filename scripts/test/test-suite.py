@@ -548,7 +548,7 @@ def android_gradle_executable(
 
 def build_layout_host_id(host: str) -> str:
     try:
-        return {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}[host]
+        return {"linux": "host.linux", "windows": "host.windows", "macos": "host.macos"}[host]
     except KeyError as error:
         raise ProjectConfigError(f"Host senza build layout: {host}") from error
 
@@ -1106,9 +1106,9 @@ def main() -> int:
     if args.step == "web-e2e":
         if host not in ("linux", "windows"):
             results.append(
-                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux e Windows"}
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Linux e Windows"}
             )
-            print("[BLOCKED] Web browser E2E: step supportato su Kubuntu/Linux e Windows.")
+            print("[BLOCKED] Web browser E2E: step supportato su Linux e Windows.")
         elif shutil.which("trunk") is None:
             results.append(
                 {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Trunk non disponibile nel PATH"}
@@ -1152,9 +1152,9 @@ def main() -> int:
     if args.step == "native-logging":
         if host != "linux":
             results.append(
-                {"name": "Logging Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Logging Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Logging Native: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Logging Native: step supportato solo su Linux.")
         else:
             run_command(
                 "Test logging Native Linux",
@@ -1166,9 +1166,9 @@ def main() -> int:
     if args.step == "native-storage":
         if host != "linux":
             results.append(
-                {"name": "Storage To Do Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Storage To Do Native Linux", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Storage Native: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Storage Native: step supportato solo su Linux.")
         else:
             run_command(
                 "Test storage To Do Native Linux",
@@ -1194,21 +1194,21 @@ def main() -> int:
     if args.step == "android-auth-bridge":
         # Test JVM del gateway Google: proxy locale, nessun account o accesso di rete.
         if host != "linux":
-            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
-            print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
+            results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": "step supportato su Linux"})
+            print("[BLOCKED] Test JVM bridge Google: step supportato su Linux.")
         else:
             try:
                 gradle = android_gradle_executable(project, ROOT, host)
                 gradle_user_home = resolve_build_layout_path(
-                    ROOT, project, "host.kubuntu", "target.native-android",
+                    ROOT, project, "host.linux", "target.native-android",
                     "android/cache/gradle/user-home",
                 )
                 gradle_build_dir = resolve_build_layout_path(
-                    ROOT, project, "host.kubuntu", "target.native-android",
+                    ROOT, project, "host.linux", "target.native-android",
                     "android/gradle/build",
                 )
                 gradle_project_cache = resolve_build_layout_path(
-                    ROOT, project, "host.kubuntu", "target.native-android",
+                    ROOT, project, "host.linux", "target.native-android",
                     "android/cache/gradle/project-cache",
                 )
             except ProjectConfigError as error:
@@ -1238,9 +1238,9 @@ def main() -> int:
     if args.step == "android-smoke":
         if host != "linux":
             results.append(
-                {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Smoke test Android: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Smoke test Android: step supportato solo su Linux.")
         elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Smoke test Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
@@ -1271,8 +1271,8 @@ def main() -> int:
 
     if args.step == "native-ui-e2e":
         if host not in ("linux", "windows"):
-            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux e Windows"})
-            print("[BLOCKED] UI E2E Native Desktop: step supportato su Kubuntu/Linux e Windows.")
+            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Linux e Windows"})
+            print("[BLOCKED] UI E2E Native Desktop: step supportato su Linux e Windows.")
         else:
             run_command(
                 "UI E2E Native Desktop Slint",
@@ -1284,8 +1284,8 @@ def main() -> int:
 
     if args.step == "android-ui-e2e":
         if host != "linux":
-            results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Kubuntu/Linux"})
-            print("[BLOCKED] UI E2E Android: step supportato su Kubuntu/Linux.")
+            results.append({"name": "UI E2E Android AVD", "status": "BLOCKED", "reason": "step supportato su Linux"})
+            print("[BLOCKED] UI E2E Android: step supportato su Linux.")
         elif base_env.get("CIAO_GUI_ANDROID_RUNNER_ACTIVE") != "1":
             # Entry point pubblico: il runner prepara toolchain runtime, avvia l'AVD,
             # compila/installa l'APK e gestisce cleanup e report.
@@ -1319,9 +1319,9 @@ def main() -> int:
     if args.step == "android-ui-probe":
         if host != "linux":
             results.append(
-                {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Kubuntu/Linux"}
+                {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "step supportato solo su Linux"}
             )
-            print("[BLOCKED] Probe UI Android: step supportato solo su Kubuntu/Linux.")
+            print("[BLOCKED] Probe UI Android: step supportato solo su Linux.")
         elif shutil.which(base_env.get("ADB", "adb")) is None:
             results.append(
                 {"name": "Probe UI Android ADB", "status": "BLOCKED", "reason": "adb non disponibile nel PATH"}
