@@ -149,7 +149,7 @@
   ],
   "hosts": [
     {
-      "id": "host.kubuntu",
+      "id": "host.linux",
       "name": "Linux",
       "description": "Host principale di sviluppo; compila e testa Native Linux e Android e supporta sviluppo/test Web.",
       "roles": [
@@ -458,7 +458,7 @@
     },
     {
       "type": "host_platform",
-      "from": "host.kubuntu",
+      "from": "host.linux",
       "to": "platform.linux"
     },
     {
@@ -517,8 +517,8 @@
       "to": "target.native-linux-desktop",
       "support": "verified",
       "evidence_refs": [
-        "docs/targets/kubuntu/build.md",
-        "docs/targets/kubuntu/testing.md"
+        "docs/targets/linux/build.md",
+        "docs/targets/linux/testing.md"
       ]
     },
     {
@@ -559,7 +559,7 @@
       "support": "verified",
       "evidence_refs": [
         "docs/targets/web/testing.md",
-        "docs/targets/kubuntu/build.md"
+        "docs/targets/linux/build.md"
       ]
     },
     {
@@ -568,8 +568,8 @@
       "to": "target.native-linux-desktop",
       "support": "verified",
       "evidence_refs": [
-        "docs/targets/kubuntu/build.md",
-        "docs/targets/kubuntu/testing.md"
+        "docs/targets/linux/build.md",
+        "docs/targets/linux/testing.md"
       ]
     },
     {
@@ -610,7 +610,7 @@
       "support": "verified",
       "evidence_refs": [
         "docs/targets/web/testing.md",
-        "docs/targets/kubuntu/build.md"
+        "docs/targets/linux/build.md"
       ]
     },
     {
@@ -702,7 +702,7 @@
   "execution": {
     "build_layout": [
       {
-        "host": "host.kubuntu",
+        "host": "host.linux",
         "target": "target.native-linux-desktop",
         "directories": [
           "linux/native/cargo/debug",
@@ -717,7 +717,7 @@
         ]
       },
       {
-        "host": "host.kubuntu",
+        "host": "host.linux",
         "target": "target.web-browser",
         "directories": [
           "linux/web/cargo/debug",
@@ -732,7 +732,7 @@
         ]
       },
       {
-        "host": "host.kubuntu",
+        "host": "host.linux",
         "target": "target.native-android",
         "directories": [
           "android/cargo/debug",
@@ -832,19 +832,19 @@
     ],
     "host_targets": [
       {
-        "host": "host.kubuntu",
+        "host": "host.linux",
         "target": "target.native-linux-desktop",
         "implementation": "implemented",
         "verification": "passed"
       },
       {
-        "host": "host.kubuntu",
+        "host": "host.linux",
         "target": "target.web-browser",
         "implementation": "implemented",
         "verification": "passed"
       },
       {
-        "host": "host.kubuntu",
+        "host": "host.linux",
         "target": "target.native-android",
         "implementation": "implemented",
         "verification": "passed"
@@ -936,7 +936,7 @@
         "enabled": true,
         "implementation": "implemented",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ]
@@ -948,7 +948,7 @@
         "enabled": true,
         "implementation": "partial",
         "hosts": [
-          "host.kubuntu"
+          "host.linux"
         ]
       },
       {
@@ -958,7 +958,7 @@
         "enabled": true,
         "implementation": "implemented",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ]
@@ -970,7 +970,7 @@
         "enabled": true,
         "implementation": "implemented",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ]
@@ -982,7 +982,7 @@
         "enabled": true,
         "implementation": "implemented",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ]
@@ -994,7 +994,7 @@
         "enabled": true,
         "implementation": "partial",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ]
@@ -1006,7 +1006,7 @@
         "name": "Rust",
         "kind": "language-toolchain",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ],
@@ -1017,7 +1017,7 @@
         "name": "Trunk",
         "kind": "web-build",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ],
@@ -1028,7 +1028,7 @@
         "name": "Android SDK",
         "kind": "mobile-build",
         "hosts": [
-          "host.kubuntu"
+          "host.linux"
         ],
         "enabled": true
       },
@@ -1037,7 +1037,7 @@
         "name": "Android NDK",
         "kind": "native-cross-compile",
         "hosts": [
-          "host.kubuntu"
+          "host.linux"
         ],
         "enabled": true
       },
@@ -1046,7 +1046,7 @@
         "name": "Gradle",
         "kind": "android-build",
         "hosts": [
-          "host.kubuntu"
+          "host.linux"
         ],
         "enabled": true
       },
@@ -1064,7 +1064,7 @@
         "name": "Python",
         "kind": "automation",
         "hosts": [
-          "host.kubuntu",
+          "host.linux",
           "host.windows",
           "host.macos"
         ],
