@@ -49,6 +49,8 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 - **29/12/2026:** configuratore Google Drive OAuth iOS macOS `scripts/configure/google-drive/configure-google-drive-ios-macos.py`: suite `test_configure_google_drive_ios_macos.py` **14/14 PASS** su host macOS. Verificati validazione del suffisso Google, mantenimento del valore, scrittura staged e permessi directory 700/file 600 in directory temporanee. Nessuna autenticazione o verifica delle credenziali presso Google.
 
 
+- **29/12/2026:** lettore legacy `tools/common/config.py` per `params.json` verificato su host macOS: suite `python3 -m unittest discover -s tools/common -p "test_config.py" -v` **13/13 PASS**. Verificati risoluzione dei percorsi, parsing JSON/BOM, chiavi ammesse/obbligatorie, argomento `-path` e validatori di scelta, booleano e numero. La prova riguarda il contratto legacy isolato, non certifica i consumer né la migrazione a `project.json`.
+
 - **29/12/2026:** modulo comune `tools/common/project_config.py` verificato su host macOS: suite `python3 -m unittest tools.common.test_project_config -v` **12/12 PASS**. Verificati caricamento `project.json` v2, risoluzione dei percorsi indipendente dal cwd, fixture canonica, chiavi duplicate e risoluzione/sicurezza del build layout.
 
 - **29/12/2026:** wrapper `scripts/lib/with-modern-bash.py` verificato su host macOS: suite `test_with_modern_bash.py` **8/8 PASS**; prova d'integrazione tramite wrapper con Bash Homebrew reale **5.3.20(1)-release**, eseguibile `/usr/local/opt/bash/bin/bash`, e argomenti `-c` inoltrati correttamente.
