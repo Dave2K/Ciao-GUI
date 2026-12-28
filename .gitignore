@@ -28,3 +28,6 @@ __pycache__/
 
 # Configurazioni operative locali degli strumenti Python
 **/params.json
+
+# Rust formatter logs
+rustfmt-log*
