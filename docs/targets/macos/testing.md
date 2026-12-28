@@ -12,7 +12,7 @@ python3 scripts/test/test-suite.py --target python-unit-tests
 
 Include i test dei moduli macOS/iOS con dipendenze simulate; non sostituisce build Xcode, firma/provisioning, Simulator, test su iPhone reale o prove runtime Native/Web.
 
-Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Kubuntu non certifica il runtime macOS.
+Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Linux non certifica il runtime macOS.
 
 Comando aggregato: `python3 scripts/test/test-suite.py --target macos-desktop`. Per una verifica circoscritta usare `--step <nome>`.
 
@@ -24,7 +24,7 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 ## Copertura da allineare
 
-- **Native Desktop:** riprodurre su macOS gli scenari E2E già presenti su Kubuntu, con report macOS dedicato.
+- **Native Desktop:** riprodurre su macOS gli scenari E2E già presenti su Linux, con report macOS dedicato.
 - **Web:** integrare Playwright nella suite macOS, includendo navigazione, To Do, IndexedDB e import/export JSON.
 - La suite aggregata `macos-desktop` attualmente non include gli step E2E Native Desktop e Web. Predisporre Playwright soltanto quando l'integrazione Web E2E macOS sarà implementata.
 
