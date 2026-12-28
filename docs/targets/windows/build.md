@@ -18,7 +18,7 @@ Le task VS Code `02 RUN - Desktop Release` e `01 RUN - Desktop Debug` selezionan
 
 ## Output
 
-Gli artefatti restano nel clone Windows sotto `build/`; non copiarli su Kubuntu o macOS.
+Gli artefatti restano nel clone Windows sotto `build/`; non copiarli su Linux o macOS.
 
 ## Cronologia
 
