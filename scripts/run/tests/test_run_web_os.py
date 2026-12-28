@@ -149,7 +149,7 @@ class RunWebTests(unittest.TestCase):
         server = repo / f"build/{host}/web/cargo/debug/ciao-gui-web-server"
         server.touch()
         server.chmod(0o755)
-        host_id = "host.kubuntu" if host == "linux" else "host.macos"
+        host_id = "host.linux" if host == "linux" else "host.macos"
         platform_id = "linux" if host == "linux" else "macos"
         project = {
             "schema_version": 2,
