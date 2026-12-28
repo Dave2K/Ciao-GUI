@@ -93,6 +93,14 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertTrue(config["keep_app_open"])
         self.assertEqual(config["emulator_policy"], "keep_open")
 
+    def test_run_mode_builder_and_cleanup_preserve_interactive_app(self):
+        config = RUNNER.load_configuration(["--scenario", "run"])
+        self.assertFalse(RUNNER.builder_params(config)["ui_testing"])
+        self.assertEqual(
+            RUNNER.cleanup_emulator_policy(config, avd_started_by_runner=True),
+            "keep_open",
+        )
+
     def test_run_mode_rejects_functional_test_script(self):
         self.write_params({
             "mode": "run",

@@ -482,8 +482,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  modalità: {config['mode']}")
             print(f"  AVD: {config['avd_name'] or 'da scegliere dall’elenco AVD'}")
             print(f"  app: {config['app_name']} ({config['app_package']})")
-            print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e') else 'no'}")
-            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'existing_apk') else 'no'}")
+            print(f"  build: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'run') else 'no'}")
+            print(f"  installazione: {'sì' if config['mode'] in ('pipeline', 'ui_e2e', 'run', 'existing_apk') else 'no'}")
             test_label = "suite android-ui-e2e" if config["mode"] == "ui_e2e" else (config["test_script"] or "nessuno")
             cleanup_label = f"cleanup app/forwarding; policy AVD={config['emulator_policy']}"
             print(f"  test: {test_label}")
