@@ -16,7 +16,7 @@ from tools.common.project_config import (
 class ProjectConfigLoaderTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name) / "repo"
+        self.root = Path(self.temp.name).resolve() / "repo"
         self.root.mkdir()
         self.document = {
             "schema_version": 2,
