@@ -66,10 +66,10 @@ def build_environment(
 ) -> dict[str, str]:
     project = project_document or load_project_config(repo_dir, config_path)
     cargo_target = resolve_build_layout_path(
-        repo_dir, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+        repo_dir, project, "host.linux", "target.native-linux-desktop", "native/cargo",
     )
     log_dir = resolve_build_layout_path(
-        repo_dir, project, "host.kubuntu", "target.native-linux-desktop",
+        repo_dir, project, "host.linux", "target.native-linux-desktop",
         f"native/logs/{profile_dir}",
     )
     env = os.environ.copy()
@@ -117,7 +117,7 @@ def run(
     try:
         project = load_project_config(repo_dir, config_path)
         cargo_target_dir = resolve_build_layout_path(
-            repo_dir, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+            repo_dir, project, "host.linux", "target.native-linux-desktop", "native/cargo",
         )
     except ProjectConfigError as error:
         raise RunnerError(f"Configurazione build Native non valida: {error}") from error
