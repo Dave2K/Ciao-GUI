@@ -234,17 +234,28 @@ def version_tuple(value: str) -> tuple[int, ...] | None:
 
 def find_ndk(sdk: Path) -> tuple[Path, str]:
     configured = os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME")
-    candidates = [Path(configured).expanduser()] if configured else sorted(
-        (sdk / "ndk").glob("*"), key=lambda item: version_tuple(item.name) or (), reverse=True
-    )
+    candidates: list[Path] = []
+    if configured:
+        candidates.append(Path(configured).expanduser())
+    candidates.extend((sdk / "ndk").glob("*"))
+
+    installed: list[tuple[tuple[int, ...], Path, str]] = []
+    seen: set[Path] = set()
     for candidate in candidates:
+        if candidate in seen:
+            continue
+        seen.add(candidate)
         properties = candidate / "source.properties"
         if not candidate.is_dir() or not properties.is_file():
             continue
         match = re.search(r"^Pkg\.Revision\s*=\s*(.+?)\s*$", properties.read_text(encoding="utf-8"), re.MULTILINE)
         revision = match.group(1) if match else ""
-        if revision and version_tuple(revision):
-            return candidate.resolve(), revision
+        parsed = version_tuple(revision) if re.fullmatch(r"\d+(?:\.\d+){1,3}", revision) else None
+        if parsed:
+            installed.append((parsed, candidate.resolve(), revision))
+    if installed:
+        _, path, revision = max(installed, key=lambda item: item[0])
+        return path, revision
     fail("Android NDK stabile non trovato. Eseguire prima la task 30 UPDATE oppure impostare ANDROID_NDK_ROOT.")
 
 
