@@ -34,6 +34,8 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 
 I percorsi di cache e installazione Gradle sono risolti tramite `resolve_build_layout_path`; il virtualenv Playwright è obbligatoriamente configurato. Non esistono fallback hardcoded per questi percorsi. Configurazioni mancanti, ambigue, non valide o esterne alla root producono un errore esplicito.
 
+L'aggiornamento Android verifica gli artefatti reali della SDK Platform, dei Build-Tools e dell'NDK dopo l'installazione. Se la Platform stabile più recente risulta presente come directory ma non contiene `android.jar`, l'updater rimuove soltanto quel pacchetto incompleto e lo reinstalla prima della verifica finale.
+
 La directory dell'Android SDK resta una preferenza locale: viene rilevata tramite `ANDROID_SDK_ROOT`/`ANDROID_HOME` o il percorso convenzionale dell'utente. Non viene salvata in `project.json`. La scelta e la creazione degli AVD restano operazioni distinte dall'installazione dell'SDK; lo script non crea profili AVD.
 
 ## Verifiche automatiche
