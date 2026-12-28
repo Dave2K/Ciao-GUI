@@ -581,7 +581,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
         project = {
             "execution": {
                 "build_layout": [{
-                    "host": "host.kubuntu",
+                    "host": "host.linux",
                     "target": "target.native-linux-desktop",
                     "directories": ["custom-host/test-reports"],
                 }]
