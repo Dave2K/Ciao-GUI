@@ -61,10 +61,10 @@ def build_invocation(
 ) -> tuple[list[str], dict[str, str]]:
     project = project or load_project_config(root, config_path)
     cargo_target = resolve_build_layout_path(
-        root, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+        root, project, "host.linux", "target.native-linux-desktop", "native/cargo",
     )
     log_dir = resolve_build_layout_path(
-        root, project, "host.kubuntu", "target.native-linux-desktop", f"native/logs/{profile}",
+        root, project, "host.linux", "target.native-linux-desktop", f"native/logs/{profile}",
     )
     helper = root / "scripts" / "build" / "linux-native-cargo.py"
     if not helper.is_file():
@@ -89,7 +89,7 @@ def run(
     config_path: str | None = None,
 ) -> int:
     if not sys.platform.startswith("linux"):
-        raise LauncherError("Questo script è riservato a Kubuntu/Linux.")
+        raise LauncherError("Questo script è riservato a Linux.")
     root = resolve_repository(script_path)
     project = load_project_config(root, config_path)
     profile = resolve_profile(choice, input_fn=input_fn, stdout=stdout)
