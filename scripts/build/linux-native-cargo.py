@@ -69,11 +69,11 @@ def run(
             project = load_project_config(root, config_path)
             if not process_env.get("CARGO_TARGET_DIR"):
                 process_env["CARGO_TARGET_DIR"] = str(resolve_build_layout_path(
-                    root, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+                    root, project, "host.linux", "target.native-linux-desktop", "native/cargo",
                 ))
             if not process_env.get("CIAO_GUI_LOG_DIR"):
                 process_env["CIAO_GUI_LOG_DIR"] = str(resolve_build_layout_path(
-                    root, project, "host.kubuntu", "target.native-linux-desktop",
+                    root, project, "host.linux", "target.native-linux-desktop",
                     f"native/logs/{profile_directory(args)}",
                 ))
         except ProjectConfigError as error:
