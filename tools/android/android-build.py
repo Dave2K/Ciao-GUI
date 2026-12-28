@@ -486,6 +486,11 @@ def prepare_linker(context: BuildContext) -> Path:
         fail(f"Linker NDK non trovato: {linker}")
     target_env = context.rust_target.upper().replace("-", "_")
     context.env[f"CARGO_TARGET_{target_env}_LINKER"] = str(linker)
+    rustflags_key = f"CARGO_TARGET_{target_env}_RUSTFLAGS"
+    existing_rustflags = context.env.get(rustflags_key, "").strip()
+    context.env[rustflags_key] = " ".join(
+        part for part in (existing_rustflags, "-C link-arg=-lc++_shared") if part
+    )
     context.env["CC"] = str(linker)
     context.env["AR"] = str(toolchain / executable_name("llvm-ar"))
     context.env["PATH"] = str(toolchain) + os.pathsep + context.env["PATH"]
@@ -531,6 +536,25 @@ def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
     context.env.setdefault("CARGO_APK_RELEASE_KEYSTORE_PASSWORD", "android")
 
 
+def verify_cxx_runtime_dependency(context: BuildContext, library: Path) -> None:
+    """Rifiuta una libreria Android che non dichiara la dipendenza libc++_shared."""
+    toolchain = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "bin"
+    readelf = toolchain / executable_name("llvm-readelf")
+    if not readelf.is_file():
+        fail(f"llvm-readelf NDK non trovato: {readelf}")
+    result = run_command(
+        [str(readelf), "-d", str(library)],
+        env=context.env,
+        timeout=30,
+        dry_run=False,
+    )
+    if "libc++_shared.so" not in result.stdout:
+        fail(
+            "La libreria Rust Android non dichiara DT_NEEDED per libc++_shared.so. "
+            "Controllare il linker Rust e RUSTFLAGS."
+        )
+
+
 def copy_runtime_cxx_library(context: BuildContext, jni_root: Path) -> Path:
     """Pacchetta la libc++ condivisa della stessa NDK usata dal linker Rust."""
     runtime = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "sysroot" / "usr" / "lib" / context.rust_target / "libc++_shared.so"
@@ -568,6 +592,8 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
     library = context.cargo_target / context.rust_target / profile_dir / "libciao_gui_native.so"
     if not args.dry_run and (not library.is_file() or library.stat().st_size == 0):
         fail(f"Libreria Rust Android non trovata o vuota: {library}")
+    if not args.dry_run:
+        verify_cxx_runtime_dependency(context, library)
     jni_root = Path(context.env["CIAO_GUI_ANDROID_JNI_LIBS_DIR"])
     jni_library = jni_root / context.android_abi / "libciao_gui_native.so"
     if not args.dry_run:
