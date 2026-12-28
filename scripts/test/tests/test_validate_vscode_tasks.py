@@ -62,6 +62,102 @@ class VscodeTaskValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "chiave JSON duplicata"):
                 module.load_json(path)
 
+    def test_invalid_platform_override_args_are_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "broken-platform",
+                "type": "process",
+                "command": "python",
+                "windows": {"args": "not-an-array"},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any(".windows: args" in error for error in errors))
+
+    def test_invalid_task_type_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{"label": "broken-type", "type": "invalid", "command": "python"}],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("type deve essere" in error for error in errors))
+
+    def test_platform_specific_missing_script_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "broken-platform-script",
+                "type": "process",
+                "command": "python",
+                "linux": {"args": ["scripts/not-present-on-linux.py"]},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("script referenziato inesistente" in error for error in errors))
+
+    def test_script_reference_cannot_escape_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            (root / "scripts").mkdir()
+            (root.parent / "outside.py").write_text("# outside\n", encoding="utf-8")
+            self.addCleanup(lambda: (root.parent / "outside.py").unlink(missing_ok=True))
+            document = {
+                "version": "2.0.0",
+                "tasks": [{
+                    "label": "escape",
+                    "type": "process",
+                    "command": "python",
+                    "args": ["scripts/../../outside.py"],
+                }],
+            }
+            errors = module.validate_task_document(document, "tasks.json", root)
+            self.assertTrue(any("esterno alla repository" in error for error in errors))
+
+    def test_workspace_folder_must_exist(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            workspace = root / "test.code-workspace"
+            workspace.write_text("{}", encoding="utf-8")
+            document = {"folders": [{"path": "missing-folder"}]}
+            errors = module.validate_workspace_document(
+                document, "test.code-workspace", root, workspace_path=workspace
+            )
+            self.assertTrue(any("directory workspace non trovata" in error for error in errors))
+
+    def test_duplicate_labels_across_task_files_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vscode = root / ".vscode"
+            vscode.mkdir()
+            (vscode / "tasks.json").write_text(
+                '{"version":"2.0.0","tasks":[{"label":"same","type":"process","command":"python"}]}',
+                encoding="utf-8",
+            )
+            (root / "test.code-workspace").write_text(
+                '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
+                '{"label":"same","type":"process","command":"python"}]}}',
+                encoding="utf-8",
+            )
+            errors = module.validate_repository(root)
+            self.assertTrue(any("duplicata tra file VS Code" in error for error in errors))
+
+    def test_cross_file_task_dependency_resolves(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vscode = root / ".vscode"
+            vscode.mkdir()
+            (vscode / "tasks.json").write_text(
+                '{"version":"2.0.0","tasks":[{"label":"shared","type":"process","command":"python"}]}',
+                encoding="utf-8",
+            )
+            (root / "test.code-workspace").write_text(
+                '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
+                '{"label":"aggregate","dependsOn":"shared"}]}}',
+                encoding="utf-8",
+            )
+            self.assertEqual(module.validate_repository(root), [])
+
 
 if __name__ == "__main__":
     unittest.main()
