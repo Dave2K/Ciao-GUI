@@ -248,7 +248,7 @@ class TestSuiteOutputTests(unittest.TestCase):
 
     def test_android_gradle_path_selects_latest_installed_release(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve()
             install = root / "build/android/cache/tools/gradle"
             for version in ("9.8.2", "9.9.4"):
                 binary = install / f"gradle-{version}" / "bin/gradle"
