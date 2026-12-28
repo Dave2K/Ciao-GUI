@@ -21,7 +21,7 @@ La cronologia introdotta indica il momento in cui questa registrazione è stata 
 
 Le seguenti informazioni sono quelle riportate nel documento originario. Dove il documento non indicava una data, la data della prova resta **non specificata nella fonte**.
 
-### Kubuntu
+### Linux
 
 - CONTROL ambiente: 30 OK, 0 avvisi, 0 errori. Data della prova non specificata nella fonte.
 - Native Desktop Debug/Release: build e avvio riusciti. Data della prova non specificata nella fonte.
