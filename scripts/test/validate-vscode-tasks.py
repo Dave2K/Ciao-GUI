@@ -128,8 +128,18 @@ def validate_task_document(
             for suffix, section in sections
             if suffix
         )
-        if command is None and not has_platform_command and dependencies is None:
+        has_command = (
+            isinstance(command, str) and bool(command.strip())
+        ) or has_platform_command
+        if has_command and task_type is None:
+            errors.append(f"{prefix}: type è obbligatorio per una task con command.")
+        if not has_command and dependencies is None:
             errors.append(f"{prefix}: specificare command oppure dependsOn non vuoto.")
+        depends_order = task.get("dependsOrder")
+        if depends_order is not None and depends_order not in {"parallel", "sequence"}:
+            errors.append(f"{prefix}: dependsOrder deve essere 'parallel' oppure 'sequence'.")
+        if depends_order is not None and dependencies is None:
+            errors.append(f"{prefix}: dependsOrder richiede dependsOn.")
 
         for suffix, section in sections:
             section_command = section.get("command")
