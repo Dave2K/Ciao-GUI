@@ -30,7 +30,7 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 6. Integrare la PR soltanto quando tutti i controlli richiesti risultano PASS.
 7. Dopo il merge, sincronizzare i cloni locali su `main`.
 
-La sincronizzazione ordinaria continua a usare `main`; il parametro `--branch` di `scripts/chk-pull.py` serve per selezionare esplicitamente un branch quando necessario. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
+Ogni invocazione documentata di `scripts/chk-pull.py` deve indicare esplicitamente il branch con `--branch NOME`: non lasciare implicita la destinazione, anche se lo script usa `main` come valore predefinito. Per la sincronizzazione ordinaria usare sempre `--branch main`. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
 
 ## Avvio automatico del workspace VS Code
 
@@ -55,14 +55,12 @@ Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere 
 L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza `main`:
 
 ```bash
-python3 scripts/chk-pull.py
+python3 scripts/chk-pull.py --branch main
 ```
 
 Per passare a un altro branch remoto:
 
 ```bash
-python3 scripts/chk-pull.py -b nome-branch
-# oppure
 python3 scripts/chk-pull.py --branch nome-branch
 ```
 
@@ -76,7 +74,7 @@ Per una sessione ordinaria, dalla shell:
 
 ```bash
 clear
-cd /home/davide/My_Workspace/repos/Ciao-GUI && python3 scripts/chk-pull.py
+cd /home/davide/My_Workspace/repos/Ciao-GUI && python3 scripts/chk-pull.py --branch main
 ```
 
 La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata.
@@ -110,3 +108,4 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
 - **2026-12-26:** confermato `main` come branch di integrazione e allineata la sincronizzazione senza parametri di `chk-pull.py`.
 - **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.
+- **2026-12-28:** reso obbligatorio nei comandi documentati il parametro esplicito `--branch`, incluso `--branch main` per la sincronizzazione ordinaria.
