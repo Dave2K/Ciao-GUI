@@ -218,6 +218,18 @@ class RunAndroidCiTests(unittest.TestCase):
             MODULE.run_run_only_scenario("Ciao_CI_Phone", runner=runner), 1
         )
 
+    def test_kubuntu_run_task_selects_the_run_only_launcher_profile(self):
+        workspace = json.loads(
+            (ROOT / "Ciao-GUI.Kubuntu.code-workspace").read_text(encoding="utf-8")
+        )
+        tasks = workspace["tasks"]["tasks"]
+        task = next(item for item in tasks if item["label"] == "05 RUN - Android (Kubuntu)")
+        self.assertEqual(task["type"], "process")
+        self.assertEqual(task["command"], "python3")
+        self.assertEqual(task["args"][0], "scripts/run/run-androidOS.py")
+        self.assertEqual(task["args"][1:], ["--scenario", "run"])
+        self.assertEqual(task["options"]["cwd"], "${workspaceFolder}")
+
 
 if __name__ == "__main__":
     unittest.main()
