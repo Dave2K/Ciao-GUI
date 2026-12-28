@@ -114,9 +114,6 @@ def validate_task_document(
         local_labels.add(label)
         normalized.append((index, task))
 
-        task_type = task.get("type")
-        if task_type is not None and (not isinstance(task_type, str) or task_type not in TASK_TYPES):
-            errors.append(f"{prefix}: type deve essere 'process' oppure 'shell'.")
         command = task.get("command")
         dependencies = task.get("dependsOn")
         if command is not None and (not isinstance(command, str) or not command.strip()):
@@ -133,6 +130,13 @@ def validate_task_document(
             errors.append(f"{prefix}: dependsOrder richiede dependsOn.")
 
         for suffix, section in sections:
+            section_type = section.get("type")
+            if section_type is not None and (
+                not isinstance(section_type, str) or section_type not in TASK_TYPES
+            ):
+                errors.append(
+                    f"{prefix}{suffix}: type deve essere 'process' oppure 'shell'."
+                )
             section_command = section.get("command")
             if section_command is not None and (
                 not isinstance(section_command, str) or not section_command.strip()
