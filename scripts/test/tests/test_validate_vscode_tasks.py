@@ -171,10 +171,19 @@ class VscodeTaskValidationTests(unittest.TestCase):
             "version": "2.0.0",
             "tasks": [{
                 "label": "platform-command",
-                "windows": {"type": "process", "command": "python"},
+                "type": "process",
+                "windows": {"command": "python"},
             }],
         }
         self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
+
+    def test_executable_task_requires_type(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{"label": "missing-type", "command": "python"}],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("type è obbligatorio" in error for error in errors))
 
 
 if __name__ == "__main__":
