@@ -44,4 +44,4 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 **Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
 
 
-La CI Phone/Tablet verifica inoltre che il builder includa nell'APK `libc++_shared.so` proveniente dalla NDK effettivamente selezionata; il controllo evita incompatibilità ABI tra il runtime C++ del binario Rust e quello disponibile nell'immagine dell'emulatore.
+La CI Phone/Tablet verifica inoltre che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che il builder includa nell'APK il runtime proveniente dalla NDK effettivamente selezionata.
