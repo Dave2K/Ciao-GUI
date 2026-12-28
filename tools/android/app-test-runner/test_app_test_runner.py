@@ -113,6 +113,45 @@ class RunnerConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RUNNER.ConfigError, "mode=run"):
             self.load(self.project_path)
 
+    def test_run_mode_rejects_functional_test_args(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": ["--smoke"],
+            "keep_app_open": True,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "test_args"):
+            self.load(self.project_path)
+
+    def test_run_mode_requires_app_to_remain_open(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": [],
+            "keep_app_open": False,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "keep_app_open"):
+            self.load(self.project_path)
+
+    def test_run_mode_requires_avd_to_remain_open(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": None,
+            "test_args": [],
+            "keep_app_open": True,
+            "emulator_policy": "close_after",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "emulator_policy"):
+            self.load(self.project_path)
+
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
         default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])
