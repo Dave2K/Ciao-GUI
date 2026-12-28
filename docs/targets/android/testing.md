@@ -11,7 +11,7 @@ Un job preliminare interroga il catalogo Android SDK stabile e seleziona automat
 | `Ciao_CI_Phone` | Pixel 7 Pro | Target `android` completo e `android-tools` |
 | `Ciao_CI_Tablet` | Nexus 7 | Target `android-tools` |
 
-Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, processi app, builder e test runtime Settings.
+Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, processi app, builder e test runtime Settings. Dopo le suite, il job Phone esegue anche il profilo reale App Test Runner `run` e verifica il report: build/install/launch/cleanup PASS, test funzionale SKIP e policy AVD `keep_open`.
 
 Il job Phone installa inoltre le librerie native Linux richieste dai test Rust eseguiti sull'host (incluso Fontconfig e le dipendenze X11/Wayland). Per la UI E2E, il launcher passa la porta MCP come extra dell'Intent Android; `android_main` la legge dalla `NativeActivity` e imposta `SLINT_MCP_PORT` prima di `slint::android::init`, così il server Slint viene attivato prima della creazione della finestra. La CI prepara JDK corrente (minimo 17), SDK Platform, Build-Tools, NDK e Gradle alle release stabili più recenti. Il Gradle scaricato dall'updater viene verificato con il checksum SHA-256 ufficiale. Le dipendenze Android Gradle risolvono l'ultima release stabile. Il livello API è determinato al momento dell'esecuzione, non fissato nel workflow o in `project.json`.
 
