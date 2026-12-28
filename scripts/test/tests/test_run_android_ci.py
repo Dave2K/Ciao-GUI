@@ -26,6 +26,15 @@ def run_report(*, test_status="SKIP", mode="run", result="SUCCESS"):
             "status": "PASS",
             "avd_policy": "keep_open",
             "configured_avd_policy": "keep_open",
+            "diagnostic": {
+                "device_type": "emulator",
+                "avd_name": "Ciao_CI_Phone",
+                "serial": "emulator-5554",
+                "app_final_state": {
+                    "process_running": True,
+                    "foreground": True,
+                },
+            },
         },
     }
     return {
@@ -177,6 +186,36 @@ class RunAndroidCiTests(unittest.TestCase):
             "Ciao_CI_Tablet",
             None,
             include_run_only=False,
+        )
+
+    def test_run_only_rejects_app_not_left_in_foreground(self):
+        report = run_report()
+        report["phases"]["cleanup"]["diagnostic"]["app_final_state"]["foreground"] = False
+
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 0,
+                stdout="APP_TEST_RUNNER_RESULT=" + json.dumps(report) + "\\n",
+                stderr="",
+            )
+
+        self.assertEqual(
+            MODULE.run_run_only_scenario("Ciao_CI_Phone", runner=runner), 1
+        )
+
+    def test_run_only_rejects_wrong_avd_in_final_diagnostics(self):
+        report = run_report()
+        report["phases"]["cleanup"]["diagnostic"]["avd_name"] = "Other_AVD"
+
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 0,
+                stdout="APP_TEST_RUNNER_RESULT=" + json.dumps(report) + "\\n",
+                stderr="",
+            )
+
+        self.assertEqual(
+            MODULE.run_run_only_scenario("Ciao_CI_Phone", runner=runner), 1
         )
 
 
