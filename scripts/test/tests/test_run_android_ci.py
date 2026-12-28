@@ -105,7 +105,7 @@ class RunAndroidCiTests(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(len(calls), 1)
         command, kwargs = calls[0]
-        self.assertIn(str(MODULE.RUNNER_SCRIPT), command)
+        self.assertIn(str(MODULE.LAUNCHER_SCRIPT), command)
         self.assertEqual(command[command.index("--scenario") + 1], "run")
         self.assertEqual(command[command.index("--avd-name") + 1], "Ciao_CI_Phone")
         self.assertEqual(command[-2:], ["-c", "project-ci.json"])
@@ -146,7 +146,7 @@ class RunAndroidCiTests(unittest.TestCase):
 
         def runner(command, **kwargs):
             calls.append((command, kwargs))
-            if str(MODULE.RUNNER_SCRIPT) in command:
+            if str(MODULE.LAUNCHER_SCRIPT) in command:
                 report = run_report()
                 return subprocess.CompletedProcess(
                     command, 0,
@@ -163,7 +163,7 @@ class RunAndroidCiTests(unittest.TestCase):
         )
         self.assertEqual(result, 0)
         self.assertEqual(len(calls), 3)
-        self.assertIn(str(MODULE.RUNNER_SCRIPT), calls[2][0])
+        self.assertIn(str(MODULE.LAUNCHER_SCRIPT), calls[2][0])
 
     def test_full_android_mode_requests_run_only_after_targets(self):
         with patch.object(MODULE, "run_targets", return_value=0) as run:
