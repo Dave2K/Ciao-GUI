@@ -14,7 +14,7 @@ Questo documento definisce le procedure specifiche per operare nel repository Ci
 
 ### Denominazione canonica della piattaforma Linux
 
-Nel repository, la denominazione visibile della piattaforma e dell'host di sviluppo è sempre **Linux**. Usare «Linux» in titoli, descrizioni, task, messaggi, documentazione e riepiloghi; non usare il nome della distribuzione né formule composte che associano una piattaforma a una sua distribuzione. Il nome della distribuzione non ridefinisce la piattaforma scelta. Gli identificatori e i percorsi tecnici legacy restano invariati finché un'eventuale migrazione completa non aggiorna e verifica tutti i consumer e i collegamenti.
+Nel repository, la denominazione visibile della piattaforma e dell'host di sviluppo è sempre **Linux**. Usare «Linux» in titoli, descrizioni, task, messaggi, documentazione e riepiloghi; non usare il nome della distribuzione né formule composte che associano una piattaforma a una sua distribuzione. Il nome della distribuzione non ridefinisce la piattaforma scelta. La denominazione deve essere uniforme anche negli identificatori, nei percorsi, nei nomi dei workspace, nella configurazione, negli schemi, negli script, nei test e nei riferimenti documentali. Non lasciare identificatori o percorsi derivati dal nome di una distribuzione: completarli insieme a tutti i consumer e verificare che non restino riferimenti obsoleti.
 
 ## Confine tra direttive astratte e procedure dell'istanza
 
