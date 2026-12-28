@@ -1,6 +1,6 @@
 # Ambiente — Windows
 
-**Ruolo:** VM Windows per Native desktop e sviluppo/test Web. Android viene compilato su Kubuntu; iOS su macOS.
+**Ruolo:** VM Windows per Native desktop e sviluppo/test Web. Android viene compilato su Linux; iOS su macOS.
 
 La root del clone locale è mantenuta esclusivamente in [Workspace e sincronizzazione Git](../../comuni/workspace-e-sincronizzazione.md).
 
@@ -24,4 +24,4 @@ La task VS Code `41 SUPPORTO - Pulisci metadati macOS` continua a usare `scripts
 - Usare il workspace `Ciao-GUI.Windows.code-workspace`.
 - Aprire PowerShell configurato per MSVC e Windows SDK.
 - Tenere `build/` locale alla VM.
-- Non trasferire gli esiti dei test Kubuntu alla VM Windows.
+- Non trasferire gli esiti dei test Linux alla VM Windows.
