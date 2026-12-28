@@ -10,10 +10,18 @@
 - [Testing](testing.md)
 - [Problemi](problemi.md)
 
-## Allineamento degli script e delle task VS Code
+## Fase corrente — allineamento e verifica macOS
 
-**Stato: APERTO.** Allineare gli script macOS alla versione Windows, che costituisce il riferimento funzionale e organizzativo. L'attività comprende anche la revisione delle task VS Code del workspace macOS: verificarne copertura, comandi richiamati, dipendenze, etichette e coerenza con le task condivise, quindi allinearle agli obiettivi Windows mantenendo soltanto le differenze tecniche necessarie per macOS. Aggiornare contestualmente la documentazione delle procedure. Non confondere questa attività con l'allineamento della copertura UI E2E, tracciato separatamente in [Testing](testing.md).
+**Stato: APERTO.** La fase non consiste soltanto nel convertire in Python gli script Bash specifici di macOS. Comprende tre filoni coordinati:
 
-Distinguere macOS desktop, iOS Simulator e iPhone reale.
+1. **Conversione degli script macOS/iOS:** procedere uno script alla volta, usando il Bash come riferimento comportamentale, scrivendo o aggiornando prima i test e verificando poi l'implementazione Python. Mantenere distinti i comportamenti specifici del sistema operativo.
+2. **Compatibilità del Python già presente su Linux:** censire gli strumenti, i moduli condivisi, i runner e gli script Python nati o già utilizzati nel flusso Linux che servono anche al workspace macOS. Allinearli nei contratti e nei comportamenti comuni, introdurre adattatori per le differenze reali di host e verificarli su macOS. Non trasferire indiscriminatamente gli strumenti esclusivamente Linux (per esempio APT, ADB/AVD o integrazioni desktop Linux): classificarli come specifici quando non hanno un uso macOS.
+3. **Verifica dell'host macOS:** eseguire su macOS i test pertinenti delle componenti condivise, oltre alle verifiche d'integrazione e runtime richieste dall'host. Un PASS ottenuto soltanto su Linux non certifica la compatibilità macOS.
 
-**Ultimo aggiornamento:** 2026-12-22.
+La fase comprende anche la revisione delle task VS Code del workspace macOS: copertura, comandi, dipendenze, etichette e coerenza con gli obiettivi condivisi, mantenendo soltanto le differenze tecniche necessarie per macOS. Aggiornare contestualmente procedure e trace.
+
+L'allineamento dei test funzionali Native Android/iOS è coordinato con la guida [Testing iOS](../ios/testing.md): gli scenari applicativi Android pertinenti costituiscono la matrice di riferimento da realizzare anche su iPhone con strumenti nativi iOS. Non significa riutilizzare su iPhone ADB, AVD o gli altri strumenti esclusivi Android.
+
+Distinguere sempre macOS Native desktop, iOS Simulator e iPhone reale.
+
+**Ultimo aggiornamento:** 2026-12-29.
