@@ -486,11 +486,6 @@ def prepare_linker(context: BuildContext) -> Path:
         fail(f"Linker NDK non trovato: {linker}")
     target_env = context.rust_target.upper().replace("-", "_")
     context.env[f"CARGO_TARGET_{target_env}_LINKER"] = str(linker)
-    rustflags_key = f"CARGO_TARGET_{target_env}_RUSTFLAGS"
-    existing_rustflags = context.env.get(rustflags_key, "").strip()
-    context.env[rustflags_key] = " ".join(
-        part for part in (existing_rustflags, "-C link-arg=-lc++_shared") if part
-    )
     context.env["CC"] = str(linker)
     context.env["AR"] = str(toolchain / executable_name("llvm-ar"))
     context.env["PATH"] = str(toolchain) + os.pathsep + context.env["PATH"]
