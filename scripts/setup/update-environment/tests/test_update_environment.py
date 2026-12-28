@@ -53,12 +53,17 @@ class UpdateEnvironmentTests(unittest.TestCase):
             code = MODULE.main(arguments)
         return code, output.getvalue(), diagnostic, apply
 
-    def test_shared_toolchain_settings_come_from_project_json(self):
-        self.assertEqual(MODULE.ANDROID_NDK_VERSION, "30.0.16248370")
-        self.assertEqual(MODULE.ANDROID_PLATFORM, "37.0")
-        self.assertEqual(MODULE.BUILD_TOOLS_VERSION, "37.0.0")
-        self.assertEqual(MODULE.GRADLE_VERSION, "9.3.1")
+    def test_shared_project_settings_do_not_pin_toolchain_releases(self):
+        project = MODULE.load_project_config(MODULE.ROOT)
+        MODULE.apply_shared_settings(project)
         self.assertEqual(len(MODULE.EXTENSIONS), 5)
+        shared = project["execution"]["environment"]["shared"]
+        self.assertEqual(shared["android_min_sdk"], "26")
+        self.assertNotIn("android_ndk_version", shared)
+        self.assertNotIn("android_platform", shared)
+        self.assertNotIn("android_build_tools_version", shared)
+        self.assertNotIn("gradle_version", shared)
+        self.assertNotIn("gradle_sha256", shared)
 
     def test_alternate_config_loads_without_canonical_project_json(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -224,7 +229,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "build-essential", "pkg-config", "git", "curl", "python3", "python3-venv",
             "libx11-xcb-dev", "xinput", "libxcursor-dev", "libxkbcommon-x11-dev",
             "libx11-dev", "libwayland-dev", "libxkbcommon-dev", "libfontconfig-dev",
-            "openjdk-17-jdk", "unzip",
+            "default-jdk", "unzip",
         ]
         self.assertEqual(diagnostic.call_args_list, [
             call(strict=False, selected_targets={"desktop", "web", "android"}, apt_packages=expected_packages, selected_modules=ANY),
@@ -321,29 +326,30 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_trunk=False,
             check_vscode=True,
             rust_targets=[],
-            trunk_minimum_version="0.22.2",
+            trunk_minimum_version=None,
         )
         playwright.assert_not_called()
 
-    def test_gradle_paths_honor_custom_install_directory_and_reject_escape(self):
+    def test_gradle_paths_honor_custom_install_and_archive_directories(self):
+        project = MODULE.load_project_config(MODULE.ROOT)
+        MODULE.apply_shared_settings(project)
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary) / "Ciao-GUI"
             root.mkdir()
-            with patch.object(MODULE, "ROOT", root):
-                version, _, install_root, archive, _, binary = MODULE.gradle_installation_paths({
+            project_document = dict(project)
+            with patch.object(MODULE, "ROOT", root), patch.object(MODULE, "ACTIVE_PROJECT_DOCUMENT", project_document):
+                install_root, archive_directory = MODULE.gradle_installation_paths({
                     "install_directory": "build/android/cache/custom-gradle",
-                    "archive": "build/android/cache/downloads/custom-gradle.zip",
+                    "archive_directory": "build/android/cache/downloads",
                 })
-                self.assertEqual(version, "9.3.1")
                 self.assertEqual(install_root, root / "build/android/cache/custom-gradle")
-                self.assertEqual(archive, root / "build/android/cache/downloads/custom-gradle.zip")
-                self.assertEqual(binary, install_root / "gradle-9.3.1/bin/gradle")
+                self.assertEqual(archive_directory, root / "build/android/cache/downloads")
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"install_directory": "../../outside"})
+                    MODULE.gradle_installation_paths({"install_directory": "../../outside", "archive_directory": "build/android/cache/downloads"})
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"archive": "../../outside.zip"})
+                    MODULE.gradle_installation_paths({"install_directory": "build/android/cache/custom-gradle", "archive_directory": "../../outside"})
                 with self.assertRaises(MODULE.ConfigError):
-                    MODULE.gradle_installation_paths({"version": "../../outside"})
+                    MODULE.gradle_installation_paths({"install_directory": "build/android/cache/custom-gradle"})
 
     def test_trunk_update_uses_configured_install_command(self):
         with patch.object(MODULE, "command") as run:
@@ -393,6 +399,41 @@ class UpdateEnvironmentTests(unittest.TestCase):
         )
         playwright.assert_called_once_with(playwright_config)
 
+
+    def test_configured_project_path_requires_a_value_and_rejects_escape(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.configured_project_path(None, "playwright.virtualenv")
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.configured_project_path("../outside", "playwright.virtualenv")
+
+    def test_check_playwright_requires_configured_virtualenv(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.check_playwright({"packages": ["playwright"], "browsers": ["chromium"]})
+
+    def test_update_playwright_requires_configured_package_and_browser_lists(self):
+        with self.assertRaises(MODULE.ConfigError):
+            MODULE.update_playwright({
+                "python_minimum": "3.11",
+                "virtualenv": "build/custom-playwright-env",
+                "packages": ["playwright"],
+            })
+
+    def test_cargo_minimum_rust_version_comes_from_workspace_manifest(self):
+        self.assertEqual(MODULE.cargo_minimum_rust_version(), (1, 95, 0, 0))
+
+
+    def test_trunk_diagnostic_requires_minimum_version_from_project_config(self):
+        with patch.object(MODULE, "has", return_value=False):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.check_rust(
+                    strict=False,
+                    check_components=False,
+                    check_trunk=True,
+                    check_vscode=False,
+                    rust_targets=[],
+                    trunk_minimum_version=None,
+                )
+
     def test_version_tuple(self):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
         self.assertIsNone(MODULE.version_tuple("version unknown"))
@@ -429,6 +470,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
                 "keyring": str(Path(temporary) / "microsoft.gpg"),
                 "sources_file": str(Path(temporary) / "vscode.sources"),
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -473,6 +517,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
                 "keyring": str(keyring),
                 "sources_file": str(sources_file),
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -516,7 +563,14 @@ class UpdateEnvironmentTests(unittest.TestCase):
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, ""),
         ]
-        repository = {"keyring": "/tmp/microsoft.gpg"}
+        repository = {
+            "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+            "keyring": "/tmp/microsoft.gpg",
+            "sources_file": "/tmp/vscode.sources",
+            "uri": "https://packages.microsoft.com/repos/code",
+            "suite": "stable",
+            "component": "main",
+        }
         with patch.object(MODULE, "require"), \
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", side_effect=outputs) as run:
@@ -533,8 +587,22 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
              patch.object(MODULE, "apt_install") as install:
-            MODULE.update_vscode_package()
-        ensure.assert_called_once_with({})
+            MODULE.update_vscode_package({"repository": {
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": "/tmp/microsoft.gpg",
+                "sources_file": "/tmp/vscode.sources",
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
+            }})
+        ensure.assert_called_once_with({
+            "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+            "keyring": "/tmp/microsoft.gpg",
+            "sources_file": "/tmp/vscode.sources",
+            "uri": "https://packages.microsoft.com/repos/code",
+            "suite": "stable",
+            "component": "main",
+        })
         install.assert_called_once_with(["code"])
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
@@ -544,7 +612,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE.urllib.request, "urlopen", return_value=response) as download, \
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
-            MODULE.ensure_rustup({})
+            MODULE.ensure_rustup({"install": {
+                "url": "https://sh.rustup.rs",
+                "args": ["-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path"],
+            }})
         download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
         self.assertEqual(run.call_args_list, [
             call(
@@ -572,7 +643,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"PATH": "/usr/bin"}):
             result = MODULE.ensure_android_cli({
-                "cli": {"install": {"url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh"}}
+                "cli": {
+                    "install": {"url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh"},
+                    "update": {"args": ["update"]},
+                }
             })
         self.assertEqual(result, "/home/test/.local/bin/android")
         download.assert_called_once_with(
@@ -587,10 +661,36 @@ class UpdateEnvironmentTests(unittest.TestCase):
         with patch.object(MODULE, "android_cli_path", return_value="/usr/bin/android"), \
              patch.object(MODULE.urllib.request, "urlopen") as download, \
              patch.object(MODULE, "command") as run:
-            result = MODULE.ensure_android_cli({})
+            result = MODULE.ensure_android_cli({"cli": {
+                "install": {
+                    "url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh",
+                    "arm64_url": "https://dl.google.com/android/cli/latest/linux_arm64/install.sh",
+                },
+                "update": {"args": ["update"]},
+            }})
         self.assertEqual(result, "/usr/bin/android")
         download.assert_not_called()
         run.assert_called_once_with(["/usr/bin/android", "update"], capture=False)
+
+
+    def test_rustup_install_requires_configured_url_and_arguments(self):
+        with patch.object(MODULE, "has", return_value=False), patch.object(MODULE, "command"):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.ensure_rustup({})
+
+    def test_android_cli_install_requires_configured_installer(self):
+        with patch.object(MODULE, "android_cli_path", return_value=None):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.ensure_android_cli({"cli": {"update": {"args": ["update"]}}})
+
+    def test_android_sdk_requires_configured_default_system_image(self):
+        with patch.object(MODULE, "ensure_android_cli", return_value="/usr/bin/android"), \
+             patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
+            with self.assertRaises(MODULE.ConfigError):
+                MODULE.update_android_sdk({
+                    "packages": ["cmdline-tools/latest"],
+                    "system_image": {"use_avd_config_when_available": False},
+                })
 
     def test_estrazione_gradle_ripristina_permesso_esecuzione_unix(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -613,23 +713,51 @@ class UpdateEnvironmentTests(unittest.TestCase):
             self.assertTrue(gradle.stat().st_mode & 0o111)
             self.assertEqual(readme.stat().st_mode & 0o777, 0o644)
 
-    def test_update_android_sdk_installa_i_pacchetti_configurati(self):
+
+    def test_latest_sdk_package_selects_highest_stable_version(self):
+        output = """Available packages:
+  platforms/android-35    2.0    Android SDK Platform 35
+  platforms/android-42.2-ext15    3.0    Android SDK Platform 37
+  platforms/android-36    2.0    Android SDK Platform 36
+"""
+        with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
+            self.assertEqual(
+                MODULE.latest_sdk_package("/sdk/android", Path("/tmp/sdk"), "platforms/android-*"),
+                "platforms/android-42.2-ext15",
+            )
+
+    def test_latest_android_system_image_prefers_latest_google_apis_image(self):
+        output = """Available packages:
+  system-images/android-36/google_apis/x86_64  1.0  Android 36
+  system-images/android-42.2-ext15/google_apis_ps16k/x86_64  1.0  Android 37
+"""
+        with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
+            self.assertEqual(
+                MODULE.latest_android_system_image("/sdk/android", Path("/tmp/sdk")),
+                "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
+            )
+
+    def test_update_android_sdk_installa_release_stabili_correnti(self):
         module = {
             "packages": ["cmdline-tools/latest", "platform-tools"],
             "system_image": {
-                "default": "system-images/android-37.0/google_apis/x86_64",
+                "default": "system-images/{latest_android_system_image}",
                 "use_avd_config_when_available": False,
             },
         }
         with patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"), \
+             patch.object(MODULE, "latest_sdk_package", side_effect=[
+                 "platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2",
+             ]), \
+             patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"), \
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
             MODULE.update_android_sdk(module)
         run.assert_called_once_with([
-            "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install", "--beta",
+            "/home/test/.local/bin/android", "--sdk=/tmp/android-sdk", "sdk", "install",
             "cmdline-tools/latest", "platform-tools",
-            "platforms/android-37.0", "build-tools/37.0.0", "ndk/30.0.16248370",
-            "system-images/android-37.0/google_apis/x86_64",
+            "platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2",
+            "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
         ], capture=False)
 
     def test_update_android_sdk_risolve_config_ini_con_path_personalizzato(self):
@@ -640,30 +768,32 @@ class UpdateEnvironmentTests(unittest.TestCase):
             emulator.parent.mkdir(parents=True)
             emulator.touch()
             avd_home = root / "avd"
-            custom_avd = root / "custom-avds" / "Medium_Phone_API_37.0.avd"
+            custom_avd = root / "custom-avds" / "Custom_Phone.avd"
             custom_avd.mkdir(parents=True)
             (custom_avd / "config.ini").write_text(
-                "image.sysdir.1=system-images/android-37.0/google_apis/x86_64\n",
+                "image.sysdir.1=system-images/android-35/google_apis/x86_64\n",
                 encoding="utf-8",
             )
             avd_home.mkdir()
-            (avd_home / "Medium_Phone_API_37.0.ini").write_text(
+            (avd_home / "Custom_Phone.ini").write_text(
                 "path=" + str(custom_avd) + "\n", encoding="utf-8"
             )
             outputs = [
-                subprocess.CompletedProcess([], 0, "Medium_Phone_API_37.0\n", ""),
+                subprocess.CompletedProcess([], 0, "Custom_Phone\n", ""),
                 subprocess.CompletedProcess([], 0, "", ""),
             ]
             module = {
                 "packages": ["cmdline-tools/latest", "platform-tools"],
                 "system_image": {
-                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "default": "system-images/{latest_android_system_image}",
                     "use_avd_config_when_available": True,
                 },
             }
             with (
                 patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
                 patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
+                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
@@ -671,7 +801,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             ):
                 MODULE.update_android_sdk(module)
             install_args = run.call_args_list[1].args[0]
-            self.assertIn("system-images/android-37.0/google_apis/x86_64", install_args)
+            self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
 
     def test_update_android_sdk_installa_tutte_le_system_image_degli_avd(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -696,13 +826,15 @@ class UpdateEnvironmentTests(unittest.TestCase):
             module = {
                 "packages": ["cmdline-tools/latest", "platform-tools"],
                 "system_image": {
-                    "default": "system-images/android-37.0/google_apis/x86_64",
+                    "default": "system-images/{latest_android_system_image}",
                     "use_avd_config_when_available": True,
                 },
             }
             with (
                 patch.object(MODULE, "ensure_android_cli", return_value="/home/test/.local/bin/android"),
                 patch.object(MODULE, "command", side_effect=outputs) as run,
+                patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
+                patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
@@ -714,7 +846,6 @@ class UpdateEnvironmentTests(unittest.TestCase):
             install_args = run.call_args_list[1].args[0]
             self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
             self.assertIn("system-images/android-36/google_apis_playstore/x86_64", install_args)
-            self.assertNotIn("system-images/android-37.0/google_apis/x86_64", install_args)
 
     def test_update_rust_aggiorna_toolchain_e_target(self):
         outputs = [

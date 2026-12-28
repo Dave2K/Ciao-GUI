@@ -10,14 +10,16 @@ Il workflow `.github/workflows/ci.yml` si attiva:
 - sulle Pull Request con destinazione `main`;
 - sui push diretti a `main`, come verifica successiva all'integrazione.
 
-Il workflow usa due job GitHub-hosted su Ubuntu:
+Il workflow usa quattro gruppi di job GitHub-hosted su Ubuntu (qualità, updater Linux, host Linux e matrice Android):
 
-- **CI**: Python 3.12, dipendenze del validatore, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
-- **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, Rust stable e target WASM; esecuzione del coordinatore workspace, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging, storage Native, test backend Web e controllo di compilazione WebAssembly.
+- **CI**: ultima versione Python stabile disponibile (compatibilità minima dichiarata dal progetto), dipendenze del validatore, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
+- **Linux updater latest-stable runtime**: aggiorna su un runner Ubuntu l'ambiente desktop/Web da `project.json`, prepara il layout build, esegue i passi `test-runner` e `setup-environment`, quindi ripete `--check-only` per verificare lo stato aggiornato.
+- **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, desktop-file-utils, Xvfb, Rust stable e target WASM; esecuzione del coordinatore workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging e Storage, Native UI E2E su Xvfb, test backend Web, controllo WebAssembly e Web E2E con Trunk/Playwright/Chromium.
+- **Android emulator runtime**: matrice AVD Phone/Tablet. Un job preliminare interroga il catalogo Android SDK stabile e seleziona l'API più recente con system image Google APIs x86_64; il job prepara JDK corrente (minimo 17), Rust target Android, Gradle, SDK e NDK alle release stabili correnti e abilita KVM quando disponibile.
 
-Il secondo job certifica i controlli automatizzati eseguiti su Ubuntu GitHub-hosted; non sostituisce le verifiche runtime specifiche di Kubuntu o i test che richiedono un AVD, un browser interattivo o un ambiente desktop reale.
+Il job updater certifica l'aggiornamento reale desktop/Web e il successivo check-only su Ubuntu. Il job Linux host certifica i controlli desktop/Web e Native su Ubuntu, non l'integrazione KDE/Wayland. I job Android verificano la pipeline Android completa sul profilo Phone e gli strumenti/lifecycle su entrambi i form factor; non usano gli AVD locali di Kubuntu né dispositivi fisici.
 
-Entrambi i job devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
+Tutti i job richiesti (qualità, updater Linux, infrastruttura Linux e matrice Android) devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
 ## Responsabilità di esecuzione dei test
 
@@ -45,7 +47,7 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 
 ## Limiti del controllo
 
-La CI Linux esegue build e test Rust Native/Web e i controlli infrastrutturali elencati nel job dedicato. Non esegue ancora la prova runtime dell'updater su un host Kubuntu, UI/E2E con sessione desktop, test Android con AVD o verifiche dipendenti da account e servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
+La CI Linux esegue l'updater reale desktop/Web su runner Ubuntu e l'updater Android sui runner emulatori; verifica build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless, desktop entry e runtime Android sull'API stabile risolta dinamicamente. Non certifica l'aggiornamento dell'ambiente Kubuntu locale, non verifica la sessione KDE/Wayland e non usa dispositivi fisici o account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
 
 La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
 
@@ -57,4 +59,4 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — aggiunto il job Linux per workspace, toolchain e test Rust Native/Web; resta separata la copertura runtime Kubuntu e Android AVD.
+**Ultimo aggiornamento:** 2026-12-27 — CI estesa a desktop entry, Native UI E2E/Xvfb, Web Playwright E2E e pipeline Android con API stabile risolta dinamicamente; restano separate soltanto le prove host/device/account non riproducibili.

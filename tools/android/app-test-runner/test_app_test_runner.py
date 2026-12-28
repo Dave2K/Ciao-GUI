@@ -84,12 +84,15 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["profile"], "Release")
 
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
+        default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])
         settings = RUNNER.load_configuration(["--scenario", "android_suite_settings"])
+        self.assertTrue(default_settings["keep_app_open"])
         self.assertEqual(prepare["mode"], "lifecycle_only")
         self.assertEqual(prepare["emulator_policy"], "keep_open")
         self.assertEqual(settings["mode"], "installed_app")
         self.assertEqual(settings["app_package"], "com.android.settings")
+        self.assertTrue(settings["keep_app_open"])
         self.assertEqual(settings["emulator_policy"], "keep_open")
 
     def test_selected_project_document_controls_mcp_port(self):
@@ -113,7 +116,7 @@ class RunnerConfigTests(unittest.TestCase):
 
     def test_temporary_tool_config_preserves_selected_project_document(self):
         project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
-        project["execution"]["environment"]["shared"]["android_platform"] = "custom-platform"
+        project["execution"]["environment"]["shared"]["android_min_sdk"] = "27"
         path = self.write_params()
         path.write_text(json.dumps(project), encoding="utf-8")
         self.load(path)
@@ -121,7 +124,47 @@ class RunnerConfigTests(unittest.TestCase):
             Path(self.temp.name), "builder.json", "builder", {"profile": "Debug"}
         )
         saved = json.loads(generated.read_text(encoding="utf-8"))
-        self.assertEqual(saved["execution"]["environment"]["shared"]["android_platform"], "custom-platform")
+        self.assertEqual(saved["execution"]["environment"]["shared"]["android_min_sdk"], "27")
+
+
+    def test_android_report_directory_uses_selected_project_build_layout(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        entry = next(
+            item for item in project["execution"]["build_layout"]
+            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+        )
+        entry["directories"] = [
+            "custom-host/" + value
+            for value in entry["directories"]
+        ]
+        self.project_path.write_text(json.dumps(project), encoding="utf-8")
+        root = Path(self.temp.name)
+        with mock.patch.object(RUNNER, "ROOT", root):
+            self.load(self.project_path)
+            self.assertEqual(
+                RUNNER.android_report_directory(),
+                root / "build/custom-host/android/test-reports",
+            )
+
+
+    def test_android_log_directory_uses_selected_project_build_layout(self):
+        project = json.loads((RUNNER.ROOT / "project.json").read_text(encoding="utf-8"))
+        entry = next(
+            item for item in project["execution"]["build_layout"]
+            if item["host"] == "host.kubuntu" and item["target"] == "target.native-android"
+        )
+        entry["directories"] = [
+            "custom-host/" + value
+            for value in entry["directories"]
+        ]
+        self.project_path.write_text(json.dumps(project), encoding="utf-8")
+        root = Path(self.temp.name)
+        with mock.patch.object(RUNNER, "ROOT", root):
+            self.load(self.project_path)
+            self.assertEqual(
+                RUNNER.android_log_directory("Debug"),
+                root / "build/custom-host/android/logs/debug",
+            )
 
     def test_unknown_scenario_is_rejected(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
@@ -284,7 +327,7 @@ class RunnerConfigTests(unittest.TestCase):
             self.assertIn("Ciao-GUI", content)
             self.assertNotIn("irrelevant background", content)
             run.assert_called_once_with(
-                ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "800"],
+                ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "5000"],
                 timeout=15,
                 verbose=False,
             )

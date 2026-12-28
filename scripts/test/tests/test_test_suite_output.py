@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 import unittest
+import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -54,7 +55,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertIsNone(serial)
 
     def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
-        active = {"Medium_Phone_API_37.0": "emulator-5554"}
+        active = {"Pixel_Phone": "emulator-5554"}
         devices_after_shutdown = subprocess.CompletedProcess(
             ["adb", "devices"], 0, "List of devices attached\n", "",
         )
@@ -66,7 +67,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             ],
         ) as run:
             message = module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554", timeout=1,
             )
         self.assertIn("arrestato", message)
@@ -75,10 +76,10 @@ class AndroidAvdPropagationTests(unittest.TestCase):
     def test_aggregate_cleanup_preserves_preexisting_avd(self) -> None:
         with patch.object(
             module, "running_avds",
-            return_value={"Medium_Phone_API_37.0": "emulator-5554"},
+            return_value={"Pixel_Phone": "emulator-5554"},
         ), patch.object(module.subprocess, "run") as run:
             message = module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial="emulator-5554", selected_serial="emulator-5554", timeout=120,
             )
         self.assertIn("mantenuto acceso", message)
@@ -89,7 +90,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             module.subprocess, "run",
         ) as run:
             message = module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Medium_Phone_API_37.0",
+                "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554", timeout=120,
             )
         self.assertIn("già spento", message)
@@ -180,34 +181,59 @@ class TestSuiteOutputTests(unittest.TestCase):
                 }}}
             })
 
-    def test_android_gradle_path_uses_shared_project_version(self) -> None:
-        project = {
-            "execution": {
-                "environment": {
-                    "shared": {"gradle_version": "9.8.2"}
+    def test_android_gradle_path_selects_latest_installed_release(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            install = root / "build/android/cache/tools/gradle"
+            for version in ("9.8.2", "9.9.4"):
+                binary = install / f"gradle-{version}" / "bin/gradle"
+                binary.parent.mkdir(parents=True, exist_ok=True)
+                binary.write_text("", encoding="utf-8")
+            project = {
+                "execution": {
+                    "environment": {
+                        "platform": {
+                            "linux": {
+                                "targets": {
+                                    "android": {
+                                        "modules": {
+                                            "gradle": {"install_directory": "build/android/cache/tools/gradle"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
-        root = Path("/tmp/ciao-project")
-        self.assertEqual(
-            module.android_gradle_executable(project, root),
-            root / "build/android/cache/tools/gradle/gradle-9.8.2/bin/gradle",
-        )
+            self.assertEqual(
+                module.android_gradle_executable(project, root),
+                install / "gradle-9.9.4/bin/gradle",
+            )
 
-    def test_android_gradle_version_rejects_path_components(self) -> None:
+    def test_android_gradle_path_rejects_escape_and_missing_install_directory(self) -> None:
         project = {
             "execution": {
                 "environment": {
-                    "shared": {"gradle_version": "../9.3.1"}
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "android": {
+                                    "modules": {
+                                        "gradle": {"install_directory": "../outside"}
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        with self.assertRaisesRegex(module.ProjectConfigError, "versione numerica valida"):
+        with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
             module.android_gradle_executable(project, Path("/tmp/ciao-project"))
-
-    def test_android_gradle_path_rejects_missing_version(self) -> None:
-        with self.assertRaisesRegex(module.ProjectConfigError, "gradle_version"):
-            module.android_gradle_executable({"execution": {"environment": {"shared": {}}}})
+        missing_project = {"execution": {"environment": {"platform": {"linux": {}}}}}
+        with self.assertRaisesRegex(module.ProjectConfigError, "install_directory"):
+            module.android_gradle_executable(missing_project)
 
     def test_app_test_runner_command_forwards_config_and_avd(self) -> None:
         command = module.app_test_runner_command(
@@ -387,6 +413,123 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertEqual(len(suites), 11)
         runner_pattern = next(pattern for path, pattern in suites if path.name == "app-test-runner")
         self.assertEqual(runner_pattern, "test_app_test_runner.py")
+
+
+
+class ProjectBuildLayoutTests(unittest.TestCase):
+    def test_linux_playwright_interpreter_uses_configured_virtualenv(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "python": {
+                                            "playwright": {
+                                                "enabled_on": ["linux"],
+                                                "virtualenv": "build/linux/custom-web-venv",
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux"),
+            Path("/tmp/ciao/build/linux/custom-web-venv/bin/python"),
+        )
+
+
+    def test_linux_playwright_virtualenv_cannot_escape_repository(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "python": {
+                                            "playwright": {
+                                                "enabled_on": ["linux"],
+                                                "virtualenv": "../outside-venv",
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
+
+    def test_windows_playwright_uses_configured_global_python(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "windows": {
+                            "targets": {
+                                "web": {
+                                    "modules": {"playwright": {"enabled": True}}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        self.assertEqual(
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "windows"),
+            Path(sys.executable),
+        )
+
+    def test_linux_playwright_missing_virtualenv_is_rejected(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "linux": {
+                            "targets": {
+                                "web": {
+                                    "modules": {"python": {"playwright": {"enabled_on": ["linux"]}}}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "virtualenv"):
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
+
+    def test_report_directory_comes_from_native_build_layout(self) -> None:
+        project = {
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": ["custom-host/test-reports"],
+                }]
+            }
+        }
+        self.assertEqual(
+            module.resolve_test_report_directory(project, Path("/tmp/ciao"), "linux"),
+            Path("/tmp/ciao/build/custom-host/test-reports"),
+        )
+
+    def test_web_e2e_command_forwards_selected_config(self) -> None:
+        command = module.web_e2e_command("/tmp/web-venv/bin/python", "project-test.json")
+        self.assertEqual(command[-2:], ["-c", "project-test.json"])
 
 
 if __name__ == "__main__":

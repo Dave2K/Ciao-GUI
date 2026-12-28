@@ -11,6 +11,13 @@ fn main() {
         }
     }
 
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("android") {
+        // Skia e gli altri componenti C++ statici possono lasciare simboli
+        // libc++ da risolvere a runtime. Dichiarare la dipendenza dinamica
+        // nell'ELF affinché Android carichi la libc++_shared distribuita nell'APK.
+        println!("cargo:rustc-link-arg=-Wl,--no-as-needed,-lc++_shared");
+    }
+
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("ios") {
         println!("cargo:rerun-if-changed=ios/ios_auth.m");
         cc::Build::new()

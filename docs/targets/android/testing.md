@@ -1,88 +1,47 @@
 # Testing — Android
 
-**Host:** Kubuntu/Linux. **Target:** Native Android. **Ambiente UI prioritario:** Android Virtual Device (AVD).
+**Host CI e sviluppo:** Ubuntu GitHub-hosted / Kubuntu Linux. **Target:** Android, API stabile corrente.
 
-## Prerequisiti
+## Copertura GitHub Actions
 
-La task 30 UPDATE su Kubuntu prepara e verifica Emulator, System Image, ADB, NDK, JDK, Gradle e target Rust. UPDATE prepara gli strumenti, ma non esegue i test UI.
+Un job preliminare interroga il catalogo Android SDK stabile e seleziona automaticamente l'API più recente per cui è disponibile una system image Google APIs x86_64. La matrice crea due AVD effimeri, Phone e Tablet, senza includere il numero API nel nome del dispositivo.
 
-## Comandi
-
-| Step | Comando | Scopo |
+| AVD CI | Profilo hardware | Suite |
 |---|---|---|
-| Google Drive 401 | `python3 scripts/test/test-suite.py --step android-cloud-auth` | Test deterministici invalidazione, rinnovo e retry token; nessuna chiamata Google reale |
-| Google Authorization bridge | `python3 scripts/test/test-suite.py --step android-auth-bridge` | Test JVM del gateway con proxy locale; nessun account o rete reali. La versione Gradle è letta da `project.json` → `execution.environment.shared.gradle_version` |
-| UI E2E Android | `python3 scripts/test/test-suite.py --step android-ui-e2e` | Il runner chiede l'AVD se non è passato `--avd-name`, compila, installa ed esegue i flussi Slint; `-c FILE` mantiene la stessa configurazione fino allo script E2E |
-| Smoke ADB | `python3 scripts/test/test-suite.py --step android-smoke` | Chiede un AVD già avviato se non è passato `--avd-name`; verifica avvio e sopravvivenza del processo |
-| Probe UI ADB | `python3 scripts/test/test-suite.py --step android-ui-probe` | Chiede un AVD già avviato se non è passato `--avd-name`; acquisisce screenshot e gerarchia UI |
-| Logging | `python3 scripts/test/test-suite.py --step native-logging` | Logger Native e sink Logcat |
-| Target aggregato | `python3 scripts/test/test-suite.py --target android` | Esegue UI E2E, smoke e probe sullo stesso AVD scelto una sola volta |
-| Target aggregato su AVD esplicito | `python3 scripts/test/test-suite.py --target android --avd-name Small_Tablet` | Usa l'AVD indicato senza menu |
-| Suite strumenti Android | `python3 scripts/test/test-suite.py --target android-tools` | Test unitari e integrazione Settings, con una sola scelta AVD per la suite |
-| Suite strumenti su AVD esplicito | `python3 scripts/test/test-suite.py --target android-tools --avd-name Small_Tablet` | Usa l'AVD indicato senza menu |
+| `Ciao_CI_Phone` | Pixel 7 Pro | Target `android` completo e `android-tools` |
+| `Ciao_CI_Tablet` | Nexus 7 | Target `android-tools` |
 
-## Selezione e riuso dell'AVD
+Il target `android` sul telefono comprende il test JVM Authorization Bridge, build/installazione e Native UI E2E, smoke test e UI probe. Il target `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, processi app, builder e test runtime Settings.
 
-Il target aggregato esegue UI E2E prima di smoke e probe.
+Il job Phone installa inoltre le librerie native Linux richieste dai test Rust eseguiti sull'host (incluso Fontconfig e le dipendenze X11/Wayland). Per la UI E2E, il launcher passa la porta MCP come extra dell'Intent Android; `android_main` la legge dalla `NativeActivity` e imposta `SLINT_MCP_PORT` prima di `slint::android::init`, così il server Slint viene attivato prima della creazione della finestra. La CI prepara JDK corrente (minimo 17), SDK Platform, Build-Tools, NDK e Gradle alle release stabili più recenti. Il Gradle scaricato dall'updater viene verificato con il checksum SHA-256 ufficiale. Le dipendenze Android Gradle risolvono l'ultima release stabile. Il livello API è determinato al momento dell'esecuzione, non fissato nel workflow o in `project.json`.
 
-1. All'avvio del target viene richiesto di scegliere un solo AVD dall'elenco degli AVD installati. La scelta può essere fornita con `--avd-name NOME`; se omessa, il menu compare anche quando è disponibile un solo AVD.
-2. Il coordinatore passa lo stesso nome AVD al runner UI E2E e conserva il seriale associato per gli step successivi. La selezione non viene scritta in `project.json`, in variabili persistenti o in altri file di configurazione.
-3. Smoke e probe riutilizzano il seriale dello stesso dispositivo senza riproporre la scelta. Eseguiti singolarmente, chiedono invece una scelta tra gli AVD già avviati e pronti, anche quando ce n'è uno solo; accettano anche `--avd-name NOME`.
-4. Prima di ogni nuovo avvio applicativo, il processo precedente viene arrestato e la terminazione verificata. Il cleanup finale chiude l'app e ripristina lo stato iniziale dell'AVD: se era spento all'ingresso viene spento al termine, se era già acceso resta acceso. La regola vale anche in caso di errore.
+Il PASS certifica gli scenari, le immagini e i runner GitHub-hosted effettivamente individuati in quella esecuzione. Non certifica dispositivi fisici, OEM differenti, account Google reali o configurazioni locali personalizzate.
 
-Per il target `android`, il menu contiene gli AVD installati e il runner avvia quello scelto se è spento. Per smoke e probe eseguiti singolarmente, il menu contiene invece soltanto AVD già avviati e pronti su ADB: un profilo installato ma spento non compare. La selezione è sempre esplicita anche con un solo elemento. I dispositivi fisici USB non sono un fallback dei test.
+## Esecuzione su Kubuntu
 
-## Suite coordinata dei sette file Android
-
-Comando unico:
+Per riprodurre le suite con un AVD locale:
 
 ```bash
-python3 scripts/test/test-suite.py --target android-tools
+python3 scripts/test/test-suite.py --target android --avd-name NOME_AVD
+python3 scripts/test/test-suite.py --target android-tools --avd-name NOME_AVD
 ```
 
-La suite coordina i sette file Android-specifici in un solo ciclo, nell'ordine seguente:
+La selezione esplicita evita il menu interattivo. Senza `--avd-name`, la suite propone una scelta tra gli AVD installati. Non crea AVD né installa immagini automaticamente durante i test.
 
-1. **Preparazione AVD:** usa il dispositivo scelto all'avvio del target; rileva se era già attivo e, se spento, lo avvia e lo mantiene acceso per tutta la suite.
-2. `tools/android/test_android_app_process.py`
-3. `tools/android/test_android_build.py`
-4. `tools/android/test_avd_selection.py`
-5. `tools/android/test_emulator_lifecycle.py`
-6. `tools/android/app-test-runner/test_app_test_runner.py`
-7. `scripts/run/tests/test_run_android_os.py`
-8. **Test d'integrazione finale:** `tools/android/app-test-runner/test_android_settings.py`, eseguito tramite App Test Runner per avviare Android Settings e verificarne il foreground.
+## Configurazione e report
 
-I sei file intermedi sono test unitari isolati; non richiedono ADB né un AVD. Il test Settings è l'unico test runtime della sequenza. Il cleanup finale arresta e verifica il processo Settings e ripristina lo stato dell'AVD: se la suite lo ha avviato, lo spegne; se era già acceso all'ingresso, lo lascia acceso. Il ripristino viene tentato anche se un test fallisce o viene interrotto. L'esito del target e i dettagli sono registrati nel report aggregato sotto `build/linux/test-reports/`.
+Profili, package, Activity, timeout e policy di lifecycle sono in `project.json`. Gli identificativi del dispositivo sono parametri per-esecuzione; il seriale ADB viene acquisito a runtime e passato al builder tramite CLI.
 
-Questa suite verifica gli strumenti Android e non sostituisce il target funzionale completo `--target android`, che esegue UI E2E, smoke e probe.
+App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JNI dal layout `execution.build_layout`. I report App Test Runner sono in `build/android/test-reports` con il layout corrente; i report aggregati della suite sono nella directory host `test-reports`.
 
-## Test unitari degli strumenti
+## Limiti
 
-Per eseguire singolarmente i sei file unitari, senza avviare un AVD:
+- La CI usa emulatori x86_64 con la più recente API stabile per cui è disponibile un'immagine Google APIs; non certifica ARM fisico o device OEM.
+- OAuth/Google Drive con credenziali reali resta una verifica separata.
+- Non installare né creare AVD locali come parte automatica dei test. Se la ricognizione non trova un AVD, segnalare BLOCKED e fermarsi.
+- Non ripetere su Kubuntu test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
-```bash
-python3 tools/android/test_android_app_process.py
-python3 tools/android/test_android_build.py
-python3 tools/android/test_avd_selection.py
-python3 tools/android/test_emulator_lifecycle.py
-python3 tools/android/app-test-runner/test_app_test_runner.py
-python3 scripts/run/tests/test_run_android_os.py
-```
+**Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
 
-Questi test verificano configurazione, selezione AVD, builder, runner, launcher e cleanup isolato. Non sostituiscono il test d'integrazione Settings né il target funzionale completo su Kubuntu con AVD reale.
 
-## Evidenze runtime
-
-- **26/12/2026 — Kubuntu, commit `f01343f`:** target aggregato Android PASS=5, FAIL=0, BLOCKED=0, SKIP=0. UI E2E, smoke e probe riusciti su `Medium_Phone_API_37.0`; in quella esecuzione l'AVD era già acceso. Report aggregato `build/linux/test-reports/test-suite-target-android.json`.
-- **26/12/2026 — Kubuntu:** `lifecycle_only` con AVD inizialmente spento ha verificato autostart e cleanup con spegnimento effettivo. Report `app-test-runner-20261226-032345.json`. Questa prova non certifica la suite aggregata.
-- **27/12/2026 — correzione seriale AVD:** PR #34 integrata in `main`; GitHub Actions CI PASS, inclusi i test unitari di propagazione seriale e selezione AVD. La nuova esecuzione runtime aggregata su Kubuntu resta necessaria per confermare il riuso sul dispositivo reale.
-- **27/12/2026 — lifecycle processo app:** PR #38 integrata in `main`; CI GitHub Actions PASS 11/11 gruppi. La correzione verifica l'arresto del processo prima di UI E2E, smoke e probe e chiude l'app dopo il target aggregato. La conferma runtime su Kubuntu resta da eseguire.
-- **27/12/2026 — selezione AVD per-esecuzione:** PR #42 integrata; CI PR e main PASS 11/11 gruppi. PR #43 ha aggiornato il registro e la CI main è PASS 11/11. La prova runtime su Kubuntu con scelta Phone e Tablet in due esecuzioni separate resta da eseguire.
-
-La probe UI è diagnostica: la gerarchia UIAutomator acquisita in precedenza conteneva due nodi e non esponeva i controlli Slint cliccabili. Per i flussi funzionali fare riferimento alla suite UI E2E.
-
-## Altri problemi Android
-
-- I casi Activity/PendingIntent, annullamento ed errori Task del flusso Google AuthorizationClient sono registrati in [problemi Android](problemi.md).
-- L'analisi del report sul warning Android SDK XML versione 4 è registrata nello stesso documento.
-
-**Ultimo aggiornamento:** 2026-12-27 — allineati comandi e contratto AVD per-esecuzione.
+La CI Phone/Tablet verifica inoltre che il builder selezioni la NDK stabile più recente installata anche in presenza di un `ANDROID_NDK_ROOT` obsoleto, che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che l'APK includa il runtime della medesima NDK.

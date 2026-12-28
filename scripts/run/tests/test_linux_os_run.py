@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -31,6 +32,22 @@ class LinuxOSRunTests(unittest.TestCase):
         helper = self.root / "scripts" / "build" / "linux-native-cargo.py"
         helper.parent.mkdir(parents=True)
         helper.touch()
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": [
+                        "linux/native/cargo/debug",
+                        "linux/native/cargo/release",
+                        "linux/native/logs/debug",
+                        "linux/native/logs/release",
+                    ],
+                }]
+            },
+        }
+        (self.root / "project.json").write_text(json.dumps(project), encoding="utf-8")
 
     def tearDown(self):
         self.temp.cleanup()

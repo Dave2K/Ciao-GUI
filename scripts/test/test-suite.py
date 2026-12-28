@@ -31,7 +31,7 @@ TARGET_STEP_TIMEOUT: int | None = None
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
-from project_config import ProjectConfigError, add_config_argument, load_project_config  # noqa: E402
+from project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path  # noqa: E402
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
 from avd_selection import AvdSelectionError, choose_avd, choose_running_avd, resolve_emulator_path, running_avds  # noqa: E402
 
@@ -412,27 +412,105 @@ def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
     return values[0], values[1]
 
 
-def android_gradle_version(project: dict[str, Any]) -> str:
-    """Valida la versione Gradle condivisa prima di usarla in un percorso."""
-    execution = project.get("execution")
-    if not isinstance(execution, dict):
-        raise ProjectConfigError("Sezione execution mancante o non valida.")
-    environment = execution.get("environment")
-    if not isinstance(environment, dict):
-        raise ProjectConfigError("Sezione execution.environment mancante o non valida.")
-    shared = environment.get("shared")
-    if not isinstance(shared, dict):
-        raise ProjectConfigError("Sezione execution.environment.shared mancante o non valida.")
-    version = shared.get("gradle_version")
-    if not isinstance(version, str) or not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", version.strip()):
-        raise ProjectConfigError("execution.environment.shared.gradle_version deve essere una versione numerica valida.")
-    return version.strip()
+def android_gradle_executable(
+    project: dict[str, Any], root: Path = ROOT, host: str = "linux",
+) -> Path:
+    """Risolve la release Gradle più recente già predisposta dall'updater."""
+    try:
+        environment = project["execution"]["environment"]
+        platform_config = environment["platform"][host]
+        install_directory = platform_config["targets"]["android"]["modules"]["gradle"]["install_directory"]
+    except (KeyError, TypeError) as error:
+        raise ProjectConfigError(
+            f"execution.environment.platform.{host}.targets.android.modules.gradle.install_directory mancante."
+        ) from error
+    if not isinstance(install_directory, str) or not install_directory.strip():
+        raise ProjectConfigError("Gradle install_directory deve essere una stringa non vuota.")
+    candidate = Path(install_directory).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(root.resolve())
+    except ValueError as error:
+        raise ProjectConfigError("Gradle install_directory deve rimanere nella repository.") from error
+    def version_key(value: str) -> tuple[int, ...] | None:
+        match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?", value)
+        return tuple(int(part or 0) for part in match.groups()) if match else None
+    installed = []
+    for directory in resolved.glob("gradle-*"):
+        version = directory.name.removeprefix("gradle-")
+        parsed = version_key(version)
+        binary = directory / "bin" / ("gradle.bat" if os.name == "nt" else "gradle")
+        if parsed is not None and binary.is_file():
+            installed.append((parsed, binary))
+    if not installed:
+        raise ProjectConfigError(f"Nessuna distribuzione Gradle installata in {resolved}; eseguire UPDATE.")
+    return max(installed, key=lambda item: item[0])[1]
+
+def build_layout_host_id(host: str) -> str:
+    try:
+        return {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}[host]
+    except KeyError as error:
+        raise ProjectConfigError(f"Host senza build layout: {host}") from error
 
 
-def android_gradle_executable(project: dict[str, Any], root: Path = ROOT) -> Path:
-    """Risolve il Gradle predisposto usando la versione condivisa di project.json."""
-    version = android_gradle_version(project)
-    return root / "build" / "android" / "cache" / "tools" / "gradle" / f"gradle-{version}" / "bin" / "gradle"
+def native_target_id(host: str) -> str:
+    try:
+        return {
+            "linux": "target.native-linux-desktop",
+            "windows": "target.native-windows-desktop",
+            "macos": "target.native-macos-desktop",
+        }[host]
+    except KeyError as error:
+        raise ProjectConfigError(f"Target Native non definito per host {host}") from error
+
+
+def resolve_test_report_directory(project: dict[str, Any], root: Path, host: str) -> Path:
+    return resolve_build_layout_path(
+        root, project, build_layout_host_id(host), native_target_id(host), "test-reports",
+    )
+
+
+def web_e2e_python_executable(
+    project: dict[str, Any], root: Path, host: str,
+) -> Path:
+    """Risolve l'interprete Playwright dalla configurazione dell'host."""
+    try:
+        modules = project["execution"]["environment"]["platform"][host]["targets"]["web"]["modules"]
+        playwright = modules["python"]["playwright"] if host == "linux" else modules["playwright"]
+    except (KeyError, TypeError) as error:
+        raise ProjectConfigError(f"Configurazione Playwright mancante per {host}.") from error
+
+    if host == "linux":
+        enabled_on = playwright.get("enabled_on", [])
+        virtualenv = playwright.get("virtualenv")
+        if not isinstance(enabled_on, list) or "linux" not in enabled_on:
+            raise ProjectConfigError("Playwright non è abilitato su Linux.")
+        if not isinstance(virtualenv, str) or not virtualenv.strip():
+            raise ProjectConfigError("Percorso virtualenv Playwright Linux mancante.")
+        candidate = Path(virtualenv).expanduser()
+        if not candidate.is_absolute():
+            candidate = root / candidate
+        resolved = candidate.resolve()
+        try:
+            resolved.relative_to(root.resolve())
+        except ValueError as error:
+            raise ProjectConfigError("Virtualenv Playwright deve rimanere nella repository.") from error
+        return resolved / "bin" / "python"
+    if host == "windows":
+        if playwright.get("enabled") is not True:
+            raise ProjectConfigError("Playwright non è abilitato su Windows.")
+        return Path(sys.executable)
+    raise ProjectConfigError(f"Playwright E2E non abilitato su {host}.")
+
+
+def web_e2e_command(python_executable: str, config_path: str | None = None) -> list[str]:
+    """Invoca il browser E2E con interprete e project.json selezionati."""
+    command = [python_executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")]
+    if config_path:
+        command.extend(["-c", config_path])
+    return command
 
 
 def main() -> int:
@@ -488,7 +566,10 @@ def main() -> int:
         selected_steps = target_steps[args.target]
         if args.target == "web" and host != "linux":
             selected_steps = ("test-runner", "web-tests", "wasm")
-        report_dir = ROOT / "build" / host / "test-reports"
+        try:
+            report_dir = resolve_test_report_directory(project, ROOT, host)
+        except ProjectConfigError as error:
+            parser.error(f"Directory report non valida per host {host}: {error}")
         report_dir.mkdir(parents=True, exist_ok=True)
         aggregate_results = []
         aggregate_log_chunks: list[str] = []
@@ -716,10 +797,17 @@ def main() -> int:
 
     if args.step is None:
         args.step = "all"
-    build_root = ROOT / "build" / host
-    native_target = build_root / "native" / "cargo"
-    web_target = build_root / "web" / "cargo"
-    report_dir = build_root / "test-reports"
+    try:
+        host_id = build_layout_host_id(host)
+        native_target = resolve_build_layout_path(
+            ROOT, project, host_id, native_target_id(host), "native/cargo",
+        )
+        web_target = resolve_build_layout_path(
+            ROOT, project, host_id, "target.web-browser", "web/cargo",
+        )
+        report_dir = resolve_test_report_directory(project, ROOT, host)
+    except ProjectConfigError as error:
+        parser.error(f"Layout build/report non valido per host {host}: {error}")
     report_dir.mkdir(parents=True, exist_ok=True)
     LOG_PATH = report_dir / f"test-suite-{args.step}.log"
     if LOG_PATH.exists():
@@ -914,9 +1002,12 @@ def main() -> int:
             print("[BLOCKED] Trunk non disponibile nel PATH.")
         else:
             try:
-                venv_root = ROOT / "build" / host / "web-e2e-venv"
-                venv_python = venv_root / ("Scripts/python.exe" if host == "windows" else "bin/python")
-                python_executable = str(venv_python) if venv_python.is_file() else sys.executable
+                venv_python = web_e2e_python_executable(project, ROOT, host)
+                if not venv_python.is_file():
+                    raise ProjectConfigError(
+                        f"Interprete Playwright non predisposto nel percorso configurato: {venv_python}"
+                    )
+                python_executable = str(venv_python)
                 probe = subprocess.run(
                     [python_executable, "-c", "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()"],
                     cwd=ROOT, text=True, capture_output=True, check=False,
@@ -934,7 +1025,7 @@ def main() -> int:
                 else:
                     run_command(
                         "Test browser Web Playwright",
-                        [python_executable, str(ROOT / "scripts" / "test" / "test-web-e2e.py")],
+                        web_e2e_command(python_executable, args.config_path),
                         base_env,
                         results,
                     )
@@ -954,7 +1045,7 @@ def main() -> int:
             run_command(
                 "Test logging Native Linux",
                 [sys.executable, str(ROOT / "scripts" / "test" / "test-native-logging.py")],
-                base_env,
+                native_env,
                 results,
             )
 
@@ -993,25 +1084,36 @@ def main() -> int:
             print("[BLOCKED] Test JVM bridge Google: step supportato su Kubuntu/Linux.")
         else:
             try:
-                gradle_version = android_gradle_version(project)
-                gradle = android_gradle_executable(project)
+                gradle = android_gradle_executable(project, ROOT, host)
+                gradle_user_home = resolve_build_layout_path(
+                    ROOT, project, "host.kubuntu", "target.native-android",
+                    "android/cache/gradle/user-home",
+                )
+                gradle_build_dir = resolve_build_layout_path(
+                    ROOT, project, "host.kubuntu", "target.native-android",
+                    "android/gradle/build",
+                )
+                gradle_project_cache = resolve_build_layout_path(
+                    ROOT, project, "host.kubuntu", "target.native-android",
+                    "android/cache/gradle/project-cache",
+                )
             except ProjectConfigError as error:
                 results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": str(error)})
-                print(f"[BLOCKED] Configurazione Gradle non valida: {error}")
+                print(f"[BLOCKED] Configurazione Gradle/build non valida: {error}")
             else:
                 if not gradle.is_file():
-                    reason = f"Gradle {gradle_version} non predisposto: eseguire prima la preparazione Android"
+                    reason = f"Gradle stabile non predisposto: eseguire prima la task UPDATE Android ({gradle})"
                     results.append({"name": "Test JVM bridge Google Authorization", "status": "BLOCKED", "reason": reason})
                     print(f"[BLOCKED] {reason}.")
                 else:
                     android_test_env = base_env.copy()
-                    android_test_env["GRADLE_USER_HOME"] = str(ROOT / "build" / "android" / "cache" / "gradle" / "user-home")
-                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(ROOT / "build" / "android" / "gradle" / "build")
+                    android_test_env["GRADLE_USER_HOME"] = str(gradle_user_home)
+                    android_test_env["CIAO_GUI_ANDROID_GRADLE_BUILD_DIR"] = str(gradle_build_dir)
                     run_command(
                         "Test JVM Google Authorization gateway (proxy Play Services)",
                         [
                             str(gradle), "--no-daemon", "--console=plain",
-                            "--project-cache-dir", str(ROOT / "build" / "android" / "cache" / "gradle" / "project-cache"),
+                            "--project-cache-dir", str(gradle_project_cache),
                             "-p", str(ROOT / "sources" / "apps" / "native" / "android"),
                             ":app:testDebugUnitTest",
                         ],

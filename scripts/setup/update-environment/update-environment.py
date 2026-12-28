@@ -13,6 +13,7 @@ import shutil
 import shlex
 import stat
 import subprocess
+import tomllib
 import sys
 import tempfile
 import urllib.error
@@ -26,16 +27,12 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path
 
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
-ANDROID_NDK_VERSION = ""
-ANDROID_PLATFORM = ""
-BUILD_TOOLS_VERSION = ""
-GRADLE_VERSION = ""
-GRADLE_SHA256 = ""
+ACTIVE_PROJECT_DOCUMENT: dict[str, Any] | None = None
 EXTENSIONS: tuple[str, ...] = ()
 
 
@@ -44,39 +41,19 @@ class ConfigError(ValueError):
 
 
 def apply_shared_settings(project_document: dict[str, Any]) -> None:
-    """Carica i parametri condivisi dal solo punto canonico project.json."""
+    """Carica i soli parametri condivisi che non sono versioni di release."""
     environment = project_document.get("execution", {}).get("environment", {})
     shared = environment.get("shared")
-    required = (
-        "android_ndk_version", "android_platform", "android_build_tools_version",
-        "gradle_version", "gradle_sha256", "vscode_extensions",
-    )
     if not isinstance(shared, dict):
         raise ConfigError("execution.environment.shared mancante o non valida.")
-    missing = [key for key in required if key not in shared]
-    if missing:
-        raise ConfigError("Configurazione shared incompleta: " + ", ".join(missing) + ".")
-    for key in required[:-1]:
-        if not isinstance(shared[key], str) or not shared[key].strip():
-            raise ConfigError(f"execution.environment.shared.{key} deve essere una stringa non vuota.")
-    if not re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", shared["gradle_version"]):
-        raise ConfigError("execution.environment.shared.gradle_version non è una versione Gradle valida.")
-    if not re.fullmatch(r"[0-9a-fA-F]{64}", shared["gradle_sha256"]):
-        raise ConfigError("execution.environment.shared.gradle_sha256 deve contenere 64 cifre esadecimali.")
-    extensions = shared["vscode_extensions"]
+    extensions = shared.get("vscode_extensions")
     if not isinstance(extensions, list) or not all(
         isinstance(item, str) and item.strip() for item in extensions
     ):
         raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
-    global ANDROID_NDK_VERSION, ANDROID_PLATFORM, BUILD_TOOLS_VERSION
-    global GRADLE_VERSION, GRADLE_SHA256, EXTENSIONS
-    ANDROID_NDK_VERSION = shared["android_ndk_version"]
-    ANDROID_PLATFORM = shared["android_platform"]
-    BUILD_TOOLS_VERSION = shared["android_build_tools_version"]
-    GRADLE_VERSION = shared["gradle_version"]
-    GRADLE_SHA256 = shared["gradle_sha256"]
+    global EXTENSIONS, ACTIVE_PROJECT_DOCUMENT
+    ACTIVE_PROJECT_DOCUMENT = project_document
     EXTENSIONS = tuple(extensions)
-
 
 class OperationError(RuntimeError):
     pass
@@ -121,8 +98,12 @@ def section(title: str) -> None:
 
 
 def version_tuple(value: str) -> tuple[int, ...] | None:
-    match = re.search(r"(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?", value)
-    return tuple(int(part or 0) for part in match.groups()) if match else None
+    match = re.search(r"(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:\.(\d+))?(?:-ext(\d+))?", value)
+    if not match:
+        return None
+    parts = tuple(int(part or 0) for part in match.groups()[:4])
+    extension = match.group(5)
+    return parts + ((int(extension),) if extension else ())
 
 
 def check_python() -> tuple[int, int, int] | None:
@@ -135,10 +116,10 @@ def check_python() -> tuple[int, int, int] | None:
     return None
 
 
-def configured_project_path(value: Any, default: str, label: str) -> Path:
-    if value is not None and not isinstance(value, str):
-        raise ConfigError(f"{label} deve essere un percorso stringa.")
-    candidate = Path(value or default).expanduser()
+def configured_project_path(value: Any, label: str) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ConfigError(f"{label} deve essere una stringa non vuota in project.json.")
+    candidate = Path(value).expanduser()
     if not candidate.is_absolute():
         candidate = ROOT / candidate
     resolved = candidate.resolve()
@@ -149,15 +130,14 @@ def configured_project_path(value: Any, default: str, label: str) -> Path:
     return resolved
 
 
-def check_playwright(config: dict[str, Any] | None = None) -> bool:
+def check_playwright(config: dict[str, Any]) -> bool:
     section("Playwright e Chromium per Web E2E")
-    config = config or {}
-    virtualenv = configured_project_path(
-        config.get("virtualenv"), "build/linux/web-e2e-venv", "playwright.virtualenv"
-    )
+    if not isinstance(config, dict):
+        raise ConfigError("Configurazione Playwright mancante o non valida.")
+    virtualenv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
     python = virtualenv / "bin/python"
-    browsers = config.get("browsers", ["chromium"])
-    packages = config.get("packages", ["playwright"])
+    browsers = config.get("browsers")
+    packages = config.get("packages")
     if not isinstance(browsers, list) or not browsers or not all(
         isinstance(item, str) and item.strip() for item in browsers
     ):
@@ -186,7 +166,22 @@ def check_playwright(config: dict[str, Any] | None = None) -> bool:
     return False
 
 
-def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str = "0.22.2") -> bool:
+def cargo_minimum_rust_version() -> tuple[int, ...] | None:
+    cargo_manifest = ROOT / "Cargo.toml"
+    if not cargo_manifest.is_file():
+        return None
+    try:
+        document = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))
+        value = document["workspace"]["package"]["rust-version"]
+    except (OSError, KeyError, TypeError, tomllib.TOMLDecodeError) as error:
+        raise ConfigError(f"Impossibile leggere workspace.package.rust-version da Cargo.toml: {error}") from error
+    parsed = version_tuple(value) if isinstance(value, str) else None
+    if parsed is None:
+        raise ConfigError("Cargo.toml workspace.package.rust-version non è una versione valida.")
+    return parsed
+
+
+def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str | None = None) -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
@@ -206,13 +201,18 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
             ok = False
         else:
             say("[OK] Workspace Cargo/Cargo.lock coerenti")
+    minimum_rust = cargo_minimum_rust_version()
+    if minimum_rust is None:
+        say("[ERRORE] MSRV non dichiarata in Cargo.toml workspace.package.rust-version")
+        ok = False
     if has("rustc"):
         rust_version = command(["rustc", "--version"], check=False).stdout.strip()
         found = version_tuple(rust_version)
-        if found and found >= (1, 95, 0):
-            say(f"[OK] {rust_version} (richiesto >= 1.95)")
+        if found and minimum_rust and found >= minimum_rust:
+            say(f"[OK] {rust_version} (richiesto >= {'.'.join(map(str, minimum_rust))})")
         else:
-            say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: inferiore alla MSRV 1.95")
+            required = ".".join(map(str, minimum_rust)) if minimum_rust else "non dichiarata"
+            say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: richiesto >= {required}")
             ok = False
     if has("rustup"):
         active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
@@ -230,6 +230,8 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
                 say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
                 ok = ok and (present or not strict)
     if check_trunk:
+        if not isinstance(trunk_minimum_version, str) or version_tuple(trunk_minimum_version) is None:
+            raise ConfigError("trunk.minimum_version deve essere dichiarata in project.json.")
         if has("trunk"):
             trunk_version = command(["trunk", "--version"], check=False).stdout.strip()
             parsed = version_tuple(trunk_version)
@@ -250,6 +252,84 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
     elif check_vscode:
         say("[AVVISO] CLI code assente: estensioni VS Code non controllate")
     return ok
+
+
+def sdk_package_listing(android_cli: str, sdk: Path, pattern: str) -> list[str]:
+    result = command(
+        [android_cli, f"--sdk={sdk}", "sdk", "list", "--all", pattern],
+        check=False,
+    )
+    if result.returncode:
+        raise OperationError(f"Impossibile interrogare i pacchetti Android SDK ({pattern}): {result.stdout}")
+    packages: list[str] = []
+    for line in (result.stdout or "").splitlines():
+        match = re.match(r"^\s*((?:platforms/android-[0-9.]+(?:-ext[0-9]+)?)|(?:build-tools/[0-9.]+)|(?:ndk/[0-9.]+)|(?:system-images/android-[^\s]+))\s+", line)
+        if match:
+            packages.append(match.group(1))
+    return list(dict.fromkeys(packages))
+
+
+def latest_sdk_package(android_cli: str, sdk: Path, pattern: str) -> str:
+    packages = sdk_package_listing(android_cli, sdk, pattern)
+    if not packages:
+        raise OperationError(f"Nessun pacchetto SDK stabile disponibile per {pattern}.")
+    def package_version(package: str) -> tuple[int, ...]:
+        value = package.rsplit("/", 1)[-1]
+        if value.startswith("android-"):
+            value = value.removeprefix("android-")
+        parsed = version_tuple(value)
+        if parsed is None:
+            raise OperationError(f"Versione non interpretabile nel pacchetto SDK {package!r}.")
+        return parsed
+    return max(packages, key=package_version)
+
+
+def latest_android_system_image(android_cli: str, sdk: Path) -> str:
+    packages = [
+        package for package in sdk_package_listing(
+            android_cli, sdk, "system-images/android-*/google_apis*/x86_64"
+        )
+        if package.split("/")[2] in {"google_apis", "google_apis_ps16k"}
+    ]
+    if not packages:
+        raise OperationError("Nessuna system image stabile Google APIs x86_64 disponibile.")
+    def key(package: str) -> tuple[tuple[int, ...], int, str]:
+        parts = package.split("/")
+        api = version_tuple(parts[1].removeprefix("android-")) or ()
+        preferred = 1 if parts[2] == "google_apis_ps16k" else 0
+        return api, preferred, package
+    return max(packages, key=key)
+
+
+def gradle_release_metadata() -> dict[str, str]:
+    try:
+        with urllib.request.urlopen("https://services.gradle.org/versions/current", timeout=30) as response:
+            metadata = json.load(response)
+    except (OSError, json.JSONDecodeError) as error:
+        raise OperationError(f"Impossibile determinare la release stabile corrente di Gradle: {error}") from error
+    version = metadata.get("version")
+    download_url = metadata.get("downloadUrl")
+    checksum_url = metadata.get("checksumUrl")
+    if (
+        not isinstance(version, str)
+        or version_tuple(version) is None
+        or not isinstance(download_url, str)
+        or not download_url.startswith("https://services.gradle.org/")
+        or not isinstance(checksum_url, str)
+        or not checksum_url.startswith("https://services.gradle.org/")
+        or metadata.get("current") is not True
+        or metadata.get("snapshot") is True
+        or metadata.get("broken") is True
+    ):
+        raise OperationError("Metadati della release stabile Gradle non validi o non attendibili.")
+    try:
+        with urllib.request.urlopen(checksum_url, timeout=30) as response:
+            checksum = response.read().decode("ascii").strip().split()[0]
+    except (OSError, UnicodeDecodeError, IndexError) as error:
+        raise OperationError(f"Checksum ufficiale Gradle non disponibile: {error}") from error
+    if not re.fullmatch(r"[0-9a-fA-F]{64}", checksum):
+        raise OperationError("Checksum SHA-256 ufficiale Gradle non valido.")
+    return {"version": version, "download_url": download_url, "checksum": checksum}
 
 
 def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
@@ -292,43 +372,26 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
     if check_android_sdk:
         section("Android SDK, NDK e JDK")
         sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
-        ndk = Path(os.environ.get("ANDROID_NDK_ROOT") or os.environ.get("NDK_HOME") or sdk / "ndk" / ANDROID_NDK_VERSION).expanduser()
         say(f"[OK] Android SDK: {sdk}" if sdk.is_dir() else f"[{issue}] Android SDK non trovato: {sdk}")
         errors += not sdk.is_dir() and strict
         android_cli = android_cli_path()
+        latest_platform = latest_build_tools = latest_ndk = ""
         if not android_cli:
             say(f"[{issue}] Android CLI non trovata nel PATH o nelle directory locali standard")
             errors += strict
         else:
-            cli_result = command(
-                [android_cli, f"--sdk={sdk}", "sdk", "list", ".*", "--all", "--beta"],
-                check=False,
-            )
-            say(f"[OK] Android CLI: {android_cli}" if cli_result.returncode == 0 else f"[{issue}] Android CLI non risponde correttamente")
-            errors += cli_result.returncode != 0 and strict
-
-        source = ndk / "source.properties"
-        ndk_version = ""
-        if source.is_file():
-            match = re.search(r"^Pkg.Revision\s*=\s*(.+)$", source.read_text(encoding="utf-8", errors="replace"), re.M)
-            ndk_version = match.group(1).strip() if match else ""
-        say(f"[OK] NDK {ndk_version}" if ndk_version == ANDROID_NDK_VERSION else f"[{issue}] NDK richiesto {ANDROID_NDK_VERSION}; rilevato {ndk_version or 'assente'}")
-        errors += ndk_version != ANDROID_NDK_VERSION and strict
-        java_home = Path(os.environ["ANDROID_JAVA_HOME"]) if os.environ.get("ANDROID_JAVA_HOME") else None
-        java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
-        javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
-        if java.is_file() and javac.is_file():
-            jv = command([java, "-version"], check=False).stdout
-            jcv = command([javac, "-version"], check=False).stdout
-            jdk_ok = bool(re.search(r'version "17[.]', jv) and re.search(r"javac 17[.]", jcv))
-            say("[OK] JDK 17" if jdk_ok else f"[{issue}] JDK 17 richiesto")
-            errors += not jdk_ok and strict
-        else:
-            say(f"[{issue}] JDK 17 non trovato")
-            errors += strict
+            try:
+                latest_platform = latest_sdk_package(android_cli, sdk, "platforms/android-*")
+                latest_build_tools = latest_sdk_package(android_cli, sdk, "build-tools/*")
+                latest_ndk = latest_sdk_package(android_cli, sdk, "ndk/*")
+                say(f"[OK] Release stabile Android SDK rilevata: {latest_platform}, {latest_build_tools}, {latest_ndk}")
+            except OperationError as error:
+                say(f"[{issue}] Impossibile verificare le release Android stabili: {error}")
+                errors += strict
         required_files = (
-            sdk / f"platforms/android-{ANDROID_PLATFORM}/android.jar",
-            sdk / f"build-tools/{BUILD_TOOLS_VERSION}/aapt2",
+            sdk / latest_platform / "android.jar" if latest_platform else sdk / "platforms",
+            sdk / latest_build_tools / "aapt2" if latest_build_tools else sdk / "build-tools",
+            sdk / latest_ndk / "source.properties" if latest_ndk else sdk / "ndk",
             sdk / "platform-tools/adb",
             sdk / "emulator/emulator",
         )
@@ -336,6 +399,23 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             present = item.exists()
             say(f"[OK] {item.relative_to(sdk)} presente" if present else f"[{issue}] {item.relative_to(sdk)} assente")
             errors += not present and strict
+        java_home_value = os.environ.get("ANDROID_JAVA_HOME") or os.environ.get("JAVA_HOME")
+        java_home = Path(java_home_value).expanduser() if java_home_value else None
+        java = java_home / "bin/java" if java_home else Path(shutil.which("java") or "/nonexistent")
+        javac = java_home / "bin/javac" if java_home else Path(shutil.which("javac") or "/nonexistent")
+        if java.is_file() and javac.is_file():
+            jv = command([java, "-version"], check=False).stdout
+            jcv = command([javac, "-version"], check=False).stdout
+            java_match = re.search(r'version "([0-9]+)', jv)
+            javac_match = re.search(r"javac ([0-9]+)", jcv)
+            java_major = int(java_match.group(1)) if java_match else 0
+            javac_major = int(javac_match.group(1)) if javac_match else 0
+            jdk_ok = java_major >= 17 and javac_major >= 17 and java_major == javac_major
+            say(f"[OK] JDK {java_major} (minimo 17)" if jdk_ok else f"[{issue}] JDK non conforme: java {java_major}, javac {javac_major}; minimo 17")
+            errors += not jdk_ok and strict
+        else:
+            say(f"[{issue}] JDK non trovato: servono java e javac (minimo 17)")
+            errors += strict
         avd_home = configured_avd_home()
         avd_names = installed_avd_names(sdk)
         if avd_names:
@@ -358,15 +438,24 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
                     )
                     errors += not image_ok and strict
         else:
-            say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds.")
+            say("[AVVISO] Nessun AVD installato rilevato da emulator -list-avds")
     if check_gradle:
-        version, _, _, _, _, gradle = gradle_installation_paths(gradle_module or {})
-        gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
-        gradle_ok = bool(gradle_result and gradle_result.returncode == 0 and f"Gradle {version}" in gradle_result.stdout)
-        say(f"[OK] Gradle {version} presente" if gradle_ok else f"[{issue}] Gradle {version} mancante o non valido: {gradle}")
-        errors += not gradle_ok and strict
+        try:
+            gradle_root, _ = gradle_installation_paths(gradle_module or {})
+            metadata = gradle_release_metadata()
+            version = metadata["version"]
+            gradle = gradle_root / f"gradle-{version}" / "bin/gradle"
+            gradle_result = command([gradle, "--version"], check=False) if gradle.is_file() else None
+            gradle_ok = bool(
+                gradle_result and gradle_result.returncode == 0
+                and f"Gradle {metadata['version']}" in gradle_result.stdout
+            )
+            say(f"[OK] Gradle stabile {metadata['version']} presente" if gradle_ok else f"[{issue}] Gradle stabile {metadata['version']} mancante o non valido: {gradle}")
+            errors += not gradle_ok and strict
+        except (ConfigError, OperationError) as error:
+            say(f"[{issue}] Verifica Gradle non riuscita: {error}")
+            errors += strict
     return errors == 0
-
 
 def installed_avd_names(sdk: Path) -> list[str]:
     """Legge tutti i profili AVD installati senza imporre un nome predefinito."""
@@ -443,41 +532,31 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
         return False
     python_ok = check_python() is not None
-    check_components = any(
-        group == "common" and name == "components" and module.get("rust", {}).get("enabled", True)
-        for group, name, module in selected_modules
-    )
+    check_components = False
     check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
-    check_trunk = any(
-        group == "web" and name == "cargo" and module.get("trunk", {}).get("enabled", True)
-        for group, name, module in selected_modules
-    )
-    check_playwright_required = any(
-        group == "web" and name == "python" and module.get("playwright", {}).get("enabled", True)
-        for group, name, module in selected_modules
-    )
+    check_trunk = False
+    check_playwright_required = False
     check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
     gradle_module = next(
         (module for group, name, module in selected_modules if group == "android" and name == "gradle"),
         None,
     )
     check_gradle = gradle_module is not None
-    trunk_config = next(
-        (module.get("trunk") for group, name, module in selected_modules
-         if group == "web" and name == "cargo" and isinstance(module.get("trunk"), dict)),
-        None,
-    )
-    playwright_config = next(
-        (module.get("playwright") for group, name, module in selected_modules
-         if group == "web" and name == "python" and isinstance(module.get("playwright"), dict)),
-        None,
-    )
-    rust_targets = [
-        target
-        for group, name, module in selected_modules
-        if name == "rust"
-        for target in module.get("targets", [])
-    ]
+    trunk_config: dict[str, Any] | None = None
+    playwright_config: dict[str, Any] | None = None
+    rust_targets: list[str] = []
+    for group, name, module in selected_modules:
+        if group == "common" and name == "components":
+            rust = required_config_object(module, "rust", "common.components.rust")
+            check_components = rust.get("enabled", True)
+        elif group == "web" and name == "cargo":
+            trunk_config = required_config_object(module, "trunk", "web.cargo.trunk")
+            check_trunk = trunk_config.get("enabled", True)
+        elif group == "web" and name == "python":
+            playwright_config = required_config_object(module, "playwright", "web.python.playwright")
+            check_playwright_required = playwright_config.get("enabled", True)
+        elif name == "rust":
+            rust_targets.extend(required_config_list(module, "targets", f"{group}.rust.targets"))
     linux_ok = check_linux(
         strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
         check_android_sdk=check_android_sdk, check_gradle=check_gradle,
@@ -487,7 +566,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     rust_ok = check_rust(
         strict=strict, check_components=check_components, check_trunk=check_trunk,
         check_vscode=check_vscode, rust_targets=rust_targets,
-        trunk_minimum_version=(trunk_config or {}).get("minimum_version", "0.22.2"),
+        trunk_minimum_version=trunk_config.get("minimum_version") if trunk_config else None,
     )
     say("\n==== Riepilogo controllo ambiente ====")
     say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
@@ -533,6 +612,22 @@ def validate_enabled(value: Any, label: str) -> None:
     elif isinstance(value, list):
         for index, child in enumerate(value):
             validate_enabled(child, f"{label}[{index}]")
+
+
+def required_config_object(parent: dict[str, Any], key: str, label: str) -> dict[str, Any]:
+    value = parent.get(key)
+    if not isinstance(value, dict):
+        raise ConfigError(f"{label} deve essere un oggetto dichiarato in project.json.")
+    return value
+
+
+def required_config_list(parent: dict[str, Any], key: str, label: str) -> list[str]:
+    value = parent.get(key)
+    if not isinstance(value, list) or not all(
+        isinstance(item, str) and item.strip() for item in value
+    ):
+        raise ConfigError(f"{label} deve essere un elenco di stringhe non vuote in project.json.")
+    return value
 
 
 def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
@@ -620,11 +715,17 @@ def ensure_rustup(module: dict[str, Any]) -> None:
     cargo_bin = Path.home() / ".cargo" / "bin"
     os.environ["PATH"] = str(cargo_bin) + os.pathsep + os.environ.get("PATH", "")
     if not has("rustup"):
-        install = module.get("install", {})
-        url = install.get("url", "https://sh.rustup.rs")
-        arguments = install.get("args", [
-            "-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path",
-        ])
+        install = module.get("install")
+        if not isinstance(install, dict):
+            raise ConfigError("rust.install deve essere dichiarato in project.json.")
+        url = install.get("url")
+        arguments = install.get("args")
+        if not isinstance(url, str) or not url.strip():
+            raise ConfigError("rust.install.url deve essere una stringa non vuota.")
+        if not isinstance(arguments, list) or not arguments or not all(
+            isinstance(item, str) and item.strip() for item in arguments
+        ):
+            raise ConfigError("rust.install.args deve essere un elenco non vuoto di stringhe.")
         say("Rustup non presente: avvio l'installazione dalla fonte ufficiale.")
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
@@ -665,18 +766,16 @@ def update_trunk(config: dict[str, Any]) -> None:
 
 
 def update_playwright(config: dict[str, Any]) -> None:
-    minimum = config.get("python_minimum", "3.11")
+    minimum = config.get("python_minimum")
     if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
         raise ConfigError("playwright.python_minimum non è una versione valida.")
     required = tuple(int(part) for part in minimum.split("."))
     current = tuple(sys.version_info[:len(required)])
     if current < required:
         raise OperationError(f"Python {minimum} o superiore è richiesto per Playwright.")
-    venv = configured_project_path(
-        config.get("virtualenv"), "build/linux/web-e2e-venv", "playwright.virtualenv"
-    )
-    packages = config.get("packages", ["playwright"])
-    browsers = config.get("browsers", ["chromium"])
+    venv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
+    packages = config.get("packages")
+    browsers = config.get("browsers")
     if not isinstance(packages, list) or not packages or not all(isinstance(item, str) and item.strip() for item in packages):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
     if not isinstance(browsers, list) or not browsers or not all(isinstance(item, str) and item.strip() for item in browsers):
@@ -726,13 +825,17 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     if architecture not in ("amd64", "arm64"):
         raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
 
-    key_url = repository.get("key_url", "https://packages.microsoft.com/keys/microsoft.asc")
-    keyring = Path(repository.get("keyring", "/usr/share/keyrings/microsoft.gpg"))
-    sources_file = Path(repository.get("sources_file", "/etc/apt/sources.list.d/vscode.sources"))
+    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component")
+    missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
+    if missing:
+        raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
+    key_url = repository["key_url"]
+    keyring = Path(repository["keyring"])
+    sources_file = Path(repository["sources_file"])
     legacy_list = sources_file.with_name("vscode.list")
-    uri = repository.get("uri", "https://packages.microsoft.com/repos/code")
-    suite = repository.get("suite", "stable")
-    component = repository.get("component", "main")
+    uri = repository["uri"]
+    suite = repository["suite"]
+    component = repository["component"]
 
     architectures = [architecture]
     remove_legacy_list = False
@@ -826,12 +929,15 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
 
 
 def update_vscode_package(
-    module: dict[str, Any] | None = None, *, repository_ready: bool = False
+    module: dict[str, Any], *, repository_ready: bool = False
 ) -> None:
     require("apt-get")
     require("sudo")
     if not repository_ready:
-        ensure_vscode_repository((module or {}).get("repository", {}))
+        repository = module.get("repository")
+        if not isinstance(repository, dict):
+            raise ConfigError("vscode.repository deve essere dichiarato in project.json.")
+        ensure_vscode_repository(repository)
     status = command(
         ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
         check=False,
@@ -899,8 +1005,12 @@ def android_cli_path() -> str | None:
 def ensure_android_cli(module: dict[str, Any]) -> str:
     """Installa Android CLI ufficiale per l'utente se assente e la aggiorna."""
     android_cli = android_cli_path()
-    cli_config = module.get("cli", {})
-    install_config = cli_config.get("install", {})
+    cli_config = module.get("cli")
+    if not isinstance(cli_config, dict):
+        raise ConfigError("android.sdk.cli deve essere dichiarato in project.json.")
+    install_config = cli_config.get("install")
+    if not isinstance(install_config, dict):
+        raise ConfigError("android.sdk.cli.install deve essere dichiarato in project.json.")
     if not android_cli:
         machine = platform.machine().lower()
         architectures = {
@@ -910,10 +1020,9 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
         platform_name = architectures.get(machine)
         if not platform_name:
             raise OperationError(f"Architettura Linux non supportata da Android CLI: {machine}")
-        url = install_config.get(
-            "arm64_url" if platform_name == "linux_arm64" else "url",
-            f"https://dl.google.com/android/cli/latest/{platform_name}/install.sh",
-        )
+        url = install_config.get("arm64_url" if platform_name == "linux_arm64" else "url")
+        if not isinstance(url, str) or not url.strip():
+            raise ConfigError("URL installer Android CLI mancante in project.json.")
         try:
             with urllib.request.urlopen(url, timeout=30) as response:
                 installer = response.read().decode("utf-8")
@@ -931,38 +1040,49 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
         if not android_cli:
             raise OperationError("Installer Android CLI terminato, ma il comando android non è stato trovato.")
         os.environ["PATH"] = str(Path(android_cli).parent) + os.pathsep + os.environ.get("PATH", "")
-    update_args = cli_config.get("update", {}).get("args", ["update"])
+    update_config = cli_config.get("update")
+    update_args = update_config.get("args") if isinstance(update_config, dict) else None
+    if not isinstance(update_args, list) or not update_args or not all(
+        isinstance(item, str) and item.strip() for item in update_args
+    ):
+        raise ConfigError("android.sdk.cli.update.args deve essere un elenco non vuoto di stringhe.")
     command([android_cli, *update_args], capture=False)
     return android_cli
 
 
 def update_android_sdk(module: dict[str, Any]) -> None:
+    image_config = module.get("system_image")
+    if not isinstance(image_config, dict) or not isinstance(image_config.get("use_avd_config_when_available"), bool):
+        raise ConfigError("android.sdk.system_image deve dichiarare use_avd_config_when_available.")
+    default_image = image_config.get("default")
+    if not isinstance(default_image, str) or "{latest_android_system_image}" not in default_image:
+        raise ConfigError("android.sdk.system_image.default deve usare {latest_android_system_image}.")
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or Path.home() / "Android/Sdk").expanduser()
     android_cli = ensure_android_cli(module)
     avd_home = configured_avd_home()
-    image_config = module.get("system_image", {})
+    latest_platform = latest_sdk_package(android_cli, sdk, "platforms/android-*")
+    latest_build_tools = latest_sdk_package(android_cli, sdk, "build-tools/*")
+    latest_ndk = latest_sdk_package(android_cli, sdk, "ndk/*")
     images: list[str] = []
-    if image_config.get("use_avd_config_when_available"):
+    if image_config["use_avd_config_when_available"]:
         for image_path in avd_system_image_paths(sdk, installed_avd_names(sdk), avd_home):
             relative = image_path.relative_to(sdk).as_posix()
             if relative not in images:
                 images.append(relative)
-    if not images:
-        images = [image_config.get(
-            "default", f"system-images/android-{ANDROID_PLATFORM}/google_apis/x86_64"
-        )]
-    images = [item.replace("{android_platform}", ANDROID_PLATFORM) for item in images]
-    managed_packages = [
-        f"platforms/android-{ANDROID_PLATFORM}",
-        f"build-tools/{BUILD_TOOLS_VERSION}",
-        f"ndk/{ANDROID_NDK_VERSION}",
-    ]
-    packages = list(dict.fromkeys(list(module.get("packages", [])) + managed_packages + images))
+    latest_image = latest_android_system_image(android_cli, sdk)
+    latest_image = default_image.replace(
+        "{latest_android_system_image}", latest_image.removeprefix("system-images/")
+    )
+    if latest_image not in images:
+        images.append(latest_image)
+    configured_packages = module.get("packages")
+    if not isinstance(configured_packages, list) or not all(
+        isinstance(item, str) and item.strip() for item in configured_packages
+    ):
+        raise ConfigError("android.sdk.packages deve essere un elenco di stringhe.")
+    packages = list(dict.fromkeys(configured_packages + [latest_platform, latest_build_tools, latest_ndk] + images))
     if packages:
-        command(
-            [android_cli, f"--sdk={sdk}", "sdk", "install", "--beta", *packages],
-            capture=False,
-        )
+        command([android_cli, f"--sdk={sdk}", "sdk", "install", *packages], capture=False)
 
 def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None:
     """Estrae un archivio ZIP ripristinando i permessi Unix memorizzati negli entry."""
@@ -993,112 +1113,115 @@ def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None
             path.chmod(permissions)
 
 
-def gradle_installation_paths(module: dict[str, Any]) -> tuple[str, str, Path, Path, Path, Path]:
-    version = str(module.get("version") or GRADLE_VERSION)
-    checksum = str(module.get("sha256") or GRADLE_SHA256)
-    if re.fullmatch(r"\d+(?:\.\d+){1,3}(?:[-+][0-9A-Za-z.-]+)?", version) is None:
-        raise ConfigError(f"Versione Gradle non valida: {version!r}.")
-    if re.fullmatch(r"[0-9a-fA-F]{64}", checksum) is None:
-        raise ConfigError("Checksum SHA-256 Gradle non valido.")
-    cache_root = (ROOT / "build/android/cache").resolve()
+def gradle_installation_paths(module: dict[str, Any]) -> tuple[Path, Path]:
+    if ACTIVE_PROJECT_DOCUMENT is None:
+        raise ConfigError("Documento project.json non inizializzato per il layout Gradle.")
+    try:
+        cache_root = resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_DOCUMENT, "host.kubuntu",
+            "target.native-android", "android/cache",
+        )
+    except ProjectConfigError as error:
+        raise ConfigError(f"Layout cache Android non valido: {error}") from error
 
-    def managed_path(value: Any, default: str, label: str) -> Path:
-        if value is not None and not isinstance(value, str):
-            raise ConfigError(f"{label} deve essere un percorso stringa.")
-        candidate = Path(value or default).expanduser()
+    def managed_path(value: Any, label: str) -> Path:
+        if not isinstance(value, str) or not value.strip():
+            raise ConfigError(f"{label} deve essere dichiarato in project.json.")
+        candidate = Path(value).expanduser()
         if not candidate.is_absolute():
             candidate = ROOT / candidate
         resolved = candidate.resolve()
         try:
-            resolved.relative_to(cache_root)
+            resolved.relative_to(cache_root.resolve())
         except ValueError as error:
             raise ConfigError(f"{label} deve rimanere in {cache_root}: {value!r}.") from error
         return resolved
 
-    root = managed_path(
-        module.get("install_directory"), "build/android/cache/tools/gradle",
-        "gradle.install_directory",
-    )
-    archive = managed_path(
-        module.get("archive"), f"build/android/cache/downloads/gradle-{version}-bin.zip",
-        "gradle.archive",
-    )
-    home = root / f"gradle-{version}"
-    binary = home / "bin/gradle"
-    return version, checksum, root, archive, home, binary
+    root = managed_path(module.get("install_directory"), "gradle.install_directory")
+    archive_directory = managed_path(module.get("archive_directory"), "gradle.archive_directory")
+    return root, archive_directory
 
 
 def update_gradle(module: dict[str, Any]) -> None:
-    version, checksum, root, archive, home, binary = gradle_installation_paths(module)
+    metadata = gradle_release_metadata()
+    version = metadata["version"]
+    root, archive_directory = gradle_installation_paths(module)
+    archive = archive_directory / f"gradle-{version}-bin.zip"
+    home = root / f"gradle-{version}"
+    binary = home / "bin/gradle"
     if binary.is_file():
         installed = command([binary, "--version"], check=False)
         if installed.returncode == 0 and f"Gradle {version}" in installed.stdout:
             say(f"[OK] Gradle {version} già installato")
             return
-    archive.parent.mkdir(parents=True, exist_ok=True)
+    archive_directory.mkdir(parents=True, exist_ok=True)
     root.mkdir(parents=True, exist_ok=True)
-    if not archive.is_file() or hashlib.sha256(archive.read_bytes()).hexdigest() != checksum:
-        temporary = archive.with_suffix(archive.suffix + ".tmp")
+    temporary = archive.with_suffix(archive.suffix + ".tmp")
+    temporary.unlink(missing_ok=True)
+    urllib.request.urlretrieve(metadata["download_url"], temporary)
+    if hashlib.sha256(temporary.read_bytes()).hexdigest() != metadata["checksum"]:
         temporary.unlink(missing_ok=True)
-        url = module.get("url", f"https://services.gradle.org/distributions/gradle-{version}-bin.zip")
-        urllib.request.urlretrieve(url, temporary)
-        if hashlib.sha256(temporary.read_bytes()).hexdigest() != checksum:
-            temporary.unlink(missing_ok=True)
-            raise OperationError(f"Checksum SHA-256 Gradle {version} non valido.")
-        temporary.replace(archive)
+        raise OperationError(f"Checksum SHA-256 Gradle {version} non valido.")
+    temporary.replace(archive)
     extract_zip_preserving_permissions(archive, root)
     if not binary.is_file():
         raise OperationError(f"Gradle {version} non predisposto correttamente.")
     installed = command([binary, "--version"], check=False)
     if installed.returncode or f"Gradle {version}" not in installed.stdout:
         raise OperationError(f"Verifica versione Gradle {version} non superata.")
-
+    say(f"[OK] Gradle {version} stabile installato e verificato con SHA-256 ufficiale.")
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     vscode_repository_ready = False
     for group, name, module in selected:
         if group == "common" and name == "executables":
-            vscode = module.get("vscode", {})
+            vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
-                ensure_vscode_repository(vscode.get("repository", {}))
+                repository = required_config_object(vscode, "repository", "common.executables.vscode.repository")
+                ensure_vscode_repository(repository)
                 vscode_repository_ready = True
 
     apt_packages: list[str] = []
     for group, name, module in selected:
         if group in ("common", "desktop", "android") and name == "apt":
-            apt_packages.extend(module.get("packages", []))
+            packages = module.get("packages")
+            if not isinstance(packages, list) or not all(
+                isinstance(item, str) and item.strip() for item in packages
+            ):
+                raise ConfigError(f"{group}.{name}.packages deve essere un elenco di stringhe.")
+            apt_packages.extend(packages)
     if apt_packages:
         section("Pacchetti APT richiesti da Ciao-GUI")
         apt_install(list(dict.fromkeys(apt_packages)))
     for group, name, module in selected:
         section(f"Aggiornamento {group}/{name}")
         if group == "common" and name == "executables":
-            rust = module.get("rust", {})
+            rust = required_config_object(module, "rust", "common.executables.rust")
             if rust.get("enabled", True):
                 ensure_rustup(rust)
-            vscode = module.get("vscode", {})
+            vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
                 update_vscode_package(vscode, repository_ready=vscode_repository_ready)
         elif group == "common" and name == "components":
-            rust = module.get("rust", {})
+            rust = required_config_object(module, "rust", "common.components.rust")
             if rust.get("enabled", True):
                 update_rust((), update_toolchain=True)
         elif group == "common" and name == "vscode":
             update_vscode_extensions()
         elif group == "web":
             if name == "rust":
-                update_rust(module.get("targets", []))
-            elif name == "cargo" and "trunk" in module:
-                trunk = module["trunk"]
+                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
+            elif name == "cargo":
+                trunk = required_config_object(module, "trunk", "web.cargo.trunk")
                 if trunk.get("enabled", True):
                     update_trunk(trunk)
-            elif name == "python" and "playwright" in module:
-                playwright = module["playwright"]
+            elif name == "python":
+                playwright = required_config_object(module, "playwright", "web.python.playwright")
                 if playwright.get("enabled", True):
                     update_playwright(playwright)
         elif group == "android":
             if name == "rust":
-                update_rust(module.get("targets", []))
+                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
             elif name == "sdk":
                 update_android_sdk(module)
             elif name == "gradle":

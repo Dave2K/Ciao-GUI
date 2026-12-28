@@ -19,6 +19,19 @@ python3 scripts/setup/setup-build.py -c project-test.json
 
 La validazione completa dello schema e dei vincoli semantici è eseguita da `scripts/project-config/validate-project.py`. Il lettore comune controlla il contenitore e la versione; ogni consumer deve validare anche i campi specifici della propria sezione prima di avviare operazioni con effetti collaterali.
 
+
+## Layout degli artefatti
+
+Le directory relative di build, cache, log, report e output sono dichiarate in `execution.build_layout`. I consumer non devono ricostruire autonomamente percorsi come `build/linux/native/cargo` o `build/android/logs`.
+
+La funzione `resolve_build_layout_path(root, project, host_id, target_id, relative_path)` di `tools/common/project_config.py`:
+- seleziona una sola voce per coppia host/target;
+- risolve un suffisso semantico (per esempio `native/cargo`, `web/artifacts/e2e-dist` o `android/logs/debug`) usando il percorso dichiarato nel documento;
+- consente di ottenere anche una directory antenata delle directory dichiarate, per esempio la root Cargo comune a Debug e Release;
+- rifiuta percorsi assoluti, traversal, voci mancanti o ambigue e risoluzioni che escano dalla root del progetto.
+
+Usare la stessa istanza di configurazione caricata dal consumer, inclusa quella selezionata tramite `-c FILE`, e propagare il file selezionato ai processi figli. `scripts/setup/setup-build.py` prepara le directory dichiarate; non è una fonte alternativa del layout.
+
 ## Dati persistenti e stato runtime
 
 `project.json` contiene dati strutturali e operativi condivisi dell'istanza: ad esempio nome/package dell'app, profili, toolchain, timeout e layout di build. Non deve contenere segreti, credenziali, percorsi assoluti del clone o stato volatile dell'host.
@@ -48,3 +61,6 @@ python3 -m unittest tools.common.test_project_config -v
 python3 scripts/project-config/validate-project.py
 python3 -m unittest discover -s scripts/project-config/tests -p "test_validate_project.py" -v
 ```
+
+
+**Ultimo aggiornamento:** 2026-12-27 — documentata la risoluzione centralizzata dei percorsi di build e report tramite `execution.build_layout`.

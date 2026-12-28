@@ -3,11 +3,18 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 import subprocess
 import sys
 from pathlib import Path
 from typing import Callable, TextIO
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from tools.common.project_config import (  # noqa: E402
+    ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
+)
 
 
 class LauncherError(RuntimeError):
@@ -41,14 +48,24 @@ def resolve_profile(
         except EOFError as error:
             raise LauncherError("Impossibile leggere la scelta del profilo.") from error
     selected = choice or "1"
-    if selected == "1":
+    if selected in ("1", "release", "Release", "RELEASE"):
         return "release"
-    if selected == "2":
+    if selected in ("2", "debug", "Debug", "DEBUG"):
         return "debug"
     raise LauncherError(f"Scelta non valida: {choice}")
 
 
-def build_invocation(root: Path, profile: str) -> tuple[list[str], dict[str, str]]:
+def build_invocation(
+    root: Path, profile: str, project: dict | None = None,
+    config_path: str | None = None,
+) -> tuple[list[str], dict[str, str]]:
+    project = project or load_project_config(root, config_path)
+    cargo_target = resolve_build_layout_path(
+        root, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+    )
+    log_dir = resolve_build_layout_path(
+        root, project, "host.kubuntu", "target.native-linux-desktop", f"native/logs/{profile}",
+    )
     helper = root / "scripts" / "build" / "linux-native-cargo.py"
     if not helper.is_file():
         raise LauncherError(f"Helper Cargo Python non trovato: {helper}")
@@ -57,8 +74,8 @@ def build_invocation(root: Path, profile: str) -> tuple[list[str], dict[str, str
         cargo_args.append("--release")
     cargo_args.extend(["--package", "ciao-gui-native", "--bin", "ciao-gui"])
     env = os.environ.copy()
-    env["CARGO_TARGET_DIR"] = str(root / "build" / "linux" / "native" / "cargo")
-    env["CIAO_GUI_LOG_DIR"] = str(root / "build" / "linux" / "native" / "logs" / profile)
+    env["CARGO_TARGET_DIR"] = str(cargo_target)
+    env["CIAO_GUI_LOG_DIR"] = str(log_dir)
     return [sys.executable, str(helper), *cargo_args], env
 
 
@@ -69,12 +86,14 @@ def run(
     input_fn: Callable[[str], str] = input,
     stdout: TextIO = sys.stdout,
     run_process: Callable[..., subprocess.CompletedProcess] = subprocess.run,
+    config_path: str | None = None,
 ) -> int:
     if not sys.platform.startswith("linux"):
         raise LauncherError("Questo script è riservato a Kubuntu/Linux.")
     root = resolve_repository(script_path)
+    project = load_project_config(root, config_path)
     profile = resolve_profile(choice, input_fn=input_fn, stdout=stdout)
-    command, env = build_invocation(root, profile)
+    command, env = build_invocation(root, profile, project)
     print(f"Avvio Native Linux in profilo {profile.capitalize()}", file=stdout, flush=True)
     try:
         completed = run_process(command, cwd=root, env=env, check=False)
@@ -83,10 +102,17 @@ def run(
     return completed.returncode
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Avvia Native Linux con il profilo selezionato.")
+    add_config_argument(parser)
+    profile_group = parser.add_mutually_exclusive_group()
+    profile_group.add_argument("--debug", action="store_true")
+    profile_group.add_argument("--release", action="store_true")
+    args = parser.parse_args(argv)
+    choice = "debug" if args.debug else ("release" if args.release else None)
     try:
-        return run(script_path=Path(__file__))
-    except LauncherError as error:
+        return run(script_path=Path(__file__), choice=choice, config_path=args.config_path)
+    except (LauncherError, ProjectConfigError) as error:
         print(f"ERRORE: {error}", file=sys.stderr)
         return 1
 

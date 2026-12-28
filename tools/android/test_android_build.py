@@ -44,10 +44,8 @@ class BuildConfigTests(unittest.TestCase):
             "verbose": False,
         }
 
-    def test_toolchain_versions_come_from_project_config(self):
-        self.assertEqual(android_build.GRADLE_VERSION, "9.3.1")
-        self.assertEqual(android_build.NDK_REVISION, "30.0.16248370")
-        self.assertEqual(android_build.ANDROID_API, "26")
+    def test_minimum_android_sdk_and_gradle_directory_come_from_project_config(self):
+        self.assertEqual(android_build.ANDROID_MIN_SDK, "26")
         self.assertEqual(android_build.GRADLE_INSTALL_DIRECTORY, str(android_build.ROOT / "build/android/cache/tools/gradle"))
 
     def test_gradle_install_directory_comes_from_selected_project_config(self):
@@ -239,16 +237,79 @@ class ToolchainDiscoveryTests(unittest.TestCase):
     def test_find_ndk_reads_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             sdk = Path(temp)
-            ndk = sdk / "ndk" / android_build.NDK_REVISION
+            ndk = sdk / "ndk" / "99.1.2"
             ndk.mkdir(parents=True)
             (ndk / "source.properties").write_text(
-                f"Pkg.Desc = Android NDK\nPkg.Revision = {android_build.NDK_REVISION}\n",
+                f"Pkg.Desc = Android NDK\nPkg.Revision = 99.1.2\n",
                 encoding="utf-8",
             )
             with mock.patch.dict(os.environ, {}, clear=True):
                 found, revision = android_build.find_ndk(sdk)
             self.assertEqual(found, ndk.resolve())
-            self.assertEqual(revision, android_build.NDK_REVISION)
+            self.assertEqual(revision, "99.1.2")
+
+    def test_find_latest_android_platform_uses_stable_api_minor_and_extension(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            fixtures = (
+                ("android-36-ext15", "36", "0", "15", "REL"),
+                ("android-37.1-ext30", "37", "1", "30", "REL"),
+                ("android-37.2-ext25", "37", "2", "25", "REL"),
+                ("android-38", "38", "0", "0", "Baklava"),
+            )
+            for name, api, minor, extension, codename in fixtures:
+                platform = sdk / "platforms" / name
+                platform.mkdir(parents=True)
+                (platform / "android.jar").write_text("", encoding="utf-8")
+                (platform / "source.properties").write_text(
+                    f"AndroidVersion.ApiLevel={api}\n"
+                    f"AndroidVersion.Minor={minor}\n"
+                    f"AndroidVersion.ExtensionLevel={extension}\n"
+                    f"AndroidVersion.CodeName={codename}\n",
+                    encoding="utf-8",
+                )
+            api, minor, extension, selected = android_build.find_latest_android_platform(sdk)
+            self.assertEqual((api, minor, extension), (37, 2, 25))
+            self.assertEqual(selected.name, "android-37.2-ext25")
+
+    def test_find_latest_android_platform_parses_combined_api_and_minor_property(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            platform = sdk / "platforms" / "android-36.1"
+            platform.mkdir(parents=True)
+            (platform / "android.jar").write_text("", encoding="utf-8")
+            (platform / "source.properties").write_text(
+                "AndroidVersion.ApiLevel=36.1\n"
+                "AndroidVersion.ExtensionLevel=0\n"
+                "AndroidVersion.CodeName=REL\n",
+                encoding="utf-8",
+            )
+            api, minor, extension, selected = android_build.find_latest_android_platform(sdk)
+            self.assertEqual((api, minor, extension), (36, 1, 0))
+            self.assertEqual(selected.name, "android-36.1")
+
+    def test_find_ndk_prefers_newest_stable_sdk_ndk_over_stale_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sdk = root / "sdk"
+            configured = root / "runner-ndk"
+            installed_latest = sdk / "ndk" / "30.0.16248370"
+            preview = sdk / "ndk" / "31.0.16996043-beta1"
+            for ndk, revision in (
+                (configured, "27.3.13750724"),
+                (installed_latest, "30.0.16248370"),
+                (preview, "31.0.16996043-beta1"),
+            ):
+                ndk.mkdir(parents=True)
+                (ndk / "source.properties").write_text(
+                    f"Pkg.Revision = {revision}\n", encoding="utf-8"
+                )
+            with mock.patch.dict(
+                os.environ, {"ANDROID_NDK_ROOT": str(configured)}, clear=True
+            ):
+                found, revision = android_build.find_ndk(sdk)
+            self.assertEqual(found, installed_latest.resolve())
+            self.assertEqual(revision, "30.0.16248370")
 
     def test_find_ndk_accepts_explicit_revision(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -269,7 +330,7 @@ class ToolchainDiscoveryTests(unittest.TestCase):
                 with self.assertRaises(android_build.BuildError):
                     android_build.find_ndk(Path(temp))
 
-    def test_find_java_home_requires_java_17(self):
+    def test_find_java_home_accepts_current_jdk_from_17_onward(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
             bindir = home / "bin"
@@ -277,13 +338,79 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             (bindir / "java").write_text("", encoding="utf-8")
             (bindir / "javac").write_text("", encoding="utf-8")
             completed = [
-                subprocess.CompletedProcess([], 0, 'openjdk version "17.0.1"\n', ""),
-                subprocess.CompletedProcess([], 0, "javac 17.0.1\n", ""),
+                subprocess.CompletedProcess([], 0, 'openjdk version "21.0.1"\n', ""),
+                subprocess.CompletedProcess([], 0, "javac 21.0.1\n", ""),
             ]
             with mock.patch.dict(os.environ, {"ANDROID_JAVA_HOME": str(home)}, clear=True), mock.patch.object(
                 android_build.subprocess, "run", side_effect=completed
             ):
-                self.assertEqual(android_build.find_java_home(), home.resolve())
+                self.assertEqual(android_build.find_java_home(), (home.resolve(), 21))
+
+
+
+class ProjectBuildLayoutTests(unittest.TestCase):
+    def test_prepare_context_uses_selected_android_build_layout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "Ciao-GUI"
+            root.mkdir()
+            (root / "Cargo.toml").write_text("", encoding="utf-8")
+            (root / "Cargo.lock").write_text("", encoding="utf-8")
+            directories = [
+                "custom-host/android/cargo/debug",
+                "custom-host/android/cargo/release",
+                "custom-host/android/logs/debug",
+                "custom-host/android/logs/release",
+                "custom-host/android/cache/gradle/user-home",
+                "custom-host/android/gradle/build",
+                "custom-host/android/cache/gradle/project-cache",
+                "custom-host/android/artifacts/jniLibs",
+                "custom-host/android/artifacts/apk",
+                "custom-host/android/cache/signing",
+            ]
+            project = {
+                "schema_version": 2,
+                "execution": {
+                    "build_layout": [{
+                        "host": "host.kubuntu",
+                        "target": "target.native-android",
+                        "directories": directories,
+                    }]
+                },
+            }
+            cargo_target = root / "build/custom-host/android/cargo"
+            cargo_target.mkdir(parents=True)
+            gradle_root = root / "build/custom-host/android/cache/tools/gradle"
+            gradle_bin = gradle_root / "gradle-99.0.0" / "bin"
+            gradle_bin.mkdir(parents=True)
+            (gradle_bin / "gradle").write_text("", encoding="utf-8")
+            args = mock.Mock(
+                profile="Debug", serial="emulator-5554",
+                ui_testing=False, dry_run=True,
+            )
+            with (
+                mock.patch.object(android_build, "ROOT", root),
+                mock.patch.object(android_build, "GRADLE_INSTALL_DIRECTORY", str(gradle_root)),
+                mock.patch.object(android_build, "find_sdk", return_value=root / "sdk"),
+                mock.patch.object(android_build, "find_ndk", return_value=(root / "ndk", "30.1.0")),
+                mock.patch.object(android_build, "find_java_home", return_value=(root / "jdk", 21)),
+                mock.patch.object(android_build, "find_adb", return_value="adb"),
+                mock.patch.object(android_build, "host_ndk_tag", return_value="linux-x86_64"),
+                mock.patch.object(android_build, "find_latest_gradle", return_value=("99.0.0", gradle_bin / "gradle")),
+                mock.patch.object(android_build, "find_latest_android_platform", return_value=(37, 2, 25, root / "sdk/platforms/android-37.2-ext25")),
+                mock.patch.object(android_build.platform, "system", return_value="Linux"),
+            ):
+                context = android_build.prepare_context(args, project)
+            self.assertEqual(context.cargo_target, cargo_target)
+            self.assertEqual(context.log_dir, root / "build/custom-host/android/logs/debug")
+            self.assertEqual(context.gradle_user_home, root / "build/custom-host/android/cache/gradle/user-home")
+            self.assertEqual(context.gradle_build_dir, root / "build/custom-host/android/gradle/build")
+            self.assertEqual(context.gradle_project_cache, root / "build/custom-host/android/cache/gradle/project-cache")
+            self.assertEqual(context.env["CIAO_GUI_ANDROID_COMPILE_SDK"], "37")
+            self.assertEqual(context.env["CIAO_GUI_ANDROID_COMPILE_SDK_MINOR"], "2")
+            self.assertEqual(context.env["CIAO_GUI_ANDROID_COMPILE_SDK_EXTENSION"], "25")
+            self.assertEqual(context.jni_libs_dir, root / "build/custom-host/android/artifacts/jniLibs")
+            self.assertEqual(context.apk_dir, root / "build/custom-host/android/artifacts/apk")
+            self.assertEqual(context.signing_dir, root / "build/custom-host/android/cache/signing")
 
 
 class BuildPreparationTests(unittest.TestCase):
@@ -309,8 +436,45 @@ class BuildPreparationTests(unittest.TestCase):
             build_root=root / "build",
             cargo_target=root / "build" / "android" / "cargo",
             log_dir=root / "build" / "android" / "logs" / "debug",
+            gradle_user_home=root / "build" / "android" / "cache" / "gradle" / "user-home",
+            gradle_build_dir=root / "build" / "android" / "gradle" / "build",
+            gradle_project_cache=root / "build" / "android" / "cache" / "gradle" / "project-cache",
+            jni_libs_dir=root / "build" / "android" / "artifacts" / "jniLibs",
+            apk_dir=root / "build" / "android" / "artifacts" / "apk",
+            signing_dir=root / "build" / "android" / "cache" / "signing",
             env={"PATH": os.environ.get("PATH", "")},
         )
+
+    def test_copy_runtime_cxx_library_packages_matching_ndk_runtime(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            context = self.make_context(root)
+            runtime = (
+                context.ndk / "toolchains" / "llvm" / "prebuilt"
+                / context.ndk_host_tag / "sysroot" / "usr" / "lib"
+                / context.rust_target / "libc++_shared.so"
+            )
+            runtime.parent.mkdir(parents=True)
+            runtime.write_bytes(b"ndk-libcxx-runtime")
+            destination = android_build.copy_runtime_cxx_library(
+                context, context.jni_libs_dir
+            )
+            self.assertEqual(
+                destination,
+                context.jni_libs_dir / "x86_64" / "libc++_shared.so",
+            )
+            self.assertEqual(destination.read_bytes(), b"ndk-libcxx-runtime")
+
+    def test_copy_runtime_cxx_library_fails_when_ndk_runtime_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            context = self.make_context(root)
+            with self.assertRaisesRegex(
+                android_build.BuildError, "libc\+\+_shared.so"
+            ):
+                android_build.copy_runtime_cxx_library(
+                    context, context.jni_libs_dir
+                )
 
     def test_prepare_linker_sets_cargo_environment(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -319,6 +483,44 @@ class BuildPreparationTests(unittest.TestCase):
             self.assertEqual(context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"], str(linker / "x86_64-linux-android26-clang"))
             self.assertEqual(context.env["CC"], context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"])
             self.assertIn(str(linker), context.env["PATH"])
+
+    def test_verify_cxx_runtime_dependency_requires_dt_needed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            toolchain = (
+                context.ndk / "toolchains" / "llvm" / "prebuilt"
+                / context.ndk_host_tag / "bin"
+            )
+            (toolchain / "llvm-readelf").write_text("", encoding="utf-8")
+            library = Path(temp) / "libciao_gui_native.so"
+            library.write_bytes(b"native")
+            output = subprocess.CompletedProcess(
+                [], 0, "0x00000001 (NEEDED) Shared library: [libc++_shared.so]", ""
+            )
+            with mock.patch.object(
+                android_build, "run_command", return_value=output
+            ) as run:
+                android_build.verify_cxx_runtime_dependency(context, library)
+            self.assertEqual(run.call_args.args[0][1:], ["-d", str(library)])
+
+    def test_verify_cxx_runtime_dependency_rejects_missing_dt_needed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            toolchain = (
+                context.ndk / "toolchains" / "llvm" / "prebuilt"
+                / context.ndk_host_tag / "bin"
+            )
+            (toolchain / "llvm-readelf").write_text("", encoding="utf-8")
+            library = Path(temp) / "libciao_gui_native.so"
+            library.write_bytes(b"native")
+            output = subprocess.CompletedProcess([], 0, "Dynamic section:", "")
+            with mock.patch.object(
+                android_build, "run_command", return_value=output
+            ):
+                with self.assertRaisesRegex(
+                    android_build.BuildError, "DT_NEEDED"
+                ):
+                    android_build.verify_cxx_runtime_dependency(context, library)
 
     def test_verify_rust_target_present(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -351,7 +553,7 @@ class BuildPreparationTests(unittest.TestCase):
                 android_build.shutil, "which", return_value="/usr/bin/keytool"
             ):
                 android_build.prepare_signing(context, args)
-            self.assertFalse((context.build_root / "android" / "cache" / "signing").exists())
+            self.assertFalse(context.signing_dir.exists())
 
     def test_debug_profile_does_not_prepare_signing(self):
         with tempfile.TemporaryDirectory() as temp:

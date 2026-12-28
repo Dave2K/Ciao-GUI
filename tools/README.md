@@ -19,9 +19,16 @@ La configurazione persistente descrive il progetto e le preferenze operative con
 
 | Percorso | Responsabilità | Stato di riutilizzabilità | Documentazione |
 |---|---|---|---|
-| `common/project_config.py` | Lettore canonico di `project.json`: risoluzione dalla root, CLI `-c FILE`, controllo versione e struttura minima. | Comune a tutti gli strumenti che adottano il contratto v2. | [config.md](common/config.md) |
-| `common/config.py` | Lettore precedente per `params.json` e `-path`. | Legacy; non usare per nuovi strumenti. | [config.md](common/config.md) |
+| `common/project_config.py` | Lettore canonico di `project.json`: risoluzione dalla root, CLI `-c FILE`, controllo versione/struttura e risoluzione dei percorsi dichiarati in `execution.build_layout`. | Comune a tutti gli strumenti che adottano il contratto v2. | [config.md](common/config.md) |
+| `common/config.py` | Lettore precedente per `params.json` e `-path`, con primitive di validazione ancora importate dal builder Android. | Il caricamento legacy non va usato per nuovi strumenti; le primitive residue vanno separate quando si rimuove il consumer. | [config.md](common/config.md) |
 | `common/interaction.py` | Primitive di input/menu nate nella convenzione precedente; `avd_selection.py` usa `choose_value` per le scelte AVD. | Uso circoscritto alle selezioni esplicite; non usare per raccogliere configurazione persistente. | [interaction.md](common/interaction.md) |
+
+
+## Layout build condiviso
+
+`execution.build_layout` è la fonte canonica dei percorsi relativi di artefatti, cache, log e report. Gli strumenti che producono o consumano questi dati devono usare `resolve_build_layout_path` dal lettore comune, indicando host, target e suffisso semantico; non devono ricostruire `build/<host>/...` con costanti locali. La funzione supporta anche la risoluzione di directory antenate (per esempio la root Cargo condivisa tra Debug e Release) e rifiuta percorsi ambigui o fuori dalla repository.
+
+I launcher Native Linux, il launcher Web, la suite di test, Native UI E2E, Web E2E, Android Builder e App Test Runner usano il layout selezionato. `setup-build.py` prepara tutte le directory dichiarate, incluse le directory E2E e i report.
 
 ## Componenti Android
 
@@ -69,6 +76,9 @@ python3 scripts/test/test-suite.py --target android-tools --avd-name "Nome_AVD"
 
 ## Verifiche e limiti
 
-La CI Linux esegue la discovery delle suite unitarie Python e valida `project.json`. Il PASS CI non dimostra che ogni componente sia stato eseguito su AVD reale né che funzioni su Windows/macOS. Il registro [stato-strumenti](../docs/comuni/stato-strumenti.md) distingue test unitari, runtime Kubuntu e piattaforme non verificate.
+La CI esegue la discovery delle suite unitarie Python, valida `project.json`, prepara il workspace, verifica la toolchain Rust Native/Web, lancia Native UI E2E su Xvfb e Web E2E con Playwright; un job preliminare risolve l'API stabile più recente con system image Google APIs x86_64; i job Android eseguono il target completo su Phone e `android-tools` su Phone/Tablet. Il PASS non certifica dispositivi fisici o runtime Windows/macOS. Il registro [stato-strumenti](../docs/comuni/stato-strumenti.md) distingue test unitari, runtime Kubuntu e piattaforme non verificate.
 
 Per riutilizzare questi componenti in un altro progetto, il lavoro residuo è separare le assunzioni Ciao-GUI dal builder e dalla modalità UI E2E, mantenendo le primitive AVD/ADB indipendenti; non basta copiare la directory e rinominare i package.
+
+
+**Ultimo aggiornamento:** 2026-12-27 — documentato l'uso obbligatorio del resolver `execution.build_layout` nei consumer Native, Web e Android; CI estesa a Native/Web E2E e runtime Android sull'API stabile risolta dinamicamente.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 
@@ -70,3 +70,82 @@ def add_config_argument(parser: argparse.ArgumentParser) -> None:
         metavar="FILE",
         help="project.json alternativo (default: file canonico nella root del repository)",
     )
+
+
+
+def resolve_build_layout_path(
+    root: Path,
+    document: dict[str, Any],
+    host_id: str,
+    target_id: str,
+    relative_path: str,
+) -> Path:
+    """Risolve un percorso dichiarato nel build_layout per una coppia host-target.
+
+    relative_path è un suffisso semantico (per esempio "native/cargo" o
+    "web/artifacts/dist"); la parte specifica dell'host resta definita in
+    project.json. Sono ammessi anche i percorsi antenati delle directory
+    dichiarate, così i consumer possono ottenere la root Cargo comune a
+    debug/release senza duplicare il prefisso host.
+    """
+    if not isinstance(host_id, str) or not host_id.strip():
+        raise ProjectConfigError("host_id deve essere una stringa non vuota.")
+    if not isinstance(target_id, str) or not target_id.strip():
+        raise ProjectConfigError("target_id deve essere una stringa non vuota.")
+    if not isinstance(relative_path, str) or not relative_path.strip():
+        raise ProjectConfigError("Il percorso build richiesto deve essere una stringa non vuota.")
+
+    requested = PurePosixPath(relative_path)
+    if requested.is_absolute() or any(part in ("", ".", "..") for part in requested.parts):
+        raise ProjectConfigError(f"Percorso build non relativo o non sicuro: {relative_path!r}.")
+
+    execution = document.get("execution")
+    layout = execution.get("build_layout") if isinstance(execution, dict) else None
+    if not isinstance(layout, list):
+        raise ProjectConfigError("execution.build_layout mancante o non valido.")
+
+    entries = [
+        item for item in layout
+        if isinstance(item, dict)
+        and item.get("host") == host_id
+        and item.get("target") == target_id
+    ]
+    if len(entries) != 1:
+        raise ProjectConfigError(
+            f"Attesa una sola voce build_layout per {host_id}/{target_id}; trovate {len(entries)}."
+        )
+
+    directories = entries[0].get("directories")
+    if not isinstance(directories, list) or not directories:
+        raise ProjectConfigError(f"build_layout {host_id}/{target_id} non contiene directory valide.")
+
+    requested_parts = requested.parts
+    candidates: set[str] = set()
+    for configured in directories:
+        if not isinstance(configured, str) or not configured.strip():
+            raise ProjectConfigError(f"Directory build_layout non valida per {host_id}/{target_id}.")
+        configured_path = PurePosixPath(configured)
+        if configured_path.is_absolute() or any(part in ("", ".", "..") for part in configured_path.parts):
+            raise ProjectConfigError(f"Directory build_layout non sicura: {configured!r}.")
+        configured_parts = configured_path.parts
+        width = len(requested_parts)
+        for start in range(len(configured_parts) - width + 1):
+            if configured_parts[start:start + width] == requested_parts:
+                candidates.add(PurePosixPath(*configured_parts[:start + width]).as_posix())
+
+    if len(candidates) != 1:
+        detail = "nessuna corrispondenza" if not candidates else "più corrispondenze"
+        raise ProjectConfigError(
+            f"Percorso {relative_path!r} non risolto in modo univoco per "
+            f"{host_id}/{target_id}: {detail}."
+        )
+
+    project_root = Path(root).resolve()
+    build_root = project_root / "build"
+    resolved = (build_root / Path(*PurePosixPath(next(iter(candidates))).parts)).resolve()
+    try:
+        resolved.relative_to(build_root.resolve())
+        resolved.relative_to(project_root)
+    except ValueError as error:
+        raise ProjectConfigError("Il percorso build risolto esce dalla directory build del progetto.") from error
+    return resolved

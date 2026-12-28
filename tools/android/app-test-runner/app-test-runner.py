@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools" / "common"))
 from config import ConfigError, validate_boolean, validate_choice, validate_number  # noqa: E402
 from tools.common.project_config import (  # noqa: E402
-    ProjectConfigError, add_config_argument, load_project_config,
+    ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
 )
 sys.path.insert(0, str(TOOLS_ANDROID))
 from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E402
@@ -158,6 +158,32 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     return result
 
 
+def android_log_directory(profile: str) -> Path:
+    if ACTIVE_PROJECT_CONFIG is None:
+        raise RunnerError("Configurazione project.json non inizializzata.")
+    if profile.lower() not in ("debug", "release"):
+        raise RunnerError(f"Profilo Android non valido per la directory log: {profile!r}")
+    try:
+        return resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_CONFIG, "host.kubuntu",
+            "target.native-android", f"android/logs/{profile.lower()}",
+        )
+    except ProjectConfigError as error:
+        raise RunnerError(f"Directory log Android non valida: {error}") from error
+
+
+def android_report_directory() -> Path:
+    if ACTIVE_PROJECT_CONFIG is None:
+        raise RunnerError("Configurazione project.json non inizializzata.")
+    try:
+        return resolve_build_layout_path(
+            ROOT, ACTIVE_PROJECT_CONFIG, "host.kubuntu",
+            "target.native-android", "android/test-reports",
+        )
+    except ProjectConfigError as error:
+        raise RunnerError(f"Directory report Android non valida: {error}") from error
+
+
 def ui_e2e_test_command() -> list[str]:
     """Invoca la suite UI E2E con lo stesso project.json selezionato dal runner."""
     command = [sys.executable, str(UI_E2E_SUITE), "--step", "android-ui-e2e"]
@@ -224,7 +250,7 @@ def collect_failure_logcat(
     try:
         adb = find_adb()
         captured = run_process(
-            [adb, "-s", serial, "logcat", "-d", "-t", "800"],
+            [adb, "-s", serial, "logcat", "-d", "-t", "5000"],
             timeout=timeout,
             verbose=verbose,
         )
@@ -236,7 +262,7 @@ def collect_failure_logcat(
             line for line in captured.stdout.splitlines()
             if LOGCAT_FILTER.search(line)
         ][-max_lines:]
-        log_dir = ROOT / "build" / "android" / "logs" / profile.lower()
+        log_dir = android_log_directory(profile)
         log_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         serial_label = "".join(
@@ -248,6 +274,8 @@ def collect_failure_logcat(
             if matched else "Nessuna riga Logcat corrispondente ai filtri diagnostici."
         )
         log_path.write_text(content + "\n", encoding="utf-8")
+        for line in matched:
+            print(f"[LOGCAT] {line}", file=sys.stderr, flush=True)
         return {
             "status": "SAVED",
             "path": str(log_path.relative_to(ROOT)),
@@ -456,7 +484,7 @@ def main(argv: list[str] | None = None) -> int:
             report["phases"]["cleanup"] = {"status": "SKIP", "reason": "dry_run"}
             report["finished_utc"] = datetime.now(timezone.utc).isoformat()
             report["duration_seconds"] = round(time.monotonic() - started, 2)
-            dry_report_dir = ROOT / "build" / "android" / "test-reports"
+            dry_report_dir = android_report_directory()
             dry_report_dir.mkdir(parents=True, exist_ok=True)
             dry_report_path = dry_report_dir / f"app-test-runner-dry-run-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
             dry_report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
@@ -747,7 +775,7 @@ def main(argv: list[str] | None = None) -> int:
         report["result"] = "SUCCESS"
         exit_code = 0
 
-    report_dir = ROOT / "build" / "android" / "test-reports"
+    report_dir = android_report_directory()
     report_dir.mkdir(parents=True, exist_ok=True)
     report_path = report_dir / f"app-test-runner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

@@ -1,5 +1,6 @@
 import importlib.util
 import io
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,9 +57,9 @@ class RunWebTests(unittest.TestCase):
 
     def test_trunk_version_parse_and_minimum(self):
         self.assertEqual(module.parse_trunk_version("trunk 0.22.2"), (0, 22, 2))
-        self.assertEqual(module.check_trunk_version("trunk 0.25.1"), "0.25.1")
+        self.assertEqual(module.check_trunk_version("trunk 0.25.1", "0.22.2"), "0.25.1")
         with self.assertRaisesRegex(module.LauncherError, "Trunk >=0.22.2"):
-            module.check_trunk_version("trunk 0.22.1")
+            module.check_trunk_version("trunk 0.22.1", "0.22.2")
         with self.assertRaisesRegex(module.LauncherError, "interpretare"):
             module.parse_trunk_version("trunk nightly")
 
@@ -141,12 +142,68 @@ class RunWebTests(unittest.TestCase):
         (repo / "Cargo.lock").touch()
         (repo / f"build/{host}/web/cargo").mkdir(parents=True)
         (repo / f"build/{host}/web/artifacts/dist").mkdir(parents=True)
+        (repo / f"build/{host}/web/logs/debug").mkdir(parents=True)
+        (repo / f"build/{host}/web/logs/release").mkdir(parents=True)
         web.mkdir(parents=True)
         (repo / f"build/{host}/web/cargo/debug").mkdir(parents=True)
         server = repo / f"build/{host}/web/cargo/debug/ciao-gui-web-server"
         server.touch()
         server.chmod(0o755)
+        host_id = "host.kubuntu" if host == "linux" else "host.macos"
+        platform_id = "linux" if host == "linux" else "macos"
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": host_id,
+                    "target": "target.web-browser",
+                    "directories": [
+                        f"{host}/web/cargo/debug",
+                        f"{host}/web/cargo/release",
+                        f"{host}/web/artifacts/dist",
+                        f"{host}/web/logs/debug",
+                        f"{host}/web/logs/release",
+                    ],
+                }],
+                "environment": {
+                    "platform": {
+                        platform_id: {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "cargo": {
+                                            "trunk": {"minimum_version": "0.22.2"}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+            },
+        }
+        import json
+        (repo / "project.json").write_text(json.dumps(project), encoding="utf-8")
         return repo, script, server
+
+
+    def test_web_paths_and_minimum_trunk_version_come_from_project_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, _, _ = self._make_repo(tmp)
+            project_path = repo / "project.json"
+            project = json.loads(project_path.read_text(encoding="utf-8"))
+            layout = project["execution"]["build_layout"][0]["directories"]
+            project["execution"]["build_layout"][0]["directories"] = [
+                "custom-host/" + value.split("/", 1)[1]
+                for value in layout
+            ]
+            project["execution"]["environment"]["platform"]["linux"]["targets"]["web"]["modules"]["cargo"]["trunk"]["minimum_version"] = "0.24.0"
+            project_path.write_text(json.dumps(project), encoding="utf-8")
+            configured = module.load_web_configuration(repo, "linux")
+            self.assertEqual(configured["minimum_trunk_version"], "0.24.0")
+            self.assertEqual(configured["cargo_target_dir"], repo / "build/custom-host/web/cargo")
+            self.assertEqual(configured["trunk_build_dist"], repo / "build/custom-host/web/artifacts/dist")
+            self.assertEqual(configured["web_log_root"], repo / "build/custom-host/web/logs")
 
     @patch.object(module, "require_command")
     @patch.object(module.subprocess, "run")

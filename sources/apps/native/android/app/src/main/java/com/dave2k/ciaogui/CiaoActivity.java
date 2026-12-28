@@ -5,9 +5,6 @@ import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.system.ErrnoException;
-import android.system.Os;
 
 import com.google.android.gms.auth.api.identity.AuthorizationRequest;
 import com.google.android.gms.auth.api.identity.AuthorizationClient;
@@ -35,23 +32,16 @@ public class CiaoActivity extends NativeActivity {
     private static final String AUTH_PREFERENCES = "ciao_gui_google_authorization";
     private static final String KEY_GOOGLE_ACCOUNT_NAME = "google_account_name";
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        // La build UI-testing attiva il server MCP soltanto quando il launcher
-        // di test passa esplicitamente l'extra; il server resta su loopback.
-        if (getIntent() != null
-                && getIntent().getBooleanExtra("ciao_gui_ui_testing", false)) {
-            try {
-                int mcpPort = getIntent().getIntExtra("ciao_gui_ui_testing_port", -1);
-                if (mcpPort < 1 || mcpPort > 65535) {
-                    throw new IllegalArgumentException("Invalid UI-testing MCP port: " + mcpPort);
-                }
-                Os.setenv("SLINT_MCP_PORT", Integer.toString(mcpPort), true);
-            } catch (ErrnoException error) {
-                android.util.Log.e("Ciao-GUI", "Impossibile attivare il server MCP UI-testing.", error);
-            }
+    /**
+     * Porta MCP UI-testing richiesta dal launcher; -1 nelle esecuzioni normali.
+     * Rust la legge prima di inizializzare i backend Slint.
+     */
+    public int getUiTestingMcpPort() {
+        Intent intent = getIntent();
+        if (intent == null || !intent.getBooleanExtra("ciao_gui_ui_testing", false)) {
+            return -1;
         }
-        super.onCreate(savedInstanceState);
+        return intent.getIntExtra("ciao_gui_ui_testing_port", -1);
     }
 
     private GoogleAuthorizationGateway authorizationGateway;

@@ -1,6 +1,7 @@
 from __future__ import annotations
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -27,6 +28,22 @@ class RunLinuxOSTests(unittest.TestCase):
         (self.repo / "scripts/build").mkdir(parents=True)
         (self.repo / "scripts/build/linux-native-cargo.py").touch()
         (self.repo / "Cargo.lock").touch()
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": [
+                        "linux/native/cargo/debug",
+                        "linux/native/cargo/release",
+                        "linux/native/logs/debug",
+                        "linux/native/logs/release",
+                    ],
+                }]
+            },
+        }
+        (self.repo / "project.json").write_text(json.dumps(project), encoding="utf-8")
         self.icon = self.repo / "sources/assets/branding/Robot italiano sorridente in primo piano ritagliato.png"
         self.icon.parent.mkdir(parents=True)
         self.icon.touch()
@@ -102,7 +119,8 @@ class RunLinuxOSTests(unittest.TestCase):
         self.assertIn(f'Exec="{app}"', content)
         self.assertIn(f"Icon={self.icon}", content)
         self.assertIn("StartupWMClass=ciao-gui", content)
-        self.assertIn("Categories=Utility;Development;", content)
+        self.assertIn("Categories=Development;", content)
+        self.assertNotIn("Categories=Utility;Development;", content)
 
     def test_relative_xdg_data_home_is_relative_to_repository(self):
         app = self.repo / "build/linux/native/cargo/debug/ciao-gui"
@@ -114,6 +132,24 @@ class RunLinuxOSTests(unittest.TestCase):
             status = runner.run(script_path=self.script, input_fn=lambda: "2", runner=fake, which=lambda _: None)
         self.assertEqual(status, 0)
         self.assertTrue((self.repo / "relative/data/applications/ciao-gui.desktop").is_file())
+
+
+    def test_desktop_entry_passes_desktop_file_validate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            entry = runner.write_desktop_entry(
+                self.repo / "build" / "linux" / "native" / "cargo" / "debug" / "ciao-gui",
+                self.icon,
+                {"HOME": str(home)},
+            )
+            try:
+                result = subprocess.run(
+                    ["desktop-file-validate", str(entry)],
+                    capture_output=True, text=True, check=False,
+                )
+            except FileNotFoundError:
+                self.skipTest("desktop-file-validate non installato")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_desktop_entry_home_fallback(self):
         env = {"HOME": self.temp.name}

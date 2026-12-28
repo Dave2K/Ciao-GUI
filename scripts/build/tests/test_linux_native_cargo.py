@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -22,6 +23,22 @@ class LinuxNativeCargoTests(unittest.TestCase):
         self.root = Path(self.temp.name) / "Ciao-GUI"
         (self.root / "scripts/build").mkdir(parents=True)
         self.script = self.root / "scripts/build/linux-native-cargo.py"
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": [
+                        "linux/native/cargo/debug",
+                        "linux/native/cargo/release",
+                        "linux/native/logs/debug",
+                        "linux/native/logs/release",
+                    ],
+                }]
+            },
+        }
+        (self.root / "project.json").write_text(json.dumps(project), encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp.cleanup()

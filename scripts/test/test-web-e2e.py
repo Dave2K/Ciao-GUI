@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import platform
@@ -18,6 +19,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "sources" / "apps" / "web"
 HOST = {"Windows": "windows", "Linux": "linux", "Darwin": "macos"}.get(platform.system(), platform.system().lower())
+sys.path.insert(0, str(ROOT))
+from tools.common.project_config import (  # noqa: E402
+    ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path,
+)
 URL = "http://127.0.0.1:18080"
 
 
@@ -35,7 +40,38 @@ def wait_for_server(process: subprocess.Popen[str], timeout: float = 180.0) -> N
     raise RuntimeError(f"Web UI non disponibile entro {timeout:.0f} secondi: {URL}")
 
 
-def main() -> int:
+def web_e2e_paths(config_path: str | None = None) -> dict[str, Path]:
+    host_ids = {"linux": "host.kubuntu", "windows": "host.windows", "macos": "host.macos"}
+    host_id = host_ids.get(HOST)
+    native_target_ids = {
+        "linux": "target.native-linux-desktop",
+        "windows": "target.native-windows-desktop",
+        "macos": "target.native-macos-desktop",
+    }
+    native_target_id = native_target_ids.get(HOST)
+    if host_id is None or native_target_id is None:
+        raise ProjectConfigError(f"Host Web E2E non supportato: {HOST}")
+    project = load_project_config(ROOT, config_path)
+    return {
+        "report_dir": resolve_build_layout_path(
+            ROOT, project, host_id, native_target_id, "test-reports",
+        ),
+        "cargo_target_dir": resolve_build_layout_path(
+            ROOT, project, host_id, "target.web-browser", "web/cargo",
+        ),
+        "trunk_build_dist": resolve_build_layout_path(
+            ROOT, project, host_id, "target.web-browser", "web/artifacts/e2e-dist",
+        ),
+        "log_dir": resolve_build_layout_path(
+            ROOT, project, host_id, "target.web-browser", "web/logs/e2e",
+        ),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Esegue smoke test browser Web con Playwright.")
+    add_config_argument(parser)
+    args = parser.parse_args(argv)
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -47,17 +83,21 @@ def main() -> int:
         print("BLOCKED: Trunk non disponibile nel PATH.")
         return 2
 
-    build_root = ROOT / "build" / HOST
+    try:
+        paths = web_e2e_paths(args.config_path)
+    except ProjectConfigError as error:
+        print(f"BLOCKED: configurazione Web E2E non valida: {error}")
+        return 2
     env = os.environ.copy()
-    env["CARGO_TARGET_DIR"] = str(build_root / "web" / "cargo")
-    env["TRUNK_BUILD_DIST"] = str(build_root / "web" / "artifacts" / "e2e-dist")
-    env["CIAO_GUI_LOG_DIR"] = str(build_root / "web" / "logs" / "e2e")
+    env["CARGO_TARGET_DIR"] = str(paths["cargo_target_dir"])
+    env["TRUNK_BUILD_DIST"] = str(paths["trunk_build_dist"])
+    env["CIAO_GUI_LOG_DIR"] = str(paths["log_dir"])
 
     command = [
         trunk, "--config", "Trunk.toml", "serve",
         "--address", "127.0.0.1", "--port", "18080", "--no-autoreload",
     ]
-    server_log = build_root / "test-reports" / "web-e2e-trunk.log"
+    server_log = paths["report_dir"] / "web-e2e-trunk.log"
     server_log.parent.mkdir(parents=True, exist_ok=True)
     results: list[dict[str, str]] = []
     server: subprocess.Popen[str] | None = None
@@ -332,7 +372,7 @@ def main() -> int:
                     except ProcessLookupError:
                         pass
 
-    report_dir = build_root / "test-reports"
+    report_dir = paths["report_dir"]
     report_dir.mkdir(parents=True, exist_ok=True)
     report = {
         "project": "Ciao-GUI",

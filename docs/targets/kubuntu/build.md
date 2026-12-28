@@ -2,60 +2,62 @@
 
 **Host:** Kubuntu/Linux. **Target:** Native desktop.
 
-## Avvio principale
+## Launcher principale
 
 Dalla root del clone:
 
 ```bash
 python3 scripts/run/run-linuxOS.py
+python3 scripts/run/run-linuxOS.py --debug
+python3 scripts/run/run-linuxOS.py --release
+python3 scripts/run/run-linuxOS.py -c project-test.json --debug
 ```
 
-Il launcher propone Debug o Release (predefinito), compila l'applicazione, aggiorna la desktop entry Wayland/KDE e avvia Ciao-GUI. Su Linux usa l'helper `scripts/build/linux-native-cargo.py`; il launcher Bash Linux è stato rimosso.
-
-Le task VS Code per l'avvio diretto tramite Cargo sono:
-
-- `01 RUN - Desktop Debug`
-- `02 RUN - Desktop Release`
-
-Entrambe invocano `scripts/build/linux-native-cargo.py` con il profilo corrispondente. Non sono le task del launcher completo `run-linuxOS.py`: quest'ultimo gestisce anche desktop entry e avvio.
+Senza profilo viene proposta la scelta Debug/Release, con Release predefinito. Il launcher compila tramite `scripts/build/linux-native-cargo.py`, aggiorna la desktop entry KDE e avvia l'applicazione. La voce desktop usa una sola categoria principale (`Development;`) ed è verificata con `desktop-file-validate`.
 
 ## Launcher e helper diretti
 
-- `python3 scripts/linuxOS-run.py`: entry point diretto che delega a `scripts/run/linuxOS-run.py`; seleziona Debug/Release e avvia Cargo tramite l'helper Python. Non registra la desktop entry Wayland/KDE.
-- `python3 scripts/run/linux-nativeOS-run.py [debug|release]`: selettore di profilo per l'avvio diretto tramite `cargo run`; è distinto dal launcher principale.
-- `scripts/build/linux-native-cargo.py`: helper comune per l'esecuzione Cargo, con logging tramite `tee`, propagazione degli errori e conversione dei return code da segnale nella convenzione shell.
+- `python3 scripts/linuxOS-run.py`: entry point diretto, senza registrazione della desktop entry.
+- `python3 scripts/run/linuxOS-run.py --debug`: launcher diretto Debug/Release tramite helper Cargo.
+- `python3 scripts/run/linux-nativeOS-run.py debug`: selettore di profilo per `cargo run`.
+- `python3 scripts/build/linux-native-cargo.py build --locked`: helper Cargo con logging e propagazione dei codici di uscita.
+- I launcher e l'helper supportano `-c FILE` per selezionare la configurazione alternativa; il percorso viene propagato ai processi figli quando necessario.
 
-Il log Cargo è cumulativo in `build/linux/native/logs/{debug,release}/cargo-build.log`; stdout e stderr restano visibili nel terminale.
+I percorsi di Cargo, log e report sono risolti da `project.json` → `execution.build_layout` tramite il lettore comune. Non ricostruire manualmente `build/linux/...` nei launcher o nelle task. Con la configurazione corrente, il log Cargo è in `build/linux/native/logs/{debug,release}/cargo-build.log`.
+
+## Task VS Code
+
+- `01 RUN - Desktop Debug`
+- `02 RUN - Desktop Release`
+- `20 CONTROL - Check Native`
+- `Ciao-GUI: build desktop Debug` — build preliminare del debugger CodeLLDB.
+
+Le task Native usano i launcher project-aware o `scripts/test/test-suite.py`; non impostano autonomamente `CARGO_TARGET_DIR` o `CIAO_GUI_LOG_DIR`. La configurazione CodeLLDB usa il binario Debug previsto dal layout e una suite di contratto verifica che il percorso coincida con `project.json`.
 
 ## Launcher Web
 
-`scripts/run/run-webOS.py` è il launcher Python operativo su Linux. Le task VS Code sono `03 RUN - Web Debug` e `04 RUN - Web Release`. Il launcher Bash `scripts/run/run-webOS-macos.sh` è mantenuto per macOS; su Linux è stato rimosso il launcher Bash precedente.
+`scripts/run/run-webOS.py` è il launcher Python Linux. Esempi:
 
-Su Kubuntu 26.10 (2026-12-24), i test unitari Python sono risultati **17/17 PASS**. I runtime Python e Bash Debug/Release sono stati confrontati: build backend/client, avvio Trunk, verifica browser e cleanup sono risultati PASS per i quattro percorsi. macOS resta da verificare. Per i dettagli del target Web consultare la [guida Web](../web/README.md).
+```bash
+python3 scripts/run/run-webOS.py --debug
+python3 scripts/run/run-webOS.py --release
+python3 scripts/run/run-webOS.py -c project-test.json --debug
+```
 
-## Debug con CodeLLDB
+Legge la versione minima di Trunk dalla configurazione dell'host e risolve Cargo target, distribuzione e log dal build layout. Gli endpoint locali di sviluppo restano il contratto Web: Trunk su `127.0.0.1:8080`, backend su `127.0.0.1:8081`. Le task VS Code sono `03 RUN - Web Debug` e `04 RUN - Web Release`. Per la procedura Web completa consultare la [guida Web](../web/build.md).
 
-In VS Code:
+## Output e verifiche
 
-1. aprire Run and Debug;
-2. selezionare `Ciao-GUI: Debug desktop (CodeLLDB)`;
-3. premere F5.
+`scripts/setup/setup-build.py` prepara soltanto le directory dichiarate per l'host corrente. Su Kubuntu seleziona `host.kubuntu` e predispone i percorsi Native Linux, Web Linux e Android; non crea directory Windows, macOS o iOS. Le directory E2E e i report sono inclusi nei layout del rispettivo host/target.
 
-La configurazione esegue prima la build Debug e poi avvia il binario con CodeLLDB. La build Debug senza debugger non equivale a una sessione di debug.
+La CI Linux esegue su Ubuntu GitHub-hosted:
+- validazione del desktop entry;
+- manifest Cargo, formattazione, test Rust Native, check Native, logging e storage;
+- Native UI E2E tramite Xvfb;
+- test backend Web, compilazione WASM e Web E2E tramite Playwright.
 
-## Output
+Questi risultati coprono i runner e gli scenari dichiarati nella [guida testing](testing.md). Le verifiche che richiedono l'host Kubuntu reale o AVD locali restano distinte; non sono dedotte dal PASS Ubuntu.
 
-Gli artefatti restano nella directory locale `build/linux/native/`. Non copiarli su altri host.
+Prerequisiti e toolchain sono descritti in [toolchain.md](toolchain.md).
 
-## Verifiche e stato
-
-- **Launcher principale Native — Kubuntu 26.10 (2026-12-25):** `py_compile` PASS; suite `test_run_linux_os.py` **21/21 PASS**; suite helper Cargo **14/14 PASS**; runtime Debug e Release PASS, con Cargo OK, desktop entry Wayland/KDE scritta, finestra Slint creata e terminazione regolare (exit code 0).
-- **Launcher diretto `linuxOS-run.py` — Kubuntu 26.10 (2026-12-25):** suite `test_linux_os_run.py` **14/14 PASS**; runtime Debug e Release PASS.
-- **Helper `linux-nativeOS-run.py` — Kubuntu 26.10 (2026-12-25):** suite `test_linux_native_os_run.py` **16/16 PASS**; suite helper Cargo **14/14 PASS**; runtime Debug e Release PASS.
-- **Helper Cargo:** confronto Bash/Python superato per stream misto stdout/stderr, byte UTF-8 non validi, apertura log impossibile, SIGTERM (exit code 143) e `tee` (exit code 31). La parità è limitata agli scenari confrontati.
-
-Resta un warning non bloccante di `desktop-file-validate` sul campo `Categories=Utility;Development;` della desktop entry: il valore contiene più categorie principali. La correzione è separata dal flusso di build e avvio.
-
-Per i test vedere [testing.md](testing.md); per i prerequisiti [toolchain.md](toolchain.md).
-
-**Ultimo aggiornamento:** 2026-12-27 — consolidate le procedure Native, corretti i nomi delle task VS Code e rimossa la cronologia operativa duplicata.
+**Ultimo aggiornamento:** 2026-12-27 — i launcher Native/Web, i test runner e le task VS Code risolvono i percorsi dal build layout centrale; desktop entry validata e E2E Linux automatizzati in CI.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import os
 import subprocess
 import tempfile
@@ -27,6 +28,22 @@ class LinuxNativeOsRunTests(unittest.TestCase):
         self.script = self.repo / "scripts/run/linux-nativeOS-run.py"
         self.script.parent.mkdir(parents=True)
         self.script.touch()
+        project = {
+            "schema_version": 2,
+            "execution": {
+                "build_layout": [{
+                    "host": "host.kubuntu",
+                    "target": "target.native-linux-desktop",
+                    "directories": [
+                        "linux/native/cargo/debug",
+                        "linux/native/cargo/release",
+                        "linux/native/logs/debug",
+                        "linux/native/logs/release",
+                    ],
+                }]
+            },
+        }
+        (self.repo / "project.json").write_text(json.dumps(project), encoding="utf-8")
 
     def tearDown(self) -> None:
         self.temp.cleanup()
@@ -121,9 +138,12 @@ class LinuxNativeOsRunTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.script.write_bytes(MODULE_PATH.read_bytes())
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(MODULE_PATH.parents[2])
         result = subprocess.run(
             [os.sys.executable, str(self.script), "release"],
             cwd=self.temp.name,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
