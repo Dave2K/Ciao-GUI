@@ -57,6 +57,8 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 
 - **29/12/2026:** wrapper `scripts/lib/with-modern-bash.py` verificato su host macOS: suite `test_with_modern_bash.py` **8/8 PASS**; prova d'integrazione tramite wrapper con Bash Homebrew reale **5.3.20(1)-release**, eseguibile `/usr/local/opt/bash/bin/bash`, e argomenti `-c` inoltrati correttamente.
 
+- **29/12/2026:** suite aggregata `scripts/test/test-suite.py --target macos-desktop` eseguita su host macOS: **15/15 gruppi PASS, 0 FAIL, 0 BLOCKED, 0 SKIP**. Superati manifest Cargo, formattazione Rust, validazione task/workspace VS Code, runner e messaggistica, test default branch `check-pull`, test Rust Native e crate condivisi, controllo di compilazione Native Linux e sintassi shell di 8 script. Report aggregato: `build/macos/test-reports/test-suite-target-macos-desktop.json`. Il controllo di compilazione Native Linux verifica la compilazione del workspace configurato dal controllo, non un'esecuzione su host Linux. La suite non comprende gli E2E Native Desktop e Web, né certifica il runtime iOS Simulator/iPhone reale.
+
 ## Distinzioni
 
 macOS è l'host anche per build e test iOS, ma i risultati dei diversi target non sono intercambiabili. macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
