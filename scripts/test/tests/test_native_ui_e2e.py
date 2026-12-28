@@ -113,7 +113,7 @@ class AndroidRestartTests(unittest.TestCase):
         project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
         entry = next(
             item for item in project["execution"]["build_layout"]
-            if item["host"] == "host.kubuntu" and item["target"] == "target.native-linux-desktop"
+            if item["host"] == "host.linux" and item["target"] == "target.native-linux-desktop"
         )
         entry["directories"] = [
             value.replace("linux/", "custom-host/")
