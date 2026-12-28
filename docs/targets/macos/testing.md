@@ -33,6 +33,7 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 - **28/12/2026:** `scripts/setup/setup-build.py` verificato OK su host macOS, come confermato dall'utente; numero dei test e dettagli runtime non riportati.
 - **28/12/2026:** `scripts/setup/workspace-startup.py` e task VS Code 40 (`folderOpen`) verificati a runtime su macOS: test in VS Code dopo l'eliminazione della cartella `build`, con esito OK confermato dall'utente. Il numero dei test unitari macOS non è stato comunicato.
 - **28/12/2026:** suite macOS `scripts/run/tests/test_run_macos.py`: **19/19 PASS**, dopo aver canonicalizzato la root temporanea della fixture con `Path.resolve()`. La prima esecuzione, precedente al pull della correzione, aveva 18/19 PASS. Problema chiuso: [MAC-002](problemi.md#mac-002).
+- **28/12/2026:** launcher Native macOS `scripts/run/run-macOS.py` verificato a runtime in **Debug e Release**: entrambe le build Cargo hanno riutilizzato gli artefatti esistenti (`Finished` in 0,79 s Debug e 0,92 s Release), il bundle `.app` è stato generato e `Info.plist` validato; l'utente ha confermato che la finestra si è aperta correttamente ed era utilizzabile in entrambi i profili. Durata launcher: 9,2 s Debug e 20,7 s Release.
 
 - **21/12/2026:** CONTROL ambiente macOS superato.
 - **21/12/2026:** Native Desktop Debug/Release eseguiti; il registro operativo non conserva l'esito dettagliato per ciascun profilo.
