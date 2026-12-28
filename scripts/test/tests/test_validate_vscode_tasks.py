@@ -164,7 +164,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
             "tasks": [{"label": "empty-dependencies", "dependsOn": []}],
         }
         errors = module.validate_task_document(document, "tasks.json", ROOT)
-        self.assertTrue(any("dependsOn non vuoto" in error for error in errors))
+        self.assertTrue(any("array di stringhe non vuote" in error for error in errors))
 
     def test_platform_command_can_define_task_without_base_command(self) -> None:
         document = {
