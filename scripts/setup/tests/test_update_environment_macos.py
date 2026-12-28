@@ -17,7 +17,7 @@ SPEC.loader.exec_module(module)
 class UpdateEnvironmentMacOSTests(unittest.TestCase):
     def test_repository_root_is_derived_from_script(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / "Ciao-GUI"
+            root = Path(temporary).resolve() / "Ciao-GUI"
             (root / "scripts" / "setup").mkdir(parents=True)
             (root / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
             (root / "Cargo.lock").write_text("version = 4\n", encoding="utf-8")
