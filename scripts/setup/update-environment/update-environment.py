@@ -351,7 +351,7 @@ def gradle_release_metadata() -> dict[str, str]:
 
 
 def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
-    section("Integrità Kubuntu/Linux")
+    section("Integrità Linux")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
     if has("dpkg"):
@@ -547,7 +547,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     say(f"Ciao-GUI | controllo ambiente | {datetime.now().astimezone().isoformat(timespec='seconds')}")
     say(f"Repository: {ROOT}")
     if platform.system() != "Linux":
-        say("[ERRORE] Questa implementazione è destinata a Kubuntu/Linux")
+        say("[ERRORE] Questa implementazione è destinata a Linux")
         return False
     python_ok = check_python() is not None
     check_components = False
@@ -711,7 +711,7 @@ def select_modules(config: dict[str, Any], order: dict[str, tuple[str, ...]], ta
 
 
 def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Diagnostica e aggiorna i componenti Ciao-GUI su Kubuntu/Linux.")
+    parser = argparse.ArgumentParser(description="Diagnostica e aggiorna i componenti Ciao-GUI su Linux.")
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
     parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
     add_config_argument(parser)
@@ -1161,7 +1161,7 @@ def gradle_installation_paths(module: dict[str, Any]) -> tuple[Path, Path]:
         raise ConfigError("Documento project.json non inizializzato per il layout Gradle.")
     try:
         cache_root = resolve_build_layout_path(
-            ROOT, ACTIVE_PROJECT_DOCUMENT, "host.kubuntu",
+            ROOT, ACTIVE_PROJECT_DOCUMENT, "host.linux",
             "target.native-android", "android/cache",
         )
     except ProjectConfigError as error:
@@ -1274,7 +1274,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
     if args.platform != "linux" or platform.system() != "Linux":
-        print("Questa implementazione Python è destinata esclusivamente a Kubuntu/Linux.", file=sys.stderr)
+        print("Questa implementazione Python è destinata esclusivamente a Linux.", file=sys.stderr)
         return 1
     try:
         if ROOT.name != "Ciao-GUI" or not (ROOT / ".git").exists():
