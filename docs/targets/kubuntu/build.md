@@ -29,6 +29,7 @@ I percorsi di Cargo, log e report sono risolti da `project.json` → `execution.
 
 - `01 RUN - Desktop Debug`
 - `02 RUN - Desktop Release`
+- `05 RUN - Android (Kubuntu)` — build Debug, installazione e avvio Ciao-GUI senza test; app ed emulatore restano aperti.
 - `20 CONTROL - Check Native`
 - `Ciao-GUI: build desktop Debug` — build preliminare del debugger CodeLLDB.
 

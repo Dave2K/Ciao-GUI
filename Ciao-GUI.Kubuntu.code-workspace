@@ -30,9 +30,11 @@
         "type": "process",
         "command": "python3",
         "args": [
-          "scripts/run/run-androidOS.py"
+          "scripts/run/run-androidOS.py",
+          "--scenario",
+          "run"
         ],
-        "detail": "Compila, installa e avvia Ciao-GUI su emulatore o dispositivo Android da Kubuntu/Linux. Può avviare un emulatore e creare un keystore locale di sviluppo per Release.",
+        "detail": "RUN-only: compila Ciao-GUI in Debug, installa l'APK, avvia l'app e lascia app ed emulatore aperti; non esegue test.",
         "options": {
           "cwd": "${workspaceFolder}"
         },

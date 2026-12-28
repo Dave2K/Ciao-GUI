@@ -15,6 +15,10 @@ Il target `android` sul Phone comprende Authorization Bridge JVM, build/installa
 
 Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selezionata durante il run; non certifica dispositivi fisici o profili OEM diversi.
 
+## Separazione RUN / TEST Android
+
+La task VS Code `05 RUN - Android (Kubuntu)` richiama esplicitamente `--scenario run`: compila Ciao-GUI Debug, installa l'APK, avvia l'app e mantiene app/AVD aperti. Non esegue test funzionali né smoke test. Per le verifiche usare le suite Android dedicate (`android-tools`, `android`) o gli scenari `pipeline`/`ui_e2e` descritti nella guida App Test Runner.
+
 ## Comandi della suite
 
 | Ambito | Comando |

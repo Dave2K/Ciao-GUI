@@ -83,6 +83,28 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertEqual(config["mode"], "pipeline")
         self.assertEqual(config["profile"], "Release")
 
+    def test_run_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
+        config = RUNNER.load_configuration(["--scenario", "run"])
+        self.assertEqual(config["mode"], "run")
+        self.assertEqual(config["app_name"], "Ciao-GUI")
+        self.assertEqual(config["app_package"], "com.dave2k.ciaogui")
+        self.assertEqual(config["profile"], "Debug")
+        self.assertIsNone(config["test_script"])
+        self.assertTrue(config["keep_app_open"])
+        self.assertEqual(config["emulator_policy"], "keep_open")
+
+    def test_run_mode_rejects_functional_test_script(self):
+        self.write_params({
+            "mode": "run",
+            "app_name": "Ciao-GUI",
+            "app_package": "com.dave2k.ciaogui",
+            "test_script": "tools/android/app-test-runner/test_android_settings.py",
+            "keep_app_open": True,
+            "emulator_policy": "keep_open",
+        })
+        with self.assertRaisesRegex(RUNNER.ConfigError, "mode=run"):
+            self.load(self.project_path)
+
     def test_android_tools_suite_profiles_preserve_avd_for_coordinator(self):
         default_settings = RUNNER.load_configuration(["--scenario", "default"])
         prepare = RUNNER.load_configuration(["--scenario", "android_suite_prepare"])

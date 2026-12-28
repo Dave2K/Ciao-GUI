@@ -37,7 +37,7 @@ PARAM_KEYS = {
     "emulator_policy", "dry_run", "verbose",
 }
 OPTIONAL_PARAM_KEYS = {"app_activity"}
-MODES = ("pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
+MODES = ("run", "pipeline", "existing_apk", "installed_app", "lifecycle_only", "ui_e2e")
 LOGCAT_FILTER = re.compile(r"Ciao-GUI|AndroidRuntime|FATAL EXCEPTION|Fatal signal|linker|ActivityTaskManager|libc")
 UI_E2E_SUITE = ROOT / "scripts" / "test" / "test-suite.py"
 ACTIVE_PROJECT_CONFIG: dict[str, Any] | None = None
@@ -141,10 +141,14 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     result["test_script"] = result["test_script"].strip() if result["test_script"] else None
     if result["mode"] == "existing_apk" and not result["apk_path"]:
         raise ConfigError("'apk_path' è obbligatorio con mode=existing_apk.")
-    if result["mode"] == "pipeline" and result["apk_path"]:
+    if result["mode"] in ("pipeline", "run") and result["apk_path"]:
         raise ConfigError("'apk_path' deve essere null con mode=pipeline: l'APK viene prodotto dal builder.")
     if result["mode"] in ("pipeline", "existing_apk", "installed_app") and not result["test_script"]:
         raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
+    if result["mode"] == "run" and result["test_script"] is not None:
+        raise ConfigError("'test_script' deve essere null con mode=run: RUN non esegue test funzionali.")
+    if result["mode"] == "run" and result["apk_path"] is not None:
+        raise ConfigError("'apk_path' deve essere null con mode=run: APK prodotto dal builder.")
     if result["mode"] == "ui_e2e" and result["test_script"] is not None:
         raise ConfigError("'test_script' deve essere null con mode=ui_e2e: viene usata la suite android-ui-e2e.")
     if result["mode"] == "ui_e2e" and result["apk_path"] is not None:
@@ -537,7 +541,7 @@ def main(argv: list[str] | None = None) -> int:
 
         apk_path: Path | None = None
         mode = config["mode"]
-        if mode in ("pipeline", "ui_e2e"):
+        if mode in ("pipeline", "ui_e2e", "run"):
             build_file = write_tool_config(temp_root, "build-params.json", "builder", builder_params(config))
             built = run_process(
                 builder_command(build_file, serial),
@@ -644,6 +648,8 @@ def main(argv: list[str] | None = None) -> int:
             }
             if tested.returncode != 0:
                 raise RunnerError(f"Suite UI E2E Android non superata (exit {tested.returncode}).")
+        elif mode == "run":
+            report["phases"]["test"] = {"status": "SKIP", "reason": "mode=run: esecuzione applicativa senza test"}
         elif mode != "lifecycle_only":
             test_script = (ROOT / config["test_script"]).resolve()
             if not test_script.is_file() or ROOT not in test_script.parents:
