@@ -531,6 +531,18 @@ def prepare_signing(context: BuildContext, args: argparse.Namespace) -> None:
     context.env.setdefault("CARGO_APK_RELEASE_KEYSTORE_PASSWORD", "android")
 
 
+def copy_runtime_cxx_library(context: BuildContext, jni_root: Path) -> Path:
+    """Pacchetta la libc++ condivisa della stessa NDK usata dal linker Rust."""
+    runtime = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "sysroot" / "usr" / "lib" / context.rust_target / "libc++_shared.so"
+    if not runtime.is_file():
+        fail(f"Runtime Android libc++_shared.so non trovato nella NDK selezionata: {runtime}")
+    destination = jni_root / context.android_abi / "libc++_shared.so"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(runtime, destination)
+    print(f"Runtime C++ Android: {destination}")
+    return destination
+
+
 def build(context: BuildContext, args: argparse.Namespace) -> Path:
     profile_dir = "release" if context.profile == "Release" else "debug"
     variant = context.profile
@@ -561,6 +573,7 @@ def build(context: BuildContext, args: argparse.Namespace) -> Path:
     if not args.dry_run:
         jni_library.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(library, jni_library)
+        copy_runtime_cxx_library(context, jni_root)
 
     toolchain = context.ndk / "toolchains" / "llvm" / "prebuilt" / context.ndk_host_tag / "bin"
     if context.profile == "Release":
