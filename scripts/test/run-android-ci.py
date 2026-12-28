@@ -56,7 +56,13 @@ def run_run_only_scenario(
         print(f"[FAIL] scenario RUN-only: report JSON non valido: {error}", flush=True)
         return 1
 
+    if not isinstance(report, dict):
+        print("[FAIL] scenario RUN-only: il report deve essere un oggetto JSON.", flush=True)
+        return 1
     phases = report.get("phases", {})
+    if not isinstance(phases, dict):
+        print("[FAIL] scenario RUN-only: phases assente o non valido.", flush=True)
+        return 1
     required_passes = ("build", "install", "launch", "cleanup")
     failures = [
         f"fase {name}={phases.get(name, {}).get('status')!r}"
@@ -76,6 +82,16 @@ def run_run_only_scenario(
         failures.append(
             f"cleanup.configured_avd_policy={cleanup.get('configured_avd_policy')!r}"
         )
+    diagnostic = cleanup.get("diagnostic", {})
+    final_app = diagnostic.get("app_final_state", {}) if isinstance(diagnostic, dict) else {}
+    if diagnostic.get("device_type") != "emulator":
+        failures.append(f"cleanup.device_type={diagnostic.get('device_type')!r}")
+    if diagnostic.get("avd_name") != avd_name:
+        failures.append(f"cleanup.avd_name={diagnostic.get('avd_name')!r}")
+    if final_app.get("process_running") is not True:
+        failures.append("cleanup.app_final_state.process_running non è true")
+    if final_app.get("foreground") is not True:
+        failures.append("cleanup.app_final_state.foreground non è true")
     if failures:
         print("[FAIL] Contratto RUN-only non rispettato: " + "; ".join(failures), flush=True)
         return 1
