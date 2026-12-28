@@ -142,13 +142,17 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
     if result["mode"] == "existing_apk" and not result["apk_path"]:
         raise ConfigError("'apk_path' è obbligatorio con mode=existing_apk.")
     if result["mode"] in ("pipeline", "run") and result["apk_path"]:
-        raise ConfigError("'apk_path' deve essere null con mode=pipeline: l'APK viene prodotto dal builder.")
+        raise ConfigError("'apk_path' deve essere null con mode=pipeline/run: l'APK viene prodotto dal builder.")
     if result["mode"] in ("pipeline", "existing_apk", "installed_app") and not result["test_script"]:
         raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
     if result["mode"] == "run" and result["test_script"] is not None:
         raise ConfigError("'test_script' deve essere null con mode=run: RUN non esegue test funzionali.")
     if result["mode"] == "run" and result["apk_path"] is not None:
         raise ConfigError("'apk_path' deve essere null con mode=run: APK prodotto dal builder.")
+    if result["mode"] == "run" and not result["keep_app_open"]:
+        raise ConfigError("keep_app_open deve essere true con mode=run.")
+    if result["mode"] == "run" and result["emulator_policy"] != "keep_open":
+        raise ConfigError("emulator_policy deve essere keep_open con mode=run.")
     if result["mode"] == "ui_e2e" and result["test_script"] is not None:
         raise ConfigError("'test_script' deve essere null con mode=ui_e2e: viene usata la suite android-ui-e2e.")
     if result["mode"] == "ui_e2e" and result["apk_path"] is not None:

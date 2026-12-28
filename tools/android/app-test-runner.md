@@ -118,7 +118,7 @@ Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, ch
 1. Carica e valida integralmente il JSON prima di avviare processi.
 2. Invoca il lifecycle in modalità `none` per selezionare/avviare l'AVD e attenderne il boot.
 3. Per `existing_apk`, verifica il file APK configurato.
-4. Per `pipeline` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
+4. Per `pipeline`, `run` e `ui_e2e`, invoca il builder con il seriale selezionato e il JSON specifico; solo `ui_e2e` abilita la feature `ui-testing`.
 5. Installa l'APK quando previsto.
 6. Per `ui_e2e`, prima esegue `am force-stop` sul package e interroga `pidof` fino a confermare che il processo precedente sia terminato; solo dopo avvia l'Activity con l'extra MCP e prepara il port forwarding. Se il processo resta attivo o la verifica ADB fallisce, l'Activity non viene avviata e la fase fallisce. Per le altre modalità usa il lifecycle per l'avvio standard.
 7. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`; `run` salta esplicitamente questa fase.
