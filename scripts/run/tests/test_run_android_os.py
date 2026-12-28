@@ -27,8 +27,10 @@ class AndroidLauncherTests(unittest.TestCase):
             [
                 sys.executable,
                 str(LAUNCHER.RUNNER),
-                "-path",
+                "-c",
                 "/tmp/android-params.json",
+                "--scenario",
+                "run",
             ],
         )
 
@@ -55,8 +57,10 @@ class AndroidLauncherTests(unittest.TestCase):
             [
                 sys.executable,
                 str(LAUNCHER.RUNNER),
-                "-path",
+                "-c",
                 "custom.json",
+                "--scenario",
+                "run",
             ],
             cwd=LAUNCHER.ROOT,
             check=False,
