@@ -43,7 +43,7 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 
 `configure/google-drive/configure-google-drive-ios-macos.py` è la conversione Python del configuratore Bash: configura esclusivamente il Client ID OAuth di tipo iOS in `~/Library/Application Support/com.Dave2K.Ciao-GUI/google-drive-ios-client-id`. Verifica il suffisso `.apps.googleusercontent.com`, mantiene il valore esistente con Invio e applica permessi directory `700` e file `600`; non richiede né salva un Client Secret. Suite `test_configure_google_drive_ios_macos.py`: **14/14 PASS su host macOS (2026-12-29)**; verificati suffisso, mantenimento del valore, scrittura staged e permessi in directory temporanee. Nessuna autenticazione o verifica delle credenziali presso Google e nessuna esecuzione interattiva isolata. Il Bash resta il riferimento operativo fino alla verifica runtime.
 
-`configure/google-drive/configure-google-drive-ios-macos.sh` è il riferimento Bash operativo/fallback fino alla verifica di parità della conversione Python descritta sopra.
+`configure/google-drive/configure-google-drive-ios-macos.sh` resta il riferimento Bash operativo/fallback fino alla prova interattiva isolata della conversione Python su macOS.
 
 I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-`. I nomi PowerShell restano invariati e sono nella stessa directory `run/`.
 
