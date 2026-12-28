@@ -285,19 +285,37 @@ def latest_sdk_package(android_cli: str, sdk: Path, pattern: str) -> str:
 
 
 def latest_android_system_image(android_cli: str, sdk: Path) -> str:
-    packages = [
-        package for package in sdk_package_listing(
-            android_cli, sdk, "system-images/android-*/google_apis*/x86_64"
+    # Accetta soltanto API numeriche che hanno una SDK Platform stabile.
+    # Questo esclude esplicitamente directory preview/canary anche se compaiono
+    # nell'elenco dei pacchetti installati.
+    stable_apis: set[str] = set()
+    for package in sdk_package_listing(android_cli, sdk, "platforms/android-*"):
+        match = re.fullmatch(r"platforms/android-(\d+(?:\.\d+)*(?:-ext\d+)?)", package)
+        if match:
+            stable_apis.add(match.group(1))
+
+    packages: list[str] = []
+    for package in sdk_package_listing(
+        android_cli, sdk, "system-images/android-*/google_apis*/x86_64"
+    ):
+        match = re.fullmatch(
+            r"system-images/android-(\d+(?:\.\d+)*(?:-ext\d+)?)/(google_apis|google_apis_ps16k)/x86_64",
+            package,
         )
-        if package.split("/")[2] in {"google_apis", "google_apis_ps16k"}
-    ]
+        if match and match.group(1) in stable_apis:
+            packages.append(package)
+
     if not packages:
         raise OperationError("Nessuna system image stabile Google APIs x86_64 disponibile.")
+
     def key(package: str) -> tuple[tuple[int, ...], int, str]:
         parts = package.split("/")
-        api = version_tuple(parts[1].removeprefix("android-")) or ()
+        api = version_tuple(parts[1].removeprefix("android-"))
+        if api is None:
+            raise OperationError(f"Versione API non interpretabile nella system image {package!r}.")
         preferred = 1 if parts[2] == "google_apis_ps16k" else 0
         return api, preferred, package
+
     return max(packages, key=key)
 
 
