@@ -41,6 +41,8 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 - **28/12/2026:** dopo la correzione della fixture con `Path(temporary).resolve()`, una nuova esecuzione della stessa suite, successiva al pull del commit `c8f7a261`, ha concluso **20 test, 20 PASS, 0 FAIL** (`Ran 20 tests in 0.015s`, `OK`). Problema chiuso: [MAC-001](problemi.md#mac-001).
 - Non usare queste baseline come prova di iOS Simulator o iPhone reale.
 
+- **29/12/2026:** configuratore Google Drive OAuth Desktop macOS `scripts/configure/google-drive/configure-google-drive-macos.py`: suite `test_configure_google_drive_macos.py` **15/15 PASS** su host macOS. Verificati mantenimento dei valori, preservazione di BOM/spazi e creazione anticipata della directory con permessi 700; i file credenziali sono protetti a 600. La prova riguarda i test unitari, non una verifica delle credenziali presso Google.
+
 ## Distinzioni
 
 macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
