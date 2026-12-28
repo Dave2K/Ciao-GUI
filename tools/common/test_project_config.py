@@ -82,7 +82,7 @@ class ProjectConfigLoaderTests(unittest.TestCase):
 
     def test_resolves_build_layout_parent_from_host_and_target(self):
         self.document["execution"]["build_layout"] = [{
-            "host": "host.kubuntu",
+            "host": "host.linux",
             "target": "target.native-linux-desktop",
             "directories": [
                 "linux/native/cargo/debug",
@@ -94,7 +94,7 @@ class ProjectConfigLoaderTests(unittest.TestCase):
         self.write(self.document)
         self.assertEqual(
             resolve_build_layout_path(
-                self.root, self.document, "host.kubuntu",
+                self.root, self.document, "host.linux",
                 "target.native-linux-desktop", "native/cargo",
             ),
             self.root / "build/linux/native/cargo",
@@ -102,14 +102,14 @@ class ProjectConfigLoaderTests(unittest.TestCase):
 
     def test_resolves_exact_build_layout_directory(self):
         self.document["execution"]["build_layout"] = [{
-            "host": "host.kubuntu",
+            "host": "host.linux",
             "target": "target.web-browser",
             "directories": ["linux/web/artifacts/dist"],
         }]
         self.write(self.document)
         self.assertEqual(
             resolve_build_layout_path(
-                self.root, self.document, "host.kubuntu",
+                self.root, self.document, "host.linux",
                 "target.web-browser", "web/artifacts/dist",
             ),
             self.root / "build/linux/web/artifacts/dist",
@@ -118,37 +118,37 @@ class ProjectConfigLoaderTests(unittest.TestCase):
     def test_rejects_missing_or_ambiguous_host_target_entry(self):
         with self.assertRaisesRegex(ProjectConfigError, "trovate 0"):
             resolve_build_layout_path(
-                self.root, self.document, "host.kubuntu",
+                self.root, self.document, "host.linux",
                 "target.native-linux-desktop", "native/cargo",
             )
         self.document["execution"]["build_layout"] = [
-            {"host": "host.kubuntu", "target": "target.native-linux-desktop",
+            {"host": "host.linux", "target": "target.native-linux-desktop",
              "directories": ["linux/native/cargo/debug"]},
-            {"host": "host.kubuntu", "target": "target.native-linux-desktop",
+            {"host": "host.linux", "target": "target.native-linux-desktop",
              "directories": ["linux/native/cargo/release"]},
         ]
         with self.assertRaisesRegex(ProjectConfigError, "trovate 2"):
             resolve_build_layout_path(
-                self.root, self.document, "host.kubuntu",
+                self.root, self.document, "host.linux",
                 "target.native-linux-desktop", "native/cargo",
             )
 
     def test_rejects_undeclared_or_unsafe_build_paths(self):
         self.document["execution"]["build_layout"] = [{
-            "host": "host.kubuntu",
+            "host": "host.linux",
             "target": "target.native-linux-desktop",
             "directories": ["linux/native/cargo/debug"],
         }]
         with self.assertRaisesRegex(ProjectConfigError, "nessuna corrispondenza"):
             resolve_build_layout_path(
-                self.root, self.document, "host.kubuntu",
+                self.root, self.document, "host.linux",
                 "target.native-linux-desktop", "native/logs",
             )
         for path in ("../outside", "/absolute/path", "native/../outside"):
             with self.subTest(path=path):
                 with self.assertRaisesRegex(ProjectConfigError, "non sicuro"):
                     resolve_build_layout_path(
-                        self.root, self.document, "host.kubuntu",
+                        self.root, self.document, "host.linux",
                         "target.native-linux-desktop", path,
                     )
 
