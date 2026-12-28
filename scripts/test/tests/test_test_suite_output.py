@@ -507,7 +507,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
         }
         self.assertEqual(
             module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux"),
-            Path("/tmp/ciao/build/linux/custom-web-venv/bin/python"),
+            Path("/tmp/ciao/build/linux/custom-web-venv/bin/python").resolve(),
         )
 
 
@@ -589,7 +589,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
         }
         self.assertEqual(
             module.resolve_test_report_directory(project, Path("/tmp/ciao"), "linux"),
-            Path("/tmp/ciao/build/custom-host/test-reports"),
+            Path("/tmp/ciao/build/custom-host/test-reports").resolve(),
         )
 
     def test_web_e2e_command_forwards_selected_config(self) -> None:
