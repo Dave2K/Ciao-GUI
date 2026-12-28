@@ -115,7 +115,7 @@ def validate_task_document(
         normalized.append((index, task))
 
         task_type = task.get("type")
-        if task_type is not None and task_type not in TASK_TYPES:
+        if task_type is not None and (not isinstance(task_type, str) or task_type not in TASK_TYPES):
             errors.append(f"{prefix}: type deve essere 'process' oppure 'shell'.")
         command = task.get("command")
         dependencies = task.get("dependsOn")
