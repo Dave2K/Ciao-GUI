@@ -31,7 +31,7 @@ def read_existing(path: Path) -> str:
             value = stream.read()
         # Bash command substitution rimuove soltanto i newline finali,
         # senza eliminare spazi o BOM presenti nel contenuto.
-        return value.rstrip("\\n")
+        return value.rstrip("\n")
     except FileNotFoundError:
         return ""
 
