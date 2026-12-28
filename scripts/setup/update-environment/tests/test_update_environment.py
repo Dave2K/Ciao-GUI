@@ -737,6 +737,56 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
             )
 
+    def test_repair_incomplete_android_platform_removes_only_partial_package(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            partial = sdk / "platforms/android-37.2-ext25"
+            partial.mkdir(parents=True)
+            with patch.object(MODULE, "command") as run:
+                repaired = MODULE.repair_incomplete_android_platform(
+                    "/usr/bin/android", sdk, "platforms/android-37.2-ext25"
+                )
+            self.assertTrue(repaired)
+            run.assert_called_once_with([
+                "/usr/bin/android", f"--sdk={sdk}", "sdk", "remove",
+                "platforms/android-37.2-ext25",
+            ], capture=False)
+
+    def test_repair_incomplete_android_platform_preserves_complete_or_absent_package(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            complete = sdk / "platforms/android-37"
+            complete.mkdir(parents=True)
+            (complete / "android.jar").touch()
+            with patch.object(MODULE, "command") as run:
+                self.assertFalse(MODULE.repair_incomplete_android_platform(
+                    "/usr/bin/android", sdk, "platforms/android-37"
+                ))
+                self.assertFalse(MODULE.repair_incomplete_android_platform(
+                    "/usr/bin/android", sdk, "platforms/android-38"
+                ))
+            run.assert_not_called()
+
+    def test_verify_android_sdk_installation_requires_real_platform_artifacts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            sdk = Path(temporary)
+            for relative in (
+                "platforms/android-37/android.jar",
+                "build-tools/37.0.0/aapt2",
+                "ndk/30.0.0/source.properties",
+            ):
+                artifact = sdk / relative
+                artifact.parent.mkdir(parents=True, exist_ok=True)
+                artifact.touch()
+            MODULE.verify_android_sdk_installation(
+                sdk, "platforms/android-37", "build-tools/37.0.0", "ndk/30.0.0"
+            )
+            (sdk / "platforms/android-37/android.jar").unlink()
+            with self.assertRaisesRegex(MODULE.OperationError, "android.jar"):
+                MODULE.verify_android_sdk_installation(
+                    sdk, "platforms/android-37", "build-tools/37.0.0", "ndk/30.0.0"
+                )
+
     def test_update_android_sdk_installa_release_stabili_correnti(self):
         module = {
             "packages": ["cmdline-tools/latest", "platform-tools"],
@@ -750,6 +800,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                  "platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2",
              ]), \
              patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"), \
+             patch.object(MODULE, "verify_android_sdk_installation") as verify, \
              patch.object(MODULE, "command") as run, \
              patch.dict(MODULE.os.environ, {"ANDROID_HOME": "/tmp/android-sdk"}):
             MODULE.update_android_sdk(module)
@@ -759,6 +810,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2",
             "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
         ], capture=False)
+        verify.assert_called_once_with(
+            Path("/tmp/android-sdk"), "platforms/android-42.2-ext15",
+            "build-tools/42.0.0", "ndk/42.1.2",
+        )
 
     def test_update_android_sdk_risolve_config_ini_con_path_personalizzato(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -794,6 +849,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 patch.object(MODULE, "command", side_effect=outputs) as run,
                 patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
                 patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"),
+                patch.object(MODULE, "verify_android_sdk_installation"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),
@@ -835,6 +891,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 patch.object(MODULE, "command", side_effect=outputs) as run,
                 patch.object(MODULE, "latest_sdk_package", side_effect=["platforms/android-42.2-ext15", "build-tools/42.0.0", "ndk/42.1.2"]),
                 patch.object(MODULE, "latest_android_system_image", return_value="system-images/android-42.2-ext15/google_apis_ps16k/x86_64"),
+                patch.object(MODULE, "verify_android_sdk_installation"),
                 patch.dict(MODULE.os.environ, {
                     "ANDROID_HOME": str(sdk),
                     "ANDROID_AVD_HOME": str(avd_home),

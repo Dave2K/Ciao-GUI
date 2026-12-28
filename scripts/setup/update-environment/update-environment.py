@@ -1050,6 +1050,29 @@ def ensure_android_cli(module: dict[str, Any]) -> str:
     return android_cli
 
 
+def repair_incomplete_android_platform(android_cli: str, sdk: Path, package: str) -> bool:
+    """Rimuove soltanto una SDK Platform presente ma priva del proprio android.jar."""
+    platform = sdk / package
+    if not platform.is_dir() or (platform / "android.jar").is_file():
+        return False
+    say(f"[AVVISO] SDK Platform incompleta ({package}): rimozione del pacchetto prima della reinstallazione.")
+    command([android_cli, f"--sdk={sdk}", "sdk", "remove", package], capture=False)
+    return True
+
+
+def verify_android_sdk_installation(sdk: Path, platform: str, build_tools: str, ndk: str) -> None:
+    """Verifica gli artefatti essenziali, non la sola presenza del package marker."""
+    required = (
+        sdk / platform / "android.jar",
+        sdk / build_tools / "aapt2",
+        sdk / ndk / "source.properties",
+    )
+    missing = [path for path in required if not path.is_file()]
+    if missing:
+        formatted = ", ".join(str(path.relative_to(sdk)) for path in missing)
+        raise OperationError(f"Android SDK installato ma incompleto; file mancanti: {formatted}")
+
+
 def update_android_sdk(module: dict[str, Any]) -> None:
     image_config = module.get("system_image")
     if not isinstance(image_config, dict) or not isinstance(image_config.get("use_avd_config_when_available"), bool):
@@ -1063,6 +1086,7 @@ def update_android_sdk(module: dict[str, Any]) -> None:
     latest_platform = latest_sdk_package(android_cli, sdk, "platforms/android-*")
     latest_build_tools = latest_sdk_package(android_cli, sdk, "build-tools/*")
     latest_ndk = latest_sdk_package(android_cli, sdk, "ndk/*")
+    repair_incomplete_android_platform(android_cli, sdk, latest_platform)
     images: list[str] = []
     if image_config["use_avd_config_when_available"]:
         for image_path in avd_system_image_paths(sdk, installed_avd_names(sdk), avd_home):
@@ -1083,6 +1107,7 @@ def update_android_sdk(module: dict[str, Any]) -> None:
     packages = list(dict.fromkeys(configured_packages + [latest_platform, latest_build_tools, latest_ndk] + images))
     if packages:
         command([android_cli, f"--sdk={sdk}", "sdk", "install", *packages], capture=False)
+    verify_android_sdk_installation(sdk, latest_platform, latest_build_tools, latest_ndk)
 
 def extract_zip_preserving_permissions(archive: Path, destination: Path) -> None:
     """Estrae un archivio ZIP ripristinando i permessi Unix memorizzati negli entry."""
