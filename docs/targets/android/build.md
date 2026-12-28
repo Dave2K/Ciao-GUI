@@ -55,4 +55,4 @@ Prerequisiti e versioni sono in [toolchain.md](toolchain.md); suite e limiti run
 
 ### Runtime C++ condiviso
 
-Il `build.rs` del crate Native dichiara per Android la dipendenza dinamica `libc++_shared.so` nel link ELF. Il builder copia poi in `jniLibs/<abi>` il runtime proveniente dalla stessa NDK selezionata per il linker Rust e verifica con `llvm-readelf` la presenza di `DT_NEEDED` prima di invocare Gradle. L'APK distribuisce così il runtime C++ effettivamente richiesto dalle librerie native.
+Il `build.rs` del crate Native dichiara per Android la dipendenza dinamica `libc++_shared.so` nel link ELF. Il builder sceglie la più recente NDK stabile installata, anche se `ANDROID_NDK_ROOT` o `NDK_HOME` puntano a una release precedente; copia in `jniLibs/<abi>` il runtime proveniente dalla stessa NDK e verifica con `llvm-readelf` la presenza di `DT_NEEDED` prima di invocare Gradle. L'APK distribuisce così il runtime C++ effettivamente richiesto dalle librerie native.
