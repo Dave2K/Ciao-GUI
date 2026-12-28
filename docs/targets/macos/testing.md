@@ -45,6 +45,9 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 - **29/12/2026:** configuratore Google Drive OAuth iOS macOS `scripts/configure/google-drive/configure-google-drive-ios-macos.py`: suite `test_configure_google_drive_ios_macos.py` **14/14 PASS** su host macOS. Verificati validazione del suffisso Google, mantenimento del valore, scrittura staged e permessi directory 700/file 600 in directory temporanee. Nessuna autenticazione o verifica delle credenziali presso Google.
 
+
+- **29/12/2026:** wrapper `scripts/lib/with-modern-bash.py` verificato su host macOS: suite `test_with_modern_bash.py` **8/8 PASS**; prova d'integrazione tramite wrapper con Bash Homebrew reale **5.3.20(1)-release**, eseguibile `/usr/local/opt/bash/bin/bash`, e argomenti `-c` inoltrati correttamente.
+
 ## Distinzioni
 
 macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
