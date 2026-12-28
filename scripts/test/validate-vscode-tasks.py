@@ -121,10 +121,17 @@ def validate_task_document(
         dependencies = task.get("dependsOn")
         if command is not None and (not isinstance(command, str) or not command.strip()):
             errors.append(f"{prefix}: command deve essere una stringa non vuota.")
-        if command is None and dependencies is None:
-            errors.append(f"{prefix}: specificare command oppure dependsOn.")
 
-        for suffix, section in _task_sections(task, source, index, errors):
+        sections = _task_sections(task, source, index, errors)
+        has_platform_command = any(
+            isinstance(section.get("command"), str) and section["command"].strip()
+            for suffix, section in sections
+            if suffix
+        )
+        if command is None and not has_platform_command and dependencies is None:
+            errors.append(f"{prefix}: specificare command oppure dependsOn non vuoto.")
+
+        for suffix, section in sections:
             section_command = section.get("command")
             if section_command is not None and (
                 not isinstance(section_command, str) or not section_command.strip()
@@ -139,9 +146,6 @@ def validate_task_document(
                 errors.append(f"{prefix}{suffix}: args deve essere un array di stringhe.")
             if "options" in section and not isinstance(section["options"], dict):
                 errors.append(f"{prefix}{suffix}: options deve essere un oggetto.")
-
-        if "options" in task and not isinstance(task["options"], dict):
-            errors.append(f"{prefix}: options deve essere un oggetto.")
 
         for reference in _script_references(task):
             candidate = (root / reference).resolve()
@@ -162,7 +166,7 @@ def validate_task_document(
             continue
         if isinstance(dependencies, str):
             dependencies = [dependencies]
-        if not isinstance(dependencies, list) or not all(
+        if not isinstance(dependencies, list) or not dependencies or not all(
             isinstance(item, str) and item.strip() for item in dependencies
         ):
             errors.append(
