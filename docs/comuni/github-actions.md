@@ -10,6 +10,8 @@ Il workflow `.github/workflows/ci.yml` si attiva:
 - sulle Pull Request con destinazione `main`;
 - sui push diretti a `main`, come verifica successiva all'integrazione.
 
+Ogni push pubblicato sul branch di una PR aggiorna quindi la verifica remota; le modifiche non ancora committate o pubblicate non attivano Actions. Il workflow usa `concurrency` con `cancel-in-progress: true`: una run precedente dello stesso gruppo può essere annullata quando arriva un aggiornamento più recente. Il risultato da considerare per il merge è quello riferito allo SHA attuale della head PR, non quello di una run superata.
+
 Il workflow usa quattro gruppi di job GitHub-hosted su Ubuntu (qualità, updater Linux, host Linux e matrice Android):
 
 - **CI**: ultima versione Python stabile disponibile (compatibilità minima dichiarata dal progetto), dipendenze del validatore, validazione di `project.json`, test del validatore e target `python-unit-tests` per tutte le suite Python censite.
@@ -38,12 +40,13 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 ## Procedura
 
 1. Creare un branch dedicato partendo da `main`.
-2. Applicare le modifiche e i controlli locali pertinenti.
-3. Pubblicare il branch e aprire una Pull Request verso `main`.
-4. Attendere il completamento del job CI.
-5. In caso di FAIL, leggere il log del job, correggere sullo stesso branch e attendere la nuova esecuzione.
-6. Integrare la PR soltanto quando tutti i controlli richiesti sono PASS.
-7. Verificare anche l'esecuzione avviata dal push su `main`.
+2. Applicare modifiche coerenti ed eseguire localmente i controlli progressivi: mirati dopo modifiche circoscritte, suite pertinente dopo un gruppo coerente, CI locale completa dopo una modifica sostanziale.
+3. Revisionare il diff e creare il commit senza attendere la conclusione delle Actions, purché i controlli locali pertinenti siano stati eseguiti.
+4. Pubblicare il branch e aprire o aggiornare la Pull Request verso `main`; ogni push avvia/aggiorna la verifica remota.
+5. Mentre la CI è in corso, proseguire con attività indipendenti. Non dichiarare PASS né integrare la PR sulla base di una run non conclusa o riferita a uno SHA superato.
+6. In caso di FAIL, leggere i log e i singoli step, correggere sullo stesso branch, eseguire i controlli locali pertinenti e pubblicare un nuovo commit.
+7. Integrare la PR soltanto quando tutti i controlli richiesti sono PASS sullo SHA esatto della head corrente.
+8. Verificare anche l'esecuzione avviata dal push su `main`.
 
 ## Limiti del controllo
 
@@ -59,4 +62,6 @@ La regola operativa è non integrare una PR prima del PASS della CI. Al momento 
 
 Aggiungere nuovi controlli soltanto quando sono deterministici, eseguibili in un runner GitHub-hosted e non richiedono segreti o risorse locali. Mantenere il workflow essenziale; i controlli specifici di piattaforma non devono essere simulati né dichiarati superati da un runner non idoneo.
 
-**Ultimo aggiornamento:** 2026-12-27 — CI estesa a desktop entry, Native UI E2E/Xvfb, Web Playwright E2E e pipeline Android con API stabile risolta dinamicamente; restano separate soltanto le prove host/device/account non riproducibili.
+L'eventuale selezione dei job in base ai file modificati è un'ottimizzazione futura, non una proprietà attuale del workflow. Va introdotta soltanto dopo aver mappato le dipendenze dirette e indirette di script, librerie, configurazioni, schemi, orchestratori e workflow. Se un cambiamento può influenzare più job o la dipendenza non è determinabile, eseguire tutti i controlli potenzialmente interessati; in caso di dubbio mantenere la CI completa. Non usare filtri `paths` che possano saltare la CI necessaria o lasciare una PR senza gate.
+
+**Ultimo aggiornamento:** 2026-12-28 — documentati aggiornamento CI a ogni push, annullamento delle run superate, commit non bloccanti e criterio prudente per un'eventuale selezione dei job.
