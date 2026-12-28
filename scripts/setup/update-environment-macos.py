@@ -919,13 +919,20 @@ def main(
         return 1
 
     current_architecture = architecture or platform.machine()
+    find = which or shutil.which
+    if not find("rustup"):
+        print("rustup non trovato: installare prima Rust dal sito ufficiale https://rustup.rs/.", file=sys.stderr)
+        return 1
+    if not find("cargo"):
+        print("Cargo non trovato nel PATH.", file=sys.stderr)
+        return 1
     try:
         ios_rust_targets(current_architecture)
-        root = repository_root(script_file, which=which, runner=runner)
+        root = repository_root(script_file, which=find, runner=runner)
         return update_environment(
             root,
             current_architecture,
-            which=which or shutil.which,
+            which=find,
             runner=runner,
             output=output,
             verbose=args.verbose,
