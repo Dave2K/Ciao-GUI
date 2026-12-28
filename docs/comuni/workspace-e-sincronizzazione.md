@@ -110,5 +110,6 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
 - **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
 - **2026-12-26:** confermato `main` come branch di integrazione e allineata la sincronizzazione senza parametri di `chk-pull.py`.
-- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.\n- **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch (`--branch main` per la sincronizzazione ordinaria); aggiornate le procedure Kubuntu, Windows e macOS.
+- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.
+- **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch (`--branch main` per la sincronizzazione ordinaria); aggiornate le procedure Kubuntu, Windows e macOS.
 - **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.
