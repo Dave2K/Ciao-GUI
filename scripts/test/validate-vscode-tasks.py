@@ -69,7 +69,7 @@ def _script_references(task: dict[str, Any]) -> list[str]:
                 continue
             path = Path(normalized)
             if (
-                normalized.startswith(("scripts/", "tools/"))
+                any(part in {"scripts", "tools"} for part in path.parts)
                 and path.suffix.lower() in SCRIPT_SUFFIXES
             ):
                 references.append(normalized)
