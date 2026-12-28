@@ -6,7 +6,7 @@
 
 Il workflow `.github/workflows/ci.yml` usa questi job GitHub-hosted su Ubuntu:
 
-- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (60 casi).
+- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (63 casi).
 - **Linux updater latest-stable runtime:** aggiornamento reale desktop/Web da `project.json`, preparazione del build layout, esecuzione degli step `test-runner` e `setup-environment`, quindi verifica `--check-only` sullo stesso runner.
 - **Linux host infrastructure and Rust validation:** preparazione workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
 - **Android SDK resolver + emulator runtime:** il resolver individua l'API stabile più recente con system image Google APIs x86_64. I job Phone/Tablet aggiornano la toolchain Android da `project.json`, verificano JDK e `--check-only`, poi eseguono i target `android` e `android-tools` su AVD effimeri con nomi indipendenti dall'API.
