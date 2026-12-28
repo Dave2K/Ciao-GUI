@@ -24,6 +24,16 @@ La suite locale è `scripts/test/test-suite.py`. Usare `--step <nome>` per un co
 
 Il target `python-unit-tests` del runner esegue la discovery dei test `test_*.py` nelle directory censite di `scripts/` e `tools/`, comprese le suite per adattatori Windows/macOS. La discovery è unitaria: i test devono isolare le dipendenze di piattaforma tramite mock quando possibile. Non include gli script di collaudo con nome `test-*.py` né `tools/android/app-test-runner/test_android_settings.py`, che richiede un'app installata e un dispositivo/AVD attivo. Il file Settings è eseguito dalla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`, che affianca i sei test unitari Android e gestisce un solo AVD per l'intero ciclo. La suite chiede una scelta esplicita a ogni esecuzione, anche se è disponibile un solo AVD; `--avd-name NOME` consente di specificarlo senza menu e la scelta non viene salvata in configurazione. Gli altri test runtime restano negli step specifici (E2E, ADB/AVD, OAuth, logging e browser). I test che richiedono un host nativo o risorse reali devono essere eseguiti anche sul rispettivo host; la discovery cross-platform non certifica il runtime di Windows/macOS/iOS.
 
+## Allineamento tra host e scenari mobili
+
+Quando una componente Python è nata o viene già usata nel flusso Linux ma deve essere utilizzata anche su macOS, la fase di compatibilità deve:
+- classificare la componente come condivisa, adattabile con un'interfaccia host-specifica oppure esclusivamente Linux;
+- mantenere allineati contratto e comportamento della logica condivisa;
+- eseguire su macOS i test pertinenti e le verifiche native delle dipendenze di host; i mock non dimostrano da soli la compatibilità runtime;
+- non trasferire su macOS strumenti strettamente Linux né estendere a macOS i relativi risultati senza una motivazione tecnica.
+
+Per la UI Native mobile, Android e iOS devono condividere una matrice di scenari funzionali dell'applicazione, pur mantenendo runner e adattatori specifici. Gli scenari Android (avvio/smoke, navigazione, Indovinello, To Do/CRUD, persistenza e uscita) costituiscono la base di confronto per i corrispondenti test iOS. Non sono da portare su iPhone i test di infrastruttura Android che dipendono da ADB, AVD, Activity, APK o Gradle/NDK: vanno realizzati equivalenti iOS soltanto per le funzioni che hanno un corrispettivo. Simulator e dispositivo fisico restano ambienti distinti.
+
 ## Esecuzione su GitHub e prove esterne
 
 La prima scelta per i test automatici è un runner GitHub-hosted compatibile. L'assistente deve verificare la copertura esistente e attivare o estendere i workflow per i test deterministici eseguibili su Linux, Windows o macOS, secondo le necessità reali. La discovery unitaria cross-platform con mock non sostituisce test d'integrazione o runtime nativi: questi vanno aggiunti a job su runner nativi quando tecnicamente fattibile.
@@ -40,4 +50,4 @@ Ogni test deve avere motivazione, criterio osservabile, codice di uscita affidab
 
 **Cronologia introdotta:** 2026-12-21 17:29 (Europe/Rome).
 
-**Ultimo aggiornamento:** 2026-12-27 — definita la priorità dei runner GitHub-hosted e la limitazione delle richieste manuali ai soli test non riproducibili in CI.
+**Ultimo aggiornamento:** 2026-12-29 — aggiunti i criteri di compatibilità inter-host per il Python condiviso e di parità degli scenari Native Android/iOS con runner specifici per piattaforma.
