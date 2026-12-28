@@ -2,6 +2,43 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "09 TEST - Runner e configurazione VS Code",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "scripts/test/test-suite.py",
+        "--step",
+        "test-runner"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "test-runner"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "linux": {
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "group": "test",
+      "detail": "Valida .vscode/tasks.json e i workspace .code-workspace, quindi esegue i test del runner e dell'utility check-pull."
+    },
+    {
       "label": "01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
@@ -238,6 +275,7 @@
     {
       "label": "10 TEST - Esegue tutti i test",
       "dependsOn": [
+        "09 TEST - Runner e configurazione VS Code",
         "11 TEST - ciao-core",
         "12 TEST - Cloud Native",
         "13 TEST - Cloud Web",
@@ -245,7 +283,7 @@
         "15 TEST - Web"
       ],
       "dependsOrder": "sequence",
-      "detail": "Esegue in sequenza i test Rust, la suite desktop prevista per il sistema operativo corrente e i test E2E Web con Playwright. Su Kubuntu include anche manifest, format, Native check, logging, storage e shell. Non include il controllo di compilazione Native autonomo nella task 20.",
+      "detail": "Esegue in sequenza validazione configurazione VS Code e test del runner, test Rust, suite desktop prevista per il sistema operativo corrente e test E2E Web con Playwright. Su Kubuntu include anche manifest, format, Native check, logging, storage e shell. Non include il controllo di compilazione Native autonomo nella task 20.",
       "problemMatcher": [],
       "group": "test"
     },
