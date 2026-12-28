@@ -11,7 +11,7 @@ import unittest
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools" / "android"))
@@ -22,6 +22,13 @@ SPEC.loader.exec_module(module)
 
 
 class AndroidAvdPropagationTests(unittest.TestCase):
+    def fake_adb_process(self, stdout: str, returncode: int = 0):
+        process = Mock()
+        process.returncode = returncode
+        process.communicate.return_value = (stdout, None)
+        process.poll.return_value = returncode
+        return process
+
     def test_propagates_the_avd_selected_for_this_run(self) -> None:
         env = {}
         active = {
@@ -56,42 +63,100 @@ class AndroidAvdPropagationTests(unittest.TestCase):
 
     def test_aggregate_cleanup_stops_only_avd_started_by_suite(self) -> None:
         active = {"Pixel_Phone": "emulator-5554"}
-        devices_after_shutdown = subprocess.CompletedProcess(
-            ["adb", "devices"], 0, "List of devices attached\n", "",
-        )
+        devices_after_shutdown = "List of devices attached\n"
         with patch.object(module, "running_avds", return_value=active), patch.object(
-            module.subprocess, "run",
+            module.subprocess, "Popen",
             side_effect=[
-                subprocess.CompletedProcess(["adb", "-s", "emulator-5554", "emu", "kill"], 0, "", ""),
-                devices_after_shutdown,
+                self.fake_adb_process(""),
+                self.fake_adb_process(devices_after_shutdown),
             ],
         ) as run:
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
-                initial_serial=None, selected_serial="emulator-5554", timeout=1,
+                initial_serial=None, selected_serial="emulator-5554",
+                timeout=1, warning_after=5, adb_timeout=15,
             )
         self.assertIn("arrestato", message)
         self.assertEqual(run.call_args_list[0].args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
+
+    def test_aggregate_cleanup_warns_and_continues_until_avd_disconnects(self) -> None:
+        active = {"Pixel_Phone": "emulator-5554"}
+        devices_present = "List of devices attached\nemulator-5554\tdevice\n"
+        devices_absent = "List of devices attached\n"
+        clock = [0.0]
+        output = io.StringIO()
+
+        with (
+            patch.object(module, "running_avds", return_value=active),
+            patch.object(module.subprocess, "Popen", side_effect=[
+                self.fake_adb_process(""),
+                self.fake_adb_process(devices_present),
+                self.fake_adb_process(devices_present),
+                self.fake_adb_process(devices_absent),
+            ]),
+            patch.object(module.time, "monotonic", side_effect=lambda: clock[0]),
+            patch.object(
+                module.time, "sleep",
+                side_effect=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+            ),
+            redirect_stdout(output),
+        ):
+            message = module.finalize_android_target_avd(
+                "adb", "emulator", avd_name="Pixel_Phone",
+                initial_serial=None, selected_serial="emulator-5554",
+                timeout=2, warning_after=0.2, adb_timeout=15,
+            )
+
+        self.assertIn("arrestato", message)
+        self.assertIn("WARNING [Android/test-suite]", output.getvalue())
+        self.assertIn("emulator-5554", output.getvalue())
+        self.assertIn("wait_time=0.2s", output.getvalue())
+
+    def test_aggregate_cleanup_hard_timeout_reports_last_adb_state(self) -> None:
+        active = {"Pixel_Phone": "emulator-5554"}
+        devices_present = "List of devices attached\nemulator-5554\tdevice\n"
+        clock = [0.0]
+
+        with (
+            patch.object(module, "running_avds", return_value=active),
+            patch.object(module.subprocess, "Popen", side_effect=[
+                self.fake_adb_process(""),
+                self.fake_adb_process(devices_present),
+            ]),
+            patch.object(module.time, "monotonic", side_effect=lambda: clock[0]),
+            patch.object(
+                module.time, "sleep",
+                side_effect=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
+            ),
+            self.assertRaisesRegex(module.AvdSelectionError, "TIMEOUT.*ancora presente"),
+        ):
+            module.finalize_android_target_avd(
+                "adb", "emulator", avd_name="Pixel_Phone",
+                initial_serial=None, selected_serial="emulator-5554",
+                timeout=0.4, warning_after=2, adb_timeout=15,
+            )
 
     def test_aggregate_cleanup_preserves_preexisting_avd(self) -> None:
         with patch.object(
             module, "running_avds",
             return_value={"Pixel_Phone": "emulator-5554"},
-        ), patch.object(module.subprocess, "run") as run:
+        ), patch.object(module.subprocess, "Popen") as run:
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
-                initial_serial="emulator-5554", selected_serial="emulator-5554", timeout=120,
+                initial_serial="emulator-5554", selected_serial="emulator-5554",
+                timeout=120, warning_after=5, adb_timeout=15,
             )
         self.assertIn("mantenuto acceso", message)
         run.assert_not_called()
 
     def test_aggregate_cleanup_does_not_kill_an_avd_already_stopped(self) -> None:
         with patch.object(module, "running_avds", return_value={}), patch.object(
-            module.subprocess, "run",
+            module.subprocess, "Popen",
         ) as run:
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
-                initial_serial=None, selected_serial="emulator-5554", timeout=120,
+                initial_serial=None, selected_serial="emulator-5554",
+                timeout=120, warning_after=5, adb_timeout=15,
             )
         self.assertIn("già spento", message)
         run.assert_not_called()
@@ -104,7 +169,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
                     "android": {
                         "app_test_runner": {
                             "profiles": {
-                                "ui_e2e": {"app_package": "com.dave2k.ciaogui", "cleanup_timeout": 75}
+                                "ui_e2e": {"app_package": "com.dave2k.ciaogui", "cleanup_timeout": 75, "wait_time": 5, "adb_timeout": 15}
                             }
                         }
                     }
@@ -117,7 +182,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertEqual(result, expected)
         stop.assert_called_once_with(
             "/sdk/platform-tools/adb", "emulator-5554",
-            "com.dave2k.ciaogui", timeout=75,
+            "com.dave2k.ciaogui", timeout=75, warning_after=5, adb_timeout=15,
         )
 
     def test_aggregate_app_cleanup_skips_when_no_device_serial_was_selected(self) -> None:

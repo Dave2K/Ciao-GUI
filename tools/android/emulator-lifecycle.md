@@ -32,7 +32,7 @@ L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è 
 | adb_timeout | numero | sì | Maggiore di zero; timeout dei comandi ADB |
 | boot_timeout | numero | sì | Maggiore di zero; collegamento, boot e arresto AVD |
 | app_timeout | numero | sì | Maggiore di zero; avvio e verifica dell'app |
-| wait_time | numero | sì | Maggiore o uguale a zero; attese programmate |
+| wait_time | numero | sì | Maggiore o uguale a zero; soglia del warning prima del timeout (0 disabilita il warning) |
 | app_mode | stringa | sì | restart, start, keep, stop oppure none |
 | emulator_policy | stringa | sì | `keep_open`: lascia acceso l'AVD; `close_after`: spegne l'AVD anche se era già acceso all'ingresso. La policy runner `restore_initial` non è ammessa qui: viene risolta dall'orchestratore |
 | dry_run | booleano | sì | Mostra il piano senza eseguire operazioni ADB o UI |
@@ -55,6 +55,8 @@ Esempio completo:
     }
 
 La validazione rifiuta file mancanti o malformati, chiavi duplicate o sconosciute, parametri mancanti, tipi errati e valori fuori limite. La configurazione viene validata integralmente prima di individuare SDK o avviare processi.
+
+**Semantica delle attese:** `wait_time` non è una pausa e non interrompe l'operazione. È la soglia dopo la quale viene stampato un warning con fase, AVD/seriale, comando o condizione verificata e ultima risposta disponibile. Il lifecycle continua a controllare e l'utente può interrompere con `Ctrl+C`. Il timeout specifico (`adb_timeout`, `boot_timeout`, `app_timeout` o `timeout`) è invece il limite massimo: solo al suo superamento la procedura si arresta automaticamente con errore e diagnostica. Le verifiche a polling proseguono appena la condizione è soddisfatta; non introducono pause di durata fissa. `Ctrl+C` interrompe il comando ADB attivo e il lifecycle applica il cleanup di emergenza previsto dalla policy AVD; il processo termina con codice 130.
 
 ## Variabili d'ambiente tecniche
 
@@ -95,7 +97,7 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 4. Se il chiamante passa `--serial`, verifica il dispositivo indicato; con `--avd-name`, riutilizza l'AVD indicato se già acceso oppure lo avvia. Se entrambi sono omessi, mostra i nomi restituiti da `emulator -list-avds` e richiede una scelta esplicita, anche con un solo AVD.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
-7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato.
+7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato. Il ritorno alla Home attende la perdita del foreground; la chiusura del processo attende la scomparsa del PID; dopo lo swipe attende la scomparsa della scheda Recenti. Ogni attesa emette un warning dopo `wait_time` e termina soltanto alla conferma o al timeout massimo.
 8. Applica `emulator_policy` allo stato finale: `keep_open` lascia acceso l'AVD; `close_after` lo spegne anche se era già acceso prima dello script. La stessa policy viene applicata in caso di errore. I dispositivi fisici non vengono mai spenti. L'orchestratore mantiene l'AVD acceso durante preflight, build e test e applica la policy selezionata soltanto nel cleanup finale. La policy runner `restore_initial` non appartiene alla configurazione del lifecycle: l'orchestratore la risolve prima di invocarlo, usando `avd_started_by_runner` per passare `close_after` se ha avviato l'AVD oppure `keep_open` se lo ha trovato già attivo.
 
 ## Evidenza runtime storica della policy di ownership AVD — 24/12/2026

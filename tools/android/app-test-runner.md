@@ -80,12 +80,12 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `app_timeout` | numero | Timeout avvio e verifica app |
 | `test_timeout` | numero | Timeout test funzionale |
 | `cleanup_timeout` | numero | Timeout cleanup |
-| `wait_time` | numero | Attesa programmata dopo l'avvio |
+| `wait_time` | numero | Soglia warning per operazioni ancora in corso; 0 disabilita il warning |
 | `keep_app_open` | booleano | Mantiene aperta l'app al cleanup dove previsto; non controlla lo shutdown AVD |
 | `emulator_policy` | stringa | `keep_open` mantiene acceso l'AVD; `close_after` lo spegne anche se era già acceso; `restore_initial` (runner) ripristina lo stato iniziale in base a `avd_started_by_runner` |
 | `dry_run`, `verbose` | booleani | Anteprima senza operazioni e diagnostica dettagliata |
 
-Tutti i timeout devono essere positivi; `wait_time` può essere zero. I profili non contengono identificativi di dispositivi: il runner acquisisce una sola scelta AVD per run tramite `--avd-name`, la converte nel seriale ADB effettivo e lo propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
+Tutti i timeout devono essere positivi; `wait_time` può essere zero. `wait_time` stampa un warning con fase, comando e ultimo output quando un'operazione resta in corso oltre la soglia, ma continua ad attendere e consente l'interruzione manuale con `Ctrl+C`. I timeout sono limiti massimi indipendenti: al loro superamento il runner interrompe automaticamente il processo e registra l'errore con output diagnostico. `Ctrl+C` termina il sottoprocesso attivo, registra il report con esito `INTERRUPTED` e codice 130, quindi tenta il cleanup. Nello scenario `run` il cleanup non avvia una vecchia istanza dell'app. I profili non contengono identificativi di dispositivi: il runner acquisisce una sola scelta AVD per run tramite `--avd-name`, la converte nel seriale ADB effettivo e lo propaga ai componenti figli; i dispositivi fisici non sono target ammessi dall'orchestratore di test. I tipi booleani sono rigorosi.
 
 ## Modalità operative
 
@@ -123,7 +123,7 @@ Per la pipeline Ciao-GUI è disponibile `scripts/test/test-android-smoke.py`, ch
 7. Esegue lo script funzionale selezionato oppure la suite `android-ui-e2e`; `run` salta esplicitamente questa fase.
 8. Nel blocco `finally`, il runner invoca il lifecycle per chiudere l'app secondo `keep_app_open` e applicare la policy AVD effettiva. Per `run`, il cleanup mantiene l'app in esecuzione e non spegne l'AVD; se build, installazione o avvio falliscono, non tenta di rilanciare un'eventuale versione precedente dell'app. Per `app_mode=stop`, il lifecycle rimuove la scheda Recenti quando presente, esegue sempre `am force-stop` e verifica l'assenza del processo. Anche smoke e probe arrestano e verificano il processo prima di avviare l'app; smoke lo arresta anche dopo il controllo. Il coordinatore aggregato esegue un ultimo cleanup dopo tutti gli step, così il target non lascia Ciao-GUI in esecuzione. Per `restore_initial`, in esecuzione autonoma traduce `avd_started_by_runner=true` in `close_after` e `false` in `keep_open`; nel target aggregato mantiene l'AVD acceso e delega il ripristino al coordinatore dopo smoke e probe. Il report registra policy configurata, policy applicata e ownership rilevata. Per `ui_e2e` viene inoltre rimosso il port forwarding MCP residuo.
 
-Il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale, inclusi errori di build, installazione, avvio e test. Se il boot va in timeout dopo che il seriale è stato rilevato, viene tentato ugualmente. Un errore di cleanup resta distinto dall'errore primario e non trasforma un test fallito in PASS. Se il dispositivo non è mai comparso su ADB, non esiste ancora un seriale su cui effettuare il cleanup.
+Il cleanup viene tentato dopo ogni errore successivo alla selezione del seriale, inclusi errori di build, installazione, avvio e test. Build, installazione, avvio, test e cleanup usano `wait_time` soltanto per avvisare che il processo è ancora in corso; il rispettivo timeout resta il limite che determina l'interruzione automatica. Se il boot va in timeout dopo che il seriale è stato rilevato, viene tentato ugualmente. Un errore di cleanup resta distinto dall'errore primario e non trasforma un test fallito in PASS. Se il dispositivo non è mai comparso su ADB, non esiste ancora un seriale su cui effettuare il cleanup.
 
 ## Report ed esiti
 

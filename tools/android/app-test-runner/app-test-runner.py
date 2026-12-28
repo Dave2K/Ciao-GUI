@@ -221,30 +221,77 @@ def run_process(
     argv: list[str],
     *,
     timeout: float,
+    warning_after: float = 0,
+    label: str | None = None,
     env: dict[str, str] | None = None,
     cwd: Path = ROOT,
     verbose: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     printable = subprocess.list2cmdline([str(item) for item in argv])
+    description = label or printable
     print(f"$ {printable}", flush=True)
+    started = time.monotonic()
+    process = None
     try:
-        completed = subprocess.run(
+        process = subprocess.Popen(
             [str(item) for item in argv],
-            cwd=cwd,
-            env=env,
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            timeout=timeout,
-            check=False,
+            cwd=cwd, env=env, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
-    except subprocess.TimeoutExpired as error:
-        output = error.stdout or ""
-        if isinstance(output, bytes):
-            output = output.decode(errors="replace")
-        raise RunnerError(f"TIMEOUT dopo {timeout:g}s: {printable}\n{output[-5000:]}") from error
+        if 0 < warning_after < timeout:
+            try:
+                output, _ = process.communicate(timeout=warning_after)
+            except subprocess.TimeoutExpired as warning:
+                elapsed = time.monotonic() - started
+                partial = warning.output or ""
+                if isinstance(partial, bytes):
+                    partial = partial.decode(errors="replace")
+                print(
+                    f"WARNING [Android/runner]: {description} ancora in esecuzione "
+                    f"dopo {elapsed:.1f}s; wait_time={warning_after:g}s, "
+                    f"timeout={timeout:g}s. Comando: {printable}. "
+                    "Continuo ad attendere; premi Ctrl+C per interrompere. "
+                    f"Ultimo output: {partial.strip()[-1000:] or 'nessun output.'}",
+                    flush=True,
+                )
+                try:
+                    output, _ = process.communicate(timeout=max(0.01, timeout - elapsed))
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    output, _ = process.communicate()
+                    raise RunnerError(
+                        f"TIMEOUT dopo {timeout:g}s durante {description}: "
+                        f"{printable}\n{(output or '')[-5000:]}"
+                    )
+        else:
+            try:
+                output, _ = process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, _ = process.communicate()
+                raise RunnerError(
+                    f"TIMEOUT dopo {timeout:g}s durante {description}: "
+                    f"{printable}\n{(output or '')[-5000:]}"
+                )
+    except KeyboardInterrupt:
+        if process is not None and process.poll() is None:
+            # Give a child in the same terminal process group a chance to handle
+            # Ctrl+C and run its own cleanup before escalating to termination.
+            try:
+                process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                try:
+                    process.communicate(timeout=2)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.communicate()
+        raise
     except OSError as error:
         raise RunnerError(f"Impossibile eseguire {printable}: {error}") from error
+    completed = subprocess.CompletedProcess(
+        [str(item) for item in argv], process.returncode, output or "",
+    )
     if completed.stdout:
         print(completed.stdout, end="" if completed.stdout.endswith("\n") else "\n", flush=True)
     if verbose:
@@ -393,19 +440,24 @@ def extract_diagnostic(output: str, marker: str) -> dict[str, Any]:
 
 
 def force_stop_app_process(
-    adb: str, serial: str, package: str, *, timeout: float, verbose: bool,
+    adb: str, serial: str, package: str, *, timeout: float,
+    warning_after: float = 0, adb_timeout: float | None = None,
+    verbose: bool,
 ) -> dict[str, Any]:
-    """Arresta il package e verifica via ADB che il processo non esista più."""
+    """Arresta il package; wait_time avvisa, timeout interrompe."""
     print(f"Arresto e verifica processo Android: {package}", flush=True)
     try:
-        return force_stop_and_verify(adb, serial, package, timeout=timeout)
+        return force_stop_and_verify(
+            adb, serial, package, timeout=timeout, warning_after=warning_after,
+            adb_timeout=adb_timeout,
+        )
     except AndroidAppProcessError as error:
         raise RunnerError(str(error)) from error
 
 
 def start_ui_e2e(
     adb: str, serial: str, package: str, activity: str, *,
-    timeout: float, verbose: bool,
+    timeout: float, verbose: bool, warning_after: float = 0,
 ) -> None:
     # Il processo precedente è già stato arrestato e verificato dal chiamante.
     # NativeActivity usa launchMode=singleTop: am start può riutilizzare
@@ -414,13 +466,15 @@ def start_ui_e2e(
         [adb, "-s", serial, "shell", "am", "start", "-n", f"{package}/{activity}",
          "--ez", "ciao_gui_ui_testing", "true",
          "--ei", "ciao_gui_ui_testing_port", str(UI_E2E_PORT)],
-        timeout=timeout, verbose=verbose,
+        timeout=timeout, warning_after=warning_after,
+        label="avvio Activity Android", verbose=verbose,
     )
     if started.returncode != 0:
         raise RunnerError(f"Avvio Activity UI-testing non riuscito: {started.stdout[-3000:]}")
     forwarded = run_process(
         [adb, "-s", serial, "forward", f"tcp:{UI_E2E_PORT}", f"tcp:{UI_E2E_PORT}"],
-        timeout=timeout, verbose=verbose,
+        timeout=timeout, warning_after=warning_after,
+        label="port forwarding ADB", verbose=verbose,
     )
     if forwarded.returncode != 0:
         raise RunnerError(f"Port forwarding MCP non riuscito: {forwarded.stdout[-3000:]}")
@@ -482,6 +536,7 @@ def main(argv: list[str] | None = None) -> int:
     cleanup_error: str | None = None
     ui_forward_cleanup_error: str | None = None
     avd_started_by_runner = False
+    interrupted = False
     temp_context = tempfile.TemporaryDirectory(prefix="ciao-android-runner-")
     temp_root = Path(temp_context.name)
 
@@ -536,6 +591,8 @@ def main(argv: list[str] | None = None) -> int:
         preflight = run_process(
             lifecycle_command(preflight_file, avd_name=config["avd_name"]),
             timeout=config["boot_timeout"] * 2 + config["adb_timeout"] * 6 + 30,
+            warning_after=config["wait_time"],
+            label="preparazione e boot AVD",
             verbose=config["verbose"],
         )
         preflight_diag = extract_diagnostic(preflight.stdout, "DIAGNOSTICA_FINALE=")
@@ -563,6 +620,8 @@ def main(argv: list[str] | None = None) -> int:
             built = run_process(
                 builder_command(build_file, serial),
                 timeout=config["build_timeout"] * 2 + config["adb_timeout"] * 4 + 60,
+                warning_after=config["wait_time"],
+                label="build Android Debug/Release",
                 verbose=config["verbose"],
             )
             build_diag = extract_diagnostic(built.stdout, "ANDROID_BUILD_RESULT=")
@@ -594,6 +653,8 @@ def main(argv: list[str] | None = None) -> int:
             installed = run_process(
                 [adb, "-s", serial, "install", "-r", str(apk_path)],
                 timeout=config["install_timeout"],
+                warning_after=config["wait_time"],
+                label="installazione APK sull'AVD",
                 verbose=config["verbose"],
             )
             if installed.returncode != 0 or "Success" not in installed.stdout:
@@ -605,11 +666,13 @@ def main(argv: list[str] | None = None) -> int:
         if mode == "ui_e2e":
             report["phases"]["prelaunch_cleanup"] = force_stop_app_process(
                 adb, serial, config["app_package"],
-                timeout=config["app_timeout"], verbose=config["verbose"],
+                timeout=config["app_timeout"], warning_after=config["wait_time"],
+                adb_timeout=config["adb_timeout"], verbose=config["verbose"],
             )
             start_ui_e2e(
                 adb, serial, config["app_package"], config["app_activity"],
                 timeout=config["app_timeout"], verbose=config["verbose"],
+                warning_after=config["wait_time"],
             )
             report["phases"]["launch"] = {
                 "status": "PASS",
@@ -627,7 +690,9 @@ def main(argv: list[str] | None = None) -> int:
             )
             launched = run_process(
                 lifecycle_command(start_file, serial=serial),
-                timeout=config["app_timeout"] + config["adb_timeout"] * 5 + config["wait_time"] + 30,
+                timeout=config["app_timeout"] + config["adb_timeout"] * 5 + 30,
+                warning_after=config["wait_time"],
+                label="avvio e verifica applicazione",
                 verbose=config["verbose"],
             )
             start_diag = extract_diagnostic(launched.stdout, "DIAGNOSTICA_FINALE=")
@@ -654,6 +719,8 @@ def main(argv: list[str] | None = None) -> int:
             tested = run_process(
                 ui_e2e_test_command(),
                 timeout=config["test_timeout"],
+                warning_after=config["wait_time"],
+                label="test Android",
                 env=test_env,
                 verbose=config["verbose"],
             )
@@ -683,6 +750,8 @@ def main(argv: list[str] | None = None) -> int:
             tested = run_process(
                 [sys.executable, str(test_script), "--serial", serial, *config["test_args"]],
                 timeout=config["test_timeout"],
+                warning_after=config["wait_time"],
+                label="test Android",
                 env=test_env,
                 verbose=config["verbose"],
             )
@@ -697,6 +766,11 @@ def main(argv: list[str] | None = None) -> int:
         else:
             report["phases"]["test"] = {"status": "SKIP", "reason": "mode=lifecycle_only"}
 
+    except KeyboardInterrupt:
+        interrupted = True
+        primary_error = "Operazione interrotta dall'utente con Ctrl+C."
+        report["primary_error"] = primary_error
+        print(f"INTERRUZIONE ORCHESTRAZIONE ANDROID: {primary_error}", file=sys.stderr)
     except (ConfigError, RunnerError, OSError, ValueError) as error:
         primary_error = str(error)
         report["primary_error"] = primary_error
@@ -756,6 +830,8 @@ def main(argv: list[str] | None = None) -> int:
                 cleaned = run_process(
                     lifecycle_command(cleanup_file, serial=serial),
                     timeout=max(config["cleanup_timeout"], config["boot_timeout"] * 2) + config["adb_timeout"] * 6 + 30,
+                    warning_after=config["wait_time"],
+                    label="cleanup app ed emulatore",
                     verbose=config["verbose"],
                 )
                 cleanup_diag = extract_diagnostic(cleaned.stdout, "DIAGNOSTICA_FINALE=")
@@ -787,7 +863,10 @@ def main(argv: list[str] | None = None) -> int:
     report["duration_seconds"] = round(time.monotonic() - started, 2)
     report["finished_utc"] = datetime.now(timezone.utc).isoformat()
     phase_statuses = [item.get("status") for item in report["phases"].values()]
-    if primary_error or cleanup_error or ui_forward_cleanup_error or "FAIL" in phase_statuses:
+    if interrupted:
+        report["result"] = "INTERRUPTED"
+        exit_code = 130
+    elif primary_error or cleanup_error or ui_forward_cleanup_error or "FAIL" in phase_statuses:
         report["result"] = "FAIL"
         exit_code = 1
     else:

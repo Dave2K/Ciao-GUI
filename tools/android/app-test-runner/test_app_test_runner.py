@@ -4,10 +4,13 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -251,6 +254,48 @@ class RunnerConfigTests(unittest.TestCase):
                 root / "build/custom-host/android/logs/debug",
             )
 
+    def test_run_process_wait_time_warns_without_terminating_the_process(self):
+        process = mock.Mock()
+        process.returncode = 0
+        process.poll.return_value = 0
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired("android-build", 1, output="gradle task running"),
+            ("build complete", None),
+        ]
+        output = io.StringIO()
+        with (
+            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
+            mock.patch.object(RUNNER.time, "monotonic", side_effect=[0, 1]),
+            redirect_stdout(output),
+        ):
+            completed = RUNNER.run_process(
+                ["python", "android-build.py"], timeout=30,
+                warning_after=1, label="build APK",
+            )
+        self.assertEqual(completed.stdout, "build complete")
+        self.assertIn("WARNING [Android/runner]", output.getvalue())
+        self.assertIn("build APK", output.getvalue())
+        self.assertIn("Ctrl+C", output.getvalue())
+
+    def test_run_process_ctrl_c_terminates_the_running_child(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.communicate.side_effect = [
+            KeyboardInterrupt(),
+            subprocess.TimeoutExpired("android-build", 5),
+            ("", None),
+        ]
+        with (
+            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            RUNNER.run_process(
+                ["python", "android-build.py"], timeout=30,
+                warning_after=0, label="build APK",
+            )
+        process.terminate.assert_called_once_with()
+        process.communicate.assert_called_with(timeout=2)
+
     def test_unknown_scenario_is_rejected(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
             with self.assertRaisesRegex(RUNNER.ConfigError, "Scenario Android sconosciuto"):
@@ -444,7 +489,8 @@ class RunnerConfigTests(unittest.TestCase):
             )
         self.assertEqual(result, expected)
         stop.assert_called_once_with(
-            "adb", "emulator-5554", "com.dave2k.ciaogui", timeout=15,
+            "adb", "emulator-5554", "com.dave2k.ciaogui",
+            timeout=15, warning_after=0, adb_timeout=None,
         )
 
     def test_ui_e2e_force_stop_helper_propagates_unverified_process(self):

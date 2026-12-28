@@ -201,14 +201,98 @@ class EmulatorLifecycleConfigTests(unittest.TestCase):
         )
 
     def test_command_timeout_becomes_lifecycle_error(self):
-        with mock.patch.object(
-            LIFECYCLE.subprocess, "run",
-            side_effect=subprocess.TimeoutExpired("adb devices", 1, output=b"ADB bloccato"),
+        process = mock.Mock()
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired("adb devices", 1, output="ADB bloccato"),
+            ("ADB bloccato", None),
+        ]
+        process.poll.return_value = None
+        with (
+            mock.patch.object(LIFECYCLE, "WAIT_TIME", 0),
+            mock.patch.object(LIFECYCLE.subprocess, "Popen", return_value=process),
+            self.assertRaises(LIFECYCLE.LifecycleError) as caught,
         ):
-            with self.assertRaises(LIFECYCLE.LifecycleError) as caught:
-                LIFECYCLE.command(["adb", "devices"], timeout=1)
-        self.assertIn("Comando scaduto", str(caught.exception))
+            LIFECYCLE.command(["adb", "devices"], timeout=1)
+        self.assertIn("TIMEOUT", str(caught.exception))
         self.assertIn("ADB bloccato", str(caught.exception))
+
+    def test_wait_for_immediate_success_does_not_print_a_warning(self):
+        output = io.StringIO()
+        with (
+            mock.patch.object(LIFECYCLE, "WAIT_TIME", 0.01),
+            contextlib.redirect_stdout(output),
+        ):
+            LIFECYCLE.wait_for("ADB già pronto", lambda: (True, "state=device"), timeout=2)
+        self.assertNotIn("WARNING", output.getvalue())
+
+    def test_wait_time_longer_than_timeout_does_not_emit_a_warning(self):
+        clock = [0.0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        output = io.StringIO()
+        with (
+            mock.patch.object(LIFECYCLE, "WAIT_TIME", 5),
+            mock.patch.object(LIFECYCLE.time, "monotonic", side_effect=lambda: clock[0]),
+            mock.patch.object(LIFECYCLE.time, "sleep", side_effect=sleep),
+            contextlib.redirect_stdout(output),
+            self.assertRaisesRegex(LIFECYCLE.LifecycleError, "TIMEOUT"),
+        ):
+            LIFECYCLE.wait_for(
+                "boot Android", lambda: (False, "ADB state=offline"), timeout=1,
+            )
+        self.assertNotIn("WARNING", output.getvalue())
+
+    def test_wait_for_propagates_a_hard_command_timeout(self):
+        def command_timed_out():
+            raise LIFECYCLE.CommandTimeoutError("TIMEOUT adb shell getprop")
+
+        with (
+            mock.patch.object(LIFECYCLE.time, "sleep") as sleep,
+            self.assertRaisesRegex(LIFECYCLE.CommandTimeoutError, "TIMEOUT adb shell getprop"),
+        ):
+            LIFECYCLE.wait_for("boot Android", command_timed_out, timeout=30)
+        sleep.assert_not_called()
+
+    def test_lifecycle_command_ctrl_c_terminates_adb_process(self):
+        process = mock.Mock()
+        process.poll.return_value = None
+        process.communicate.side_effect = [KeyboardInterrupt(), ("", None)]
+        with (
+            mock.patch.object(LIFECYCLE, "WAIT_TIME", 0),
+            mock.patch.object(LIFECYCLE.subprocess, "Popen", return_value=process),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            LIFECYCLE.command(["adb", "devices"], timeout=10)
+        process.terminate.assert_called_once_with()
+        process.communicate.assert_called_with(timeout=2)
+
+    def test_wait_for_warns_after_wait_time_and_continues_until_success(self):
+        clock = [0.0]
+        attempts = [0]
+
+        def sleep(seconds):
+            clock[0] += seconds
+
+        def predicate():
+            attempts[0] += 1
+            if clock[0] >= 6:
+                return True, "ADB state=device; sys.boot_completed=1"
+            return False, "ADB state=offline"
+
+        output = io.StringIO()
+        with (
+            mock.patch.object(LIFECYCLE, "WAIT_TIME", 5),
+            mock.patch.object(LIFECYCLE.time, "monotonic", side_effect=lambda: clock[0]),
+            mock.patch.object(LIFECYCLE.time, "sleep", side_effect=sleep),
+            contextlib.redirect_stdout(output),
+        ):
+            LIFECYCLE.wait_for("boot Android", predicate, timeout=10)
+        self.assertGreaterEqual(attempts[0], 2)
+        self.assertIn("WARNING [Android/lifecycle]", output.getvalue())
+        self.assertIn("ADB state=offline", output.getvalue())
+        self.assertIn("Ctrl+C", output.getvalue())
 
     def test_dry_run_does_not_execute_adb_or_start_emulator(self):
         params_path = self.write_params({"dry_run": True})
@@ -252,14 +336,16 @@ class EmulatorOwnershipPolicyTests(unittest.TestCase):
                     is_emulator=True, emulator_policy="close_after",
                 ))
 
-    def test_force_stop_app_process_uses_selected_serial_and_configured_package(self):
-        with mock.patch.object(
-            LIFECYCLE, "adb_command", return_value=completed(),
-        ) as adb:
+    def test_force_stop_app_process_waits_for_pid_disappearance(self):
+        expected = {"status": "PASS", "pid_before": "1234"}
+        with mock.patch.object(LIFECYCLE, "force_stop_and_verify", return_value=expected) as stop:
             LIFECYCLE.force_stop_app_process("adb", "emulator-5554")
-        adb.assert_called_once_with(
-            "adb", "shell", "am", "force-stop", LIFECYCLE.APP_PACKAGE,
-            serial="emulator-5554", timeout=LIFECYCLE.ADB_TIMEOUT,
+        stop.assert_called_once_with(
+            "adb", "emulator-5554", LIFECYCLE.APP_PACKAGE,
+            timeout=LIFECYCLE.APP_TIMEOUT,
+            warning_after=LIFECYCLE.WAIT_TIME,
+            adb_timeout=LIFECYCLE.ADB_TIMEOUT,
+            poll_interval=LIFECYCLE.POLL_INTERVAL,
         )
 
     def test_physical_devices_are_never_shutdown(self):
@@ -273,17 +359,18 @@ class EmulatorOwnershipPolicyTests(unittest.TestCase):
             mock.patch.object(LIFECYCLE, "EMULATOR_POLICY", "close_after"),
             mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
             mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", "emulator-5554"),
-            mock.patch.object(LIFECYCLE.subprocess, "run", return_value=completed()) as run,
+            mock.patch.object(LIFECYCLE, "command", return_value=completed()) as run,
         ):
             LIFECYCLE.cleanup_owned_emulator_on_error()
         self.assertEqual(run.call_args.args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
+        self.assertEqual(run.call_args.kwargs["timeout"], max(LIFECYCLE.ADB_TIMEOUT, 5.0))
 
     def test_error_cleanup_keeps_avd_open_when_requested(self):
         with (
             mock.patch.object(LIFECYCLE, "EMULATOR_POLICY", "keep_open"),
             mock.patch.object(LIFECYCLE, "ACTIVE_ADB", "adb"),
             mock.patch.object(LIFECYCLE, "ACTIVE_SERIAL", "emulator-5554"),
-            mock.patch.object(LIFECYCLE.subprocess, "run") as run,
+            mock.patch.object(LIFECYCLE, "command") as run,
         ):
             LIFECYCLE.cleanup_owned_emulator_on_error()
         run.assert_not_called()
@@ -353,6 +440,28 @@ class EmulatorLifecycleRecentsTests(unittest.TestCase):
             LIFECYCLE.normalized_app_label("Impostazioni Android"),
             LIFECYCLE.normalized_app_label("IMPOSTAZIONI"),
         )
+
+    def test_home_waits_for_home_state_without_fixed_delay(self):
+        with (
+            mock.patch.object(LIFECYCLE, "adb_command", return_value=completed()),
+            mock.patch.object(LIFECYCLE, "wait_for") as wait,
+            mock.patch.object(LIFECYCLE.time, "sleep") as sleep,
+        ):
+            LIFECYCLE.go_home_and_wait("adb", "emulator-5554", "prima di aprire Recenti")
+        wait.assert_called_once()
+        sleep.assert_not_called()
+
+    def test_app_card_removal_waits_for_absence_without_fixed_delay(self):
+        bounds = (100, 100, 900, 1800)
+        with (
+            mock.patch.object(LIFECYCLE, "recents_contains_app", return_value=(True, "presente", bounds)),
+            mock.patch.object(LIFECYCLE, "adb_command", return_value=completed()),
+            mock.patch.object(LIFECYCLE, "wait_for") as wait,
+            mock.patch.object(LIFECYCLE.time, "sleep") as sleep,
+        ):
+            LIFECYCLE.dismiss_app_card("adb", "emulator-5554")
+        wait.assert_called_once()
+        sleep.assert_not_called()
 
     def test_recents_open_uses_gesture_and_confirms_overview_panel(self):
         calls = []
