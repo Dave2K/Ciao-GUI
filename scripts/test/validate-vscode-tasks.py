@@ -82,6 +82,105 @@ def _document_tasks(document: Any) -> list[dict[str, Any]]:
     return [task for task in document["tasks"] if isinstance(task, dict)]
 
 
+
+def _validate_options(options: Any, prefix: str, errors: list[str]) -> None:
+    if not isinstance(options, dict):
+        errors.append(f"{prefix}: options deve essere un oggetto.")
+        return
+    cwd = options.get("cwd")
+    if cwd is not None and (not isinstance(cwd, str) or not cwd.strip()):
+        errors.append(f"{prefix}: options.cwd deve essere una stringa non vuota.")
+    env = options.get("env")
+    if env is not None and (
+        not isinstance(env, dict)
+        or not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in env.items()
+        )
+    ):
+        errors.append(f"{prefix}: options.env deve mappare stringhe a stringhe.")
+    shell = options.get("shell")
+    if shell is not None:
+        if not isinstance(shell, dict):
+            errors.append(f"{prefix}: options.shell deve essere un oggetto.")
+        else:
+            executable = shell.get("executable")
+            if not isinstance(executable, str) or not executable.strip():
+                errors.append(f"{prefix}: options.shell.executable deve essere non vuoto.")
+            shell_args = shell.get("args", [])
+            if not isinstance(shell_args, list) or not all(
+                isinstance(arg, str) for arg in shell_args
+            ):
+                errors.append(f"{prefix}: options.shell.args deve essere un array di stringhe.")
+
+
+def _validate_presentation(value: Any, prefix: str, errors: list[str]) -> None:
+    if not isinstance(value, dict):
+        errors.append(f"{prefix}: presentation deve essere un oggetto.")
+        return
+    enums = {
+        "reveal": {"never", "silent", "always"},
+        "panel": {"shared", "dedicated", "new"},
+    }
+    for key, allowed in enums.items():
+        item = value.get(key)
+        if item is not None and (not isinstance(item, str) or item not in allowed):
+            errors.append(f"{prefix}: presentation.{key} non valido.")
+    for key in ("echo", "focus", "clear", "showReuseMessage"):
+        item = value.get(key)
+        if item is not None and not isinstance(item, bool):
+            errors.append(f"{prefix}: presentation.{key} deve essere booleano.")
+    group = value.get("group")
+    if group is not None and (not isinstance(group, str) or not group.strip()):
+        errors.append(f"{prefix}: presentation.group deve essere una stringa non vuota.")
+
+
+def _validate_problem_matcher(value: Any, prefix: str, errors: list[str]) -> None:
+    values = value if isinstance(value, list) else [value]
+    if not all(
+        (isinstance(item, str) and bool(item.strip())) or isinstance(item, dict)
+        for item in values
+    ):
+        errors.append(f"{prefix}: problemMatcher deve essere stringa, oggetto o array dei due.")
+
+
+def _validate_task_metadata(task: dict[str, Any], prefix: str, errors: list[str]) -> None:
+    for key in ("hide", "isBackground"):
+        value = task.get(key)
+        if value is not None and not isinstance(value, bool):
+            errors.append(f"{prefix}: {key} deve essere booleano.")
+    detail = task.get("detail")
+    if detail is not None and not isinstance(detail, str):
+        errors.append(f"{prefix}: detail deve essere una stringa.")
+    group = task.get("group")
+    if group is not None:
+        if isinstance(group, str):
+            if group not in {"build", "test"}:
+                errors.append(f"{prefix}: group deve essere 'build' o 'test'.")
+        elif isinstance(group, dict):
+            if group.get("kind") not in {"build", "test"}:
+                errors.append(f"{prefix}: group.kind deve essere 'build' o 'test'.")
+            is_default = group.get("isDefault")
+            if is_default is not None and not isinstance(is_default, bool):
+                errors.append(f"{prefix}: group.isDefault deve essere booleano.")
+        else:
+            errors.append(f"{prefix}: group deve essere stringa oppure oggetto.")
+    if "presentation" in task:
+        _validate_presentation(task["presentation"], prefix, errors)
+    if "problemMatcher" in task:
+        _validate_problem_matcher(task["problemMatcher"], prefix, errors)
+    run_options = task.get("runOptions")
+    if run_options is not None:
+        if not isinstance(run_options, dict):
+            errors.append(f"{prefix}: runOptions deve essere un oggetto.")
+        else:
+            run_on = run_options.get("runOn")
+            if run_on is not None and run_on not in {"default", "folderOpen"}:
+                errors.append(f"{prefix}: runOptions.runOn non valido.")
+            reevaluate = run_options.get("reevaluateOnRerun")
+            if reevaluate is not None and not isinstance(reevaluate, bool):
+                errors.append(f"{prefix}: runOptions.reevaluateOnRerun deve essere booleano.")
+
 def validate_task_document(
     document: Any,
     source: str,
@@ -129,6 +228,7 @@ def validate_task_document(
         if depends_order is not None and dependencies is None:
             errors.append(f"{prefix}: dependsOrder richiede dependsOn.")
 
+        _validate_task_metadata(task, prefix, errors)
         for suffix, section in sections:
             section_type = section.get("type")
             if section_type is not None and (
@@ -149,8 +249,8 @@ def validate_task_document(
                 or not all(isinstance(arg, str) for arg in section["args"])
             ):
                 errors.append(f"{prefix}{suffix}: args deve essere un array di stringhe.")
-            if "options" in section and not isinstance(section["options"], dict):
-                errors.append(f"{prefix}{suffix}: options deve essere un oggetto.")
+            if "options" in section:
+                _validate_options(section["options"], f"{prefix}{suffix}", errors)
 
         for reference in _script_references(task):
             candidate = (root / reference).resolve()
