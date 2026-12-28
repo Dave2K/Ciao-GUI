@@ -112,7 +112,7 @@ class RunnerConfigTests(unittest.TestCase):
     def test_other_cleanup_modes_keep_existing_contract(self):
         lifecycle = RUNNER.load_configuration(["--scenario", "lifecycle_only"])
         ui_e2e = RUNNER.load_configuration(["--scenario", "ui_e2e"])
-        installed = RUNNER.load_configuration(["--scenario", "installed_app"])
+        installed = RUNNER.load_configuration(["--scenario", "default"])
         self.assertEqual(RUNNER.cleanup_app_mode(lifecycle, primary_error=None), "none")
         self.assertEqual(RUNNER.cleanup_app_mode(ui_e2e, primary_error=None), "stop")
         self.assertEqual(RUNNER.cleanup_app_mode(installed, primary_error=None), "keep")
