@@ -23,7 +23,11 @@ La documentazione astratta può citare nomi canonici di documenti e percorsi rel
 - Repository remota: `Dave2K/Ciao-GUI`.
 - Branch di integrazione e sincronizzazione ordinaria: `main`.
 - Per ogni modifica, usare un branch dedicato e una Pull Request verso `main`; non lavorare direttamente su `main`.
-- Integrare la PR soltanto dopo il PASS dei controlli GitHub Actions previsti. In caso di FAIL, correggere sullo stesso branch e attendere una nuova esecuzione.
+- Integrare la PR soltanto dopo il PASS dei controlli GitHub Actions previsti sullo SHA esatto della head. In caso di FAIL, correggere sullo stesso branch e verificare la nuova esecuzione.
+- Eseguire i controlli locali in modo progressivo: controlli mirati dopo modifiche circoscritte, suite pertinente dopo un insieme coerente e CI locale completa dopo modifiche sostanziali.
+- Creare commit coerenti dopo revisione e controlli locali pertinenti; non attendere la conclusione delle Actions per committare o proseguire con attività indipendenti.
+- Ogni push sul branch PR aggiorna la CI remota. Le run riferite a commit superati possono essere annullate dalla concorrenza del workflow; il PASS richiesto per il merge deve comunque riferirsi all'ultimo SHA della PR.
+- Non ridurre i job remoti in base ai soli percorsi modificati: un'eventuale selezione deve considerare dipendenze condivise e configurazioni, e ricadere sull'intero controllo quando la copertura non è determinabile.
 - Non usare `da-sistemare` per il lavoro ordinario; selezionarlo soltanto su richiesta esplicita.
 - Le repository locali di Kubuntu, Windows e macOS sono clone indipendenti; sincronizzazione tramite Git.
 - Ogni comando operativo `scripts/chk-pull.py` fornito all'utente deve specificare esplicitamente `--branch NOME`; per la sincronizzazione ordinaria usare `--branch main`, senza affidarsi al default dello script.
@@ -58,4 +62,4 @@ La documentazione astratta può citare nomi canonici di documenti e percorsi rel
 - Non presentare liste multi-target quando il contesto attivo è un singolo target.
 - Distinguere fatti verificati, evidenze storiche, ipotesi e attività ancora da eseguire.
 
-**Ultimo aggiornamento:** 2026-12-28 — reso esplicito il branch richiesto in ogni comando di sincronizzazione.
+**Ultimo aggiornamento:** 2026-12-28 — definite verifiche locali progressive, commit non bloccati dalla CI e gate remoto sullo SHA aggiornato.
