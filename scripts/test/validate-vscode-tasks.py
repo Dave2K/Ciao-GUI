@@ -158,7 +158,7 @@ def _validate_task_metadata(task: dict[str, Any], prefix: str, errors: list[str]
             if group not in {"build", "test"}:
                 errors.append(f"{prefix}: group deve essere 'build' o 'test'.")
         elif isinstance(group, dict):
-            if group.get("kind") not in {"build", "test"}:
+            if not isinstance(group.get("kind"), str) or group.get("kind") not in ("build", "test"):
                 errors.append(f"{prefix}: group.kind deve essere 'build' o 'test'.")
             is_default = group.get("isDefault")
             if is_default is not None and not isinstance(is_default, bool):
@@ -175,7 +175,9 @@ def _validate_task_metadata(task: dict[str, Any], prefix: str, errors: list[str]
             errors.append(f"{prefix}: runOptions deve essere un oggetto.")
         else:
             run_on = run_options.get("runOn")
-            if run_on is not None and run_on not in {"default", "folderOpen"}:
+            if run_on is not None and (
+                not isinstance(run_on, str) or run_on not in ("default", "folderOpen")
+            ):
                 errors.append(f"{prefix}: runOptions.runOn non valido.")
             reevaluate = run_options.get("reevaluateOnRerun")
             if reevaluate is not None and not isinstance(reevaluate, bool):
