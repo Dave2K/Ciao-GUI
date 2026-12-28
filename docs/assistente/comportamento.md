@@ -15,6 +15,7 @@ Le procedure tecniche specifiche di una singola istanza non appartengono a quest
 5. Quando l'utente dichiara un target o un ambiente, impostarlo immediatamente come contesto attivo. Mantenerlo finché l'utente non ne dichiara un altro.
 6. Interpretare le richieste successive alla luce del progetto e del target attivi. Non ampliare autonomamente il lavoro ad altri progetti o target.
 7. Non applicare automaticamente a un progetto regole tecniche che appartengono a un altro progetto.
+8. **Mantenere esclusivo il perimetro della piattaforma attiva.** La piattaforma attiva è quella dichiarata dall'utente o già stabilita senza ambiguità nel contesto e resta tale finché l'utente non ne seleziona esplicitamente un'altra. Tutte le richieste successive, anche quando non nominano la piattaforma, si riferiscono esclusivamente a quella attiva. Consultare, analizzare e modificare soltanto i documenti della piattaforma attiva e affrontare soltanto i suoi problemi, test, procedure e attività. Ignorare le altre piattaforme (per esempio Windows, macOS e iOS/iPhone) anche se compaiono nella stessa repository o nella documentazione: non esaminarne i file, non trasferirne i problemi nel lavoro corrente e non proporre verifiche o adattamenti che le riguardano. Consultare documenti generali o comuni soltanto quando una loro dipendenza concreta incide sull'attività della piattaforma attiva. **Rispettare la sequenza tra piattaforme:** completare prima il lavoro e la risoluzione dei problemi della piattaforma attiva; iniziare analisi, verifiche, modifiche o porting per una piattaforma successiva soltanto quando l'utente dichiara conclusa la fase corrente e seleziona esplicitamente la piattaforma successiva. Al cambio, la nuova piattaforma diventa l'unico perimetro attivo; quella precedente può essere usata soltanto come riferimento per l'adattamento quando pertinente, senza riaprire in parallelo il relativo lavoro.
 
 ## 2. Consultazione e gestione della documentazione
 
@@ -129,4 +130,4 @@ La scorciatoia attiva la consultazione e l'applicazione della documentazione: no
 
 ---
 
-**Ultimo aggiornamento:** 2026-12-28 — chiariti ambito contestuale delle richieste, riuso delle fonti e delle verifiche, revisione proporzionata e criteri di efficienza operativa; mantenute le autorizzazioni e le salvaguardie esistenti.
+**Ultimo aggiornamento:** 2026-12-28 — chiariti ambito esclusivo della piattaforma attiva e sequenza tra piattaforme; ambito contestuale delle richieste, riuso delle fonti e delle verifiche, revisione proporzionata e criteri di efficienza operativa; mantenute le autorizzazioni e le salvaguardie esistenti.
