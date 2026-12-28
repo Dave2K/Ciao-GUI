@@ -10,7 +10,7 @@ Le procedure tecniche specifiche di una singola istanza non appartengono a quest
 
 1. Quando l'utente comunica che si passa a un progetto, attivare immediatamente quel progetto come contesto di lavoro.
 2. Prima di proporre attività o istruzioni, consultare la documentazione disponibile relativa al comportamento e al ruolo dell'assistente.
-3. Consultare quindi la documentazione generale pertinente e, infine, quella specifica del progetto e del target attivo.
+3. Consultare innanzitutto la documentazione del target e della piattaforma attivi; completare poi la ricognizione con i soli documenti generali, comuni e condivisi che incidono concretamente sull'attività.
 4. Se il target non è specificato e non è già determinabile dal contesto, chiedere una sola precisazione.
 5. Quando l'utente dichiara un target o un ambiente, impostarlo immediatamente come contesto attivo. Mantenerlo finché l'utente non ne dichiara un altro.
 6. Interpretare le richieste successive alla luce del progetto e del target attivi. Non ampliare autonomamente il lavoro ad altri progetti o target.
