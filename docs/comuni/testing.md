@@ -12,6 +12,9 @@ Questa guida definisce il metodo e i criteri comuni. I comandi e gli esiti di ci
 - Registrare test automatici, build, avvio e conferme manuali come eventi distinti.
 - I report sono separati per host sotto `build/<host>/test-reports/`.
 - Eseguire prima i controlli automatizzabili sui runner GitHub compatibili; richiedere all'utente soltanto le prove che dipendono da risorse o interazioni non disponibili su tali runner.
+- Usare una verifica locale progressiva: controlli rapidi e mirati dopo una modifica circoscritta; suite pertinente dopo un insieme coerente di modifiche; CI locale completa dopo una modifica sostanziale o prima della consegna quando serve una verifica complessiva.
+- La CI locale accelera il feedback e sfrutta l'ambiente disponibile, ma non sostituisce la CI GitHub indipendente né le prove specifiche dell'host.
+- Un commit coerente può essere creato dopo revisione e controlli locali pertinenti senza attendere le Actions; la CI remota resta il gate per il merge.
 
 ## Stati
 
@@ -51,6 +54,17 @@ Per ogni esecuzione annotare:
 
 Non dichiarare un test superato senza output o altra evidenza. Non trasferire un PASS da un target a un altro.
 
+## Ciclo di verifica progressivo
+
+1. **Modifica circoscritta:** eseguire il controllo statico, il test unitario o lo step direttamente coinvolto. Non rilanciare suite estranee.
+2. **Insieme coerente di modifiche:** eseguire la suite locale che copre i componenti modificati e le loro dipendenze.
+3. **Modifica sostanziale o verifica complessiva:** eseguire la CI locale completa disponibile per il target, prima o durante la pubblicazione del branch.
+4. **Commit e push:** revisionare diff e risultati locali, creare il commit e pubblicare il branch. Ogni nuovo push sul branch PR avvia la verifica remota sul nuovo stato.
+5. **Attività indipendenti:** proseguire mentre le Actions sono in esecuzione. Attendere soltanto prima di operazioni che dipendono dall'esito, in particolare il merge.
+6. **Gate remoto:** verificare che tutti i job richiesti siano PASS sullo SHA esatto della head corrente. Un PASS su uno SHA precedente non certifica modifiche successive.
+
+La scelta tra controllo mirato, suite pertinente e CI completa deve considerare dipendenze e rischio di regressione, non soltanto il numero di file modificati. Se il perimetro delle dipendenze non è chiaro, ampliare la verifica invece di ridurre la copertura.
+
 ## Ripartizione tra CI e verifiche locali
 
 La responsabilità primaria di eseguire i test automatizzabili su GitHub Actions è dell'assistente: deve consultare i workflow, avviare i controlli pertinenti e, quando necessario, proporre/realizzare l'estensione della CI con runner GitHub-hosted compatibili con il sistema operativo richiesto. Non delegare all'utente test unitari, controlli statici, validazioni, build o test d'integrazione soltanto perché non sono ancora inseriti nel workflow corrente.
@@ -62,4 +76,4 @@ Per ogni PR distinguere: test eseguiti su GitHub e commit verificato; test non c
 ## Cronologia
 
 - **Cronologia introdotta:** 2026-12-21 17:14 — criteri comuni estratti dalla guida multipiattaforma.
-- **Ultimo aggiornamento:** 2026-12-27 — definita la ripartizione CI-first e aggiunta la copertura GitHub-hosted Linux per test Rust Native/Web e strumenti di workspace.
+- **Ultimo aggiornamento:** 2026-12-28 — introdotte verifiche locali progressive, commit indipendenti dalla CI remota e gate sullo SHA corrente.
