@@ -139,7 +139,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
                 encoding="utf-8",
             )
             errors = module.validate_repository(root)
-            self.assertTrue(any("duplicata tra file VS Code" in error for error in errors))
+            self.assertTrue(any("duplicata tra task condivise" in error for error in errors))
 
     def test_cross_file_task_dependency_resolves(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
