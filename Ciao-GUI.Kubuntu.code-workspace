@@ -21,31 +21,5 @@
     },
     "task.quickOpen.history": 0,
     "rust-analyzer.cargo.targetDir": "build/linux/native/cargo/rust-analyzer"
-  },
-  "tasks": {
-    "version": "2.0.0",
-    "tasks": [
-      {
-        "label": "05 RUN - Android (Kubuntu)",
-        "type": "process",
-        "command": "python3",
-        "args": [
-          "scripts/run/run-androidOS.py",
-          "--scenario",
-          "run"
-        ],
-        "detail": "RUN-only: compila Ciao-GUI in Debug, installa l'APK, avvia l'app e lascia app ed emulatore aperti; non esegue test.",
-        "options": {
-          "cwd": "${workspaceFolder}"
-        },
-        "problemMatcher": [],
-        "presentation": {
-          "reveal": "always",
-          "panel": "dedicated",
-          "clear": false,
-          "focus": true
-        }
-      }
-    ]
   }
 }

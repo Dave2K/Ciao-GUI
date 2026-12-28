@@ -273,6 +273,54 @@
       "isBackground": true
     },
     {
+      "label": "05 RUN - Android (Kubuntu)",
+      "type": "process",
+      "command": "python3",
+      "args": [
+        "scripts/run/run-androidOS.py",
+        "--scenario",
+        "run"
+      ],
+      "detail": "Solo Kubuntu/Linux: compila Ciao-GUI in Debug, installa l'APK, avvia l'app e lascia app ed emulatore aperti; non esegue test.",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "command": "python",
+        "args": [
+          "scripts/run/run-androidOS.py",
+          "--scenario",
+          "run"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "linux": {
+        "command": "python3",
+        "args": [
+          "scripts/run/run-androidOS.py",
+          "--scenario",
+          "run"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "clear": false,
+        "focus": true
+      }
+    },
+    {
       "label": "10 TEST - Esegue tutti i test",
       "dependsOn": [
         "09 TEST - Runner e configurazione VS Code",
