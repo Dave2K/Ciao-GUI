@@ -29,7 +29,8 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
 
     def test_kubuntu_android_run_task_uses_run_only_scenario(self) -> None:
-        workspace = json.loads((ROOT / "Ciao-GUI.Kubuntu.code-workspace").read_text(encoding="utf-8"))
+        workspace_path = ROOT / "Ciao-GUI.Kubuntu.code-workspace"
+        workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
             if item["label"] == "05 RUN - Android (Kubuntu)"
