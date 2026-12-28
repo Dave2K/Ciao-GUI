@@ -158,6 +158,24 @@ class VscodeTaskValidationTests(unittest.TestCase):
             )
             self.assertEqual(module.validate_repository(root), [])
 
+    def test_empty_dependency_list_without_command_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{"label": "empty-dependencies", "dependsOn": []}],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("dependsOn non vuoto" in error for error in errors))
+
+    def test_platform_command_can_define_task_without_base_command(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "platform-command",
+                "windows": {"type": "process", "command": "python"},
+            }],
+        }
+        self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
+
 
 if __name__ == "__main__":
     unittest.main()
