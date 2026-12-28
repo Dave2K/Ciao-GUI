@@ -32,7 +32,7 @@ class RunLinuxOSTests(unittest.TestCase):
             "schema_version": 2,
             "execution": {
                 "build_layout": [{
-                    "host": "host.kubuntu",
+                    "host": "host.linux",
                     "target": "target.native-linux-desktop",
                     "directories": [
                         "linux/native/cargo/debug",
