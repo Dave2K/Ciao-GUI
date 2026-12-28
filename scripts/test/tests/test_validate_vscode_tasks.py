@@ -252,6 +252,23 @@ class VscodeTaskValidationTests(unittest.TestCase):
         errors = module.validate_task_document(document, "tasks.json", ROOT)
         self.assertTrue(any("hide deve essere booleano" in error for error in errors))
 
+    def test_script_reference_with_parent_prefix_cannot_escape_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            temporary_root = Path(directory)
+            root = temporary_root / "repository"
+            (root / "scripts").mkdir(parents=True)
+            (temporary_root / "outside.py").write_text("# outside\n", encoding="utf-8")
+            document = {
+                "version": "2.0.0",
+                "tasks": [{
+                    "label": "parent-escape",
+                    "command": "python",
+                    "args": ["../scripts/../../outside.py"],
+                }],
+            }
+            errors = module.validate_task_document(document, "tasks.json", root)
+            self.assertTrue(any("esterno alla repository" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
