@@ -24,11 +24,12 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 
 1. Sincronizzare il clone locale con `main` e verificare che la working tree sia pulita.
 2. Creare un branch dedicato alla modifica, senza lavorare direttamente su `main`.
-3. Eseguire i controlli locali pertinenti, quindi pubblicare il branch e aprire una Pull Request verso `main`.
-4. Attendere il completamento dei controlli GitHub Actions previsti dalla PR.
-5. Se un controllo fallisce, correggere sullo stesso branch e attendere una nuova esecuzione completa.
-6. Integrare la PR soltanto quando tutti i controlli richiesti risultano PASS.
-7. Dopo il merge, sincronizzare i cloni locali su `main`.
+3. Eseguire i controlli locali in modo progressivo: controlli mirati dopo modifiche circoscritte, suite pertinente dopo un insieme coerente, CI locale completa dopo una modifica sostanziale.
+4. Revisionare il diff e creare commit coerenti dopo i controlli locali pertinenti; non attendere la conclusione delle Actions per committare o proseguire con attività indipendenti.
+5. Pubblicare il branch e aprire o aggiornare la Pull Request verso `main`. Ogni push sul branch PR aggiorna la CI remota; le run superate possono essere annullate.
+6. Proseguire con attività indipendenti mentre la CI è in corso. In caso di FAIL, correggere sullo stesso branch e pubblicare un nuovo commit.
+7. Integrare la PR soltanto quando tutti i controlli richiesti sono PASS sullo SHA esatto della head corrente.
+8. Dopo il merge, verificare la CI avviata dal push su `main` e sincronizzare i cloni locali.
 
 La sincronizzazione ordinaria continua a usare `main`. **Nei comandi operativi destinati all'utente il branch va sempre selezionato esplicitamente**: invocare `scripts/chk-pull.py --branch main` per la sincronizzazione ordinaria e `--branch NOME` per qualsiasi altro branch. Non affidarsi al branch predefinito dello script o al branch che risulta già selezionato nel clone. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
 
@@ -110,3 +111,4 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
 - **2026-12-26:** confermato `main` come branch di integrazione e allineata la sincronizzazione senza parametri di `chk-pull.py`.
 - **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.\n- **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch (`--branch main` per la sincronizzazione ordinaria); aggiornate le procedure Kubuntu, Windows e macOS.
+- **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.
