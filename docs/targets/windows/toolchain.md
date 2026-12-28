@@ -18,6 +18,6 @@ PowerShell 5.1 è sufficiente per gli script Windows del repository. Per eseguir
 
 L'E2E Web Playwright è integrato nella suite aggregata Windows `windows-desktop` ed è stato verificato con esito PASS su Windows. Per comando, copertura e risultati della suite, vedere [Testing — Windows desktop](testing.md).
 
-Non installare Android Studio/NDK o Xcode nella VM Windows: Android è previsto su Kubuntu e iOS su macOS.
+Non installare Android Studio/NDK o Xcode nella VM Windows: Android è previsto su Linux e iOS su macOS.
 
 Il target WebAssembly e Trunk sono descritti in [Web toolchain](../web/toolchain.md).
