@@ -726,16 +726,40 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "platforms/android-42.2-ext15",
             )
 
-    def test_latest_android_system_image_prefers_latest_google_apis_image(self):
-        output = """Available packages:
+    def test_latest_android_system_image_prefers_latest_stable_google_apis_image(self):
+        platforms = """Available packages:
+  platforms/android-36  2.0  Android SDK Platform 36
+  platforms/android-42.2-ext15  3.0  Android SDK Platform 37
+"""
+        images = """Available packages:
   system-images/android-36/google_apis/x86_64  1.0  Android 36
   system-images/android-42.2-ext15/google_apis_ps16k/x86_64  1.0  Android 37
+  system-images/android-99/google_apis/x86_64  1.0  Unmatched API
+  system-images/android-canary-20261209/google_apis_ps16k/x86_64  1.0  Canary
 """
-        with patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, output, "")):
+        with patch.object(MODULE, "command", side_effect=[
+            subprocess.CompletedProcess([], 0, platforms, ""),
+            subprocess.CompletedProcess([], 0, images, ""),
+        ]):
             self.assertEqual(
                 MODULE.latest_android_system_image("/sdk/android", Path("/tmp/sdk")),
                 "system-images/android-42.2-ext15/google_apis_ps16k/x86_64",
             )
+
+    def test_latest_android_system_image_rejects_canary_and_preview_images(self):
+        platforms = """Available packages:
+  platforms/android-37  2.0  Android SDK Platform 37
+"""
+        images = """Available packages:
+  system-images/android-canary-20261209/google_apis_ps16k/x86_64  1.0  Canary
+  system-images/android-37-preview/google_apis/x86_64  1.0  Preview
+"""
+        with patch.object(MODULE, "command", side_effect=[
+            subprocess.CompletedProcess([], 0, platforms, ""),
+            subprocess.CompletedProcess([], 0, images, ""),
+        ]):
+            with self.assertRaisesRegex(MODULE.OperationError, "Nessuna system image stabile"):
+                MODULE.latest_android_system_image("/sdk/android", Path("/tmp/sdk"))
 
     def test_repair_incomplete_android_platform_removes_only_partial_package(self):
         with tempfile.TemporaryDirectory() as temporary:
