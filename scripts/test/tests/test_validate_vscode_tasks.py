@@ -37,10 +37,9 @@ class VscodeTaskValidationTests(unittest.TestCase):
         errors = module.validate_task_document(document, "tasks.json", ROOT)
         self.assertTrue(any("non presente" in error for error in errors))
 
-    def test_task_without_command_or_dependencies_is_rejected(self) -> None:
-        document = {"version": "2.0.0", "tasks": [{"label": "empty"}]}
-        errors = module.validate_task_document(document, "tasks.json", ROOT)
-        self.assertTrue(any("command oppure dependsOn" in error for error in errors))
+    def test_task_without_command_or_dependencies_is_schema_valid(self) -> None:
+        document = {"version": "2.0.0", "tasks": [{"label": "label-only"}]}
+        self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
 
     def test_missing_script_reference_is_rejected(self) -> None:
         document = {
@@ -158,13 +157,12 @@ class VscodeTaskValidationTests(unittest.TestCase):
             )
             self.assertEqual(module.validate_repository(root), [])
 
-    def test_empty_dependency_list_without_command_is_rejected(self) -> None:
+    def test_empty_dependency_list_is_accepted_by_task_schema(self) -> None:
         document = {
             "version": "2.0.0",
             "tasks": [{"label": "empty-dependencies", "dependsOn": []}],
         }
-        errors = module.validate_task_document(document, "tasks.json", ROOT)
-        self.assertTrue(any("array di stringhe non vuote" in error for error in errors))
+        self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
 
     def test_platform_command_can_define_task_without_base_command(self) -> None:
         document = {
