@@ -44,4 +44,4 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 **Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
 
 
-La CI Phone/Tablet verifica inoltre che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che il builder includa nell'APK il runtime proveniente dalla NDK effettivamente selezionata.
+La CI Phone/Tablet verifica inoltre che il builder selezioni la NDK stabile più recente installata anche in presenza di un `ANDROID_NDK_ROOT` obsoleto, che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che l'APK includa il runtime della medesima NDK.
