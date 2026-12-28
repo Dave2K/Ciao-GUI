@@ -25,7 +25,8 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             script.touch()
 
             def runner(command, **kwargs):
-                self.assertEqual(command[:2], ["git", "-C"])
+                self.assertEqual(Path(command[0]).name, "git")
+                self.assertEqual(command[1:3], ["-C", str(root)])
                 return subprocess.CompletedProcess(command, 0, str(root) + "\n", "")
 
             self.assertEqual(
