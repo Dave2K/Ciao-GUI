@@ -73,7 +73,7 @@ La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezi
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
 | `test_script` | stringa/null | Script funzionale relativo alla root; obbligatorio per `pipeline`, `existing_apk` e `installed_app`; deve essere null per `run`, `lifecycle_only` e `ui_e2e` (che usa la suite canonica) |
-| `test_args` | array di stringhe | Argomenti specifici del test funzionale |
+| `test_args` | array di stringhe | Argomenti specifici del test funzionale; deve essere vuoto per `run` e `ui_e2e` |
 | `adb_timeout` | numero | Timeout dei comandi ADB |
 | `boot_timeout` | numero | Timeout collegamento e avvio Android |
 | `build_timeout` | numero | Timeout build Cargo/Gradle |
