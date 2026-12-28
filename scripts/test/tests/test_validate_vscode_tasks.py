@@ -98,10 +98,10 @@ class VscodeTaskValidationTests(unittest.TestCase):
 
     def test_script_reference_cannot_escape_repository(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory).resolve()
-            (root / "scripts").mkdir()
-            (root.parent / "outside.py").write_text("# outside\n", encoding="utf-8")
-            self.addCleanup(lambda: (root.parent / "outside.py").unlink(missing_ok=True))
+            temporary_root = Path(directory)
+            root = temporary_root / "repository"
+            (root / "scripts").mkdir(parents=True)
+            (temporary_root / "outside.py").write_text("# outside\n", encoding="utf-8")
             document = {
                 "version": "2.0.0",
                 "tasks": [{
