@@ -53,7 +53,7 @@ La presenza di un nome di file nella documentazione astratta non costituisce di 
 - Nessun file vuoto creato per uniformità.
 - Una sola fonte canonica per ogni informazione; gli altri documenti rimandano a essa.
 - Documenti brevi, mirati e senza duplicazioni.
-- ID nuovi: `GEN`, `COM`, `KUB`, `WIN`, `MAC`, `AND`, `IOS`, `WEB`. Gli ID già assegnati restano invariati.
+- ID nuovi: `GEN`, `COM`, `LIN`, `WIN`, `MAC`, `AND`, `IOS`, `WEB`. Gli ID già assegnati restano invariati.
 - Timestamp in formato `AAAA-MM-GG HH:MM`, fuso `Europe/Rome`.
 
 ## Manutenzione
