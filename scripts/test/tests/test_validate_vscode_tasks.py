@@ -194,6 +194,64 @@ class VscodeTaskValidationTests(unittest.TestCase):
         errors = module.validate_task_document(document, "tasks.json", ROOT)
         self.assertTrue(any(".windows: type deve essere" in error for error in errors))
 
+    def test_invalid_options_environment_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "invalid-env",
+                "command": "python",
+                "options": {"env": {"VALID": 1}},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("options.env" in error for error in errors))
+
+    def test_invalid_presentation_value_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "invalid-presentation",
+                "presentation": {"panel": "unknown"},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("presentation.panel" in error for error in errors))
+
+    def test_invalid_run_options_value_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "invalid-run-options",
+                "runOptions": {"runOn": "startup"},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("runOptions.runOn" in error for error in errors))
+
+    def test_invalid_group_value_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{"label": "invalid-group", "group": "deploy"}],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("group deve essere" in error for error in errors))
+
+    def test_invalid_problem_matcher_value_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{"label": "invalid-matcher", "problemMatcher": 42}],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("problemMatcher" in error for error in errors))
+
+    def test_invalid_boolean_task_metadata_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{"label": "invalid-boolean", "hide": "yes"}],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any("hide deve essere booleano" in error for error in errors))
+
 
 if __name__ == "__main__":
     unittest.main()
