@@ -866,6 +866,12 @@ def main() -> int:
 
     if args.step in ("all", "test-runner"):
         run_command(
+            "Validazione configurazione task e workspace VS Code",
+            [sys.executable, str(ROOT / "scripts" / "test" / "validate-vscode-tasks.py")],
+            base_env,
+            results,
+        )
+        run_command(
             "Test automatici del runner e della messaggistica",
             [sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "scripts" / "test" / "tests"), "-p", "test_test_suite_output.py"],
             base_env,
