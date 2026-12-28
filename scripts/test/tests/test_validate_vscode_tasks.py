@@ -269,6 +269,23 @@ class VscodeTaskValidationTests(unittest.TestCase):
             errors = module.validate_task_document(document, "tasks.json", root)
             self.assertTrue(any("esterno alla repository" in error for error in errors))
 
+    def test_same_label_in_separate_host_workspaces_is_allowed(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vscode = root / ".vscode"
+            vscode.mkdir()
+            (vscode / "tasks.json").write_text(
+                '{"version":"2.0.0","tasks":[{"label":"shared","command":"python"}]}',
+                encoding="utf-8",
+            )
+            for name in ("Kubuntu", "Windows"):
+                (root / f"Ciao-GUI.{name}.code-workspace").write_text(
+                    '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
+                    '{"label":"host-task","dependsOn":"shared"}]}}',
+                    encoding="utf-8",
+                )
+            self.assertEqual(module.validate_repository(root), [])
+
 
 if __name__ == "__main__":
     unittest.main()
