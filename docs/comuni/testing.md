@@ -36,6 +36,8 @@ I comandi per host/target sono riportati nelle guide specifiche. I comandi aggre
 
 Il target trasversale `python-unit-tests` esegue tutti i gruppi di test unitari Python censiti, inclusi quelli relativi a Windows e macOS che usano dipendenze simulate. Non esegue build, UI E2E, test con dispositivi, account o servizi esterni. Questi scenari restano nei target/step specifici dell'host e non sono sostituiti dalla discovery unitaria.
 
+Lo step generale `test-runner` (incluso nel flusso `all`) esegue anche la validazione statica di `.vscode/tasks.json` e dei workspace `.code-workspace`. I test unitari del validatore sono inclusi nella discovery `python-unit-tests`; il controllo viene eseguito anche direttamente dal job CI di qualità. Non richiede l'avvio di VS Code né l'esecuzione delle singole task.
+
 ## Registrazione obbligatoria
 
 Per ogni esecuzione annotare:
