@@ -19,13 +19,14 @@
 
 - **Creato:** 2026-12-28 (ora non riportata nell'output).
 - **Ultimo aggiornamento:** 2026-12-28.
-- **Stato:** DA VERIFICARE.
+- **Stato:** RISOLTO.
 - **Target:** macOS / test unitario del launcher Native desktop.
 - **Gravità/Priorità:** S3/P2.
 - **Problema:** il test `test_repository_root` confrontava il percorso temporaneo non canonico `/var/folders/...` con il percorso canonico `/private/var/folders/...` restituito da `repository_root()`.
-- **Diagnosi:** l'implementazione usa correttamente `Path.resolve()`; la divergenza è nel fixture del test, che non canonicalizza la directory temporanea.
-- **Correzione:** il fixture costruisce la root con `Path(self.temp.name).resolve()`. L'implementazione `scripts/run/run-macOS.py` non viene modificata.
-- **Verifica iniziale:** il 28/12/2026 la suite `python3 scripts/run/tests/test_run_macos.py -v` ha eseguito 19 test: **18 PASS e 1 FAIL**, esclusivamente `test_repository_root`. La nuova esecuzione dopo la correzione è ancora da effettuare.
+- **Diagnosi:** l'implementazione usa correttamente `Path.resolve()`; la divergenza era nel fixture del test, che non canonicalizzava la directory temporanea.
+- **Correzione:** il fixture costruisce la root con `Path(self.temp.name).resolve()`. L'implementazione `scripts/run/run-macOS.py` non è stata modificata.
+- **Verifica:** dopo il pull del commit `8af75de4`, il 28/12/2026 la suite `python3 scripts/run/tests/test_run_macos.py -v` ha concluso **19/19 PASS, 0 FAIL** (`Ran 19 tests in 0.056s`, `OK`).
+- **Cronologia:** la prima esecuzione, precedente al pull della correzione, aveva 18/19 PASS; la riesecuzione sul codice aggiornato ha superato tutti i test.
 
 ## K02 — Google Drive Native macOS richiede la password di sistema
 
