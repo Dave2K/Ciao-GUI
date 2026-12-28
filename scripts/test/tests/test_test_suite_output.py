@@ -505,9 +505,10 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                 }
             }
         }
+        root = Path("/tmp/ciao").resolve()
         self.assertEqual(
-            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux"),
-            Path("/tmp/ciao/build/linux/custom-web-venv/bin/python").resolve(),
+            module.web_e2e_python_executable(project, root, "linux"),
+            root / "build/linux/custom-web-venv/bin/python",
         )
 
 
@@ -587,9 +588,10 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                 }]
             }
         }
+        root = Path("/tmp/ciao").resolve()
         self.assertEqual(
-            module.resolve_test_report_directory(project, Path("/tmp/ciao"), "linux"),
-            Path("/tmp/ciao/build/custom-host/test-reports").resolve(),
+            module.resolve_test_report_directory(project, root, "linux"),
+            root / "build/custom-host/test-reports",
         )
 
     def test_web_e2e_command_forwards_selected_config(self) -> None:
