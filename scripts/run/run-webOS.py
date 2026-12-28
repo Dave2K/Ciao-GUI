@@ -79,7 +79,7 @@ def load_web_configuration(
     repo_dir: Path, host_os: str, config_path: str | None = None,
 ) -> dict[str, Any]:
     """Carica la versione minima Trunk e i percorsi Web dal project.json selezionato."""
-    host_ids = {"linux": "host.kubuntu", "macos": "host.macos"}
+    host_ids = {"linux": "host.linux", "macos": "host.macos"}
     host_id = host_ids.get(host_os)
     if host_id is None:
         raise LauncherError(f"Host Web non supportato: {host_os}")
@@ -273,7 +273,7 @@ def main(argv: Sequence[str] | None = None, *, script_file: str | Path | None = 
                 print("Backend Google Drive avviato su http://127.0.0.1:8081")
                 print(f"Log backend: {api_log}")
         else:
-            print("Backend Google Drive locale automatico disponibile per ora soltanto su Kubuntu/Linux.")
+            print("Backend Google Drive locale automatico disponibile per ora soltanto su Linux.")
 
         trunk_config = "Trunk.toml" if profile == "release" else "Trunk.debug.toml"
         trunk_args = ["--release"] if profile == "release" else []
