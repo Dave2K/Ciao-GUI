@@ -370,16 +370,17 @@ def validate_repository(root: Path) -> list[str]:
         }
         labels_by_source[path.relative_to(root).as_posix()] = labels
 
-    all_labels: set[str] = set()
-    sources_by_label: dict[str, set[str]] = {}
-    for source, labels in labels_by_source.items():
-        all_labels.update(labels)
-        for label in labels:
-            sources_by_label.setdefault(label, set()).add(source)
-    for label, sources in sorted(sources_by_label.items()):
-        if len(sources) > 1:
+    shared_source = ".vscode/tasks.json"
+    shared_labels = labels_by_source.get(shared_source, set())
+    workspace_labels = {
+        source: labels
+        for source, labels in labels_by_source.items()
+        if source != shared_source
+    }
+    for source, labels in workspace_labels.items():
+        for label in sorted(shared_labels & labels):
             errors.append(
-                f"label task duplicata tra file VS Code {sorted(sources)}: {label!r}."
+                f"label task duplicata tra task condivise e workspace {source}: {label!r}."
             )
 
     for path, document, kind in loaded:
@@ -387,17 +388,18 @@ def validate_repository(root: Path) -> list[str]:
         if kind == "tasks":
             errors.extend(
                 validate_task_document(
-                    document, relative, root, known_labels=all_labels
+                    document, relative, root, known_labels=shared_labels
                 )
             )
         else:
+            known_labels = shared_labels | workspace_labels.get(relative, set())
             errors.extend(
                 validate_workspace_document(
                     document,
                     relative,
                     root,
                     workspace_path=path,
-                    known_labels=all_labels,
+                    known_labels=known_labels,
                 )
             )
     return errors
