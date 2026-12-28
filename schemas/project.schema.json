@@ -1260,6 +1260,7 @@
       "properties": {
         "mode": {
           "enum": [
+            "run",
             "pipeline",
             "existing_apk",
             "installed_app",
