@@ -25,7 +25,7 @@ Gli aggiornamenti devono rispettare i vincoli dichiarati dai manifest e dalle gu
 ## Ambito
 
 Gli strumenti e i componenti specifici di ciascun host sono definiti nelle guide:
-- [Linux](../targets/kubuntu/toolchain.md) e [Android](../targets/android/toolchain.md)
+- [Linux](../targets/linux/toolchain.md) e [Android](../targets/android/toolchain.md)
 - [Windows](../targets/windows/toolchain.md)
 - [macOS](../targets/macos/toolchain.md) e [iOS](../targets/ios/toolchain.md)
 - [Web](../targets/web/toolchain.md)
