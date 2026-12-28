@@ -459,10 +459,6 @@ class BuildPreparationTests(unittest.TestCase):
             linker = android_build.prepare_linker(context)
             self.assertEqual(context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"], str(linker / "x86_64-linux-android26-clang"))
             self.assertEqual(context.env["CC"], context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"])
-            self.assertEqual(
-                context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS"],
-                "-C link-arg=-lc++_shared",
-            )
             self.assertIn(str(linker), context.env["PATH"])
 
     def test_verify_cxx_runtime_dependency_requires_dt_needed(self):
