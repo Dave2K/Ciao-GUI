@@ -123,16 +123,6 @@ def validate_task_document(
             errors.append(f"{prefix}: command deve essere una stringa non vuota.")
 
         sections = _task_sections(task, source, index, errors)
-        has_platform_command = any(
-            isinstance(section.get("command"), str) and section["command"].strip()
-            for suffix, section in sections
-            if suffix
-        )
-        has_command = (
-            isinstance(command, str) and bool(command.strip())
-        ) or has_platform_command
-        if not has_command and dependencies is None:
-            errors.append(f"{prefix}: specificare command oppure dependsOn non vuoto.")
         depends_order = task.get("dependsOrder")
         if depends_order is not None and (
             not isinstance(depends_order, str)
@@ -177,12 +167,12 @@ def validate_task_document(
             continue
         if isinstance(dependencies, str):
             dependencies = [dependencies]
-        if not isinstance(dependencies, list) or not dependencies or not all(
+        if not isinstance(dependencies, list) or not all(
             isinstance(item, str) and item.strip() for item in dependencies
         ):
             errors.append(
                 f"{source}: tasks[{index}]: dependsOn deve essere una stringa "
-                "o un array di stringhe non vuote."
+                "o un array di stringhe."
             )
             continue
         for dependency in dependencies:
