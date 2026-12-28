@@ -23,7 +23,7 @@ La diagnostica Android SDK XML mantiene i dettagli nel report e stampa nel termi
 ## Launcher principali
 
 - Linux Desktop: `python3 scripts/run/run-linuxOS.py`
-- macOS Desktop: `bash scripts/run/run-macOS.sh`
+- macOS Desktop: `python3 scripts/run/run-macOS.py`
 - Windows Desktop: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/windowsOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/windowsOS-run.py` **DA TESTARE su Windows**.
 - Web Linux: `python3 scripts/run/run-webOS.py`. macOS: `bash scripts/run/run-webOS-macos.sh` (Python `run-webOS.py` disponibile ma da testare su macOS): su Linux `py_compile` e 17/17 test unitari PASS. Runtime Python/Bash Debug e Release: build backend/client e avvio Trunk completati per tutti e quattro i percorsi; Ctrl+C eseguito; cleanup PASS per tutti (backend non raggiungibile, processo assente, porte 8080/8081 libere). Browser verificato manualmente per Python Debug, Python Release, Bash Debug e Bash Release; confronto browser completato su Linux; macOS DA TESTARE.
 - Web Windows: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/run/webOS-run.ps1` (riferimento operativo); conversione Python `python scripts/run/webOS-run.py --profile Release|Debug` **DA TESTARE su Windows**.
@@ -49,7 +49,7 @@ I launcher shell che prima terminavano con `-run.sh` ora usano il prefisso `run-
 
 ### Launcher Native macOS
 
-`run/run-macOS.py` è la conversione Python del launcher `run/run-macOS.sh`: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Sono predisposti 19 test unitari; **NON ESEGUITI**. Nessuna build Cargo, generazione bundle o verifica runtime macOS è stata eseguita. **DA TESTARE su macOS**. Bash e task VS Code restano invariati e operativi.
+`run/run-macOS.py` è il launcher operativo Native macOS, già verificato: seleziona Debug/Release, compila il package Native con Cargo `--locked`, genera il bundle `Ciao-GUI.app`, crea l'icona `.icns`, valida `Info.plist` e il binario Mach-O, registra il bundle tramite LaunchServices quando disponibile e lo avvia con `open -n -W`. Suite `test_run_macos.py`: **19/19 PASS**. Runtime Debug/Release: **PASS**; Cargo riutilizza gli artefatti esistenti (`Finished`, senza `Compiling`), bundle generato e `Info.plist` valido. `run-macOS.sh` resta come riferimento legacy, non come entrypoint operativo.
 
 ### Launcher Native Linux principale
 
