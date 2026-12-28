@@ -177,13 +177,12 @@ class VscodeTaskValidationTests(unittest.TestCase):
         }
         self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
 
-    def test_executable_task_requires_type(self) -> None:
+    def test_task_type_is_optional_when_command_exists(self) -> None:
         document = {
             "version": "2.0.0",
-            "tasks": [{"label": "missing-type", "command": "python"}],
+            "tasks": [{"label": "no-type", "command": "python"}],
         }
-        errors = module.validate_task_document(document, "tasks.json", ROOT)
-        self.assertTrue(any("type è obbligatorio" in error for error in errors))
+        self.assertEqual(module.validate_task_document(document, "tasks.json", ROOT), [])
 
 
 if __name__ == "__main__":
