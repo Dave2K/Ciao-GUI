@@ -4,10 +4,10 @@ La roadmap contiene soltanto obiettivi futuri. I difetti concreti e le verifiche
 
 ## Priorità di prodotto e manutenzione
 
-La priorità immediata è chiudere la verifica dell'infrastruttura Linux e Android da host Linux sulla base del contratto centralizzato. Windows, macOS e iOS sono parcheggiati: non ampliare il loro perimetro finché Linux non sarà chiuso e non verrà ripreso esplicitamente.
+La baseline dell'infrastruttura Linux/Android e il contratto centralizzato restano il riferimento. La fase macOS è stata riaperta esplicitamente: oltre alle conversioni Bash→Python specifiche dell'host, comprende la compatibilità su macOS delle componenti Python condivise già presenti nel flusso Linux e la verifica dei relativi test. Windows resta parcheggiato. L'allineamento dei test funzionali Native iOS agli scenari Android è compreso nel lavoro iOS svolto da host macOS, con verifiche distinte su Simulator e iPhone reale.
 
-1. Allineare gli script di Linux e macOS alla versione Windows, che è il riferimento: mantenere soltanto le differenze tecniche necessarie per ciascun sistema operativo e allineare contestualmente le task VS Code e la documentazione. Attività sospesa fino al completamento della centralizzazione.
-2. Allineare e completare la copertura UI multipiattaforma: portare su Windows e macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Linux; adattare gli scenari Native condivisi ad Android e iOS, mantenendo distinti host, simulatori e dispositivi reali. Aggiornare suite e task VS Code dove tecnicamente supportato.
+1. Allineare gli strumenti Linux e macOS: convertire in Python gli script Bash specifici macOS e verificare su host macOS le componenti Python già presenti su Linux che sono condivise o necessarie anche su questo host. Mantenere la logica comune allineata e isolare le differenze tramite adattatori; non portare automaticamente gli strumenti esclusivamente Linux. Allineare contestualmente task VS Code, test e documentazione. La fase macOS è riaperta; Windows resta sospeso.
+2. Allineare e completare la copertura UI multipiattaforma: portare su macOS gli E2E Native Desktop Slint e Web Playwright già presenti su Linux; confrontare gli scenari funzionali Native Android (avvio/smoke, navigazione, Indovinello, To Do/CRUD, persistenza e uscita) con gli equivalenti iOS, implementandoli con automazione nativa per Simulator e iPhone reale. Non riutilizzare su iOS l'infrastruttura esclusiva Android (ADB/AVD, Activity, APK, Gradle/NDK). Windows resta fuori dalla fase corrente. Aggiornare suite, report e task VS Code dove tecnicamente supportato.
 3. Stabilizzare i flussi Google Drive Native/Web per i target supportati.
 4. Completare l'allineamento responsive Native.
 5. Migliorare accessibilità, navigazione da tastiera e gestione degli errori Web.
@@ -64,4 +64,4 @@ Queste voci sono proposte, non decisioni né funzionalità implementate. Non tra
 
 Quando un obiettivo viene approvato, descriverne requisito e criteri di completamento. Se emerge un difetto riproducibile, spostarlo nel [registro dei problemi aperti](../targets/README.md). Evitare di duplicare stati, percorsi e risultati dei test.
 
-**Ultimo aggiornamento:** 2026-12-28 — PR #55, #59 e #60 integrate; verifica post-merge CI e controllo locale Linux ancora pendenti.
+**Ultimo aggiornamento:** 2026-12-29 — fase macOS riaperta per la conversione Python, la compatibilità su macOS del codice Python condiviso proveniente da Linux e l'allineamento della copertura Native iOS agli scenari Android.
