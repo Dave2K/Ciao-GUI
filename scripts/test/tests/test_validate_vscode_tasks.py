@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,24 @@ SPEC.loader.exec_module(module)
 class VscodeTaskValidationTests(unittest.TestCase):
     def test_repository_task_and_workspace_files_are_valid(self) -> None:
         self.assertEqual(module.validate_repository(ROOT), [])
+
+    def test_all_tests_task_runs_vscode_task_validation(self) -> None:
+        tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
+        by_label = {task["label"]: task for task in tasks}
+        aggregate = by_label["10 TEST - Esegue tutti i test"]
+        validation = by_label["09 TEST - Runner e configurazione VS Code"]
+
+        self.assertIn(validation["label"], aggregate["dependsOn"])
+        self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
+
+    def test_kubuntu_android_run_task_uses_run_only_scenario(self) -> None:
+        workspace = json.loads((ROOT / "Ciao-GUI.Kubuntu.code-workspace").read_text(encoding="utf-8"))
+        task = next(
+            item for item in workspace["tasks"]["tasks"]
+            if item["label"] == "05 RUN - Android (Kubuntu)"
+        )
+
+        self.assertEqual(task["args"][-2:], ["--scenario", "run"])
 
     def test_duplicate_task_labels_are_rejected(self) -> None:
         document = {
