@@ -24,7 +24,7 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 | Componente | Fonte canonica |
 |---|---|
 | APT, repository VS Code, installer Rustup e target Rust | `execution.environment.platform.linux.targets` |
-| Android SDK Platform, Build-Tools, NDK | Catalogo Android SDK stabile: selezione automatica delle release più recenti |
+| Android SDK Platform, Build-Tools, NDK e system image | Catalogo Android SDK stabile: selezione automatica delle release più recenti |
 | JDK Android | Pacchetto `default-jdk`; versione minima verificata >=17, major Java/Javac coerenti |
 | Versione minima Rust | `workspace.package.rust-version` in `Cargo.toml` |
 | Versione minima Trunk | `execution.environment.platform.linux.targets.web.modules.cargo.trunk.minimum_version` |
@@ -34,7 +34,7 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 
 I percorsi di cache e installazione Gradle sono risolti tramite `resolve_build_layout_path`; il virtualenv Playwright è obbligatoriamente configurato. Non esistono fallback hardcoded per questi percorsi. Configurazioni mancanti, ambigue, non valide o esterne alla root producono un errore esplicito.
 
-L'aggiornamento Android verifica gli artefatti reali della SDK Platform, dei Build-Tools e dell'NDK dopo l'installazione. Se la Platform stabile più recente risulta presente come directory ma non contiene `android.jar`, l'updater rimuove soltanto quel pacchetto incompleto e lo reinstalla prima della verifica finale.
+L'aggiornamento Android interroga il catalogo senza abilitare i canali Beta o Canary. Le system image vengono accettate soltanto se il percorso contiene un'API numerica e corrisponde a una SDK Platform stabile disponibile; directory preview e canary vengono escluse anche se presenti nell'elenco dei pacchetti installati. L'aggiornamento verifica gli artefatti reali della SDK Platform, dei Build-Tools e dell'NDK dopo l'installazione. Se la Platform stabile più recente risulta presente come directory ma non contiene `android.jar`, l'updater rimuove soltanto quel pacchetto incompleto e lo reinstalla prima della verifica finale.
 
 La directory dell'Android SDK resta una preferenza locale: viene rilevata tramite `ANDROID_SDK_ROOT`/`ANDROID_HOME` o il percorso convenzionale dell'utente. Non viene salvata in `project.json`. La scelta e la creazione degli AVD restano operazioni distinte dall'installazione dell'SDK; lo script non crea profili AVD.
 
@@ -42,6 +42,6 @@ La directory dell'Android SDK resta una preferenza locale: viene rilevata tramit
 
 I test unitari sono in `scripts/setup/update-environment/tests/test_update_environment.py` e fanno parte della discovery Python della CI. Coprono selezione dei moduli, diagnostica, selezione dinamica di SDK/NDK/Build-Tools, risoluzione Gradle latest-stable con checksum e rifiuto di parametri mancanti o traversal.
 
-La CI esegue 63 test unitari dell'updater, aggiorna e verifica su Ubuntu GitHub-hosted l'ambiente Linux desktop/Web, esegue i passi test-runner e setup-environment, verifica compilazione Native/Web, Native UI E2E e Web Playwright E2E. Un job preliminare seleziona l'API stabile più recente con system image Google APIs x86_64; i due job Android aggiornano la toolchain e verificano le suite runtime Phone/Tablet. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Kubuntu dell'utente.
+La CI esegue 65 test unitari dell'updater, aggiorna e verifica su Ubuntu GitHub-hosted l'ambiente Linux desktop/Web, esegue i passi test-runner e setup-environment, verifica compilazione Native/Web, Native UI E2E e Web Playwright E2E. Un job preliminare seleziona l'API stabile più recente con system image Google APIs x86_64; i due job Android aggiornano la toolchain e verificano le suite runtime Phone/Tablet. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Kubuntu dell'utente.
 
-**Ultimo aggiornamento:** 2026-12-27 — rimossi i fallback dei percorsi Linux; versioni e directory operative derivano dalle fonti canoniche.
+**Ultimo aggiornamento:** 2026-12-28 — selezione delle system image limitata alle API stabili associate a SDK Platform disponibili; esclusi percorsi preview e canary.
