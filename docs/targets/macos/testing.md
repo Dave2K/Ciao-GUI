@@ -32,7 +32,8 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 - **21/12/2026:** CONTROL ambiente macOS superato.
 - **21/12/2026:** Native Desktop Debug/Release eseguiti; il registro operativo non conserva l'esito dettagliato per ciascun profilo.
-- **28/12/2026:** due esecuzioni consecutive di python3 scripts/setup/tests/test_update_environment_macos.py -v; entrambe hanno eseguito 20 test con **19 PASS e 1 FAIL**. Il solo test fallito è test_repository_root_is_derived_from_script: l'asserzione del mock confronta il percorso passato a Git con il path non risolto /var/..., mentre repository_root() passa il path canonico /private/var/... prodotto da Path.resolve(). L'output non riporta l'ora di esecuzione. Difetto aperto in [Problemi macOS](problemi.md#mac-001).
+- **28/12/2026:** due esecuzioni iniziali consecutive di `python3 scripts/setup/tests/test_update_environment_macos.py -v` hanno eseguito 20 test con **19 PASS e 1 FAIL**; il solo fallimento era `test_repository_root_is_derived_from_script`, dovuto al confronto tra il path temporaneo non canonico `/var/...` e il path canonico `/private/var/...` passato a Git.
+- **28/12/2026:** dopo la correzione della fixture con `Path(temporary).resolve()`, una nuova esecuzione della stessa suite, successiva al pull del commit `c8f7a261`, ha concluso **20 test, 20 PASS, 0 FAIL** (`Ran 20 tests in 0.015s`, `OK`). Problema chiuso: [MAC-001](problemi.md#mac-001).
 - Non usare queste baseline come prova di iOS Simulator o iPhone reale.
 
 ## Distinzioni
