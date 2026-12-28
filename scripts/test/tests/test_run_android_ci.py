@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import subprocess
 import unittest
 from pathlib import Path
@@ -13,6 +14,25 @@ SPEC = importlib.util.spec_from_file_location("run_android_ci", MODULE_PATH)
 assert SPEC is not None and SPEC.loader is not None
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)
+
+
+def run_report(*, test_status="SKIP", mode="run", result="SUCCESS"):
+    phases = {
+        "build": {"status": "PASS"},
+        "install": {"status": "PASS"},
+        "launch": {"status": "PASS"},
+        "test": {"status": test_status},
+        "cleanup": {
+            "status": "PASS",
+            "avd_policy": "keep_open",
+            "configured_avd_policy": "keep_open",
+        },
+    }
+    return {
+        "mode": mode,
+        "result": result,
+        "phases": phases,
+    }
 
 
 class RunAndroidCiTests(unittest.TestCase):
@@ -60,20 +80,104 @@ class RunAndroidCiTests(unittest.TestCase):
     def test_rejects_empty_avd_name(self):
         self.assertEqual(MODULE.run_targets(["android-tools"], " "), 2)
 
-    def test_full_android_mode_runs_both_targets(self):
+    def test_run_only_executes_real_runner_and_checks_report(self):
+        calls = []
+        report = run_report()
+
+        def runner(command, **kwargs):
+            calls.append((command, kwargs))
+            output = "APP_TEST_RUNNER_RESULT=" + json.dumps(report) + "\n"
+            return subprocess.CompletedProcess(command, 0, stdout=output, stderr="")
+
+        result = MODULE.run_run_only_scenario(
+            "Ciao_CI_Phone", "project-ci.json", runner=runner
+        )
+
+        self.assertEqual(result, 0)
+        self.assertEqual(len(calls), 1)
+        command, kwargs = calls[0]
+        self.assertIn(str(MODULE.RUNNER_SCRIPT), command)
+        self.assertEqual(command[command.index("--scenario") + 1], "run")
+        self.assertEqual(command[command.index("--avd-name") + 1], "Ciao_CI_Phone")
+        self.assertEqual(command[-2:], ["-c", "project-ci.json"])
+        self.assertTrue(kwargs["capture_output"])
+        self.assertTrue(kwargs["text"])
+
+    def test_run_only_rejects_a_functional_test_execution(self):
+        report = run_report(test_status="PASS")
+
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 0,
+                stdout="APP_TEST_RUNNER_RESULT=" + json.dumps(report) + "\n",
+                stderr="",
+            )
+
+        self.assertEqual(
+            MODULE.run_run_only_scenario("Ciao_CI_Phone", runner=runner), 1
+        )
+
+    def test_run_only_rejects_cleanup_that_would_close_avd(self):
+        report = run_report()
+        report["phases"]["cleanup"]["avd_policy"] = "close_after"
+
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(
+                command, 0,
+                stdout="APP_TEST_RUNNER_RESULT=" + json.dumps(report) + "\n",
+                stderr="",
+            )
+
+        self.assertEqual(
+            MODULE.run_run_only_scenario("Ciao_CI_Phone", runner=runner), 1
+        )
+
+    def test_full_android_mode_runs_both_targets_and_run_only(self):
+        calls = []
+
+        def runner(command, **kwargs):
+            calls.append((command, kwargs))
+            if str(MODULE.RUNNER_SCRIPT) in command:
+                report = run_report()
+                return subprocess.CompletedProcess(
+                    command, 0,
+                    stdout="APP_TEST_RUNNER_RESULT=" + json.dumps(report) + "\n",
+                    stderr="",
+                )
+            return subprocess.CompletedProcess(command, 0)
+
+        result = MODULE.run_targets(
+            ["android", "android-tools"],
+            "Ciao_CI_Phone",
+            runner=runner,
+            include_run_only=True,
+        )
+        self.assertEqual(result, 0)
+        self.assertEqual(len(calls), 3)
+        self.assertIn(str(MODULE.RUNNER_SCRIPT), calls[2][0])
+
+    def test_full_android_mode_requests_run_only_after_targets(self):
         with patch.object(MODULE, "run_targets", return_value=0) as run:
             self.assertEqual(
                 MODULE.main(["--avd-name", "Ciao_CI_Phone", "--full-android"]),
                 0,
             )
         run.assert_called_once_with(
-            ["android", "android-tools"], "Ciao_CI_Phone", None
+            ["android", "android-tools"],
+            "Ciao_CI_Phone",
+            None,
+            include_run_only=True,
         )
 
-    def test_default_mode_runs_android_tools_only(self):
+    def test_default_mode_runs_android_tools_without_run_only(self):
         with patch.object(MODULE, "run_targets", return_value=0) as run:
             self.assertEqual(MODULE.main(["--avd-name", "Ciao_CI_Tablet"]), 0)
-        run.assert_called_once_with(["android-tools"], "Ciao_CI_Tablet", None)
+        run.assert_called_once_with(
+            ["android-tools"],
+            "Ciao_CI_Tablet",
+            None,
+            include_run_only=False,
+        )
 
 
 if __name__ == "__main__":
