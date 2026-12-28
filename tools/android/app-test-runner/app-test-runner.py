@@ -147,6 +147,8 @@ def load_configuration(argv: list[str] | None = None) -> dict[str, Any]:
         raise ConfigError("'test_script' è obbligatorio quando è previsto un test funzionale.")
     if result["mode"] == "run" and result["test_script"] is not None:
         raise ConfigError("'test_script' deve essere null con mode=run: RUN non esegue test funzionali.")
+    if result["mode"] == "run" and result["test_args"]:
+        raise ConfigError("test_args deve essere vuoto con mode=run: RUN non esegue test funzionali.")
     if result["mode"] == "run" and result["apk_path"] is not None:
         raise ConfigError("'apk_path' deve essere null con mode=run: APK prodotto dal builder.")
     if result["mode"] == "run" and not result["keep_app_open"]:
