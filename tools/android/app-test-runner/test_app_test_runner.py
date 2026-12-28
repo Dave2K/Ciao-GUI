@@ -101,6 +101,22 @@ class RunnerConfigTests(unittest.TestCase):
             "keep_open",
         )
 
+    def test_run_cleanup_keeps_app_only_after_successful_launch(self):
+        config = RUNNER.load_configuration(["--scenario", "run"])
+        self.assertEqual(RUNNER.cleanup_app_mode(config, primary_error=None), "keep")
+        self.assertEqual(
+            RUNNER.cleanup_app_mode(config, primary_error="build failed"),
+            "none",
+        )
+
+    def test_other_cleanup_modes_keep_existing_contract(self):
+        lifecycle = RUNNER.load_configuration(["--scenario", "lifecycle_only"])
+        ui_e2e = RUNNER.load_configuration(["--scenario", "ui_e2e"])
+        installed = RUNNER.load_configuration(["--scenario", "installed_app"])
+        self.assertEqual(RUNNER.cleanup_app_mode(lifecycle, primary_error=None), "none")
+        self.assertEqual(RUNNER.cleanup_app_mode(ui_e2e, primary_error=None), "stop")
+        self.assertEqual(RUNNER.cleanup_app_mode(installed, primary_error=None), "keep")
+
     def test_run_mode_rejects_functional_test_script(self):
         self.write_params({
             "mode": "run",
