@@ -8,10 +8,10 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.
 - **Stato:** TESTATO.
-- **Target:** Kubuntu/Linux e Android; estensione agli altri target Native.
+- **Target:** Linux e Android; estensione agli altri target Native.
 - **Gravità/Priorità:** S3/P2.
 - **Problema:** gestione Native degli errori e logging non verificata end-to-end su tutti i target.
-- **Prossimo passo:** confermare visivamente il MessageBox su Kubuntu e provare un guasto filesystem controllato; poi verificare separatamente gli altri target. I test già superati non vanno ripetuti.
+- **Prossimo passo:** confermare visivamente il MessageBox su Linux e provare un guasto filesystem controllato; poi verificare separatamente gli altri target. I test già superati non vanno ripetuti.
 - **Cronologia:** 2026-12-21 17:14 — Assistente: voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
 
 ## K05 — To Do: scrollbar non raggiunge sempre il fine corsa
@@ -56,7 +56,7 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Ultimo aggiornamento:** 2026-12-21 17:14.
 - **Cronologia introdotta:** 2026-12-21 17:14.
 - **Stato:** DA VERIFICARE.
-- **Target:** Native — Kubuntu, Windows, macOS, Android e iOS.
+- **Target:** Native — Linux, Windows, macOS, Android e iOS.
 - **Gravità/Priorità:** S3/P3.
 - **Problema:** copertura responsive Native incompleta.
 - **Prossimo passo:** completare la matrice di dimensioni e orientamenti, registrando separatamente i target realmente provati.
@@ -79,7 +79,7 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Creato:** 2026-12-22.
 - **Ultimo aggiornamento:** 2026-12-22.
 - **Stato:** DA SISTEMARE.
-- **Target:** strumenti di sviluppo condivisi (Kubuntu, Windows e macOS).
+- **Target:** strumenti di sviluppo condivisi (Linux, Windows e macOS).
 - **Gravità/Priorità:** S4/P3.
 - **Problema:** l'estensione ufficiale Python di Microsoft per Visual Studio Code (`ms-python.python`) non è inclusa nelle estensioni raccomandate e gestite dal repository.
 - **Prossimo passo:** aggiungere `ms-python.python` a `.vscode/extensions.json` e agli elenchi di controllo/installazione degli script di aggiornamento ambiente per i sistemi supportati; verificare che VS Code la rilevi correttamente.

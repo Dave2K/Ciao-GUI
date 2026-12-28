@@ -93,7 +93,7 @@ Trunk assembla HTML, CSS, asset statici e WebAssembly. Le configurazioni Release
 
 ### Backend locale Google Drive: sources/apps/web-server
 
-Il backend è un processo Rust host, non una parte del WebAssembly e non è richiesto per mostrare le schermate Web. Gli script previsti per Kubuntu/Linux e Windows lo compilano/avviano sulla porta 127.0.0.1:8081; il frontend Trunk usa normalmente 127.0.0.1:8080. L'origine autorizzata è verificata dal backend.
+Il backend è un processo Rust host, non una parte del WebAssembly e non è richiesto per mostrare le schermate Web. Gli script previsti per Linux e Windows lo compilano/avviano sulla porta 127.0.0.1:8081; il frontend Trunk usa normalmente 127.0.0.1:8080. L'origine autorizzata è verificata dal backend.
 
 Il browser riceve il Client ID pubblico, invia il codice OAuth temporaneo al backend e riceve l'esito. Il backend legge il Client Secret dalla configurazione locale, scambia il codice con Google, conserva il refresh token nel portachiavi del sistema e svolge le richieste Drive. I token e il Client Secret non sono incorporati nel bundle WebAssembly né restituiti al browser.
 

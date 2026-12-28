@@ -12,6 +12,10 @@ Questo documento definisce le procedure specifiche per operare nel repository Ci
 6. Una richiesta generica come «dammi la lista delle cose da fare» deve restituire esclusivamente attività e problemi del target attivo. Non includere altri target né problemi trasversali che non incidono sul target, salvo richiesta esplicita di panoramica trasversale.
 7. Se non è stato dichiarato un target e non è già determinabile dal contesto, chiedere una sola precisazione prima di elencare attività specifiche.
 
+### Denominazione canonica della piattaforma Linux
+
+Nel repository, la denominazione visibile della piattaforma e dell'host di sviluppo è sempre **Linux**. Usare «Linux» in titoli, descrizioni, task, messaggi, documentazione e riepiloghi; non usare il nome della distribuzione né formule composte come «Linux/Kubuntu». Il nome della distribuzione non ridefinisce la piattaforma scelta. Gli identificatori e i percorsi tecnici legacy restano invariati finché un'eventuale migrazione completa non aggiorna e verifica tutti i consumer e i collegamenti.
+
 ## Confine tra direttive astratte e procedure dell'istanza
 
 Le regole generali di comportamento e i principi riutilizzabili sono definiti in [`comportamento.md`](comportamento.md). Questo documento contiene esclusivamente le loro applicazioni operative al repository corrente: identificativi, branch, flussi GitHub, struttura documentale effettiva, ambienti e procedure locali.
@@ -29,7 +33,7 @@ La documentazione astratta può citare nomi canonici di documenti e percorsi rel
 - Ogni push sul branch PR aggiorna la CI remota. Le run riferite a commit superati possono essere annullate dalla concorrenza del workflow; il PASS richiesto per il merge deve comunque riferirsi all'ultimo SHA della PR.
 - Non ridurre i job remoti in base ai soli percorsi modificati: un'eventuale selezione deve considerare dipendenze condivise e configurazioni, e ricadere sull'intero controllo quando la copertura non è determinabile.
 - Non usare `da-sistemare` per il lavoro ordinario; selezionarlo soltanto su richiesta esplicita.
-- Le repository locali di Kubuntu, Windows e macOS sono clone indipendenti; sincronizzazione tramite Git.
+- Le repository locali di Linux, Windows e macOS sono clone indipendenti; sincronizzazione tramite Git.
 - Ogni comando operativo `scripts/chk-pull.py` fornito all'utente deve specificare esplicitamente `--branch NOME`; per la sincronizzazione ordinaria usare `--branch main`, senza affidarsi al default dello script.
 - Dopo ogni modifica remota, rileggere i file interessati e verificare branch e commit risultante.
 - Non dichiarare completata una modifica o una verifica senza evidenza restituita dagli strumenti.

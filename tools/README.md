@@ -76,7 +76,7 @@ python3 scripts/test/test-suite.py --target android-tools --avd-name "Nome_AVD"
 
 ## Verifiche e limiti
 
-La CI esegue la discovery delle suite unitarie Python, valida `project.json`, prepara il workspace, verifica la toolchain Rust Native/Web, lancia Native UI E2E su Xvfb e Web E2E con Playwright; un job preliminare risolve l'API stabile più recente con system image Google APIs x86_64; i job Android eseguono il target completo su Phone e `android-tools` su Phone/Tablet. Il PASS non certifica dispositivi fisici o runtime Windows/macOS. Il registro [stato-strumenti](../docs/comuni/stato-strumenti.md) distingue test unitari, runtime Kubuntu e piattaforme non verificate.
+La CI esegue la discovery delle suite unitarie Python, valida `project.json`, prepara il workspace, verifica la toolchain Rust Native/Web, lancia Native UI E2E su Xvfb e Web E2E con Playwright; un job preliminare risolve l'API stabile più recente con system image Google APIs x86_64; i job Android eseguono il target completo su Phone e `android-tools` su Phone/Tablet. Il PASS non certifica dispositivi fisici o runtime Windows/macOS. Il registro [stato-strumenti](../docs/comuni/stato-strumenti.md) distingue test unitari, runtime Linux e piattaforme non verificate.
 
 Per riutilizzare questi componenti in un altro progetto, il lavoro residuo è separare le assunzioni Ciao-GUI dal builder e dalla modalità UI E2E, mantenendo le primitive AVD/ADB indipendenti; non basta copiare la directory e rinominare i package.
 

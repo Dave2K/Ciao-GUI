@@ -8,7 +8,7 @@ La documentazione è organizzata per ambito, così da consultare soltanto il con
 |---|---|
 | [generali/](generali/README.md) | Prodotto, architettura e decisioni valide per l'intero progetto |
 | [comuni/](comuni/README.md) | Regole, procedure e strumenti condivisi |
-| [targets/](targets/README.md) | Documentazione isolata per Kubuntu, Windows, macOS, Android, iOS e Web |
+| [targets/](targets/README.md) | Documentazione isolata per Linux, Windows, macOS, Android, iOS e Web |
 
 ## Istruzioni operative dell'assistente
 

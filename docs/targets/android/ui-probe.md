@@ -1,6 +1,6 @@
 # Android UI probe
 
-**Host:** Kubuntu/Linux. **Target:** Android AVD.
+**Host:** Linux. **Target:** Android AVD.
 
 ## Scopo e limiti
 
@@ -16,6 +16,6 @@ Per uno step probe eseguito singolarmente, senza `--avd-name` viene richiesto di
 
 ## Evidenza runtime disponibile
 
-Il 26/12/2026, come parte del target aggregato su Kubuntu, il probe ha restituito PASS su `Medium_Phone_API_37.0` già attivo (`emulator-5554`). Ha acquisito uno screenshot PNG e una gerarchia UIAutomator di due nodi; cleanup app e port forwarding riuscito, AVD mantenuto acceso. Questa evidenza precede la selezione AVD per-esecuzione integrata nella PR #42; il runtime aggiornato deve ancora essere confermato su Kubuntu.
+Il 26/12/2026, come parte del target aggregato su Linux, il probe ha restituito PASS su `Medium_Phone_API_37.0` già attivo (`emulator-5554`). Ha acquisito uno screenshot PNG e una gerarchia UIAutomator di due nodi; cleanup app e port forwarding riuscito, AVD mantenuto acceso. Questa evidenza precede la selezione AVD per-esecuzione integrata nella PR #42; il runtime aggiornato deve ancora essere confermato su Linux.
 
 **Ultimo aggiornamento:** 2026-12-27.

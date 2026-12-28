@@ -1,6 +1,6 @@
 # Testing — Android
 
-**Host CI e sviluppo:** Ubuntu GitHub-hosted / Kubuntu Linux. **Target:** Android, API stabile corrente.
+**Host CI e sviluppo:** Ubuntu GitHub-hosted / Linux Linux. **Target:** Android, API stabile corrente.
 
 ## Copertura GitHub Actions
 
@@ -17,7 +17,7 @@ Il job Phone installa inoltre le librerie native Linux richieste dai test Rust e
 
 Il PASS certifica gli scenari, le immagini e i runner GitHub-hosted effettivamente individuati in quella esecuzione. Non certifica dispositivi fisici, OEM differenti, account Google reali o configurazioni locali personalizzate.
 
-## Esecuzione su Kubuntu
+## Esecuzione su Linux
 
 Per riprodurre le suite con un AVD locale:
 
@@ -39,7 +39,7 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 - La CI usa emulatori x86_64 con la più recente API stabile per cui è disponibile un'immagine Google APIs; non certifica ARM fisico o device OEM.
 - OAuth/Google Drive con credenziali reali resta una verifica separata.
 - Non installare né creare AVD locali come parte automatica dei test. Se la ricognizione non trova un AVD, segnalare BLOCKED e fermarsi.
-- Non ripetere su Kubuntu test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
+- Non ripetere su Linux test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
 **Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
 

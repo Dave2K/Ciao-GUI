@@ -4,7 +4,7 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 
 | Host | Root locale |
 |---|---|
-| Kubuntu | `/home/davide/My_Workspace/repos/Ciao-GUI` |
+| Linux | `/home/davide/My_Workspace/repos/Ciao-GUI` |
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
 | macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
 
@@ -51,7 +51,7 @@ La preparazione delle directory è idempotente e locale al clone. Stato e copert
 
 Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere i file aggiornati nel clone locale occorre comunque eseguire il pull.
 
-## Utility check-pull per Kubuntu
+## Utility check-pull per Linux
 
 L'utility Python è `scripts/chk-pull.py`. La CLI supporta un branch predefinito, ma nei comandi documentati e copiabili va sempre passato esplicitamente `--branch BRANCH`. Per la sincronizzazione ordinaria:
 
@@ -69,7 +69,7 @@ La sequenza è: verifica del repository e del remote `origin`; controllo della w
 
 Lo script non esegue stash, reset, clean o cambi branch forzati. Se il branch locale esiste già ma è divergente dal remoto, il pull fast-forward viene rifiutato senza riscrivere la storia. Il precedente collaudo Bash è una baseline storica e non certifica la nuova implementazione Python, che sarà verificata nel giro di test successivo.
 
-## Procedura di avvio Kubuntu
+## Procedura di avvio Linux
 
 Per una sessione ordinaria, dalla shell:
 

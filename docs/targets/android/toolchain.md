@@ -1,6 +1,6 @@
 # Toolchain — Android
 
-**Host operativo:** Kubuntu/Linux.
+**Host operativo:** Linux.
 
 La toolchain Android è gestita dalla task 30 UPDATE. Le release non vengono fissate nel progetto: l'updater interroga i cataloghi ufficiali e installa le release stabili più recenti disponibili. Le immagini preview/Beta/Canary non vengono selezionate automaticamente.
 

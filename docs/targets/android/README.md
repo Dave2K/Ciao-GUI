@@ -1,7 +1,7 @@
 # Target Android
 
 **ID nuovi:** `AND-###`  
-**Host:** Kubuntu/Linux. **Destinazione:** Native Android, con AVD come ambiente UI prioritario.
+**Host:** Linux. **Destinazione:** Native Android, con AVD come ambiente UI prioritario.
 
 ## Guide
 - [Ambiente](ambiente.md)

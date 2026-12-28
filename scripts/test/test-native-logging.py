@@ -156,7 +156,7 @@ def main() -> int:
 
         print("\n===== LIMITI NON COPERTI DA QUESTO TEST =====")
         print("DA VERIFICARE MANUALMENTE: apertura visiva del MessageBox dopo la registrazione.")
-        print("WRITE/FLUSH: guasti simulati nei test unitari; resta la conferma pratica sul filesystem Kubuntu.")
+        print("WRITE/FLUSH: guasti simulati nei test unitari; resta la conferma pratica sul filesystem Linux.")
         print("UI: il callback è invocato sul cambio sincrono di opened; il rendering grafico resta da verificare manualmente.")
         print("ESITO: test Rust, cablaggio statico, write/flush simulati e logger runtime; test UI end-to-end non eseguito.")
         return 0

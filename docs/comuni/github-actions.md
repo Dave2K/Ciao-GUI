@@ -19,7 +19,7 @@ Il workflow usa quattro gruppi di job GitHub-hosted su Ubuntu (qualità, updater
 - **Linux host infrastructure and Rust validation**: dipendenze di compilazione Native Linux, desktop-file-utils, Xvfb, Rust stable e target WASM; esecuzione del coordinatore workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, controllo di compilazione Native, test Native Logging e Storage, Native UI E2E su Xvfb, test backend Web, controllo WebAssembly e Web E2E con Trunk/Playwright/Chromium.
 - **Android emulator runtime**: matrice AVD Phone/Tablet. Un job preliminare interroga il catalogo Android SDK stabile e seleziona l'API più recente con system image Google APIs x86_64; il job prepara JDK corrente (minimo 17), Rust target Android, Gradle, SDK e NDK alle release stabili correnti e abilita KVM quando disponibile.
 
-Il job updater certifica l'aggiornamento reale desktop/Web e il successivo check-only su Ubuntu. Il job Linux host certifica i controlli desktop/Web e Native su Ubuntu, non l'integrazione KDE/Wayland. Il job Android Phone esegue la pipeline completa, gli strumenti Android e infine lo scenario App Test Runner `run_debug` con il launcher usato dalla task 05; verifica build/install/launch/cleanup PASS, test SKIP, app in primo piano e policy AVD `keep_open`. Il job Tablet esegue gli strumenti/lifecycle Android. Non vengono usati gli AVD locali di Kubuntu né dispositivi fisici.
+Il job updater certifica l'aggiornamento reale desktop/Web e il successivo check-only su Ubuntu. Il job Linux host certifica i controlli desktop/Web e Native su Ubuntu, non l'integrazione KDE/Wayland. Il job Android Phone esegue la pipeline completa, gli strumenti Android e infine lo scenario App Test Runner `run_debug` con il launcher usato dalla task 05; verifica build/install/launch/cleanup PASS, test SKIP, app in primo piano e policy AVD `keep_open`. Il job Tablet esegue gli strumenti/lifecycle Android. Non vengono usati gli AVD locali di Linux né dispositivi fisici.
 
 Tutti i job richiesti (qualità, updater Linux, infrastruttura Linux e matrice Android) devono terminare con successo integralmente. Un controllo FAIL/BLOCKED impedisce di considerare la PR pronta per l'integrazione.
 
@@ -50,9 +50,9 @@ Non chiedere all'utente di ripetere test già superati dalla CI sullo stesso com
 
 ## Limiti del controllo
 
-La CI Linux esegue l'updater reale desktop/Web su runner Ubuntu e l'updater Android sui runner emulatori; verifica build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless, desktop entry e runtime Android sull'API stabile risolta dinamicamente. Non certifica l'aggiornamento dell'ambiente Kubuntu locale, non verifica la sessione KDE/Wayland e non usa dispositivi fisici o account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
+La CI Linux esegue l'updater reale desktop/Web su runner Ubuntu e l'updater Android sui runner emulatori; verifica build e test Rust Native/Web, Native UI E2E su display X11 virtuale, Web E2E headless, desktop entry e runtime Android sull'API stabile risolta dinamicamente. Non certifica l'aggiornamento dell'ambiente Linux locale, non verifica la sessione KDE/Wayland e non usa dispositivi fisici o account/servizi esterni. Questi scenari restano disciplinati dalle guide dei target e vanno delegati soltanto quando non sono riproducibili in modo affidabile sui runner GitHub disponibili.
 
-La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Kubuntu, Windows, macOS, Android, iOS o Web.
+La CI non certifica la compatibilità multipiattaforma: il runner Ubuntu verifica soltanto i controlli esplicitamente elencati sopra. Un PASS non sostituisce le verifiche locali richieste per Linux, Windows, macOS, Android, iOS o Web.
 
 ## Applicazione del gate
 

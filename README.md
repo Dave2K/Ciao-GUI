@@ -6,12 +6,12 @@ Ciao-GUI è un'applicazione multipiattaforma sviluppata in Rust. Offre un'interf
 
 | Target | Host di sviluppo | Tecnologia |
 | --- | --- | --- |
-| Kubuntu / Linux desktop | Kubuntu | Native / Slint |
+| Linux desktop | Linux | Native / Slint |
 | Windows desktop | VM Windows | Native / Slint |
 | macOS desktop | VM macOS | Native / Slint |
-| Android | Kubuntu/Linux | Native / Slint, Android SDK/NDK |
+| Android | Linux | Native / Slint, Android SDK/NDK |
 | iOS | macOS | Native / Slint, Xcode |
-| Web | Kubuntu, Windows o macOS | Leptos / WebAssembly |
+| Web | Linux, Windows o macOS | Leptos / WebAssembly |
 
 ## Funzionalità
 
@@ -24,7 +24,7 @@ Ciao-GUI è un'applicazione multipiattaforma sviluppata in Rust. Offre un'interf
 
 La root Git contiene il workspace Cargo, `sources/`, `scripts/`, `docs/` e le configurazioni VS Code. Ogni piattaforma mantiene il proprio clone Git locale indipendente. La sincronizzazione avviene tramite commit, push e pull; la directory `build/` è locale a ogni clone ed esclusa da Git.
 
-I workspace VS Code versionati sono `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` e `Ciao-GUI.macOS.code-workspace`.
+I workspace VS Code versionati sono `Ciao-GUI.Linux.code-workspace`, `Ciao-GUI.Windows.code-workspace` e `Ciao-GUI.macOS.code-workspace`.
 
 ## Documentazione
 
@@ -32,7 +32,7 @@ La documentazione è organizzata per ambito, per limitare il contesto consultato
 
 - [Generali](docs/generali/README.md): prodotto, architettura e decisioni.
 - [Comuni](docs/comuni/README.md): regole e procedure condivise.
-- [Target](docs/targets/README.md): guide separate per Kubuntu, Windows, macOS, Android, iOS e Web.
+- [Target](docs/targets/README.md): guide separate per Linux, Windows, macOS, Android, iOS e Web.
 - [Indice completo e regole di consultazione](docs/README.md).
 
 Quando si lavora su un target, consultare le informazioni generali necessarie, le sole regole comuni pertinenti e i documenti del target attivo. Non trasferire risultati o verifiche da una piattaforma all'altra senza evidenze specifiche.

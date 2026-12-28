@@ -98,7 +98,7 @@ Manifest: `sources/apps/web-server/Cargo.toml`.
 
 È un binario separato dal frontend WebAssembly. Espone il backend HTTP locale su loopback per configurazione OAuth, scambio del codice, conservazione del refresh token nel portachiavi del sistema e trasferimento del file JSON Google Drive. Usa `ciao-core` per validare e deserializzare l'archivio importato. Client Secret e refresh token restano lato backend e non vengono incorporati nel bundle WASM.
 
-Gli script Web avviano automaticamente il backend su Kubuntu/Linux e Windows; lo script macOS al momento avvia soltanto Trunk. Il frontend usa l'indirizzo loopback `127.0.0.1:8081`: questa differenza è un limite operativo documentato nel registro dei problemi.
+Gli script Web avviano automaticamente il backend su Linux e Windows; lo script macOS al momento avvia soltanto Trunk. Il frontend usa l'indirizzo loopback `127.0.0.1:8081`: questa differenza è un limite operativo documentato nel registro dei problemi.
 ## Package Android esterno al workspace
 
 \`sources/crates/robius-android-env\` contiene il package \`robius-android-env\`, ma **non è un membro del workspace principale**.

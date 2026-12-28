@@ -138,7 +138,7 @@ Endpoint implementati:
 
 Il backend usa `CIAO_GUI_WEB_ORIGIN` per configurare l'origine consentita; il default del codice è `http://127.0.0.1:8080`. I nomi delle variabili per le credenziali sono `CIAO_GUI_GOOGLE_WEB_CLIENT_ID` e `CIAO_GUI_GOOGLE_WEB_CLIENT_SECRET`. Le configurazioni dei file sono specifiche per il backend Web e non vanno confuse con i file OAuth Native Desktop.
 
-Le integrazioni operative sono predisposte per Kubuntu/Linux e Windows. Il comportamento Web su macOS non va dichiarato supportato per il backend finché non viene collaudato e documentato separatamente.
+Le integrazioni operative sono predisposte per Linux e Windows. Il comportamento Web su macOS non va dichiarato supportato per il backend finché non viene collaudato e documentato separatamente.
 
 ## 6. Asset condivisi
 

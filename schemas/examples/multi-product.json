@@ -90,7 +90,7 @@
   "hosts": [
     {
       "id": "host.kubuntu",
-      "name": "Kubuntu development host",
+      "name": "Linux development host",
       "roles": [
         "development",
         "build",

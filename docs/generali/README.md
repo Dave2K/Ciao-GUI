@@ -18,7 +18,7 @@ Contiene informazioni valide per l'intero progetto, indipendenti dall'host o dal
 
 ## Regola
 
-Questi documenti descrivono il progetto complessivo. Non inserirvi procedure specifiche di Kubuntu, Windows, macOS, Android, iOS o Web: collocarle nel relativo target. I dettagli comuni a tutte le piattaforme appartengono a [comuni](../comuni/README.md).
+Questi documenti descrivono il progetto complessivo. Non inserirvi procedure specifiche di Linux, Windows, macOS, Android, iOS o Web: collocarle nel relativo target. I dettagli comuni a tutte le piattaforme appartengono a [comuni](../comuni/README.md).
 
 ## Cronologia
 

@@ -4,16 +4,16 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 
 | Target | Prefisso ID | Host di sviluppo | Cartella |
 |---|---|---|---|
-| Kubuntu / Linux desktop | `KUB` | Kubuntu | [kubuntu/](kubuntu/README.md) |
+| Linux desktop | `LIN` | Linux | [Linux](kubuntu/README.md) |
 | Windows desktop | `WIN` | VM Windows | [windows/](windows/README.md) |
 | macOS desktop | `MAC` | VM macOS | [macos/](macos/README.md) |
-| Android | `AND` | Kubuntu/Linux | [android/](android/README.md) |
+| Android | `AND` | Linux | [android/](android/README.md) |
 | iOS | `IOS` | macOS con Xcode | [ios/](ios/README.md) |
-| Web | `WEB` | Kubuntu, Windows o macOS | [web/](web/README.md) |
+| Web | `WEB` | Linux, Windows o macOS | [web/](web/README.md) |
 
 ## Guide omologhe
 
-| Argomento | Kubuntu | Windows | macOS | Android | iOS | Web |
+| Argomento | Linux | Windows | macOS | Android | iOS | Web |
 |---|---|---|---|---|---|---|
 | Ambiente | [ambiente](kubuntu/ambiente.md) | [ambiente](windows/ambiente.md) | [ambiente](macos/ambiente.md) | [ambiente](android/ambiente.md) | [ambiente](ios/ambiente.md) | [ambiente](web/ambiente.md) |
 | Build | [build](kubuntu/build.md) | [build](windows/build.md) | [build](macos/build.md) | [build](android/build.md) | [build](ios/build.md) | [build](web/build.md) |
@@ -28,7 +28,7 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 - [iOS](ios/problemi.md)
 - [Web](web/problemi.md)
 
-Kubuntu e Windows non hanno un file `problemi.md` perché non risultano problemi esclusivi aperti per questi target. Crearlo quando necessario.
+Linux e Windows non hanno un file `problemi.md` perché non risultano problemi esclusivi aperti per questi target. Crearlo quando necessario.
 
 ## Regole di isolamento
 

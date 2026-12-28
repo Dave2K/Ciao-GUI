@@ -150,7 +150,7 @@
   "hosts": [
     {
       "id": "host.kubuntu",
-      "name": "Kubuntu / Linux",
+      "name": "Linux",
       "description": "Host principale di sviluppo; compila e testa Native Linux e Android e supporta sviluppo/test Web.",
       "roles": [
         "development",

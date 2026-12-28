@@ -1,4 +1,4 @@
-# Toolchain — Kubuntu / Linux desktop
+# Toolchain — Linux desktop
 
 ## Dipendenze desktop
 
@@ -12,7 +12,7 @@ sudo apt install --no-install-recommends \
   libwayland-dev libxkbcommon-dev libfontconfig-dev
 ```
 
-Non installare GTK3/GTK4 come dipendenza di compilazione: il file picker usa XDG Desktop Portal. A runtime deve essere disponibile un portale compatibile (su Kubuntu, normalmente l'integrazione KDE).
+Non installare GTK3/GTK4 come dipendenza di compilazione: il file picker usa XDG Desktop Portal. A runtime deve essere disponibile un portale compatibile (su Linux, normalmente l'integrazione KDE).
 
 ## Rust e test Web
 

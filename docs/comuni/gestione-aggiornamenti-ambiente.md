@@ -1,6 +1,6 @@
 # Gestione degli aggiornamenti dell'ambiente
 
-Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La policy latest-stable è stata applicata in questa fase a Linux/Kubuntu e Android da host Linux; Windows, macOS e iOS sono parcheggiati e non vengono dichiarati migrati.
+Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La policy latest-stable è stata applicata in questa fase a Linux e Android da host Linux; Windows, macOS e iOS sono parcheggiati e non vengono dichiarati migrati.
 
 ## Regola
 
@@ -25,7 +25,7 @@ Gli aggiornamenti devono rispettare i vincoli dichiarati dai manifest e dalle gu
 ## Ambito
 
 Gli strumenti e i componenti specifici di ciascun host sono definiti nelle guide:
-- [Kubuntu/Linux](../targets/kubuntu/toolchain.md) e [Android](../targets/android/toolchain.md)
+- [Linux](../targets/kubuntu/toolchain.md) e [Android](../targets/android/toolchain.md)
 - [Windows](../targets/windows/toolchain.md)
 - [macOS](../targets/macos/toolchain.md) e [iOS](../targets/ios/toolchain.md)
 - [Web](../targets/web/toolchain.md)

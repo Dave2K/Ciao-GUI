@@ -34,7 +34,7 @@ pub(crate) fn TodoPage(current_page: ReadSignal<String>, state: TodoState) -> im
         signal("Verifica del servizio Google Drive locale…".to_owned());
 
     // Recupera dal backend soltanto il Client ID pubblico e lo stato della connessione.
-    // Il Client Secret e i token restano sul server Kubuntu.
+    // Il Client Secret e i token restano sul server Linux.
     {
         let set_client_id = set_drive_client_id;
         let set_configured = set_drive_configured;

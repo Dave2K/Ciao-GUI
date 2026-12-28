@@ -4,10 +4,10 @@ La directory `scripts/` contiene launcher, build helper, test runner, controlli 
 
 ## Strategia di migrazione multipiattaforma
 
-La conversione degli script in Python segue l'ordine Kubuntu/Linux → Windows → macOS/iOS, ma **è temporaneamente subordinata alla centralizzazione della configurazione in `project.json`**. Prima si stabilizzano modello dati, schema, lettore comune e migrazione degli strumenti già disponibili; soltanto dopo riprende la conversione delle implementazioni Windows e macOS/iOS.
+La conversione degli script in Python segue l'ordine Linux → Windows → macOS/iOS, ma **è temporaneamente subordinata alla centralizzazione della configurazione in `project.json`**. Prima si stabilizzano modello dati, schema, lettore comune e migrazione degli strumenti già disponibili; soltanto dopo riprende la conversione delle implementazioni Windows e macOS/iOS.
 
 Quando la conversione riprenderà:
-1. **Kubuntu/Linux:** completare e validare la prima implementazione funzionante basata sul contratto centralizzato.
+1. **Linux:** completare e validare la prima implementazione funzionante basata sul contratto centralizzato.
 2. **Windows:** riutilizzare la logica Python realizzata su Linux e adattare le sole differenze necessarie per il sistema operativo e i relativi strumenti.
 3. **macOS/iOS:** riutilizzare la stessa base Python e affrontare separatamente le integrazioni specifiche Apple, Xcode, firma, provisioning e toolchain iOS.
 
@@ -61,7 +61,7 @@ La funzione comune `report(message, verbalize)` centralizza l'avanzamento: in mo
 
 ## Registro e tracciabilità
 
-[Stato conversione strumenti Python](stato-strumenti.md) è la fonte canonica dell'avanzamento. Va aggiornato nel repository insieme a ogni fase significativa, indicando implementazione, configurazione JSON, test e risultati, stato distinto per Kubuntu/Linux, Windows e macOS/iOS, attività residue e decisioni aperte. Gli esiti sono PASS, FAIL, NON ESEGUITO e NON APPLICABILE. Un test simulato non sostituisce una prova runtime e un risultato su una piattaforma non certifica le altre.
+[Stato conversione strumenti Python](stato-strumenti.md) è la fonte canonica dell'avanzamento. Va aggiornato nel repository insieme a ogni fase significativa, indicando implementazione, configurazione JSON, test e risultati, stato distinto per Linux, Windows e macOS/iOS, attività residue e decisioni aperte. Gli esiti sono PASS, FAIL, NON ESEGUITO e NON APPLICABILE. Un test simulato non sostituisce una prova runtime e un risultato su una piattaforma non certifica le altre.
 
 ## Aree
 
@@ -78,9 +78,9 @@ La funzione comune `report(message, verbalize)` centralizza l'avanzamento: in mo
 
 ## Procedura ambiente
 
-La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Kubuntu e macOS. I controlli diagnostici iniziali e finali sono integrati direttamente negli script di aggiornamento; non esistono helper autonomi `check-environment` né una task 23 separata.
+La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` è l'unico punto di ingresso per il mantenimento dell'ambiente su Windows, Linux e macOS. I controlli diagnostici iniziali e finali sono integrati direttamente negli script di aggiornamento; non esistono helper autonomi `check-environment` né una task 23 separata.
 
-Su Kubuntu/Linux la task invoca `scripts/setup/update-environment/update-environment.py`, che legge la sezione `execution.environment` di `project.json`; esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. macOS e Windows usano ancora i rispettivi strumenti di piattaforma. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Per le estensioni VS Code, tutti gli script interrogano il Marketplace, confrontano le versioni installate e saltano i download non necessari; se il Marketplace non è raggiungibile, non forzano l'aggiornamento delle estensioni già presenti. Su Windows e Linux, per Playwright il controllo confronta le directory delle revisioni previste dal comando `install --dry-run chromium` con quelle presenti nell'inventario `install --list`, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. Su Linux il pacchetto Python è isolato nel virtualenv indicato da `execution.environment.platform.linux.targets.web.modules.python.playwright.virtualenv`; le dipendenze di sistema Chromium sono predisposte tramite APT. La suite usa il percorso configurato e non ripiega su un Python globale se il virtualenv manca. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
+Su Linux la task invoca `scripts/setup/update-environment/update-environment.py`, che legge la sezione `execution.environment` di `project.json`; esegue i controlli iniziali, applica gli interventi previsti per i componenti mancanti o obsoleti e ripete i controlli. macOS e Windows usano ancora i rispettivi strumenti di piattaforma. Prima di ogni download confronta le versioni/revisioni installate con quelle richieste o disponibili, direttamente oppure tramite il package manager ufficiale. Per le estensioni VS Code, tutti gli script interrogano il Marketplace, confrontano le versioni installate e saltano i download non necessari; se il Marketplace non è raggiungibile, non forzano l'aggiornamento delle estensioni già presenti. Su Windows e Linux, per Playwright il controllo confronta le directory delle revisioni previste dal comando `install --dry-run chromium` con quelle presenti nell'inventario `install --list`, includendo Chromium, Headless Shell e componenti ausiliari; le revisioni mancanti o discordanti sono avvisi iniziali e vengono installate soltanto se necessario. Su Linux il pacchetto Python è isolato nel virtualenv indicato da `execution.environment.platform.linux.targets.web.modules.python.playwright.virtualenv`; le dipendenze di sistema Chromium sono predisposte tramite APT. La suite usa il percorso configurato e non ripiega su un Python globale se il virtualenv manca. I prerequisiti ancora mancanti diventano errori nella verifica finale. Le anomalie non correggibili automaticamente restano segnalate. Non esegue aggiornamenti generali del sistema operativo.
 
 ## Regole di sicurezza
 

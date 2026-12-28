@@ -1,6 +1,6 @@
 # Testing — Web
 
-**Host:** Kubuntu/Linux e Windows. **Target:** frontend Leptos/WebAssembly; backend locale Google Drive verificato separatamente.
+**Host:** Linux e Windows. **Target:** frontend Leptos/WebAssembly; backend locale Google Drive verificato separatamente.
 
 ## Step automatici
 
@@ -10,7 +10,7 @@
 | Check WebAssembly | `python3 scripts/test/test-suite.py --step wasm` | Compilazione frontend per `wasm32-unknown-unknown` |
 | Browser E2E | `python3 scripts/test/test-suite.py --step web-e2e` | Avvio Trunk, Chromium headless, navigazione, To Do, IndexedDB e import/export JSON |
 
-La CI Linux esegue tutti e tre gli step su un runner Ubuntu GitHub-hosted: installa Trunk, crea il virtualenv Playwright dichiarato in `project.json`, installa Chromium e lancia il browser E2E. Il PASS è riferito a Ubuntu e non certifica l'avvio del launcher interattivo in una sessione Kubuntu, Windows o macOS.
+La CI Linux esegue tutti e tre gli step su un runner Ubuntu GitHub-hosted: installa Trunk, crea il virtualenv Playwright dichiarato in `project.json`, installa Chromium e lancia il browser E2E. Il PASS è riferito a Ubuntu e non certifica l'avvio del launcher interattivo in una sessione Linux, Windows o macOS.
 
 Su Linux la suite usa esclusivamente l'interprete nel percorso `execution.environment.platform.linux.targets.web.modules.python.playwright.virtualenv`. Se il virtualenv configurato non esiste, lo step è BLOCKED; non viene usato implicitamente il Python globale. Il test passa lo stesso `-c FILE` al processo figlio e risolve Cargo target, distribuzione E2E, log e report tramite `execution.build_layout`.
 
@@ -23,7 +23,7 @@ Il runner Windows usa l'interprete Python configurato dall'ambiente e il layout 
 - Il browser E2E non usa credenziali reali e non certifica OAuth o Google Drive.
 - Il backend locale va verificato separatamente su ciascun host.
 - Il supporto macOS resta da adattare; Safari iOS non è coperto dal test Playwright desktop.
-- Non ripetere su Kubuntu test E2E già superati dalla CI sullo stesso commit con copertura equivalente; restano le verifiche del launcher e della sessione grafica specifica dell'host.
+- Non ripetere su Linux test E2E già superati dalla CI sullo stesso commit con copertura equivalente; restano le verifiche del launcher e della sessione grafica specifica dell'host.
 
 ## Report
 

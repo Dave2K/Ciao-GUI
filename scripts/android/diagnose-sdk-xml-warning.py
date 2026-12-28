@@ -348,7 +348,7 @@ def main() -> int:
     )
     args = parser.parse_args()
     if not sys.platform.startswith("linux"):
-        print("Questa diagnostica è prevista per Kubuntu/Linux.", file=sys.stderr)
+        print("Questa diagnostica è prevista per Linux.", file=sys.stderr)
         return 1
     root = ROOT
     os.chdir(root)

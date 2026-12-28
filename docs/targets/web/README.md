@@ -1,7 +1,7 @@
 # Target Web
 
 **ID nuovi:** `WEB-###`  
-**Host di sviluppo:** Kubuntu, Windows o macOS. **Destinazione:** Leptos/WebAssembly nel browser; il backend locale Google Drive ha disponibilità specifica per host.
+**Host di sviluppo:** Linux, Windows o macOS. **Destinazione:** Leptos/WebAssembly nel browser; il backend locale Google Drive ha disponibilità specifica per host.
 
 ## Guide
 - [Ambiente](ambiente.md)

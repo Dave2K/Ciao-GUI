@@ -76,11 +76,11 @@
 
 ## D-010 — Build mobile assegnate agli host compatibili
 
-**Decisione attuale:** Android viene costruito su Kubuntu/Linux; iOS viene costruito su macOS/Xcode; Windows e macOS gestiscono i rispettivi target desktop.
+**Decisione attuale:** Android viene costruito su Linux; iOS viene costruito su macOS/Xcode; Windows e macOS gestiscono i rispettivi target desktop.
 
 **Evidenza:** script Android/iOS, controlli ambiente e guide toolchain.
 
-**Vincolo operativo:** non spostare Android sulla VM Windows o la build iOS su Kubuntu.
+**Vincolo operativo:** non spostare Android sulla VM Windows o la build iOS su Linux.
 
 ## D-011 — Tracciabilità temporale delle attività
 
@@ -95,7 +95,7 @@
 
 **Decisione attuale:** anticipare la centralizzazione della configurazione in `project.json` rispetto al completamento della conversione degli strumenti Bash/PowerShell su Windows e macOS. Il contratto dovrà comprendere sia la descrizione strutturale del progetto sia i dati operativi condivisi necessari agli strumenti, inclusa la matrice host-target e le abilitazioni.
 
-**Motivazione:** completare prima le conversioni multipiattaforma e modificare successivamente ogni strumento per introdurre la configurazione centrale produrrebbe lavoro duplicato e più cicli di adeguamento. La prima implementazione viene quindi consolidata su Kubuntu e successivamente riutilizzata sugli altri host.
+**Motivazione:** completare prima le conversioni multipiattaforma e modificare successivamente ogni strumento per introdurre la configurazione centrale produrrebbe lavoro duplicato e più cicli di adeguamento. La prima implementazione viene quindi consolidata su Linux e successivamente riutilizzata sugli altri host.
 
 **Vincoli:**
 - `project.json` è la fonte canonica dei dati strutturati propri del progetto e dei parametri operativi condivisi.
@@ -103,9 +103,9 @@
 - Segreti, credenziali, identificativi di dispositivi e percorsi assoluti o preferenze strettamente locali restano fuori dal file versionato.
 - Stato di implementazione, abilitazione e verifica sono dimensioni distinte; lo stato runtime dell'ambiente non viene memorizzato come configurazione statica.
 - Gli strumenti selezionano la configurazione tramite `-c FILE`; in assenza del parametro usano il `project.json` canonico della repository.
-- La conversione Bash/PowerShell residua riprende dopo la stabilizzazione del contratto e della prima implementazione Kubuntu.
+- La conversione Bash/PowerShell residua riprende dopo la stabilizzazione del contratto e della prima implementazione Linux.
 
-**Stato:** decisione approvata; contratto v2, primi consumer Linux e tool Android migrati. CI PASS 11/11 gruppi; verifica runtime Kubuntu e migrazione degli altri consumer ancora da completare.
+**Stato:** decisione approvata; contratto v2, primi consumer Linux e tool Android migrati. CI PASS 11/11 gruppi; verifica runtime Linux e migrazione degli altri consumer ancora da completare.
 
 ## Manutenzione del registro
 

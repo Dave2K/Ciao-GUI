@@ -1,6 +1,6 @@
-# Testing — Kubuntu / Linux desktop
+# Testing — Linux desktop
 
-**Host:** Kubuntu/Linux. **Target:** Native desktop, Web e Android tools.
+**Host:** Linux. **Target:** Native desktop, Web e Android tools.
 
 ## Copertura GitHub Actions
 
@@ -34,13 +34,13 @@ Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selez
 
 La suite legge timeout, interprete Playwright, directory di build, log e report da `project.json`. Quando viene passato `-c FILE`, lo stesso documento è propagato agli step figli. Le directory di report sono dichiarate in `execution.build_layout`; il percorso predefinito host è `build/linux/test-reports/`.
 
-## Verifiche specifiche di Kubuntu
+## Verifiche specifiche di Linux
 
 Le verifiche seguenti non sono sostituite dal runner Ubuntu:
 
 - sessione grafica KDE/Wayland e comportamento della desktop entry nella sessione reale;
 - avvio dei launcher Native Debug/Release e Web Debug/Release sull'host;
-- esecuzione non distruttiva dell'updater sullo stato reale di Kubuntu e verifica della toolchain già installata;
+- esecuzione non distruttiva dell'updater sullo stato reale di Linux e verifica della toolchain già installata;
 - profili AVD locali personalizzati o dispositivi fisici differenti dall'emulatore x86_64/API stabile selezionato da GitHub Actions.
 
 Non ripetere test unitari, build, E2E o suite emulator già superati su GitHub sullo stesso commit con copertura equivalente. Richiedere prove locali soltanto per gli aspetti host-specifici elencati sopra o per dispositivi/AVD con configurazione diversa da quella CI.
@@ -49,6 +49,6 @@ Non ripetere test unitari, build, E2E o suite emulator già superati su GitHub s
 
 I report della suite sono scritti nella directory di report host dichiarata in `execution.build_layout`. Il runner mantiene output essenziale predefinito e supporta `--verbose` per la diagnostica; stdout/stderr dei processi figli sono inoltrati in tempo reale e conservati nei log.
 
-Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Kubuntu, Windows, macOS, Android o iOS senza la relativa prova.
+Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Linux, Windows, macOS, Android o iOS senza la relativa prova.
 
 **Ultimo aggiornamento:** 2026-12-28 — aggiornato il conteggio a 64 test updater e documentato il filtro delle system image Android stabili introdotto con PR #60.
