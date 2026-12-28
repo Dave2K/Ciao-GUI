@@ -71,10 +71,10 @@ def build_invocation(
 ) -> tuple[list[str], dict[str, str]]:
     project = project or load_project_config(repo_dir, config_path)
     cargo_target = resolve_build_layout_path(
-        repo_dir, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+        repo_dir, project, "host.linux", "target.native-linux-desktop", "native/cargo",
     )
     log_dir = resolve_build_layout_path(
-        repo_dir, project, "host.kubuntu", "target.native-linux-desktop", f"native/logs/{profile}",
+        repo_dir, project, "host.linux", "target.native-linux-desktop", f"native/logs/{profile}",
     )
     cargo_args = ["run", "--locked"]
     if profile == "release":
