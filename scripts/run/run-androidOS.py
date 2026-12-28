@@ -20,7 +20,7 @@ def build_command(arguments: Sequence[str]) -> list[str]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     if not sys.platform.startswith("linux"):
-        print("Questo launcher Android deve essere eseguito su Kubuntu/Linux.", file=sys.stderr)
+        print("Questo launcher Android deve essere eseguito su Linux.", file=sys.stderr)
         return 1
     if not RUNNER.is_file():
         print(f"Orchestratore Android non trovato: {RUNNER}", file=sys.stderr)

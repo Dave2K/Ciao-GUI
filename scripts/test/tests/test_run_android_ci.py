@@ -218,12 +218,22 @@ class RunAndroidCiTests(unittest.TestCase):
             MODULE.run_run_only_scenario("Ciao_CI_Phone", runner=runner), 1
         )
 
-    def test_kubuntu_run_task_is_available_from_shared_vscode_tasks(self):
-        task_document = json.loads(
+    def test_linux_workspace_defines_the_android_run_task(self):
+        shared = json.loads(
             (ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8")
         )
-        tasks = task_document["tasks"]
-        task = next(item for item in tasks if item["label"] == "05 RUN - Android (Kubuntu)")
+        self.assertFalse(
+            any(
+                task["label"].startswith("05 RUN - Android")
+                for task in shared["tasks"]
+            )
+        )
+
+        workspace = json.loads(
+            (ROOT / "Ciao-GUI.Linux.code-workspace").read_text(encoding="utf-8")
+        )
+        tasks = workspace["tasks"]["tasks"]
+        task = next(item for item in tasks if item["label"] == "05 RUN - Android (Linux)")
         self.assertEqual(task["type"], "process")
         self.assertEqual(task["command"], "python3")
         self.assertEqual(
@@ -231,13 +241,18 @@ class RunAndroidCiTests(unittest.TestCase):
             ["scripts/run/run-androidOS.py", "--scenario", "run"],
         )
         self.assertEqual(task["options"]["cwd"], "${workspaceFolder}")
-        self.assertEqual(task["linux"]["command"], "python3")
-        self.assertEqual(task["windows"]["command"], "python")
+        self.assertNotIn("windows", task)
+        self.assertNotIn("osx", task)
 
-        workspace = json.loads(
-            (ROOT / "Ciao-GUI.Kubuntu.code-workspace").read_text(encoding="utf-8")
-        )
-        self.assertNotIn("tasks", workspace)
+        for workspace_name in ("Ciao-GUI.Windows.code-workspace", "Ciao-GUI.macOS.code-workspace"):
+            other_workspace = json.loads(
+                (ROOT / workspace_name).read_text(encoding="utf-8")
+            )
+            other_tasks = other_workspace.get("tasks", {}).get("tasks", [])
+            self.assertNotIn(
+                "05 RUN - Android (Linux)",
+                [item.get("label") for item in other_tasks],
+            )
 
 
 if __name__ == "__main__":

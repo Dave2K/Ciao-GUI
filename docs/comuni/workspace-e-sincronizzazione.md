@@ -17,7 +17,7 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 3. Prima di un pull verificare e salvaguardare le modifiche locali.
 4. Usare `git pull --ff-only origin main` per la sincronizzazione ordinaria; non creare merge impliciti.
 5. La directory `build/` è locale a ogni clone, ignorata da Git; non copiare cache o artefatti tra host.
-6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Kubuntu.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
+6. Aprire il workspace VS Code specifico del sistema: `Ciao-GUI.Linux.code-workspace`, `Ciao-GUI.Windows.code-workspace` o `Ciao-GUI.macOS.code-workspace`.
 7. La configurazione comune in `.vscode/settings.json` abilita `"git.autofetch": true`. VS Code esegue quindi periodicamente un fetch in background (intervallo predefinito 180 secondi), senza integrare automaticamente i commit nel clone. Il fetch automatico dipende anche da VS Code, rete, autenticazione Git e disponibilità del remote; non sostituisce il pull esplicito.
 
 ## Flusso di modifica e integrazione tramite Pull Request
