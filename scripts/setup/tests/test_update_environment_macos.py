@@ -1,0 +1,186 @@
+from __future__ import annotations
+
+import importlib.util
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+MODULE_PATH = Path(__file__).resolve().parents[1] / "update-environment-macos.py"
+SPEC = importlib.util.spec_from_file_location("update_environment_macos", MODULE_PATH)
+assert SPEC and SPEC.loader
+module = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(module)
+
+
+class UpdateEnvironmentMacOSTests(unittest.TestCase):
+    def test_repository_root_is_derived_from_script(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Ciao-GUI"
+            (root / "scripts" / "setup").mkdir(parents=True)
+            (root / "Cargo.toml").write_text("[workspace]\n", encoding="utf-8")
+            (root / "Cargo.lock").write_text("version = 4\n", encoding="utf-8")
+            script = root / "scripts" / "setup" / "update-environment-macos.py"
+            script.touch()
+
+            def runner(command, **kwargs):
+                self.assertEqual(command[:2], ["git", "-C"])
+                return subprocess.CompletedProcess(command, 0, str(root) + "\n", "")
+
+            self.assertEqual(
+                module.repository_root(script, which=lambda name: "/usr/bin/git", runner=runner),
+                root,
+            )
+
+    def test_repository_root_requires_cargo_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Ciao-GUI"
+            (root / "scripts" / "setup").mkdir(parents=True)
+            script = root / "scripts" / "setup" / "update-environment-macos.py"
+            script.touch()
+            with self.assertRaisesRegex(module.UpdateEnvironmentError, "Cargo.toml o Cargo.lock"):
+                module.repository_root(script, which=lambda name: "/usr/bin/git")
+
+    def test_repository_root_requires_git(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Ciao-GUI"
+            (root / "scripts" / "setup").mkdir(parents=True)
+            (root / "Cargo.toml").touch()
+            (root / "Cargo.lock").touch()
+            script = root / "scripts" / "setup" / "update-environment-macos.py"
+            script.touch()
+            with self.assertRaisesRegex(module.UpdateEnvironmentError, "Git non è installato"):
+                module.repository_root(script, which=lambda name: None)
+
+    def test_repository_root_rejects_a_different_git_root(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "Ciao-GUI"
+            other = Path(temporary) / "Other"
+            (root / "scripts" / "setup").mkdir(parents=True)
+            other.mkdir()
+            (root / "Cargo.toml").touch()
+            (root / "Cargo.lock").touch()
+            script = root / "scripts" / "setup" / "update-environment-macos.py"
+            script.touch()
+
+            def runner(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, str(other) + "\n", "")
+
+            with self.assertRaisesRegex(module.UpdateEnvironmentError, "non coincide"):
+                module.repository_root(
+                    script, which=lambda name: "/usr/bin/git", runner=runner
+                )
+
+    def test_rejects_non_macos_before_running_commands(self):
+        with patch.object(module.platform, "system", return_value="Linux"):
+            with patch.object(module.subprocess, "run") as runner:
+                self.assertEqual(module.main([], script_file=MODULE_PATH), 1)
+        runner.assert_not_called()
+
+    def test_ios_targets_for_apple_silicon(self):
+        self.assertEqual(
+            module.ios_rust_targets("arm64"),
+            ("aarch64-apple-ios-sim", "aarch64-apple-ios"),
+        )
+
+    def test_ios_targets_for_intel(self):
+        self.assertEqual(
+            module.ios_rust_targets("x86_64"),
+            ("x86_64-apple-ios", "aarch64-apple-ios"),
+        )
+
+    def test_rejects_unknown_mac_architecture(self):
+        with self.assertRaisesRegex(module.UpdateEnvironmentError, "Architettura macOS non supportata"):
+            module.ios_rust_targets("i386")
+
+    def test_bash_homebrew_formula_uses_source_on_intel(self):
+        self.assertEqual(
+            module.brew_formula_command("bash", installed=False, architecture="x86_64"),
+            ["brew", "install", "--build-from-source", "--formula", "bash"],
+        )
+        self.assertEqual(
+            module.brew_formula_command("bash", installed=True, architecture="x86_64"),
+            ["brew", "upgrade", "--build-from-source", "--formula", "bash"],
+        )
+
+    def test_other_formulas_use_homebrew_bottles(self):
+        self.assertEqual(
+            module.brew_formula_command("python", installed=False, architecture="x86_64"),
+            ["brew", "install", "--formula", "python"],
+        )
+        self.assertEqual(
+            module.brew_formula_command("bash", installed=False, architecture="arm64"),
+            ["brew", "install", "--formula", "bash"],
+        )
+
+    def test_parses_rust_and_bash_version_strings(self):
+        self.assertEqual(module.parse_version("rustc 1.95.0 (abc123)"), (1, 95, 0))
+        self.assertEqual(module.parse_version("GNU bash, version 5.2.37(1)-release"), (5, 2, 37))
+        self.assertIsNone(module.parse_version("version unknown"))
+
+    def test_compares_versions_numerically(self):
+        self.assertTrue(module.version_at_least("5.2.0", "4.0.0"))
+        self.assertFalse(module.version_at_least("5.9.0", "5.10.0"))
+        self.assertTrue(module.version_at_least("1.10.0", "1.9.9"))
+
+    def test_extension_command_installs_missing_extension_at_marketplace_version(self):
+        self.assertEqual(
+            module.extension_install_command("openai.chatgpt", None, "1.2.3"),
+            ["code", "--install-extension", "openai.chatgpt@1.2.3"],
+        )
+
+    def test_extension_command_installs_missing_extension_without_marketplace_version(self):
+        self.assertEqual(
+            module.extension_install_command("openai.chatgpt", None, None),
+            ["code", "--install-extension", "openai.chatgpt"],
+        )
+
+    def test_extension_command_updates_only_outdated_extension(self):
+        self.assertEqual(
+            module.extension_install_command("openai.chatgpt", "1.2.2", "1.2.3"),
+            ["code", "--install-extension", "openai.chatgpt@1.2.3"],
+        )
+        self.assertIsNone(
+            module.extension_install_command("openai.chatgpt", "1.2.3", "1.2.3")
+        )
+        self.assertIsNone(
+            module.extension_install_command("openai.chatgpt", "1.2.4", "1.2.3")
+        )
+
+    def test_extension_with_unverifiable_marketplace_version_is_left_unchanged(self):
+        self.assertIsNone(
+            module.extension_install_command("openai.chatgpt", "1.2.3", None)
+        )
+
+    def test_run_required_command_raises_with_output_on_failure(self):
+        def runner(command, **kwargs):
+            return subprocess.CompletedProcess(command, 7, "", "brew unavailable")
+
+        with self.assertRaisesRegex(module.UpdateEnvironmentError, "brew unavailable"):
+            module.run_required_command(
+                ["brew", "update"],
+                cwd=Path("/tmp/Ciao-GUI"),
+                runner=runner,
+                label="Aggiornamento Homebrew",
+            )
+
+    def test_run_required_command_returns_completed_result(self):
+        expected = subprocess.CompletedProcess(["git", "--version"], 0, "git version 2.0", "")
+
+        def runner(command, **kwargs):
+            return expected
+
+        self.assertIs(
+            module.run_required_command(
+                ["git", "--version"],
+                cwd=Path("/tmp/Ciao-GUI"),
+                runner=runner,
+                label="Git",
+            ),
+            expected,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
