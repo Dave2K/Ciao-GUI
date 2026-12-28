@@ -136,7 +136,10 @@ def validate_task_document(
         if not has_command and dependencies is None:
             errors.append(f"{prefix}: specificare command oppure dependsOn non vuoto.")
         depends_order = task.get("dependsOrder")
-        if depends_order is not None and depends_order not in {"parallel", "sequence"}:
+        if depends_order is not None and (
+            not isinstance(depends_order, str)
+            or depends_order not in ("parallel", "sequence")
+        ):
             errors.append(f"{prefix}: dependsOrder deve essere 'parallel' oppure 'sequence'.")
         if depends_order is not None and dependencies is None:
             errors.append(f"{prefix}: dependsOrder richiede dependsOn.")
