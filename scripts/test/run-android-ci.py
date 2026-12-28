@@ -83,7 +83,13 @@ def run_run_only_scenario(
             f"cleanup.configured_avd_policy={cleanup.get('configured_avd_policy')!r}"
         )
     diagnostic = cleanup.get("diagnostic", {})
-    final_app = diagnostic.get("app_final_state", {}) if isinstance(diagnostic, dict) else {}
+    if not isinstance(diagnostic, dict):
+        failures.append("cleanup.diagnostic assente o non valido")
+        diagnostic = {}
+    final_app = diagnostic.get("app_final_state", {})
+    if not isinstance(final_app, dict):
+        failures.append("cleanup.diagnostic.app_final_state assente o non valido")
+        final_app = {}
     if diagnostic.get("device_type") != "emulator":
         failures.append(f"cleanup.device_type={diagnostic.get('device_type')!r}")
     if diagnostic.get("avd_name") != avd_name:
