@@ -96,6 +96,16 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertTrue(config["keep_app_open"])
         self.assertEqual(config["emulator_policy"], "keep_open")
 
+    def test_run_release_scenario_builds_and_launches_ciao_gui_without_functional_test(self):
+        config = RUNNER.load_configuration(["--scenario", "run_release"])
+        self.assertEqual(config["mode"], "run")
+        self.assertEqual(config["app_name"], "Ciao-GUI")
+        self.assertEqual(config["app_package"], "com.dave2k.ciaogui")
+        self.assertEqual(config["profile"], "Release")
+        self.assertIsNone(config["test_script"])
+        self.assertTrue(config["keep_app_open"])
+        self.assertEqual(config["emulator_policy"], "keep_open")
+
     def test_run_mode_builder_and_cleanup_preserve_interactive_app(self):
         config = RUNNER.load_configuration(["--scenario", "run"])
         self.assertFalse(RUNNER.builder_params(config)["ui_testing"])

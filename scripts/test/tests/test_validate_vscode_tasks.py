@@ -38,6 +38,16 @@ class VscodeTaskValidationTests(unittest.TestCase):
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run"])
 
+    def test_linux_android_release_task_uses_run_release_scenario(self) -> None:
+        workspace_path = ROOT / "Ciao-GUI.Linux.code-workspace"
+        workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
+        task = next(
+            item for item in workspace["tasks"]["tasks"]
+            if item["label"] == "06 RUN - Android Release (Linux)"
+        )
+
+        self.assertEqual(task["args"][-2:], ["--scenario", "run_release"])
+
     def test_duplicate_task_labels_are_rejected(self) -> None:
         document = {
             "version": "2.0.0",

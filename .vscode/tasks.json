@@ -154,7 +154,7 @@
         "scripts/run/run-webOS-macos.sh",
         "--debug"
       ],
-      "detail": "Su Kubuntu/Linux avvia il launcher Python run-webOS.py in Debug; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
+      "detail": "Su Linux avvia il launcher Python run-webOS.py in Debug; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -217,7 +217,7 @@
         "scripts/run/run-webOS-macos.sh",
         "--release"
       ],
-      "detail": "Su Kubuntu/Linux avvia il launcher Python run-webOS.py in Release; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
+      "detail": "Su Linux avvia il launcher Python run-webOS.py in Release; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },

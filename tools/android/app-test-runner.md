@@ -33,13 +33,13 @@ La build Debug reale già eseguita su Kubuntu ha prodotto `build/android/artifac
 
 ## Configurazione dell'orchestratore
 
-I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `run`, `lifecycle_only`, `ui_e2e`, `android_suite_prepare` e `android_suite_settings`. Il profilo `run` esegue build Debug, installazione e avvio senza test funzionali, lasciando app e AVD aperti. Gli ultimi due profili sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
+I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `run`, `run_release`, `lifecycle_only`, `ui_e2e`, `android_suite_prepare` e `android_suite_settings`. Il profilo `run` esegue build Debug, installazione e avvio senza test funzionali, lasciando app e AVD aperti; `run_release` ripete lo stesso flusso con build Release. Gli ultimi due profili sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
 
 Avvio diretto dell'orchestratore dalla root della repository:
 
     python3 tools/android/app-test-runner/app-test-runner.py --scenario run
 
-Per il profilo RUN-only, la CLI compila l'APK Debug, lo installa e avvia Ciao-GUI senza eseguire test; app ed AVD rimangono aperti.
+Il profilo `run` compila l'APK Debug; `run_release` compila l'APK Release. Entrambi installano e avviano Ciao-GUI senza eseguire test funzionali, lasciando app ed AVD aperti.
 
 Entry point del launcher Android Linux:
 
@@ -89,7 +89,7 @@ Tutti i timeout devono essere positivi; `wait_time` può essere zero. `wait_time
 
 ## Modalità operative
 
-- **run:** build APK Ciao-GUI Debug, installazione e avvio standard senza test funzionali o smoke test. Richiede `test_script=null`, `test_args=[]`, `keep_app_open=true` ed `emulator_policy=keep_open`; è la modalità della task VS Code `05 RUN - Android (Kubuntu)`.
+- **run:** build APK Ciao-GUI Debug, installazione e avvio standard senza test funzionali o smoke test. Richiede `test_script=null`, `test_args=[]`, `keep_app_open=true` ed `emulator_policy=keep_open`; è la modalità della task VS Code `05 RUN - Android (Linux)`. La task `06 RUN - Android Release (Linux)` usa `run_release` per lo stesso flusso con build Release.
 - **pipeline:** lifecycle, build APK, installazione, avvio, test funzionale e cleanup.
 - **existing_apk:** lifecycle, installazione dell'APK indicato, avvio, test e cleanup.
 - **installed_app:** usa un'app già installata, la avvia, esegue il test e applica il cleanup. È la modalità della prima prova d'integrazione con Android Settings.

@@ -1627,6 +1627,27 @@
               "verbose": false,
               "emulator_policy": "keep_open"
             },
+            "run_release": {
+              "mode": "run",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "profile": "Release",
+              "apk_path": null,
+              "test_script": null,
+              "test_args": [],
+              "adb_timeout": 15,
+              "boot_timeout": 120,
+              "build_timeout": 1800,
+              "install_timeout": 120,
+              "app_timeout": 60,
+              "test_timeout": 120,
+              "cleanup_timeout": 120,
+              "wait_time": 5,
+              "keep_app_open": true,
+              "dry_run": false,
+              "verbose": false,
+              "emulator_policy": "keep_open"
+            },
             "lifecycle_only": {
               "mode": "lifecycle_only",
               "app_name": "Ciao-GUI",

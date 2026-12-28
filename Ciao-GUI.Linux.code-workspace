@@ -45,6 +45,27 @@
           "clear": false,
           "focus": true
         }
+      },
+      {
+        "label": "06 RUN - Android Release (Linux)",
+        "type": "process",
+        "command": "python3",
+        "args": [
+          "scripts/run/run-androidOS.py",
+          "--scenario",
+          "run_release"
+        ],
+        "detail": "Solo Linux: compila Ciao-GUI in Release (ottimizzata), installa l'APK, avvia l'app e lascia app ed emulatore aperti; non esegue test.",
+        "options": {
+          "cwd": "${workspaceFolder}"
+        },
+        "problemMatcher": [],
+        "presentation": {
+          "reveal": "always",
+          "panel": "dedicated",
+          "clear": false,
+          "focus": true
+        }
       }
     ]
   }
