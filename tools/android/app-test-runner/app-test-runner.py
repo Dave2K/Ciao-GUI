@@ -355,6 +355,17 @@ def lifecycle_command(
     return command
 
 
+def cleanup_app_mode(config: dict[str, Any], *, primary_error: str | None) -> str:
+    """Evita di avviare un'app vecchia durante il cleanup di un RUN fallito."""
+    if config["mode"] == "lifecycle_only":
+        return "none"
+    if config["mode"] == "ui_e2e":
+        return "stop"
+    if config["mode"] == "run" and primary_error:
+        return "none"
+    return "keep" if config["keep_app_open"] else "stop"
+
+
 def cleanup_emulator_policy(
     config: dict[str, Any], *, avd_started_by_runner: bool,
     aggregate_suite: bool = False,
@@ -728,11 +739,7 @@ def main(argv: list[str] | None = None) -> int:
             except (RunnerError, OSError, ValueError) as error:
                 ui_forward_cleanup_error = str(error)
         if config is not None and not config["dry_run"] and (serial or avd_started_by_runner):
-            cleanup_mode = (
-                "none" if config["mode"] == "lifecycle_only"
-                else "stop" if config["mode"] == "ui_e2e"
-                else "keep" if config["keep_app_open"] else "stop"
-            )
+            cleanup_mode = cleanup_app_mode(config, primary_error=primary_error)
             effective_emulator_policy = cleanup_emulator_policy(
                 config,
                 avd_started_by_runner=avd_started_by_runner,
