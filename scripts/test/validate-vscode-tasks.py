@@ -131,8 +131,6 @@ def validate_task_document(
         has_command = (
             isinstance(command, str) and bool(command.strip())
         ) or has_platform_command
-        if has_command and task_type is None:
-            errors.append(f"{prefix}: type è obbligatorio per una task con command.")
         if not has_command and dependencies is None:
             errors.append(f"{prefix}: specificare command oppure dependsOn non vuoto.")
         depends_order = task.get("dependsOrder")
