@@ -459,7 +459,49 @@ class BuildPreparationTests(unittest.TestCase):
             linker = android_build.prepare_linker(context)
             self.assertEqual(context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"], str(linker / "x86_64-linux-android26-clang"))
             self.assertEqual(context.env["CC"], context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"])
+            self.assertEqual(
+                context.env["CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS"],
+                "-C link-arg=-lc++_shared",
+            )
             self.assertIn(str(linker), context.env["PATH"])
+
+    def test_verify_cxx_runtime_dependency_requires_dt_needed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            toolchain = (
+                context.ndk / "toolchains" / "llvm" / "prebuilt"
+                / context.ndk_host_tag / "bin"
+            )
+            (toolchain / "llvm-readelf").write_text("", encoding="utf-8")
+            library = Path(temp) / "libciao_gui_native.so"
+            library.write_bytes(b"native")
+            output = subprocess.CompletedProcess(
+                [], 0, "0x00000001 (NEEDED) Shared library: [libc++_shared.so]", ""
+            )
+            with mock.patch.object(
+                android_build, "run_command", return_value=output
+            ) as run:
+                android_build.verify_cxx_runtime_dependency(context, library)
+            self.assertEqual(run.call_args.args[0][1:], ["-d", str(library)])
+
+    def test_verify_cxx_runtime_dependency_rejects_missing_dt_needed(self):
+        with tempfile.TemporaryDirectory() as temp:
+            context = self.make_context(Path(temp))
+            toolchain = (
+                context.ndk / "toolchains" / "llvm" / "prebuilt"
+                / context.ndk_host_tag / "bin"
+            )
+            (toolchain / "llvm-readelf").write_text("", encoding="utf-8")
+            library = Path(temp) / "libciao_gui_native.so"
+            library.write_bytes(b"native")
+            output = subprocess.CompletedProcess([], 0, "Dynamic section:", "")
+            with mock.patch.object(
+                android_build, "run_command", return_value=output
+            ):
+                with self.assertRaisesRegex(
+                    android_build.BuildError, "DT_NEEDED"
+                ):
+                    android_build.verify_cxx_runtime_dependency(context, library)
 
     def test_verify_rust_target_present(self):
         with tempfile.TemporaryDirectory() as temp:
