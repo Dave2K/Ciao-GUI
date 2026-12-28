@@ -7,12 +7,12 @@
 Dalla root del clone:
 
 ```bash
-bash scripts/run/run-macOS.sh
+python3 scripts/run/run-macOS.py
 ```
 
 Lo script propone Release o Debug; Invio seleziona Release. L'output è separato in `build/<host>/native/cargo`.
 
-È disponibile la conversione Python `python3 scripts/run/run-macOS.py`, con la stessa selezione del profilo e la generazione del bundle `.app`. La conversione e i suoi 19 test unitari sono **NON ESEGUITI**; nessuna build o prova di avvio è stata effettuata su macOS. Bash resta il riferimento operativo fino alla verifica di parità.
+Il launcher operativo macOS è `python3 scripts/run/run-macOS.py`: seleziona Debug/Release, compila il package Native con Cargo, genera il bundle `.app`, crea l'icona e valida `Info.plist`. La suite `scripts/run/tests/test_run_macos.py` è **19/19 PASS**; il launcher è stato verificato a runtime in Debug e Release. Lo script Bash `run-macOS.sh` resta soltanto come riferimento legacy.
 
 ## Debug
 
