@@ -1,19 +1,20 @@
 # Problemi macOS
 
-## MAC-001 — Test repository root fallisce per confronto del path non canonico
+## MAC-001 — Test repository root: fixture temporanea non canonica
 
 - **Creato:** 2026-12-28 (ora non riportata nell'output).
 - **Ultimo aggiornamento:** 2026-12-28.
-- **Stato:** DA VERIFICARE.
+- **Stato:** RISOLTO.
 - **Target:** macOS / test unitario dello script di aggiornamento ambiente.
 - **Gravità/Priorità:** S3/P2.
-- **Problema:** il test `test_repository_root_is_derived_from_script` falliva perché il percorso temporaneo usato dalla fixture era espresso come `/var/folders/...`, mentre `repository_root()` canonicalizza il percorso tramite `Path.resolve()` e passa a Git `/private/var/folders/...`.
-- **Diagnosi:** l'implementazione applica intenzionalmente la risoluzione canonica sia al percorso dello script sia alla root restituita da Git. Il test confrontava invece il valore canonico con il percorso non risolto della fixture; il controllo della root Git non era il difetto.
-- **Correzione applicata:** nel test `test_repository_root_is_derived_from_script`, la root della fixture viene ora costruita con `Path(temporary).resolve()`. Le asserzioni restano rigorose e confrontano lo stesso percorso canonico; l'implementazione Python non è stata modificata.
-- **Prossimo passo:** rieseguire la suite su macOS e verificare che tutti i 20 test passino. Solo dopo l'esito PASS chiudere MAC-001.
+- **Problema:** il test `test_repository_root_is_derived_from_script` confrontava il percorso canonico passato a Git (`/private/var/folders/...`) con il percorso non risolto della fixture (`/var/folders/...`).
+- **Diagnosi:** `repository_root()` canonicalizza correttamente il percorso dello script con `Path.resolve()`; il difetto era nell'aspettativa testuale della fixture, non nel controllo della root Git.
+- **Correzione:** la root temporanea della fixture viene costruita con `Path(temporary).resolve()`. Le asserzioni del test restano invariate; l'implementazione Python non è stata modificata.
+- **Verifica:** il 28/12/2026, dopo il pull del commit `c8f7a261`, la suite `python3 scripts/setup/tests/test_update_environment_macos.py -v` ha eseguito 20 test con **20 PASS e 0 FAIL** (`Ran 20 tests in 0.015s`, `OK`).
 - **Cronologia:**
-  - 2026-12-28 — due esecuzioni locali riportate dall'utente: entrambe 19/20 PASS; falliva esclusivamente `test_repository_root_is_derived_from_script` per la differenza tra `/var/...` e `/private/var/...`.
-  - 2026-12-28 — corretta la fixture del test per usare il percorso temporaneo canonico; verifica locale ancora da eseguire.
+  - 2026-12-28 — due esecuzioni iniziali: 19/20 PASS; falliva esclusivamente `test_repository_root_is_derived_from_script` per la differenza tra `/var/...` e `/private/var/...`.
+  - 2026-12-28 — fixture corretta; esecuzione successiva al pull: 20/20 PASS. Problema chiuso.
+
 ## K02 — Google Drive Native macOS richiede la password di sistema
 
 - **Creato:** non ricostruibile.
