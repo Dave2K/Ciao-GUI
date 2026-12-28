@@ -85,7 +85,7 @@ def main() -> int:
         try:
             project = load_project_config(ROOT)
             env["CARGO_TARGET_DIR"] = str(resolve_build_layout_path(
-                ROOT, project, "host.kubuntu", "target.native-linux-desktop", "native/cargo",
+                ROOT, project, "host.linux", "target.native-linux-desktop", "native/cargo",
             ))
         except ProjectConfigError as error:
             print(f"FAIL: configurazione build Native non valida: {error}", file=sys.stderr)
