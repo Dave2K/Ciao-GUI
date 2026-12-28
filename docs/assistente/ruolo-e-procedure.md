@@ -5,9 +5,9 @@ Questo documento definisce le procedure specifiche per operare nel repository Ci
 ## Attivazione del progetto e selezione del contesto
 
 1. Quando l'utente comunica che si passa a Ciao-GUI, consultare subito questo documento, prima di proporre attività o istruzioni.
-2. Consultare poi la documentazione generale pertinente in `docs/generali/`.
-3. Consultare soltanto le guide comuni pertinenti in `docs/comuni/`.
-4. Consultare la documentazione del target attivo in `docs/targets/{target}/`.
+2. Consultare innanzitutto i documenti del target attivo in `docs/targets/{target}/`, limitandosi ai file pertinenti alla piattaforma e all'attività.
+3. Consultare poi soltanto i documenti generali in `docs/generali/` e comuni in `docs/comuni/` che incidono concretamente sull'attività o sono richiamati dalle guide del target.
+4. Se l'attività coinvolge più target o componenti condivisi, estendere la consultazione ai soli documenti aggiuntivi interessati.
 5. Se l'utente dichiara un target (per esempio «siamo in Windows»), impostarlo immediatamente come contesto attivo. Le richieste successive restano riferite a quel target finché l'utente non ne dichiara un altro.
 6. Una richiesta generica come «dammi la lista delle cose da fare» deve restituire esclusivamente attività e problemi del target attivo. Non includere altri target né problemi trasversali che non incidono sul target, salvo richiesta esplicita di panoramica trasversale.
 7. Se non è stato dichiarato un target e non è già determinabile dal contesto, chiedere una sola precisazione prima di elencare attività specifiche.
