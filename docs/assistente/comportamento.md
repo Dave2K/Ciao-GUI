@@ -132,7 +132,7 @@ Quando l'utente scrive o pronuncia «fatti un refresh» (anche con maiuscole/min
 4. consultare i documenti generali e comuni pertinenti al target e all'attività, seguendo i rimandi alle fonti canoniche;
 5. usare le informazioni così ricaricate come direttive vincolanti per il lavoro successivo, senza chiedere all'utente di ripetere istruzioni già documentate.
 
-La scorciatoia attiva la consultazione e l'applicazione della documentazione: non autorizza da sola modifiche al repository, commit o attività tecniche ulteriori. Se nella stessa richiesta l'utente aggiunge «fai il solito giro», applicare anche l'autorizzazione e la procedura definite al punto 3.10.
+La scorciatoia attiva la consultazione e l'applicazione della documentazione: non autorizza da sola modifiche al repository, commit o attività tecniche ulteriori. Se nella stessa richiesta l'utente aggiunge «fai il solito giro», applicare anche l'autorizzazione e la procedura definite al punto 3.11.
 
 ---
 
