@@ -6,10 +6,10 @@
 
 Il workflow `.github/workflows/ci.yml` usa questi job GitHub-hosted su Ubuntu:
 
-- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (63 casi).
+- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (64 casi).
 - **Linux updater latest-stable runtime:** aggiornamento reale desktop/Web da `project.json`, preparazione del build layout, esecuzione degli step `test-runner` e `setup-environment`, quindi verifica `--check-only` sullo stesso runner.
 - **Linux host infrastructure and Rust validation:** preparazione workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
-- **Android SDK resolver + emulator runtime:** il resolver individua l'API stabile più recente con system image Google APIs x86_64. I job Phone/Tablet aggiornano la toolchain Android da `project.json`, verificano JDK e `--check-only`, poi eseguono i target `android` e `android-tools` su AVD effimeri con nomi indipendenti dall'API.
+- **Android SDK resolver + emulator runtime:** il resolver individua l'API stabile più recente e seleziona esclusivamente system image con percorso API numerico associato a una SDK Platform stabile. Le directory Preview/Canary e le API non corrispondenti sono escluse. I job Phone/Tablet aggiornano la toolchain Android da `project.json`, verificano JDK e `--check-only`, poi eseguono i target `android` e `android-tools` su AVD effimeri con nomi indipendenti dall'API.
 
 Il target `android` sul Phone comprende Authorization Bridge JVM, build/installazione, Native UI E2E, smoke test e UI probe. `android-tools` su entrambi i form factor copre selezione AVD, lifecycle, app-process, builder e integrazione runtime con Android Settings.
 
@@ -47,4 +47,4 @@ I report della suite sono scritti nella directory di report host dichiarata in `
 
 Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Kubuntu, Windows, macOS, Android o iOS senza la relativa prova.
 
-**Ultimo aggiornamento:** 2026-12-27 — documentati i job CI updater, Linux desktop/Web e Android con API stabile risolta dinamicamente; separate le prove Ubuntu dalle verifiche specifiche di Kubuntu.
+**Ultimo aggiornamento:** 2026-12-28 — aggiornato il conteggio a 64 test updater e documentato il filtro delle system image Android stabili introdotto con PR #60.
