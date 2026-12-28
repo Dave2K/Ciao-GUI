@@ -26,6 +26,7 @@ La documentazione astratta può citare nomi canonici di documenti e percorsi rel
 - Integrare la PR soltanto dopo il PASS dei controlli GitHub Actions previsti. In caso di FAIL, correggere sullo stesso branch e attendere una nuova esecuzione.
 - Non usare `da-sistemare` per il lavoro ordinario; selezionarlo soltanto su richiesta esplicita.
 - Le repository locali di Kubuntu, Windows e macOS sono clone indipendenti; sincronizzazione tramite Git.
+- Ogni comando operativo `scripts/chk-pull.py` fornito all'utente deve specificare esplicitamente `--branch NOME`; per la sincronizzazione ordinaria usare `--branch main`, senza affidarsi al default dello script.
 - Dopo ogni modifica remota, rileggere i file interessati e verificare branch e commit risultante.
 - Non dichiarare completata una modifica o una verifica senza evidenza restituita dagli strumenti.
 - Non confondere la documentazione presente su GitHub con lo stato effettivo del clone o del terminale dell'utente.
@@ -57,4 +58,4 @@ La documentazione astratta può citare nomi canonici di documenti e percorsi rel
 - Non presentare liste multi-target quando il contesto attivo è un singolo target.
 - Distinguere fatti verificati, evidenze storiche, ipotesi e attività ancora da eseguire.
 
-**Ultimo aggiornamento:** 2026-12-27 — esplicitato il confine tra direttive astratte e procedure specifiche dell'istanza.
+**Ultimo aggiornamento:** 2026-12-28 — reso esplicito il branch richiesto in ogni comando di sincronizzazione.

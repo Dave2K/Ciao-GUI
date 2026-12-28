@@ -30,7 +30,7 @@ Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutt
 6. Integrare la PR soltanto quando tutti i controlli richiesti risultano PASS.
 7. Dopo il merge, sincronizzare i cloni locali su `main`.
 
-La sincronizzazione ordinaria continua a usare `main`; il parametro `--branch` di `scripts/chk-pull.py` serve per selezionare esplicitamente un branch quando necessario. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
+La sincronizzazione ordinaria continua a usare `main`. **Nei comandi operativi destinati all'utente il branch va sempre selezionato esplicitamente**: invocare `scripts/chk-pull.py --branch main` per la sincronizzazione ordinaria e `--branch NOME` per qualsiasi altro branch. Non affidarsi al branch predefinito dello script o al branch che risulta già selezionato nel clone. La configurazione e il perimetro dei controlli sono descritti in [GitHub Actions e integrazione](github-actions.md).
 
 ## Avvio automatico del workspace VS Code
 
@@ -52,10 +52,10 @@ Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere 
 
 ## Utility check-pull per Kubuntu
 
-L'utility Python è `scripts/chk-pull.py`. Avviata senza parametri, sincronizza `main`:
+L'utility Python è `scripts/chk-pull.py`. La CLI supporta un branch predefinito, ma nei comandi documentati e copiabili va sempre passato esplicitamente `--branch BRANCH`. Per la sincronizzazione ordinaria:
 
 ```bash
-python3 scripts/chk-pull.py
+python3 scripts/chk-pull.py --branch main
 ```
 
 Per passare a un altro branch remoto:
@@ -76,7 +76,7 @@ Per una sessione ordinaria, dalla shell:
 
 ```bash
 clear
-cd /home/davide/My_Workspace/repos/Ciao-GUI && python3 scripts/chk-pull.py
+cd /home/davide/My_Workspace/repos/Ciao-GUI && python3 scripts/chk-pull.py --branch main
 ```
 
 La procedura termina dopo la sincronizzazione e le verifiche eseguite da `chk-pull.py`: non apre VS Code e non avvia l'applicazione. L'apertura del workspace VS Code è un'operazione separata.
@@ -99,7 +99,7 @@ git pull --ff-only origin main
 
 ```bash
 clear
-cd /Volumes/My_Workspace/repos/Ciao-GUI && git status --short --branch && git pull --ff-only origin main
+cd /Volumes/My_Workspace/repos/Ciao-GUI && git status --short --branch && git switch main && git pull --ff-only origin main
 ```
 
 Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermarsi e verificare la storia; non sostituirlo con un pull normale.
@@ -109,4 +109,4 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **Cronologia introdotta:** 2026-12-21 17:14 — percorsi e regole consolidati nella nuova fonte canonica comune.
 - **2026-12-21 18:50:** abilitato il fetch automatico comune di VS Code e documentate differenze fetch/pull e procedure di pull per i tre host.
 - **2026-12-26:** confermato `main` come branch di integrazione e allineata la sincronizzazione senza parametri di `chk-pull.py`.
-- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.
+- **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.\n- **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch (`--branch main` per la sincronizzazione ordinaria); aggiornate le procedure Kubuntu, Windows e macOS.
