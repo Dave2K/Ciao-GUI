@@ -30,7 +30,8 @@ Le future conversioni Python di script Bash macOS/iOS che eseguono test o verifi
 
 ## Baseline registrate
 
-- **28/12/2026:** `scripts/setup/setup-build.py` verificato OK su host macOS, come confermato dall'utente; numero dei test e dettagli runtime non riportati. La verifica riguarda lo script `setup-build.py`, non certifica da sola il coordinatore `workspace-startup.py` né la task VS Code 40.
+- **28/12/2026:** `scripts/setup/setup-build.py` verificato OK su host macOS, come confermato dall'utente; numero dei test e dettagli runtime non riportati.
+- **28/12/2026:** `scripts/setup/workspace-startup.py` e task VS Code 40 (`folderOpen`) verificati a runtime su macOS: test in VS Code dopo l'eliminazione della cartella `build`, con esito OK confermato dall'utente. Il numero dei test unitari macOS non è stato comunicato.
 
 - **21/12/2026:** CONTROL ambiente macOS superato.
 - **21/12/2026:** Native Desktop Debug/Release eseguiti; il registro operativo non conserva l'esito dettagliato per ciascun profilo.
