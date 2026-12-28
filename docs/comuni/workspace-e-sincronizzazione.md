@@ -55,7 +55,7 @@ Dopo il fetch automatico, VS Code può mostrare i commit in ingresso. Per avere 
 L'utility Python è `scripts/chk-pull.py`. La CLI supporta un branch predefinito, ma nei comandi documentati e copiabili va sempre passato esplicitamente `--branch BRANCH`. Per la sincronizzazione ordinaria:
 
 ```bash
-python3 scripts/chk-pull.py
+python3 scripts/chk-pull.py --branch main
 ```
 
 Per passare a un altro branch remoto:
