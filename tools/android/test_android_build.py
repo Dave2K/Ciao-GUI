@@ -288,6 +288,29 @@ class ToolchainDiscoveryTests(unittest.TestCase):
             self.assertEqual((api, minor, extension), (36, 1, 0))
             self.assertEqual(selected.name, "android-36.1")
 
+    def test_find_ndk_prefers_newest_stable_sdk_ndk_over_stale_environment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            sdk = root / "sdk"
+            configured = root / "runner-ndk"
+            installed_latest = sdk / "ndk" / "30.0.16248370"
+            preview = sdk / "ndk" / "31.0.16996043-beta1"
+            for ndk, revision in (
+                (configured, "27.3.13750724"),
+                (installed_latest, "30.0.16248370"),
+                (preview, "31.0.16996043-beta1"),
+            ):
+                ndk.mkdir(parents=True)
+                (ndk / "source.properties").write_text(
+                    f"Pkg.Revision = {revision}\n", encoding="utf-8"
+                )
+            with mock.patch.dict(
+                os.environ, {"ANDROID_NDK_ROOT": str(configured)}, clear=True
+            ):
+                found, revision = android_build.find_ndk(sdk)
+            self.assertEqual(found, installed_latest.resolve())
+            self.assertEqual(revision, "30.0.16248370")
+
     def test_find_ndk_accepts_explicit_revision(self):
         with tempfile.TemporaryDirectory() as temp:
             ndk = Path(temp) / "ndk-custom"
