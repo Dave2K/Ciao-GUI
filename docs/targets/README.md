@@ -4,7 +4,7 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 
 | Target | Prefisso ID | Host di sviluppo | Cartella |
 |---|---|---|---|
-| Linux desktop | `LIN` | Linux | [Linux](kubuntu/README.md) |
+| Linux desktop | `LIN` | Linux | [Linux](linux/README.md) |
 | Windows desktop | `WIN` | VM Windows | [windows/](windows/README.md) |
 | macOS desktop | `MAC` | VM macOS | [macos/](macos/README.md) |
 | Android | `AND` | Linux | [android/](android/README.md) |
@@ -15,10 +15,10 @@ Ogni target ha un contesto operativo separato. Consultare soltanto la cartella d
 
 | Argomento | Linux | Windows | macOS | Android | iOS | Web |
 |---|---|---|---|---|---|---|
-| Ambiente | [ambiente](kubuntu/ambiente.md) | [ambiente](windows/ambiente.md) | [ambiente](macos/ambiente.md) | [ambiente](android/ambiente.md) | [ambiente](ios/ambiente.md) | [ambiente](web/ambiente.md) |
-| Build | [build](kubuntu/build.md) | [build](windows/build.md) | [build](macos/build.md) | [build](android/build.md) | [build](ios/build.md) | [build](web/build.md) |
-| Toolchain | [toolchain](kubuntu/toolchain.md) | [toolchain](windows/toolchain.md) | [toolchain](macos/toolchain.md) | [toolchain](android/toolchain.md) | [toolchain](ios/toolchain.md) | [toolchain](web/toolchain.md) |
-| Testing | [testing](kubuntu/testing.md) | [testing](windows/testing.md) | [testing](macos/testing.md) | [testing](android/testing.md) | [testing](ios/testing.md) | [testing](web/testing.md) |
+| Ambiente | [ambiente](linux/ambiente.md) | [ambiente](windows/ambiente.md) | [ambiente](macos/ambiente.md) | [ambiente](android/ambiente.md) | [ambiente](ios/ambiente.md) | [ambiente](web/ambiente.md) |
+| Build | [build](linux/build.md) | [build](windows/build.md) | [build](macos/build.md) | [build](android/build.md) | [build](ios/build.md) | [build](web/build.md) |
+| Toolchain | [toolchain](linux/toolchain.md) | [toolchain](windows/toolchain.md) | [toolchain](macos/toolchain.md) | [toolchain](android/toolchain.md) | [toolchain](ios/toolchain.md) | [toolchain](web/toolchain.md) |
+| Testing | [testing](linux/testing.md) | [testing](windows/testing.md) | [testing](macos/testing.md) | [testing](android/testing.md) | [testing](ios/testing.md) | [testing](web/testing.md) |
 
 ## Problemi aperti
 
