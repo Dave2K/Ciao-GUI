@@ -181,7 +181,25 @@ def cargo_minimum_rust_version() -> tuple[int, ...] | None:
     return parsed
 
 
-def check_rust(*, strict: bool = False, check_components: bool, check_trunk: bool, check_vscode: bool, rust_targets: Sequence[str], trunk_minimum_version: str | None = None) -> bool:
+def rustup_toolchain_matches(active: str, expected: str) -> bool:
+    """Confronta il canale configurato evitando falsi positivi come stable/unstable."""
+    if not isinstance(active, str) or not isinstance(expected, str) or not expected.strip():
+        return False
+    actual = active.strip().split(maxsplit=1)[0] if active.strip() else ""
+    return actual == expected or actual.startswith(expected + "-")
+
+
+def check_rust(
+    *,
+    strict: bool = False,
+    check_components: bool,
+    check_trunk: bool,
+    check_vscode: bool,
+    rust_targets: Sequence[str],
+    rust_toolchain: str | None = None,
+    rust_components: Sequence[str] = (),
+    trunk_minimum_version: str | None = None,
+) -> bool:
     section("Git, Rust e workspace")
     ok = True
     for name in ("git", "rustup", "cargo", "rustc"):
@@ -219,21 +237,40 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
             required = ".".join(map(str, minimum_rust)) if minimum_rust else "non dichiarata"
             say(f"[ERRORE] {rust_version or 'rustc non disponibile'}: richiesto >= {required}")
             ok = False
-    if has("rustup"):
-        active = command(["rustup", "show", "active-toolchain"], check=False).stdout.strip()
-        say(f"[OK] Toolchain attiva: {active}" if "stable" in active else f"[AVVISO] Toolchain attiva non stable: {active or 'non rilevata'}")
+    if has("rustup") and rust_toolchain:
+        active_result = command(["rustup", "show", "active-toolchain"], check=False)
+        active = active_result.stdout.strip()
+        toolchain_ok = active_result.returncode == 0 and rustup_toolchain_matches(active, rust_toolchain)
+        say(
+            f"[OK] Toolchain {rust_toolchain} attiva: {active}"
+            if toolchain_ok else
+            f"[AVVISO] Toolchain attiva diversa da {rust_toolchain}: {active or 'non rilevata'}"
+        )
+        ok = ok and (toolchain_ok or not strict)
         if check_components:
-            components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
-            for item in ("rustfmt", "clippy"):
-                present = any(line.startswith(item + "-") for line in components)
+            if not rust_components:
+                raise ConfigError("common.components.rust.items deve dichiarare i componenti Rust richiesti.")
+            components_result = command([
+                "rustup", "component", "list", "--toolchain", rust_toolchain, "--installed",
+            ], check=False)
+            components = components_result.stdout.splitlines()
+            for item in rust_components:
+                present = components_result.returncode == 0 and any(
+                    line.startswith(item + "-") for line in components
+                )
                 say(f"[OK] {item} installato" if present else f"[AVVISO] {item} mancante")
                 ok = ok and (present or not strict)
         if rust_targets:
-            installed = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"], check=False).stdout.splitlines()
+            targets_result = command([
+                "rustup", "target", "list", "--toolchain", rust_toolchain, "--installed",
+            ], check=False)
+            installed = targets_result.stdout.splitlines()
             for target in rust_targets:
-                present = target in installed
+                present = targets_result.returncode == 0 and target in installed
                 say(f"[OK] Target Rust {target}" if present else f"[AVVISO] Target Rust {target} mancante")
                 ok = ok and (present or not strict)
+    elif check_components or rust_targets:
+        raise ConfigError("common.components.rust.toolchain deve essere dichiarata per verificare componenti o target Rust.")
     if check_trunk:
         if not isinstance(trunk_minimum_version, str) or version_tuple(trunk_minimum_version) is None:
             raise ConfigError("trunk.minimum_version deve essere dichiarata in project.json.")
@@ -601,6 +638,8 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
     check_trunk = False
     check_playwright_required = False
+    rust_toolchain: str | None = None
+    rust_components: tuple[str, ...] = ()
     sdk_module = next(
         (module for group, name, module in selected_modules if group == "android" and name == "sdk"),
         None,
@@ -630,6 +669,23 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         if group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
             check_components = rust.get("enabled", True)
+            rust_toolchain = rust.get("toolchain")
+            update_config = rust.get("update", {})
+            raw_components = rust.get(
+                "components",
+                update_config.get("components", []) if isinstance(update_config, dict) else rust.get("items", []),
+            )
+            if not isinstance(raw_components, list) or not all(
+                isinstance(item, str) and item.strip() for item in raw_components
+            ):
+                raise ConfigError("common.components.rust.items deve essere un elenco di stringhe.")
+            rust_components = tuple(raw_components)
+            if check_components and (
+                not isinstance(rust_toolchain, str) or not rust_toolchain.strip() or not rust_components
+            ):
+                raise ConfigError(
+                    "common.components.rust deve dichiarare toolchain e items per la diagnostica Rust."
+                )
         elif group == "web" and name == "cargo":
             trunk_config = required_config_object(module, "trunk", "web.cargo.trunk")
             check_trunk = trunk_config.get("enabled", True)
@@ -647,6 +703,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     rust_ok = check_rust(
         strict=strict, check_components=check_components, check_trunk=check_trunk,
         check_vscode=check_vscode, rust_targets=rust_targets,
+        rust_toolchain=rust_toolchain, rust_components=rust_components,
         trunk_minimum_version=trunk_config.get("minimum_version") if trunk_config else None,
     )
     say("\n==== Riepilogo controllo ambiente ====")
@@ -1513,8 +1570,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 vscode_repository_ready = True
         elif group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
-            if rust.get("enabled", True):
-                shared_rust_toolchain = rust.get("toolchain")
+            shared_rust_toolchain = rust.get("toolchain")
 
     apt_packages: list[str] = []
     for group, name, module in selected:

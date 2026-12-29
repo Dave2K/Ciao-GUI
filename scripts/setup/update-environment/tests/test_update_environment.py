@@ -302,7 +302,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_diagnostics_respect_nested_enabled_flags(self):
         selected = [
             ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
-            ("common", "components", {"rust": {"enabled": False}}),
+            ("common", "components", {"rust": {
+                "enabled": False, "toolchain": "stable", "items": ["rustfmt", "clippy"],
+            }}),
             ("common", "vscode", {}),
             ("web", "cargo", {"trunk": {"enabled": False}}),
             ("web", "python", {"playwright": {"enabled": False}}),
@@ -335,9 +337,92 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_trunk=False,
             check_vscode=True,
             rust_targets=[],
+            rust_toolchain="stable",
+            rust_components=("rustfmt", "clippy"),
             trunk_minimum_version=None,
         )
         playwright.assert_not_called()
+
+    def test_rustup_toolchain_matches_configured_channel_exactly(self):
+        self.assertTrue(MODULE.rustup_toolchain_matches(
+            "stable-x86_64-unknown-linux-gnu (default)", "stable"
+        ))
+        self.assertTrue(MODULE.rustup_toolchain_matches(
+            "beta-x86_64-unknown-linux-gnu", "beta"
+        ))
+        self.assertFalse(MODULE.rustup_toolchain_matches(
+            "unstable-x86_64-unknown-linux-gnu", "stable"
+        ))
+        self.assertFalse(MODULE.rustup_toolchain_matches(
+            "stable-x86_64-unknown-linux-gnu", "beta"
+        ))
+
+    def test_check_environment_passes_configured_rust_channel_components_and_targets(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+            ("common", "components", {"rust": {
+                "enabled": True, "toolchain": "beta", "items": ["rustfmt", "clippy"],
+            }}),
+            ("web", "rust", {"targets": ["wasm32-unknown-unknown"]}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 12, 0)), \
+             patch.object(MODULE, "check_linux", return_value=True), \
+             patch.object(MODULE, "check_rust", return_value=True) as rust:
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"web"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        rust.assert_called_once_with(
+            strict=True,
+            check_components=True,
+            check_trunk=False,
+            check_vscode=False,
+            rust_targets=["wasm32-unknown-unknown"],
+            rust_toolchain="beta",
+            rust_components=("rustfmt", "clippy"),
+            trunk_minimum_version=None,
+        )
+
+    def test_check_rust_uses_configured_toolchain_for_components_and_targets(self):
+        calls = []
+
+        def fake_command(arguments, **kwargs):
+            arguments = list(arguments)
+            calls.append(arguments)
+            if arguments == ["rustup", "show", "active-toolchain"]:
+                return subprocess.CompletedProcess(arguments, 0, "beta-x86_64-unknown-linux-gnu (default)", "")
+            if arguments[:3] == ["rustup", "component", "list"]:
+                return subprocess.CompletedProcess(arguments, 0, "rustfmt-x86_64-unknown-linux-gnu\nclippy-x86_64-unknown-linux-gnu\n", "")
+            if arguments[:3] == ["rustup", "target", "list"]:
+                return subprocess.CompletedProcess(arguments, 0, "wasm32-unknown-unknown\n", "")
+            if arguments == ["rustc", "--version"]:
+                return subprocess.CompletedProcess(arguments, 0, "rustc 1.95.0", "")
+            return subprocess.CompletedProcess(arguments, 0, "", "")
+
+        with patch.object(MODULE, "has", return_value=True), \
+             patch.object(MODULE, "command", side_effect=fake_command):
+            result = MODULE.check_rust(
+                strict=True,
+                check_components=True,
+                check_trunk=False,
+                check_vscode=False,
+                rust_targets=["wasm32-unknown-unknown"],
+                rust_toolchain="beta",
+                rust_components=("rustfmt", "clippy"),
+            )
+        self.assertTrue(result)
+        self.assertIn(
+            ["rustup", "component", "list", "--toolchain", "beta", "--installed"],
+            calls,
+        )
+        self.assertIn(
+            ["rustup", "target", "list", "--toolchain", "beta", "--installed"],
+            calls,
+        )
 
     def test_check_python_uses_the_configured_minimum(self):
         with patch.object(MODULE.sys, "version_info", (3, 12, 4)):
@@ -575,7 +660,8 @@ class UpdateEnvironmentTests(unittest.TestCase):
         )
         rust.assert_called_once_with(
             strict=True, check_components=False, check_trunk=True, check_vscode=False,
-            rust_targets=[], trunk_minimum_version="0.23.0",
+            rust_targets=[], rust_toolchain=None, rust_components=(),
+            trunk_minimum_version="0.23.0",
         )
         playwright.assert_called_once_with(playwright_config)
 

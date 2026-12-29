@@ -15,6 +15,19 @@
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
 - **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; correzioni dei mock Rust/VS Code dopo il log CI.
 
+## LIN-006 — Diagnostica Rust Linux usa toolchain e componenti hardcoded
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** IN VERIFICA CI.
+- **Target:** Linux / updater ambiente.
+- **Gravità/Priorità:** S2/P2.
+- **Problema:** `check_rust()` verificava sempre il canale `stable` e i componenti `rustfmt`/`clippy` scritti nel codice, mentre `update_rust()` usa correttamente la toolchain, i componenti e i target dichiarati in `project.json`. La diagnostica poteva quindi segnalare uno stato diverso da quello richiesto dalla configurazione o controllare la toolchain sbagliata.
+- **Correzione applicata:** la diagnostica riceve `toolchain` e `items` da `common.components.rust`, usa il canale configurato per l'inventario dei componenti e dei target e confronta esattamente il canale attivo, evitando falsi positivi come `unstable` per `stable`. La toolchain comune resta disponibile come default anche quando l'aggiornamento dei componenti comuni è disabilitato ma un target dichiara target Rust.
+- **Verifica automatica:** test del confronto toolchain, del passaggio configurato da `check_environment()` e dei comandi `rustup component/target list` con canale `beta`. CI in attesa.
+- **Stato residuo:** IN VERIFICA CI.
+- **Cronologia:** 2026-12-29 — diagnostica Rust allineata alla configurazione e test aggiunti.
+
 ## LIN-005 — Versione minima Python dell'updater hardcoded
 
 - **Creato:** 2026-12-29.

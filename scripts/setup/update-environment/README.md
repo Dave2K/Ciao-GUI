@@ -23,7 +23,7 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 
 | Componente | Fonte canonica |
 |---|---|
-| APT, repository VS Code, installer Rustup e target Rust | `execution.environment.platform.linux.targets` |
+| APT, repository VS Code, installer Rustup, canale/componenti/target Rust | `execution.environment.platform.linux.targets` (in particolare `common.components.rust`) |
 | Pacchetto Debian per la conversione della chiave repository VS Code | `common.modules.executables.vscode.repository.gpg_package` |
 | Android SDK Platform, Build-Tools, NDK e system image | Catalogo Android SDK stabile: selezione automatica delle release più recenti |
 | Python minimo dell'updater Linux | `execution.environment.platform.linux.targets.common.modules.executables.python.minimum_version` |
