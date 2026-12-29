@@ -301,6 +301,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_diagnostics_respect_nested_enabled_flags(self):
         selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
             ("common", "components", {"rust": {"enabled": False}}),
             ("common", "vscode", {}),
             ("web", "cargo", {"trunk": {"enabled": False}}),
@@ -338,6 +339,52 @@ class UpdateEnvironmentTests(unittest.TestCase):
         )
         playwright.assert_not_called()
 
+    def test_check_python_uses_the_configured_minimum(self):
+        with patch.object(MODULE.sys, "version_info", (3, 12, 4)):
+            self.assertEqual(MODULE.check_python("3.11.0"), (3, 12, 4))
+            self.assertIsNone(MODULE.check_python("3.13.0"))
+
+    def test_check_python_rejects_an_invalid_minimum(self):
+        for value in ("", "3", "3.x", "3.11.0-beta"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(MODULE.ConfigError, "minimum_version"):
+                    MODULE.check_python(value)
+
+    def test_check_environment_reads_python_minimum_from_common_executables(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.12.0"}}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 12, 0)) as python, \
+             patch.object(MODULE, "check_linux", return_value=True), \
+             patch.object(MODULE, "check_rust", return_value=True):
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"desktop"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        python.assert_called_once_with("3.12.0")
+
+    def test_check_environment_rejects_a_missing_python_minimum(self):
+        selected = [("common", "executables", {"python": {}})]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python") as python:
+            with self.assertRaisesRegex(MODULE.ConfigError, "minimum_version"):
+                MODULE.check_environment(
+                    strict=True,
+                    selected_targets={"desktop"},
+                    apt_packages=[],
+                    selected_modules=selected,
+                )
+        python.assert_not_called()
+
+    def test_cargo_minimum_rust_version_reports_missing_tomllib(self):
+        with patch.object(MODULE, "tomllib", None):
+            with self.assertRaisesRegex(MODULE.ConfigError, "tomllib"):
+                MODULE.cargo_minimum_rust_version()
+
     def test_jdk_versions_compatible_uses_the_declared_minimum(self):
         self.assertTrue(MODULE.jdk_versions_compatible(21, 21, 17))
         self.assertFalse(MODULE.jdk_versions_compatible(17, 17, 21))
@@ -345,6 +392,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_android_sdk_jdk_minimum_is_read_from_project_config(self):
         selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
             ("android", "sdk", {"jdk": {"minimum_major_version": 21}}),
         ]
         with patch.object(MODULE.platform, "system", return_value="Linux"), \
@@ -371,7 +419,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_android_sdk_requires_a_positive_integer_jdk_minimum(self):
         for value in (None, True, 0, "17"):
             with self.subTest(value=value):
-                selected = [("android", "sdk", {"jdk": {"minimum_major_version": value}})]
+                selected = [
+                    ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+                    ("android", "sdk", {"jdk": {"minimum_major_version": value}}),
+                ]
                 with patch.object(MODULE.platform, "system", return_value="Linux"), \
                      patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
                      patch.object(MODULE, "check_linux") as linux:
@@ -504,6 +555,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "packages": ["playwright"], "browsers": ["firefox"],
         }
         selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
             ("web", "cargo", {"trunk": {"enabled": True, "minimum_version": "0.23.0"}}),
             ("web", "python", {"playwright": playwright_config}),
         ]

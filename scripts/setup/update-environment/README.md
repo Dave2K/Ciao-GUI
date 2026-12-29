@@ -26,6 +26,7 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 | APT, repository VS Code, installer Rustup e target Rust | `execution.environment.platform.linux.targets` |
 | Pacchetto Debian per la conversione della chiave repository VS Code | `common.modules.executables.vscode.repository.gpg_package` |
 | Android SDK Platform, Build-Tools, NDK e system image | Catalogo Android SDK stabile: selezione automatica delle release più recenti |
+| Python minimo dell'updater Linux | `execution.environment.platform.linux.targets.common.modules.executables.python.minimum_version` |
 | JDK Android | Pacchetto `default-jdk`; `execution.environment.platform.linux.targets.android.modules.sdk.jdk.minimum_major_version`; Java/Javac devono avere lo stesso major |
 | Versione minima Rust | `workspace.package.rust-version` in `Cargo.toml` |
 | Versione minima Trunk | `execution.environment.platform.linux.targets.web.modules.cargo.trunk.minimum_version` |

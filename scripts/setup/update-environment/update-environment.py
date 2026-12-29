@@ -13,7 +13,10 @@ import shutil
 import shlex
 import stat
 import subprocess
-import tomllib
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python minimo non ancora soddisfatto.
+    tomllib = None
 import sys
 import tempfile
 import urllib.error
@@ -97,13 +100,17 @@ def version_tuple(value: str) -> tuple[int, ...] | None:
     return parts + ((int(extension),) if extension else ())
 
 
-def check_python() -> tuple[int, int, int] | None:
+def check_python(minimum_version: str) -> tuple[int, int, int] | None:
     section("Python per gli script di test")
-    version = sys.version_info[:3]
-    if version >= (3, 11, 0):
-        say(f"[OK] Python {'.'.join(map(str, version))} (richiesto >= 3.11)")
-        return version
-    say(f"[ERRORE] Python {'.'.join(map(str, version))}: richiesto >= 3.11")
+    if not isinstance(minimum_version, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum_version) is None:
+        raise ConfigError("common.executables.python.minimum_version deve essere una versione major.minor[.patch].")
+    required = tuple(int(part) for part in minimum_version.split("."))
+    version = tuple(sys.version_info[:len(required)])
+    version_text = ".".join(map(str, sys.version_info[:3]))
+    if version >= required:
+        say(f"[OK] Python {version_text} (richiesto >= {minimum_version})")
+        return tuple(sys.version_info[:3])
+    say(f"[ERRORE] Python {version_text}: richiesto >= {minimum_version}")
     return None
 
 
@@ -161,6 +168,8 @@ def cargo_minimum_rust_version() -> tuple[int, ...] | None:
     cargo_manifest = ROOT / "Cargo.toml"
     if not cargo_manifest.is_file():
         return None
+    if tomllib is None:
+        raise ConfigError("Interprete Python privo del modulo tomllib; controllare il minimo dichiarato in project.json.")
     try:
         document = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))
         value = document["workspace"]["package"]["rust-version"]
@@ -192,8 +201,13 @@ def check_rust(*, strict: bool = False, check_components: bool, check_trunk: boo
             ok = False
         else:
             say("[OK] Workspace Cargo/Cargo.lock coerenti")
-    minimum_rust = cargo_minimum_rust_version()
-    if minimum_rust is None:
+    try:
+        minimum_rust = cargo_minimum_rust_version()
+    except ConfigError as error:
+        say(f"[ERRORE] {error}")
+        minimum_rust = None
+        ok = False
+    if minimum_rust is None and tomllib is not None:
         say("[ERRORE] MSRV non dichiarata in Cargo.toml workspace.package.rust-version")
         ok = False
     if has("rustc"):
@@ -568,7 +582,21 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     if platform.system() != "Linux":
         say("[ERRORE] Questa implementazione è destinata a Linux")
         return False
-    python_ok = check_python() is not None
+    executables_module = next(
+        (module for group, name, module in selected_modules if group == "common" and name == "executables"),
+        None,
+    )
+    if executables_module is None:
+        raise ConfigError("common.executables non selezionato: minimo Python non verificabile.")
+    python_config = required_config_object(
+        executables_module, "python", "common.executables.python"
+    )
+    python_minimum = python_config.get("minimum_version")
+    if not isinstance(python_minimum, str) or re.fullmatch(
+        r"\d+(?:\.\d+){1,2}", python_minimum
+    ) is None:
+        raise ConfigError("common.executables.python.minimum_version non valido o mancante.")
+    python_ok = check_python(python_minimum) is not None
     check_components = False
     check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
     check_trunk = False

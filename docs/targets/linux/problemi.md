@@ -15,6 +15,19 @@
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
 - **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; correzioni dei mock Rust/VS Code dopo il log CI.
 
+## LIN-005 — Versione minima Python dell'updater hardcoded
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** IN VERIFICA CI.
+- **Target:** Linux / updater e script di supporto.
+- **Gravità/Priorità:** S2/P2.
+- **Problema:** `check_python()` imponeva Python >=3.11 direttamente nel codice, mentre l'updater importa `tomllib` a livello di modulo, causando un crash prima della diagnostica su interpreti privi del modulo.
+- **Correzione applicata:** `common.executables.python.minimum_version` dichiara il requisito. L'updater legge il valore per la verifica; l'import di `tomllib` è gestito in modo controllato e l'assenza del modulo produce una diagnostica esplicita, senza traceback all'import.
+- **Verifica automatica:** test del confronto con versioni configurate, rifiuto di valori non validi, passaggio del minimo dal modulo comune e diagnostica per assenza di `tomllib`. CI in attesa.
+- **Stato residuo:** IN VERIFICA CI.
+- **Cronologia:** 2026-12-29 — requisito Python centralizzato e test aggiunti.
+
 ## LIN-004 — Requisito minimo JDK Android hardcoded nell'updater
 
 - **Creato:** 2026-12-29.
