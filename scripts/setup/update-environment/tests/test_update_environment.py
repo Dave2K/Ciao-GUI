@@ -326,6 +326,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             check_android_sdk=False,
             check_gradle=True,
             gradle_module={},
+            jdk_minimum_major=None,
         )
         rust.assert_called_once_with(
             strict=True,
@@ -336,6 +337,52 @@ class UpdateEnvironmentTests(unittest.TestCase):
             trunk_minimum_version=None,
         )
         playwright.assert_not_called()
+
+    def test_jdk_versions_compatible_uses_the_declared_minimum(self):
+        self.assertTrue(MODULE.jdk_versions_compatible(21, 21, 17))
+        self.assertFalse(MODULE.jdk_versions_compatible(17, 17, 21))
+        self.assertFalse(MODULE.jdk_versions_compatible(21, 17, 17))
+
+    def test_android_sdk_jdk_minimum_is_read_from_project_config(self):
+        selected = [
+            ("android", "sdk", {"jdk": {"minimum_major_version": 21}}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
+             patch.object(MODULE, "check_linux", return_value=True) as linux, \
+             patch.object(MODULE, "check_rust", return_value=True):
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"android"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertTrue(result)
+        linux.assert_called_once_with(
+            strict=True,
+            selected_targets={"android"},
+            apt_packages=[],
+            check_android_sdk=True,
+            check_gradle=False,
+            gradle_module=None,
+            jdk_minimum_major=21,
+        )
+
+    def test_android_sdk_requires_a_positive_integer_jdk_minimum(self):
+        for value in (None, True, 0, "17"):
+            with self.subTest(value=value):
+                selected = [("android", "sdk", {"jdk": {"minimum_major_version": value}})]
+                with patch.object(MODULE.platform, "system", return_value="Linux"), \
+                     patch.object(MODULE, "check_python", return_value=(3, 11, 0)), \
+                     patch.object(MODULE, "check_linux") as linux:
+                    with self.assertRaisesRegex(MODULE.ConfigError, "minimum_major_version"):
+                        MODULE.check_environment(
+                            strict=True,
+                            selected_targets={"android"},
+                            apt_packages=[],
+                            selected_modules=selected,
+                        )
+                linux.assert_not_called()
 
     def test_gradle_paths_honor_custom_install_and_archive_directories(self):
         project = MODULE.load_project_config(MODULE.ROOT)
@@ -472,6 +519,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         linux.assert_called_once_with(
             strict=True, selected_targets={"web"}, apt_packages=[],
             check_android_sdk=False, check_gradle=False, gradle_module=None,
+            jdk_minimum_major=None,
         )
         rust.assert_called_once_with(
             strict=True, check_components=False, check_trunk=True, check_vscode=False,

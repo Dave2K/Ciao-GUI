@@ -15,6 +15,19 @@
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
 - **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; correzioni dei mock Rust/VS Code dopo il log CI.
 
+## LIN-004 — Requisito minimo JDK Android hardcoded nell'updater
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** IN VERIFICA CI.
+- **Target:** Linux / host Android.
+- **Gravità/Priorità:** S2/P2.
+- **Problema:** `check_linux()` imponeva JDK >=17 direttamente nel codice, senza una corrispondente dichiarazione in `project.json`. Il controllo della versione di Java e Javac risultava quindi una policy non centralizzata.
+- **Correzione applicata:** il modulo `execution.environment.platform.linux.targets.android.modules.sdk.jdk.minimum_major_version` dichiara il requisito. L'updater valida il valore, lo passa alla diagnostica e verifica che Java e Javac siano entrambi almeno al minimo e abbiano la stessa versione major.
+- **Verifica automatica:** test del confronto delle versioni, del passaggio del valore configurato e del rifiuto di valori mancanti/non validi. La CI include test Python e job Linux updater runtime; esito da confermare sulla head aggiornata.
+- **Stato residuo:** IN VERIFICA CI.
+- **Cronologia:** 2026-12-29 — requisito JDK centralizzato e test aggiunti.
+
 ## LIN-003 — Pacchetto GPG non dichiarato nella configurazione
 
 - **Creato:** 2026-12-29.

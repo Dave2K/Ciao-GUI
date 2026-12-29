@@ -1247,6 +1247,9 @@
                   ]
                 },
                 "sdk": {
+                  "jdk": {
+                    "minimum_major_version": 17
+                  },
                   "cli": {
                     "install": {
                       "url": "https://dl.google.com/android/cli/latest/linux_x86_64/install.sh",

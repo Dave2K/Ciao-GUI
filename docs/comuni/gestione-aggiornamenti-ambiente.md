@@ -26,7 +26,7 @@ La regola generale è **non fissare release puntuali quando non sono un requisit
 ## Vincoli del progetto
 
 Gli aggiornamenti devono rispettare i vincoli dichiarati dai manifest e dalle guide:
-- **Versioni e vincoli:** usare versioni minime soltanto quando necessarie per compatibilità (per esempio JDK >=17, Android `minSdk=26`, Rust MSRV e Trunk minimum). Gradle, Android Gradle Plugin, NDK, Build-Tools e SDK Platform su Linux/Android seguono le release stabili correnti; Gradle mantiene il controllo SHA-256 ufficiale. Le versioni storiche riportate nei log non costituiscono requisiti correnti.
+- **Versioni e vincoli:** usare versioni minime soltanto quando necessarie per compatibilità (per esempio JDK Android >=17, dichiarato in `execution.environment.platform.linux.targets.android.modules.sdk.jdk.minimum_major_version`; Android `minSdk=26`, Rust MSRV e Trunk minimum). Gradle, Android Gradle Plugin, NDK, Build-Tools e SDK Platform su Linux/Android seguono le release stabili correnti; Gradle mantiene il controllo SHA-256 ufficiale. Le versioni storiche riportate nei log non costituiscono requisiti correnti.
 - **Canali mobili:** per Rust usare il canale stable; per Python rispettare il requisito minimo dichiarato dal target; per Playwright mantenere il pacchetto e le revisioni browser/ausiliarie coerenti tra loro.
 - **Dipendenze applicative:** non aggiornare in blocco le dipendenze del prodotto o i lockfile. Cargo, Gradle e gli altri gestori devono rispettare i lockfile e i vincoli già presenti.
 

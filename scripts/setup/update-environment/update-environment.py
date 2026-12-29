@@ -341,8 +341,32 @@ def gradle_release_metadata() -> dict[str, str]:
     return {"version": version, "download_url": download_url, "checksum": checksum}
 
 
-def check_linux(*, strict: bool = False, selected_targets: set[str], apt_packages: Sequence[str], check_android_sdk: bool, check_gradle: bool, gradle_module: dict[str, Any] | None = None) -> bool:
+def jdk_versions_compatible(java_major: int, javac_major: int, minimum_major: int) -> bool:
+    """Richiede java/javac coerenti e non inferiori al minimo configurato."""
+    return (
+        java_major >= minimum_major
+        and javac_major >= minimum_major
+        and java_major == javac_major
+    )
+
+
+def check_linux(
+    *,
+    strict: bool = False,
+    selected_targets: set[str],
+    apt_packages: Sequence[str],
+    check_android_sdk: bool,
+    check_gradle: bool,
+    gradle_module: dict[str, Any] | None = None,
+    jdk_minimum_major: int | None = None,
+) -> bool:
     section("Integrità Linux")
+    if check_android_sdk and (
+        isinstance(jdk_minimum_major, bool)
+        or not isinstance(jdk_minimum_major, int)
+        or jdk_minimum_major < 1
+    ):
+        raise ConfigError("android.sdk.jdk.minimum_major_version deve essere un intero positivo.")
     errors = 0
     issue = "ERRORE" if strict else "AVVISO"
     if has("dpkg"):
@@ -419,11 +443,15 @@ def check_linux(*, strict: bool = False, selected_targets: set[str], apt_package
             javac_match = re.search(r"javac ([0-9]+)", jcv)
             java_major = int(java_match.group(1)) if java_match else 0
             javac_major = int(javac_match.group(1)) if javac_match else 0
-            jdk_ok = java_major >= 17 and javac_major >= 17 and java_major == javac_major
-            say(f"[OK] JDK {java_major} (minimo 17)" if jdk_ok else f"[{issue}] JDK non conforme: java {java_major}, javac {javac_major}; minimo 17")
+            jdk_ok = jdk_versions_compatible(java_major, javac_major, jdk_minimum_major)
+            say(
+                f"[OK] JDK {java_major} (minimo {jdk_minimum_major})"
+                if jdk_ok else
+                f"[{issue}] JDK non conforme: java {java_major}, javac {javac_major}; minimo {jdk_minimum_major}"
+            )
             errors += not jdk_ok and strict
         else:
-            say(f"[{issue}] JDK non trovato: servono java e javac (minimo 17)")
+            say(f"[{issue}] JDK non trovato: servono java e javac (minimo {jdk_minimum_major})")
             errors += strict
         avd_home = configured_avd_home()
         avd_names = installed_avd_names(sdk)
@@ -545,7 +573,23 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     check_vscode = any(group == "common" and name == "vscode" for group, name, _ in selected_modules)
     check_trunk = False
     check_playwright_required = False
-    check_android_sdk = any(group == "android" and name == "sdk" for group, name, _ in selected_modules)
+    sdk_module = next(
+        (module for group, name, module in selected_modules if group == "android" and name == "sdk"),
+        None,
+    )
+    check_android_sdk = sdk_module is not None
+    jdk_minimum_major = None
+    if sdk_module is not None:
+        jdk_config = required_config_object(sdk_module, "jdk", "android.sdk.jdk")
+        jdk_minimum_major = jdk_config.get("minimum_major_version")
+        if (
+            isinstance(jdk_minimum_major, bool)
+            or not isinstance(jdk_minimum_major, int)
+            or jdk_minimum_major < 1
+        ):
+            raise ConfigError(
+                "android.sdk.jdk.minimum_major_version deve essere un intero positivo."
+            )
     gradle_module = next(
         (module for group, name, module in selected_modules if group == "android" and name == "gradle"),
         None,
@@ -569,7 +613,7 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
     linux_ok = check_linux(
         strict=strict, selected_targets=selected_targets, apt_packages=apt_packages,
         check_android_sdk=check_android_sdk, check_gradle=check_gradle,
-        gradle_module=gradle_module,
+        gradle_module=gradle_module, jdk_minimum_major=jdk_minimum_major,
     )
     playwright_ok = check_playwright(playwright_config) if check_playwright_required else True
     rust_ok = check_rust(
