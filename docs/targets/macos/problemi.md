@@ -45,3 +45,27 @@
 - **Cronologia:**
   - 2026-12-21 17:14 — Assistente: voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
   - 2026-12-29 01:24 — aggiunto un probe Keychain isolato su GitHub Actions macOS; il primo tentativo si è fermato su `rustfmt`; la correzione ha superato lo step di formattazione nel run #583, ma il job macOS è stato cancellato prima del probe. Esito Keychain ancora non disponibile.
+
+## MAC-003 — Updater macOS con dichiarazioni duplicate e non guidate dalla configurazione
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** DA SISTEMARE.
+- **Target:** macOS / aggiornamento ambiente.
+- **Gravità/Priorità:** S2/P1.
+- **Problema:** l'updater mantiene `REQUIRED_FORMULAS`, `RECOMMENDED_EXTENSIONS` e `MINIMUM_RUST_VERSION` nel codice. `brew_formula_command()` aggiunge `--build-from-source` a `python@3.14` su Intel benché `project.json` dichiari tale policy soltanto per Bash; il test `test_python_314_formula_uses_source_on_intel` codifica la regola non dichiarata. La procedura Rust ripete comandi, componenti e target già configurati; Trunk usa un comando fisso invece di `web.cargo.trunk.install.command`. La lettura Playwright usa `json.loads` direttamente invece del loader comune e l'updater non accetta `-c FILE`.
+- **Correzione richiesta:** derivare formule e policy Homebrew, componenti/target/comandi Rust e installazione Trunk dalle sole sezioni attive di `project.json`; leggere MSRV da `Cargo.toml`; usare il loader comune e supportare `-c FILE`; eliminare regole hard-coded e correggere i test che le impongono. La lista delle estensioni deve avere una sola fonte canonica condivisa.
+- **Verifica richiesta:** test unitari con manifest alternativi che cambiano formule, opzioni Intel, target, comandi e componenti; rifiuto di policy non dichiarate; validazione configurazione e CI su runner macOS.
+- **Cronologia:** 2026-12-29 — audit del codice e dei test sul commit `cec1acffa799f4402c602726b912aa253f65fbf6`; nessuna correzione ancora applicata.
+
+## MAC-004 — Preparazione Playwright macOS distruttiva a ogni aggiornamento
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** DA SISTEMARE.
+- **Target:** macOS / Web browser E2E.
+- **Gravità/Priorità:** S2/P1.
+- **Problema:** `update_playwright()` ricrea sempre il virtualenv con `venv --clear` e invoca sempre l'installazione dei browser, anche quando il controllo iniziale può dimostrare che l'ambiente è già coerente. Questo elimina e ricostruisce un ambiente valido a ogni esecuzione.
+- **Correzione richiesta:** conservare il virtualenv quando l'interprete soddisfa il minimo dichiarato; aggiornare i pacchetti secondo la policy stable comune senza cancellare preventivamente l'ambiente; confrontare le revisioni browser attese con quelle installate e installare soltanto gli elementi mancanti o discordanti.
+- **Verifica richiesta:** test unitari per ambiente già conforme, virtualenv mancante/non valido, pacchetto mancante, browser mancante e revisione discordante; job GitHub Actions macOS Web E2E.
+- **Cronologia:** 2026-12-29 — problema individuato nella lettura di `update_playwright()`; nessuna correzione ancora applicata.

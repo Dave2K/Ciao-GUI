@@ -83,3 +83,27 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Gravità/Priorità:** S4/P3.
 - **Problema:** l'estensione ufficiale Python di Microsoft per Visual Studio Code (`ms-python.python`) non è inclusa nelle estensioni raccomandate e gestite dal repository.
 - **Prossimo passo:** aggiungere `ms-python.python` a `.vscode/extensions.json` e agli elenchi di controllo/installazione degli script di aggiornamento ambiente per i sistemi supportati; verificare che VS Code la rilevi correttamente.
+
+## K15 — Provenienza delle task VS Code non visibile all'avvio
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** DA SISTEMARE.
+- **Target:** strumenti VS Code condivisi e workspace Linux/macOS.
+- **Gravità/Priorità:** S3/P2.
+- **Problema:** all'avvio di una task VS Code il terminale mostra il titolo (`label`), ma non il file JSON che la definisce. Le task sono distribuite tra `.vscode/tasks.json`, `Ciao-GUI.Linux.code-workspace` e `Ciao-GUI.macOS.code-workspace`; non è quindi immediato identificare la sorgente della task eseguita.
+- **Correzione richiesta:** rendere visibili nel titolo mostrato da VS Code sia il file sorgente sia il nome della task, per esempio `[.vscode/tasks.json] 15 TEST - Web`. Aggiornare in modo coerente `dependsOn`, `preLaunchTask`, i riferimenti dei test e il validatore statico.
+- **Verifica richiesta:** test del validatore per la provenienza corretta/errata, dipendenze condivise e riferimenti `preLaunchTask`; job CI che valida tutti i task file. La visibilità deve derivare dal titolo effettivamente mostrato all'avvio, non soltanto dal campo descrittivo `detail`.
+- **Cronologia:** 2026-12-29 — comportamento e sorgenti verificati; modifica non ancora applicata.
+
+## K16 — Startup condiviso esegue la pulizia esclusiva macOS su ogni host
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** DA SISTEMARE.
+- **Target:** coordinatore workspace condiviso; Linux e macOS.
+- **Gravità/Priorità:** S3/P2.
+- **Problema:** `scripts/setup/workspace-startup.py` usa una sequenza fissa che esegue sempre `cleanup-macos-metadata.py`, anche quando VS Code apre il workspace Linux o Windows. La pulizia AppleDouble/Finder è specifica macOS, mentre `setup-build.py` è il passaggio condiviso e host-aware.
+- **Correzione richiesta:** selezionare la sequenza dal sistema effettivo: pulizia metadati macOS soltanto su Darwin e preparazione build su tutti gli host supportati. Mantenere propagazione degli errori e arresto al primo step fallito.
+- **Verifica richiesta:** test unitari con host Linux, Darwin e Windows simulati; test ordine e propagazione errore; job GitHub Actions Linux e macOS che eseguono il coordinatore.
+- **Cronologia:** 2026-12-29 — comportamento individuato nel coordinatore e nel job Linux che lo invoca; nessuna correzione ancora applicata.

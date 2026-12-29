@@ -24,3 +24,7 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 - La task unica `30 UPDATE - Verifica e aggiorna ambiente` sostituisce le precedenti task 23 CONTROL e 30 UPDATE. Esegue un controllo diagnostico iniziale, installa i componenti mancanti, aggiorna quelli obsoleti, evita reinstallazioni non necessarie e ripete i controlli al termine. Gli script di controllo restano disponibili come helper interni, non come task separata.
 - Su Windows l'aggiornamento usa UAC e apre Windows Terminal elevato; su Linux e macOS usa i rispettivi gestori di pacchetti e strumenti di piattaforma.
 - Non duplicare qui i comandi di build/test: sono nelle cartelle dei target.
+
+## Provenienza delle task
+
+Le label delle task devono rendere identificabili, anche nella riga di avvio mostrata dal terminale VS Code, sia il file sorgente sia il titolo della task. Sono aperti [K15 — Provenienza delle task VS Code non visibile all'avvio](problemi-trasversali.md#k15--provenienza-delle-task-vs-code-non-visibile-allavvio) e [K16 — Startup condiviso esegue la pulizia esclusiva macOS su ogni host](problemi-trasversali.md#k16--startup-condiviso-esegue-la-pulizia-esclusiva-macos-su-ogni-host).
