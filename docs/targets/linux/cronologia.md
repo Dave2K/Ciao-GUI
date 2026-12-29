@@ -4,7 +4,7 @@
 
 | Data e ora (Europe/Rome) | Evento | Stato / evidenza |
 |---|---|---|
-| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001: `ensure_rustup`, Rust, VS Code e Playwright ora usano i comandi/campi dichiarati in `project.json`; lista APT e policy latest-stable preservate. Test aggiornati; verifica Actions in attesa. |
+| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001: `ensure_rustup` e Rust consumano `command`/`commands` e le liste `components`/`targets` dichiarate; VS Code e Playwright usano sequenze configurate. Lista APT e policy latest-stable preservate. Test aggiornati; verifica Actions in attesa. |
 
 | 2026-12-29 (ora non riportata) | Correzione startup workspace per host | Su Linux il coordinatore esegue soltanto `setup-build.py` e non avvia la pulizia AppleDouble macOS; test unitari Linux/Windows/Darwin e job Actions Ubuntu aggiornati. In verifica CI. |
 

@@ -757,13 +757,17 @@ def ensure_rustup(module: dict[str, Any]) -> None:
             raise OperationError("Installazione Rustup terminata, ma rustup non è disponibile in ~/.cargo/bin.")
 
     update = module.get("update")
-    command_text = update.get("command") if isinstance(update, dict) else None
-    if not isinstance(command_text, str) or not command_text.strip():
-        raise ConfigError("rust.update.command deve essere dichiarato in project.json.")
-    arguments = shlex.split(command_text)
-    if not arguments:
-        raise ConfigError("rust.update.command non contiene un comando.")
-    command(arguments, capture=False)
+    if not isinstance(update, dict):
+        raise ConfigError("rust.update deve essere dichiarato in project.json.")
+    commands = update.get("commands")
+    if commands is None:
+        single = update.get("command")
+        commands = [single] if isinstance(single, str) else None
+    if not isinstance(commands, list) or not commands or not all(
+        isinstance(item, str) and item.strip() for item in commands
+    ):
+        raise ConfigError("rust.update.command(s) deve contenere almeno un comando valido.")
+    run_configured_commands(commands, "rust.update")
 
 def update_rust(
     module: dict[str, Any],
@@ -775,22 +779,25 @@ def update_rust(
     if not isinstance(toolchain, str) or not toolchain.strip():
         raise ConfigError("rust.toolchain deve essere dichiarato o ereditato dal modulo comune.")
 
-    update = module.get("update")
-    if update is not None:
-        command_text = update.get("command") if isinstance(update, dict) else None
-        if not isinstance(command_text, str) or not command_text.strip():
-            raise ConfigError("rust.update.command deve essere una stringa non vuota.")
-        arguments = shlex.split(command_text)
-        if not arguments:
-            raise ConfigError("rust.update.command non contiene un comando.")
-        command(arguments, capture=False)
+    update = module.get("update", {})
+    if not isinstance(update, dict):
+        raise ConfigError("rust.update deve essere un oggetto.")
+    update_commands = update.get("commands")
+    if update_commands is None:
+        single = update.get("command")
+        update_commands = [single] if isinstance(single, str) else []
+    if not isinstance(update_commands, list) or not all(
+        isinstance(item, str) and item.strip() for item in update_commands
+    ):
+        raise ConfigError("rust.update.command(s) deve contenere stringhe valide.")
+    run_configured_commands(update_commands, "rust.update")
 
-    components = module.get("items", [])
-    targets = module.get("targets", [])
+    components = module.get("components", update.get("components", module.get("items", [])))
+    targets = module.get("targets", update.get("targets", []))
     if not isinstance(components, list) or not all(
         isinstance(item, str) and item.strip() for item in components
     ):
-        raise ConfigError("rust.items deve essere un elenco di stringhe.")
+        raise ConfigError("rust.components deve essere un elenco di stringhe.")
     if not isinstance(targets, list) or not all(
         isinstance(item, str) and item.strip() for item in targets
     ):

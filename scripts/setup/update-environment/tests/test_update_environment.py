@@ -1017,8 +1017,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
         ]
         config = {
             "toolchain": "stable",
-            "update": {"command": "rustup update stable"},
-            "items": ["rustfmt", "clippy"],
+            "update": {
+                "commands": ["rustup update stable"],
+                "components": ["rustfmt", "clippy"],
+            },
             "targets": ["aarch64-linux-android"],
         }
         with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
@@ -1030,6 +1032,32 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(["rustup", "target", "list", "--toolchain", "stable", "--installed"]),
             call(["rustup", "target", "add", "--toolchain", "stable", "aarch64-linux-android"], capture=False),
         ])
+
+
+    def test_update_rust_accepts_component_and_target_lists_in_update_module(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
+            subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
+        ]
+        config = {
+            "update": {
+                "commands": ["rustup update stable"],
+                "components": ["rustfmt"],
+                "targets": ["wasm32-unknown-unknown"],
+            }
+        }
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=[
+            subprocess.CompletedProcess([], 0, ""),
+            *outputs,
+        ]) as run:
+            MODULE.update_rust(config, default_toolchain="stable")
+        self.assertEqual(run.call_args_list[0], call(["rustup", "update stable"], capture=False))
+        self.assertEqual(run.call_args_list[1], call([
+            "rustup", "component", "list", "--toolchain", "stable", "--installed",
+        ]))
+        self.assertEqual(run.call_args_list[2], call([
+            "rustup", "target", "list", "--toolchain", "stable", "--installed",
+        ]))
 
     def test_update_rust_uses_shared_toolchain_for_target_only_module(self):
         with patch.object(MODULE, "require"), patch.object(
