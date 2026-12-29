@@ -117,7 +117,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
                     "folders": [{"path": "."}],
                     "tasks": {
                         "version": "2.0.0",
-                        "tasks": [{"label": "[WS] valid"}],
+                        "tasks": [{"label": "01 [WS] valid"}],
                     },
                 }),
                 encoding="utf-8",
