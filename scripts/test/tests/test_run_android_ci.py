@@ -250,7 +250,7 @@ class RunAndroidCiTests(unittest.TestCase):
             )
             other_tasks = other_workspace.get("tasks", {}).get("tasks", [])
             self.assertNotIn(
-                "[WS] 05 RUN - Android Debug (Linux)",
+                "05 [WS] RUN - Android Debug (Linux)",
                 [item.get("label") for item in other_tasks],
             )
 
