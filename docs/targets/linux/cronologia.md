@@ -4,7 +4,7 @@
 
 | Data e ora (Europe/Rome) | Evento | Stato / evidenza |
 |---|---|---|
-| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001: APT usa `common.modules.apt.update_command` e i pacchetti dei soli moduli selezionati; VS Code è aggiornato soltanto con `install --only-upgrade code`, senza upgrade globale. Rustup/Rust, VS Code e Playwright consumano le operazioni configurate. Suite 86 test; nuova CI in attesa. |
+| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001 **RISOLTO**: APT usa `common.modules.apt.update_command` e i pacchetti dei soli moduli selezionati; VS Code è aggiornato soltanto con `install --only-upgrade code`, senza upgrade globale. Rustup/Rust, VS Code e Playwright consumano le operazioni configurate. **86/86 test PASS** e runtime desktop/Web con controllo finale `--check-only` PASS nella [CI PR #658](https://github.com/Dave2K/Ciao-GUI/actions/runs/52496284768), head `1025afc394e687fd8d6fac25eb2a936795c9beef`. |
 
 | 2026-12-29 (ora non riportata) | Correzione startup workspace per host | Su Linux il coordinatore esegue soltanto `setup-build.py`, mostra `STEP 1/1` e non avvia la pulizia AppleDouble macOS; numerazione passata via ambiente e test host-specifici. In verifica CI. |
 
@@ -25,4 +25,4 @@
 
 | 2026-12-29 (ora non riportata) | Correzione parsing inventario pip Playwright | Il log Actions [run #641](https://github.com/Dave2K/Ciao-GUI/actions/runs/52464804185) ha dimostrato che stderr di pip veniva unito al JSON su stdout. Aggiunta cattura separata stderr e test di regressione. Il job Linux updater latest-stable della [run #644](https://github.com/Dave2K/Ciao-GUI/actions/runs/52485686005) è **PASS**, con 82/82 test updater; LIN-002 chiuso. |
 
-**Ultimo aggiornamento:** 2026-12-29 — LIN-002 chiuso dopo il PASS del job updater Linux in Actions #644 (82/82 test).
+**Ultimo aggiornamento:** 2026-12-29 — LIN-001 risolto con 86/86 test e runtime desktop/Web PASS nella CI #658; LIN-002 resta risolto sulla baseline documentata in #644.
