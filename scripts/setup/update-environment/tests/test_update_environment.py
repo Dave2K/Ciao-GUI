@@ -402,8 +402,12 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 return subprocess.CompletedProcess(arguments, 0, "rustfmt-x86_64-unknown-linux-gnu\nclippy-x86_64-unknown-linux-gnu\n", "")
             if arguments[:3] == ["rustup", "target", "list"]:
                 return subprocess.CompletedProcess(arguments, 0, "wasm32-unknown-unknown\n", "")
-            if arguments == ["rustc", "--version"]:
-                return subprocess.CompletedProcess(arguments, 0, "rustc 1.95.0", "")
+            if arguments == ["rustc", "+beta", "--version"]:
+                return subprocess.CompletedProcess(arguments, 0, "rustc 1.101.0", "")
+            if arguments == ["cargo", "+beta", "--version"]:
+                return subprocess.CompletedProcess(arguments, 0, "cargo 1.101.0", "")
+            if arguments == ["cargo", "+beta", "metadata", "--locked", "--no-deps", "--format-version", "1"]:
+                return subprocess.CompletedProcess(arguments, 0, "{}", "")
             return subprocess.CompletedProcess(arguments, 0, "", "")
 
         with patch.object(MODULE, "has", return_value=True), \
@@ -420,6 +424,12 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertTrue(result)
         self.assertIn(
             ["rustup", "component", "list", "--toolchain", "beta", "--installed"],
+            calls,
+        )
+        self.assertIn(["rustc", "+beta", "--version"], calls)
+        self.assertIn(["cargo", "+beta", "--version"], calls)
+        self.assertIn(
+            ["cargo", "+beta", "metadata", "--locked", "--no-deps", "--format-version", "1"],
             calls,
         )
         self.assertIn(

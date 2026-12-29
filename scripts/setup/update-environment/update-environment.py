@@ -202,10 +202,25 @@ def check_rust(
 ) -> bool:
     section("Git, Rust e workspace")
     ok = True
-    for name in ("git", "rustup", "cargo", "rustc"):
+    for name in ("git", "rustup"):
         if has(name):
             result = command([name, "--version"], check=False)
             say(f"[OK] {result.stdout.strip().splitlines()[0]}" if result.stdout else f"[AVVISO] Versione {name} non leggibile")
+        else:
+            say(f"[ERRORE] {name} non trovato")
+            ok = False
+    if not isinstance(rust_toolchain, str) or not rust_toolchain.strip():
+        raise ConfigError("common.components.rust.toolchain deve essere dichiarata per verificare Rust.")
+    for name in ("cargo", "rustc"):
+        if has(name):
+            result = command([name, f"+{rust_toolchain}", "--version"], check=False)
+            say(
+                f"[OK] {result.stdout.strip().splitlines()[0]}"
+                if result.returncode == 0 and result.stdout
+                else f"[ERRORE] Versione {name} +{rust_toolchain} non leggibile"
+            )
+            if result.returncode:
+                ok = False
         else:
             say(f"[ERRORE] {name} non trovato")
             ok = False
@@ -213,12 +228,14 @@ def check_rust(
         say("[ERRORE] Cargo.toml o Cargo.lock non trovato nella root")
         ok = False
     elif has("cargo"):
-        metadata = command(["cargo", "metadata", "--locked", "--no-deps", "--format-version", "1"], check=False)
+        metadata = command([
+            "cargo", f"+{rust_toolchain}", "metadata", "--locked", "--no-deps", "--format-version", "1",
+        ], check=False)
         if metadata.returncode:
-            say("[ERRORE] cargo metadata --locked non riuscito")
+            say(f"[ERRORE] cargo +{rust_toolchain} metadata --locked non riuscito")
             ok = False
         else:
-            say("[OK] Workspace Cargo/Cargo.lock coerenti")
+            say(f"[OK] Workspace Cargo/Cargo.lock coerenti con {rust_toolchain}")
     try:
         minimum_rust = cargo_minimum_rust_version()
     except ConfigError as error:
@@ -229,7 +246,7 @@ def check_rust(
         say("[ERRORE] MSRV non dichiarata in Cargo.toml workspace.package.rust-version")
         ok = False
     if has("rustc"):
-        rust_version = command(["rustc", "--version"], check=False).stdout.strip()
+        rust_version = command(["rustc", f"+{rust_toolchain}", "--version"], check=False).stdout.strip()
         found = version_tuple(rust_version)
         if found and minimum_rust and found >= minimum_rust:
             say(f"[OK] {rust_version} (richiesto >= {'.'.join(map(str, minimum_rust))})")

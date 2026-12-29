@@ -1023,24 +1023,41 @@ def check_rust_and_workspace(
     else:
         minimum = parse_version(minimum_text)
 
+    rust_toolchain = settings["rust_toolchain"]
     rustc = which("rustc")
     if rustc:
-        result = run_optional_command([rustc, "--version"], cwd=root, runner=runner)
+        result = run_optional_command(
+            [rustc, f"+{rust_toolchain}", "--version"], cwd=root, runner=runner,
+        )
         version = parse_version(_output(result))
         if result.returncode == 0 and version and minimum and version >= minimum:
-            reporter.ok(f"rustc {_version_text(result)} (MSRV {minimum_text})")
+            reporter.ok(f"rustc +{rust_toolchain} {_version_text(result)} (MSRV {minimum_text})")
         elif result.returncode == 0 and version and minimum:
-            reporter.fail(f"rustc {_version_text(result)} inferiore alla MSRV {minimum_text}")
+            reporter.fail(
+                f"rustc +{rust_toolchain} {_version_text(result)} inferiore alla MSRV {minimum_text}"
+            )
         else:
-            reporter.fail(f"Impossibile determinare la versione rustc: {_output(result)}")
+            reporter.fail(
+                f"Impossibile determinare la versione rustc +{rust_toolchain}: {_output(result)}"
+            )
         reporter.command_output(result)
     else:
         reporter.fail("rustc non trovato nel PATH")
 
-    _command_check(
-        reporter, command=["cargo", "--version"], label="Cargo",
-        cwd=root, which=which, runner=runner, unavailable="Cargo non trovato nel PATH",
-    )
+    cargo = which("cargo")
+    if cargo:
+        cargo_version = run_optional_command(
+            [cargo, f"+{rust_toolchain}", "--version"], cwd=root, runner=runner,
+        )
+        if cargo_version.returncode == 0:
+            reporter.ok(f"Cargo +{rust_toolchain} {_version_text(cargo_version)}")
+        else:
+            reporter.fail(
+                f"Cargo +{rust_toolchain} non disponibile: {_output(cargo_version)}"
+            )
+        reporter.command_output(cargo_version)
+    else:
+        reporter.fail("Cargo non trovato nel PATH")
     rustup = which("rustup")
     if rustup:
         active = run_optional_command([rustup, "show", "active-toolchain"], cwd=root, runner=runner)
@@ -1073,7 +1090,7 @@ def check_rust_and_workspace(
                 reporter.warn(f"{component} mancante o non verificabile")
         reporter.command_output(components)
 
-        targets = run_optional_command([rustup, "target", "list", "--installed"], cwd=root, runner=runner)
+        targets = run_optional_command([rustup, "target", "list", "--toolchain", rust_toolchain, "--installed"], cwd=root, runner=runner)
         installed_targets = set((targets.stdout or "").split())
         for target in settings["rust_targets"]:
             if targets.returncode == 0 and target in installed_targets:
@@ -1087,7 +1104,7 @@ def check_rust_and_workspace(
     cargo = which("cargo")
     if cargo:
         metadata = run_optional_command(
-            [cargo, "metadata", "--locked", "--no-deps", "--format-version", "1"],
+            [cargo, f"+{rust_toolchain}", "metadata", "--locked", "--no-deps", "--format-version", "1"],
             cwd=root, runner=runner,
         )
         if metadata.returncode == 0:

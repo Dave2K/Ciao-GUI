@@ -204,6 +204,78 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             self.assertIn(["/usr/bin/cargo", "+beta", "install", "--locked", "trunk"], calls)
             self.assertNotIn("stable", [item for call_args in calls for item in call_args])
 
+    def test_check_rust_and_workspace_uses_configured_toolchain_for_all_checks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "Cargo.toml").write_text(
+                '[workspace.package]\\nrust-version = "1.95"\\n',
+                encoding="utf-8",
+            )
+            (root / "Cargo.lock").write_text("version = 4\\n", encoding="utf-8")
+            calls = []
+            settings = {
+                "rust_toolchain": "beta",
+                "rust_components": ("rustfmt", "clippy"),
+                "rust_targets": ("wasm32-unknown-unknown", "aarch64-apple-ios"),
+                "formulas": {},
+                "xcode_required": False,
+                "xcode_validation_command": None,
+                "trunk": {"minimum_version": "0.22.2"},
+                "playwright": None,
+                "extensions": (),
+            }
+
+            def runner(arguments, **kwargs):
+                arguments = list(arguments)
+                calls.append(arguments)
+                if arguments[1:3] == ["rev-parse", "--show-prefix"]:
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+                if arguments[0].endswith("/rustc") and arguments[1:] == ["+beta", "--version"]:
+                    return subprocess.CompletedProcess(arguments, 0, "rustc 1.101.0", "")
+                if arguments[0].endswith("/cargo") and arguments[1:] == ["+beta", "--version"]:
+                    return subprocess.CompletedProcess(arguments, 0, "cargo 1.101.0", "")
+                if arguments[0].endswith("/cargo") and arguments[1:3] == ["+beta", "metadata"]:
+                    return subprocess.CompletedProcess(arguments, 0, "{}", "")
+                if arguments[1:] == ["show", "active-toolchain"]:
+                    return subprocess.CompletedProcess(arguments, 0, "beta-aarch64-apple-darwin (default)", "")
+                if arguments[1:] == ["check"]:
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+                if arguments[1:4] == ["component", "list", "--toolchain"]:
+                    return subprocess.CompletedProcess(arguments, 0, "rustfmt-aarch64-apple-darwin\\nclippy-aarch64-apple-darwin\\n", "")
+                if arguments[1:4] == ["target", "list", "--toolchain"]:
+                    return subprocess.CompletedProcess(arguments, 0, "wasm32-unknown-unknown\\naarch64-apple-ios\\n", "")
+                if arguments == ["trunk", "--version"]:
+                    return subprocess.CompletedProcess(arguments, 0, "trunk 0.22.3", "")
+                return subprocess.CompletedProcess(arguments, 0, "", "")
+
+            with patch.object(module, "macos_environment_settings", return_value=settings), \\
+                 patch.object(module, "_command_check"), \\
+                 patch.object(module, "run_optional_command", side_effect=lambda command, **kwargs: runner(command, **kwargs)):
+                reporter = module.Reporter(output=lambda message: None)
+                module.check_rust_and_workspace(
+                    root,
+                    reporter,
+                    project_document={},
+                    architecture="arm64",
+                    which=lambda name: {
+                        "git": "/usr/bin/git", "rustc": "/usr/bin/rustc",
+                        "cargo": "/usr/bin/cargo", "rustup": "/usr/bin/rustup",
+                        "trunk": "/usr/local/bin/trunk",
+                    }.get(name),
+                    runner=runner,
+                )
+
+            self.assertIn(["/usr/bin/rustc", "+beta", "--version"], calls)
+            self.assertIn(["/usr/bin/cargo", "+beta", "--version"], calls)
+            self.assertIn([
+                "/usr/bin/cargo", "+beta", "metadata", "--locked",
+                "--no-deps", "--format-version", "1",
+            ], calls)
+            self.assertIn([
+                "/usr/bin/rustup", "target", "list", "--toolchain", "beta", "--installed",
+            ], calls)
+            self.assertEqual(reporter.errors, 0)
+
     def test_check_macos_resolves_python_and_openssl_from_homebrew_formulas(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
