@@ -123,6 +123,82 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             ["brew", "upgrade", "--build-from-source", "--formula", "bash"],
         )
 
+    def test_python_314_formula_uses_source_on_intel(self):
+        self.assertEqual(
+            module.brew_formula_command(
+                "python@3.14", installed=False, architecture="x86_64"
+            ),
+            ["brew", "install", "--build-from-source", "--formula", "python@3.14"],
+        )
+
+    def test_macos_playwright_settings_resolve_dedicated_virtualenv(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            project = {
+                "execution": {
+                    "environment": {
+                        "platform": {
+                            "macos": {
+                                "targets": {
+                                    "web": {
+                                        "modules": {
+                                            "playwright": {
+                                                "enabled": True,
+                                                "python_minimum": "3.14.0",
+                                                "python_formula": "python@3.14",
+                                                "python_executable": "python3.14",
+                                                "virtualenv": "build/macos/web-e2e-venv",
+                                                "packages": ["playwright"],
+                                                "browsers": ["chromium"],
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            (root / "project.json").write_text(json.dumps(project), encoding="utf-8")
+            settings = module.macos_playwright_settings(root)
+            self.assertIsNotNone(settings)
+            self.assertEqual(
+                settings["virtualenv"], root / "build/macos/web-e2e-venv"
+            )
+            self.assertEqual(settings["python_executable"], "python3.14")
+
+    def test_macos_playwright_settings_reject_virtualenv_outside_repository(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            project = {
+                "execution": {
+                    "environment": {
+                        "platform": {
+                            "macos": {
+                                "targets": {
+                                    "web": {
+                                        "modules": {
+                                            "playwright": {
+                                                "enabled": True,
+                                                "python_minimum": "3.14.0",
+                                                "python_formula": "python@3.14",
+                                                "python_executable": "python3.14",
+                                                "virtualenv": "../outside",
+                                                "packages": ["playwright"],
+                                                "browsers": ["chromium"],
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            (root / "project.json").write_text(json.dumps(project), encoding="utf-8")
+            with self.assertRaisesRegex(module.UpdateEnvironmentError, "rimanere nella repository"):
+                module.macos_playwright_settings(root)
+
     def test_other_formulas_use_homebrew_bottles(self):
         self.assertEqual(
             module.brew_formula_command("python", installed=False, architecture="x86_64"),
