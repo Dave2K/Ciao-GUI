@@ -413,8 +413,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
                  patch.object(MODULE, "command", side_effect=runner), \
                  patch.object(MODULE, "check_playwright", return_value=True):
                 MODULE.update_playwright(self._playwright_config())
-            self.assertIn([str(python), "-m", "pip", "install", "--upgrade", "playwright"], calls)
-            self.assertNotIn([str(python), "-m", "pip", "install", "--upgrade", "pip"], calls)
+            configured_python = "build/custom-playwright-env/bin/python"
+            self.assertIn([configured_python, "-m", "pip", "install", "--upgrade", "playwright"], calls)
+            self.assertNotIn([configured_python, "-m", "pip", "install", "--upgrade", "pip"], calls)
             self.assertFalse(any("venv" in call for call in calls))
 
     def test_playwright_creates_missing_virtualenv_and_installs_browser_from_declared_commands(self):

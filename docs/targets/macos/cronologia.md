@@ -22,6 +22,8 @@
 
 | 2026-12-29 (ora non riportata) | Correzione fixture Playwright macOS | Allineati gli inventari pip del mock allo scenario di ambiente conforme e rimossa l'aspettativa che il test reinstalli Playwright già presente. Nuova CI in verifica. |
 
+| 2026-12-29 (ora non riportata) | Correzione verifica browser/macOS | Evitata una seconda verifica Playwright quando ambiente e browser risultano già conformi; il probe finale viene ripetuto soltanto dopo un'installazione correttiva. Correzione del fallimento unitario MAC-004 osservato in Actions. |
+
 **Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime su macOS; integrazione Web browser E2E predisposta con verifica locale pendente; job Native E2E macOS del run #592 cancellato prima dell'esecuzione; probe K02 rinviato all'ultimo passaggio.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.

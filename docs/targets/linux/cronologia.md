@@ -14,4 +14,6 @@
 
 | 2026-12-29 (ora non riportata) | Correzione mock updater | Il test Rust ora modella l'inventario componenti/target e l'installazione di quelli mancanti; il formato dpkg-query usa il token `-f=` in un unico argomento. Nuova CI in verifica. |
 
+| 2026-12-29 (ora non riportata) | Correzione aspettativa test Playwright Linux | L'asserzione del comando pip usa ora il percorso relativo dichiarato in `install_commands`, non il path assoluto della fixture temporanea; nessuna modifica al comando di produzione. |
+
 **Ultimo aggiornamento:** 2026-12-29.

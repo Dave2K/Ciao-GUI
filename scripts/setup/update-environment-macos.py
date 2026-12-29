@@ -754,17 +754,18 @@ def update_playwright(
     else:
         reporter.ok("Pacchetti Playwright già aggiornati; nessuna installazione pip")
 
-    if not check_playwright(
+    browser_ready = check_playwright(
         root, reporter, brew=brew, runner=runner, project_document=project_document,
-    ):
+    )
+    if not browser_ready:
         run_required_command(
             [str(python), "-m", "playwright", "install", *config["browsers"]],
             cwd=root, runner=runner, label="Installazione revisioni browser Playwright mancanti",
         )
-    if not check_playwright(
-        root, reporter, brew=brew, runner=runner, project_document=project_document,
-    ):
-        raise UpdateEnvironmentError("Installazione Playwright/Chromium macOS incompleta.")
+        if not check_playwright(
+            root, reporter, brew=brew, runner=runner, project_document=project_document,
+        ):
+            raise UpdateEnvironmentError("Installazione Playwright/Chromium macOS incompleta.")
 
 
 def check_macos(
