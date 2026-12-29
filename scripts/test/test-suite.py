@@ -411,6 +411,7 @@ def python_unit_test_suites(host: str | None = None) -> tuple[tuple[Path, str], 
             ("scripts/test/tests", "test_native_logging.py"),
             ("scripts/test/tests", "test_test_suite_output.py"),
             ("scripts/test/tests", "test_native_ui_e2e.py"),
+            ("scripts/test/tests", "test_web_e2e.py"),
             ("scripts/test/tests", "test_validate_vscode_tasks.py"),
             ("tools/common", "test_*.py"),
         )
@@ -589,34 +590,40 @@ def resolve_test_report_directory(project: dict[str, Any], root: Path, host: str
 def web_e2e_python_executable(
     project: dict[str, Any], root: Path, host: str,
 ) -> Path:
-    """Risolve l'interprete Playwright dalla configurazione dell'host."""
+    """Risolve l'interprete Playwright isolato o quello previsto dall'host."""
     try:
         modules = project["execution"]["environment"]["platform"][host]["targets"]["web"]["modules"]
         playwright = modules["python"]["playwright"] if host == "linux" else modules["playwright"]
     except (KeyError, TypeError) as error:
         raise ProjectConfigError(f"Configurazione Playwright mancante per {host}.") from error
 
-    if host == "linux":
-        enabled_on = playwright.get("enabled_on", [])
-        virtualenv = playwright.get("virtualenv")
-        if not isinstance(enabled_on, list) or "linux" not in enabled_on:
-            raise ProjectConfigError("Playwright non è abilitato su Linux.")
-        if not isinstance(virtualenv, str) or not virtualenv.strip():
-            raise ProjectConfigError("Percorso virtualenv Playwright Linux mancante.")
-        candidate = Path(virtualenv).expanduser()
-        if not candidate.is_absolute():
-            candidate = root / candidate
-        resolved = candidate.resolve()
-        try:
-            resolved.relative_to(root.resolve())
-        except ValueError as error:
-            raise ProjectConfigError("Virtualenv Playwright deve rimanere nella repository.") from error
-        return resolved / "bin" / "python"
     if host == "windows":
         if playwright.get("enabled") is not True:
             raise ProjectConfigError("Playwright non è abilitato su Windows.")
         return Path(sys.executable)
-    raise ProjectConfigError(f"Playwright E2E non abilitato su {host}.")
+
+    if host == "linux":
+        enabled = isinstance(playwright.get("enabled_on"), list) and "linux" in playwright["enabled_on"]
+        if not enabled:
+            raise ProjectConfigError("Playwright non è abilitato su Linux.")
+    elif host == "macos":
+        if playwright.get("enabled") is not True:
+            raise ProjectConfigError("Playwright non è abilitato su macOS.")
+    else:
+        raise ProjectConfigError(f"Playwright E2E non abilitato su {host}.")
+
+    virtualenv = playwright.get("virtualenv")
+    if not isinstance(virtualenv, str) or not virtualenv.strip():
+        raise ProjectConfigError(f"Percorso virtualenv Playwright {host} mancante.")
+    candidate = Path(virtualenv).expanduser()
+    if not candidate.is_absolute():
+        candidate = root / candidate
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(root.resolve())
+    except ValueError as error:
+        raise ProjectConfigError("Virtualenv Playwright deve rimanere nella repository.") from error
+    return resolved / "bin" / "python"
 
 
 def web_e2e_command(python_executable: str, config_path: str | None = None) -> list[str]:
@@ -667,7 +674,7 @@ def main() -> int:
         "android": ("test-runner", "android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
         "android-tools": ("android-suite-prepare", "android-app-process-tests", "android-build-tests", "android-avd-selection-tests", "android-emulator-lifecycle-tests", "android-app-test-runner-tests", "android-run-android-os-tests", "android-suite-settings"),
         "windows-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
-        "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "shell"),
+        "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e", "shell"),
         "python-unit-tests": ("python-unit-tests",),
     }
     if args.target:
@@ -1120,11 +1127,11 @@ def main() -> int:
             )
 
     if args.step == "web-e2e":
-        if host not in ("linux", "windows"):
+        if host not in ("linux", "windows", "macos"):
             results.append(
-                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Linux e Windows"}
+                {"name": "Web browser E2E", "status": "BLOCKED", "reason": "step supportato su Linux, Windows e macOS"}
             )
-            print("[BLOCKED] Web browser E2E: step supportato su Linux e Windows.")
+            print("[BLOCKED] Web browser E2E: step supportato su Linux, Windows e macOS.")
         elif shutil.which("trunk") is None:
             results.append(
                 {"name": "Web browser E2E", "status": "BLOCKED", "reason": "Trunk non disponibile nel PATH"}
