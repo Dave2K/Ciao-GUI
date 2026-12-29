@@ -36,6 +36,30 @@ La task `30 UPDATE - Verifica e aggiorna ambiente` usa il file PowerShell. Una s
 
 La documentazione Windows descrive la task e il comportamento dell'updater, ma non rimuove la divergenza tra dichiarazioni JSON e consumer PowerShell. Non è stato eseguito un aggiornamento runtime Windows in questo audit.
 
+## Policy di versione effettivamente dichiarate
+
+Le policy attuali sono per lo più **soglie minime o canali mobili**, non pin esatti delle release. I requisiti che incidono sulla compatibilità del progetto sono:
+
+| Componente | Policy dichiarata | Nota sul consumer |
+|---|---|---|
+| Rust / MSRV | `Cargo.toml` → `workspace.package.rust-version = 1.95`; toolchain `stable`, componenti `rustfmt`/`clippy` e target per host | Linux legge l'MSRV dal manifest Cargo. Windows ripete il minimo `1.95.0` nel PowerShell e anche in `project.json`: tre dichiarazioni da mantenere coerenti. Il canale `stable` non è un pin esatto. |
+| Python | Linux minimo `3.11.0`; Windows minimo `3.11.0` e ID Winget `Python.Python.3.11`; Playwright macOS minimo `3.14.0`, formula `python@3.14` ed eseguibile `python3.14` | Linux e macOS leggono le rispettive policy dichiarate. Windows ripete il minimo e l'ID Winget nel PowerShell senza leggerli dal manifest. |
+| Trunk | `version: latest` con compatibilità minima `0.22.2` su Linux, macOS e Windows | Linux e macOS confrontano la versione installata col minimo. Windows installa la release stable più recente e ne controlla il formato, ma il PowerShell non legge né verifica la soglia `0.22.2` di `project.json`. |
+| JDK per Android | `minimum_major_version: 17` | È una soglia di compatibilità; i pacchetti SDK `cmdline-tools/latest`, `platform-tools` ed `emulator` seguono il catalogo Android stabile, non un pin numerico statico. |
+| Bash Homebrew macOS | `minimum_major_version: 4`, formula `bash` | Viene verificata la major minima; patch/minor restano mobili. |
+| Playwright | Pacchetto `playwright` aggiornato con pip; browser `chromium` e componenti/revisioni associati all'inventario della versione installata | Nessuna versione pip esatta è fissata. La coerenza browser viene verificata tramite dry-run/list e installando le revisioni richieste dalla versione effettivamente installata. Il minimo Python è separato dalla versione del pacchetto Playwright. |
+| Visual Studio Windows | Famiglia `Microsoft.VisualStudio.2022.BuildTools` e componente MSVC `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` | È dichiarata la famiglia prodotto e la capability necessaria, non una build/patch esatta. Il consumer PowerShell non legge questi campi JSON. |
+| XcodeGen / ios-deploy / OpenSSL | Formule `xcodegen`, `ios-deploy`, `openssl@3`; `ios-deploy` richiesto per release iOS major 15 e 16 | OpenSSL ha vincolo di major 3 tramite il nome formula; non sono dichiarate versioni patch esatte per questi strumenti. |
+| APT, Git e VS Code | Nomi pacchetto e canale repository stable; Git Windows tramite ID `Git.Git` e policy update | Nessun pin numerico generale per le librerie APT, Git o VS Code. Vengono installate/aggiornate le versioni offerte dal repository/package manager; i vincoli ABI/compatibilità sono espressi separatamente dove servono. |
+| PowerShell Windows | Minimo dichiarato `5.1` | Requisito dell'interprete dello script, non versione di un pacchetto applicativo; anche questa policy è nel manifest, ma non viene letta dal consumer PowerShell. |
+
+### Quali componenti richiedono una policy
+
+Per la compatibilità del progetto è necessario mantenere una regola verificabile per: **Rust/MSRV, Python, Trunk, JDK Android, Bash usato dal wrapper macOS e Python/browser Playwright**. Per Visual Studio serve almeno la famiglia prodotto e il componente MSVC richiesto. Per gli strumenti di sistema distribuiti con APT, Homebrew o Winget non emerge un requisito di pin patch generalizzato: è preferibile mantenere package ID/formula e capability richieste, con soglie minime solo quando una dipendenza del progetto le giustifica.
+
+La dichiarazione di una policy in `project.json` non garantisce che un consumer la applichi: il caso Windows dimostra che è necessario verificare anche la lettura e l'uso effettivo del valore.
+
+
 ## Decisione e lavoro residuo
 
 La parte Linux/macOS attiva è manifest-driven; l'updater Windows è l'eccezione che impedisce di considerare completata la centralizzazione multipiattaforma. Il lavoro Windows resta registrato in K18 e va affrontato nella fase Windows, non in questa fase macOS.
