@@ -24,7 +24,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads((ROOT / "Ciao-GUI.Linux.code-workspace").read_text(encoding="utf-8"))["tasks"]["tasks"]
         self.assertTrue(all(".vscode/tasks.json" not in task["label"] for task in shared))
         self.assertTrue(all(not task["label"].startswith("[") for task in shared))
-        self.assertTrue(all(task["label"].startswith("[WS] ") for task in workspace))
+        self.assertTrue(all(bool(__import__("re").match(r"^\\d{2} \\[WS\\] ", task["label"])) for task in workspace))
 
     def test_all_tests_task_runs_vscode_task_validation(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
@@ -80,7 +80,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "[WS] 05 RUN - Android Debug (Linux)"
+            if item["label"] == "05 [WS] RUN - Android Debug (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_debug"])
@@ -90,7 +90,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "[WS] 06 RUN - Android Release (Linux)"
+            if item["label"] == "06 [WS] RUN - Android Release (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_release"])
