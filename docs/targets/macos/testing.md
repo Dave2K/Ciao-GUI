@@ -25,7 +25,7 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 ## Copertura da allineare
 
 - **Python Linux utilizzato su macOS:** verificare i moduli condivisi, i runner, gli strumenti di setup e gli script effettivamente richiesti dai flussi macOS. Per ogni componente distinguere logica comune, adattatore host e dipendenza esclusiva Linux; allineare il comportamento comune e testare su macOS le parti che devono funzionare su questo host. Non portare su macOS strumenti legati esclusivamente a Linux.
-- **Runner e suite Python:** verificare su macOS la discovery `python-unit-tests` e gli step del runner necessari al workspace; registrare separatamente test unitari, integrazione e runtime. La discovery con dipendenze simulate non basta a certificare l'esecuzione nativa.
+- **Runner e suite Python:** la discovery host-aware `python-unit-tests` è verificata su macOS (**11/11 gruppi, 239/239 test PASS**, 29/12/2026; baseline dettagliata sotto). Restano distinti e da integrare i test E2E Native Desktop e Web e le prove runtime; i test unitari non certificano da soli l'esecuzione nativa.
 - **Native Desktop:** riprodurre su macOS gli scenari funzionali E2E già presenti su Linux, con report macOS dedicato.
 - **Web:** integrare Playwright nella suite macOS, includendo navigazione, To Do, IndexedDB e import/export JSON.
 - **Native iOS:** realizzare su Simulator e iPhone gli scenari applicativi condivisi con Android; la matrice e i criteri sono definiti in [Testing iOS](../ios/testing.md).
@@ -58,6 +58,8 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 - **29/12/2026:** wrapper `scripts/lib/with-modern-bash.py` verificato su host macOS: suite `test_with_modern_bash.py` **8/8 PASS**; prova d'integrazione tramite wrapper con Bash Homebrew reale **5.3.20(1)-release**, eseguibile `/usr/local/opt/bash/bin/bash`, e argomenti `-c` inoltrati correttamente.
 
 - **29/12/2026:** suite aggregata `scripts/test/test-suite.py --target macos-desktop` eseguita su host macOS: **15/15 gruppi PASS, 0 FAIL, 0 BLOCKED, 0 SKIP**. Superati manifest Cargo, formattazione Rust, validazione task/workspace VS Code, runner e messaggistica, test default branch `check-pull`, test Rust Native e crate condivisi, controllo di compilazione Native Linux e sintassi shell di 8 script. Report aggregato: `build/macos/test-reports/test-suite-target-macos-desktop.json`. Il controllo di compilazione Native Linux verifica la compilazione del workspace configurato dal controllo, non un'esecuzione su host Linux. La suite non comprende gli E2E Native Desktop e Web, né certifica il runtime iOS Simulator/iPhone reale.
+
+- **29/12/2026:** target `python-unit-tests` eseguito su host macOS con Python **3.9.6** dopo l'adozione della discovery host-aware: **11/11 gruppi PASS, 239/239 test PASS, 0 FAIL, 0 BLOCKED, 0 SKIP**. Suite incluse: configuratore Google Drive Desktop macOS (15), `scripts/lib` (8), launcher macOS (19), runner Web condiviso (18), layout VS Code (4), setup (59), `check-pull` (2), logging Native (7), output/discovery del test runner (42), validazione task VS Code (29) e `tools/common` (36). Report: `build/macos/test-reports/test-suite-python-unit-tests.json` e `test-suite-target-python-unit-tests.json`. Le suite esclusive Linux, Windows e Android e l'updater Linux non sono state eseguite da questo target.
 
 ## Distinzioni
 
