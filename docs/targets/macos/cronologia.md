@@ -6,7 +6,7 @@
 |---|---|---|
 | 2026-12-29 01:24 | Diagnostica automatizzata K02 per Google Drive Native | Aggiunto alla PR [#65](https://github.com/Dave2K/Ciao-GUI/pull/65) un test Keychain isolato e un job CI su macOS 15. Il run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952) non ha eseguito il probe perché `rustfmt` si è fermato; la correzione nel commit [2a95f26](https://github.com/Dave2K/Ciao-GUI/commit/2a95f26eaf8fd1d0cfe848d1a57c8f4d37ab34fb) ha superato lo step di formattazione nel run [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375), ma il job macOS è stato cancellato prima del probe. CI riavviata sulla head aggiornata; esito Keychain non ancora disponibile. |
 
-| 2026-12-29 (ora non riportata) | Rinvio del probe K02 | Il job Keychain viene escluso dalla CI ordinaria e si attiva soltanto con l'etichetta `run-k02-keychain` sulla PR #65. L'etichetta sarà applicata come ultimo test della fase macOS. Il run #585 aveva il job in coda prima della modifica; non costituisce un'esecuzione del probe. |
+| 2026-12-29 01:31 | Rinvio del probe K02 | Il commit [`5e541a65`](https://github.com/Dave2K/Ciao-GUI/commit/5e541a65c8358d8b4a260b15230298ceda8204a0) condiziona il job Keychain all'etichetta `run-k02-keychain` sulla PR #65. Il job del run #585 è stato cancellato prima del probe; nel run [#586](https://github.com/Dave2K/Ciao-GUI/actions/runs/52417509279) il job K02 risulta **SKIPPED** nella CI ordinaria. L'etichetta sarà applicata soltanto come ultimo test della fase macOS. |
 
 **Ultimo aggiornamento:** 2026-12-29 — probe K02 rinviato all'ultimo passaggio e condizionato all'etichetta PR.
 
