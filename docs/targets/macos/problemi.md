@@ -31,11 +31,17 @@
 ## K02 — Google Drive Native macOS richiede la password di sistema
 
 - **Creato:** non ricostruibile.
-- **Ultimo aggiornamento:** 2026-12-21 17:14.
+- **Ultimo aggiornamento:** 2026-12-29 01:23.
 - **Cronologia introdotta:** 2026-12-21 17:14.
 - **Stato:** DA SISTEMARE.
 - **Target:** macOS / Native.
 - **Gravità/Priorità:** S3/P2.
-- **Problema:** durante Google Drive Native compare una richiesta della password di sistema.
-- **Prossimo passo:** acquisire il testo completo del prompt e identificare risorsa/processo; verificare separatamente Keychain e OAuth. Non salvare token in chiaro.
-- **Cronologia:** 2026-12-21 17:14 — Assistente: voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
+- **Problema:** durante Google Drive Native compare una richiesta della password di sistema. Il testo completo del prompt e il processo/risorsa che lo provoca non sono ancora stati acquisiti.
+- **Punto del codice da isolare:** il flusso desktop crea l'elemento tramite `token_entry()` (`keyring::Entry::new`) e usa `get_password()`, `set_password()` e `delete_credential()` sul servizio `com.dave2k.Ciao-GUI` e account `google-drive-refresh-token`. Il codice distingue l'assenza dell'elemento (`KeyringError::NoEntry`) dagli altri errori del portachiavi. Questo individua il confine Keychain da diagnosticare, ma non dimostra ancora quale chiamata generi il prompt osservato.
+- **Diagnostica automatizzata aggiunta:** `macos_google_drive_keychain_roundtrip`, test Rust esplicitamente `#[ignore]` e invocato soltanto dal job GitHub Actions `macOS Google Drive Keychain diagnostic` su `macos-15`. Verifica su una VM CI effimera l'assenza iniziale dell'elemento, la scrittura di un valore sentinella fittizio, la lettura dello stesso valore e la sua cancellazione. Se l'elemento è già presente, il test si arresta prima di sovrascriverlo. Non avvia Ciao-GUI, non esegue OAuth e non usa credenziali Google reali.
+- **Esito della CI:** il run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952) non ha eseguito il probe: il job Linux si è fermato al controllo `rustfmt` per una differenza di formattazione nel test; il job macOS è stato cancellato quando è stata aggiornata la head. La formattazione è stata corretta nel commit [2a95f26](https://github.com/Dave2K/Ciao-GUI/commit/2a95f26eaf8fd1d0cfe848d1a57c8f4d37ab34fb). Il run [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375) è in corso e il job macOS risulta in coda: nessun esito Keychain è ancora disponibile.
+- **Limite della prova:** anche un round-trip PASS dimostrerebbe soltanto che il runner macOS effimero riesce a effettuare quelle operazioni Keychain con un elemento nuovo. Non riproduce le autorizzazioni, gli elementi preesistenti, la sessione utente o il prompt della macchina macOS usata per Ciao-GUI; non chiude K02.
+- **Prossimo passo:** acquisire il risultato e i log del job macOS; usarli per restringere il punto di indagine. Mantenere separata la verifica di Keychain dalla verifica OAuth e dall'identificazione del prompt reale. Non salvare token in chiaro.
+- **Cronologia:**
+  - 2026-12-21 17:14 — Assistente: voce separata dal registro misto; timestamp di registrazione introdotto, data originaria non ricostruibile.
+  - 2026-12-29 01:23 — aggiunto un probe Keychain isolato su GitHub Actions macOS; primo tentativo bloccato da `rustfmt` prima dell'esecuzione, correzione applicata e nuova run #583 in corso.
