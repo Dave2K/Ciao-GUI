@@ -451,6 +451,35 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertIn("stdout live", module.LOG_CHUNKS[0])
         self.assertIn("stderr live", module.LOG_CHUNKS[0])
 
+    def test_run_command_shows_warning_lines_in_silent_mode(self) -> None:
+        results, output, errors = self.run_python_child(
+            "import sys; "
+            "print('ordinary stdout'); "
+            "print('WARNING [Android/ADB]: command still running'); "
+            "print('AVVISO: cleanup requires attention', file=sys.stderr); "
+            "print('DeprecationWarning: legacy API', file=sys.stderr); "
+            "print('ordinary stderr', file=sys.stderr)"
+        )
+        self.assertEqual(results[0]["status"], "PASS")
+        self.assertIn("WARNING [Android/ADB]", output)
+        self.assertNotIn("ordinary stdout", output)
+        self.assertIn("AVVISO: cleanup requires attention", errors)
+        self.assertIn("DeprecationWarning: legacy API", errors)
+        self.assertNotIn("ordinary stderr", errors)
+        self.assertIn("ordinary stdout", module.LOG_CHUNKS[0])
+        self.assertIn("ordinary stderr", module.LOG_CHUNKS[0])
+
+    def test_silent_print_forwards_warning_lines_only(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.print("ordinary progress")
+            module.print("WARNING [Android/test-suite]: operation is still running")
+            module.print("AVVISO: cleanup non riuscito", file=sys.stderr)
+        self.assertEqual(
+            output.getvalue(),
+            "WARNING [Android/test-suite]: operation is still running\\n",
+        )
+
     def test_run_command_streams_output_with_verbose_enabled(self) -> None:
         module.VERBOSE = True
         results, output, errors = self.run_python_child(

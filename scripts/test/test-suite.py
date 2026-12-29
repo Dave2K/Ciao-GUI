@@ -23,11 +23,21 @@ from typing import Any
 
 
 VERBOSE = False
+WARNING_OUTPUT_PATTERN = re.compile(
+    r"\b(?:warn(?:ing)?s?|avvis[oi]|attenzion[ei])\b|\b[a-z][a-z0-9_]*warning\b",
+    re.IGNORECASE,
+)
+
+
+def is_warning_output_line(line: str) -> bool:
+    """Identifica warning utili da mostrare anche senza --verbose."""
+    return WARNING_OUTPUT_PATTERN.search(line) is not None
 
 
 def print(*args: Any, **kwargs: Any) -> None:
-    """Nasconde il dettaglio per default; --verbose abilita l'output completo."""
-    if VERBOSE:
+    """In modalità silent mostra i warning; --verbose abilita tutto l'output."""
+    message = " ".join(str(arg) for arg in args)
+    if VERBOSE or is_warning_output_line(message):
         builtins.print(*args, **kwargs)
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
@@ -434,7 +444,7 @@ def run_streaming_process(
                 continue
             output[stream_name].append(line)
             destination = sys.stdout if stream_name == "stdout" else sys.stderr
-            if VERBOSE:
+            if VERBOSE or is_warning_output_line(line):
                 destination.write(line)
                 destination.flush()
 
@@ -459,7 +469,7 @@ def run_streaming_process(
             else:
                 output[stream_name].append(line)
                 destination = sys.stdout if stream_name == "stdout" else sys.stderr
-                if VERBOSE:
+                if VERBOSE or is_warning_output_line(line):
                     destination.write(line)
                     destination.flush()
         for reader in readers:
