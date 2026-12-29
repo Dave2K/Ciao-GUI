@@ -536,7 +536,7 @@
         "web",
         "android"
       ],
-      "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; non esegue aggiornamenti generali del sistema operativo.",
+      "detail": "Esegue controlli diagnostici iniziali, aggiorna i componenti gestiti da Ciao-GUI e ripete i controlli finali; su macOS usa l’updater Python dedicato. Non esegue aggiornamenti generali del sistema operativo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -554,9 +554,9 @@
         }
       },
       "osx": {
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/setup/update-environment-macos.sh"
+          "scripts/setup/update-environment-macos.py"
         ],
         "options": {
           "cwd": "${workspaceFolder}"

@@ -8,6 +8,8 @@
 
 | 2026-12-29 01:31 | Rinvio del probe K02 | Il commit [`5e541a65`](https://github.com/Dave2K/Ciao-GUI/commit/5e541a65c8358d8b4a260b15230298ceda8204a0) condiziona il job Keychain all'etichetta `run-k02-keychain` sulla PR #65. Il job del run #585 è stato cancellato prima del probe; nel run [#586](https://github.com/Dave2K/Ciao-GUI/actions/runs/52417509279) il job K02 risulta **SKIPPED** nella CI ordinaria. L'etichetta sarà applicata soltanto come ultimo test della fase macOS. |
 
-**Ultimo aggiornamento:** 2026-12-29 — probe K02 rinviato all'ultimo passaggio e condizionato all'etichetta PR.
+| 2026-12-29 (ora non riportata) | Task 30 macOS instradata all'updater Python | La task VS Code `30 UPDATE - Verifica e aggiorna ambiente` invoca ora `scripts/setup/update-environment-macos.py`; il precedente `.sh` resta legacy. La suite dedicata dell'updater è 20/20 PASS; la nuova esecuzione runtime tramite task resta da confermare. |
+
+**Ultimo aggiornamento:** 2026-12-29 — task 30 instradata al Python updater; probe K02 rinviato all'ultimo passaggio.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
