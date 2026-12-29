@@ -557,7 +557,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
 
     def test_ensure_vscode_repository_installs_configured_gpg_package_when_missing(self):
         response = MagicMock()
-        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\\nkey\\n"
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\nkey\n"
 
         def fake_command(args, **kwargs):
             if args[0] == "dpkg":
@@ -567,11 +567,11 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 output.write_bytes(b"dearmored-key")
             return subprocess.CompletedProcess(args, 0, "")
 
-        with tempfile.TemporaryDirectory() as temporary, \\
-             patch.object(MODULE, "require"), \\
-             patch.object(MODULE, "has", return_value=False), \\
-             patch.object(MODULE, "apt_install") as install_package, \\
-             patch.object(MODULE.urllib.request, "urlopen", return_value=response), \\
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(MODULE, "require"), \
+             patch.object(MODULE, "has", return_value=False), \
+             patch.object(MODULE, "apt_install") as install_package, \
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response), \
              patch.object(MODULE, "command", side_effect=fake_command):
             MODULE.ensure_vscode_repository({
                 "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
