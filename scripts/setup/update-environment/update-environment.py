@@ -824,6 +824,8 @@ def validate_config(config: dict[str, Any]) -> dict[str, tuple[str, ...]]:
             if not isinstance(modules[name], dict):
                 raise ConfigError(f"platform.linux.targets.{target}.modules.{name} deve essere un oggetto.")
             validate_enabled(modules[name], f"{target}.{name}")
+            if target == "common" and name == "apt" and modules[name].get("enabled", True):
+                configured_apt_update_command(modules[name])
         result[target] = tuple(names)
     return result
 
@@ -866,12 +868,17 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def apt_install(packages: Sequence[str]) -> None:
+def apt_install(
+    packages: Sequence[str], *,
+    update_command: Sequence[str],
+    refresh_indexes: bool = True,
+) -> None:
     if not packages:
         return
     require("apt-get")
     require("sudo")
-    command(["sudo", "apt-get", "update"], capture=False)
+    if refresh_indexes:
+        command(list(update_command), capture=False)
     command(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *packages], capture=False)
 
 
@@ -1164,7 +1171,10 @@ def marketplace_versions() -> dict[str, str]:
     return versions
 
 
-def ensure_vscode_repository(repository: dict[str, Any]) -> None:
+def ensure_vscode_repository(
+    repository: dict[str, Any], *,
+    apt_update_command: Sequence[str] | None = None,
+) -> bool:
     """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
     required = ("key_url", "keyring", "sources_file", "uri", "suite", "component", "gpg_package")
     missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
@@ -1238,8 +1248,12 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
         command(["sudo", "rm", "--", str(legacy_list)], capture=False)
         remove_legacy_list = False
 
+    indexes_refreshed = False
     if not has("gpg"):
-        apt_install([gpg_package])
+        if apt_update_command is None:
+            raise ConfigError("common.modules.apt.update_command necessario per installare gpg.")
+        apt_install([gpg_package], update_command=apt_update_command)
+        indexes_refreshed = True
     require("gpg")
 
     try:
@@ -1275,6 +1289,22 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
         if remove_legacy_list:
             command(["sudo", "rm", "--", str(legacy_list)], capture=False)
 
+    return indexes_refreshed
+
+
+def configured_apt_update_command(module: dict[str, Any]) -> tuple[str, ...]:
+    raw_command = module.get("update_command") if isinstance(module, dict) else None
+    if not isinstance(raw_command, str) or not raw_command.strip():
+        raise ConfigError("common.modules.apt.update_command deve essere dichiarato in project.json.")
+    try:
+        arguments = shlex.split(raw_command)
+    except ValueError as error:
+        raise ConfigError("common.modules.apt.update_command non è valido.") from error
+    if len(arguments) < 3 or arguments[:3] != ["sudo", "apt-get", "update"]:
+        raise ConfigError(
+            "common.modules.apt.update_command deve invocare 'sudo apt-get update'."
+        )
+    return tuple(arguments)
 
 
 def configured_apt_install_packages(section: dict[str, Any], label: str) -> tuple[str, ...]:
@@ -1310,7 +1340,10 @@ def run_configured_commands(commands: Sequence[str], label: str) -> None:
 
 
 def update_vscode_package(
-    module: dict[str, Any], *, repository_ready: bool = False
+    module: dict[str, Any], *,
+    repository_ready: bool = False,
+    apt_update_command: Sequence[str] | None = None,
+    refresh_indexes: bool = True,
 ) -> None:
     require("apt-get")
     require("sudo")
@@ -1318,7 +1351,7 @@ def update_vscode_package(
         repository = module.get("repository")
         if not isinstance(repository, dict):
             raise ConfigError("vscode.repository deve essere dichiarato in project.json.")
-        ensure_vscode_repository(repository)
+        ensure_vscode_repository(repository, apt_update_command=apt_update_command)
 
     install_config = module.get("install")
     update_config = module.get("update")
@@ -1340,6 +1373,10 @@ def update_vscode_package(
     commands = selected.get("commands") if isinstance(selected, dict) else None
     if not isinstance(commands, list) or not commands:
         raise ConfigError("Comandi APT VS Code mancanti in project.json.")
+    if refresh_indexes:
+        if apt_update_command is None:
+            raise ConfigError("common.modules.apt.update_command necessario per aggiornare VS Code.")
+        command(list(apt_update_command), capture=False)
     run_configured_commands(commands, "vscode.update" if status == "installed" else "vscode.install")
 
 def update_vscode_extensions() -> None:
@@ -1592,12 +1629,20 @@ def update_gradle(module: dict[str, Any]) -> None:
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     vscode_repository_ready = False
     shared_rust_toolchain: str | None = None
+    apt_update_command: tuple[str, ...] | None = None
+    apt_indexes_refreshed = False
     for group, name, module in selected:
-        if group == "common" and name == "executables":
+        if group == "common" and name == "apt":
+            apt_update_command = configured_apt_update_command(module)
+        elif group == "common" and name == "executables":
             vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
                 repository = required_config_object(vscode, "repository", "common.executables.vscode.repository")
-                ensure_vscode_repository(repository)
+                apt_indexes_refreshed = (
+                    ensure_vscode_repository(
+                        repository, apt_update_command=apt_update_command
+                    ) or apt_indexes_refreshed
+                )
                 vscode_repository_ready = True
         elif group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
@@ -1613,8 +1658,15 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 raise ConfigError(f"{group}.{name}.packages deve essere un elenco di stringhe.")
             apt_packages.extend(packages)
     if apt_packages:
+        if apt_update_command is None:
+            raise ConfigError("common.modules.apt.update_command necessario per installare pacchetti.")
         section("Pacchetti APT richiesti da Ciao-GUI")
-        apt_install(list(dict.fromkeys(apt_packages)))
+        apt_install(
+            list(dict.fromkeys(apt_packages)),
+            update_command=apt_update_command,
+            refresh_indexes=not apt_indexes_refreshed,
+        )
+        apt_indexes_refreshed = True
 
     for group, name, module in selected:
         section(f"Aggiornamento {group}/{name}")
@@ -1624,7 +1676,12 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 ensure_rustup(rust)
             vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
-                update_vscode_package(vscode, repository_ready=vscode_repository_ready)
+                update_vscode_package(
+                    vscode,
+                    repository_ready=vscode_repository_ready,
+                    apt_update_command=apt_update_command,
+                    refresh_indexes=not apt_indexes_refreshed,
+                )
         elif group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
             if rust.get("enabled", True):

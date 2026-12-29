@@ -732,13 +732,47 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertEqual(MODULE.version_tuple("rustc 1.95.0 (abc)"), (1, 95, 0, 0))
         self.assertIsNone(MODULE.version_tuple("version unknown"))
 
-    def test_apt_install_usa_sudo_e_non_shell(self):
+    def test_apt_install_usa_comando_configurato_e_pacchetti_selezionati(self):
         with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
-            MODULE.apt_install(["pkg-a", "pkg-b"])
+            MODULE.apt_install(
+                ["pkg-a", "pkg-b"], update_command=("sudo", "apt-get", "update")
+            )
         self.assertEqual(run.call_args_list, [
             call(["sudo", "apt-get", "update"], capture=False),
             call(["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a", "pkg-b"], capture=False),
         ])
+
+    def test_apt_install_non_aggiorna_gli_indici_due_volte(self):
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
+            MODULE.apt_install(
+                ["pkg-a"], update_command=("sudo", "apt-get", "update"),
+                refresh_indexes=False,
+            )
+        run.assert_called_once_with(
+            ["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a"],
+            capture=False,
+        )
+
+    def test_configured_apt_update_command_rifiuta_azioni_diverse_da_update(self):
+        self.assertEqual(
+            MODULE.configured_apt_update_command({"update_command": "sudo apt-get update"}),
+            ("sudo", "apt-get", "update"),
+        )
+        for value in ("", "apt-get update", "sudo apt update", "sudo apt-get upgrade"):
+            with self.subTest(value=value), self.assertRaises(MODULE.ConfigError):
+                MODULE.configured_apt_update_command({"update_command": value})
+
+    def test_common_apt_richiede_update_command_in_project_json(self):
+        config = self.example_config()
+        del config["platform"]["linux"]["targets"]["common"]["modules"]["apt"]["update_command"]
+        with self.assertRaisesRegex(MODULE.ConfigError, "common.modules.apt.update_command"):
+            MODULE.validate_config(config)
+
+    def test_vscode_config_non_accetta_upgrade_generale_apt(self):
+        with self.assertRaisesRegex(MODULE.ConfigError, "non dichiara alcun pacchetto apt-get install"):
+            MODULE.configured_apt_install_packages(
+                {"commands": ["sudo apt-get upgrade -y"]}, "vscode.update"
+            )
 
     def test_ensure_vscode_repository_configura_chiave_e_sorgente_ufficiali(self):
         response = MagicMock()
@@ -802,9 +836,11 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "suite": "stable",
                 "component": "main",
                 "gpg_package": "declared-gpg-package",
-            })
+            }, apt_update_command=("sudo", "apt-get", "update"))
 
-        install_package.assert_called_once_with(["declared-gpg-package"])
+        install_package.assert_called_once_with(
+            ["declared-gpg-package"], update_command=("sudo", "apt-get", "update")
+        )
 
     def test_ensure_vscode_repository_requires_declared_gpg_package(self):
         with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
@@ -881,19 +917,28 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_apply_selected_migra_vscode_prima_di_apt_update(self):
         events = []
         selected = [
-            ("common", "apt", {"packages": ["curl"]}),
+            ("common", "apt", {"packages": ["curl"], "update_command": "sudo apt-get update"}),
             ("common", "executables", {
                 "rust": {"enabled": False},
                 "vscode": {"enabled": True, "repository": {"uri": "https://packages.microsoft.com/repos/code"}},
             }),
         ]
-        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository: events.append("repository")), \
-             patch.object(MODULE, "apt_install", side_effect=lambda packages: events.append("apt")), \
+        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository, **kwargs: events.append(("repository", kwargs)) or False), \
+             patch.object(MODULE, "apt_install", side_effect=lambda packages, **kwargs: events.append(("apt", kwargs))), \
              patch.object(MODULE, "update_vscode_package", side_effect=lambda *args, **kwargs: events.append(("package", kwargs))), \
              patch.object(MODULE, "section"):
             MODULE.apply_selected(selected)
         self.assertEqual(events, [
-            "repository", "apt", ("package", {"repository_ready": True}),
+            ("repository", {"apt_update_command": ("sudo", "apt-get", "update")}),
+            ("apt", {
+                "update_command": ("sudo", "apt-get", "update"),
+                "refresh_indexes": True,
+            }),
+            ("package", {
+                "repository_ready": True,
+                "apt_update_command": ("sudo", "apt-get", "update"),
+                "refresh_indexes": False,
+            }),
         ])
 
     def test_update_vscode_package_aggiorna_pacchetto_installato(self):
@@ -914,8 +959,14 @@ class UpdateEnvironmentTests(unittest.TestCase):
         with patch.object(MODULE, "require"), \
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", side_effect=outputs) as run:
-            MODULE.update_vscode_package({"repository": repository, "install": {"commands": ["sudo apt-get update","sudo apt-get install -y code"]}, "update": {"commands": ["sudo apt-get update","sudo apt-get install --only-upgrade -y code"]}})
-        ensure.assert_called_once_with(repository)
+            MODULE.update_vscode_package({
+                "repository": repository,
+                "install": {"commands": ["sudo apt-get install -y code"]},
+                "update": {"commands": ["sudo apt-get install --only-upgrade -y code"]},
+            }, apt_update_command=("sudo", "apt-get", "update"))
+        ensure.assert_called_once_with(
+            repository, apt_update_command=("sudo", "apt-get", "update")
+        )
         self.assertEqual(run.call_args_list, [
             call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
             call(["sudo", "apt-get", "update"], capture=False),
@@ -932,8 +983,8 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "component": "main",
                 "gpg_package": "gpg",
         }
-        install = {"commands": ["sudo apt-get update", "sudo apt-get install -y code"]}
-        update = {"commands": ["sudo apt-get update", "sudo apt-get install --only-upgrade -y code"]}
+        install = {"commands": ["sudo apt-get install -y code"]}
+        update = {"commands": ["sudo apt-get install --only-upgrade -y code"]}
         outputs = [
             subprocess.CompletedProcess([], 0, "not-installed"),
             subprocess.CompletedProcess([], 0, ""),
@@ -944,8 +995,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
              patch.object(MODULE, "command", side_effect=outputs) as run:
             MODULE.update_vscode_package({
                 "repository": repository, "install": install, "update": update,
-            })
-        ensure.assert_called_once_with(repository)
+            }, apt_update_command=("sudo", "apt-get", "update"))
+        ensure.assert_called_once_with(
+            repository, apt_update_command=("sudo", "apt-get", "update")
+        )
         self.assertEqual(run.call_args_list, [
             call(["dpkg-query", "-W", '-f=${db:Status-Status}', "code"], check=False),
             call(["sudo", "apt-get", "update"], capture=False),

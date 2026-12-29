@@ -6,7 +6,7 @@
 
 Il workflow `.github/workflows/ci.yml` usa questi job GitHub-hosted su Ubuntu:
 
-- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (82 casi).
+- **CI / quality:** validazione schema e semantica di `project.json`, discovery delle suite unitarie Python e test updater (86 casi).
 - **Linux updater latest-stable runtime:** aggiornamento reale desktop/Web da `project.json`, preparazione del build layout, esecuzione degli step `test-runner` e `setup-environment`, quindi verifica `--check-only` sullo stesso runner.
 - **Linux host infrastructure and Rust validation:** preparazione workspace, validazione desktop entry, manifest Cargo, formattazione, test Rust Native, check Native, Native Logging, Native Storage, Native UI E2E su Xvfb, test backend Web, compilazione WASM e Web E2E con Playwright/Chromium.
 - **Android SDK resolver + emulator runtime:** il resolver individua l'API stabile più recente e seleziona esclusivamente system image con percorso API numerico associato a una SDK Platform stabile. Le directory Preview/Canary e le API non corrispondenti sono escluse. I job Phone/Tablet aggiornano la toolchain Android da `project.json`, verificano JDK e `--check-only`, poi eseguono i target `android` e `android-tools` su AVD effimeri con nomi indipendenti dall'API.
@@ -51,4 +51,4 @@ I report della suite sono scritti nella directory di report host dichiarata in `
 
 Gli esiti devono distinguere PASS, FAIL, BLOCKED e SKIP. Un PASS su Ubuntu non va esteso a Linux, Windows, macOS, Android o iOS senza la relativa prova.
 
-**Ultimo aggiornamento:** 2026-12-29 — suite updater aggiornata a 82 test. Il job Linux updater latest-stable della run PR #644 è PASS sul commit `51190b5b`: aggiornamento/verifica runtime completati e test dedicato alla separazione stdout/stderr PASS. La run #644 complessiva è stata cancellata da un push successivo; il job updater era già concluso. Resta documentato il filtro delle system image Android stabili introdotto con PR #60.
+**Ultimo aggiornamento:** 2026-12-29 — suite updater estesa a 86 test per la centralizzazione del comando APT. Il job Linux updater latest-stable della run PR #644 è PASS sul commit `51190b5b` con gli 82 test allora presenti e l'aggiornamento/check-only runtime completati; i quattro nuovi test APT attendono conferma CI sulla head corrente. La run #644 complessiva è stata cancellata da un push successivo, dopo il completamento del job updater. Resta documentato il filtro delle system image Android stabili introdotto con PR #60.

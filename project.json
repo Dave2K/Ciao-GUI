@@ -1088,6 +1088,7 @@
                 ],
                 "apt": {
                   "enabled": true,
+                  "update_command": "sudo apt-get update",
                   "packages": [
                     "build-essential",
                     "pkg-config",
@@ -1128,13 +1129,11 @@
                     },
                     "install": {
                       "commands": [
-                        "sudo apt-get update",
                         "sudo apt-get install -y code"
                       ]
                     },
                     "update": {
                       "commands": [
-                        "sudo apt-get update",
                         "sudo apt-get install --only-upgrade -y code"
                       ]
                     }

@@ -4,7 +4,7 @@
 
 | Data e ora (Europe/Rome) | Evento | Stato / evidenza |
 |---|---|---|
-| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001: `ensure_rustup` e Rust consumano `command`/`commands` e le liste `components`/`targets` dichiarate; VS Code e Playwright usano sequenze configurate. Lista APT e policy latest-stable preservate. Test aggiornati; verifica Actions in attesa. |
+| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001: APT usa `common.modules.apt.update_command` e i pacchetti dei soli moduli selezionati; VS Code è aggiornato soltanto con `install --only-upgrade code`, senza upgrade globale. Rustup/Rust, VS Code e Playwright consumano le operazioni configurate. Suite 86 test; nuova CI in attesa. |
 
 | 2026-12-29 (ora non riportata) | Correzione startup workspace per host | Su Linux il coordinatore esegue soltanto `setup-build.py`, mostra `STEP 1/1` e non avvia la pulizia AppleDouble macOS; numerazione passata via ambiente e test host-specifici. In verifica CI. |
 
