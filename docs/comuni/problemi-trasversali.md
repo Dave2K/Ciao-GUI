@@ -122,3 +122,17 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Verifica automatica:** test unitari per Darwin/Linux/Windows verificano sequenza e numerazione dinamica. Il job macOS Web E2E esegue il coordinatore sul runner `macos-15`; il job Linux esistente lo esegue su Ubuntu.
 - **Stato residuo:** IN VERIFICA CI sul nuovo SHA; non dichiarato risolto prima del PASS dei job Linux e macOS.
 - **Cronologia:** 2026-12-29 — modifica del coordinatore, test e CI applicati; in attesa di verifica Actions.
+
+## K18 — Updater Windows non consuma la configurazione centralizzata
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** DA AFFRONTARE NELLA FASE WINDOWS.
+- **Target:** Windows host / strumenti di sviluppo.
+- **Gravità/Priorità:** S3/P2.
+- **Problema:** `project.json` dichiara già le policy Windows per Python, Git, Visual Studio, Trunk e Playwright, ma la task VS Code `30 UPDATE - Verifica e aggiorna ambiente` richiama `scripts/setup/update-environment.ps1`, che non legge `project.json` e non esegue parsing JSON. Gli ID Winget, le soglie Python e parte dei parametri Visual Studio/Playwright sono mantenuti direttamente nel PowerShell. Il file contiene inoltre quattro blocchi di circa 239 righe quasi identici.
+- **Conseguenza:** manifest e comportamento dell'updater possono divergere; `project.json` non è una fonte unica effettiva per Windows.
+- **Verifica dell'audit:** scansione statica completa del PowerShell (1.260 righe): nessun riferimento a `project.json` o `ConvertFrom-Json`; confermata la presenza ripetuta degli ID `Python.Python.3.11` e `Git.Git`. Il manifest contiene gli stessi ID e i metadati associati.
+- **Prossimo passo:** nella fase Windows, introdurre un consumer verificabile delle dichiarazioni del manifest, eliminare i blocchi duplicati, coprire con test gli argomenti Winget/Visual Studio/Playwright/Trunk e completare una prova runtime sulla VM Windows.
+- **Stato residuo:** nessuna modifica al codice Windows eseguita durante la fase macOS corrente. Audit e documentazione completati; centralizzazione Windows ancora da realizzare.
+- **Cronologia:** 2026-12-29 — lacuna di centralizzazione accertata confrontando manifest, task VS Code e consumer PowerShell; dettaglio in [audit centralizzazione pacchetti](audit-centralizzazione-pacchetti.md).
