@@ -470,15 +470,16 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertIn("ordinary stderr", module.LOG_CHUNKS[0])
 
     def test_silent_print_forwards_warning_lines_only(self) -> None:
-        output = io.StringIO()
-        with redirect_stdout(output):
+        output, errors = io.StringIO(), io.StringIO()
+        with redirect_stdout(output), redirect_stderr(errors):
             module.print("ordinary progress")
             module.print("WARNING [Android/test-suite]: operation is still running")
             module.print("AVVISO: cleanup non riuscito", file=sys.stderr)
         self.assertEqual(
             output.getvalue(),
-            "WARNING [Android/test-suite]: operation is still running\\n",
+            "WARNING [Android/test-suite]: operation is still running\n",
         )
+        self.assertEqual(errors.getvalue(), "AVVISO: cleanup non riuscito\n")
 
     def test_run_command_streams_output_with_verbose_enabled(self) -> None:
         module.VERBOSE = True
