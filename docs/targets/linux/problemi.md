@@ -14,3 +14,15 @@
 - **Verifica automatica:** test aggiornati per dimostrare l'esecuzione di comandi Rustup, Rust, VS Code e Playwright derivati da configurazione. Il job Linux Actions include aggiornamento e verifica runtime dell'ambiente; la CI completa è in attesa di esito sul nuovo SHA.
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
 - **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; in attesa di Actions.
+
+## LIN-002 — Aggiornamento Playwright Linux non idempotente
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** IN VERIFICA CI.
+- **Target:** Linux / Web browser E2E.
+- **Gravità/Priorità:** S2/P1.
+- **Problema:** `update_playwright()` eseguiva l'intero elenco `install_commands` ad ogni invocazione: ricreava il virtualenv e aggiornava pip/Playwright anche se l'ambiente era già conforme.
+- **Correzione richiesta:** mantenere il virtualenv quando l'interprete soddisfa il minimo dichiarato; aggiornare i soli pacchetti mancanti/obsoleti e installare browser/deps soltanto quando le revisioni richieste non sono presenti, usando i comandi dichiarati nel manifest.
+- **Verifica richiesta:** test unitari per ambiente già conforme, virtualenv mancante/non valido, pacchetto mancante/obsoleto e browser mancante; job Linux updater latest-stable e CI.
+- **Cronologia:** 2026-12-29 — problema individuato nell'updater e non ancora corretto.

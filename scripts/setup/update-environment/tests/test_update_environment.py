@@ -590,28 +590,30 @@ class UpdateEnvironmentTests(unittest.TestCase):
         ])
 
     def test_update_vscode_package_installa_pacchetto_mancante(self):
-        with patch.object(MODULE, "require"), \
-             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
-             patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 1, "")), \
-             patch.object(MODULE, "apt_install") as install:
-            MODULE.update_vscode_package({"repository": {
-                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
-                "keyring": "/tmp/microsoft.gpg",
-                "sources_file": "/tmp/vscode.sources",
-                "uri": "https://packages.microsoft.com/repos/code",
-                "suite": "stable",
-                "component": "main",
-            }})
-        ensure.assert_called_once_with({
+        repository = {
             "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
             "keyring": "/tmp/microsoft.gpg",
             "sources_file": "/tmp/vscode.sources",
             "uri": "https://packages.microsoft.com/repos/code",
             "suite": "stable",
             "component": "main",
-        })
+        }
+        install = {"commands": ["sudo apt-get update", "sudo apt-get install -y code"]}
+        update = {"commands": ["sudo apt-get update", "sudo apt-get install --only-upgrade -y code"]}
+        outputs = [
+            subprocess.CompletedProcess([], 0, "not-installed"),
+            subprocess.CompletedProcess([], 0, ""),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        with patch.object(MODULE, "require"), \
+             patch.object(MODULE, "ensure_vscode_repository") as ensure, \
+             patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package({
+                "repository": repository, "install": install, "update": update,
+            })
+        ensure.assert_called_once_with(repository)
         self.assertEqual(run.call_args_list, [
-            call(["dpkg-query", "-W", "-f="${db:Status-Status}"", "code"], check=False),
+            call(["dpkg-query", "-W", '-f=${db:Status-Status}', "code"], check=False),
             call(["sudo", "apt-get", "update"], capture=False),
             call(["sudo", "apt-get", "install", "-y", "code"], capture=False),
         ])

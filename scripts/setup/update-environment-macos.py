@@ -185,6 +185,8 @@ def version_at_least(installed: str | None, required: str | None) -> bool:
 
 def ios_rust_targets(architecture: str, configured: Any) -> tuple[str, str]:
     """Seleziona device e simulatore dalle mappe target dichiarate in project.json."""
+    if architecture not in ("x86_64", "arm64", "aarch64"):
+        raise UpdateEnvironmentError(f"Architettura macOS non supportata per i target iOS: {architecture}")
     if not isinstance(configured, dict):
         raise UpdateEnvironmentError("macOS ios.rust.targets non valido.")
     device = configured.get("device")
