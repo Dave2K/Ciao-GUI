@@ -88,13 +88,14 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** DA SISTEMARE.
+- **Stato:** IN VERIFICA CI.
 - **Target:** strumenti VS Code condivisi e workspace Linux/macOS.
 - **Gravità/Priorità:** S3/P2.
 - **Problema:** all'avvio di una task VS Code il terminale mostra il titolo (`label`), ma non il file JSON che la definisce. Le task sono distribuite tra `.vscode/tasks.json`, `Ciao-GUI.Linux.code-workspace` e `Ciao-GUI.macOS.code-workspace`; non è quindi immediato identificare la sorgente della task eseguita.
-- **Correzione richiesta:** rendere visibili nel titolo mostrato da VS Code sia il file sorgente sia il nome della task, per esempio `[.vscode/tasks.json] 15 TEST - Web`. Aggiornare in modo coerente `dependsOn`, `preLaunchTask`, i riferimenti dei test e il validatore statico.
-- **Verifica richiesta:** test del validatore per la provenienza corretta/errata, dipendenze condivise e riferimenti `preLaunchTask`; job CI che valida tutti i task file. La visibilità deve derivare dal titolo effettivamente mostrato all'avvio, non soltanto dal campo descrittivo `detail`.
-- **Cronologia:** 2026-12-29 — comportamento e sorgenti verificati; modifica non ancora applicata.
+- **Correzione applicata:** tutte le label riportano il percorso esatto del file sorgente come prefisso, quindi la riga di avvio del terminale mostra insieme file e titolo. Aggiornati i riferimenti `dependsOn`, `preLaunchTask` e i test che individuano le task. Il validatore ora rifiuta label il cui prefisso non corrisponde al file che le contiene.
+- **Verifica automatica:** test repository, dipendenze cross-file e label delle task aggiornati; la CI esegue il validatore nello step `test-runner` su Linux e macOS.
+- **Stato residuo:** IN VERIFICA CI sul nuovo SHA. La conferma visiva nell'interfaccia VS Code non è simulabile in Actions; la configurazione delle label e i relativi riferimenti sono coperti dai test automatici.
+- **Cronologia:** 2026-12-29 — label, dipendenze, launch config, validatore e test aggiornati; in attesa di Actions.
 
 ## K16 — Startup condiviso esegue la pulizia esclusiva macOS su ogni host
 

@@ -27,4 +27,4 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 
 ## Provenienza delle task
 
-Le label delle task devono rendere identificabili, anche nella riga di avvio mostrata dal terminale VS Code, sia il file sorgente sia il titolo della task. È aperto [K15 — Provenienza delle task VS Code non visibile all'avvio](problemi-trasversali.md#k15--provenienza-delle-task-vs-code-non-visibile-allavvio). Il problema K16 relativo allo startup host-aware è in verifica CI.
+Il terminale VS Code mostra il titolo della task nella riga `Executing task`. Per rendere riconoscibile anche il file che la definisce, tutte le label riportano il percorso sorgente come prefisso: `[.vscode/tasks.json]`, `[Ciao-GUI.Linux.code-workspace]` oppure `[Ciao-GUI.macOS.code-workspace]`. Il validatore `scripts/test/validate-vscode-tasks.py` controlla che il prefisso corrisponda al file che contiene la task; sono aggiornati anche i riferimenti `dependsOn` e `preLaunchTask`.

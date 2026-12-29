@@ -8,4 +8,6 @@
 
 | 2026-12-29 (ora non riportata) | Correzione startup workspace per host | Su Linux il coordinatore esegue soltanto `setup-build.py` e non avvia la pulizia AppleDouble macOS; test unitari Linux/Windows/Darwin e job Actions Ubuntu aggiornati. In verifica CI. |
 
+| 2026-12-29 (ora non riportata) | Provenienza task VS Code | Le task condivise e quelle del workspace Linux mostrano ora il file sorgente nel prefisso della label; il validatore controlla la corrispondenza. IN VERIFICA CI. |
+
 **Ultimo aggiornamento:** 2026-12-29.

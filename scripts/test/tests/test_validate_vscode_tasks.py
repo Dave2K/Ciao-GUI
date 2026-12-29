@@ -48,6 +48,21 @@ class VscodeTaskValidationTests(unittest.TestCase):
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_release"])
 
+    def test_repository_rejects_task_without_source_prefix(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vscode = root / ".vscode"
+            vscode.mkdir()
+            (vscode / "tasks.json").write_text(
+                json.dumps({"version": "2.0.0", "tasks": [{"label": "wrong", "type": "process", "command": "python"}]}),
+                encoding="utf-8",
+            )
+            (root / "test.code-workspace").write_text(
+                json.dumps({"folders": [{"path": "."}], "tasks": {"version": "2.0.0", "tasks": [{"label": "[test.code-workspace] valid"}]}}),
+                encoding="utf-8",
+            )
+            errors = module.validate_repository(root)
+        self.assertTrue(any("deve iniziare con" in error for error in errors))
     def test_duplicate_task_labels_are_rejected(self) -> None:
         document = {
             "version": "2.0.0",
