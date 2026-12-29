@@ -328,9 +328,13 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             required_calls = []
             def required(command, **kwargs):
                 required_calls.append(command)
+                if command[:3] == ["/opt/homebrew/bin/brew", "--prefix", "python@3.14"]:
+                    return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
+                if command[0] == str(python) and "-c" in command:
+                    return subprocess.CompletedProcess(command, 0, base_prefix + "\n", "")
                 if "pip" in command and "list" in command:
                     return subprocess.CompletedProcess(command, 0, "[]", "")
-                return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
+                return subprocess.CompletedProcess(command, 0, "", "")
 
             with patch.object(module, "_python_version_at_least", return_value=True):
                 with patch.object(module, "run_optional_command", side_effect=optional):
@@ -345,7 +349,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                             )
 
             self.assertEqual(len(check.call_args_list), 1)
-            self.assertEqual(len(required_calls), 3)
+            self.assertEqual(len(required_calls), 4)
             self.assertFalse(any("venv" in command for command in required_calls))
             self.assertFalse(any("install" in command for command in required_calls))
             self.assertTrue(any("pip" in command and "list" in command for command in required_calls + optional_calls))
