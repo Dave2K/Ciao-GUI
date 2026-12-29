@@ -3,7 +3,7 @@
 
 Gli aggiornamenti sono limitati agli strumenti gestiti dal progetto. Lo script
 non esegue aggiornamenti generali di macOS, Xcode o di tutti i pacchetti
-Homebrew; non configura Playwright e non gestisce toolchain Linux/Android.
+Homebrew; prepara anche il virtualenv Playwright Web E2E e non gestisce toolchain Linux/Android.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from typing import Callable, Sequence
 from urllib.request import Request, urlopen
 
 
-REQUIRED_FORMULAS = ("bash", "xcodegen", "ios-deploy", "python", "openssl@3")
+REQUIRED_FORMULAS = ("bash", "xcodegen", "ios-deploy", "python", "python@3.14", "openssl@3")
 RECOMMENDED_EXTENSIONS = (
     "openai.chatgpt",
     "rust-lang.rust-analyzer",
@@ -205,7 +205,7 @@ def brew_formula_command(
 ) -> list[str]:
     """Costruisce il singolo upgrade/install, compilando Bash su host Intel."""
     command = [brew, "upgrade" if installed else "install"]
-    if formula == "bash" and architecture == "x86_64":
+    if formula in ("bash", "python@3.14") and architecture == "x86_64":
         command.append("--build-from-source")
     command.extend(["--formula", formula])
     return command
@@ -328,6 +328,192 @@ def _mount_type_for_path(mount_output: str, path: Path) -> str | None:
     return max(candidates, default=(0, None))[1]
 
 
+def macos_playwright_settings(root: Path) -> dict[str, Any] | None:
+    """Legge la configurazione Playwright macOS dalla fonte canonica project.json."""
+    project_path = root / "project.json"
+    try:
+        project = json.loads(project_path.read_text(encoding="utf-8"))
+        config = project["execution"]["environment"]["platform"]["macos"]["targets"]["web"]["modules"]["playwright"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as error:
+        raise UpdateEnvironmentError(
+            f"Configurazione Playwright macOS non valida in {project_path}: {error}"
+        ) from error
+    if not isinstance(config, dict):
+        raise UpdateEnvironmentError("Configurazione Playwright macOS deve essere un oggetto.")
+    if config.get("enabled") is not True:
+        return None
+
+    minimum = config.get("python_minimum")
+    formula = config.get("python_formula")
+    executable = config.get("python_executable")
+    virtualenv = config.get("virtualenv")
+    packages = config.get("packages")
+    browsers = config.get("browsers")
+    if not isinstance(minimum, str) or parse_version(minimum) is None:
+        raise UpdateEnvironmentError("playwright.python_minimum deve essere una versione major.minor.patch.")
+    if not isinstance(formula, str) or not formula.strip():
+        raise UpdateEnvironmentError("playwright.python_formula deve essere una stringa non vuota.")
+    if not isinstance(executable, str) or not executable.strip() or Path(executable).name != executable:
+        raise UpdateEnvironmentError("playwright.python_executable deve essere un nome eseguibile semplice.")
+    if not isinstance(virtualenv, str) or not virtualenv.strip():
+        raise UpdateEnvironmentError("playwright.virtualenv deve essere una stringa non vuota.")
+    if Path(virtualenv).is_absolute():
+        raise UpdateEnvironmentError("playwright.virtualenv deve rimanere nella repository.")
+    if not isinstance(packages, list) or not packages or not all(
+        isinstance(item, str) and item.strip() for item in packages
+    ):
+        raise UpdateEnvironmentError("playwright.packages deve essere un elenco non vuoto di stringhe.")
+    if not isinstance(browsers, list) or not browsers or not all(
+        isinstance(item, str) and item.strip() for item in browsers
+    ):
+        raise UpdateEnvironmentError("playwright.browsers deve essere un elenco non vuoto di stringhe.")
+
+    candidate = (root / virtualenv).expanduser().resolve()
+    try:
+        candidate.relative_to(root.resolve())
+    except ValueError as error:
+        raise UpdateEnvironmentError("playwright.virtualenv deve rimanere nella repository.") from error
+    return {
+        "python_minimum": minimum,
+        "python_formula": formula,
+        "python_executable": executable,
+        "virtualenv": candidate,
+        "packages": packages,
+        "browsers": browsers,
+    }
+
+
+def _python_version_at_least(
+    executable: Path,
+    minimum: str,
+    *,
+    root: Path,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+) -> bool:
+    version = run_optional_command(
+        [str(executable), "--version"], cwd=root, runner=runner
+    )
+    current = parse_version(_output(version))
+    required = parse_version(minimum)
+    return version.returncode == 0 and current is not None and required is not None and current >= required
+
+
+def check_playwright(
+    root: Path,
+    reporter: Reporter,
+    *,
+    brew: str | None,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+) -> bool:
+    """Verifica Python dedicato, virtualenv, pacchetto Playwright e Chromium."""
+    config = macos_playwright_settings(root)
+    if config is None:
+        return True
+    if not brew:
+        reporter.warn("Playwright: Homebrew non disponibile per risolvere Python dedicato")
+        return False
+
+    prefix = run_optional_command(
+        [brew, "--prefix", config["python_formula"]], cwd=root, runner=runner
+    )
+    if prefix.returncode != 0 or not (prefix.stdout or "").strip():
+        reporter.warn(f"Playwright: formula {config['python_formula']} non disponibile")
+        return False
+    base_python = Path(prefix.stdout.strip()) / "bin" / config["python_executable"]
+    if not base_python.is_file() or not _python_version_at_least(
+        base_python, config["python_minimum"], root=root, runner=runner,
+    ):
+        reporter.warn(
+            f"Playwright: {base_python} assente o inferiore a Python {config['python_minimum']}"
+        )
+        return False
+    reporter.ok(f"Python Playwright: {base_python}")
+
+    python = config["virtualenv"] / "bin" / "python"
+    if not python.is_file() or not _python_version_at_least(
+        python, config["python_minimum"], root=root, runner=runner,
+    ):
+        reporter.warn(f"Virtualenv Playwright non predisposto: {python}")
+        return False
+
+    installed = run_optional_command(
+        [str(python), "-m", "pip", "show", *config["packages"]],
+        cwd=root, runner=runner,
+    )
+    if installed.returncode != 0:
+        reporter.warn("Pacchetti Playwright mancanti nel virtualenv macOS")
+        return False
+
+    dry = run_optional_command(
+        [str(python), "-m", "playwright", "install", "--dry-run", *config["browsers"]],
+        cwd=root, runner=runner,
+    )
+    listing = run_optional_command(
+        [str(python), "-m", "playwright", "install", "--list"],
+        cwd=root, runner=runner,
+    )
+    expected = re.findall(r"^\\s*Install location:\\s*(.+?)\\s*$", dry.stdout or "", re.M)
+    listed = set(re.findall(r"(/[\\w./-]+)", listing.stdout or ""))
+    missing = [
+        os.path.normpath(item) for item in expected
+        if os.path.normpath(item) not in listed or not Path(item).is_dir()
+    ]
+    if dry.returncode == 0 and listing.returncode == 0 and expected and not missing:
+        reporter.ok(f"Playwright e {len(expected)} revisioni/componenti browser presenti")
+        return True
+    reporter.warn("Revisioni Chromium/componenti ausiliari Playwright mancanti o non coerenti")
+    return False
+
+
+def update_playwright(
+    root: Path,
+    *,
+    which: Callable[[str], str | None],
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+    reporter: Reporter,
+) -> None:
+    """Crea il virtualenv Mac con la versione Python esplicita e installa Chromium."""
+    config = macos_playwright_settings(root)
+    if config is None:
+        return
+    brew = which("brew")
+    if not brew:
+        raise UpdateEnvironmentError("Homebrew necessario per installare Python Playwright.")
+    prefix = run_required_command(
+        [brew, "--prefix", config["python_formula"]],
+        cwd=root, runner=runner, label="Risoluzione Python Playwright Homebrew",
+    )
+    base_python = Path(prefix.stdout.strip()) / "bin" / config["python_executable"]
+    if not base_python.is_file() or not _python_version_at_least(
+        base_python, config["python_minimum"], root=root, runner=runner,
+    ):
+        raise UpdateEnvironmentError(
+            f"Python Playwright {config['python_minimum']} non disponibile: {base_python}"
+        )
+
+    virtualenv = config["virtualenv"]
+    virtualenv.parent.mkdir(parents=True, exist_ok=True)
+    run_required_command(
+        [str(base_python), "-m", "venv", "--clear", str(virtualenv)],
+        cwd=root, runner=runner, label="Creazione virtualenv Playwright macOS",
+    )
+    python = virtualenv / "bin" / "python"
+    run_required_command(
+        [str(python), "-m", "pip", "install", "--upgrade", "pip"],
+        cwd=root, runner=runner, label="Aggiornamento pip virtualenv Playwright",
+    )
+    run_required_command(
+        [str(python), "-m", "pip", "install", "--upgrade", *config["packages"]],
+        cwd=root, runner=runner, label="Installazione Playwright macOS",
+    )
+    run_required_command(
+        [str(python), "-m", "playwright", "install", *config["browsers"]],
+        cwd=root, runner=runner, label="Installazione browser Playwright macOS",
+    )
+    if not check_playwright(root, reporter, brew=brew, runner=runner):
+        raise UpdateEnvironmentError("Installazione Playwright/Chromium macOS incompleta.")
+
+
 def check_macos(
     root: Path,
     architecture: str,
@@ -399,6 +585,7 @@ def check_macos(
         reporter, command=["python3", "--version"], label="Python",
         cwd=root, which=which, runner=runner, unavailable="Python 3 mancante",
     )
+    check_playwright(root, reporter, brew=brew, runner=runner)
     _command_check(
         reporter, command=["openssl", "version"], label="OpenSSL",
         cwd=root, which=which, runner=runner, unavailable="OpenSSL mancante",
@@ -852,16 +1039,17 @@ def update_environment(
     output("\nCiao-GUI | aggiornamento componenti | macOS")
     output(
         "Verranno gestiti soltanto: Bash Homebrew, XcodeGen, ios-deploy, Python 3, "
-        "OpenSSL 3, Rust stable, rustfmt, clippy, WebAssembly, target Rust iOS, "
-        "Trunk ed estensioni VS Code raccomandate."
+        "OpenSSL 3, Python 3.14 e Playwright/Chromium per Web E2E, Rust stable, "
+        "rustfmt, clippy, WebAssembly, target Rust iOS, Trunk ed estensioni VS Code raccomandate."
     )
     output(
         "Non verranno eseguiti aggiornamenti generali di macOS, Xcode o di tutti i "
-        "pacchetti Homebrew; non verranno predisposti Playwright né componenti Linux/Android."
+        "pacchetti Homebrew; non verranno predisposti componenti Linux/Android."
     )
 
     update_homebrew(root, architecture, which=which, runner=runner, reporter=reporter)
     update_rust_toolchain(root, architecture, which=which, runner=runner, reporter=reporter)
+    update_playwright(root, which=which, runner=runner, reporter=reporter)
     update_vscode_extensions(
         root,
         which=which,
