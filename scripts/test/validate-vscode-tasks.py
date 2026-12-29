@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -382,7 +383,7 @@ def validate_repository(root: Path) -> list[str]:
                     errors.append(
                         f"{source}: la label {label!r} non deve mostrare il percorso del file."
                     )
-            elif not label.startswith("[WS] ") and not label.startswith(f"[{source}] "):
+            elif not re.match(r"^\\d{2} \\[WS\\] ", label) and not label.startswith(f"[{source}] "):
                 errors.append(
                     f"{source}: la label {label!r} deve iniziare con '[WS] ' "
                     "oppure mantenere il prefisso legacy del workspace."
