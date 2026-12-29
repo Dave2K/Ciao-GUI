@@ -74,6 +74,8 @@ Il probe Rust `macos_google_drive_keychain_roundtrip` resta esplicitamente `#[ig
 
 **Limite della prova:** la VM GitHub-hosted è effimera e non contiene il Keychain personale dell'utente. Il PASS dimostra il round-trip isolato con un elemento nuovo sul runner CI; non riproduce le autorizzazioni, gli elementi preesistenti, la sessione utente o il prompt osservato sulla macchina macOS usata per Ciao-GUI. K02 resta quindi aperto.
 
+**Limite specifico sull'ACL:** il probe #660 non verifica l'autorizzazione di una build successiva a leggere un elemento creato da una build precedente. L'analisi delle dipendenze e del launcher indica una possibile ACL legata alla firma del binario; la conferma e la scelta della correzione restano in [K02](problemi.md#k02-google-drive-native-macos-richiede-la-password-di-sistema).
+
 ## Distinzioni
 
 macOS è l'host anche per build e test iOS, ma i risultati dei diversi target non sono intercambiabili. macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
