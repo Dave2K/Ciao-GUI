@@ -50,13 +50,14 @@
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** DA SISTEMARE.
+- **Stato:** IN VERIFICA CI.
 - **Target:** macOS / aggiornamento ambiente.
 - **Gravità/Priorità:** S2/P1.
 - **Problema:** l'updater mantiene `REQUIRED_FORMULAS`, `RECOMMENDED_EXTENSIONS` e `MINIMUM_RUST_VERSION` nel codice. `brew_formula_command()` aggiunge `--build-from-source` a `python@3.14` su Intel benché `project.json` dichiari tale policy soltanto per Bash; il test `test_python_314_formula_uses_source_on_intel` codifica la regola non dichiarata. La procedura Rust ripete comandi, componenti e target già configurati; Trunk usa un comando fisso invece di `web.cargo.trunk.install.command`. La lettura Playwright usa `json.loads` direttamente invece del loader comune e l'updater non accetta `-c FILE`.
-- **Correzione richiesta:** derivare formule e policy Homebrew, componenti/target/comandi Rust e installazione Trunk dalle sole sezioni attive di `project.json`; leggere MSRV da `Cargo.toml`; usare il loader comune e supportare `-c FILE`; eliminare regole hard-coded e correggere i test che le impongono. La lista delle estensioni deve avere una sola fonte canonica condivisa.
-- **Verifica richiesta:** test unitari con manifest alternativi che cambiano formule, opzioni Intel, target, comandi e componenti; rifiuto di policy non dichiarate; validazione configurazione e CI su runner macOS.
-- **Cronologia:** 2026-12-29 — audit del codice e dei test sul commit `cec1acffa799f4402c602726b912aa253f65fbf6`; nessuna correzione ancora applicata.
+- **Correzione applicata:** l'inventario Homebrew, le policy di compilazione da sorgente, le estensioni VS Code, i comandi e componenti Rust, i target Web/iOS e il comando Trunk vengono derivati dalle sezioni abilitate di `project.json`. Il requisito Rust viene letto da `[workspace.package].rust-version` in `Cargo.toml`. L'updater usa `load_project_config()` e accetta `-c FILE`. Rimossa la regola Intel non dichiarata per `python@3.14`; il test corrispondente ora richiede il bottle quando non è configurata una policy.
+- **Verifica automatica:** aggiornati i test delle policy Bash/Python e della mappa target iOS; la CI macOS esegue l'intera suite host-aware e l'updater nei test unitari. Aggiunta la possibilità di passare un manifest alternativo.
+- **Stato residuo:** IN VERIFICA CI sul nuovo SHA; non dichiarato risolto prima del PASS.
+- **Cronologia:** 2026-12-29 — centralizzazione applicata a codice e test; in attesa di Actions.
 
 ## MAC-004 — Preparazione Playwright macOS distruttiva a ogni aggiornamento
 

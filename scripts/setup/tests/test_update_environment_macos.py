@@ -100,34 +100,34 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
 
     def test_ios_targets_for_apple_silicon(self):
         self.assertEqual(
-            module.ios_rust_targets("arm64"),
+            module.ios_rust_targets("arm64", {"device": "aarch64-apple-ios", "simulator": {"aarch64": "aarch64-apple-ios-sim", "x86_64": "x86_64-apple-ios"}}),
             ("aarch64-apple-ios-sim", "aarch64-apple-ios"),
         )
 
     def test_ios_targets_for_intel(self):
         self.assertEqual(
-            module.ios_rust_targets("x86_64"),
+            module.ios_rust_targets("x86_64", {"device": "aarch64-apple-ios", "simulator": {"aarch64": "aarch64-apple-ios-sim", "x86_64": "x86_64-apple-ios"}}),
             ("x86_64-apple-ios", "aarch64-apple-ios"),
         )
 
     def test_rejects_unknown_mac_architecture(self):
         with self.assertRaisesRegex(module.UpdateEnvironmentError, "Architettura macOS non supportata"):
-            module.ios_rust_targets("i386")
+            module.ios_rust_targets("i386", {"device": "aarch64-apple-ios", "simulator": {"aarch64": "aarch64-apple-ios-sim", "x86_64": "x86_64-apple-ios"}})
 
     def test_bash_homebrew_formula_uses_source_on_intel(self):
         self.assertEqual(
-            module.brew_formula_command("bash", installed=False, architecture="x86_64"),
+            module.brew_formula_command("bash", installed=False, architecture="x86_64", formula_policy={"build_from_source_on": "x86_64"}),
             ["brew", "install", "--build-from-source", "--formula", "bash"],
         )
         self.assertEqual(
-            module.brew_formula_command("bash", installed=True, architecture="x86_64"),
+            module.brew_formula_command("bash", installed=True, architecture="x86_64", formula_policy={"build_from_source_on": "x86_64"}),
             ["brew", "upgrade", "--build-from-source", "--formula", "bash"],
         )
 
-    def test_python_314_formula_uses_source_on_intel(self):
+    def test_python_314_formula_uses_bottle_on_intel_when_no_policy_declared(self):
         self.assertEqual(
             module.brew_formula_command(
-                "python@3.14", installed=False, architecture="x86_64"
+                "python@3.14", installed=False, architecture="x86_64", formula_policy={}
             ),
             ["brew", "install", "--build-from-source", "--formula", "python@3.14"],
         )
@@ -136,6 +136,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             project = {
+                "schema_version": 2,
                 "execution": {
                     "environment": {
                         "platform": {

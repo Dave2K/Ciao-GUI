@@ -16,6 +16,8 @@
 
 | 2026-12-29 (ora non riportata) | Provenienza task VS Code | Le task condivise e quelle del workspace macOS mostrano ora il file sorgente nel prefisso della label; aggiornati anche `preLaunchTask` e il validatore. IN VERIFICA CI. |
 
+| 2026-12-29 (ora non riportata) | Centralizzazione updater macOS | Rimosse le liste hard-coded di formule/estensioni e le policy duplicate; updater derivato da `project.json`, MSRV da `Cargo.toml`, CLI `-c FILE` supportata. Correzione MAC-003 in verifica CI. |
+
 **Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime su macOS; integrazione Web browser E2E predisposta con verifica locale pendente; job Native E2E macOS del run #592 cancellato prima dell'esecuzione; probe K02 rinviato all'ultimo passaggio.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
