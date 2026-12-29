@@ -80,7 +80,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "[Ciao-GUI.Linux.code-workspace] 05 RUN - Android Debug (Linux)"
+            if item["label"] == "[WS] 05 RUN - Android Debug (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_debug"])
@@ -90,26 +90,40 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "[Ciao-GUI.Linux.code-workspace] 06 RUN - Android Release (Linux)"
+            if item["label"] == "[WS] 06 RUN - Android Release (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_release"])
 
-    def test_repository_rejects_task_without_source_prefix(self) -> None:
+    def test_repository_rejects_shared_task_source_path_in_label(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             vscode = root / ".vscode"
             vscode.mkdir()
             (vscode / "tasks.json").write_text(
-                json.dumps({"version": "2.0.0", "tasks": [{"label": "wrong", "type": "process", "command": "python"}]}),
+                json.dumps({
+                    "version": "2.0.0",
+                    "tasks": [{
+                        "label": "[.vscode/tasks.json] wrong",
+                        "type": "process",
+                        "command": "python",
+                    }],
+                }),
                 encoding="utf-8",
             )
             (root / "test.code-workspace").write_text(
-                json.dumps({"folders": [{"path": "."}], "tasks": {"version": "2.0.0", "tasks": [{"label": "[test.code-workspace] valid"}]}}),
+                json.dumps({
+                    "folders": [{"path": "."}],
+                    "tasks": {
+                        "version": "2.0.0",
+                        "tasks": [{"label": "[WS] valid"}],
+                    },
+                }),
                 encoding="utf-8",
             )
             errors = module.validate_repository(root)
-        self.assertTrue(any("deve iniziare con" in error for error in errors))
+        self.assertTrue(any("non deve mostrare il percorso" in error for error in errors))
+
     def test_duplicate_task_labels_are_rejected(self) -> None:
         document = {
             "version": "2.0.0",

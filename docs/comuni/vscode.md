@@ -27,4 +27,4 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 
 ## Provenienza delle task
 
-Il terminale VS Code mostra il titolo della task nella riga `Executing task`. Per rendere riconoscibile anche il file che la definisce, tutte le label riportano il percorso sorgente come prefisso: `[.vscode/tasks.json]`, `[Ciao-GUI.Linux.code-workspace]` oppure `[Ciao-GUI.macOS.code-workspace]`. Il validatore `scripts/test/validate-vscode-tasks.py` controlla che il prefisso corrisponda al file che contiene la task; sono aggiornati anche i riferimenti `dependsOn` e `preLaunchTask`.
+Il terminale VS Code mostra il titolo della task nella riga `Executing task`. Le task condivise in `.vscode/tasks.json` usano label semplici, senza il percorso del file sorgente. Le task specifiche del workspace Linux usano soltanto il prefisso `[WS]`. Il validatore controlla questa convenzione e risolve i riferimenti `dependsOn` e `preLaunchTask`. I workspace degli altri host mantengono temporaneamente le label precedenti fino alla rispettiva fase di aggiornamento.

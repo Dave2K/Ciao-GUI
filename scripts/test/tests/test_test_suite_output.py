@@ -80,6 +80,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[0].args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
 
     def test_aggregate_cleanup_warns_and_continues_until_avd_disconnects(self) -> None:
+        module.VERBOSE = True
         active = {"Pixel_Phone": "emulator-5554"}
         devices_present = "List of devices attached\nemulator-5554\tdevice\n"
         devices_absent = "List of devices attached\n"
