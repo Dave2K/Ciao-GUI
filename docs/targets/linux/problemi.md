@@ -72,7 +72,7 @@
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** IN VERIFICA CI.
+- **Stato:** RISOLTO.
 - **Target:** Linux / Web browser E2E.
 - **Gravità/Priorità:** S2/P1.
 - **Problema:** `update_playwright()` eseguiva l'intero elenco `install_commands` ad ogni invocazione: ricreava il virtualenv e aggiornava pip/Playwright anche se l'ambiente era già conforme.
@@ -80,5 +80,6 @@
 - **Verifica automatica:** test aggiunti per ambiente conforme, pacchetto obsoleto, virtualenv/browser mancanti e separazione stdout/stderr dell'inventario pip.
 - **Regressione CI rilevata:** nel run [#641](https://github.com/Dave2K/Ciao-GUI/actions/runs/52464804185), lo step Linux updater latest-stable è fallito perché `command()` univa stderr a stdout e una notifica/warning di pip contaminava l'array JSON (`Extra data: line 3 column 1`). La suite unitaria CI e i job Android Phone/Tablet, Linux host e macOS Native UI E2E risultavano PASS; il job macOS Web E2E è stato cancellato.
 - **Correzione applicata:** `command()` supporta la cattura separata di stderr; `_playwright_pip_inventory()` usa stdout esclusivamente per il JSON e mantiene separati i messaggi diagnostici. Aggiunto test di regressione con warning/notifica su stderr.
-- **Stato residuo:** IN VERIFICA CI sul commit correttivo; il runtime updater Linux non è dichiarato PASS finché il job non termina con successo.
-- **Cronologia:** 2026-12-29 — causa dimostrata dal log Actions #641, correzione e test aggiunti; nuova CI pendente.
+- **Verifica conclusiva:** il job `Linux updater latest-stable runtime` della [run Actions #644](https://github.com/Dave2K/Ciao-GUI/actions/runs/52485686005) è terminato con **success** sul commit `51190b5b89dc73d20034c50eefe0c340881d61ac`. La suite dedicata ha eseguito **82/82 test PASS**, incluso `test_playwright_pip_inventory_separates_stderr_from_json`; il flusso runtime ha completato aggiornamento e verifica dell'ambiente Linux.
+- **Stato residuo:** nessuno per LIN-002. La run #644 nel suo complesso è stata successivamente cancellata da un nuovo push, ma il job updater era già concluso con successo; non si estende il risultato agli altri job annullati.
+- **Cronologia:** 2026-12-29 — correzione confermata da job runtime CI #644 e da 82/82 test updater.

@@ -23,6 +23,6 @@
 | 2026-12-29 (ora non riportata) | Centralizzazione del pacchetto GPG Linux | Il pacchetto Debian richiesto per convertire la chiave Microsoft è ora dichiarato in `project.json` come `vscode.repository.gpg_package`; updater e test consumano il valore configurato, senza il nome `gpg` hardcoded nell'installazione APT. In verifica CI. |
 | 2026-12-29 (ora non riportata) | Allineamento aspettativa test Rust Linux | Il run Actions [#52459338165](https://github.com/Dave2K/Ciao-GUI/actions/runs/52459338165) ha rilevato che il test si aspettava un unico argomento `update stable`, mentre `shlex.split` restituisce `update` e `stable` separati. Corretta l'aspettativa del test; nessuna modifica al dispatcher configurato. Nuova CI richiesta. |
 
-| 2026-12-29 (ora non riportata) | Correzione parsing inventario pip Playwright | Il log Actions [run #641](https://github.com/Dave2K/Ciao-GUI/actions/runs/52464804185) ha dimostrato che stderr di pip veniva unito al JSON su stdout. Aggiunta cattura separata stderr e test di regressione; nuova verifica runtime CI pendente. |
+| 2026-12-29 (ora non riportata) | Correzione parsing inventario pip Playwright | Il log Actions [run #641](https://github.com/Dave2K/Ciao-GUI/actions/runs/52464804185) ha dimostrato che stderr di pip veniva unito al JSON su stdout. Aggiunta cattura separata stderr e test di regressione. Il job Linux updater latest-stable della [run #644](https://github.com/Dave2K/Ciao-GUI/actions/runs/52485686005) è **PASS**, con 82/82 test updater; LIN-002 chiuso. |
 
-**Ultimo aggiornamento:** 2026-12-29.
+**Ultimo aggiornamento:** 2026-12-29 — LIN-002 chiuso dopo il PASS del job updater Linux in Actions #644 (82/82 test).
