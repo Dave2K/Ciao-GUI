@@ -17,7 +17,7 @@ SPEC.loader.exec_module(module)
 class WorkspaceStartupTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name) / "Ciao-GUI"
+        self.root = Path(self.temp.name).resolve() / "Ciao-GUI"
         (self.root / "scripts/setup").mkdir(parents=True)
         for filename in module.STEPS:
             (self.root / "scripts/setup" / filename).touch()

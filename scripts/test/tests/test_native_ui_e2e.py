@@ -123,14 +123,15 @@ class AndroidRestartTests(unittest.TestCase):
             path = Path(directory) / "project-test.json"
             path.write_text(json.dumps(project), encoding="utf-8")
             MODULE.configure_runtime(str(path))
-        self.assertEqual(
-            MODULE.desktop_cargo_target(),
-            MODULE.ROOT / "build/custom-host/native/cargo",
-        )
-        self.assertEqual(
-            MODULE.desktop_report_directory(),
-            MODULE.ROOT / "build/custom-host/test-reports",
-        )
+        with mock.patch.object(MODULE.sys, "platform", "linux"):
+            self.assertEqual(
+                MODULE.desktop_cargo_target(),
+                MODULE.ROOT / "build/custom-host/native/cargo",
+            )
+            self.assertEqual(
+                MODULE.desktop_report_directory(),
+                MODULE.ROOT / "build/custom-host/test-reports",
+            )
 
 
 class TodoListHandleTests(unittest.TestCase):

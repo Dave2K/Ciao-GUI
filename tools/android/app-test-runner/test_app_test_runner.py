@@ -236,7 +236,7 @@ class RunnerConfigTests(unittest.TestCase):
             for value in entry["directories"]
         ]
         self.project_path.write_text(json.dumps(project), encoding="utf-8")
-        root = Path(self.temp.name)
+        root = Path(self.temp.name).resolve()
         with mock.patch.object(RUNNER, "ROOT", root):
             self.load(self.project_path)
             self.assertEqual(
@@ -256,7 +256,7 @@ class RunnerConfigTests(unittest.TestCase):
             for value in entry["directories"]
         ]
         self.project_path.write_text(json.dumps(project), encoding="utf-8")
-        root = Path(self.temp.name)
+        root = Path(self.temp.name).resolve()
         with mock.patch.object(RUNNER, "ROOT", root):
             self.load(self.project_path)
             self.assertEqual(
@@ -449,7 +449,7 @@ class RunnerConfigTests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as folder:
             with (
-                mock.patch.object(RUNNER, "ROOT", Path(folder)),
+                mock.patch.object(RUNNER, "ROOT", Path(folder).resolve()),
                 mock.patch.object(RUNNER, "find_adb", return_value="adb"),
                 mock.patch.object(
                     RUNNER, "run_process",

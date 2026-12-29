@@ -40,7 +40,7 @@ class WebE2EProjectLayoutTests(unittest.TestCase):
 
     def test_resolves_all_web_e2e_directories_from_selected_project(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             config = self.write_project(root, [
                 "linux/web/cargo/debug",
                 "linux/web/cargo/release",
@@ -56,7 +56,7 @@ class WebE2EProjectLayoutTests(unittest.TestCase):
 
     def test_rejects_missing_web_e2e_artifact_directory(self):
         with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
+            root = Path(temp).resolve()
             config = self.write_project(root, [
                 "linux/web/cargo/debug",
                 "linux/web/cargo/release",

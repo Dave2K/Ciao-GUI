@@ -17,7 +17,7 @@ SPEC.loader.exec_module(setup_build)
 class SetupBuildTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.root = Path(self.temp.name) / "Ciao-GUI"
+        self.root = Path(self.temp.name).resolve() / "Ciao-GUI"
         (self.root / "scripts/setup").mkdir(parents=True)
         (self.root / "Cargo.toml").write_text("[workspace]\n")
         (self.root / "Cargo.lock").write_text("version = 4\n")

@@ -42,7 +42,7 @@ class RunWebTests(unittest.TestCase):
 
     def test_repository_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp) / "Ciao-GUI"
+            repo = Path(tmp).resolve() / "Ciao-GUI"
             script = repo / "scripts" / "run" / "run-webOS.py"
             script.parent.mkdir(parents=True)
             _, web = module.repository_paths(script)
@@ -135,7 +135,7 @@ class RunWebTests(unittest.TestCase):
             self.assertEqual((Path(tmp) / "trunk.log").read_text(), "one\ntwo\n")
 
     def _make_repo(self, root, host="linux"):
-        repo = Path(root) / "Ciao-GUI"
+        repo = Path(root).resolve() / "Ciao-GUI"
         script = repo / "scripts/run/run-webOS.py"
         web = repo / "sources/apps/web"
         (repo / "Cargo.lock").parent.mkdir(parents=True)
@@ -267,7 +267,7 @@ class RunWebTests(unittest.TestCase):
     @patch.object(module.subprocess, "run")
     def test_main_missing_build_directories_stops_before_tools(self, run_mock, require_mock):
         with tempfile.TemporaryDirectory() as tmp:
-            repo = Path(tmp) / "Ciao-GUI"
+            repo = Path(tmp).resolve() / "Ciao-GUI"
             script = repo / "scripts/run/run-webOS.py"
             script.parent.mkdir(parents=True)
             (repo / "sources/apps/web").mkdir(parents=True)
