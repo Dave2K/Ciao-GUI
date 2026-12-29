@@ -58,6 +58,13 @@ class WorkspaceStartupTests(unittest.TestCase):
             self.assertEqual(module.run_steps(self.root, system="Windows"), 0)
         runner.assert_called_once()
         self.assertEqual(Path(runner.call_args.args[0][1]).name, "setup-build.py")
+
+    def test_linux_failure_reports_single_selected_step(self):
+        output = io.StringIO()
+        with redirect_stderr(output):
+            with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 7)):
+                self.assertEqual(module.run_steps(self.root, system="Linux"), 7)
+        self.assertIn("STEP 1/1 FALLITO", output.getvalue())
     def test_stops_after_first_script_fails(self):
         with redirect_stderr(io.StringIO()):
             with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 7)) as runner:

@@ -55,7 +55,7 @@ def run_steps(root: Path, *, system: str | None = None, runner=None) -> int:
             return 1
         if result.returncode != 0:
             code = shell_exit_code(result.returncode)
-            print(f"[CIAO-GUI STARTUP] STEP {index}/2 FALLITO (exit code {code})", file=sys.stderr, flush=True)
+            print(f"[CIAO-GUI STARTUP] STEP {index}/{len(steps)} FALLITO (exit code {code})", file=sys.stderr, flush=True)
             return code
     return 0
 
