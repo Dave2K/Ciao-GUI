@@ -15,7 +15,7 @@ Il target `android` sul Phone comprende Authorization Bridge JVM, build/installa
 
 ## Separazione RUN / TEST Android
 
-La task VS Code `05 RUN - Android Debug (Linux)` richiama `--scenario run_debug`: compila Ciao-GUI in Debug, installa l'APK e avvia l'app senza eseguire test funzionali o smoke test. App ed emulatore restano aperti al termine. `wait_time` stampa un warning se boot, build, installazione o avvio restano in corso oltre la soglia, ma non interrompe il task; l'interruzione automatica avviene soltanto al timeout massimo, con diagnostica. Per le verifiche usare le suite Android dedicate oppure gli scenari `pipeline` e `ui_e2e` dell'App Test Runner.
+La task VS Code `05 [WS] RUN - Android Debug (Linux)` richiama `--scenario run_debug`: compila Ciao-GUI in Debug, installa l'APK e avvia l'app senza eseguire test funzionali o smoke test. App ed emulatore restano aperti al termine. `wait_time` stampa un warning se boot, build, installazione o avvio restano in corso oltre la soglia, ma non interrompe il task; l'interruzione automatica avviene soltanto al timeout massimo, con diagnostica. Per le verifiche usare le suite Android dedicate oppure gli scenari `pipeline` e `ui_e2e` dell'App Test Runner.
 
 Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selezionata durante il run; non certifica dispositivi fisici o profili OEM diversi.
 
