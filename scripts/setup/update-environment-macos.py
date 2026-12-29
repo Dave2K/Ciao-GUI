@@ -332,9 +332,13 @@ def workspace_rust_minimum(root: Path) -> str:
         raise UpdateEnvironmentError(f"Impossibile leggere {manifest}: {error}") from error
     section = re.search(r"(?ms)^\[workspace\.package\]\s*(.*?)(?=^\[|\Z)", content)
     version = re.search(
-        r'(?m)^rust-version\s*=\s*"([^"]+)"\s*
+        r'(?m)^rust-version\s*=\s*"([^"]+)"\s*$',
         section.group(1),
     ) if section else None
+    if version and parse_version(version.group(1)) is None:
+        short_version = re.fullmatch(r"(\d+\.\d+)", version.group(1))
+        if short_version:
+            return short_version.group(1) + ".0"
     if not version or parse_version(version.group(1)) is None:
         raise UpdateEnvironmentError("rust-version non dichiarata in [workspace.package] di Cargo.toml.")
     return version.group(1)

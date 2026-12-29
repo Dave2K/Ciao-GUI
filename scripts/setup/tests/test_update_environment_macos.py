@@ -131,7 +131,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                 '[workspace.package]\nversion = "0.1.0"\nrust-version = "1.95"\n',
                 encoding="utf-8",
             )
-            self.assertEqual(module.workspace_rust_minimum(root), "1.95")
+            self.assertEqual(module.workspace_rust_minimum(root), "1.95.0")
 
     def test_workspace_rust_minimum_rejects_missing_requirement(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -159,7 +159,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             module.brew_formula_command(
                 "python@3.14", installed=False, architecture="x86_64", formula_policy={}
             ),
-            ["brew", "install", "--build-from-source", "--formula", "python@3.14"],
+            ["brew", "install", "--formula", "python@3.14"],
         )
 
     def test_macos_playwright_settings_resolve_dedicated_virtualenv(self):
