@@ -4,6 +4,13 @@ on:
   pull_request:
     branches:
       - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - ready_for_review
+      - converted_to_draft
+      - labeled
   push:
     branches:
       - main
@@ -17,6 +24,7 @@ concurrency:
 
 jobs:
   quality:
+    if: github.event.action != 'labeled'
     name: CI
     runs-on: ubuntu-latest
     steps:
@@ -46,6 +54,9 @@ jobs:
         run: python scripts/test/test-suite.py --target python-unit-tests --verbose
 
   macos-google-drive-keychain:
+    if: >-
+      github.event.action == 'labeled' &&
+      contains(github.event.pull_request.labels.*.name, 'run-k02-keychain')
     name: macOS Google Drive Keychain diagnostic
     runs-on: macos-15
     timeout-minutes: 30
@@ -62,6 +73,7 @@ jobs:
         run: cargo test --locked -p ciao-gui-native macos_google_drive_keychain_roundtrip -- --ignored --nocapture
 
   linux-updater-runtime:
+    if: github.event.action != 'labeled'
     name: Linux updater latest-stable runtime
     needs: quality
     runs-on: ubuntu-latest
@@ -95,6 +107,7 @@ jobs:
         run: python scripts/setup/update-environment/update-environment.py --platform linux --target desktop web --check-only
 
   linux-host:
+    if: github.event.action != 'labeled'
     name: Linux host infrastructure and Rust validation
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -172,6 +185,7 @@ jobs:
         run: python scripts/test/test-suite.py --step web-e2e
 
   android-sdk-metadata:
+    if: github.event.action != 'labeled'
     name: Resolve latest stable Android SDK
     runs-on: ubuntu-latest
     outputs:
@@ -231,6 +245,7 @@ jobs:
           PY
 
   android-runtime:
+    if: github.event.action != 'labeled'
     name: Android emulator current stable — ${{ matrix.avd_name }}
     needs: [quality, android-sdk-metadata]
     runs-on: ubuntu-latest

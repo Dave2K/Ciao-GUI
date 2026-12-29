@@ -63,13 +63,16 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 
 ## Diagnostica Google Drive Native — K02
 
-Il workflow GitHub Actions include il job `macOS Google Drive Keychain diagnostic` su `macos-15`. Il job invoca esplicitamente il test Rust `macos_google_drive_keychain_roundtrip` con `--ignored --nocapture`; il test resta quindi escluso dalle normali suite. La prova usa il servizio/account Keychain dell'applicazione e un valore sentinella fittizio, controlla lettura iniziale `NoEntry`, scrittura, rilettura e cancellazione. Rifiuta di sovrascrivere un elemento già presente. Non usa OAuth, credenziali Google o token reali e non avvia l'interfaccia Ciao-GUI.
+Il probe Rust `macos_google_drive_keychain_roundtrip` resta esplicitamente `#[ignore]` e controlla su macOS 15 la lettura iniziale (`NoEntry`), la scrittura, la rilettura e la cancellazione di un valore sentinella fittizio. Rifiuta di sovrascrivere un elemento già presente. Non usa OAuth, credenziali Google o token reali e non avvia Ciao-GUI.
 
-Evidenze CI:
-- Run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952): **nessun esito del probe**. Il controllo `rustfmt` del job Linux ha rilevato una differenza di formattazione nel nuovo test prima dell'esecuzione del job macOS; quest'ultimo è stato cancellato.
-- La formattazione è stata corretta nel commit [2a95f26](https://github.com/Dave2K/Ciao-GUI/commit/2a95f26eaf8fd1d0cfe848d1a57c8f4d37ab34fb). Nel run successivo [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375), lo step `rustfmt` è PASS; il job macOS è stato però cancellato per il successivo aggiornamento della head PR, prima di eseguire il probe. La CI è stata riavviata sulla head aggiornata. Il round-trip Keychain non è ancora stato eseguito né dichiarato PASS.
+**Esecuzione rinviata all'ultimo passaggio K02.** Il job `macOS Google Drive Keychain diagnostic` è condizionato all'etichetta `run-k02-keychain` sulla PR #65. Le esecuzioni ordinarie di push/PR non eseguono il probe; l'evento che aggiunge l'etichetta avvia soltanto il job macOS diagnostico, saltando gli altri job CI. L'etichetta non va applicata durante le verifiche intermedie.
 
-La VM GitHub-hosted è effimera e non contiene il Keychain personale dell'utente. Un eventuale PASS non dimostra che il prompt K02 sia scomparso né identifica da solo il processo che lo genera; il risultato serve soltanto a isolare il comportamento delle API Keychain nel runner.
+Evidenze precedenti:
+- Run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952): nessun esito del probe; il controllo `rustfmt` Linux ha rilevato una differenza di formattazione e il job macOS è stato cancellato.
+- La formattazione è stata corretta nel commit [2a95f26](https://github.com/Dave2K/Ciao-GUI/commit/2a95f26eaf8fd1d0cfe848d1a57c8f4d37ab34fb). Nel run [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375), `rustfmt` è PASS ma il job macOS è stato cancellato prima del probe a seguito dell'aggiornamento della head PR.
+- Il run [#585](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416635273) aveva il job K02 in coda mentre gli altri job erano ancora in esecuzione; il cambiamento della head lo interromperà prima dell'esecuzione del probe.
+
+La VM GitHub-hosted è effimera e non contiene il Keychain personale dell'utente. Un eventuale PASS dimostrerà soltanto che il runner macOS riesce a effettuare il round-trip isolato con un elemento nuovo; non riproduce le autorizzazioni, gli elementi preesistenti, la sessione utente o il prompt K02 e non chiude da solo il problema.
 
 ## Distinzioni
 
