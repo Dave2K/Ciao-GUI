@@ -1214,7 +1214,7 @@
                       "chromium"
                     ],
                     "install_commands": [
-                      "python3 -m venv build/linux/web-e2e-venv",
+                      "python3 -m venv --clear build/linux/web-e2e-venv",
                       "build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip",
                       "build/linux/web-e2e-venv/bin/python -m pip install --upgrade playwright",
                       "sudo build/linux/web-e2e-venv/bin/python -m playwright install-deps chromium",

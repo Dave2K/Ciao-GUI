@@ -10,4 +10,6 @@
 
 | 2026-12-29 (ora non riportata) | Provenienza task VS Code | Le task condivise e quelle del workspace Linux mostrano ora il file sorgente nel prefisso della label; il validatore controlla la corrispondenza. IN VERIFICA CI. |
 
+| 2026-12-29 (ora non riportata) | Idempotenza Playwright Linux | Virtualenv riutilizzato se conforme; pip/Playwright aggiornati soltanto quando mancanti/obsoleti; install-deps/browser eseguiti soltanto se revisioni non conformi. Verifica Actions in attesa. |
+
 **Ultimo aggiornamento:** 2026-12-29.
