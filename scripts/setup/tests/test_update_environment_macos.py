@@ -277,8 +277,14 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                 if "-m" in command and "venv" in command:
                     virtualenv_python.parent.mkdir(parents=True, exist_ok=True)
                     virtualenv_python.touch()
-                if "pip" in command and "list" in command:
+                if "pip" in command and "list" in command and "--outdated" in command:
                     return subprocess.CompletedProcess(command, 0, "[]", "")
+                if "pip" in command and "list" in command:
+                    return subprocess.CompletedProcess(
+                        command, 0,
+                        '[{"name":"playwright","version":"1.0"},{"name":"pip","version":"25.0"}]',
+                        "",
+                    )
                 return subprocess.CompletedProcess(command, 0, "", "")
 
             with patch.object(module, "_python_version_at_least", return_value=True):

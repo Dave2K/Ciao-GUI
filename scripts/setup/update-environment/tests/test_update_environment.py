@@ -356,27 +356,92 @@ class UpdateEnvironmentTests(unittest.TestCase):
             MODULE.update_trunk({"install": {"command": "cargo +stable install --locked trunk"}})
         run.assert_called_once_with(["cargo", "+stable", "install", "--locked", "trunk"], capture=False)
 
-    def test_playwright_update_executes_declared_install_commands(self):
-        install_commands = [
-            "python3 -m venv build/custom-playwright-env",
-            "build/custom-playwright-env/bin/python -m pip install --upgrade pip",
-            "build/custom-playwright-env/bin/python -m pip install --upgrade playwright pytest",
-            "sudo build/custom-playwright-env/bin/python -m playwright install-deps chromium firefox",
-            "build/custom-playwright-env/bin/python -m playwright install chromium --no-remove",
-        ]
-        config = {
+    def _playwright_config(self, virtualenv="build/custom-playwright-env"):
+        return {
             "python_minimum": "3.11",
-            "virtualenv": "build/custom-playwright-env",
-            "packages": ["playwright", "pytest"],
-            "browsers": ["chromium", "firefox"],
-            "install_commands": install_commands,
+            "virtualenv": virtualenv,
+            "packages": ["playwright"],
+            "browsers": ["chromium"],
+            "install_commands": [
+                f"python3 -m venv --clear {virtualenv}",
+                f"{virtualenv}/bin/python -m pip install --upgrade pip",
+                f"{virtualenv}/bin/python -m pip install --upgrade playwright",
+                f"sudo {virtualenv}/bin/python -m playwright install-deps chromium",
+                f"{virtualenv}/bin/python -m playwright install chromium --no-remove",
+            ],
         }
-        with patch.object(MODULE, "command") as run, patch.object(MODULE, "check_playwright", return_value=True):
-            MODULE.update_playwright(config)
-        self.assertEqual(
-            [item.args[0] for item in run.call_args_list],
-            [shlex.split(item) for item in install_commands],
-        )
+
+    def test_playwright_reuses_compliant_environment_without_install_commands(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            virtualenv = Path(temporary).resolve() / "build/custom-playwright-env"
+            python = virtualenv / "bin/python"
+            python.parent.mkdir(parents=True)
+            python.touch()
+            outputs = [
+                subprocess.CompletedProcess([], 0, "Python 3.15.3\n"),
+                subprocess.CompletedProcess([], 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]'),
+                subprocess.CompletedProcess([], 0, "[]"),
+                subprocess.CompletedProcess([], 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]'),
+                subprocess.CompletedProcess([], 0, "[]"),
+            ]
+            with patch.object(MODULE, "configured_project_path", return_value=virtualenv), \
+                 patch.object(MODULE, "command", side_effect=outputs) as run, \
+                 patch.object(MODULE, "check_playwright", return_value=True) as check:
+                MODULE.update_playwright(self._playwright_config())
+            self.assertEqual(run.call_count, 5)
+            self.assertFalse(any("venv" in call.args[0] for call in run.call_args_list))
+            self.assertFalse(any("install" in call.args[0] for call in run.call_args_list))
+            check.assert_called_once_with(self._playwright_config())
+
+    def test_playwright_updates_only_outdated_package_using_configured_command(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            virtualenv = Path(temporary).resolve() / "build/custom-playwright-env"
+            python = virtualenv / "bin/python"
+            python.parent.mkdir(parents=True)
+            python.touch()
+            calls = []
+            def runner(args, **kwargs):
+                calls.append(args)
+                if args[-1] == "--version":
+                    return subprocess.CompletedProcess(args, 0, "Python 3.15.3\n")
+                if "--outdated" in args:
+                    return subprocess.CompletedProcess(args, 0, '[{"name":"playwright","version":"1","latest_version":"2"}]')
+                if args[-1] == "--format=json":
+                    return subprocess.CompletedProcess(args, 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]')
+                return subprocess.CompletedProcess(args, 0, "")
+            with patch.object(MODULE, "configured_project_path", return_value=virtualenv), \
+                 patch.object(MODULE, "command", side_effect=runner), \
+                 patch.object(MODULE, "check_playwright", return_value=True):
+                MODULE.update_playwright(self._playwright_config())
+            self.assertIn([str(python), "-m", "pip", "install", "--upgrade", "playwright"], calls)
+            self.assertNotIn([str(python), "-m", "pip", "install", "--upgrade", "pip"], calls)
+            self.assertFalse(any("venv" in call for call in calls))
+
+    def test_playwright_creates_missing_virtualenv_and_installs_browser_from_declared_commands(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            virtualenv = Path(temporary).resolve() / "build/custom-playwright-env"
+            python = virtualenv / "bin/python"
+            calls = []
+            def runner(args, **kwargs):
+                calls.append(args)
+                if args[:3] == ["python3", "-m", "venv"]:
+                    python.parent.mkdir(parents=True)
+                    python.touch()
+                    return subprocess.CompletedProcess(args, 0, "")
+                if args[-1] == "--version":
+                    return subprocess.CompletedProcess(args, 0, "Python 3.15.3\n")
+                if "--outdated" in args:
+                    return subprocess.CompletedProcess(args, 0, "[]")
+                if args[-1] == "--format=json":
+                    return subprocess.CompletedProcess(args, 0, '[{"name":"pip","version":"25"},{"name":"playwright","version":"1"}]')
+                return subprocess.CompletedProcess(args, 0, "")
+            with patch.object(MODULE, "configured_project_path", return_value=virtualenv), \
+                 patch.object(MODULE, "command", side_effect=runner), \
+                 patch.object(MODULE, "check_playwright", side_effect=[False, True]):
+                MODULE.update_playwright(self._playwright_config())
+            self.assertIn(["python3", "-m", "venv", "--clear", "build/custom-playwright-env"], calls)
+            self.assertTrue(any("install-deps" in call for call in calls))
+            self.assertTrue(any("install" in call and "chromium" in call for call in calls))
 
     def test_diagnostics_use_configured_trunk_playwright_and_gradle(self):
         playwright_config = {
