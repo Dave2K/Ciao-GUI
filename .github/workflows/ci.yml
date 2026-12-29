@@ -45,6 +45,22 @@ jobs:
       - name: Run Python unit test suites
         run: python scripts/test/test-suite.py --target python-unit-tests --verbose
 
+  macos-google-drive-keychain:
+    name: macOS Google Drive Keychain diagnostic
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: stable
+
+      - name: Probe Google Drive Keychain read/write/delete
+        run: cargo test --locked -p ciao-gui-native macos_google_drive_keychain_roundtrip -- --ignored --nocapture
+
   linux-updater-runtime:
     name: Linux updater latest-stable runtime
     needs: quality
