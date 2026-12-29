@@ -673,7 +673,8 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
             update_config = rust.get("update", {})
             raw_components = rust.get(
                 "components",
-                update_config.get("components", []) if isinstance(update_config, dict) else rust.get("items", []),
+                update_config.get("components", rust.get("items", []))
+                if isinstance(update_config, dict) else rust.get("items", []),
             )
             if not isinstance(raw_components, list) or not all(
                 isinstance(item, str) and item.strip() for item in raw_components

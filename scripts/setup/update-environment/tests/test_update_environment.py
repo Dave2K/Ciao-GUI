@@ -361,7 +361,10 @@ class UpdateEnvironmentTests(unittest.TestCase):
         selected = [
             ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
             ("common", "components", {"rust": {
-                "enabled": True, "toolchain": "beta", "items": ["rustfmt", "clippy"],
+                "enabled": True,
+                "toolchain": "beta",
+                "update": {"command": "rustup update beta"},
+                "items": ["rustfmt", "clippy"],
             }}),
             ("web", "rust", {"targets": ["wasm32-unknown-unknown"]}),
         ]

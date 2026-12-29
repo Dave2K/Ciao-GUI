@@ -24,6 +24,7 @@
 - **Gravità/Priorità:** S2/P2.
 - **Problema:** `check_rust()` verificava sempre il canale `stable` e i componenti `rustfmt`/`clippy` scritti nel codice, mentre `update_rust()` usa correttamente la toolchain, i componenti e i target dichiarati in `project.json`. La diagnostica poteva quindi segnalare uno stato diverso da quello richiesto dalla configurazione o controllare la toolchain sbagliata.
 - **Correzione applicata:** la diagnostica riceve `toolchain` e `items` da `common.components.rust`, usa il canale configurato per l'inventario dei componenti e dei target e confronta esattamente il canale attivo, evitando falsi positivi come `unstable` per `stable`. La toolchain comune resta disponibile come default anche quando l'aggiornamento dei componenti comuni è disabilitato ma un target dichiara target Rust.
+- **Allineamento:** la selezione dei componenti segue lo stesso fallback `components` → `update.components` → `items` usato da `update_rust()`.
 - **Verifica automatica:** test del confronto toolchain, del passaggio configurato da `check_environment()` e dei comandi `rustup component/target list` con canale `beta`. CI in attesa.
 - **Stato residuo:** IN VERIFICA CI.
 - **Cronologia:** 2026-12-29 — diagnostica Rust allineata alla configurazione e test aggiunti.
