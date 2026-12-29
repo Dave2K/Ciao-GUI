@@ -15,6 +15,19 @@
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
 - **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; correzioni dei mock Rust/VS Code dopo il log CI.
 
+## LIN-003 — Pacchetto GPG non dichiarato nella configurazione
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** IN VERIFICA CI.
+- **Target:** Linux / configurazione repository APT di Visual Studio Code.
+- **Gravità/Priorità:** S3/P2.
+- **Problema:** `ensure_vscode_repository()` installava il pacchetto Debian con `apt_install(["gpg"]), mantenendo nel codice un nome di pacchetto non dichiarato in `project.json`.
+- **Correzione applicata:** `execution.environment.platform.linux.targets.common.modules.executables.vscode.repository.gpg_package` dichiara il pacchetto necessario. L'updater verifica il campo e lo passa ad `apt_install()` soltanto quando l'eseguibile `gpg` manca. Il nome dell'eseguibile resta distinto dal nome del pacchetto.
+- **Verifica automatica:** aggiunti test che dimostrano l'uso del nome dichiarato e il rifiuto della configurazione priva di `gpg_package`. La conferma è subordinata al job CI sulla head aggiornata.
+- **Stato residuo:** IN VERIFICA CI.
+- **Cronologia:** 2026-12-29 — pacchetto GPG centralizzato e test aggiunti.
+ 
 ## LIN-002 — Aggiornamento Playwright Linux non idempotente
 
 - **Creato:** 2026-12-29.

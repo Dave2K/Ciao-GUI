@@ -24,6 +24,7 @@ L'esecuzione effettiva può modificare il sistema e richiedere privilegi amminis
 | Componente | Fonte canonica |
 |---|---|
 | APT, repository VS Code, installer Rustup e target Rust | `execution.environment.platform.linux.targets` |
+| Pacchetto Debian per la conversione della chiave repository VS Code | `common.modules.executables.vscode.repository.gpg_package` |
 | Android SDK Platform, Build-Tools, NDK e system image | Catalogo Android SDK stabile: selezione automatica delle release più recenti |
 | JDK Android | Pacchetto `default-jdk`; versione minima verificata >=17, major Java/Javac coerenti |
 | Versione minima Rust | `workspace.package.rust-version` in `Cargo.toml` |
@@ -44,4 +45,4 @@ I test unitari sono in `scripts/setup/update-environment/tests/test_update_envir
 
 La CI esegue 64 test unitari dell'updater, aggiorna e verifica su Ubuntu GitHub-hosted l'ambiente Linux desktop/Web, esegue i passi test-runner e setup-environment, verifica compilazione Native/Web, Native UI E2E e Web Playwright E2E. Un job preliminare seleziona l'API stabile più recente con system image Google APIs x86_64; i due job Android aggiornano la toolchain e verificano le suite runtime Phone/Tablet. Questi test non sostituiscono la verifica dell'aggiornamento effettivo e delle preferenze locali sul sistema Linux dell'utente.
 
-**Ultimo aggiornamento:** 2026-12-28 — selezione delle system image limitata alle API stabili associate a SDK Platform disponibili; esclusi percorsi preview e canary.
+**Ultimo aggiornamento:** 2026-12-29 — sorgente dei pacchetti helper VS Code e selezione delle system image stabili documentate.

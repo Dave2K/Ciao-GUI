@@ -546,6 +546,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "uri": "https://packages.microsoft.com/repos/code",
                 "suite": "stable",
                 "component": "main",
+                "gpg_package": "gpg",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -553,6 +554,49 @@ class UpdateEnvironmentTests(unittest.TestCase):
         self.assertIn("Architectures: amd64", source_text["value"])
         self.assertIn("Signed-By: " + str(Path(temporary) / "microsoft.gpg"), source_text["value"])
         self.assertTrue(any(item.args[0][0] == "gpg" for item in run.call_args_list))
+
+    def test_ensure_vscode_repository_installs_configured_gpg_package_when_missing(self):
+        response = MagicMock()
+        response.__enter__.return_value.read.return_value = b"-----BEGIN PGP PUBLIC KEY BLOCK-----\\nkey\\n"
+
+        def fake_command(args, **kwargs):
+            if args[0] == "dpkg":
+                return subprocess.CompletedProcess(args, 0, "amd64")
+            if args[0] == "gpg":
+                output = Path(args[args.index("--output") + 1])
+                output.write_bytes(b"dearmored-key")
+            return subprocess.CompletedProcess(args, 0, "")
+
+        with tempfile.TemporaryDirectory() as temporary, \\
+             patch.object(MODULE, "require"), \\
+             patch.object(MODULE, "has", return_value=False), \\
+             patch.object(MODULE, "apt_install") as install_package, \\
+             patch.object(MODULE.urllib.request, "urlopen", return_value=response), \\
+             patch.object(MODULE, "command", side_effect=fake_command):
+            MODULE.ensure_vscode_repository({
+                "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                "keyring": str(Path(temporary) / "microsoft.gpg"),
+                "sources_file": str(Path(temporary) / "vscode.sources"),
+                "uri": "https://packages.microsoft.com/repos/code",
+                "suite": "stable",
+                "component": "main",
+                "gpg_package": "declared-gpg-package",
+            })
+
+        install_package.assert_called_once_with(["declared-gpg-package"])
+
+    def test_ensure_vscode_repository_requires_declared_gpg_package(self):
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
+            with self.assertRaisesRegex(MODULE.ConfigError, "gpg_package"):
+                MODULE.ensure_vscode_repository({
+                    "key_url": "https://packages.microsoft.com/keys/microsoft.asc",
+                    "keyring": "/tmp/microsoft.gpg",
+                    "sources_file": "/tmp/vscode.sources",
+                    "uri": "https://packages.microsoft.com/repos/code",
+                    "suite": "stable",
+                    "component": "main",
+                })
+        run.assert_not_called()
 
     def test_ensure_vscode_repository_migra_la_vecchia_sorgente_duplicata(self):
         response = MagicMock()
@@ -593,6 +637,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "uri": "https://packages.microsoft.com/repos/code",
                 "suite": "stable",
                 "component": "main",
+                "gpg_package": "gpg",
             })
 
         download.assert_called_once_with("https://packages.microsoft.com/keys/microsoft.asc", timeout=30)
@@ -643,6 +688,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "uri": "https://packages.microsoft.com/repos/code",
             "suite": "stable",
             "component": "main",
+                "gpg_package": "gpg",
         }
         with patch.object(MODULE, "require"), \
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
@@ -663,6 +709,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "uri": "https://packages.microsoft.com/repos/code",
             "suite": "stable",
             "component": "main",
+                "gpg_package": "gpg",
         }
         install = {"commands": ["sudo apt-get update", "sudo apt-get install -y code"]}
         update = {"commands": ["sudo apt-get update", "sudo apt-get install --only-upgrade -y code"]}

@@ -1021,7 +1021,7 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     if architecture not in ("amd64", "arm64"):
         raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
 
-    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component")
+    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component", "gpg_package")
     missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
     if missing:
         raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
@@ -1032,6 +1032,7 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     uri = repository["uri"]
     suite = repository["suite"]
     component = repository["component"]
+    gpg_package = repository["gpg_package"]
 
     architectures = [architecture]
     remove_legacy_list = False
@@ -1087,7 +1088,7 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
         remove_legacy_list = False
 
     if not has("gpg"):
-        apt_install(["gpg"])
+        apt_install([gpg_package])
     require("gpg")
 
     try:

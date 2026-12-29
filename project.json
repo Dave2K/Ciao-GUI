@@ -1123,7 +1123,8 @@
                       "sources_file": "/etc/apt/sources.list.d/vscode.sources",
                       "uri": "https://packages.microsoft.com/repos/code",
                       "suite": "stable",
-                      "component": "main"
+                      "component": "main",
+                      "gpg_package": "gpg"
                     },
                     "install": {
                       "commands": [
