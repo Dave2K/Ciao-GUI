@@ -30,6 +30,8 @@
 
 - **2026-12-29 — CI PR #65, run #663, head `d8b1a789`:** suite Python macOS **13/13 gruppi, 282/282 test PASS**; Web browser E2E e Native Desktop UI E2E **success**. Il job K02 è stato **SKIPPED** per il gate opt-in; il probe isolato #660 resta PASS ma non riproduce il Keychain personale.
 
+- **2026-12-29 — K02, analisi statica del backend:** confermata la catena `keyring 4.2.0` → `apple-native-keyring-store 1.0.3` → Keychain legacy; il launcher macOS non applica una firma stabile. Un caso upstream con dipendenze e sintomo analoghi ha risolto con ACL aperto e migrazione degli elementi esistenti. Ipotesi forte da verificare su firma e ACL del Mac; nessuna modifica applicativa applicata perché l'ACL aperto consente a ogni processo dello stesso utente di leggere il token e richiede una decisione esplicita.
+
 **Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con CI #651 e #663; Native Desktop e Web browser E2E PASS. Probe K02 eseguito con PASS nella CI #660; K02 resta aperto perché la prova non riproduce il prompt sul Keychain personale.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
