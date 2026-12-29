@@ -452,7 +452,7 @@ def check_playwright(
         [str(python), "-m", "playwright", "install", "--list"],
         cwd=root, runner=runner,
     )
-    expected = re.findall(r"^\\s*Install location:\\s*(.+?)\\s*$", dry.stdout or "", re.M)
+    expected = re.findall(r"^\s*Install location:\s*(.+?)\s*$", dry.stdout or "", re.M)
     listed = set(re.findall(r"(/[\\w./-]+)", listing.stdout or ""))
     missing = [
         os.path.normpath(item) for item in expected
