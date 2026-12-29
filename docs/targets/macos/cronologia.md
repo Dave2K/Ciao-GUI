@@ -1,6 +1,6 @@
 # Cronologia macOS
 
-**Ambito:** eventi significativi della fase macOS ancora aperta, con stato ed evidenze verificabili. I dettagli tecnici e gli esiti di test restano nelle guide canoniche [Testing](testing.md) e [Problemi](problemi.md).
+**Ambito:** eventi significativi della fase macOS, attualmente parcheggiata dal 2026-12-29, con stato ed evidenze verificabili. I dettagli tecnici e gli esiti di test restano nelle guide canoniche [Testing](testing.md) e [Problemi](problemi.md).
 
 | Data e ora (Europe/Rome) | Evento | Stato / evidenza |
 |---|---|---|
@@ -33,6 +33,8 @@
 - **2026-12-29 — K02, analisi statica del backend:** confermata la catena `keyring 4.2.0` → `apple-native-keyring-store 1.0.3` → Keychain legacy; il launcher macOS non applica una firma stabile. Un caso upstream con dipendenze e sintomo analoghi ha risolto con ACL aperto e migrazione degli elementi esistenti. Ipotesi forte da verificare su firma e ACL del Mac; nessuna modifica applicativa applicata perché l'ACL aperto consente a ogni processo dello stesso utente di leggere il token e richiede una decisione esplicita.
 
 - **2026-12-29 — K02, verifica firma sul Mac:** sul bundle `Ciao-GUI.app` e sull'eseguibile `Contents/MacOS/ciao-gui`, tutti i tre comandi `codesign` (`--verify`, `-dv --verbose=4`, `--display -r -`) restituiscono `code object is not signed at all` con exit 1; architettura riportata `x86_64`. Assenza di firma verificata su entrambi. ACL Keychain personale ancora da ispezionare; nessuna modifica applicativa o dell'ACL effettuata.
+
+| 2026-12-29 | Fase macOS parcheggiata per passaggio a Linux | MAC-003, MAC-004 e MAC-005 risultano risolti; suite host-aware, Native Desktop UI E2E e Web browser E2E PASS nella run #663. K02 resta aperto e non risolto: bundle e binario senza firma, ACL del Keychain personale ancora da ispezionare. PR #65 resta aperta e non integrata. Priorità operativa trasferita a Linux per rendere operativo VS Code con Ciao-GUI. |
 
 **Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con CI #651 e #663; Native Desktop e Web browser E2E PASS. Probe K02 eseguito con PASS nella CI #660. Verificata sul Mac l'assenza di firma su bundle ed eseguibile; K02 resta aperto in attesa dell'ispezione ACL Keychain personale.
 
