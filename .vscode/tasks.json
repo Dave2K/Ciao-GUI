@@ -573,7 +573,8 @@
           "reveal": "always",
           "panel": "shared",
           "clear": false,
-          "focus": true
+          "focus": true,
+          "close": false
         }
       },
       "problemMatcher": [],
@@ -628,7 +629,8 @@
           "reveal": "always",
           "panel": "shared",
           "clear": false,
-          "focus": true
+          "focus": true,
+          "close": false
         }
       },
       "problemMatcher": [],

@@ -127,7 +127,7 @@ def _validate_presentation(value: Any, prefix: str, errors: list[str]) -> None:
         item = value.get(key)
         if item is not None and (not isinstance(item, str) or item not in allowed):
             errors.append(f"{prefix}: presentation.{key} non valido.")
-    for key in ("echo", "focus", "clear", "showReuseMessage"):
+    for key in ("echo", "focus", "clear", "close", "showReuseMessage"):
         item = value.get(key)
         if item is not None and not isinstance(item, bool):
             errors.append(f"{prefix}: presentation.{key} deve essere booleano.")

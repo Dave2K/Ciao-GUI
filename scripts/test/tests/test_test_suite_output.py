@@ -23,6 +23,14 @@ SPEC.loader.exec_module(module)
 
 
 class AndroidAvdPropagationTests(unittest.TestCase):
+    def test_android_final_cleanup_profiles_use_ten_second_wait_and_thirty_second_timeout(self) -> None:
+        project = json.loads((ROOT / "project.json").read_text(encoding="utf-8"))
+        profiles = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]
+        for name in ("ui_e2e", "android_suite_settings"):
+            with self.subTest(profile=name):
+                self.assertEqual(profiles[name]["wait_time"], 10)
+                self.assertEqual(profiles[name]["cleanup_timeout"], 30)
+
     def fake_adb_process(self, stdout: str, returncode: int = 0):
         process = Mock()
         process.returncode = returncode
