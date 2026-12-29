@@ -12,4 +12,6 @@
 
 | 2026-12-29 (ora non riportata) | Idempotenza Playwright Linux | Virtualenv riutilizzato se conforme; pip/Playwright aggiornati soltanto quando mancanti/obsoleti; install-deps/browser eseguiti soltanto se revisioni non conformi. Verifica Actions in attesa. |
 
+| 2026-12-29 (ora non riportata) | Correzione mock updater | Il test Rust ora modella l'inventario componenti/target e l'installazione di quelli mancanti; il formato dpkg-query usa il token `-f=` in un unico argomento. Nuova CI in verifica. |
+
 **Ultimo aggiornamento:** 2026-12-29.

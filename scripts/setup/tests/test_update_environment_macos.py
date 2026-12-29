@@ -303,9 +303,10 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                 str(python), "-m", "venv", "--clear",
                 str(root / "build/macos/web-e2e-venv"),
             ], calls)
-            self.assertIn([
-                str(virtualenv_python), "-m", "pip", "install", "--upgrade", "playwright",
-            ], calls)
+            self.assertFalse(any(
+                call[0] == str(virtualenv_python) and "-m" in call and "pip" in call and "install" in call
+                for call in calls
+            ))
             self.assertIn([
                 str(virtualenv_python), "-m", "playwright", "install", "chromium",
             ], calls)
@@ -338,8 +339,14 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                     return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
                 if command[0] == str(python) and "-c" in command:
                     return subprocess.CompletedProcess(command, 0, base_prefix + "\n", "")
-                if "pip" in command and "list" in command:
+                if "pip" in command and "list" in command and "--outdated" in command:
                     return subprocess.CompletedProcess(command, 0, "[]", "")
+                if "pip" in command and "list" in command:
+                    return subprocess.CompletedProcess(
+                        command, 0,
+                        '[{"name":"playwright","version":"1.0"},{"name":"pip","version":"25.0"}]',
+                        "",
+                    )
                 return subprocess.CompletedProcess(command, 0, "", "")
 
             with patch.object(module, "_python_version_at_least", return_value=True):

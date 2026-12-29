@@ -1172,7 +1172,7 @@ def update_vscode_package(
     if len(install_packages) != 1:
         raise ConfigError("vscode.install/update deve dichiarare un solo pacchetto APT.")
     package_name = install_packages[0]
-    dpkg_format = "${db:Status-Status}"
+    dpkg_format = "-f=${db:Status-Status}"
     status = command(
         ["dpkg-query", "-W", dpkg_format, package_name],
         check=False,

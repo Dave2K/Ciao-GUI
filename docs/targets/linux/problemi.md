@@ -13,7 +13,7 @@
 - **Distinzione preservata:** la lista APT `packages` era già letta da `project.json` e resta invariata; il comportamento latest-stable del package manager non viene trasformato in un pin di versione.
 - **Verifica automatica:** test aggiornati per dimostrare l'esecuzione di comandi Rustup, Rust, VS Code e Playwright derivati da configurazione. Il job Linux Actions include aggiornamento e verifica runtime dell'ambiente; la CI completa è in attesa di esito sul nuovo SHA.
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
-- **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; in attesa di Actions.
+- **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; correzioni dei mock Rust/VS Code dopo il log CI.
 
 ## LIN-002 — Aggiornamento Playwright Linux non idempotente
 
@@ -37,5 +37,5 @@
 - **Problema:** `update_playwright()` eseguiva l'intero elenco `install_commands` ad ogni invocazione: ricreava il virtualenv e aggiornava pip/Playwright anche se l'ambiente era già conforme.
 - **Correzione applicata:** l'updater riutilizza il virtualenv conforme; lo crea o ricrea soltanto quando manca o non rispetta il minimo Python. Interroga gli inventari pip, aggiorna soltanto i pacchetti mancanti/obsoleti tramite i comandi configurati e installa le dipendenze/browser soltanto quando le revisioni non sono conformi. Il comando venv configurato usa `--clear` soltanto nel ramo di ricreazione.
 - **Verifica automatica:** test aggiunti per ambiente conforme, pacchetto obsoleto e virtualenv/browser mancanti; il job Linux updater latest-stable e la suite Python CI verificano il comportamento.
-- **Stato residuo:** IN VERIFICA CI sul nuovo SHA.
+- **Stato residuo:** IN VERIFICA CI sul nuovo SHA. La prima CI ha evidenziato un numero di risposte mock insufficiente per il test Rust e un confronto errato del token `dpkg-query`; aggiornati mock e formato `-f=`.
 - **Cronologia:** 2026-12-29 — correzione codice applicata; test specifici in preparazione prima della CI.

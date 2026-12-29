@@ -1010,6 +1010,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
+            subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
             subprocess.CompletedProcess([], 0, ""),
         ]
