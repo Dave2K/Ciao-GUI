@@ -54,19 +54,27 @@ class OperationError(RuntimeError):
 
 
 def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
-            check: bool = True, input_text: str | None = None,
+            capture_stderr: bool = False, check: bool = True,
+            input_text: str | None = None,
             timeout: int | None = None) -> subprocess.CompletedProcess[str]:
     try:
         result = subprocess.run(
             [str(value) for value in args], cwd=cwd, text=True,
             stdout=subprocess.PIPE if capture else (subprocess.DEVNULL if SILENT else None),
-            stderr=subprocess.STDOUT if capture else (subprocess.DEVNULL if SILENT else None),
+            stderr=(
+                subprocess.PIPE if capture and capture_stderr
+                else subprocess.STDOUT if capture
+                else (subprocess.DEVNULL if SILENT else None)
+            ),
             input=input_text, check=False, timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
         raise OperationError(f"Impossibile eseguire {' '.join(map(str, args))}: {error}") from error
     if check and result.returncode:
-        output = (result.stdout or "").strip()
+        output = "\n".join(
+            value.strip() for value in (result.stdout, result.stderr)
+            if isinstance(value, str) and value.strip()
+        )
         raise OperationError(output or f"Comando terminato con exit code {result.returncode}: {' '.join(map(str, args))}")
     return result
 
@@ -980,8 +988,13 @@ def _normalize_package_name(value: str) -> str:
 
 
 def _playwright_pip_inventory(python: Path) -> tuple[set[str], set[str]]:
-    installed_result = command([python, "-m", "pip", "list", "--format=json"])
-    outdated_result = command([python, "-m", "pip", "list", "--outdated", "--format=json"])
+    # pip può scrivere warning/notifiche su stderr: non unirli al payload JSON su stdout.
+    installed_result = command(
+        [python, "-m", "pip", "list", "--format=json"], capture_stderr=True
+    )
+    outdated_result = command(
+        [python, "-m", "pip", "list", "--outdated", "--format=json"], capture_stderr=True
+    )
     try:
         installed_data = json.loads(installed_result.stdout or "[]")
         outdated_data = json.loads(outdated_result.stdout or "[]")

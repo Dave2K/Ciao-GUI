@@ -574,6 +574,21 @@ class UpdateEnvironmentTests(unittest.TestCase):
             ],
         }
 
+    def test_playwright_pip_inventory_separates_stderr_from_json(self):
+        python = Path("/venv/bin/python")
+        installed_json = '[{"name":"pip","version":"26.1"},{"name":"playwright","version":"1"}]'
+        outdated_json = '[{"name":"playwright","version":"1","latest_version":"2"}]'
+        outputs = [
+            subprocess.CompletedProcess([], 0, installed_json, "WARNING: pip diagnostic"),
+            subprocess.CompletedProcess([], 0, outdated_json, "[notice] pip update available"),
+        ]
+        with patch.object(MODULE, "command", side_effect=outputs) as run:
+            installed, outdated = MODULE._playwright_pip_inventory(python)
+        self.assertEqual(installed, {"pip", "playwright"})
+        self.assertEqual(outdated, {"playwright"})
+        self.assertEqual(run.call_count, 2)
+        self.assertTrue(all(call.kwargs.get("capture_stderr") is True for call in run.call_args_list))
+
     def test_playwright_reuses_compliant_environment_without_install_commands(self):
         with tempfile.TemporaryDirectory() as temporary:
             virtualenv = Path(temporary).resolve() / "build/custom-playwright-env"

@@ -77,6 +77,8 @@
 - **Gravità/Priorità:** S2/P1.
 - **Problema:** `update_playwright()` eseguiva l'intero elenco `install_commands` ad ogni invocazione: ricreava il virtualenv e aggiornava pip/Playwright anche se l'ambiente era già conforme.
 - **Correzione applicata:** l'updater riutilizza il virtualenv conforme; lo crea o ricrea soltanto quando manca o non rispetta il minimo Python. Interroga gli inventari pip, aggiorna soltanto i pacchetti mancanti/obsoleti tramite i comandi configurati e installa le dipendenze/browser soltanto quando le revisioni non sono conformi. Il comando venv configurato usa `--clear` soltanto nel ramo di ricreazione.
-- **Verifica automatica:** test aggiunti per ambiente conforme, pacchetto obsoleto e virtualenv/browser mancanti; il job Linux updater latest-stable e la suite Python CI verificano il comportamento.
-- **Stato residuo:** IN VERIFICA CI sul nuovo SHA. La prima CI ha evidenziato un numero di risposte mock insufficiente per il test Rust e un confronto errato del token `dpkg-query`; aggiornati mock e formato `-f=`.
-- **Cronologia:** 2026-12-29 — correzione codice applicata; test specifici in preparazione prima della CI.
+- **Verifica automatica:** test aggiunti per ambiente conforme, pacchetto obsoleto, virtualenv/browser mancanti e separazione stdout/stderr dell'inventario pip.
+- **Regressione CI rilevata:** nel run [#641](https://github.com/Dave2K/Ciao-GUI/actions/runs/52464804185), lo step Linux updater latest-stable è fallito perché `command()` univa stderr a stdout e una notifica/warning di pip contaminava l'array JSON (`Extra data: line 3 column 1`). La suite unitaria CI e i job Android Phone/Tablet, Linux host e macOS Native UI E2E risultavano PASS; il job macOS Web E2E è stato cancellato.
+- **Correzione applicata:** `command()` supporta la cattura separata di stderr; `_playwright_pip_inventory()` usa stdout esclusivamente per il JSON e mantiene separati i messaggi diagnostici. Aggiunto test di regressione con warning/notifica su stderr.
+- **Stato residuo:** IN VERIFICA CI sul commit correttivo; il runtime updater Linux non è dichiarato PASS finché il job non termina con successo.
+- **Cronologia:** 2026-12-29 — causa dimostrata dal log Actions #641, correzione e test aggiunti; nuova CI pendente.
