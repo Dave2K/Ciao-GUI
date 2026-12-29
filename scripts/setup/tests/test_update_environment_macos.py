@@ -124,6 +124,21 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             ["brew", "upgrade", "--build-from-source", "--formula", "bash"],
         )
 
+    def test_workspace_rust_minimum_reads_cargo_workspace_manifest(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "Cargo.toml").write_text(
+                '[workspace.package]\nversion = "0.1.0"\nrust-version = "1.95"\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(module.workspace_rust_minimum(root), "1.95")
+
+    def test_workspace_rust_minimum_rejects_missing_requirement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "Cargo.toml").write_text('[workspace]\n', encoding="utf-8")
+            with self.assertRaisesRegex(module.UpdateEnvironmentError, "rust-version non dichiarata"):
+                module.workspace_rust_minimum(root)
     def test_macos_environment_settings_read_formulas_and_policies_from_project_json(self):
         project = module.load_project_config(Path(__file__).resolve().parents[3])
         settings = module.macos_environment_settings(project, "x86_64")
