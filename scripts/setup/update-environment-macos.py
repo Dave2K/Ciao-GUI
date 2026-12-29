@@ -226,6 +226,7 @@ def macos_environment_settings(
     rust_commands: list[str] = []
     rust_components: list[str] = []
     rust_targets: list[str] = []
+    xcode_requirement: dict[str, Any] | None = None
     trunk_config = None
     playwright_config = None
 
@@ -273,6 +274,11 @@ def macos_environment_settings(
                     raise UpdateEnvironmentError("macOS common.rust.update.components non valido.")
                 rust_commands.extend(commands)
                 rust_components.extend(components)
+            elif module_name == "requirements" and target_name == "common":
+                xcode = module.get("xcode")
+                if not isinstance(xcode, dict) or not isinstance(xcode.get("required"), bool):
+                    raise UpdateEnvironmentError("macOS common.requirements.xcode non valido.")
+                xcode_requirement = xcode
             elif module_name == "rust" and target_name == "web":
                 declared = module.get("targets")
                 if not isinstance(declared, list) or not all(
@@ -300,6 +306,25 @@ def macos_environment_settings(
         raise UpdateEnvironmentError("macOS common.homebrew.update_command mancante.")
     if not rust_commands or not rust_components:
         raise UpdateEnvironmentError("Le dichiarazioni comuni Rust macOS sono incomplete.")
+    rust_toolchains = []
+    for raw_command in rust_commands:
+        arguments = shlex.split(raw_command)
+        if len(arguments) >= 3 and arguments[0] == "rustup" and arguments[1] == "update":
+            rust_toolchains.append(arguments[2])
+    if len(set(rust_toolchains)) != 1:
+        raise UpdateEnvironmentError(
+            "I comandi Rust macOS devono dichiarare un solo canale con 'rustup update <toolchain>'."
+        )
+    if xcode_requirement is None:
+        raise UpdateEnvironmentError("macOS common.requirements.xcode mancante.")
+    xcode_required = xcode_requirement["required"]
+    xcode_validation_command = xcode_requirement.get("validation_command")
+    if xcode_required and (
+        not isinstance(xcode_validation_command, str) or not xcode_validation_command.strip()
+    ):
+        raise UpdateEnvironmentError(
+            "macOS common.requirements.xcode.validation_command mancante."
+        )
     if not isinstance(trunk_config, dict):
         raise UpdateEnvironmentError("macOS web.cargo.trunk mancante o non valido.")
     trunk_install = trunk_config.get("install")
@@ -313,11 +338,22 @@ def macos_environment_settings(
         "rust_commands": tuple(dict.fromkeys(rust_commands)),
         "rust_components": tuple(dict.fromkeys(rust_components)),
         "rust_targets": tuple(dict.fromkeys(rust_targets)),
+        "rust_toolchain": rust_toolchains[0],
+        "xcode_required": xcode_required,
+        "xcode_validation_command": xcode_validation_command,
         "trunk": trunk_config,
         "trunk_install_command": trunk_command,
         "playwright": playwright_config,
         "extensions": tuple(dict.fromkeys(extensions)),
     }
+
+
+def active_toolchain_matches(active_text: str, expected: str) -> bool:
+    """Confronta il nome del canale senza falsi positivi come stable/unstable."""
+    if not isinstance(active_text, str) or not isinstance(expected, str) or not expected.strip():
+        return False
+    active_name = active_text.strip().split(maxsplit=1)[0] if active_text.strip() else ""
+    return active_name == expected or active_name.startswith(expected + "-")
 
 
 def workspace_rust_minimum(root: Path) -> str:
@@ -786,23 +822,34 @@ def check_macos(
     else:
         reporter.warn("diskutil non disponibile")
 
-    if _has(which, "xcode-select"):
-        selected = run_optional_command(["xcode-select", "-p"], cwd=root, runner=runner)
-        developer_dir = (selected.stdout or "").strip()
-        if (
-            selected.returncode == 0
-            and developer_dir.endswith(".app/Contents/Developer")
-            and (Path(developer_dir) / "usr" / "bin" / "xcodebuild").is_file()
-        ):
-            reporter.ok(f"Xcode completo selezionato: {developer_dir}")
+    if settings["xcode_required"]:
+        validation_arguments = shlex.split(settings["xcode_validation_command"])
+        executable = which(validation_arguments[0]) if validation_arguments else None
+        if not executable and validation_arguments and Path(validation_arguments[0]).is_file():
+            executable = validation_arguments[0]
+        if executable:
+            validation_arguments[0] = executable
+            selected = run_optional_command(validation_arguments, cwd=root, runner=runner)
+            developer_dir = (selected.stdout or "").strip()
+            if (
+                selected.returncode == 0
+                and developer_dir.endswith(".app/Contents/Developer")
+                and (Path(developer_dir) / "usr" / "bin" / "xcodebuild").is_file()
+            ):
+                reporter.ok(f"Xcode completo selezionato: {developer_dir}")
+            else:
+                reporter.fail(
+                    f"Xcode completo non selezionato o incompleto: "
+                    f"{developer_dir or _output(selected) or 'percorso non disponibile'}"
+                )
+            reporter.command_output(selected)
         else:
             reporter.fail(
-                f"Xcode completo non selezionato o incompleto: "
-                f"{developer_dir or _output(selected) or 'percorso non disponibile'}"
+                "Comando di validazione Xcode non disponibile: "
+                f"{settings['xcode_validation_command']}"
             )
-        reporter.command_output(selected)
     else:
-        reporter.fail("xcode-select non disponibile: Xcode completo richiesto")
+        reporter.ok("Xcode non richiesto dalla configurazione macOS")
 
     brew = which("brew")
     if "bash" in formulas:
@@ -951,10 +998,14 @@ def check_rust_and_workspace(
     if rustup:
         active = run_optional_command([rustup, "show", "active-toolchain"], cwd=root, runner=runner)
         active_text = (active.stdout or "").strip()
-        if active.returncode == 0 and "stable" in active_text:
-            reporter.ok(f"Toolchain attiva: {active_text}")
+        expected_toolchain = settings["rust_toolchain"]
+        if active.returncode == 0 and active_toolchain_matches(active_text, expected_toolchain):
+            reporter.ok(f"Toolchain {expected_toolchain} attiva: {active_text}")
         else:
-            reporter.warn(f"Toolchain attiva non stable o non verificabile: {active_text or _output(active)}")
+            reporter.warn(
+                f"Toolchain attiva diversa da {expected_toolchain} o non verificabile: "
+                f"{active_text or _output(active)}"
+            )
         reporter.command_output(active)
 
         update_check = run_optional_command([rustup, "check"], cwd=root, runner=runner)
@@ -1160,7 +1211,7 @@ def update_rust_toolchain(
 
     components = run_required_command(
         [rustup, "component", "list", "--toolchain", "stable", "--installed"],
-        cwd=root, runner=runner, label="Inventario componenti Rust stable",
+        cwd=root, runner=runner, label=f"Inventario componenti Rust {settings['rust_toolchain']}",
     )
     installed_components = {
         line.split("-", 1)[0] for line in (components.stdout or "").splitlines() if line.strip()
@@ -1177,7 +1228,7 @@ def update_rust_toolchain(
 
     targets = run_required_command(
         [rustup, "target", "list", "--toolchain", "stable", "--installed"],
-        cwd=root, runner=runner, label="Inventario target Rust stable",
+        cwd=root, runner=runner, label=f"Inventario target Rust {settings['rust_toolchain']}",
     )
     installed_targets = set((targets.stdout or "").split())
     for target in settings["rust_targets"]:

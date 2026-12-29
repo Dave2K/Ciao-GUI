@@ -18,6 +18,7 @@
 
 | 2026-12-29 (ora non riportata) | Centralizzazione updater macOS | Rimosse le liste hard-coded di formule/estensioni e le policy duplicate; updater derivato da `project.json`, MSRV da `Cargo.toml`, CLI `-c FILE` supportata. Correzione MAC-003 in verifica CI. |
 
+| 2026-12-29 (ora non riportata) | Completamento centralizzazione toolchain macOS | Canale Rust derivato da `rustup update <toolchain>` e applicato a verifica, inventario e installazione; Xcode controllato eseguendo `requirements.xcode.validation_command` soltanto quando `required=true`. Aggiunti test unitari specifici; MAC-003 in verifica Actions. |
 | 2026-12-29 (ora non riportata) | Playwright macOS idempotente | Il virtualenv dedicato viene riutilizzato se Python base/minimo sono conformi; pip/Playwright sono aggiornati solo se mancanti/obsoleti e i browser soltanto per revisioni mancanti/discordanti. MAC-004 in verifica CI. |
 
 | 2026-12-29 (ora non riportata) | Correzione fixture Playwright macOS | Allineati gli inventari pip del mock allo scenario di ambiente conforme e rimossa l'aspettativa che il test reinstalli Playwright già presente. Nuova CI in verifica. |

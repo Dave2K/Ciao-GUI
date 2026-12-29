@@ -152,9 +152,113 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
         self.assertEqual(settings["formulas"]["python@3.14"], {})
         self.assertIn("wasm32-unknown-unknown", settings["rust_targets"])
         self.assertIn("aarch64-apple-ios", settings["rust_targets"])
+        self.assertEqual(settings["rust_toolchain"], "stable")
+        self.assertTrue(settings["xcode_required"])
+        self.assertEqual(settings["xcode_validation_command"], "xcode-select -p")
         self.assertIn("openai.chatgpt", settings["extensions"])
         self.assertEqual(settings["extensions"], module.load_vscode_extensions(module.REPOSITORY_ROOT))
         self.assertEqual(settings["trunk_install_command"], "cargo +stable install --locked trunk")
+    def test_active_toolchain_matches_exact_configured_channel(self):
+        self.assertTrue(module.active_toolchain_matches("stable-aarch64-apple-darwin (default)", "stable"))
+        self.assertTrue(module.active_toolchain_matches("beta-x86_64-apple-darwin", "beta"))
+        self.assertFalse(module.active_toolchain_matches("unstable-x86_64-apple-darwin", "stable"))
+        self.assertFalse(module.active_toolchain_matches("stable-x86_64-apple-darwin", "beta"))
+
+    def test_update_rust_toolchain_uses_configured_channel_for_all_rustup_operations(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            settings = {
+                "rust_commands": ("rustup update beta",),
+                "rust_components": ("rustfmt", "clippy"),
+                "rust_targets": ("wasm32-unknown-unknown",),
+                "rust_toolchain": "beta",
+                "trunk_install_command": "cargo +beta install --locked trunk",
+            }
+            calls = []
+
+            def configured_command(arguments, **kwargs):
+                arguments = list(arguments)
+                calls.append(arguments)
+                if arguments[1:3] == ["component", "list"]:
+                    return subprocess.CompletedProcess(arguments, 0, "rustfmt-x86_64-apple-darwin\n", "")
+                if arguments[1:3] == ["target", "list"]:
+                    return subprocess.CompletedProcess(arguments, 0, "", "")
+                return subprocess.CompletedProcess(arguments, 0, "", "")
+
+            with patch.object(module, "macos_environment_settings", return_value=settings), \
+                 patch.object(module, "run_required_command", side_effect=configured_command):
+                module.update_rust_toolchain(
+                    root,
+                    "x86_64",
+                    project_document={},
+                    which=lambda name: {"rustup": "/usr/bin/rustup", "cargo": "/usr/bin/cargo"}.get(name),
+                    runner=None,
+                    reporter=module.Reporter(output=lambda message: None),
+                )
+
+            self.assertIn(["/usr/bin/rustup", "update", "beta"], calls)
+            self.assertIn(["/usr/bin/rustup", "component", "list", "--toolchain", "beta", "--installed"], calls)
+            self.assertIn(["/usr/bin/rustup", "component", "add", "--toolchain", "beta", "clippy"], calls)
+            self.assertIn(["/usr/bin/rustup", "target", "list", "--toolchain", "beta", "--installed"], calls)
+            self.assertIn(["/usr/bin/rustup", "target", "add", "--toolchain", "beta", "wasm32-unknown-unknown"], calls)
+            self.assertIn(["/usr/bin/cargo", "+beta", "install", "--locked", "trunk"], calls)
+            self.assertNotIn("stable", [item for call_args in calls for item in call_args])
+
+    def test_check_macos_uses_declared_xcode_validation_command(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            developer_dir = root / "Xcode.app" / "Contents" / "Developer"
+            executable = developer_dir / "usr" / "bin" / "xcodebuild"
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            calls = []
+            settings = {
+                "formulas": {},
+                "xcode_required": True,
+                "xcode_validation_command": "custom-xcode-select --developer-dir",
+                "playwright": None,
+                "rust_targets": [],
+            }
+
+            def runner(arguments, **kwargs):
+                calls.append(arguments)
+                return subprocess.CompletedProcess(arguments, 0, str(developer_dir), "")
+
+            with patch.object(module, "macos_environment_settings", return_value=settings):
+                module.check_macos(
+                    root,
+                    "x86_64",
+                    module.Reporter(output=lambda message: None),
+                    project_document={},
+                    which=lambda name: "/opt/tools/custom-xcode-select" if name == "custom-xcode-select" else None,
+                    runner=runner,
+                )
+
+            self.assertEqual(calls, [["/opt/tools/custom-xcode-select", "--developer-dir"]])
+
+    def test_check_macos_skips_xcode_when_configuration_does_not_require_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            settings = {
+                "formulas": {},
+                "xcode_required": False,
+                "xcode_validation_command": None,
+                "playwright": None,
+                "rust_targets": [],
+            }
+            with patch.object(module, "macos_environment_settings", return_value=settings), \
+                 patch.object(module, "run_optional_command") as runner:
+                reporter = module.Reporter(output=lambda message: None)
+                module.check_macos(
+                    Path(temporary),
+                    "x86_64",
+                    reporter,
+                    project_document={},
+                    which=lambda name: None,
+                    runner=None,
+                )
+            runner.assert_not_called()
+            self.assertEqual(reporter.errors, 0)
+
     def test_python_314_formula_uses_bottle_on_intel_when_no_policy_declared(self):
         self.assertEqual(
             module.brew_formula_command(

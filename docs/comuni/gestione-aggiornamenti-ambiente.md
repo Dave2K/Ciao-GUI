@@ -16,7 +16,7 @@ La regola generale è **non fissare release puntuali quando non sono un requisit
 
 - Installare i componenti mancanti quando sono prerequisiti previsti.
 - Non effettuare downgrade: se una versione installata è successiva al minimo richiesto, mantenerla; per componenti configurati `latest`, aggiornarla alla release stabile corrente.
-- Per strumenti gestiti da package manager (per esempio apt, winget, rustup, pip/cargo e Visual Studio Installer), usare i comandi ufficiali di aggiornamento alla release stabile corrente, senza imporre un numero di versione nel progetto.
+- Per strumenti gestiti da package manager (per esempio apt, Homebrew, winget, rustup, pip/cargo e Visual Studio Installer), usare i comandi ufficiali di aggiornamento alla release stabile corrente, senza imporre un numero di versione nel progetto.
 - Per componenti ausiliari scaricati da un pacchetto principale, verificare anche la revisione specifica richiesta dal pacchetto principale. In particolare, per Playwright confrontare le revisioni dei browser e degli strumenti ausiliari previste dalla versione Playwright installata con quelle effettivamente presenti nella directory browser; la sola esistenza dell'eseguibile Chromium non dimostra che la revisione sia corretta. Installare soltanto gli elementi mancanti o con revisione non corrispondente.
 - Per le estensioni VS Code, aggiornare alla release corrente disponibile nella Marketplace; se il servizio non è raggiungibile, dichiarare il limite.
 - Registrare chiaramente gli aggiornamenti non applicabili e gli errori. Un errore critico può interrompere le operazioni che dipendono dal componente non aggiornato; non presentare la procedura come completata se la verifica finale rileva errori.
