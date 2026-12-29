@@ -868,17 +868,12 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def apt_install(
-    packages: Sequence[str], *,
-    update_command: Sequence[str],
-    refresh_indexes: bool = True,
-) -> None:
+def apt_install(packages: Sequence[str], *, update_command: Sequence[str]) -> None:
     if not packages:
         return
     require("apt-get")
     require("sudo")
-    if refresh_indexes:
-        command(list(update_command), capture=False)
+    command(list(update_command), capture=False)
     command(["sudo", "apt-get", "install", "-y", "--no-install-recommends", *packages], capture=False)
 
 
@@ -1174,7 +1169,7 @@ def marketplace_versions() -> dict[str, str]:
 def ensure_vscode_repository(
     repository: dict[str, Any], *,
     apt_update_command: Sequence[str] | None = None,
-) -> bool:
+) -> None:
     """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
     required = ("key_url", "keyring", "sources_file", "uri", "suite", "component", "gpg_package")
     missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
@@ -1248,12 +1243,11 @@ def ensure_vscode_repository(
         command(["sudo", "rm", "--", str(legacy_list)], capture=False)
         remove_legacy_list = False
 
-    indexes_refreshed = False
     if not has("gpg"):
         if apt_update_command is None:
             raise ConfigError("common.modules.apt.update_command necessario per installare gpg.")
+        # Refresh preliminare: la sorgente Microsoft non è ancora installata.
         apt_install([gpg_package], update_command=apt_update_command)
-        indexes_refreshed = True
     require("gpg")
 
     try:
@@ -1288,9 +1282,6 @@ def ensure_vscode_repository(
         )
         if remove_legacy_list:
             command(["sudo", "rm", "--", str(legacy_list)], capture=False)
-
-    return indexes_refreshed
-
 
 def configured_apt_update_command(module: dict[str, Any]) -> tuple[str, ...]:
     raw_command = module.get("update_command") if isinstance(module, dict) else None
@@ -1638,10 +1629,8 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
             vscode = required_config_object(module, "vscode", "common.executables.vscode")
             if vscode.get("enabled", True):
                 repository = required_config_object(vscode, "repository", "common.executables.vscode.repository")
-                apt_indexes_refreshed = (
-                    ensure_vscode_repository(
-                        repository, apt_update_command=apt_update_command
-                    ) or apt_indexes_refreshed
+                ensure_vscode_repository(
+                    repository, apt_update_command=apt_update_command
                 )
                 vscode_repository_ready = True
         elif group == "common" and name == "components":
@@ -1661,11 +1650,9 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
         if apt_update_command is None:
             raise ConfigError("common.modules.apt.update_command necessario per installare pacchetti.")
         section("Pacchetti APT richiesti da Ciao-GUI")
-        apt_install(
-            list(dict.fromkeys(apt_packages)),
-            update_command=apt_update_command,
-            refresh_indexes=not apt_indexes_refreshed,
-        )
+        # Questo refresh avviene dopo ensure_vscode_repository: include anche
+        # gli indici Microsoft quando la sorgente è stata appena configurata.
+        apt_install(list(dict.fromkeys(apt_packages)), update_command=apt_update_command)
         apt_indexes_refreshed = True
 
     for group, name, module in selected:

@@ -742,16 +742,22 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a", "pkg-b"], capture=False),
         ])
 
-    def test_apt_install_non_aggiorna_gli_indici_due_volte(self):
-        with patch.object(MODULE, "require"), patch.object(MODULE, "command") as run:
-            MODULE.apt_install(
-                ["pkg-a"], update_command=("sudo", "apt-get", "update"),
-                refresh_indexes=False,
-            )
-        run.assert_called_once_with(
-            ["sudo", "apt-get", "install", "-y", "--no-install-recommends", "pkg-a"],
-            capture=False,
-        )
+    def test_update_vscode_package_non_ripete_refresh_gia_eseguito(self):
+        outputs = [
+            subprocess.CompletedProcess([], 0, "installed"),
+            subprocess.CompletedProcess([], 0, ""),
+        ]
+        with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
+            MODULE.update_vscode_package({
+                "install": {"commands": ["sudo apt-get install -y code"]},
+                "update": {"commands": ["sudo apt-get install --only-upgrade -y code"]},
+            }, repository_ready=True,
+               apt_update_command=("sudo", "apt-get", "update"),
+               refresh_indexes=False)
+        self.assertEqual(run.call_args_list, [
+            call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
+            call(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False),
+        ])
 
     def test_configured_apt_update_command_rifiuta_azioni_diverse_da_update(self):
         self.assertEqual(
@@ -923,7 +929,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
                 "vscode": {"enabled": True, "repository": {"uri": "https://packages.microsoft.com/repos/code"}},
             }),
         ]
-        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository, **kwargs: events.append(("repository", kwargs)) or False), \
+        with patch.object(MODULE, "ensure_vscode_repository", side_effect=lambda repository, **kwargs: events.append(("repository", kwargs))), \
              patch.object(MODULE, "apt_install", side_effect=lambda packages, **kwargs: events.append(("apt", kwargs))), \
              patch.object(MODULE, "update_vscode_package", side_effect=lambda *args, **kwargs: events.append(("package", kwargs))), \
              patch.object(MODULE, "section"):
@@ -932,7 +938,6 @@ class UpdateEnvironmentTests(unittest.TestCase):
             ("repository", {"apt_update_command": ("sudo", "apt-get", "update")}),
             ("apt", {
                 "update_command": ("sudo", "apt-get", "update"),
-                "refresh_indexes": True,
             }),
             ("package", {
                 "repository_ready": True,
