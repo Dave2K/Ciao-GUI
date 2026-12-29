@@ -204,6 +204,56 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             self.assertIn(["/usr/bin/cargo", "+beta", "install", "--locked", "trunk"], calls)
             self.assertNotIn("stable", [item for call_args in calls for item in call_args])
 
+    def test_check_macos_resolves_python_and_openssl_from_homebrew_formulas(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            python = root / "opt" / "python" / "bin" / "python3"
+            openssl = root / "opt" / "openssl@3" / "bin" / "openssl"
+            python.parent.mkdir(parents=True)
+            openssl.parent.mkdir(parents=True)
+            python.touch()
+            openssl.touch()
+            python.chmod(0o755)
+            openssl.chmod(0o755)
+            calls = []
+
+            def runner(arguments, **kwargs):
+                arguments = list(arguments)
+                calls.append(arguments)
+                if arguments == ["/opt/homebrew/bin/brew", "--prefix", "python"]:
+                    return subprocess.CompletedProcess(arguments, 0, str(python.parent.parent), "")
+                if arguments == ["/opt/homebrew/bin/brew", "--prefix", "openssl@3"]:
+                    return subprocess.CompletedProcess(arguments, 0, str(openssl.parent.parent), "")
+                if arguments == [str(python), "--version"]:
+                    return subprocess.CompletedProcess(arguments, 0, "Python 3.14.2", "")
+                if arguments == [str(openssl), "version"]:
+                    return subprocess.CompletedProcess(arguments, 0, "OpenSSL 3.5.0", "")
+                return subprocess.CompletedProcess(arguments, 0, "", "")
+
+            settings = {
+                "formulas": {"python": {}, "openssl@3": {}},
+                "xcode_required": False,
+                "xcode_validation_command": None,
+                "playwright": None,
+                "rust_targets": [],
+            }
+            with patch.object(module, "macos_environment_settings", return_value=settings):
+                reporter = module.Reporter(output=lambda message: None)
+                module.check_macos(
+                    root,
+                    "arm64",
+                    reporter,
+                    project_document={},
+                    which=lambda name: "/opt/homebrew/bin/brew" if name == "brew" else None,
+                    runner=runner,
+                )
+
+            self.assertIn(["/opt/homebrew/bin/brew", "--prefix", "python"], calls)
+            self.assertIn(["/opt/homebrew/bin/brew", "--prefix", "openssl@3"], calls)
+            self.assertIn([str(python), "--version"], calls)
+            self.assertIn([str(openssl), "version"], calls)
+            self.assertEqual(reporter.errors, 0)
+
     def test_check_macos_uses_declared_xcode_validation_command(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

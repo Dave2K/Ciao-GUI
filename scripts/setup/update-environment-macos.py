@@ -799,6 +799,23 @@ def update_playwright(
             raise UpdateEnvironmentError("Installazione Playwright/Chromium macOS incompleta.")
 
 
+def homebrew_formula_binary(
+    brew: str,
+    formula: str,
+    executable: str,
+    *,
+    root: Path,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+) -> Path | None:
+    prefix = run_optional_command([brew, "--prefix", formula], cwd=root, runner=runner)
+    if prefix.returncode != 0 or not (prefix.stdout or "").strip():
+        return None
+    binary = Path(prefix.stdout.strip()) / "bin" / executable
+    if not binary.is_file() or not os.access(binary, os.X_OK):
+        return None
+    return binary
+
+
 def check_macos(
     root: Path,
     architecture: str,
@@ -884,17 +901,47 @@ def check_macos(
             cwd=root, which=which, runner=runner, unavailable="XcodeGen mancante",
         )
     if "python" in formulas:
-        _command_check(
-            reporter, command=["python3", "--version"], label="Python",
-            cwd=root, which=which, runner=runner, unavailable="Python 3 mancante",
+        python_binary = (
+            homebrew_formula_binary(
+                brew, "python", "python3", root=root, runner=runner,
+            )
+            if brew else None
         )
+        if python_binary is None:
+            reporter.fail("Python Homebrew non trovato nella formula dichiarata")
+        else:
+            python_version = run_optional_command(
+                [str(python_binary), "--version"], cwd=root, runner=runner,
+            )
+            if python_version.returncode == 0:
+                reporter.ok(f"Python Homebrew {_output(python_version)}")
+            else:
+                reporter.fail(f"Python Homebrew non verificabile: {_output(python_version)}")
+            reporter.command_output(python_version)
     if settings["playwright"] is not None:
         check_playwright(root, reporter, brew=brew, runner=runner, project_document=project_document)
     if "openssl@3" in formulas:
-        _command_check(
-            reporter, command=["openssl", "version"], label="OpenSSL",
-            cwd=root, which=which, runner=runner, unavailable="OpenSSL mancante",
+        openssl_binary = (
+            homebrew_formula_binary(
+                brew, "openssl@3", "openssl", root=root, runner=runner,
+            )
+            if brew else None
         )
+        if openssl_binary is None:
+            reporter.fail("OpenSSL 3 Homebrew non trovato nella formula dichiarata")
+        else:
+            openssl_version = run_optional_command(
+                [str(openssl_binary), "version"], cwd=root, runner=runner,
+            )
+            parsed_openssl = parse_version(_output(openssl_version))
+            if openssl_version.returncode == 0 and parsed_openssl and parsed_openssl[0] >= 3:
+                reporter.ok(f"OpenSSL Homebrew {_version_text(openssl_version)}")
+            else:
+                reporter.fail(
+                    "OpenSSL Homebrew non conforme alla formula openssl@3: "
+                    f"{_output(openssl_version)}"
+                )
+            reporter.command_output(openssl_version)
     if "ios-deploy" in formulas:
         if _has(which, "ios-deploy"):
             reporter.ok("ios-deploy presente")
