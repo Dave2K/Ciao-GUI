@@ -1015,16 +1015,16 @@ def marketplace_versions() -> dict[str, str]:
 
 def ensure_vscode_repository(repository: dict[str, Any]) -> None:
     """Configura la sorgente APT Microsoft e migra la vecchia vscode.list duplicata."""
+    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component", "gpg_package")
+    missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
+    if missing:
+        raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
+
     require("sudo")
     require("dpkg")
     architecture = command(["dpkg", "--print-architecture"]).stdout.strip()
     if architecture not in ("amd64", "arm64"):
         raise OperationError(f"Architettura non supportata dal repository VS Code Microsoft: {architecture}")
-
-    required = ("key_url", "keyring", "sources_file", "uri", "suite", "component", "gpg_package")
-    missing = [key for key in required if not isinstance(repository.get(key), str) or not repository[key].strip()]
-    if missing:
-        raise ConfigError("Configurazione repository VS Code incompleta: " + ", ".join(missing))
     key_url = repository["key_url"]
     keyring = Path(repository["keyring"])
     sources_file = Path(repository["sources_file"])

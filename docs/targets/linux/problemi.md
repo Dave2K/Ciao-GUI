@@ -22,7 +22,7 @@
 - **Stato:** IN VERIFICA CI.
 - **Target:** Linux / configurazione repository APT di Visual Studio Code.
 - **Gravità/Priorità:** S3/P2.
-- **Problema:** `ensure_vscode_repository()` installava il pacchetto Debian con `apt_install(["gpg"]), mantenendo nel codice un nome di pacchetto non dichiarato in `project.json`.
+- **Problema:** `ensure_vscode_repository()` installava il pacchetto Debian con `apt_install(["gpg"])`, mantenendo nel codice un nome di pacchetto non dichiarato in `project.json`.
 - **Correzione applicata:** `execution.environment.platform.linux.targets.common.modules.executables.vscode.repository.gpg_package` dichiara il pacchetto necessario. L'updater verifica il campo e lo passa ad `apt_install()` soltanto quando l'eseguibile `gpg` manca. Il nome dell'eseguibile resta distinto dal nome del pacchetto.
 - **Verifica automatica:** aggiunti test che dimostrano l'uso del nome dichiarato e il rifiuto della configurazione priva di `gpg_package`. La conferma è subordinata al job CI sulla head aggiornata.
 - **Stato residuo:** IN VERIFICA CI.
