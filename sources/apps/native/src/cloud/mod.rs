@@ -1012,9 +1012,12 @@ mod tests {
         let read_back = entry.get_password();
         let cleanup = entry.delete_credential();
 
-        let value = read_back
-            .unwrap_or_else(|error| panic!("KEYCHAIN_PROBE_READ_BACK_FAILED: {error:?}"));
-        assert_eq!(value, PROBE_VALUE, "Il valore letto dal Keychain non coincide con il probe.");
+        let value =
+            read_back.unwrap_or_else(|error| panic!("KEYCHAIN_PROBE_READ_BACK_FAILED: {error:?}"));
+        assert_eq!(
+            value, PROBE_VALUE,
+            "Il valore letto dal Keychain non coincide con il probe."
+        );
         cleanup.unwrap_or_else(|error| panic!("KEYCHAIN_PROBE_DELETE_FAILED: {error:?}"));
         println!("KEYCHAIN_PROBE_READ_BACK=OK");
         println!("KEYCHAIN_PROBE_DELETE=OK");
