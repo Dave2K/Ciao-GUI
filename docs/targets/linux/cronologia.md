@@ -4,7 +4,7 @@
 
 | Data e ora (Europe/Rome) | Evento | Stato / evidenza |
 |---|---|---|
-| 2026-12-29 (ora non riportata) | Audit updater Linux | Registrato LIN-001: l'updater usa alcune operazioni hard-coded nonostante i relativi comandi siano dichiarati in `project.json`. Gli elenchi APT sono già letti dal manifest e la policy latest-stable comune resta invariata. Nessuna correzione ancora applicata. |
+| 2026-12-29 (ora non riportata) | Audit e correzione updater Linux | LIN-001: `ensure_rustup`, Rust, VS Code e Playwright ora usano i comandi/campi dichiarati in `project.json`; lista APT e policy latest-stable preservate. Test aggiornati; verifica Actions in attesa. |
 
 | 2026-12-29 (ora non riportata) | Correzione startup workspace per host | Su Linux il coordinatore esegue soltanto `setup-build.py` e non avvia la pulizia AppleDouble macOS; test unitari Linux/Windows/Darwin e job Actions Ubuntu aggiornati. In verifica CI. |
 

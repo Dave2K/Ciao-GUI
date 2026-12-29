@@ -755,22 +755,69 @@ def ensure_rustup(module: dict[str, Any]) -> None:
         command(["sh", "-s", "--", *arguments], capture=False, input_text=installer)
         if not has("rustup"):
             raise OperationError("Installazione Rustup terminata, ma rustup non è disponibile in ~/.cargo/bin.")
-    command(["rustup", "self", "update"], capture=False)
 
+    update = module.get("update")
+    command_text = update.get("command") if isinstance(update, dict) else None
+    if not isinstance(command_text, str) or not command_text.strip():
+        raise ConfigError("rust.update.command deve essere dichiarato in project.json.")
+    arguments = shlex.split(command_text)
+    if not arguments:
+        raise ConfigError("rust.update.command non contiene un comando.")
+    command(arguments, capture=False)
 
-def update_rust(targets: Sequence[str], *, update_toolchain: bool = False) -> None:
+def update_rust(
+    module: dict[str, Any],
+    *,
+    default_toolchain: str | None = None,
+) -> None:
     require("rustup")
-    if update_toolchain:
-        command(["rustup", "update", "stable"], capture=False)
-        installed_components = command(["rustup", "component", "list", "--toolchain", "stable", "--installed"]).stdout
-        for component in ("rustfmt", "clippy"):
-            if not any(line.startswith(component + "-") for line in installed_components.splitlines()):
-                command(["rustup", "component", "add", "--toolchain", "stable", component], capture=False)
-    installed_targets = command(["rustup", "target", "list", "--toolchain", "stable", "--installed"]).stdout.splitlines()
-    missing = [target for target in targets if target not in installed_targets]
-    if missing:
-        command(["rustup", "target", "add", "--toolchain", "stable", *missing], capture=False)
+    toolchain = module.get("toolchain") or default_toolchain
+    if not isinstance(toolchain, str) or not toolchain.strip():
+        raise ConfigError("rust.toolchain deve essere dichiarato o ereditato dal modulo comune.")
 
+    update = module.get("update")
+    if update is not None:
+        command_text = update.get("command") if isinstance(update, dict) else None
+        if not isinstance(command_text, str) or not command_text.strip():
+            raise ConfigError("rust.update.command deve essere una stringa non vuota.")
+        arguments = shlex.split(command_text)
+        if not arguments:
+            raise ConfigError("rust.update.command non contiene un comando.")
+        command(arguments, capture=False)
+
+    components = module.get("items", [])
+    targets = module.get("targets", [])
+    if not isinstance(components, list) or not all(
+        isinstance(item, str) and item.strip() for item in components
+    ):
+        raise ConfigError("rust.items deve essere un elenco di stringhe.")
+    if not isinstance(targets, list) or not all(
+        isinstance(item, str) and item.strip() for item in targets
+    ):
+        raise ConfigError("rust.targets deve essere un elenco di stringhe.")
+
+    if components:
+        installed_components = command([
+            "rustup", "component", "list", "--toolchain", toolchain, "--installed",
+        ]).stdout
+        installed_names = {
+            line.split("-", 1)[0] for line in installed_components.splitlines() if line.strip()
+        }
+        missing_components = [item for item in components if item not in installed_names]
+        if missing_components:
+            command([
+                "rustup", "component", "add", "--toolchain", toolchain, *missing_components,
+            ], capture=False)
+
+    if targets:
+        installed_targets = command([
+            "rustup", "target", "list", "--toolchain", toolchain, "--installed",
+        ]).stdout.splitlines()
+        missing_targets = [target for target in targets if target not in installed_targets]
+        if missing_targets:
+            command([
+                "rustup", "target", "add", "--toolchain", toolchain, *missing_targets,
+            ], capture=False)
 
 def update_trunk(config: dict[str, Any]) -> None:
     install = config.get("install", {})
@@ -791,23 +838,29 @@ def update_playwright(config: dict[str, Any]) -> None:
     current = tuple(sys.version_info[:len(required)])
     if current < required:
         raise OperationError(f"Python {minimum} o superiore è richiesto per Playwright.")
-    venv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
+    configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
     packages = config.get("packages")
     browsers = config.get("browsers")
-    if not isinstance(packages, list) or not packages or not all(isinstance(item, str) and item.strip() for item in packages):
+    install_commands = config.get("install_commands")
+    if not isinstance(packages, list) or not packages or not all(
+        isinstance(item, str) and item.strip() for item in packages
+    ):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
-    if not isinstance(browsers, list) or not browsers or not all(isinstance(item, str) and item.strip() for item in browsers):
+    if not isinstance(browsers, list) or not browsers or not all(
+        isinstance(item, str) and item.strip() for item in browsers
+    ):
         raise ConfigError("playwright.browsers deve essere un elenco non vuoto di stringhe.")
-    command([sys.executable, "-m", "venv", str(venv)], capture=False)
-    python = venv / "bin/python"
-    command([python, "-m", "pip", "install", "--upgrade", "pip"], capture=False)
-    command([python, "-m", "pip", "install", "--upgrade", *packages], capture=False)
-    command(["sudo", str(python), "-m", "playwright", "install-deps", *browsers], capture=False)
-    if not check_playwright(config):
-        command([python, "-m", "playwright", "install", *browsers, "--no-remove"], capture=False)
+    if not isinstance(install_commands, list) or not install_commands or not all(
+        isinstance(item, str) and item.strip() for item in install_commands
+    ):
+        raise ConfigError("playwright.install_commands deve essere un elenco non vuoto di comandi.")
+    for raw_command in install_commands:
+        arguments = shlex.split(raw_command)
+        if not arguments:
+            raise ConfigError("playwright.install_commands contiene un comando vuoto.")
+        command(arguments, capture=False)
     if not check_playwright(config):
         raise OperationError("Installazione Playwright/browser incompleta.")
-
 
 def marketplace_versions() -> dict[str, str]:
     payload = {
@@ -946,6 +999,39 @@ def ensure_vscode_repository(repository: dict[str, Any]) -> None:
             command(["sudo", "rm", "--", str(legacy_list)], capture=False)
 
 
+
+def configured_apt_install_packages(section: dict[str, Any], label: str) -> tuple[str, ...]:
+    commands = section.get("commands") if isinstance(section, dict) else None
+    if not isinstance(commands, list) or not commands or not all(
+        isinstance(item, str) and item.strip() for item in commands
+    ):
+        raise ConfigError(f"{label}.commands deve essere un elenco non vuoto di comandi.")
+    packages: list[str] = []
+    for raw_command in commands:
+        arguments = shlex.split(raw_command)
+        try:
+            apt_index = arguments.index("apt-get")
+        except ValueError:
+            continue
+        if apt_index + 1 >= len(arguments) or arguments[apt_index + 1] != "install":
+            continue
+        for item in arguments[apt_index + 2:]:
+            if item.startswith("-"):
+                continue
+            packages.append(item)
+    if not packages:
+        raise ConfigError(f"{label}.commands non dichiara alcun pacchetto apt-get install.")
+    return tuple(dict.fromkeys(packages))
+
+
+def run_configured_commands(commands: Sequence[str], label: str) -> None:
+    for raw_command in commands:
+        arguments = shlex.split(raw_command)
+        if not arguments:
+            raise ConfigError(f"{label} contiene un comando vuoto.")
+        command(arguments, capture=False)
+
+
 def update_vscode_package(
     module: dict[str, Any], *, repository_ready: bool = False
 ) -> None:
@@ -956,16 +1042,28 @@ def update_vscode_package(
         if not isinstance(repository, dict):
             raise ConfigError("vscode.repository deve essere dichiarato in project.json.")
         ensure_vscode_repository(repository)
+
+    install_config = module.get("install")
+    update_config = module.get("update")
+    install_packages = configured_apt_install_packages(install_config, "vscode.install")
+    update_packages = configured_apt_install_packages(update_config, "vscode.update")
+    if install_packages != update_packages:
+        raise ConfigError(
+            "vscode.install.commands e vscode.update.commands devono riferirsi agli stessi pacchetti."
+        )
+    if len(install_packages) != 1:
+        raise ConfigError("vscode.install/update deve dichiarare un solo pacchetto APT.")
+    package_name = install_packages[0]
+    dpkg_format = "${db:Status-Status}"
     status = command(
-        ["dpkg-query", "-W", "-f=${db:Status-Status}", "code"],
+        ["dpkg-query", "-W", dpkg_format, package_name],
         check=False,
     ).stdout.strip()
-    if status == "installed":
-        command(["sudo", "apt-get", "update"], capture=False)
-        command(["sudo", "apt-get", "install", "--only-upgrade", "-y", "code"], capture=False)
-    else:
-        apt_install(["code"])
-
+    selected = update_config if status == "installed" else install_config
+    commands = selected.get("commands") if isinstance(selected, dict) else None
+    if not isinstance(commands, list) or not commands:
+        raise ConfigError("Comandi APT VS Code mancanti in project.json.")
+    run_configured_commands(commands, "vscode.update" if status == "installed" else "vscode.install")
 
 def update_vscode_extensions() -> None:
     if not has("code"):
@@ -1216,6 +1314,7 @@ def update_gradle(module: dict[str, Any]) -> None:
 
 def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     vscode_repository_ready = False
+    shared_rust_toolchain: str | None = None
     for group, name, module in selected:
         if group == "common" and name == "executables":
             vscode = required_config_object(module, "vscode", "common.executables.vscode")
@@ -1223,6 +1322,10 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                 repository = required_config_object(vscode, "repository", "common.executables.vscode.repository")
                 ensure_vscode_repository(repository)
                 vscode_repository_ready = True
+        elif group == "common" and name == "components":
+            rust = required_config_object(module, "rust", "common.components.rust")
+            if rust.get("enabled", True):
+                shared_rust_toolchain = rust.get("toolchain")
 
     apt_packages: list[str] = []
     for group, name, module in selected:
@@ -1236,6 +1339,7 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
     if apt_packages:
         section("Pacchetti APT richiesti da Ciao-GUI")
         apt_install(list(dict.fromkeys(apt_packages)))
+
     for group, name, module in selected:
         section(f"Aggiornamento {group}/{name}")
         if group == "common" and name == "executables":
@@ -1248,12 +1352,12 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
         elif group == "common" and name == "components":
             rust = required_config_object(module, "rust", "common.components.rust")
             if rust.get("enabled", True):
-                update_rust((), update_toolchain=True)
+                update_rust(rust, default_toolchain=shared_rust_toolchain)
         elif group == "common" and name == "vscode":
             update_vscode_extensions()
         elif group == "web":
             if name == "rust":
-                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
+                update_rust(module, default_toolchain=shared_rust_toolchain)
             elif name == "cargo":
                 trunk = required_config_object(module, "trunk", "web.cargo.trunk")
                 if trunk.get("enabled", True):
@@ -1264,12 +1368,11 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
                     update_playwright(playwright)
         elif group == "android":
             if name == "rust":
-                update_rust(required_config_list(module, "targets", f"{group}.rust.targets"))
+                update_rust(module, default_toolchain=shared_rust_toolchain)
             elif name == "sdk":
                 update_android_sdk(module)
             elif name == "gradle":
                 update_gradle(module)
-
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)

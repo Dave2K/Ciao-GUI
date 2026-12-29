@@ -356,20 +356,27 @@ class UpdateEnvironmentTests(unittest.TestCase):
             MODULE.update_trunk({"install": {"command": "cargo +stable install --locked trunk"}})
         run.assert_called_once_with(["cargo", "+stable", "install", "--locked", "trunk"], capture=False)
 
-    def test_playwright_update_uses_configured_virtualenv_packages_and_browsers(self):
+    def test_playwright_update_executes_declared_install_commands(self):
+        install_commands = [
+            "python3 -m venv build/custom-playwright-env",
+            "build/custom-playwright-env/bin/python -m pip install --upgrade pip",
+            "build/custom-playwright-env/bin/python -m pip install --upgrade playwright pytest",
+            "sudo build/custom-playwright-env/bin/python -m playwright install-deps chromium firefox",
+            "build/custom-playwright-env/bin/python -m playwright install chromium --no-remove",
+        ]
         config = {
             "python_minimum": "3.11",
             "virtualenv": "build/custom-playwright-env",
             "packages": ["playwright", "pytest"],
             "browsers": ["chromium", "firefox"],
+            "install_commands": install_commands,
         }
         with patch.object(MODULE, "command") as run, patch.object(MODULE, "check_playwright", return_value=True):
             MODULE.update_playwright(config)
-        calls = [item.args[0] for item in run.call_args_list]
-        python = MODULE.ROOT / "build/custom-playwright-env/bin/python"
-        self.assertIn([MODULE.sys.executable, "-m", "venv", str(MODULE.ROOT / "build/custom-playwright-env")], calls)
-        self.assertIn([python, "-m", "pip", "install", "--upgrade", "playwright", "pytest"], calls)
-        self.assertIn(["sudo", str(python), "-m", "playwright", "install-deps", "chromium", "firefox"], calls)
+        self.assertEqual(
+            [item.args[0] for item in run.call_args_list],
+            [shlex.split(item) for item in install_commands],
+        )
 
     def test_diagnostics_use_configured_trunk_playwright_and_gradle(self):
         playwright_config = {
@@ -574,7 +581,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         with patch.object(MODULE, "require"), \
              patch.object(MODULE, "ensure_vscode_repository") as ensure, \
              patch.object(MODULE, "command", side_effect=outputs) as run:
-            MODULE.update_vscode_package({"repository": repository})
+            MODULE.update_vscode_package({"repository": repository, "install": {"commands": ["sudo apt-get update","sudo apt-get install -y code"]}, "update": {"commands": ["sudo apt-get update","sudo apt-get install --only-upgrade -y code"]}})
         ensure.assert_called_once_with(repository)
         self.assertEqual(run.call_args_list, [
             call(["dpkg-query", "-W", "-f=${db:Status-Status}", "code"], check=False),
@@ -603,7 +610,11 @@ class UpdateEnvironmentTests(unittest.TestCase):
             "suite": "stable",
             "component": "main",
         })
-        install.assert_called_once_with(["code"])
+        self.assertEqual(run.call_args_list, [
+            call(["dpkg-query", "-W", "-f="${db:Status-Status}"", "code"], check=False),
+            call(["sudo", "apt-get", "update"], capture=False),
+            call(["sudo", "apt-get", "install", "-y", "code"], capture=False),
+        ])
 
     def test_ensure_rustup_installa_se_assente_e_aggiorna(self):
         response = MagicMock()
@@ -615,7 +626,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             MODULE.ensure_rustup({"install": {
                 "url": "https://sh.rustup.rs",
                 "args": ["-y", "--profile", "minimal", "--default-toolchain", "stable", "--no-modify-path"],
-            }})
+            }, "update": {"command": "rustup self update"}})
         download.assert_called_once_with("https://sh.rustup.rs", timeout=30)
         self.assertEqual(run.call_args_list, [
             call(
@@ -630,7 +641,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
         with patch.object(MODULE, "has", return_value=True), \
              patch.object(MODULE, "command") as run, \
              patch.object(MODULE.urllib.request, "urlopen") as download:
-            MODULE.ensure_rustup({})
+            MODULE.ensure_rustup({"update": {"command": "rustup self update"}})
         download.assert_not_called()
         run.assert_called_once_with(["rustup", "self", "update"], capture=False)
 
@@ -928,16 +939,21 @@ class UpdateEnvironmentTests(unittest.TestCase):
             self.assertIn("system-images/android-35/google_apis/x86_64", install_args)
             self.assertIn("system-images/android-36/google_apis_playstore/x86_64", install_args)
 
-    def test_update_rust_aggiorna_toolchain_e_target(self):
+    def test_update_rust_usa_comandi_componenti_e_target_dichiarati(self):
         outputs = [
             subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "rustfmt-x86_64-unknown-linux-gnu\n"),
-            subprocess.CompletedProcess([], 0, ""),
             subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n"),
             subprocess.CompletedProcess([], 0, ""),
         ]
+        config = {
+            "toolchain": "stable",
+            "update": {"command": "rustup update stable"},
+            "items": ["rustfmt", "clippy"],
+            "targets": ["aarch64-linux-android"],
+        }
         with patch.object(MODULE, "require"), patch.object(MODULE, "command", side_effect=outputs) as run:
-            MODULE.update_rust(["aarch64-linux-android"], update_toolchain=True)
+            MODULE.update_rust(config)
         self.assertEqual(run.call_args_list, [
             call(["rustup", "update", "stable"], capture=False),
             call(["rustup", "component", "list", "--toolchain", "stable", "--installed"]),
@@ -945,6 +961,17 @@ class UpdateEnvironmentTests(unittest.TestCase):
             call(["rustup", "target", "list", "--toolchain", "stable", "--installed"]),
             call(["rustup", "target", "add", "--toolchain", "stable", "aarch64-linux-android"], capture=False),
         ])
+
+    def test_update_rust_uses_shared_toolchain_for_target_only_module(self):
+        with patch.object(MODULE, "require"), patch.object(
+            MODULE, "command",
+            side_effect=[subprocess.CompletedProcess([], 0, "wasm32-unknown-unknown\n")],
+        ) as run:
+            MODULE.update_rust({"targets": ["wasm32-unknown-unknown"]}, default_toolchain="stable")
+        run.assert_called_once_with(
+            ["rustup", "target", "list", "--toolchain", "stable", "--installed"]
+        )
+
 
 
 if __name__ == "__main__":
