@@ -27,4 +27,4 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 
 ## Provenienza delle task
 
-Le label delle task devono rendere identificabili, anche nella riga di avvio mostrata dal terminale VS Code, sia il file sorgente sia il titolo della task. Sono aperti [K15 — Provenienza delle task VS Code non visibile all'avvio](problemi-trasversali.md#k15--provenienza-delle-task-vs-code-non-visibile-allavvio) e [K16 — Startup condiviso esegue la pulizia esclusiva macOS su ogni host](problemi-trasversali.md#k16--startup-condiviso-esegue-la-pulizia-esclusiva-macos-su-ogni-host).
+Le label delle task devono rendere identificabili, anche nella riga di avvio mostrata dal terminale VS Code, sia il file sorgente sia il titolo della task. È aperto [K15 — Provenienza delle task VS Code non visibile all'avvio](problemi-trasversali.md#k15--provenienza-delle-task-vs-code-non-visibile-allavvio). Il problema K16 relativo allo startup host-aware è in verifica CI.

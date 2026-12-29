@@ -100,10 +100,11 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** DA SISTEMARE.
+- **Stato:** IN VERIFICA CI.
 - **Target:** coordinatore workspace condiviso; Linux e macOS.
 - **Gravità/Priorità:** S3/P2.
 - **Problema:** `scripts/setup/workspace-startup.py` usa una sequenza fissa che esegue sempre `cleanup-macos-metadata.py`, anche quando VS Code apre il workspace Linux o Windows. La pulizia AppleDouble/Finder è specifica macOS, mentre `setup-build.py` è il passaggio condiviso e host-aware.
-- **Correzione richiesta:** selezionare la sequenza dal sistema effettivo: pulizia metadati macOS soltanto su Darwin e preparazione build su tutti gli host supportati. Mantenere propagazione degli errori e arresto al primo step fallito.
-- **Verifica richiesta:** test unitari con host Linux, Darwin e Windows simulati; test ordine e propagazione errore; job GitHub Actions Linux e macOS che eseguono il coordinatore.
-- **Cronologia:** 2026-12-29 — comportamento individuato nel coordinatore e nel job Linux che lo invoca; nessuna correzione ancora applicata.
+- **Correzione applicata:** `steps_for_system()` esegue `cleanup-macos-metadata.py` soltanto su Darwin e `setup-build.py` su Linux, Windows e macOS. Il coordinatore mantiene ordine e propagazione del primo errore; il conteggio degli step falliti usa la sequenza selezionata.
+- **Verifica automatica:** aggiunti test unitari per Darwin/Linux/Windows e per il rifiuto di host non supportati. Il job macOS Web E2E esegue ora il coordinatore sul runner `macos-15`; il job Linux esistente lo esegue su Ubuntu.
+- **Stato residuo:** IN VERIFICA CI sul nuovo SHA; non dichiarato risolto prima del PASS dei job Linux e macOS.
+- **Cronologia:** 2026-12-29 — modifica del coordinatore, test e CI applicati; in attesa di verifica Actions.

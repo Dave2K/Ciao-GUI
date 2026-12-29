@@ -101,6 +101,9 @@ jobs:
       - name: Install project configuration dependencies
         run: python -m pip install -r scripts/project-config/requirements.txt
 
+      - name: Prepare macOS workspace
+        run: python scripts/setup/workspace-startup.py --vscode
+
       - name: Run macOS host-aware Python unit test suites
         run: python scripts/test/test-suite.py --target python-unit-tests --verbose
 

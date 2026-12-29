@@ -19,44 +19,66 @@ class WorkspaceStartupTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = Path(self.temp.name).resolve() / "Ciao-GUI"
         (self.root / "scripts/setup").mkdir(parents=True)
-        for filename in module.STEPS:
+        for filename in ("cleanup-macos-metadata.py", "setup-build.py"):
             (self.root / "scripts/setup" / filename).touch()
 
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_runs_both_scripts_in_order(self):
+    def test_steps_are_selected_for_each_host(self):
+        self.assertEqual(module.steps_for_system("Darwin"), (
+            "cleanup-macos-metadata.py", "setup-build.py"
+        ))
+        self.assertEqual(module.steps_for_system("Linux"), ("setup-build.py",))
+        self.assertEqual(module.steps_for_system("Windows"), ("setup-build.py",))
+        with self.assertRaisesRegex(RuntimeError, "Sistema non supportato"):
+            module.steps_for_system("FreeBSD")
+
+    def test_runs_macos_scripts_in_order(self):
         results = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 0)]
         with patch.object(module.subprocess, "run", side_effect=results) as runner:
-            self.assertEqual(module.run_steps(self.root), 0)
+            self.assertEqual(module.run_steps(self.root, system="Darwin"), 0)
         self.assertEqual(runner.call_count, 2)
         calls = [call.args[0] for call in runner.call_args_list]
-        self.assertEqual([Path(call[1]).name for call in calls], list(module.STEPS))
+        self.assertEqual([Path(call[1]).name for call in calls], [
+            "cleanup-macos-metadata.py", "setup-build.py"
+        ])
         for call in runner.call_args_list:
             self.assertEqual(call.kwargs["cwd"], self.root)
             self.assertFalse(call.kwargs["check"])
 
+    def test_linux_runs_only_shared_setup(self):
+        with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as runner:
+            self.assertEqual(module.run_steps(self.root, system="Linux"), 0)
+        runner.assert_called_once()
+        self.assertEqual(Path(runner.call_args.args[0][1]).name, "setup-build.py")
+
+    def test_windows_runs_only_shared_setup(self):
+        with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as runner:
+            self.assertEqual(module.run_steps(self.root, system="Windows"), 0)
+        runner.assert_called_once()
+        self.assertEqual(Path(runner.call_args.args[0][1]).name, "setup-build.py")
     def test_stops_after_first_script_fails(self):
         with redirect_stderr(io.StringIO()):
             with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 7)) as runner:
-                self.assertEqual(module.run_steps(self.root), 7)
+                self.assertEqual(module.run_steps(self.root, system="Darwin"), 7)
         runner.assert_called_once()
 
     def test_propagates_second_script_failure(self):
         results = [subprocess.CompletedProcess([], 0), subprocess.CompletedProcess([], 9)]
         with redirect_stderr(io.StringIO()):
             with patch.object(module.subprocess, "run", side_effect=results):
-                self.assertEqual(module.run_steps(self.root), 9)
+                self.assertEqual(module.run_steps(self.root, system="Darwin"), 9)
 
     def test_normalizes_signal_exit_code(self):
         with redirect_stderr(io.StringIO()):
             with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], -15)):
-                self.assertEqual(module.run_steps(self.root), 143)
+                self.assertEqual(module.run_steps(self.root, system="Darwin"), 143)
 
     def test_handles_script_start_error(self):
         with redirect_stderr(io.StringIO()):
             with patch.object(module.subprocess, "run", side_effect=OSError("not executable")):
-                self.assertEqual(module.run_steps(self.root), 1)
+                self.assertEqual(module.run_steps(self.root, system="Darwin"), 1)
 
     def test_repository_root_is_derived_from_script(self):
         self.assertEqual(module.repository_root(self.root / "scripts/setup/workspace-startup.py"), self.root)

@@ -12,6 +12,8 @@
 
 | 2026-12-29 (ora non riportata) | Audit updater macOS | Registrati MAC-003 (configurazione e policy duplicate) e MAC-004 (preparazione Playwright distruttiva) in [Problemi](problemi.md); origine: revisione statica del commit `cec1acffa799f4402c602726b912aa253f65fbf6`. Correzioni e verifiche ancora da eseguire. |
 
+| 2026-12-29 (ora non riportata) | Correzione startup workspace per host | `workspace-startup.py` ora esegue la pulizia AppleDouble soltanto su macOS; la task comune di setup build resta attiva su Linux, Windows e macOS. Test host-specifici e job macOS Actions aggiunti; in verifica CI. |
+
 **Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime su macOS; integrazione Web browser E2E predisposta con verifica locale pendente; job Native E2E macOS del run #592 cancellato prima dell'esecuzione; probe K02 rinviato all'ultimo passaggio.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
