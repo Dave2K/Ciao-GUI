@@ -496,6 +496,7 @@ class TestSuiteOutputTests(unittest.TestCase):
             ("scripts/test/tests", "test_native_logging.py"),
             ("scripts/test/tests", "test_test_suite_output.py"),
             ("scripts/test/tests", "test_native_ui_e2e.py"),
+            ("scripts/test/tests", "test_web_e2e.py"),
             ("scripts/test/tests", "test_validate_vscode_tasks.py"),
             ("tools/common", "test_*.py"),
         ])
@@ -559,6 +560,79 @@ class ProjectBuildLayoutTests(unittest.TestCase):
         }
         with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
             module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
+
+    def test_macos_playwright_uses_configured_virtualenv(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "macos": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "playwright": {
+                                            "enabled": True,
+                                            "python_minimum": "3.14.0",
+                                            "python_formula": "python@3.14",
+                                            "python_executable": "python3.14",
+                                            "virtualenv": "build/macos/custom-web-venv",
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        root = Path("/tmp/ciao").resolve()
+        self.assertEqual(
+            module.web_e2e_python_executable(project, root, "macos"),
+            root / "build/macos/custom-web-venv/bin/python",
+        )
+
+    def test_macos_playwright_virtualenv_cannot_escape_repository(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "macos": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "playwright": {
+                                            "enabled": True,
+                                            "virtualenv": "../outside-venv",
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "macos")
+
+    def test_macos_playwright_disabled_is_rejected(self) -> None:
+        project = {
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "macos": {
+                            "targets": {
+                                "web": {
+                                    "modules": {"playwright": {"enabled": False}}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        with self.assertRaisesRegex(module.ProjectConfigError, "non è abilitato"):
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "macos")
 
     def test_windows_playwright_uses_configured_global_python(self) -> None:
         project = {
