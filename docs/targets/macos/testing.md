@@ -27,9 +27,10 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 - **Python Linux utilizzato su macOS:** verificare i moduli condivisi, i runner, gli strumenti di setup e gli script effettivamente richiesti dai flussi macOS. Per ogni componente distinguere logica comune, adattatore host e dipendenza esclusiva Linux; allineare il comportamento comune e testare su macOS le parti che devono funzionare su questo host. Non portare su macOS strumenti legati esclusivamente a Linux.
 - **Runner e suite Python:** la discovery host-aware `python-unit-tests` è verificata su macOS; il gruppo dei test UI E2E Native comprende anche la risoluzione del build layout e l'ambiente isolato macOS. I test unitari non certificano da soli l'esecuzione nativa.
 - **Native Desktop:** il target `macos-desktop` include lo step `native-ui-e2e`; la stessa verifica è eseguita da un job dedicato su runner GitHub-hosted macOS. Il job verifica navigazione, moduli, To Do, persistenza dopo riavvio e cancellazione tramite UI. I dati To Do e i log dell'app vengono collocati nella directory temporanea dell'esecuzione; le variabili XDG vengono impostate soltanto su Linux.
-- **Web:** integrare Playwright nella suite macOS, includendo navigazione, To Do, IndexedDB e import/export JSON.
+- **Web browser:** il target `macos-desktop` include anche `web-e2e`; il job `macos-web-e2e` su `macos-15` predispone Python 3.14, Trunk, WebAssembly, un virtualenv Playwright isolato e Chromium. La verifica locale macOS del runner e dell'updater resta da eseguire.
+- **Web:** il runner condiviso `test-web-e2e.py` è ora instradato anche su macOS, con build layout host-specific, virtualenv dedicato Python 3.14/Playwright/Chromium gestito dalla task 30, task VS Code 15 e job CI `macos-web-e2e` su `macos-15`. La verifica runtime locale macOS è in attesa; gli scenari coperti sono navigazione, To Do, IndexedDB e import/export JSON.
 - **Native iOS:** realizzare su Simulator e iPhone gli scenari applicativi condivisi con Android; la matrice e i criteri sono definiti in [Testing iOS](../ios/testing.md).
-- La suite aggregata `macos-desktop` include Native Desktop UI E2E; Web browser E2E resta da integrare. Predisporre Playwright soltanto insieme all'integrazione del test Web su macOS.
+- La suite aggregata `macos-desktop` include Native Desktop UI E2E e Web browser E2E. Il virtualenv Playwright resta separato dall'interprete Python generale.
 
 ## Baseline registrate
 
