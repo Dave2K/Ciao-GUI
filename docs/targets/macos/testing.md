@@ -61,6 +61,16 @@ Le conversioni Python degli script Bash macOS/iOS che eseguono test o verifiche 
 
 - **29/12/2026:** target `python-unit-tests` eseguito su host macOS con Python **3.9.6** dopo l'adozione della discovery host-aware: **11/11 gruppi PASS, 239/239 test PASS, 0 FAIL, 0 BLOCKED, 0 SKIP**. Suite incluse: configuratore Google Drive Desktop macOS (15), `scripts/lib` (8), launcher macOS (19), runner Web condiviso (18), layout VS Code (4), setup (59), `check-pull` (2), logging Native (7), output/discovery del test runner (42), validazione task VS Code (29) e `tools/common` (36). Report: `build/macos/test-reports/test-suite-python-unit-tests.json` e `test-suite-target-python-unit-tests.json`. Le suite esclusive Linux, Windows e Android e l'updater Linux non sono state eseguite da questo target.
 
+## Diagnostica Google Drive Native — K02
+
+Il workflow GitHub Actions include il job `macOS Google Drive Keychain diagnostic` su `macos-15`. Il job invoca esplicitamente il test Rust `macos_google_drive_keychain_roundtrip` con `--ignored --nocapture`; il test resta quindi escluso dalle normali suite. La prova usa il servizio/account Keychain dell'applicazione e un valore sentinella fittizio, controlla lettura iniziale `NoEntry`, scrittura, rilettura e cancellazione. Rifiuta di sovrascrivere un elemento già presente. Non usa OAuth, credenziali Google o token reali e non avvia l'interfaccia Ciao-GUI.
+
+Evidenze CI:
+- Run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952): **non costituisce un esito del probe**. Il controllo `rustfmt` del job Linux ha rilevato una differenza di formattazione nel nuovo test prima che il job macOS potesse eseguirlo; il job macOS è stato poi cancellato con l'aggiornamento della head.
+- La formattazione è stata corretta nel commit [2a95f26](https://github.com/Dave2K/Ciao-GUI/commit/2a95f26eaf8fd1d0cfe848d1a57c8f4d37ab34fb). Run [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375): **in corso** al momento dell'aggiornamento; job macOS in coda. Il round-trip Keychain non è ancora stato eseguito né dichiarato PASS.
+
+La VM GitHub-hosted è effimera e non contiene il Keychain personale dell'utente. Un eventuale PASS non dimostra che il prompt K02 sia scomparso né identifica da solo il processo che lo genera; il risultato serve soltanto a isolare il comportamento delle API Keychain nel runner.
+
 ## Distinzioni
 
 macOS è l'host anche per build e test iOS, ma i risultati dei diversi target non sono intercambiabili. macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.
