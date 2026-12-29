@@ -97,6 +97,19 @@ Voci che coinvolgono più target o non sono attribuibili a un solo target. Le vo
 - **Stato residuo:** IN VERIFICA CI sul nuovo SHA. La conferma visiva nell'interfaccia VS Code non è simulabile in Actions; la configurazione delle label e i relativi riferimenti sono coperti dai test automatici.
 - **Cronologia:** 2026-12-29 — label, dipendenze, launch config, validatore e test aggiornati; in attesa di Actions.
 
+## K17 — Raccomandazioni VS Code duplicate tra project.json e extensions.json
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** IN VERIFICA CI.
+- **Target:** configurazione VS Code e updater Linux/macOS.
+- **Gravità/Priorità:** S3/P2.
+- **Problema:** gli stessi ID di estensione erano mantenuti sia in `.vscode/extensions.json` sia in `execution.environment.shared.vscode_extensions` di `project.json`. Gli updater Linux e macOS leggevano `project.json` mentre VS Code usa `.vscode/extensions.json`, consentendo divergenze tra raccomandazioni e aggiornamento automatico.
+- **Correzione applicata:** `.vscode/extensions.json` è l'unica fonte degli ID. Il lettore condiviso `load_vscode_extensions()` valida e carica le raccomandazioni; entrambi gli updater lo usano. Rimossi `vscode_extensions` da `project.json` e dallo schema.
+- **Verifica automatica:** test del lettore comune per file mancante, JSON non valido, ID vuoti e duplicati; test degli updater Linux/macOS sulla lista canonica. CI in attesa.
+- **Stato residuo:** IN VERIFICA CI.
+- **Cronologia:** 2026-12-29 — unica fonte canonica introdotta e lettori Linux/macOS allineati.
+
 ## K16 — Startup condiviso esegue la pulizia esclusiva macOS su ogni host
 
 - **Creato:** 2026-12-29.

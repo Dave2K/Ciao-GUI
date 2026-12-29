@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, resolve_build_layout_path
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, load_vscode_extensions, resolve_build_layout_path
 
 SILENT = False
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -41,19 +41,10 @@ class ConfigError(ValueError):
 
 
 def apply_shared_settings(project_document: dict[str, Any]) -> None:
-    """Carica i soli parametri condivisi che non sono versioni di release."""
-    environment = project_document.get("execution", {}).get("environment", {})
-    shared = environment.get("shared")
-    if not isinstance(shared, dict):
-        raise ConfigError("execution.environment.shared mancante o non valida.")
-    extensions = shared.get("vscode_extensions")
-    if not isinstance(extensions, list) or not all(
-        isinstance(item, str) and item.strip() for item in extensions
-    ):
-        raise ConfigError("execution.environment.shared.vscode_extensions deve essere un elenco di stringhe non vuote.")
+    """Carica il documento del progetto e le raccomandazioni VS Code canoniche."""
     global EXTENSIONS, ACTIVE_PROJECT_DOCUMENT
     ACTIVE_PROJECT_DOCUMENT = project_document
-    EXTENSIONS = tuple(extensions)
+    EXTENSIONS = load_vscode_extensions(ROOT)
 
 class OperationError(RuntimeError):
     pass

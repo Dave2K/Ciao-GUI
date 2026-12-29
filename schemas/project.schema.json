@@ -848,20 +848,10 @@
             "shared": {
               "type": "object",
               "required": [
-                "vscode_extensions",
                 "android_min_sdk"
               ],
               "additionalProperties": false,
               "properties": {
-                "vscode_extensions": {
-                  "type": "array",
-                  "minItems": 1,
-                  "uniqueItems": true,
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
                 "android_min_sdk": {
                   "type": "string",
                   "minLength": 1

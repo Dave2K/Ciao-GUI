@@ -25,7 +25,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config
+from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, load_vscode_extensions
 
 MARKETPLACE_URL = "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery"
 
@@ -208,12 +208,7 @@ def macos_environment_settings(
     environment = execution.get("environment") if isinstance(execution, dict) else None
     if not isinstance(environment, dict):
         raise UpdateEnvironmentError("execution.environment mancante o non valido in project.json.")
-    shared = environment.get("shared")
-    extensions = shared.get("vscode_extensions") if isinstance(shared, dict) else None
-    if not isinstance(extensions, list) or not extensions or not all(
-        isinstance(item, str) and item.strip() for item in extensions
-    ):
-        raise UpdateEnvironmentError("execution.environment.shared.vscode_extensions non valido.")
+    extensions = load_vscode_extensions(REPOSITORY_ROOT)
 
     platforms = environment.get("platform")
     platform_config = platforms.get("macos") if isinstance(platforms, dict) else None

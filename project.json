@@ -1539,13 +1539,6 @@
         }
       },
       "shared": {
-        "vscode_extensions": [
-          "openai.chatgpt",
-          "rust-lang.rust-analyzer",
-          "Slint.slint",
-          "vadimcn.vscode-lldb",
-          "ms-vscode.wasm-dwarf-debugging"
-        ],
         "android_min_sdk": "26"
       }
     },

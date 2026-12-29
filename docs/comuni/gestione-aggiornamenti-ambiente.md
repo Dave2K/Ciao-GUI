@@ -6,7 +6,7 @@ Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna am
 
 - `project.json` è la fonte delle liste di pacchetti/formule, dei comandi di installazione/aggiornamento, delle versioni minime e delle policy specifiche per componente.
 - `Cargo.toml` è la fonte del requisito `workspace.package.rust-version` (MSRV).
-- `.vscode/extensions.json` è la fonte degli ID delle estensioni raccomandate.
+- `.vscode/extensions.json` è l'unica fonte degli ID delle estensioni raccomandate; gli updater Linux e macOS la leggono tramite `tools.common.project_config.load_vscode_extensions()`.
 
 Gli updater devono consumare queste dichiarazioni, senza duplicare inventari o introdurre policy specifiche non dichiarate. Le regole generali di aggiornamento del package manager restano quelle descritte qui sotto e non costituiscono pin di versione aggiuntivi.
 

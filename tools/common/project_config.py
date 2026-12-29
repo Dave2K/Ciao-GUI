@@ -62,6 +62,33 @@ def load_project_config(root: Path, path: str | Path | None = None) -> dict[str,
     return document
 
 
+def load_vscode_extensions(root: Path) -> tuple[str, ...]:
+    """Carica gli ID raccomandati dalla configurazione VS Code canonica."""
+    path = Path(root).resolve() / ".vscode" / "extensions.json"
+    if not path.is_file():
+        raise ProjectConfigError(f"Configurazione estensioni VS Code non trovata: {path}")
+    try:
+        document = json.loads(
+            path.read_text(encoding="utf-8-sig"),
+            object_pairs_hook=_unique_object,
+        )
+    except ProjectConfigError:
+        raise
+    except (json.JSONDecodeError, OSError, UnicodeError) as error:
+        raise ProjectConfigError(f"Impossibile leggere {path}: {error}") from error
+
+    if not isinstance(document, dict):
+        raise ProjectConfigError("La radice di .vscode/extensions.json deve essere un oggetto.")
+    recommendations = document.get("recommendations")
+    if not isinstance(recommendations, list) or not all(
+        isinstance(item, str) and item.strip() for item in recommendations
+    ):
+        raise ProjectConfigError(".vscode/extensions.json recommendations deve essere un elenco di ID non vuoti.")
+    if len(recommendations) != len(set(recommendations)):
+        raise ProjectConfigError(".vscode/extensions.json contiene ID raccomandati duplicati.")
+    return tuple(recommendations)
+
+
 def add_config_argument(parser: argparse.ArgumentParser) -> None:
     """Aggiunge l'opzione CLI comune -c FILE."""
     parser.add_argument(

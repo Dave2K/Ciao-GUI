@@ -56,8 +56,9 @@ class UpdateEnvironmentTests(unittest.TestCase):
     def test_shared_project_settings_do_not_pin_toolchain_releases(self):
         project = MODULE.load_project_config(MODULE.ROOT)
         MODULE.apply_shared_settings(project)
-        self.assertEqual(len(MODULE.EXTENSIONS), 5)
+        self.assertEqual(MODULE.EXTENSIONS, MODULE.load_vscode_extensions(MODULE.ROOT))
         shared = project["execution"]["environment"]["shared"]
+        self.assertNotIn("vscode_extensions", shared)
         self.assertEqual(shared["android_min_sdk"], "26")
         self.assertNotIn("android_ndk_version", shared)
         self.assertNotIn("android_platform", shared)
@@ -70,6 +71,12 @@ class UpdateEnvironmentTests(unittest.TestCase):
             root = Path(temporary) / "Ciao-GUI"
             root.mkdir()
             (root / ".git").mkdir()
+            vscode_dir = root / ".vscode"
+            vscode_dir.mkdir()
+            (vscode_dir / "extensions.json").write_text(
+                json.dumps({"recommendations": ["publisher.test"]}),
+                encoding="utf-8",
+            )
             project = json.loads((MODULE.ROOT / "project.json").read_text(encoding="utf-8"))
             alternate = root / "project-test.json"
             alternate.write_text(json.dumps(project), encoding="utf-8")

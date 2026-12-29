@@ -153,6 +153,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
         self.assertIn("wasm32-unknown-unknown", settings["rust_targets"])
         self.assertIn("aarch64-apple-ios", settings["rust_targets"])
         self.assertIn("openai.chatgpt", settings["extensions"])
+        self.assertEqual(settings["extensions"], module.load_vscode_extensions(module.REPOSITORY_ROOT))
         self.assertEqual(settings["trunk_install_command"], "cargo +stable install --locked trunk")
     def test_python_314_formula_uses_bottle_on_intel_when_no_policy_declared(self):
         self.assertEqual(
