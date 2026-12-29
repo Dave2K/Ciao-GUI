@@ -903,7 +903,7 @@ def check_macos(
 
     rustup = which("rustup")
     if rustup:
-        targets = run_optional_command([rustup, "target", "list", "--installed"], cwd=root, runner=runner)
+        targets = run_optional_command([rustup, "target", "list", "--toolchain", settings["rust_toolchain"], "--installed"], cwd=root, runner=runner)
         installed = set((targets.stdout or "").split())
         for target in settings["rust_targets"]:
             if targets.returncode == 0 and target in installed:
@@ -1015,7 +1015,7 @@ def check_rust_and_workspace(
             reporter.warn(f"rustup check: {_output(update_check) or 'controllo non riuscito'}")
         reporter.command_output(update_check)
 
-        components = run_optional_command([rustup, "component", "list", "--installed"], cwd=root, runner=runner)
+        components = run_optional_command([rustup, "component", "list", "--toolchain", settings["rust_toolchain"], "--installed"], cwd=root, runner=runner)
         component_names = {
             line.split("-", 1)[0] for line in (components.stdout or "").splitlines() if line.strip()
         }
@@ -1210,7 +1210,7 @@ def update_rust_toolchain(
             reporter.ok(f"Comando Rust eseguito: {raw_command}")
 
     components = run_required_command(
-        [rustup, "component", "list", "--toolchain", "stable", "--installed"],
+        [rustup, "component", "list", "--toolchain", settings["rust_toolchain"], "--installed"],
         cwd=root, runner=runner, label=f"Inventario componenti Rust {settings['rust_toolchain']}",
     )
     installed_components = {
@@ -1221,13 +1221,13 @@ def update_rust_toolchain(
             reporter.ok(f"{component} già installato")
             continue
         run_required_command(
-            [rustup, "component", "add", "--toolchain", "stable", component],
+            [rustup, "component", "add", "--toolchain", settings["rust_toolchain"], component],
             cwd=root, runner=runner, label=f"Installazione componente Rust {component}",
         )
         reporter.ok(f"{component} installato")
 
     targets = run_required_command(
-        [rustup, "target", "list", "--toolchain", "stable", "--installed"],
+        [rustup, "target", "list", "--toolchain", settings["rust_toolchain"], "--installed"],
         cwd=root, runner=runner, label=f"Inventario target Rust {settings['rust_toolchain']}",
     )
     installed_targets = set((targets.stdout or "").split())
@@ -1236,7 +1236,7 @@ def update_rust_toolchain(
             reporter.ok(f"Target Rust {target} già installato")
             continue
         run_required_command(
-            [rustup, "target", "add", "--toolchain", "stable", target],
+            [rustup, "target", "add", "--toolchain", settings["rust_toolchain"], target],
             cwd=root, runner=runner, label=f"Installazione target Rust {target}",
         )
         reporter.ok(f"Target Rust {target} installato")
