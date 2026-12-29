@@ -512,9 +512,11 @@ class RunnerConfigTests(unittest.TestCase):
             RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", verbose=False)
         self.assertEqual(run.call_count, 3)
         absent = mock.Mock(returncode=0, stdout="")
-        with mock.patch.object(RUNNER, "run_process", return_value=absent) as run:
+        with mock.patch.object(RUNNER, "run_process", side_effect=[absent, absent]) as run:
             RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", verbose=False)
-        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[0], ["adb", "forward", "--list"])
+        self.assertEqual(run.call_args_list[1].args[0], ["adb", "forward", "--list"])
 
 
     def test_pipeline_mode_rejects_external_apk_override(self):

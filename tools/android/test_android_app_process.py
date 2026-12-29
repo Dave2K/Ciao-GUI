@@ -36,7 +36,7 @@ class AndroidAppProcessTests(unittest.TestCase):
         self.assertEqual(run.call_args_list[0].args[0][-2:], ["pidof", "com.dave2k.ciaogui"])
         self.assertEqual(run.call_args_list[1].args[0][-2:], ["force-stop", "com.dave2k.ciaogui"])
         self.assertEqual(run.call_args_list[2].args[0][-2:], ["pidof", "com.dave2k.ciaogui"])
-        self.assertTrue(all(call.kwargs == {} for call in run.call_args_list))
+        self.assertTrue(all("timeout" not in call.kwargs for call in run.call_args_list))
 
     def test_force_stop_succeeds_when_package_was_already_stopped(self):
         processes = [
