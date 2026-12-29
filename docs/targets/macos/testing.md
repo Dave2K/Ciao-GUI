@@ -76,6 +76,8 @@ Il probe Rust `macos_google_drive_keychain_roundtrip` resta esplicitamente `#[ig
 
 **Limite specifico sull'ACL:** il probe #660 non verifica l'autorizzazione di una build successiva a leggere un elemento creato da una build precedente. L'analisi delle dipendenze e del launcher indica una possibile ACL legata alla firma del binario; la conferma e la scelta della correzione restano in [K02](problemi.md#k02-google-drive-native-macos-richiede-la-password-di-sistema).
 
+**Verifica locale della firma — 29/12/2026:** l'utente ha verificato il bundle `build/macos/native/artifacts/app/Ciao-GUI.app` e il binario contenuto. `codesign --verify` (con `--deep` sul bundle), `codesign -dv --verbose=4` e `codesign --display -r -` hanno restituito `code object is not signed at all`, exit 1, per entrambi; architettura riportata `x86_64`. La firma è quindi assente. La verifica dell'ACL personale in Accesso Portachiavi resta il passo successivo; K02 non è chiuso.
+
 ## Distinzioni
 
 macOS è l'host anche per build e test iOS, ma i risultati dei diversi target non sono intercambiabili. macOS desktop, iOS Simulator e iPhone reale sono ambienti distinti. Registrare separatamente build, avvio, interazione UI e versione del sistema.

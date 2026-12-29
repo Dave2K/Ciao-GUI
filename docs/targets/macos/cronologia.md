@@ -32,6 +32,8 @@
 
 - **2026-12-29 — K02, analisi statica del backend:** confermata la catena `keyring 4.2.0` → `apple-native-keyring-store 1.0.3` → Keychain legacy; il launcher macOS non applica una firma stabile. Un caso upstream con dipendenze e sintomo analoghi ha risolto con ACL aperto e migrazione degli elementi esistenti. Ipotesi forte da verificare su firma e ACL del Mac; nessuna modifica applicativa applicata perché l'ACL aperto consente a ogni processo dello stesso utente di leggere il token e richiede una decisione esplicita.
 
-**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con CI #651 e #663; Native Desktop e Web browser E2E PASS. Probe K02 eseguito con PASS nella CI #660; K02 resta aperto perché la prova non riproduce il prompt sul Keychain personale.
+- **2026-12-29 — K02, verifica firma sul Mac:** sul bundle `Ciao-GUI.app` e sull'eseguibile `Contents/MacOS/ciao-gui`, tutti i tre comandi `codesign` (`--verify`, `-dv --verbose=4`, `--display -r -`) restituiscono `code object is not signed at all` con exit 1; architettura riportata `x86_64`. Assenza di firma verificata su entrambi. ACL Keychain personale ancora da ispezionare; nessuna modifica applicativa o dell'ACL effettuata.
+
+**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con CI #651 e #663; Native Desktop e Web browser E2E PASS. Probe K02 eseguito con PASS nella CI #660. Verificata sul Mac l'assenza di firma su bundle ed eseguibile; K02 resta aperto in attesa dell'ispezione ACL Keychain personale.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
