@@ -388,6 +388,7 @@ def validate_repository(root: Path) -> list[str]:
                     "oppure mantenere il prefisso legacy del workspace."
                 )
 
+    shared_labels = labels_by_source.get(shared_source, set())
     workspace_labels = {
         source: labels
         for source, labels in labels_by_source.items()
