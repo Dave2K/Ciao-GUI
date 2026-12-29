@@ -9,6 +9,7 @@
 - [Build](build.md)
 - [Testing](testing.md)
 - [Problemi](problemi.md)
+- [Cronologia](cronologia.md)
 
 ## Fase corrente — allineamento e verifica macOS
 
