@@ -4,13 +4,13 @@
 
 ## Comandi
 
-La discovery trasversale dei test unitari Python è disponibile su macOS:
+La discovery dei test unitari Python è disponibile su macOS:
 
 ```bash
 python3 scripts/test/test-suite.py --target python-unit-tests
 ```
 
-Include i test dei moduli macOS/iOS con dipendenze simulate. Nella fase corrente vanno eseguiti su host macOS anche i test delle componenti Python provenienti dal flusso Linux che sono condivise o necessarie al workspace macOS; i mock verificano i contratti isolati, ma non sostituiscono le verifiche d'integrazione con le API e gli strumenti nativi dell'host. Il comando non sostituisce build Xcode, firma/provisioning, Simulator, test su iPhone reale o prove runtime Native/Web.
+La discovery è selezionata in base all'host. Su macOS esegue i test del launcher Native macOS, del runner Web condiviso, dei moduli di setup e supporto effettivamente usati su questo host, dei task/strumenti comuni e del configuratore Google Drive Desktop macOS. Esclude gli adattatori e le suite esclusivi di Linux, Windows, Android e iOS, che non fanno parte del target macOS desktop attivo. I test delle componenti Python provenienti dal flusso Linux restano inclusi quando verificano logica condivisa o necessaria al workspace macOS; i mock verificano i contratti isolati, ma non sostituiscono le verifiche d'integrazione con le API e gli strumenti nativi dell'host. Il comando non sostituisce build Xcode, firma/provisioning, Simulator, test su iPhone reale o prove runtime Native/Web.
 
 Usare gli step `manifest`, `format`, `native-tests` e `native-check` soltanto quando pertinenti. La UI Native desktop, il launcher e il comportamento Web devono essere verificati anche su macOS; un PASS su Linux non certifica il runtime macOS.
 

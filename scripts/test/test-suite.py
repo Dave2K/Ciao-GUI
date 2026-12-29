@@ -397,21 +397,36 @@ def run_streaming_process(
         raise
 
 
-def python_unit_test_suites() -> tuple[tuple[Path, str], ...]:
-    """Restituisce directory e pattern dei gruppi unitari; esclude i test runtime."""
-    suites = (
-        ("scripts/android/tests", "test_*.py"),
-        ("scripts/build/tests", "test_*.py"),
-        ("scripts/configure/google-drive/tests", "test_*.py"),
-        ("scripts/lib/tests", "test_*.py"),
-        ("scripts/run/tests", "test_*.py"),
-        ("scripts/setup/tests", "test_*.py"),
-        ("scripts/setup/update-environment/tests", "test_*.py"),
-        ("scripts/test/tests", "test_*.py"),
-        ("tools/android/app-test-runner", "test_app_test_runner.py"),
-        ("tools/android", "test_*.py"),
-        ("tools/common", "test_*.py"),
-    )
+def python_unit_test_suites(host: str | None = None) -> tuple[tuple[Path, str], ...]:
+    """Restituisce i gruppi unitari pertinenti all'host; esclude i test runtime."""
+    if host == "macos":
+        suites = (
+            ("scripts/configure/google-drive/tests", "test_configure_google_drive_macos.py"),
+            ("scripts/lib/tests", "test_*.py"),
+            ("scripts/run/tests", "test_run_macos.py"),
+            ("scripts/run/tests", "test_run_web_os.py"),
+            ("scripts/run/tests", "test_vscode_build_layout.py"),
+            ("scripts/setup/tests", "test_*.py"),
+            ("scripts/test/tests", "test_chk_pull.py"),
+            ("scripts/test/tests", "test_native_logging.py"),
+            ("scripts/test/tests", "test_test_suite_output.py"),
+            ("scripts/test/tests", "test_validate_vscode_tasks.py"),
+            ("tools/common", "test_*.py"),
+        )
+    else:
+        suites = (
+            ("scripts/android/tests", "test_*.py"),
+            ("scripts/build/tests", "test_*.py"),
+            ("scripts/configure/google-drive/tests", "test_*.py"),
+            ("scripts/lib/tests", "test_*.py"),
+            ("scripts/run/tests", "test_*.py"),
+            ("scripts/setup/tests", "test_*.py"),
+            ("scripts/setup/update-environment/tests", "test_*.py"),
+            ("scripts/test/tests", "test_*.py"),
+            ("tools/android/app-test-runner", "test_app_test_runner.py"),
+            ("tools/android", "test_*.py"),
+            ("tools/common", "test_*.py"),
+        )
     return tuple((ROOT / relative, pattern) for relative, pattern in suites)
 
 
@@ -927,7 +942,7 @@ def main() -> int:
     results: list[dict[str, Any]] = []
 
     if args.step == "python-unit-tests":
-        for test_directory, pattern in python_unit_test_suites():
+        for test_directory, pattern in python_unit_test_suites(host_name()):
             relative_directory = test_directory.relative_to(ROOT).as_posix()
             run_command(
                 f"Test unitari Python: {relative_directory} ({pattern})",

@@ -479,6 +479,27 @@ class TestSuiteOutputTests(unittest.TestCase):
         runner_pattern = next(pattern for path, pattern in suites if path.name == "app-test-runner")
         self.assertEqual(runner_pattern, "test_app_test_runner.py")
 
+    def test_macos_python_unit_test_suites_exclude_other_platform_adapters(self) -> None:
+        suites = module.python_unit_test_suites("macos")
+        selected = [
+            (path.relative_to(module.ROOT).as_posix(), pattern)
+            for path, pattern in suites
+        ]
+        self.assertEqual(selected, [
+            ("scripts/configure/google-drive/tests", "test_configure_google_drive_macos.py"),
+            ("scripts/lib/tests", "test_*.py"),
+            ("scripts/run/tests", "test_run_macos.py"),
+            ("scripts/run/tests", "test_run_web_os.py"),
+            ("scripts/run/tests", "test_vscode_build_layout.py"),
+            ("scripts/setup/tests", "test_*.py"),
+            ("scripts/test/tests", "test_chk_pull.py"),
+            ("scripts/test/tests", "test_native_logging.py"),
+            ("scripts/test/tests", "test_test_suite_output.py"),
+            ("scripts/test/tests", "test_validate_vscode_tasks.py"),
+            ("tools/common", "test_*.py"),
+        ])
+        self.assertTrue(all(path.is_dir() for path, _ in suites))
+
 
 
 class ProjectBuildLayoutTests(unittest.TestCase):
