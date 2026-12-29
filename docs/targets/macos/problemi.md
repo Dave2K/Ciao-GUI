@@ -71,3 +71,16 @@
 - **Verifica automatica:** aggiunti test per la creazione di un virtualenv mancante, il riuso dell'ambiente già conforme, l'aggiornamento selettivo dei pacchetti e l'installazione delle revisioni browser mancanti. Il job macOS Web E2E esegue la suite e il runner Web con il virtualenv dedicato.
 - **Stato residuo:** IN VERIFICA CI sul nuovo SHA. La prima verifica Actions ha rilevato fixture pip non coerenti con il caso di riuso e un'aspettativa non corretta sul test del browser; corretti i mock per distinguere inventario installato e obsoleto e rimosso l'assert che richiedeva una reinstallazione di un pacchetto già presente.
 - **Cronologia:** 2026-12-29 — corretti i test sulla base del log Actions; nuova verifica avviata.
+
+## MAC-005 — Task Web macOS ancora instradate al launcher Bash
+
+- **Creato:** 2026-12-29.
+- **Ultimo aggiornamento:** 2026-12-29.
+- **Stato:** DA COMPLETARE.
+- **Target:** macOS / Web Debug e Release.
+- **Gravità/Priorità:** S2/P2.
+- **Problema:** le task VS Code condivise `03 RUN - Web Debug` e `04 RUN - Web Release` usano su macOS `with-modern-bash.sh` e `run-webOS-macos.sh`. Il launcher Python condiviso `run-webOS.py` rileva già Darwin, legge il build layout host macOS e il requisito minimo Trunk da `project.json`, applica la configurazione dei log e disabilita l'avvio automatico del backend locale su macOS; la suite contiene già un test che verifica quest'ultimo comportamento. La variante Bash mantiene quindi una seconda implementazione del flusso Web macOS e lascia inutilizzata la capacità Python esistente.
+- **Conseguenza:** le task Web macOS non usano ancora il launcher Python comune; il comportamento effettivamente invocato dal workspace macOS e la compatibilità macOS del launcher condiviso non sono verificati insieme.
+- **Verifica dell'audit:** `.vscode/tasks.json` instrada entrambe le task al wrapper Bash moderno; `run-webOS.py` supporta già `Darwin` e `host.macos`; `test_run_web_os.py` include `test_main_macos_skips_local_backend`. La CI macOS Web esegue la suite host-aware e il browser E2E, ma la task VS Code non invoca ancora il launcher Python.
+- **Prossimo passo:** aggiungere asserzioni di regressione sul build layout/log/Trunk macOS, aggiornare le due override `osx` a `python3 scripts/run/run-webOS.py --debug|--release`, verificare la validazione delle task e la CI `macos-web-e2e`; aggiornare inventario e guide. Mantenere lo shell soltanto come riferimento legacy finché tutti i consumer siano verificati.
+- **Cronologia:** 2026-12-29 — lacuna individuata durante la revisione delle task Web macOS; nessuna modifica applicativa ancora effettuata.

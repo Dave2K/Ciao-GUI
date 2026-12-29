@@ -27,6 +27,8 @@
 
 | 2026-12-29 (ora non riportata) | Correzione verifica browser/macOS | Evitata una seconda verifica Playwright quando ambiente e browser risultano già conformi; il probe finale viene ripetuto soltanto dopo un'installazione correttiva. Correzione del fallimento unitario MAC-004 osservato in Actions. |
 
-**Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime su macOS; integrazione Web browser E2E predisposta con verifica locale pendente; job Native E2E macOS del run #592 cancellato prima dell'esecuzione; probe K02 rinviato all'ultimo passaggio.
+| 2026-12-29 (ora non riportata) | MAC-005 registrato — task Web macOS ancora su Bash | Le task 03/04 usano `with-modern-bash.sh` e `run-webOS-macos.sh` benché `run-webOS.py` supporti già Darwin e il build layout macOS da `project.json`. Registrato MAC-005; correzione e verifica host-aware/CI ancora da eseguire. | [Problemi macOS](problemi.md#mac-005), [PR #65](https://github.com/Dave2K/Ciao-GUI/pull/65) |
+
+**Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime; registrato MAC-005 per instradamento Web Bash/Python; Web browser E2E e probe K02 ancora da verificare.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
