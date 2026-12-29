@@ -208,10 +208,10 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "Cargo.toml").write_text(
-                '[workspace.package]\\nrust-version = "1.95"\\n',
+                '[workspace.package]\nrust-version = "1.95"\n',
                 encoding="utf-8",
             )
-            (root / "Cargo.lock").write_text("version = 4\\n", encoding="utf-8")
+            (root / "Cargo.lock").write_text("version = 4\n", encoding="utf-8")
             calls = []
             settings = {
                 "rust_toolchain": "beta",
@@ -241,15 +241,15 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                 if arguments[1:] == ["check"]:
                     return subprocess.CompletedProcess(arguments, 0, "", "")
                 if arguments[1:4] == ["component", "list", "--toolchain"]:
-                    return subprocess.CompletedProcess(arguments, 0, "rustfmt-aarch64-apple-darwin\\nclippy-aarch64-apple-darwin\\n", "")
+                    return subprocess.CompletedProcess(arguments, 0, "rustfmt-aarch64-apple-darwin\nclippy-aarch64-apple-darwin\n", "")
                 if arguments[1:4] == ["target", "list", "--toolchain"]:
-                    return subprocess.CompletedProcess(arguments, 0, "wasm32-unknown-unknown\\naarch64-apple-ios\\n", "")
+                    return subprocess.CompletedProcess(arguments, 0, "wasm32-unknown-unknown\naarch64-apple-ios\n", "")
                 if arguments == ["trunk", "--version"]:
                     return subprocess.CompletedProcess(arguments, 0, "trunk 0.22.3", "")
                 return subprocess.CompletedProcess(arguments, 0, "", "")
 
-            with patch.object(module, "macos_environment_settings", return_value=settings), \\
-                 patch.object(module, "_command_check"), \\
+            with patch.object(module, "macos_environment_settings", return_value=settings), \
+                 patch.object(module, "_command_check"), \
                  patch.object(module, "run_optional_command", side_effect=lambda command, **kwargs: runner(command, **kwargs)):
                 reporter = module.Reporter(output=lambda message: None)
                 module.check_rust_and_workspace(
