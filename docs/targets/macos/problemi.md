@@ -33,7 +33,8 @@
 - **Creato:** non ricostruibile.
 - **Ultimo aggiornamento:** 2026-12-29.
 - **Cronologia introdotta:** 2026-12-21 17:14.
-- **Stato:** DA SISTEMARE.
+- **Stato:** IN SOSPESO — problema aperto, non risolto.
+- **Fase:** parcheggiata il 2026-12-29 per passaggio operativo a Linux. Alla ripresa, completare l'ispezione dell'ACL dell'elemento Keychain personale e acquisire il testo del prompt/azione che lo provoca; non sono state applicate modifiche di sicurezza.
 - **Target:** macOS / Native.
 - **Gravità/Priorità:** S3/P2.
 - **Problema:** durante Google Drive Native compare una richiesta della password di sistema. Il testo completo del prompt e il processo/risorsa che lo provoca non sono ancora stati acquisiti.
