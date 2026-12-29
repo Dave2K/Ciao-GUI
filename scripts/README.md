@@ -1,6 +1,6 @@
 # Scripts del repository
 
-Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione. Le primitive e gli strumenti di supporto riutilizzabili sono catalogati in [`tools/README.md`](../tools/README.md); gli entry point sotto `scripts/` possono invece contenere orchestrazione e assunzioni specifiche del repository.
+Gli script sono organizzati per responsabilità. Eseguire i comandi dalla root `Ciao-GUI`, salvo diversa indicazione. Le primitive e gli strumenti di supporto riutilizzabili sono catalogati in [`tools/README.md`](../tools/README.md); gli entry point sotto `scripts/` possono invece contenere orchestrazione e assunzioni specifiche del repository. La distinzione tra primitive riutilizzabili, adattatori di piattaforma e conversioni ancora parallele è documentata nell'[audit delle sovrapposizioni](../docs/comuni/audit-duplicazioni-script.md).
 
 | Directory | Contenuto |
 |---|---|
