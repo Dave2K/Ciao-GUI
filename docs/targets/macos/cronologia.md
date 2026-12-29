@@ -12,7 +12,7 @@
 
 | 2026-12-29 (ora non riportata) | Audit updater macOS | Registrati MAC-003 (configurazione e policy duplicate) e MAC-004 (preparazione Playwright distruttiva) in [Problemi](problemi.md); origine: revisione statica del commit `cec1acffa799f4402c602726b912aa253f65fbf6`. Correzioni e verifiche ancora da eseguire. |
 
-| 2026-12-29 (ora non riportata) | Correzione startup workspace per host | `workspace-startup.py` ora esegue la pulizia AppleDouble soltanto su macOS; la task comune di setup build resta attiva su Linux, Windows e macOS. Test host-specifici e job macOS Actions aggiunti; in verifica CI. |
+| 2026-12-29 (ora non riportata) | Correzione startup workspace per host | `workspace-startup.py` esegue pulizia AppleDouble solo su macOS e passa a ogni script indice/numero effettivo; output `STEP 1/1` su Linux e `STEP 1/2`, `STEP 2/2` su macOS. Test host-specifici e job macOS Actions; in verifica CI. |
 
 | 2026-12-29 (ora non riportata) | Provenienza task VS Code | Le task condivise e quelle del workspace macOS mostrano ora il file sorgente nel prefisso della label; aggiornati anche `preLaunchTask` e il validatore. IN VERIFICA CI. |
 

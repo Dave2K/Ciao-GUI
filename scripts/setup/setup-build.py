@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import platform
 import shutil
 import subprocess
@@ -173,8 +174,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     add_config_argument(parser)
     args = parser.parse_args(argv)
     started = time.monotonic()
+    step_index = os.environ.get("CIAO_GUI_STARTUP_STEP_INDEX", "1")
+    step_count = os.environ.get("CIAO_GUI_STARTUP_STEP_COUNT", "1")
     print("\n=========================================")
-    print(" CIAO-GUI WORKSPACE STARTUP | STEP 2/2")
+    print(f" CIAO-GUI WORKSPACE STARTUP | STEP {step_index}/{step_count}")
     print(" Python setup-build")
     print("=========================================")
     try:
@@ -183,7 +186,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         elapsed = time.monotonic() - started
         print(f"ERRORE: {exc}", file=sys.stderr)
         print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s (exit 1)")
-        print("[CIAO-GUI STARTUP] STEP 2/2 FALLITO", file=sys.stderr)
+        print(f"[CIAO-GUI STARTUP] STEP {step_index}/{step_count} FALLITO", file=sys.stderr)
         return 1
     elapsed = time.monotonic() - started
     print("\nStruttura build pronta.")
@@ -193,7 +196,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print("Nessuna directory di altri host o piattaforme viene predisposta.")
     print("Solo directory predisposte: nessuna build eseguita e nessun file rimosso o spostato.")
     print(f"[CIAO-GUI STARTUP] Durata [Preparazione directory build]: {elapsed:.0f} s")
-    print("[CIAO-GUI STARTUP] STEP 2/2 COMPLETATO")
+    print(f"[CIAO-GUI STARTUP] STEP {step_index}/{step_count} COMPLETATO")
     return 0
 
 

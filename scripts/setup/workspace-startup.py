@@ -2,6 +2,7 @@
 """Coordina la preparazione del workspace Ciao-GUI all'apertura di VS Code."""
 from __future__ import annotations
 import argparse
+import os
 import platform
 import subprocess
 import sys
@@ -48,7 +49,12 @@ def run_steps(root: Path, *, system: str | None = None, runner=None) -> int:
     for index, filename in enumerate(steps, start=1):
         script = setup_dir / filename
         try:
-            result = runner([sys.executable, str(script)], cwd=root, check=False)
+            environment = os.environ.copy()
+            environment["CIAO_GUI_STARTUP_STEP_INDEX"] = str(index)
+            environment["CIAO_GUI_STARTUP_STEP_COUNT"] = str(len(steps))
+            result = runner(
+                [sys.executable, str(script)], cwd=root, check=False, env=environment
+            )
         except OSError as error:
             print(f"ERRORE avvio {filename}: {error}", file=sys.stderr, flush=True)
             print(f"[CIAO-GUI STARTUP] STEP {index}/{len(steps)} FALLITO", file=sys.stderr, flush=True)

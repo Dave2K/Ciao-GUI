@@ -43,15 +43,19 @@ class WorkspaceStartupTests(unittest.TestCase):
         self.assertEqual([Path(call[1]).name for call in calls], [
             "cleanup-macos-metadata.py", "setup-build.py"
         ])
-        for call in runner.call_args_list:
+        for index, call in enumerate(runner.call_args_list, start=1):
             self.assertEqual(call.kwargs["cwd"], self.root)
             self.assertFalse(call.kwargs["check"])
+            self.assertEqual(call.kwargs["env"]["CIAO_GUI_STARTUP_STEP_INDEX"], str(index))
+            self.assertEqual(call.kwargs["env"]["CIAO_GUI_STARTUP_STEP_COUNT"], "2")
 
     def test_linux_runs_only_shared_setup(self):
         with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as runner:
             self.assertEqual(module.run_steps(self.root, system="Linux"), 0)
         runner.assert_called_once()
         self.assertEqual(Path(runner.call_args.args[0][1]).name, "setup-build.py")
+        self.assertEqual(runner.call_args.kwargs["env"]["CIAO_GUI_STARTUP_STEP_INDEX"], "1")
+        self.assertEqual(runner.call_args.kwargs["env"]["CIAO_GUI_STARTUP_STEP_COUNT"], "1")
 
     def test_windows_runs_only_shared_setup(self):
         with patch.object(module.subprocess, "run", return_value=subprocess.CompletedProcess([], 0)) as runner:
