@@ -4,6 +4,8 @@
 
 | Data e ora (Europe/Rome) | Evento | Stato / evidenza |
 |---|---|---|
-| 2026-12-29 01:23 | Avvio della diagnostica automatizzata K02 per Google Drive Native | Aggiunto alla PR [#65](https://github.com/Dave2K/Ciao-GUI/pull/65) un test Keychain isolato e un job CI su macOS 15. Il run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952) non ha raggiunto il probe perché il controllo Rust formatting è fallito prima; corretta la formattazione e avviato il run [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375), con job macOS in coda. Nessun risultato Keychain è ancora disponibile. |
+| 2026-12-29 01:24 | Diagnostica automatizzata K02 per Google Drive Native | Aggiunto alla PR [#65](https://github.com/Dave2K/Ciao-GUI/pull/65) un test Keychain isolato e un job CI su macOS 15. Il run [#582](https://github.com/Dave2K/Ciao-GUI/actions/runs/52415948952) non ha eseguito il probe perché `rustfmt` si è fermato; la correzione nel commit [2a95f26](https://github.com/Dave2K/Ciao-GUI/commit/2a95f26eaf8fd1d0cfe848d1a57c8f4d37ab34fb) ha superato lo step di formattazione nel run [#583](https://github.com/Dave2K/Ciao-GUI/actions/runs/52416368375), ma il job macOS è stato cancellato prima del probe. CI riavviata sulla head aggiornata; esito Keychain non ancora disponibile. |
+
+**Ultimo aggiornamento:** 2026-12-29 — aggiornato lo stato effettivo della CI K02.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
