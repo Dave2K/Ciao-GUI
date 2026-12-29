@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import builtins
 import importlib.util
 import json
 import os
@@ -22,6 +23,12 @@ from typing import Any
 
 
 VERBOSE = False
+
+
+def print(*args: Any, **kwargs: Any) -> None:
+    """Nasconde il dettaglio per default; --verbose abilita l'output completo."""
+    if VERBOSE:
+        builtins.print(*args, **kwargs)
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
 COMMAND_TIMEOUT: int | None = None
@@ -54,6 +61,30 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
     """Formatta un esito sintetico senza perdere la motivazione dei problemi."""
     suffix = f" - {reason}" if reason and status in ("FAIL", "BLOCKED", "SKIP") else ""
     return f"[{status}] {name}{suffix}"
+
+
+def emit_summary(
+    counts: dict[str, int],
+    results: list[dict[str, Any]],
+    *,
+    report_path: Path,
+    log_path: Path,
+    heading: str = "RIEPILOGO",
+) -> None:
+    """Mostra solo PASS/FAIL/BLOCKED; i dettagli compaiono solo per esiti negativi."""
+    if VERBOSE:
+        builtins.print(f"\n===== {heading} =====")
+        builtins.print(" ".join(f"{key}={value}" for key, value in counts.items()))
+        builtins.print(f"Report: {report_path.relative_to(ROOT).as_posix()}")
+        if LOG_CHUNKS:
+            builtins.print(f"Log dettagliato: {log_path.relative_to(ROOT).as_posix()}")
+        return
+
+    for item in results:
+        status = item.get("status", "BLOCKED")
+        if status in ("FAIL", "BLOCKED"):
+            builtins.print(result_line(item.get("name", "Controllo"), status, item.get("reason")))
+    builtins.print(" ".join(f"{key}={counts.get(key, 0)}" for key in ("PASS", "FAIL", "BLOCKED")))
 
 
 def report(message: str, verbalize: bool = False, *, marker: bool = True) -> None:
@@ -352,8 +383,9 @@ def run_streaming_process(
                 continue
             output[stream_name].append(line)
             destination = sys.stdout if stream_name == "stdout" else sys.stderr
-            destination.write(line)
-            destination.flush()
+            if VERBOSE:
+                destination.write(line)
+                destination.flush()
 
         return_code = process.wait()
         drain_deadline = time.monotonic() + 3
@@ -376,8 +408,9 @@ def run_streaming_process(
             else:
                 output[stream_name].append(line)
                 destination = sys.stdout if stream_name == "stdout" else sys.stderr
-                destination.write(line)
-                destination.flush()
+                if VERBOSE:
+                    destination.write(line)
+                    destination.flush()
         for reader in readers:
             reader.join()
         stdout, stderr = "".join(output["stdout"]), "".join(output["stderr"])
@@ -648,7 +681,7 @@ def main() -> int:
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     add_config_argument(parser)
-    parser.add_argument("--verbose", action="store_true", help="mostra output completo dei comandi e diagnostica dettagliata")
+    parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag stampa solo PASS/FAIL/BLOCKED")
     parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; se omesso viene richiesta una scelta interattiva")
     args = parser.parse_args()
     global VERBOSE, LOG_CHUNKS, LOG_PATH, COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT
@@ -900,8 +933,6 @@ def main() -> int:
                         "reason": str(error),
                     })
 
-        if not VERBOSE:
-            print()
         counts = {status: sum(1 for item in aggregate_results if item.get("status") == status) for status in ("PASS", "FAIL", "BLOCKED", "SKIP")}
         aggregate = {
             "project": "Ciao-GUI",
@@ -916,14 +947,12 @@ def main() -> int:
         aggregate_path.write_text(json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         aggregate_log_path = aggregate_path.with_suffix(".log")
         aggregate_log_path.write_text("\n".join(aggregate_log_chunks), encoding="utf-8")
-        if not VERBOSE:
-            for item in aggregate_results:
-                print(result_line(item.get("name", "Controllo"), item.get("status", "BLOCKED"), item.get("reason")))
-        print("\n===== RIEPILOGO TARGET =====")
-        print(" ".join(f"{key}={value}" for key, value in counts.items()))
-        print(f"Report: {aggregate_path.relative_to(ROOT).as_posix()}")
-        if VERBOSE:
-            print(f"Log dettagliato: {aggregate_log_path.relative_to(ROOT).as_posix()}")
+        emit_summary(
+            counts, aggregate_results,
+            report_path=aggregate_path,
+            log_path=aggregate_log_path,
+            heading="RIEPILOGO TARGET",
+        )
         return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
 
     if args.step is None:
@@ -1424,11 +1453,11 @@ def main() -> int:
     if LOG_CHUNKS:
         LOG_PATH.write_text("\n".join(LOG_CHUNKS), encoding="utf-8")
 
-    print("\n===== RIEPILOGO =====")
-    print(" ".join(f"{key}={value}" for key, value in counts.items()))
-    print(f"Report: {report_path.relative_to(ROOT).as_posix()}")
-    if LOG_CHUNKS and VERBOSE:
-        print(f"Log dettagliato: {LOG_PATH.relative_to(ROOT).as_posix()}")
+    emit_summary(
+        counts, results,
+        report_path=report_path,
+        log_path=LOG_PATH or report_path.with_suffix(".log"),
+    )
 
     return 1 if counts["FAIL"] or counts["BLOCKED"] else 0
 

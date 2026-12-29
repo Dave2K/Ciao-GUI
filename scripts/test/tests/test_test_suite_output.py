@@ -344,19 +344,21 @@ class TestSuiteOutputTests(unittest.TestCase):
         main_symbols = next(child for child in symbols.get_children() if child.get_name() == "main")
         self.assertTrue(main_symbols.lookup("report").is_global())
 
-    def test_report_includes_name_and_one_dot_when_not_verbalized(self) -> None:
+    def test_report_is_silent_by_default(self) -> None:
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("TARGET android: android-ui-e2e")
-        self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \. TARGET android: android-ui-e2e\n$")
+        self.assertEqual(output.getvalue(), "")
 
     def test_report_uses_message_when_verbalized(self) -> None:
+        module.VERBOSE = True
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("test in corso", verbalize=True)
         self.assertRegex(output.getvalue(), r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] test in corso\n$")
 
     def test_report_prints_end_timestamp_without_second_dot(self) -> None:
+        module.VERBOSE = True
         output = io.StringIO()
         with redirect_stdout(output):
             module.report("fine test", marker=False)
@@ -375,6 +377,39 @@ class TestSuiteOutputTests(unittest.TestCase):
     def test_failure_line_includes_reason(self) -> None:
         self.assertEqual(module.result_line("Rust tests", "FAIL", "assertion failed"), "[FAIL] Rust tests - assertion failed")
 
+    def test_concise_summary_shows_only_fail_and_blocked_details(self) -> None:
+        output = io.StringIO()
+        counts = {"PASS": 3, "FAIL": 1, "BLOCKED": 1, "SKIP": 2}
+        results = [
+            {"name": "passed test", "status": "PASS"},
+            {"name": "failed test", "status": "FAIL", "reason": "assertion failed"},
+            {"name": "blocked test", "status": "BLOCKED", "reason": "AVD unavailable"},
+            {"name": "skipped test", "status": "SKIP", "reason": "not applicable"},
+        ]
+        with redirect_stdout(output):
+            module.emit_summary(
+                counts, results,
+                report_path=ROOT / "build/report.json",
+                log_path=ROOT / "build/report.log",
+            )
+        self.assertEqual(
+            output.getvalue(),
+            "[FAIL] failed test - assertion failed\n"
+            "[BLOCKED] blocked test - AVD unavailable\n"
+            "PASS=3 FAIL=1 BLOCKED=1\n",
+        )
+
+    def test_concise_summary_has_only_counts_when_everything_passes(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.emit_summary(
+                {"PASS": 3, "FAIL": 0, "BLOCKED": 0, "SKIP": 2},
+                [{"name": "passed test", "status": "PASS"}],
+                report_path=ROOT / "build/report.json",
+                log_path=ROOT / "build/report.log",
+            )
+        self.assertEqual(output.getvalue(), "PASS=3 FAIL=0 BLOCKED=0\n")
+
     def run_python_child(self, code: str, timeout: float = 300) -> tuple[list[dict], str, str]:
         output, errors, results = io.StringIO(), io.StringIO(), []
         module.TARGET_STEP_TIMEOUT = timeout
@@ -383,24 +418,32 @@ class TestSuiteOutputTests(unittest.TestCase):
             module.run_command("Python child", command, {}, results)
         return results, output.getvalue(), errors.getvalue()
 
-    def test_run_command_streams_stdout_and_stderr_and_preserves_logs(self) -> None:
+    def test_run_command_is_quiet_on_success_by_default_and_preserves_logs(self) -> None:
+        results, output, errors = self.run_python_child(
+            "import sys; print('stdout live'); print('stderr live', file=sys.stderr)"
+        )
+        self.assertEqual(results[0]["status"], "PASS")
+        self.assertEqual(output, "")
+        self.assertEqual(errors, "")
+        self.assertIn("stdout live", module.LOG_CHUNKS[0])
+        self.assertIn("stderr live", module.LOG_CHUNKS[0])
+
+    def test_run_command_streams_output_with_verbose_enabled(self) -> None:
+        module.VERBOSE = True
         results, output, errors = self.run_python_child(
             "import sys; print('stdout live'); print('stderr live', file=sys.stderr)"
         )
         self.assertEqual(results[0]["status"], "PASS")
         self.assertIn("stdout live", output)
         self.assertIn("stderr live", errors)
-        self.assertIn("stdout live", module.LOG_CHUNKS[0])
-        self.assertIn("stderr live", module.LOG_CHUNKS[0])
-        self.assertIn("[PASS] Python child", output)
 
-    def test_run_command_timeout_preserves_and_displays_partial_output(self) -> None:
+    def test_run_command_timeout_keeps_partial_output_in_log_without_console_noise(self) -> None:
         results, output, _ = self.run_python_child(
             "import time; print('partial output', flush=True); time.sleep(2)", timeout=0.15
         )
         self.assertEqual(results[0]["status"], "FAIL")
         self.assertIn("TIMEOUT step dopo 0.15s", results[0]["reason"])
-        self.assertIn("partial output", output)
+        self.assertEqual(output, "")
         self.assertIn("partial output", module.LOG_CHUNKS[0])
 
     def test_run_command_classifies_nonzero_exit(self) -> None:
@@ -409,8 +452,9 @@ class TestSuiteOutputTests(unittest.TestCase):
         )
         self.assertEqual(results[0]["status"], "FAIL")
         self.assertEqual(results[0]["reason"], "assertion failed")
-        self.assertIn("[FAIL] Python child - assertion failed", output)
-        self.assertIn("assertion failed", errors)
+        self.assertEqual(output, "")
+        self.assertEqual(errors, "")
+        self.assertIn("assertion failed", module.LOG_CHUNKS[0])
 
     def test_stream_is_forwarded_before_child_exits(self) -> None:
         class SignalingStream(io.StringIO):
@@ -424,6 +468,7 @@ class TestSuiteOutputTests(unittest.TestCase):
                     self.written.set()
                 return result
 
+        module.VERBOSE = True
         sink = SignalingStream()
         command = [sys.executable, "-u", "-c", "import time; print('early output', flush=True); time.sleep(0.6)"]
         result: list = []

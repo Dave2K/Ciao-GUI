@@ -26,7 +26,7 @@
     "version": "2.0.0",
     "tasks": [
       {
-        "label": "[Ciao-GUI.Linux.code-workspace] 05 RUN - Android Debug (Linux)",
+        "label": "[WS] 05 RUN - Android Debug (Linux)",
         "type": "process",
         "command": "python3",
         "args": [
@@ -47,7 +47,7 @@
         }
       },
       {
-        "label": "[Ciao-GUI.Linux.code-workspace] 06 RUN - Android Release (Linux)",
+        "label": "[WS] 06 RUN - Android Release (Linux)",
         "type": "process",
         "command": "python3",
         "args": [

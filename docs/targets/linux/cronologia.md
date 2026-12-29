@@ -9,7 +9,7 @@
 
 | 2026-12-29 (ora non riportata) | Correzione startup workspace per host | Su Linux il coordinatore esegue soltanto `setup-build.py`, mostra `STEP 1/1` e non avvia la pulizia AppleDouble macOS; numerazione passata via ambiente e test host-specifici. In verifica CI. |
 
-| 2026-12-29 (ora non riportata) | Provenienza task VS Code | Le task condivise e quelle del workspace Linux mostrano ora il file sorgente nel prefisso della label; il validatore controlla la corrispondenza. IN VERIFICA CI. |
+| 2026-12-29 (ora non riportata) | Output test e label VS Code Linux | Il runner mostra per default soltanto `PASS/FAIL/BLOCKED`, con dettagli solo per esiti negativi; `--verbose` abilita l'output completo. Le label condivise non mostrano `.vscode/tasks.json` e quelle Linux-specifiche usano `[WS]`. Verifica CI in corso. |
 
 | 2026-12-29 (ora non riportata) | Idempotenza Playwright Linux | Virtualenv riutilizzato se conforme; pip/Playwright aggiornati soltanto quando mancanti/obsoleti; install-deps/browser eseguiti soltanto se revisioni non conformi. Verifica Actions in attesa. |
 

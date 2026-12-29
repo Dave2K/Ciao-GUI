@@ -374,17 +374,20 @@ def validate_repository(root: Path) -> list[str]:
         }
         labels_by_source[path.relative_to(root).as_posix()] = labels
 
+    shared_source = ".vscode/tasks.json"
     for source, labels in labels_by_source.items():
-        expected_prefix = f"[{source}] "
         for label in sorted(labels):
-            if not label.startswith(expected_prefix):
+            if source == shared_source:
+                if label.startswith(f"[{shared_source}] ") or shared_source in label:
+                    errors.append(
+                        f"{source}: la label {label!r} non deve mostrare il percorso del file."
+                    )
+            elif not label.startswith("[WS] ") and not label.startswith(f"[{source}] "):
                 errors.append(
-                    f"{source}: label {label!r} deve iniziare con {expected_prefix!r} "
-                    "per rendere visibile la provenienza della task all'avvio."
+                    f"{source}: la label {label!r} deve iniziare con '[WS] ' "
+                    "oppure mantenere il prefisso legacy del workspace."
                 )
 
-    shared_source = ".vscode/tasks.json"
-    shared_labels = labels_by_source.get(shared_source, set())
     workspace_labels = {
         source: labels
         for source, labels in labels_by_source.items()

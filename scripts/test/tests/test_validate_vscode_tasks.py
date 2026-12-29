@@ -19,11 +19,18 @@ class VscodeTaskValidationTests(unittest.TestCase):
     def test_repository_task_and_workspace_files_are_valid(self) -> None:
         self.assertEqual(module.validate_repository(ROOT), [])
 
+    def test_shared_and_linux_workspace_labels_are_compact(self) -> None:
+        shared = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
+        workspace = json.loads((ROOT / "Ciao-GUI.Linux.code-workspace").read_text(encoding="utf-8"))["tasks"]["tasks"]
+        self.assertTrue(all(".vscode/tasks.json" not in task["label"] for task in shared))
+        self.assertTrue(all(not task["label"].startswith("[") for task in shared))
+        self.assertTrue(all(task["label"].startswith("[WS] ") for task in workspace))
+
     def test_all_tests_task_runs_vscode_task_validation(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
         by_label = {task["label"]: task for task in tasks}
-        aggregate = by_label["[.vscode/tasks.json] 10 TEST - Esegue tutti i test"]
-        validation = by_label["[.vscode/tasks.json] 09 TEST - Runner e configurazione VS Code"]
+        aggregate = by_label["10 TEST - Esegue tutti i test"]
+        validation = by_label["09 TEST - Runner e configurazione VS Code"]
 
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
@@ -31,7 +38,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
     def test_linux_aggregate_test_dependencies_share_terminal_without_clearing_it(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
         by_label = {task["label"]: task for task in tasks}
-        aggregate = by_label["[.vscode/tasks.json] 10 TEST - Esegue tutti i test"]
+        aggregate = by_label["10 TEST - Esegue tutti i test"]
 
         self.assertEqual(aggregate["dependsOrder"], "sequence")
         for dependency in aggregate["dependsOn"]:
@@ -55,8 +62,8 @@ class VscodeTaskValidationTests(unittest.TestCase):
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
         by_label = {task["label"]: task for task in tasks}
         cases = {
-            "[.vscode/tasks.json] 03 RUN - Web Debug": "--debug",
-            "[.vscode/tasks.json] 04 RUN - Web Release": "--release",
+            "03 RUN - Web Debug": "--debug",
+            "04 RUN - Web Release": "--release",
         }
 
         for label, profile in cases.items():
@@ -232,12 +239,12 @@ class VscodeTaskValidationTests(unittest.TestCase):
             vscode = root / ".vscode"
             vscode.mkdir()
             (vscode / "tasks.json").write_text(
-                '{"version":"2.0.0","tasks":[{"label":"[.vscode/tasks.json] shared","type":"process","command":"python"}]}',
+                '{"version":"2.0.0","tasks":[{"label":"shared","type":"process","command":"python"}]}',
                 encoding="utf-8",
             )
             (root / "test.code-workspace").write_text(
                 '{"folders":[{"path":"."}],"tasks":{"version":"2.0.0","tasks":['
-                '{"label":"[test.code-workspace] aggregate","dependsOn":"[.vscode/tasks.json] shared"}]}}',
+                '{"label":"[test.code-workspace] aggregate","dependsOn":"shared"}]}}',
                 encoding="utf-8",
             )
             self.assertEqual(module.validate_repository(root), [])
@@ -360,12 +367,12 @@ class VscodeTaskValidationTests(unittest.TestCase):
             vscode = root / ".vscode"
             vscode.mkdir()
             (vscode / "tasks.json").write_text(
-                '{"version":"2.0.0","tasks":[{"label":"[.vscode/tasks.json] shared","command":"python"}]}',
+                '{"version":"2.0.0","tasks":[{"label":"shared","command":"python"}]}',
                 encoding="utf-8",
             )
             for name in ("Linux", "Windows"):
                 (root / f"Ciao-GUI.{name}.code-workspace").write_text(
-                    json.dumps({"folders": [{"path": "."}], "tasks": {"version": "2.0.0", "tasks": [{"label": f"[Ciao-GUI.{name}.code-workspace] host-task", "dependsOn": "[.vscode/tasks.json] shared"}]}}),
+                    json.dumps({"folders": [{"path": "."}], "tasks": {"version": "2.0.0", "tasks": [{"label": f"[Ciao-GUI.{name}.code-workspace] host-task", "dependsOn": "shared"}]}}),
                     encoding="utf-8",
                 )
             self.assertEqual(module.validate_repository(root), [])
