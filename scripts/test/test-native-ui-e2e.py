@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test UI end-to-end Native Slint su Desktop Linux/Windows o Android AVD."""
+"""Test UI end-to-end Native Slint su Desktop Linux/Windows/macOS o Android AVD."""
 
 from __future__ import annotations
 
@@ -101,6 +101,8 @@ def desktop_report_directory() -> Path:
         host_id, target_id = "host.windows", "target.native-windows-desktop"
     elif sys.platform.startswith("linux"):
         host_id, target_id = "host.linux", "target.native-linux-desktop"
+    elif sys.platform == "darwin":
+        host_id, target_id = "host.macos", "target.native-macos-desktop"
     else:
         raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
     try:
@@ -118,6 +120,8 @@ def desktop_cargo_target() -> Path:
         host_id, target_id = "host.windows", "target.native-windows-desktop"
     elif sys.platform.startswith("linux"):
         host_id, target_id = "host.linux", "target.native-linux-desktop"
+    elif sys.platform == "darwin":
+        host_id, target_id = "host.macos", "target.native-macos-desktop"
     else:
         raise BlockedError(f"Desktop UI E2E non supportato su {sys.platform}")
     try:
@@ -451,6 +455,27 @@ def run_android(adb: str) -> tuple[SlintMcp, Any, Any]:
     return client, restart, cleanup
 
 
+def desktop_runtime_environment(
+    data: Path,
+    base_environment: dict[str, str],
+    system: str,
+) -> dict[str, str]:
+    """Prepara percorsi isolati e applica XDG soltanto su Linux."""
+    env = base_environment.copy()
+    env.update({
+        "SLINT_MCP_PORT": str(PORT),
+        "CIAO_GUI_TEST_DATA_DIR": str(data / "todo-data"),
+        "CIAO_GUI_LOG_DIR": str(data / "logs"),
+    })
+    if system.startswith("linux"):
+        env.update({
+            "XDG_DATA_HOME": str(data / "data"),
+            "XDG_CONFIG_HOME": str(data / "config"),
+            "XDG_CACHE_HOME": str(data / "cache"),
+        })
+    return env
+
+
 def run_desktop() -> tuple[SlintMcp, Any, Any]:
     cargo = shutil.which("cargo")
     if not cargo:
@@ -481,17 +506,7 @@ def run_desktop() -> tuple[SlintMcp, Any, Any]:
 
     temp = tempfile.TemporaryDirectory(prefix="ciao-gui-ui-e2e-")
     data = Path(temp.name)
-    env.update({
-        "SLINT_MCP_PORT": str(PORT),
-        "CIAO_GUI_TEST_DATA_DIR": str(data / "todo-data"),
-        "CIAO_GUI_LOG_DIR": str(data / "logs"),
-    })
-    if os.name != "nt":
-        env.update({
-            "XDG_DATA_HOME": str(data / "data"),
-            "XDG_CONFIG_HOME": str(data / "config"),
-            "XDG_CACHE_HOME": str(data / "cache"),
-        })
+    env = desktop_runtime_environment(data, env, sys.platform)
     for name in ("todo-data", "data", "config", "cache", "logs"):
         (data / name).mkdir(parents=True, exist_ok=True)
     log_path = report_dir / "native-ui-e2e-app.log"

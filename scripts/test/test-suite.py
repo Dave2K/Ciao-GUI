@@ -410,6 +410,7 @@ def python_unit_test_suites(host: str | None = None) -> tuple[tuple[Path, str], 
             ("scripts/test/tests", "test_chk_pull.py"),
             ("scripts/test/tests", "test_native_logging.py"),
             ("scripts/test/tests", "test_test_suite_output.py"),
+            ("scripts/test/tests", "test_native_ui_e2e.py"),
             ("scripts/test/tests", "test_validate_vscode_tasks.py"),
             ("tools/common", "test_*.py"),
         )
@@ -666,7 +667,7 @@ def main() -> int:
         "android": ("test-runner", "android-cloud-auth", "android-auth-bridge", "android-ui-e2e", "android-smoke", "android-ui-probe"),
         "android-tools": ("android-suite-prepare", "android-app-process-tests", "android-build-tests", "android-avd-selection-tests", "android-emulator-lifecycle-tests", "android-app-test-runner-tests", "android-run-android-os-tests", "android-suite-settings"),
         "windows-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "web-e2e"),
-        "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "shell"),
+        "macos-desktop": ("manifest", "format", "test-runner", "native-tests", "native-check", "native-ui-e2e", "shell"),
         "python-unit-tests": ("python-unit-tests",),
     }
     if args.target:
@@ -1285,9 +1286,9 @@ def main() -> int:
 
 
     if args.step == "native-ui-e2e":
-        if host not in ("linux", "windows"):
-            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Linux e Windows"})
-            print("[BLOCKED] UI E2E Native Desktop: step supportato su Linux e Windows.")
+        if host not in ("linux", "windows", "macos"):
+            results.append({"name": "UI E2E Native Desktop", "status": "BLOCKED", "reason": "step supportato su Linux, Windows e macOS"})
+            print("[BLOCKED] UI E2E Native Desktop: step supportato su Linux, Windows e macOS.")
         else:
             run_command(
                 "UI E2E Native Desktop Slint",

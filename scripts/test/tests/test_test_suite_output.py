@@ -495,6 +495,7 @@ class TestSuiteOutputTests(unittest.TestCase):
             ("scripts/test/tests", "test_chk_pull.py"),
             ("scripts/test/tests", "test_native_logging.py"),
             ("scripts/test/tests", "test_test_suite_output.py"),
+            ("scripts/test/tests", "test_native_ui_e2e.py"),
             ("scripts/test/tests", "test_validate_vscode_tasks.py"),
             ("tools/common", "test_*.py"),
         ])

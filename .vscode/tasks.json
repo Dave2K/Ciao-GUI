@@ -413,7 +413,7 @@
         "--step",
         "native-ui-e2e"
       ],
-      "detail": "Esegue la suite completa dei test desktop prevista per il sistema operativo corrente: linux-desktop su Linux e UI E2E Native Desktop su Windows.",
+      "detail": "Esegue la UI E2E Native Desktop su Linux, Windows e macOS; su Linux esegue il target desktop completo.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -441,6 +441,17 @@
           "scripts/test/test-suite.py",
           "--target",
           "linux-desktop"
+        ],
+        "options": {
+          "cwd": "${workspaceFolder}"
+        }
+      },
+      "osx": {
+        "command": "python3",
+        "args": [
+          "scripts/test/test-suite.py",
+          "--step",
+          "native-ui-e2e"
         ],
         "options": {
           "cwd": "${workspaceFolder}"
