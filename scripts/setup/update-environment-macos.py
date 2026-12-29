@@ -575,6 +575,8 @@ def _virtualenv_matches_base(
         [str(base_python), "-c", "import sys; print(sys.prefix)"],
         cwd=root, runner=runner, label="Verifica interprete Python base Playwright",
     )
+    if not (base.stdout or "").strip():
+        raise UpdateEnvironmentError("Python base Playwright non ha restituito sys.prefix.")
     environment = run_optional_command(
         [str(python), "-c", "import sys; print(sys.base_prefix)"],
         cwd=root, runner=runner,

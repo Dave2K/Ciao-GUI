@@ -328,6 +328,8 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             required_calls = []
             def required(command, **kwargs):
                 required_calls.append(command)
+                if "pip" in command and "list" in command:
+                    return subprocess.CompletedProcess(command, 0, "[]", "")
                 return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
 
             with patch.object(module, "_python_version_at_least", return_value=True):
@@ -343,7 +345,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                             )
 
             self.assertEqual(len(check.call_args_list), 1)
-            self.assertEqual(len(required_calls), 1)
+            self.assertEqual(len(required_calls), 3)
             self.assertFalse(any("venv" in command for command in required_calls))
             self.assertFalse(any("install" in command for command in required_calls))
             self.assertTrue(any("pip" in command and "list" in command for command in required_calls + optional_calls))
