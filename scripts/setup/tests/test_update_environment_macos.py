@@ -124,6 +124,21 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             ["brew", "upgrade", "--build-from-source", "--formula", "bash"],
         )
 
+    def test_macos_environment_settings_read_formulas_and_policies_from_project_json(self):
+        project = module.load_project_config(Path(__file__).resolve().parents[3])
+        settings = module.macos_environment_settings(project, "x86_64")
+        self.assertIn("bash", settings["formulas"])
+        self.assertIn("python", settings["formulas"])
+        self.assertIn("xcodegen", settings["formulas"])
+        self.assertIn("ios-deploy", settings["formulas"])
+        self.assertIn("openssl@3", settings["formulas"])
+        self.assertIn("python@3.14", settings["formulas"])
+        self.assertEqual(settings["formulas"]["bash"]["build_from_source_on"], "x86_64")
+        self.assertEqual(settings["formulas"]["python@3.14"], {})
+        self.assertIn("wasm32-unknown-unknown", settings["rust_targets"])
+        self.assertIn("aarch64-apple-ios", settings["rust_targets"])
+        self.assertIn("openai.chatgpt", settings["extensions"])
+        self.assertEqual(settings["trunk_install_command"], "cargo +stable install --locked trunk")
     def test_python_314_formula_uses_bottle_on_intel_when_no_policy_declared(self):
         self.assertEqual(
             module.brew_formula_command(
@@ -173,6 +188,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             project = {
+                "schema_version": 2,
                 "execution": {
                     "environment": {
                         "platform": {
@@ -205,6 +221,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary).resolve()
             project = {
+                "schema_version": 2,
                 "execution": {
                     "environment": {
                         "platform": {
