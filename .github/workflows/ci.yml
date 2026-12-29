@@ -56,7 +56,7 @@ jobs:
   macos-google-drive-keychain:
     if: >-
       github.event.action == 'labeled' &&
-      contains(github.event.pull_request.labels.*.name, 'run-k02-keychain')
+      github.event.label.name == 'run-k02-keychain'
     name: macOS Google Drive Keychain diagnostic
     runs-on: macos-15
     timeout-minutes: 30
