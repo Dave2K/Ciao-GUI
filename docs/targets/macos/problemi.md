@@ -63,10 +63,11 @@
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** DA SISTEMARE.
+- **Stato:** IN VERIFICA CI.
 - **Target:** macOS / Web browser E2E.
 - **Gravità/Priorità:** S2/P1.
 - **Problema:** `update_playwright()` ricrea sempre il virtualenv con `venv --clear` e invoca sempre l'installazione dei browser, anche quando il controllo iniziale può dimostrare che l'ambiente è già coerente. Questo elimina e ricostruisce un ambiente valido a ogni esecuzione.
-- **Correzione richiesta:** conservare il virtualenv quando l'interprete soddisfa il minimo dichiarato; aggiornare i pacchetti secondo la policy stable comune senza cancellare preventivamente l'ambiente; confrontare le revisioni browser attese con quelle installate e installare soltanto gli elementi mancanti o discordanti.
-- **Verifica richiesta:** test unitari per ambiente già conforme, virtualenv mancante/non valido, pacchetto mancante, browser mancante e revisione discordante; job GitHub Actions macOS Web E2E.
-- **Cronologia:** 2026-12-29 — problema individuato nella lettura di `update_playwright()`; nessuna correzione ancora applicata.
+- **Correzione applicata:** il virtualenv viene mantenuto quando è basato sull'interprete Homebrew configurato e soddisfa il minimo Python. Viene ricreato soltanto se assente, incompatibile o non valido. `pip list --outdated --format=json` e l'inventario installato selezionano soltanto i pacchetti mancanti/obsoleti; `pip` viene aggiornato soltanto quando risulta obsoleto. Le revisioni browser vengono confrontate con il `--dry-run` Playwright e installate soltanto se mancanti o discordanti.
+- **Verifica automatica:** aggiunti test per la creazione di un virtualenv mancante, il riuso dell'ambiente già conforme, l'aggiornamento selettivo dei pacchetti e l'installazione delle revisioni browser mancanti. Il job macOS Web E2E esegue la suite e il runner Web con il virtualenv dedicato.
+- **Stato residuo:** IN VERIFICA CI sul nuovo SHA; non dichiarato risolto prima del PASS.
+- **Cronologia:** 2026-12-29 — modifica e test unitari applicati; in attesa di Actions.

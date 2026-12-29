@@ -557,6 +557,79 @@ def _python_version_at_least(
 
 
 
+
+def _virtualenv_matches_base(
+    python: Path,
+    base_python: Path,
+    *,
+    root: Path,
+    minimum: str,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+) -> bool:
+    """Conserva il virtualenv soltanto se usa il Python base configurato e soddisfa il minimo."""
+    if not python.is_file() or not _python_version_at_least(
+        python, minimum, root=root, runner=runner,
+    ):
+        return False
+    base = run_required_command(
+        [str(base_python), "-c", "import sys; print(sys.prefix)"],
+        cwd=root, runner=runner, label="Verifica interprete Python base Playwright",
+    )
+    environment = run_optional_command(
+        [str(python), "-c", "import sys; print(sys.base_prefix)"],
+        cwd=root, runner=runner,
+    )
+    if environment.returncode != 0 or not (environment.stdout or "").strip():
+        return False
+    try:
+        base_prefix = Path(base.stdout.strip()).resolve()
+        environment_base = Path(environment.stdout.strip()).resolve()
+    except OSError:
+        return False
+    return base_prefix == environment_base
+
+
+def _playwright_packages_to_update(
+    python: Path,
+    packages: Sequence[str],
+    *,
+    root: Path,
+    runner: Callable[..., subprocess.CompletedProcess[str]] | None,
+) -> tuple[str, ...]:
+    """Restituisce soltanto i pacchetti configurati mancanti/obsoleti e pip se obsoleto."""
+    installed_result = run_required_command(
+        [str(python), "-m", "pip", "list", "--format=json"],
+        cwd=root, runner=runner, label="Inventario pacchetti Playwright",
+    )
+    outdated_result = run_required_command(
+        [str(python), "-m", "pip", "list", "--outdated", "--format=json"],
+        cwd=root, runner=runner, label="Verifica aggiornamenti pacchetti Playwright",
+    )
+    try:
+        installed_data = json.loads(installed_result.stdout or "[]")
+        outdated_data = json.loads(outdated_result.stdout or "[]")
+    except json.JSONDecodeError as error:
+        raise UpdateEnvironmentError(f"Inventario pip Playwright non valido: {error}") from error
+    if not isinstance(installed_data, list) or not isinstance(outdated_data, list):
+        raise UpdateEnvironmentError("Gli inventari pip Playwright devono essere array JSON.")
+
+    installed = {
+        str(item.get("name", "")).casefold()
+        for item in installed_data if isinstance(item, dict)
+    }
+    outdated = {
+        str(item.get("name", "")).casefold()
+        for item in outdated_data if isinstance(item, dict)
+    }
+    selected = [
+        package for package in packages
+        if package.casefold() not in installed or package.casefold() in outdated
+    ]
+    if "pip" in outdated:
+        selected.insert(0, "pip")
+    return tuple(dict.fromkeys(selected))
+
+
 def check_playwright(
     root: Path,
     reporter: Reporter,
@@ -627,7 +700,7 @@ def update_playwright(
     reporter: Reporter,
     project_document: dict[str, Any] | None = None,
 ) -> None:
-    """Crea il virtualenv Mac con la versione Python esplicita e installa Chromium."""
+    """Mantiene il virtualenv Playwright e aggiorna soltanto pacchetti/browser non conformi."""
     config = macos_playwright_settings(root, project_document)
     if config is None:
         return
@@ -647,27 +720,47 @@ def update_playwright(
         )
 
     virtualenv = config["virtualenv"]
-    virtualenv.parent.mkdir(parents=True, exist_ok=True)
-    run_required_command(
-        [str(base_python), "-m", "venv", "--clear", str(virtualenv)],
-        cwd=root, runner=runner, label="Creazione virtualenv Playwright macOS",
-    )
     python = virtualenv / "bin" / "python"
-    run_required_command(
-        [str(python), "-m", "pip", "install", "--upgrade", "pip"],
-        cwd=root, runner=runner, label="Aggiornamento pip virtualenv Playwright",
-    )
-    run_required_command(
-        [str(python), "-m", "pip", "install", "--upgrade", *config["packages"]],
-        cwd=root, runner=runner, label="Installazione Playwright macOS",
-    )
-    run_required_command(
-        [str(python), "-m", "playwright", "install", *config["browsers"]],
-        cwd=root, runner=runner, label="Installazione browser Playwright macOS",
-    )
-    if not check_playwright(root, reporter, brew=brew, runner=runner, project_document=project_document):
-        raise UpdateEnvironmentError("Installazione Playwright/Chromium macOS incompleta.")
+    if _virtualenv_matches_base(
+        python, base_python, root=root, minimum=config["python_minimum"], runner=runner,
+    ):
+        reporter.ok("Virtualenv Playwright esistente e compatibile: riutilizzato")
+    else:
+        virtualenv.parent.mkdir(parents=True, exist_ok=True)
+        run_required_command(
+            [str(base_python), "-m", "venv", "--clear", str(virtualenv)],
+            cwd=root, runner=runner, label="Creazione virtualenv Playwright macOS",
+        )
+        if not python.is_file():
+            raise UpdateEnvironmentError(
+                f"Creazione virtualenv terminata senza interprete Python: {python}"
+            )
+        reporter.ok("Virtualenv Playwright creato con il Python configurato")
 
+    packages_to_update = _playwright_packages_to_update(
+        python, config["packages"], root=root, runner=runner,
+    )
+    if packages_to_update:
+        run_required_command(
+            [str(python), "-m", "pip", "install", "--upgrade", *packages_to_update],
+            cwd=root, runner=runner,
+            label="Aggiornamento pacchetti Playwright alla release stabile",
+        )
+        reporter.ok("Pacchetti Playwright aggiornati: " + ", ".join(packages_to_update))
+    else:
+        reporter.ok("Pacchetti Playwright già aggiornati; nessuna installazione pip")
+
+    if not check_playwright(
+        root, reporter, brew=brew, runner=runner, project_document=project_document,
+    ):
+        run_required_command(
+            [str(python), "-m", "playwright", "install", *config["browsers"]],
+            cwd=root, runner=runner, label="Installazione revisioni browser Playwright mancanti",
+        )
+    if not check_playwright(
+        root, reporter, brew=brew, runner=runner, project_document=project_document,
+    ):
+        raise UpdateEnvironmentError("Installazione Playwright/Chromium macOS incompleta.")
 
 
 def check_macos(

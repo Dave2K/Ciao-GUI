@@ -232,27 +232,24 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             with self.assertRaisesRegex(module.UpdateEnvironmentError, "rimanere nella repository"):
                 module.macos_playwright_settings(root)
 
-    def test_update_playwright_uses_dedicated_python_and_installs_chromium(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary).resolve()
-            project = {
-                "schema_version": 2,
-                "execution": {
-                    "environment": {
-                        "platform": {
-                            "macos": {
-                                "targets": {
-                                    "web": {
-                                        "modules": {
-                                            "playwright": {
-                                                "enabled": True,
-                                                "python_minimum": "3.14.0",
-                                                "python_formula": "python@3.14",
-                                                "python_executable": "python3.14",
-                                                "virtualenv": "build/macos/web-e2e-venv",
-                                                "packages": ["playwright"],
-                                                "browsers": ["chromium"],
-                                            }
+    def _playwright_project(self, root: Path) -> dict:
+        return {
+            "schema_version": 2,
+            "execution": {
+                "environment": {
+                    "platform": {
+                        "macos": {
+                            "targets": {
+                                "web": {
+                                    "modules": {
+                                        "playwright": {
+                                            "enabled": True,
+                                            "python_minimum": "3.14.0",
+                                            "python_formula": "python@3.14",
+                                            "python_executable": "python3.14",
+                                            "virtualenv": "build/macos/web-e2e-venv",
+                                            "packages": ["playwright"],
+                                            "browsers": ["chromium"],
                                         }
                                     }
                                 }
@@ -260,39 +257,113 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                         }
                     }
                 }
-            }
-            (root / "project.json").write_text(json.dumps(project), encoding="utf-8")
+            },
+        }
+
+    def test_update_playwright_creates_missing_virtualenv_and_installs_missing_browser(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            project = self._playwright_project(root)
             python = root / "homebrew" / "bin" / "python3.14"
             python.parent.mkdir(parents=True)
             python.touch()
-
-            def runner(command, **kwargs):
-                return subprocess.CompletedProcess(command, 0, "Python 3.14.1\\n", "")
+            virtualenv_python = root / "build/macos/web-e2e-venv/bin/python"
+            commands = []
 
             def successful_command(command, **kwargs):
-                return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
+                commands.append(command)
+                if command[:3] == ["/opt/homebrew/bin/brew", "--prefix", "python@3.14"]:
+                    return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
+                if "-m" in command and "venv" in command:
+                    virtualenv_python.parent.mkdir(parents=True, exist_ok=True)
+                    virtualenv_python.touch()
+                if "pip" in command and "list" in command:
+                    return subprocess.CompletedProcess(command, 0, "[]", "")
+                return subprocess.CompletedProcess(command, 0, "", "")
 
-            with patch.object(module, "run_required_command", side_effect=successful_command) as run:
-                with patch.object(module, "check_playwright", return_value=True):
-                    module.update_playwright(
-                        root,
-                        which=lambda name: "/opt/homebrew/bin/brew",
-                        runner=runner,
-                        reporter=module.Reporter(output=lambda message: None),
-                    )
+            with patch.object(module, "_python_version_at_least", return_value=True):
+                with patch.object(module, "run_required_command", side_effect=successful_command) as run:
+                    with patch.object(module, "check_playwright", side_effect=[False, True]):
+                        module.update_playwright(
+                            root,
+                            which=lambda name: "/opt/homebrew/bin/brew",
+                            runner=None,
+                            reporter=module.Reporter(output=lambda message: None),
+                            project_document=project,
+                        )
 
-            commands = [call.args[0] for call in run.call_args_list]
-            self.assertEqual(commands[0], [
-                "/opt/homebrew/bin/brew", "--prefix", "python@3.14",
-            ])
-            self.assertEqual(commands[1], [
+            calls = [call.args[0] for call in run.call_args_list]
+            self.assertIn([
                 str(python), "-m", "venv", "--clear",
                 str(root / "build/macos/web-e2e-venv"),
-            ])
+            ], calls)
             self.assertIn([
-                str(root / "build/macos/web-e2e-venv/bin/python"),
-                "-m", "playwright", "install", "chromium",
-            ], commands)
+                str(virtualenv_python), "-m", "pip", "install", "--upgrade", "playwright",
+            ], calls)
+            self.assertIn([
+                str(virtualenv_python), "-m", "playwright", "install", "chromium",
+            ], calls)
+
+    def test_update_playwright_reuses_compliant_environment_without_reinstalling(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            project = self._playwright_project(root)
+            python = root / "homebrew" / "bin" / "python3.14"
+            python.parent.mkdir(parents=True)
+            python.touch()
+            virtualenv_python = root / "build/macos/web-e2e-venv/bin/python"
+            virtualenv_python.parent.mkdir(parents=True)
+            virtualenv_python.touch()
+            base_prefix = "/opt/homebrew/Cellar/python@3.14/3.14.2/Frameworks/Python.framework/Versions/3.14"
+            optional_calls = []
+
+            def optional(command, **kwargs):
+                optional_calls.append(command)
+                if command[0] == str(virtualenv_python):
+                    return subprocess.CompletedProcess(command, 0, base_prefix + "\n", "")
+                if command[0] == str(python):
+                    return subprocess.CompletedProcess(command, 0, base_prefix + "\n", "")
+                return subprocess.CompletedProcess(command, 0, "", "")
+
+            required_calls = []
+            def required(command, **kwargs):
+                required_calls.append(command)
+                return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
+
+            with patch.object(module, "_python_version_at_least", return_value=True):
+                with patch.object(module, "run_optional_command", side_effect=optional):
+                    with patch.object(module, "run_required_command", side_effect=required):
+                        with patch.object(module, "check_playwright", return_value=True) as check:
+                            module.update_playwright(
+                                root,
+                                which=lambda name: "/opt/homebrew/bin/brew",
+                                runner=None,
+                                reporter=module.Reporter(output=lambda message: None),
+                                project_document=project,
+                            )
+
+            self.assertEqual(len(check.call_args_list), 1)
+            self.assertEqual(len(required_calls), 1)
+            self.assertFalse(any("venv" in command for command in required_calls))
+            self.assertFalse(any("install" in command for command in required_calls))
+            self.assertTrue(any("pip" in command and "list" in command for command in required_calls + optional_calls))
+
+    def test_playwright_package_inventory_updates_only_missing_or_outdated_packages(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            python = root / "venv/bin/python"
+            calls = []
+            def required(command, **kwargs):
+                calls.append(command)
+                if "--outdated" in command:
+                    return subprocess.CompletedProcess(command, 0, '[{"name":"playwright","version":"1","latest_version":"2"}]', "")
+                return subprocess.CompletedProcess(command, 0, '[{"name":"playwright","version":"1"},{"name":"pip","version":"1"}]', "")
+            with patch.object(module, "run_required_command", side_effect=required):
+                selected = module._playwright_packages_to_update(
+                    python, ["playwright", "other-package"], root=root, runner=None
+                )
+            self.assertEqual(selected, ("playwright", "other-package"))
+            self.assertEqual(len(calls), 2)
 
     def test_other_formulas_use_homebrew_bottles(self):
         self.assertEqual(

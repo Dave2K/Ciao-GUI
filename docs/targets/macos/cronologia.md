@@ -18,6 +18,8 @@
 
 | 2026-12-29 (ora non riportata) | Centralizzazione updater macOS | Rimosse le liste hard-coded di formule/estensioni e le policy duplicate; updater derivato da `project.json`, MSRV da `Cargo.toml`, CLI `-c FILE` supportata. Correzione MAC-003 in verifica CI. |
 
+| 2026-12-29 (ora non riportata) | Playwright macOS idempotente | Il virtualenv dedicato viene riutilizzato se Python base/minimo sono conformi; pip/Playwright sono aggiornati solo se mancanti/obsoleti e i browser soltanto per revisioni mancanti/discordanti. MAC-004 in verifica CI. |
+
 **Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime su macOS; integrazione Web browser E2E predisposta con verifica locale pendente; job Native E2E macOS del run #592 cancellato prima dell'esecuzione; probe K02 rinviato all'ultimo passaggio.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
