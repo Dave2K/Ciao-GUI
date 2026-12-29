@@ -26,3 +26,12 @@ L'allineamento dei test funzionali Native Android/iOS è coordinato con la guida
 Distinguere sempre macOS Native desktop, iOS Simulator e iPhone reale.
 
 **Ultimo aggiornamento:** 2026-12-29.
+## Perimetro non implementato — installazione iniziale macOS
+
+Nel progetto non è stata finora presa in considerazione la realizzazione di un installer o di una procedura automatizzata per predisporre da zero l'ambiente macOS, equivalente a quella disponibile per Ubuntu VM. **Questa funzionalità non esiste:** non sono presenti task o script Ciao-GUI per l'installazione iniziale completa dell'host.
+
+L'unico flusso di gestione dell'ambiente macOS attualmente implementato è la task VS Code **30 UPDATE - Verifica e aggiorna ambiente**, che aggiorna e completa i componenti dichiarati in `project.json` quando i prerequisiti di base sono già disponibili.
+
+L'installazione iniziale automatizzata non è un'attività pianificata né un TODO operativo. Verrà presa in considerazione soltanto su richiesta esplicita.
+
+**Ultimo aggiornamento:** 2026-12-29.

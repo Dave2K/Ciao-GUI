@@ -12,38 +12,13 @@ La root del clone locale è mantenuta esclusivamente in [Workspace e sincronizza
 - [iOS](../ios/README.md)
 - [Web](../web/README.md)
 
-## Nuova installazione — bootstrap dell'host
+## Installazione iniziale dell'ambiente
 
-Questa sezione si applica a una VM/macchina macOS appena installata o priva dell'ambiente di sviluppo. **La task 30 UPDATE non è un installer iniziale:** richiede che siano già disponibili Homebrew, Rustup/Cargo, il repository e Xcode completo.
+Il progetto **non dispone di un installer o di una procedura automatizzata di bootstrap per macOS**. La predisposizione iniziale di una VM/macchina nuova non è stata progettata né implementata: non esistono task o script Ciao-GUI che installino da zero l'intero ambiente di sviluppo.
 
-1. **Apple Command Line Tools.** Nel Terminale eseguire `xcode-select --install` e completare l'installazione proposta da macOS. Le Command Line Tools forniscono Git e gli strumenti di compilazione di base. Se Xcode completo è già installato, include le proprie Command Line Tools e non è necessario installare separatamente il pacchetto.
-2. **Xcode completo.** Installare Xcode da un canale ufficiale Apple (App Store oppure [Apple Developer Downloads](https://developer.apple.com/download/all/)). Ciao-GUI richiede Xcode completo: le sole Command Line Tools non forniscono tutti gli strumenti Xcode e Simulator necessari. Aprire Xcode almeno una volta e completare l'installazione dei componenti richiesti. Selezionare la toolchain e accettare la licenza:
+L'unico flusso di gestione dell'ambiente macOS implementato è la task VS Code **30 UPDATE - Verifica e aggiorna ambiente**. Questa task opera su un host già predisposto e richiede che siano già disponibili Xcode completo, Homebrew, Rustup/Cargo, Visual Studio Code, il comando `code` e il clone del repository. Non sostituisce un installer iniziale e non prepara da sola un host vuoto.
 
-   ```bash
-   sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer
-   sudo xcodebuild -license accept
-   xcode-select -p
-   xcodebuild -version
-   xcrun simctl list devices available
-   ```
-
-   Se Xcode è installato in un percorso diverso, adattare il percorso passato a `xcode-select --switch`.
-3. **Homebrew.** Installare il package manager dalla [procedura ufficiale](https://brew.sh/). Su Apple Silicon il prefisso predefinito è `/opt/homebrew`. Al termine applicare al profilo della shell le istruzioni `brew shellenv` mostrate dall'installer, aprire un nuovo Terminale e verificare con `brew --version`. Le Command Line Tools devono essere disponibili per compilare eventuali formule da sorgente.
-4. **Rustup e Cargo.** Installare Rust con la [procedura ufficiale rustup](https://rust-lang.org/install/):
-
-   ```bash
-   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-   source "$HOME/.cargo/env"
-   rustup --version
-   cargo --version
-   ```
-
-   Se il terminale viene riaperto dopo l'installazione, non è necessario eseguire nuovamente `source`.
-5. **Visual Studio Code.** Scaricare la versione macOS adatta ad Apple Silicon dalla [pagina ufficiale](https://code.visualstudio.com/docs/setup/mac), aprire il DMG e spostare l'app in `/Applications`. In VS Code eseguire dalla Command Palette (Cmd+Shift+P) il comando **Shell Command: Install 'code' command in PATH**, quindi riaprire il Terminale e verificare `code --version`. Il comando `code` è necessario affinché la task 30 possa gestire le estensioni.
-6. **Repository e workspace.** Clonare/sincronizzare Ciao-GUI seguendo la procedura e il percorso canonici in [Workspace e sincronizzazione Git](../../comuni/workspace-e-sincronizzazione.md), quindi aprire `Ciao-GUI.macOS.code-workspace` in VS Code.
-7. **Aggiornamento dei componenti di progetto.** Solo dopo aver completato i prerequisiti precedenti eseguire la task VS Code **30 UPDATE - Verifica e aggiorna ambiente**.
-
-Le versioni di Xcode e di macOS vanno scelte in base alla compatibilità ufficiale Apple con la versione del sistema guest e con i dispositivi/runtime da usare. La task 30 verifica Xcode ma non lo installa.
+L'eventuale realizzazione di un installer iniziale macOS è fuori dal perimetro attuale e verrà considerata soltanto su richiesta esplicita; non costituisce un'attività pianificata o un TODO operativo.
 
 ## Aggiornamenti ordinari di macOS e delle applicazioni
 

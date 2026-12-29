@@ -1,8 +1,8 @@
 # Toolchain — macOS desktop
 
-## Installazione iniziale
+## Perimetro dell'installazione iniziale
 
-Per predisporre un Mac/VM nuovo seguire prima la sezione [Nuova installazione — bootstrap dell'host](ambiente.md#nuova-installazione--bootstrap-dellhost). In particolare, la task 30 presuppone che Homebrew, Rustup/Cargo e Xcode completo siano già installati; non è lo strumento che installa questi prerequisiti di base.
+Non esiste una procedura o task Ciao-GUI per installare da zero la toolchain macOS. La task 30 è esclusivamente il flusso di aggiornamento dell'ambiente già predisposto e richiede che i prerequisiti (Xcode completo, Homebrew, Rustup/Cargo, VS Code e repository) siano già presenti. Un installer iniziale non è pianificato e sarà considerato soltanto su richiesta esplicita.
 
 ## Xcode e Command Line Tools
 
@@ -20,7 +20,9 @@ Dopo l'installazione o un aggiornamento di Xcode, aprirlo almeno una volta e com
 
 ## Rust
 
-Installare inizialmente Rust tramite [rustup](https://rust-lang.org/install/), come descritto nella guida di bootstrap. Verificare:
+Rustup e Cargo devono essere già presenti prima di eseguire la task 30. Il progetto non fornisce un installer macOS per installarli da zero.
+
+Per verificare un'installazione esistente:
 
 ```bash
 rustup --version
@@ -29,7 +31,7 @@ cargo --version
 rustup show active-toolchain
 ```
 
-La task 30 aggiorna rustup quando possibile e la toolchain stable, installa rustfmt/clippy e i target dichiarati in `project.json`: WebAssembly, iOS device e simulatore per l'architettura dell'host. Su Apple Silicon il target Simulator è `aarch64-apple-ios-sim`; il target device è `aarch64-apple-ios`.
+La task 30 aggiorna rustup quando possibile e la toolchain stable, installa/aggiorna rustfmt e clippy e assicura i target dichiarati in `project.json`: WebAssembly, iOS device e simulatore per l'architettura dell'host. Su Apple Silicon il target Simulator è `aarch64-apple-ios-sim`; il target device è `aarch64-apple-ios`. Questo comportamento presuppone che Rustup sia già installato.
 
 ## Homebrew e strumenti di progetto
 
