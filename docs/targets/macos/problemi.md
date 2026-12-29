@@ -76,11 +76,11 @@
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** DA COMPLETARE.
+- **Stato:** IN VERIFICA CI.
 - **Target:** macOS / Web Debug e Release.
 - **Gravità/Priorità:** S2/P2.
 - **Problema:** le task VS Code condivise `03 RUN - Web Debug` e `04 RUN - Web Release` usano su macOS `with-modern-bash.sh` e `run-webOS-macos.sh`. Il launcher Python condiviso `run-webOS.py` rileva già Darwin, legge il build layout host macOS e il requisito minimo Trunk da `project.json`, applica la configurazione dei log e disabilita l'avvio automatico del backend locale su macOS; la suite contiene già un test che verifica quest'ultimo comportamento. La variante Bash mantiene quindi una seconda implementazione del flusso Web macOS e lascia inutilizzata la capacità Python esistente.
-- **Conseguenza:** le task Web macOS non usano ancora il launcher Python comune; il comportamento effettivamente invocato dal workspace macOS e la compatibilità macOS del launcher condiviso non sono verificati insieme.
-- **Verifica dell'audit:** `.vscode/tasks.json` instrada entrambe le task al wrapper Bash moderno; `run-webOS.py` supporta già `Darwin` e `host.macos`; `test_run_web_os.py` include `test_main_macos_skips_local_backend`. La CI macOS Web esegue la suite host-aware e il browser E2E, ma la task VS Code non invoca ancora il launcher Python.
-- **Prossimo passo:** aggiungere asserzioni di regressione sul build layout/log/Trunk macOS, aggiornare le due override `osx` a `python3 scripts/run/run-webOS.py --debug|--release`, verificare la validazione delle task e la CI `macos-web-e2e`; aggiornare inventario e guide. Mantenere lo shell soltanto come riferimento legacy finché tutti i consumer siano verificati.
-- **Cronologia:** 2026-12-29 — lacuna individuata durante la revisione delle task Web macOS; nessuna modifica applicativa ancora effettuata.
+- **Conseguenza:** risolta per l'instradamento: le task Web macOS ora usano il launcher Python comune; resta da confermare la suite host-aware e l'E2E Web su Actions.
+- **Correzione applicata:** gli override `osx` delle task 03/04 invocano `python3 scripts/run/run-webOS.py --debug|--release`; gli override Linux e Windows restano invariati. Rafforzato `test_main_macos_skips_local_backend` per verificare Trunk, build layout macOS, `CIAO_GUI_LOG_DIR` e mancato avvio backend; aggiunto test statico delle due task VS Code.
+- **Verifica residua:** attendere la CI `macos-web-e2e` sul commit di correzione; il job esegue i test unitari host-aware e il Web browser E2E su `macos-15`. La task non è stata avviata interattivamente su una VM macOS in questo intervento. Il file Bash resta come riferimento legacy non invocato.
+- **Cronologia:** 2026-12-29 — registrata la lacuna; override task migrati a Python, test di regressione aggiunti; CI macOS Web in verifica.

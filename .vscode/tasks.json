@@ -154,7 +154,7 @@
         "scripts/run/run-webOS-macos.sh",
         "--debug"
       ],
-      "detail": "Su Linux avvia il launcher Python run-webOS.py in Debug; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
+      "detail": "Su Linux e macOS usa il launcher Python condiviso run-webOS.py in Debug/Release; il backend Google Drive locale viene avviato automaticamente solo su Linux. Su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -177,10 +177,9 @@
         "options": {
           "cwd": "${workspaceFolder}"
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-webOS-macos.sh",
+          "scripts/run/run-webOS.py",
           "--debug"
         ]
       },
@@ -217,7 +216,7 @@
         "scripts/run/run-webOS-macos.sh",
         "--release"
       ],
-      "detail": "Su Linux avvia il launcher Python run-webOS.py in Release; su macOS usa il launcher Bash con Bash moderno; su Windows usa il launcher PowerShell.",
+      "detail": "Su Linux e macOS usa il launcher Python condiviso run-webOS.py in Debug/Release; il backend Google Drive locale viene avviato automaticamente solo su Linux. Su Windows usa il launcher PowerShell.",
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -240,10 +239,9 @@
         "options": {
           "cwd": "${workspaceFolder}"
         },
-        "command": "bash",
+        "command": "python3",
         "args": [
-          "scripts/lib/with-modern-bash.sh",
-          "scripts/run/run-webOS-macos.sh",
+          "scripts/run/run-webOS.py",
           "--release"
         ]
       },

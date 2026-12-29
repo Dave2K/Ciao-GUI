@@ -44,4 +44,6 @@
 - Gli esiti di test per host/target restano nei rispettivi documenti `testing.md`.
 - Gli stati e i trace dedicati agli strumenti restano nella loro documentazione canonica.
 
+| 29 dicembre 2026 | MAC-005: task Web macOS instradate al launcher Python | Le task 03/04 usano ora `run-webOS.py` su macOS; aggiornati test Darwin, validatore task e guide. Verifica Actions macOS Web pendente. | [Problemi macOS](../targets/macos/problemi.md#mac-005), [PR #65](https://github.com/Dave2K/Ciao-GUI/pull/65) |
+
 **Ultimo aggiornamento:** 2026-12-29 — registrato l'audit della centralizzazione degli updater: gap Windows K18, senza modifiche al codice.

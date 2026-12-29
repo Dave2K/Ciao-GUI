@@ -28,6 +28,23 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
 
+    def test_macos_web_debug_and_release_tasks_use_shared_python_launcher(self) -> None:
+        tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
+        by_label = {task["label"]: task for task in tasks}
+        cases = {
+            "[.vscode/tasks.json] 03 RUN - Web Debug": "--debug",
+            "[.vscode/tasks.json] 04 RUN - Web Release": "--release",
+        }
+
+        for label, profile in cases.items():
+            task = by_label[label]
+            self.assertEqual(task["osx"]["command"], "python3")
+            self.assertEqual(task["osx"]["args"], ["scripts/run/run-webOS.py", profile])
+            self.assertEqual(task["osx"]["options"]["cwd"], "${workspaceFolder}")
+            self.assertNotIn("run-webOS-macos.sh", task["osx"]["args"])
+            self.assertNotIn("with-modern-bash.sh", task["osx"]["args"])
+
+
     def test_linux_android_debug_task_uses_run_debug_scenario(self) -> None:
         workspace_path = ROOT / "Ciao-GUI.Linux.code-workspace"
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))

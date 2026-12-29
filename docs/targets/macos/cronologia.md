@@ -29,6 +29,8 @@
 
 | 2026-12-29 (ora non riportata) | MAC-005 registrato — task Web macOS ancora su Bash | Le task 03/04 usano `with-modern-bash.sh` e `run-webOS-macos.sh` benché `run-webOS.py` supporti già Darwin e il build layout macOS da `project.json`. Registrato MAC-005; correzione e verifica host-aware/CI ancora da eseguire. | [Problemi macOS](problemi.md#mac-005), [PR #65](https://github.com/Dave2K/Ciao-GUI/pull/65) |
 
-**Ultimo aggiornamento:** 2026-12-29 — task 30 e Native Desktop UI E2E verificati a runtime; registrato MAC-005 per instradamento Web Bash/Python; Web browser E2E e probe K02 ancora da verificare.
+| 2026-12-29 (ora non riportata) | MAC-005 — task Web Debug/Release migrate al launcher Python | Le override macOS in `.vscode/tasks.json` invocano `run-webOS.py`; aggiunte asserzioni host Darwin per build layout/log/Trunk e test statico task VS Code. Shell macOS mantenuto come riferimento legacy non invocato. CI macOS Web in verifica. | [Problemi macOS](problemi.md#mac-005), [PR #65](https://github.com/Dave2K/Ciao-GUI/pull/65) |
+
+**Ultimo aggiornamento:** 2026-12-29 — task 03/04 Web macOS migrate al launcher Python; suite host-aware e browser E2E in verifica CI; probe K02 rinviato all'ultimo passaggio.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.
