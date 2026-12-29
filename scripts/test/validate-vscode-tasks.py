@@ -385,7 +385,7 @@ def validate_repository(root: Path) -> list[str]:
                     )
             elif not re.match(r"^\d{2} \[WS\] ", label) and not label.startswith(f"[{source}] "):
                 errors.append(
-                    f"{source}: la label {label!r} deve iniziare con '[WS] ' "
+                    f"{source}: la label {label!r} deve iniziare con il numero d'ordine seguito da '[WS] ' "
                     "oppure mantenere il prefisso legacy del workspace."
                 )
 
