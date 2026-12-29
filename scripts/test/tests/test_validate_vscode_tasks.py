@@ -53,6 +53,10 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertIs(android["linux"]["presentation"]["clear"], False)
         self.assertEqual(android_tools["linux"]["presentation"]["panel"], "shared")
         self.assertIs(android_tools["linux"]["presentation"]["clear"], False)
+        self.assertEqual(android["linux"]["presentation"]["reveal"], "always")
+        self.assertIs(android["linux"]["presentation"]["focus"], True)
+        self.assertEqual(android_tools["linux"]["presentation"]["reveal"], "always")
+        self.assertIs(android_tools["linux"]["presentation"]["focus"], True)
 
     def test_linux_aggregate_test_dependencies_share_terminal_without_clearing_it(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]

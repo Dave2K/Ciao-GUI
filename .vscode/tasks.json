@@ -570,8 +570,10 @@
           "cwd": "${workspaceFolder}"
         },
         "presentation": {
+          "reveal": "always",
           "panel": "shared",
-          "clear": false
+          "clear": false,
+          "focus": true
         }
       },
       "problemMatcher": [],
@@ -623,8 +625,10 @@
           "cwd": "${workspaceFolder}"
         },
         "presentation": {
+          "reveal": "always",
           "panel": "shared",
-          "clear": false
+          "clear": false,
+          "focus": true
         }
       },
       "problemMatcher": [],

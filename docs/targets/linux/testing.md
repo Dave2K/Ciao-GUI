@@ -42,7 +42,9 @@ La suite legge timeout, interprete Playwright, directory di build, log e report 
 
 La task `10 TEST - Esegue tutti i test` esegue in sequenza le dipendenze 09, 11, 12, 13, 14, 15, 16 e 17. Nei rispettivi override Linux, tutte condividono lo stesso terminale integrato (`presentation.panel: shared`) e dichiarano `presentation.clear: false`: l'output dei passaggi resta nello stesso pannello e non viene cancellato a ogni avvio della dipendenza.
 
-`clear` controlla soltanto la cancellazione del contenuto e non crea o apre terminali. È `panel: dedicated` o `panel: new` a separare i pannelli. Gli override Linux delle task 14 e 15 sostituiscono il precedente comportamento dedicato senza cambiare la presentazione usata dagli altri host.
+Le task Android 16 e 17 dichiarano inoltre `presentation.reveal: always` e `presentation.focus: true`. I target `android` e `android-tools` chiamano `choose_avd()` senza richiedere obbligatoriamente `--avd-name`, quindi la selezione dell'emulatore avviene tramite input interattivo: il terminale deve essere visibile e ricevere il focus da tastiera. La sola condivisione del pannello non garantisce il focus.
+
+`clear` controlla soltanto la cancellazione del contenuto; `focus` controlla il focus del terminale. È `panel: dedicated` o `panel: new` a separare i pannelli. Gli override Linux delle task 14 e 15 sostituiscono il precedente comportamento dedicato senza cambiare la presentazione usata dagli altri host.
 
 ## Verifiche specifiche di Linux
 
