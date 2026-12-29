@@ -189,6 +189,12 @@ def capture_android_target_avd_state(
     return running_avds(adb, emulator).get(avd_name)
 
 
+def report_android_target_avd_state(message: str) -> None:
+    """Mostra in modalità verbose lo stato AVD ripristinato dal target."""
+    if VERBOSE:
+        print(f"[PASS] Ripristino stato iniziale AVD: {message}", flush=True)
+
+
 def run_adb_command_with_warning(
     command: list[str],
     *,
@@ -262,12 +268,16 @@ def finalize_android_target_avd(
             raise AvdSelectionError(
                 f"L'AVD già attivo all'ingresso ({initial_serial}) non risulta più pronto al termine."
             )
-        return f"AVD preesistente {initial_serial} mantenuto acceso."
+        message = f"AVD preesistente {initial_serial} mantenuto acceso."
+        report_android_target_avd_state(message)
+        return message
     serial = selected_serial
     if not serial and avd_name:
         serial = active.get(avd_name)
     if not serial or serial not in active.values():
-        return "AVD target già spento; nessuno shutdown necessario."
+        message = "AVD target già spento; nessuno shutdown necessario."
+        report_android_target_avd_state(message)
+        return message
     if not serial.startswith("emulator-"):
         raise AvdSelectionError(f"Il seriale target {serial!r} non identifica un AVD.")
     if timeout <= 0 or adb_timeout <= 0 or warning_after < 0:
@@ -318,7 +328,9 @@ def finalize_android_target_avd(
             f"{devices.stdout.strip()[-1000:]}"
         )
         if not present:
-            return f"AVD avviato dalla suite ({serial}) arrestato e disconnesso da ADB."
+            message = f"AVD avviato dalla suite ({serial}) arrestato e disconnesso da ADB."
+            report_android_target_avd_state(message)
+            return message
         elapsed = time.monotonic() - started
         if not warned and warning_after > 0 and elapsed >= warning_after:
             print(

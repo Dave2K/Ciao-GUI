@@ -113,6 +113,8 @@ class AndroidAvdPropagationTests(unittest.TestCase):
         self.assertIn("WARNING [Android/test-suite]", output.getvalue())
         self.assertIn("emulator-5554", output.getvalue())
         self.assertIn("wait_time=0.2s", output.getvalue())
+        self.assertIn("[PASS] Ripristino stato iniziale AVD:", output.getvalue())
+        self.assertIn("arrestato e disconnesso da ADB", output.getvalue())
 
     def test_aggregate_cleanup_hard_timeout_reports_last_adb_state(self) -> None:
         active = {"Pixel_Phone": "emulator-5554"}
