@@ -33,6 +33,8 @@
 | 29 dicembre 2026 | Audit centralizzazione updater e pacchetti | Centralizzazione confermata per gli updater Python Linux/macOS; definite le policy minime per Rust/MSRV, Python, Trunk, JDK, Bash e Playwright. K18 rileva che il task Windows usa PowerShell senza leggere `project.json` e non applica tutte le soglie dichiarate. Nessuna modifica applicativa; intervento rinviato alla fase Windows. | [Audit centralizzazione](../comuni/audit-centralizzazione-pacchetti.md), [K18](../comuni/problemi-trasversali.md), [PR #65](https://github.com/Dave2K/Ciao-GUI/pull/65) |
 | 28 dicembre 2026 | Esclusione system image Android Preview/Canary | Selezione limitata a percorsi API numerici associati a SDK Platform stabili; PR CI 6/6 PASS, integrazione in `main`; CI post-merge in corso | [PR #60](https://github.com/Dave2K/Ciao-GUI/pull/60), commit [151d5afa](https://github.com/Dave2K/Ciao-GUI/commit/151d5afa31492c4226e574d8fa46636a095d3041), [run main](https://github.com/Dave2K/Ciao-GUI/actions/runs/52254171660) |
 
+| 29 dicembre 2026 | Matrice degli stati strumenti per host e target | Inventario canonico aggiornato con colonne separate per Linux host, Android AVD Phone/Tablet, Windows host, macOS host, iOS Simulator e iPhone reale. Corrette le vecchie indicazioni `IN CORSO` della run #642 cancellata; la CI #655 sulla head `23d3592d` ha validazione e suite Python PASS, job Linux/Android in corso e job macOS in coda. Simulator e iPhone restano DA TESTARE. | [Stato strumenti](../comuni/stato-strumenti.md), [CI #655](https://github.com/Dave2K/Ciao-GUI/actions/runs/52493241222) |
+
 [PR #5](https://github.com/Dave2K/Ciao-GUI/pull/5), relativo alla centralizzazione delle azioni condivise To Do Web, è stato chiuso senza merge e non è indicato come modifica entrata in main.
 
 ## Regole
@@ -46,6 +48,6 @@
 
 | 29 dicembre 2026 | MAC-005 risolto: task Web macOS e browser E2E | Task 03/04 su `run-webOS.py`; test Darwin e validatore mapping PASS; job macOS Web browser E2E della [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860) success con 15 verifiche browser PASS sul commit `12c05f0f`. | [Problemi macOS](../targets/macos/problemi.md#mac-005), [Testing](../targets/macos/testing.md) |
 
-| 29 dicembre 2026 | macOS: updater centralizzato e Native UI E2E verificati | MAC-003/004 risolti dalla suite host-aware PASS e Native Desktop UI E2E PASS (7 scenari) nella [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), commit `12c05f0f`. MAC-005 resta in verifica per il Web browser E2E. | [Testing macOS](../targets/macos/testing.md), [Problemi macOS](../targets/macos/problemi.md) |
+| 29 dicembre 2026 | macOS: updater centralizzato e Native UI E2E verificati | MAC-003/004/005 risolti: suite host-aware PASS, Native Desktop UI E2E PASS (7 scenari) e Web browser E2E PASS (15 verifiche) nella [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), commit `12c05f0f`. | [Testing macOS](../targets/macos/testing.md), [Problemi macOS](../targets/macos/problemi.md) |
 
-**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con suite host-aware, Web browser E2E (15 verifiche) e Native Desktop UI E2E (7 scenari) PASS nella run #651.
+**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti nella run #651; matrice host/target aggiornata con le evidenze e lo stato della CI #655 sulla head verificata.
