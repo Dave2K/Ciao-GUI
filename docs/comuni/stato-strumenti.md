@@ -4,7 +4,7 @@
 
 Questo documento è la fonte canonica per lo stato della conversione degli script e per l'adozione dello standard JSON. Viene aggiornato insieme a ogni fase significativa della migrazione.
 
-La strategia multipiattaforma resta **Linux → Windows → macOS/iOS**. La centralizzazione in `project.json` ha stabilito il contratto condiviso per la tranche Linux/Android; la fase macOS è stata ora riaperta esplicitamente. In questa fase la conversione degli script Bash specifici macOS/iOS in Python procede insieme all'audit delle componenti Python già presenti nel flusso Linux che devono funzionare anche su host macOS. La logica realmente condivisa va mantenuta in Python comune, con adattatori per le differenze di host e verifiche registrate separatamente. Windows resta fuori dal perimetro operativo corrente. L'allineamento dei test funzionali Android/iOS è descritto nelle guide testing dei rispettivi target: gli scenari applicativi si confrontano, gli strumenti infrastrutturali restano specifici. La valutazione delle sovrapposizioni e dei confini tra logica comune e adapter host è registrata nell'[audit delle duplicazioni script](audit-duplicazioni-script.md).
+La strategia multipiattaforma resta **Linux → Windows → macOS/iOS**. La centralizzazione in `project.json` ha stabilito il contratto condiviso per la tranche Linux/Android; la fase macOS è stata parcheggiata il 2026-12-29 per passaggio operativo a Linux, con K02 ancora aperto. Per indicazione dell'utente, il contesto attivo torna a Linux con priorità alla piena operatività di VS Code e del progetto Ciao-GUI. In questa fase la conversione degli script Bash specifici macOS/iOS in Python procede insieme all'audit delle componenti Python già presenti nel flusso Linux che devono funzionare anche su host macOS. La logica realmente condivisa va mantenuta in Python comune, con adattatori per le differenze di host e verifiche registrate separatamente. Windows resta fuori dal perimetro operativo corrente. L'allineamento dei test funzionali Android/iOS è descritto nelle guide testing dei rispettivi target: gli scenari applicativi si confrontano, gli strumenti infrastrutturali restano specifici. La valutazione delle sovrapposizioni e dei confini tra logica comune e adapter host è registrata nell'[audit delle duplicazioni script](audit-duplicazioni-script.md).
 
 Gli esiti ammessi nella matrice sono:
 - **PASS** — prova eseguita e superata, con host/target e riferimento all'evidenza;
@@ -43,7 +43,10 @@ I test eseguiti nell'ambiente di sviluppo dell'assistente sono registrati separa
 
 L'orchestratore generale non va confuso con `tools/android/app-test-runner/`, che è specifico della pipeline di test Android e resta indipendente da questa decisione.
 
-### Perimetro della fase macOS attualmente aperta
+### Perimetro della fase macOS parcheggiata
+
+**Stato:** sospesa il 2026-12-29. K02 resta aperto, con assenza di firma verificata e ACL personale da ispezionare; riprendere soltanto dopo la fase Linux e senza modificare il profilo di sicurezza senza autorizzazione esplicita.
+
 
 La fase comprende:
 1. conversione progressiva Bash macOS/iOS → Python, un singolo script alla volta, con test e confronto comportamentale;
