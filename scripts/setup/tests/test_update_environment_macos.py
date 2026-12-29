@@ -354,7 +354,7 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
                                 project_document=project,
                             )
 
-            self.assertEqual(len(check.call_args_list), 2)
+            self.assertEqual(len(check.call_args_list), 1)
             self.assertEqual(len(required_calls), 4)
             self.assertFalse(any("venv" in command for command in required_calls))
             self.assertFalse(any("install" in command for command in required_calls))

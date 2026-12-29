@@ -966,7 +966,8 @@ def update_playwright(config: dict[str, Any]) -> None:
     if missing:
         raise OperationError("Pacchetti Playwright non installati: " + ", ".join(sorted(missing)))
 
-    if not check_playwright(config):
+    browser_ready = check_playwright(config)
+    if not browser_ready:
         if not dependency_commands or not browser_commands:
             raise ConfigError(
                 "Playwright non conforme ma install_commands non dichiara install-deps/install browser."
@@ -975,8 +976,8 @@ def update_playwright(config: dict[str, Any]) -> None:
             command(arguments, capture=False)
         for arguments in browser_commands:
             command(arguments, capture=False)
-    if not check_playwright(config):
-        raise OperationError("Installazione Playwright/browser incompleta.")
+        if not check_playwright(config):
+            raise OperationError("Installazione Playwright/browser incompleta.")
 
 
 def marketplace_versions() -> dict[str, str]:
