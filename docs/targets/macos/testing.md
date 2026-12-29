@@ -2,6 +2,8 @@
 
 **Host:** VM macOS. **Target:** Native desktop.
 
+**Stato fase (2026-12-29): PARCHEGGIATA.** La suite Python host-aware e gli E2E Native Desktop/Web hanno baseline PASS nella run Actions #663 (13 gruppi, 282 test Python; job Native e Web success). MAC-003/004/005 sono risolti. K02 resta non risolto: bundle e binario risultano senza firma, mentre l'ACL del Keychain personale non è ancora stata ispezionata. Il dettaglio e il passo di ripresa sono registrati in [Problemi K02](problemi.md#k02-google-drive-native-macos-richiede-la-password-di-sistema). La fase non viene riaperta durante il lavoro Linux.
+
 ## Comandi
 
 La discovery dei test unitari Python è disponibile su macOS:
