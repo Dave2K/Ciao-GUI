@@ -22,8 +22,8 @@ class VscodeTaskValidationTests(unittest.TestCase):
     def test_all_tests_task_runs_vscode_task_validation(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
         by_label = {task["label"]: task for task in tasks}
-        aggregate = by_label["10 TEST - Esegue tutti i test"]
-        validation = by_label["09 TEST - Runner e configurazione VS Code"]
+        aggregate = by_label["[.vscode/tasks.json] 10 TEST - Esegue tutti i test"]
+        validation = by_label["[.vscode/tasks.json] 09 TEST - Runner e configurazione VS Code"]
 
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
@@ -33,7 +33,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "05 RUN - Android Debug (Linux)"
+            if item["label"] == "[Ciao-GUI.Linux.code-workspace] 05 RUN - Android Debug (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_debug"])
@@ -43,7 +43,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
         workspace = json.loads(workspace_path.read_text(encoding="utf-8"))
         task = next(
             item for item in workspace["tasks"]["tasks"]
-            if item["label"] == "06 RUN - Android Release (Linux)"
+            if item["label"] == "[Ciao-GUI.Linux.code-workspace] 06 RUN - Android Release (Linux)"
         )
 
         self.assertEqual(task["args"][-2:], ["--scenario", "run_release"])
@@ -177,7 +177,7 @@ class VscodeTaskValidationTests(unittest.TestCase):
             vscode = root / ".vscode"
             vscode.mkdir()
             (vscode / "tasks.json").write_text(
-                '{"version":"2.0.0","tasks":[{"label":"shared","type":"process","command":"python"}]}',
+                '{"version":"2.0.0","tasks":[{"label":"[.vscode/tasks.json] shared","type":"process","command":"python"}]}',
                 encoding="utf-8",
             )
             (root / "test.code-workspace").write_text(

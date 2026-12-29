@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "09 TEST - Runner e configurazione VS Code",
+      "label": "[.vscode/tasks.json] 09 TEST - Runner e configurazione VS Code",
       "type": "process",
       "command": "python3",
       "args": [
@@ -39,7 +39,7 @@
       "detail": "Valida .vscode/tasks.json e i workspace .code-workspace, quindi esegue i test del runner e dell'utility check-pull."
     },
     {
-      "label": "01 RUN - Desktop Debug",
+      "label": "[.vscode/tasks.json] 01 RUN - Desktop Debug",
       "type": "process",
       "command": "cargo",
       "detail": "Compila e avvia l'applicazione desktop in Debug, senza ottimizzazioni e senza collegare CodeLLDB.",
@@ -92,7 +92,7 @@
       ]
     },
     {
-      "label": "02 RUN - Desktop Release",
+      "label": "[.vscode/tasks.json] 02 RUN - Desktop Release",
       "type": "process",
       "command": "cargo",
       "detail": "Compila e avvia l'applicazione desktop in Release (ottimizzata) senza collegare CodeLLDB.",
@@ -147,7 +147,7 @@
       ]
     },
     {
-      "label": "03 RUN - Web Debug",
+      "label": "[.vscode/tasks.json] 03 RUN - Web Debug",
       "type": "process",
       "command": "bash",
       "args": [
@@ -210,7 +210,7 @@
       "isBackground": true
     },
     {
-      "label": "04 RUN - Web Release",
+      "label": "[.vscode/tasks.json] 04 RUN - Web Release",
       "type": "process",
       "command": "bash",
       "args": [
@@ -273,14 +273,14 @@
       "isBackground": true
     },
     {
-      "label": "10 TEST - Esegue tutti i test",
+      "label": "[.vscode/tasks.json] 10 TEST - Esegue tutti i test",
       "dependsOn": [
-        "09 TEST - Runner e configurazione VS Code",
-        "11 TEST - ciao-core",
-        "12 TEST - Cloud Native",
-        "13 TEST - Cloud Web",
-        "14 TEST - Desktop",
-        "15 TEST - Web"
+        "[.vscode/tasks.json] 09 TEST - Runner e configurazione VS Code",
+        "[.vscode/tasks.json] 11 TEST - ciao-core",
+        "[.vscode/tasks.json] 12 TEST - Cloud Native",
+        "[.vscode/tasks.json] 13 TEST - Cloud Web",
+        "[.vscode/tasks.json] 14 TEST - Desktop",
+        "[.vscode/tasks.json] 15 TEST - Web"
       ],
       "dependsOrder": "sequence",
       "detail": "Esegue in sequenza validazione configurazione VS Code e test del runner, test Rust, suite desktop prevista per il sistema operativo corrente e test E2E Web con Playwright. Su Linux include anche manifest, format, Native check, logging, storage e shell. Non include il controllo di compilazione Native autonomo nella task 20.",
@@ -288,7 +288,7 @@
       "group": "test"
     },
     {
-      "label": "11 TEST - ciao-core",
+      "label": "[.vscode/tasks.json] 11 TEST - ciao-core",
       "type": "process",
       "command": "python3",
       "args": [
@@ -327,7 +327,7 @@
       "detail": "Test ciao-core con output essenziale; usare --verbose per la diagnostica completa."
     },
     {
-      "label": "12 TEST - Cloud Native",
+      "label": "[.vscode/tasks.json] 12 TEST - Cloud Native",
       "type": "process",
       "command": "python3",
       "args": [
@@ -366,7 +366,7 @@
       "group": "test"
     },
     {
-      "label": "13 TEST - Cloud Web",
+      "label": "[.vscode/tasks.json] 13 TEST - Cloud Web",
       "type": "process",
       "command": "python3",
       "args": [
@@ -405,7 +405,7 @@
       "group": "test"
     },
     {
-      "label": "14 TEST - Desktop",
+      "label": "[.vscode/tasks.json] 14 TEST - Desktop",
       "type": "process",
       "command": "python",
       "args": [
@@ -459,7 +459,7 @@
       }
     },
     {
-      "label": "15 TEST - Web",
+      "label": "[.vscode/tasks.json] 15 TEST - Web",
       "type": "process",
       "command": "python3",
       "args": [
@@ -502,7 +502,7 @@
       }
     },
     {
-      "label": "20 CONTROL - Check Native",
+      "label": "[.vscode/tasks.json] 20 CONTROL - Check Native",
       "type": "process",
       "command": "python3",
       "args": [
@@ -535,7 +535,7 @@
       "group": "build"
     },
     {
-      "label": "30 UPDATE - Verifica e aggiorna ambiente",
+      "label": "[.vscode/tasks.json] 30 UPDATE - Verifica e aggiorna ambiente",
       "type": "process",
       "command": "python3",
       "args": [
@@ -591,7 +591,7 @@
       }
     },
     {
-      "label": "Ciao-GUI: build desktop Debug",
+      "label": "[.vscode/tasks.json] Ciao-GUI: build desktop Debug",
       "type": "process",
       "command": "cargo",
       "args": [
@@ -645,7 +645,7 @@
       "hide": true
     },
     {
-      "label": "40 SUPPORTO - Avvio workspace",
+      "label": "[.vscode/tasks.json] 40 SUPPORTO - Avvio workspace",
       "type": "process",
       "command": "python3",
       "args": [

@@ -370,6 +370,15 @@ def validate_repository(root: Path) -> list[str]:
         }
         labels_by_source[path.relative_to(root).as_posix()] = labels
 
+    for source, labels in labels_by_source.items():
+        expected_prefix = f"[{source}] "
+        for label in sorted(labels):
+            if not label.startswith(expected_prefix):
+                errors.append(
+                    f"{source}: label {label!r} deve iniziare con {expected_prefix!r} "
+                    "per rendere visibile la provenienza della task all'avvio."
+                )
+
     shared_source = ".vscode/tasks.json"
     shared_labels = labels_by_source.get(shared_source, set())
     workspace_labels = {

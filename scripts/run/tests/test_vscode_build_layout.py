@@ -18,7 +18,7 @@ class VscodeBuildLayoutTests(unittest.TestCase):
         cls.tasks_by_label = {task["label"]: task for task in cls.tasks["tasks"]}
 
     def test_linux_native_run_tasks_delegate_path_resolution_to_project_aware_helper(self):
-        for label in ("01 RUN - Desktop Debug", "02 RUN - Desktop Release"):
+        for label in ("[.vscode/tasks.json] 01 RUN - Desktop Debug", "[.vscode/tasks.json] 02 RUN - Desktop Release"):
             with self.subTest(label=label):
                 task = self.tasks_by_label[label]
                 self.assertEqual(task["linux"]["command"], "python3")
@@ -27,7 +27,7 @@ class VscodeBuildLayoutTests(unittest.TestCase):
                 self.assertNotIn("CIAO_GUI_LOG_DIR", json.dumps(task["linux"]))
 
     def test_linux_test_tasks_delegate_path_resolution_to_test_suite(self):
-        for label in ("11 TEST - ciao-core", "12 TEST - Cloud Native", "13 TEST - Cloud Web"):
+        for label in ("[.vscode/tasks.json] 11 TEST - ciao-core", "[.vscode/tasks.json] 12 TEST - Cloud Native", "[.vscode/tasks.json] 13 TEST - Cloud Web"):
             with self.subTest(label=label):
                 task = self.tasks_by_label[label]
                 self.assertEqual(task["command"], "python3")
@@ -36,11 +36,11 @@ class VscodeBuildLayoutTests(unittest.TestCase):
                 self.assertNotIn("CIAO_GUI_LOG_DIR", json.dumps(task))
 
     def test_native_control_and_debugger_build_use_project_aware_runner(self):
-        control = self.tasks_by_label["20 CONTROL - Check Native"]
+        control = self.tasks_by_label["[.vscode/tasks.json] 20 CONTROL - Check Native"]
         self.assertEqual(control["command"], "python3")
         self.assertEqual(control["args"], ["scripts/test/test-suite.py", "--step", "native-check"])
 
-        build = self.tasks_by_label["Ciao-GUI: build desktop Debug"]
+        build = self.tasks_by_label["[.vscode/tasks.json] Ciao-GUI: build desktop Debug"]
         self.assertEqual(build["linux"]["command"], "python3")
         self.assertEqual(build["linux"]["args"][0], "scripts/build/linux-native-cargo.py")
         self.assertEqual(build["linux"]["args"][1], "build")
