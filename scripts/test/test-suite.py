@@ -87,6 +87,45 @@ def emit_summary(
     builtins.print(" ".join(f"{key}={counts.get(key, 0)}" for key in ("PASS", "FAIL", "BLOCKED")))
 
 
+
+def emit_skipped_target(
+    target: str,
+    host: str,
+    required_host: str,
+    report_dir: Path,
+) -> int:
+    """Registra come SKIP un target non applicabile all'host corrente."""
+    report_dir.mkdir(parents=True, exist_ok=True)
+    reason = f"supportato solo su host {required_host}; host rilevato: {host}"
+    results = [{"name": f"Target {target}", "status": "SKIP", "reason": reason}]
+    counts = {"PASS": 0, "FAIL": 0, "BLOCKED": 0, "SKIP": 1}
+    report_path = report_dir / f"test-suite-target-{target}.json"
+    log_path = report_path.with_suffix(".log")
+    aggregate = {
+        "project": "Ciao-GUI",
+        "host": host,
+        "target": target,
+        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "steps": [],
+        "results": results,
+        "summary": counts,
+    }
+    report_path.write_text(
+        json.dumps(aggregate, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    log_path.write_text(
+        result_line(results[0]["name"], "SKIP", reason) + "\n",
+        encoding="utf-8",
+    )
+    emit_summary(
+        counts, results,
+        report_path=report_path,
+        log_path=log_path,
+        heading="RIEPILOGO TARGET",
+    )
+    return 0
+
 def report(message: str, verbalize: bool = False, *, marker: bool = True) -> None:
     """Stampa timestamp e nome del controllo; un solo punto all'avvio in modalità essenziale."""
     timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")
@@ -719,6 +758,12 @@ def main() -> int:
             "macos-desktop": "macos",
         }.get(args.target)
         if required_host and host != required_host:
+            if args.target in ("android", "android-tools"):
+                try:
+                    report_dir = resolve_test_report_directory(project, ROOT, host)
+                except ProjectConfigError as error:
+                    parser.error(f"Directory report non valida per host {host}: {error}")
+                return emit_skipped_target(args.target, host, required_host, report_dir)
             parser.error(f"il target {args.target} richiede host {required_host}; host rilevato: {host}")
         selected_steps = target_steps[args.target]
         if args.target == "web" and host != "linux":

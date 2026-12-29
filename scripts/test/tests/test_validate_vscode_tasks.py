@@ -36,6 +36,24 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
 
+    def test_all_tests_task_includes_android_targets_after_web(self) -> None:
+        tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
+        by_label = {task["label"]: task for task in tasks}
+        aggregate = by_label["10 TEST - Esegue tutti i test"]
+        android = by_label["16 TEST - Android (Linux)"]
+        android_tools = by_label["17 TEST - Android tools (Linux)"]
+
+        self.assertEqual(
+            aggregate["dependsOn"][-2:],
+            [android["label"], android_tools["label"]],
+        )
+        self.assertEqual(android["args"][-2:], ["--target", "android"])
+        self.assertEqual(android_tools["args"][-2:], ["--target", "android-tools"])
+        self.assertEqual(android["linux"]["presentation"]["panel"], "shared")
+        self.assertIs(android["linux"]["presentation"]["clear"], False)
+        self.assertEqual(android_tools["linux"]["presentation"]["panel"], "shared")
+        self.assertIs(android_tools["linux"]["presentation"]["clear"], False)
+
     def test_linux_aggregate_test_dependencies_share_terminal_without_clearing_it(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
         by_label = {task["label"]: task for task in tasks}

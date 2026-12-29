@@ -1,6 +1,6 @@
 # Testing — Linux desktop
 
-**Host:** Linux. **Target:** Native desktop, Web e Android tools.
+**Host:** Linux. **Target:** Native desktop, Web, Android applicativo e strumenti Android.
 
 ## Copertura GitHub Actions
 
@@ -15,7 +15,7 @@ Il target `android` sul Phone comprende Authorization Bridge JVM, build/installa
 
 ## Separazione RUN / TEST Android
 
-La task VS Code `05 [WS] RUN - Android Debug (Linux)` richiama `--scenario run_debug`: compila Ciao-GUI in Debug, installa l'APK e avvia l'app senza eseguire test funzionali o smoke test. App ed emulatore restano aperti al termine. `wait_time` stampa un warning se boot, build, installazione o avvio restano in corso oltre la soglia, ma non interrompe il task; l'interruzione automatica avviene soltanto al timeout massimo, con diagnostica. Per le verifiche usare le suite Android dedicate oppure gli scenari `pipeline` e `ui_e2e` dell'App Test Runner.
+La task VS Code `05 [WS] RUN - Android Debug (Linux)` richiama `--scenario run_debug`: compila Ciao-GUI in Debug, installa l'APK e avvia l'app senza eseguire test funzionali o smoke test. App ed emulatore restano aperti al termine. `wait_time` stampa un warning se boot, build, installazione o avvio restano in corso oltre la soglia, ma non interrompe il task; l'interruzione automatica avviene soltanto al timeout massimo, con diagnostica. Le task condivise `16 TEST - Android (Linux)` e `17 TEST - Android tools (Linux)` eseguono rispettivamente `--target android` e `--target android-tools`; entrambe sono incluse nella task aggregata `10 TEST - Esegue tutti i test`, dopo i test Web. Il primo target comprende bridge, build/installazione, Native UI E2E, smoke test e UI probe; il secondo copre gli strumenti Android, inclusa la preparazione AVD e l'integrazione con Android Settings. Entrambi richiedono Linux e i prerequisiti Android configurati. Sugli host diversi da Linux il runner registra `SKIP` nel report senza interrompere le altre task.
 
 Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selezionata durante il run; non certifica dispositivi fisici o profili OEM diversi.
 
@@ -27,6 +27,8 @@ Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selez
 | Target Native Linux completo | `python3 scripts/test/test-suite.py --target linux-desktop` |
 | Singolo step Native UI E2E | `python3 scripts/test/test-suite.py --step native-ui-e2e` |
 | Target Web | `python3 scripts/test/test-suite.py --target web` |
+| Target Android applicativo | `python3 scripts/test/test-suite.py --target android` |
+| Target strumenti Android | `python3 scripts/test/test-suite.py --target android-tools` |
 | Singolo step browser E2E | `python3 scripts/test/test-suite.py --step web-e2e` |
 | Workspace startup / setup environment | `python3 scripts/test/test-suite.py --step setup-environment` |
 | Updater Linux non modificante | `python3 scripts/setup/update-environment/update-environment.py --platform linux --target desktop web android --check-only` |
@@ -36,7 +38,7 @@ La suite legge timeout, interprete Playwright, directory di build, log e report 
 
 ## Task aggregata VS Code 10 e terminale Linux
 
-La task `10 TEST - Esegue tutti i test` esegue in sequenza le dipendenze 09, 11, 12, 13, 14 e 15. Nei rispettivi override Linux, tutte condividono lo stesso terminale integrato (`presentation.panel: shared`) e dichiarano `presentation.clear: false`: l'output dei passaggi resta nello stesso pannello e non viene cancellato a ogni avvio della dipendenza.
+La task `10 TEST - Esegue tutti i test` esegue in sequenza le dipendenze 09, 11, 12, 13, 14, 15, 16 e 17. Nei rispettivi override Linux, tutte condividono lo stesso terminale integrato (`presentation.panel: shared`) e dichiarano `presentation.clear: false`: l'output dei passaggi resta nello stesso pannello e non viene cancellato a ogni avvio della dipendenza.
 
 `clear` controlla soltanto la cancellazione del contenuto e non crea o apre terminali. È `panel: dedicated` o `panel: new` a separare i pannelli. Gli override Linux delle task 14 e 15 sostituiscono il precedente comportamento dedicato senza cambiare la presentazione usata dagli altri host.
 

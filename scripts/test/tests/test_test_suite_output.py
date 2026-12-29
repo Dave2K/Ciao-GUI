@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import io
 import subprocess
 import symtable
@@ -377,6 +378,25 @@ class TestSuiteOutputTests(unittest.TestCase):
 
     def test_failure_line_includes_reason(self) -> None:
         self.assertEqual(module.result_line("Rust tests", "FAIL", "assertion failed"), "[FAIL] Rust tests - assertion failed")
+
+    def test_android_target_on_unsupported_host_is_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            report_dir = Path(temporary) / "reports"
+            output = io.StringIO()
+            with redirect_stdout(output):
+                result = module.emit_skipped_target("android", "macos", "linux", report_dir)
+
+            self.assertEqual(result, 0)
+            self.assertEqual(output.getvalue(), "PASS=0 FAIL=0 BLOCKED=0\n")
+            report_path = report_dir / "test-suite-target-android.json"
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["host"], "macos")
+            self.assertEqual(report["target"], "android")
+            self.assertEqual(report["summary"]["SKIP"], 1)
+            self.assertIn(
+                "supportato solo su host linux",
+                (report_dir / "test-suite-target-android.log").read_text(encoding="utf-8"),
+            )
 
     def test_concise_summary_shows_only_fail_and_blocked_details(self) -> None:
         output = io.StringIO()
