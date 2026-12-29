@@ -32,6 +32,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "problemMatcher": [],
@@ -316,6 +320,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "problemMatcher": [
@@ -358,6 +366,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "detail": "Test Cloud Native con output essenziale; usare --verbose per la diagnostica completa.",
@@ -397,6 +409,10 @@
       "linux": {
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "detail": "Test Cloud Web con output essenziale; usare --verbose per la diagnostica completa.",
@@ -442,6 +458,10 @@
         ],
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       },
       "osx": {
@@ -496,6 +516,10 @@
         ],
         "options": {
           "cwd": "${workspaceFolder}"
+        },
+        "presentation": {
+          "panel": "shared",
+          "clear": false
         }
       }
     },

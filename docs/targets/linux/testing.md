@@ -34,6 +34,12 @@ Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selez
 
 La suite legge timeout, interprete Playwright, directory di build, log e report da `project.json`. Quando viene passato `-c FILE`, lo stesso documento è propagato agli step figli. Le directory di report sono dichiarate in `execution.build_layout`; il percorso predefinito host è `build/linux/test-reports/`.
 
+## Task aggregata VS Code 10 e terminale Linux
+
+La task `10 TEST - Esegue tutti i test` esegue in sequenza le dipendenze 09, 11, 12, 13, 14 e 15. Nei rispettivi override Linux, tutte condividono lo stesso terminale integrato (`presentation.panel: shared`) e dichiarano `presentation.clear: false`: l'output dei passaggi resta nello stesso pannello e non viene cancellato a ogni avvio della dipendenza.
+
+`clear` controlla soltanto la cancellazione del contenuto e non crea o apre terminali. È `panel: dedicated` o `panel: new` a separare i pannelli. Gli override Linux delle task 14 e 15 sostituiscono il precedente comportamento dedicato senza cambiare la presentazione usata dagli altri host.
+
 ## Verifiche specifiche di Linux
 
 Le verifiche seguenti non sono sostituite dal runner Ubuntu:

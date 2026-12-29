@@ -253,6 +253,10 @@ def validate_task_document(
                 errors.append(f"{prefix}{suffix}: args deve essere un array di stringhe.")
             if "options" in section:
                 _validate_options(section["options"], f"{prefix}{suffix}", errors)
+            if "presentation" in section:
+                _validate_presentation(
+                    section["presentation"], f"{prefix}{suffix}", errors
+                )
 
         for reference in _script_references(task):
             candidate = (root / reference).resolve()

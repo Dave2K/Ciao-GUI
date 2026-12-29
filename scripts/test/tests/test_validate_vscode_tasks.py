@@ -28,6 +28,29 @@ class VscodeTaskValidationTests(unittest.TestCase):
         self.assertIn(validation["label"], aggregate["dependsOn"])
         self.assertEqual(validation["args"][-2:], ["--step", "test-runner"])
 
+    def test_linux_aggregate_test_dependencies_share_terminal_without_clearing_it(self) -> None:
+        tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
+        by_label = {task["label"]: task for task in tasks}
+        aggregate = by_label["[.vscode/tasks.json] 10 TEST - Esegue tutti i test"]
+
+        self.assertEqual(aggregate["dependsOrder"], "sequence")
+        for dependency in aggregate["dependsOn"]:
+            presentation = by_label[dependency]["linux"]["presentation"]
+            self.assertEqual(presentation["panel"], "shared", dependency)
+            self.assertIs(presentation["clear"], False, dependency)
+
+    def test_invalid_platform_presentation_value_is_rejected(self) -> None:
+        document = {
+            "version": "2.0.0",
+            "tasks": [{
+                "label": "invalid-linux-presentation",
+                "linux": {"presentation": {"panel": "unknown"}},
+            }],
+        }
+        errors = module.validate_task_document(document, "tasks.json", ROOT)
+        self.assertTrue(any(
+            ".linux: presentation.panel non valido" in error for error in errors
+        ))
     def test_macos_web_debug_and_release_tasks_use_shared_python_launcher(self) -> None:
         tasks = json.loads((ROOT / ".vscode" / "tasks.json").read_text(encoding="utf-8"))["tasks"]
         by_label = {task["label"]: task for task in tasks}
