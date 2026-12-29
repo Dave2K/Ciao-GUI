@@ -199,6 +199,67 @@ class UpdateEnvironmentMacOSTests(unittest.TestCase):
             with self.assertRaisesRegex(module.UpdateEnvironmentError, "rimanere nella repository"):
                 module.macos_playwright_settings(root)
 
+    def test_update_playwright_uses_dedicated_python_and_installs_chromium(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            project = {
+                "execution": {
+                    "environment": {
+                        "platform": {
+                            "macos": {
+                                "targets": {
+                                    "web": {
+                                        "modules": {
+                                            "playwright": {
+                                                "enabled": True,
+                                                "python_minimum": "3.14.0",
+                                                "python_formula": "python@3.14",
+                                                "python_executable": "python3.14",
+                                                "virtualenv": "build/macos/web-e2e-venv",
+                                                "packages": ["playwright"],
+                                                "browsers": ["chromium"],
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            (root / "project.json").write_text(json.dumps(project), encoding="utf-8")
+            python = root / "homebrew" / "bin" / "python3.14"
+            python.parent.mkdir(parents=True)
+            python.touch()
+
+            def runner(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, "Python 3.14.1\\n", "")
+
+            def successful_command(command, **kwargs):
+                return subprocess.CompletedProcess(command, 0, str(python.parent.parent), "")
+
+            with patch.object(module, "run_required_command", side_effect=successful_command) as run:
+                with patch.object(module, "check_playwright", return_value=True):
+                    module.update_playwright(
+                        root,
+                        which=lambda name: "/opt/homebrew/bin/brew",
+                        runner=runner,
+                        reporter=module.Reporter(output=lambda message: None),
+                    )
+
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual(commands[0], [
+                "/opt/homebrew/bin/brew", "--prefix", "python@3.14",
+            ])
+            self.assertEqual(commands[1], [
+                str(python), "-m", "venv", "--clear",
+                str(root / "build/macos/web-e2e-venv"),
+            ])
+            self.assertIn([
+                str(root / "build/macos/web-e2e-venv/bin/python"),
+                "-m", "playwright", "install", "chromium",
+            ], commands)
+
     def test_other_formulas_use_homebrew_bottles(self):
         self.assertEqual(
             module.brew_formula_command("python", installed=False, architecture="x86_64"),
