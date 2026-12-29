@@ -203,7 +203,7 @@ def brew_formula_command(
     architecture: str,
     brew: str = "brew",
 ) -> list[str]:
-    """Costruisce il singolo upgrade/install, compilando Bash su host Intel."""
+    """Costruisce il singolo upgrade/install, compilando Bash e Python dedicato su host Intel."""
     command = [brew, "upgrade" if installed else "install"]
     if formula in ("bash", "python@3.14") and architecture == "x86_64":
         command.append("--build-from-source")
@@ -453,10 +453,10 @@ def check_playwright(
         cwd=root, runner=runner,
     )
     expected = re.findall(r"^\s*Install location:\s*(.+?)\s*$", dry.stdout or "", re.M)
-    listed = set(re.findall(r"(/[\\w./-]+)", listing.stdout or ""))
+    listed_output = listing.stdout or ""
     missing = [
         os.path.normpath(item) for item in expected
-        if os.path.normpath(item) not in listed or not Path(item).is_dir()
+        if os.path.normpath(item) not in listed_output or not Path(item).is_dir()
     ]
     if dry.returncode == 0 and listing.returncode == 0 and expected and not missing:
         reporter.ok(f"Playwright e {len(expected)} revisioni/componenti browser presenti")
