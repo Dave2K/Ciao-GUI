@@ -1389,21 +1389,3 @@ def main(
 
 if __name__ == "__main__":
     raise SystemExit(main())
-,
-        section.group(1),
-    ) if section else None
-    if not version or parse_version(version.group(1)) is None:
-        raise UpdateEnvironmentError("rust-version non dichiarata in [workspace.package] di Cargo.toml.")
-    return version.group(1)
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-        section.group(1),
-    ) if section else None
-    if not version or parse_version(version.group(1)) is None:
-        raise UpdateEnvironmentError("rust-version non dichiarata in [workspace.package] di Cargo.toml.")
-    return version.group(1)
-
-if __name__ == "__main__":
-    raise SystemExit(main())
