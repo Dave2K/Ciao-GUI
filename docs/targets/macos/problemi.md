@@ -50,26 +50,26 @@
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** IN VERIFICA CI.
+- **Stato:** RISOLTO.
 - **Target:** macOS / aggiornamento ambiente.
 - **Gravità/Priorità:** S2/P1.
 - **Problema:** l'updater mantiene `REQUIRED_FORMULAS`, `RECOMMENDED_EXTENSIONS` e `MINIMUM_RUST_VERSION` nel codice. `brew_formula_command()` aggiunge `--build-from-source` a `python@3.14` su Intel benché `project.json` dichiari tale policy soltanto per Bash; il test `test_python_314_formula_uses_source_on_intel` codifica la regola non dichiarata. La procedura Rust ripete comandi, componenti e target già configurati; Trunk usa un comando fisso invece di `web.cargo.trunk.install.command`. La lettura Playwright usa `json.loads` direttamente invece del loader comune e l'updater non accetta `-c FILE`. Dopo la prima centralizzazione restavano ancora il canale Rust `stable` e il comando di verifica Xcode (`xcode-select -p`) hardcoded nel codice: le dichiarazioni esistenti in `rust.update.commands` e `requirements.xcode.validation_command` non erano consumate.
 - **Correzione applicata:** l'inventario Homebrew, le policy di compilazione da sorgente, le estensioni VS Code, i comandi e componenti Rust, i target Web/iOS e il comando Trunk vengono derivati dalle sezioni abilitate di `project.json`. Il requisito Rust viene letto da `[workspace.package].rust-version` in `Cargo.toml`. L'updater usa `load_project_config()` e accetta `-c FILE`. Rimossa la regola Intel non dichiarata per `python@3.14`; il test corrispondente ora richiede il bottle quando non è configurata una policy. Il canale Rust viene derivato dal solo comando configurato `rustup update <toolchain>` e riusato per verifica, inventario e installazione di componenti/target; il confronto del canale non accetta più falsi positivi come `unstable` per `stable`. La validazione Xcode esegue il `requirements.xcode.validation_command` dichiarato e rispetta `required`. Le verifiche Python e OpenSSL risolvono inoltre gli eseguibili dai rispettivi `brew --prefix`, evitando di certificare un Python/LibreSSL di sistema presente in `PATH` al posto delle formule Homebrew gestite. Anche i controlli `rustc`, Cargo, `cargo metadata` e l'inventario dei target eseguono ora esplicitamente il canale configurato, senza dipendere dalla toolchain predefinita dell'utente.
 - **Verifica automatica:** aggiornati i test delle policy Bash/Python e della mappa target iOS, del canale Rust configurabile e del comando Xcode configurabile/abilitabile; della risoluzione dei binari Python/OpenSSL dalle formule Homebrew; la CI macOS esegue l'intera suite host-aware e l'updater nei test unitari. Aggiunta la possibilità di passare un manifest alternativo.
-- **Stato residuo:** IN VERIFICA CI sul nuovo SHA; non dichiarato risolto prima del PASS.
+- **Verifica CI:** nella run [#651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), sul commit `12c05f0f`, il job `macOS Web browser E2E` ha completato con **success** lo step `Run macOS host-aware Python unit test suites`. La suite `python-unit-tests` su macOS include `scripts/setup/tests/test_update_environment_macos.py`; lo step è **PASS**.
 - **Cronologia:** 2026-12-29 — centralizzazione applicata a codice e test; in attesa di Actions.
 
 ## MAC-004 — Preparazione Playwright macOS distruttiva a ogni aggiornamento
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** IN VERIFICA CI.
+- **Stato:** RISOLTO.
 - **Target:** macOS / Web browser E2E.
 - **Gravità/Priorità:** S2/P1.
 - **Problema:** `update_playwright()` ricrea sempre il virtualenv con `venv --clear` e invoca sempre l'installazione dei browser, anche quando il controllo iniziale può dimostrare che l'ambiente è già coerente. Questo elimina e ricostruisce un ambiente valido a ogni esecuzione.
 - **Correzione applicata:** il virtualenv viene mantenuto quando è basato sull'interprete Homebrew configurato e soddisfa il minimo Python. Viene ricreato soltanto se assente, incompatibile o non valido. `pip list --outdated --format=json` e l'inventario installato selezionano soltanto i pacchetti mancanti/obsoleti; `pip` viene aggiornato soltanto quando risulta obsoleto. Le revisioni browser vengono confrontate con il `--dry-run` Playwright e installate soltanto se mancanti o discordanti.
 - **Verifica automatica:** aggiunti test per la creazione di un virtualenv mancante, il riuso dell'ambiente già conforme, l'aggiornamento selettivo dei pacchetti e l'installazione delle revisioni browser mancanti. Il job macOS Web E2E esegue la suite e il runner Web con il virtualenv dedicato.
-- **Stato residuo:** IN VERIFICA CI sul nuovo SHA. La prima verifica Actions ha rilevato fixture pip non coerenti con il caso di riuso e un'aspettativa non corretta sul test del browser; corretti i mock per distinguere inventario installato e obsoleto e rimosso l'assert che richiedeva una reinstallazione di un pacchetto già presente.
+- **Verifica CI:** nella run [#651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), sul commit `12c05f0f`, lo step `Run macOS host-aware Python unit test suites` del job `macOS Web browser E2E` è **PASS**. La suite comprende i test di `update_playwright()` per riuso del virtualenv e installazione selettiva dei pacchetti/browser. La verifica del browser E2E applicativo resta distinta ed è tracciata in MAC-005.
 - **Cronologia:** 2026-12-29 — corretti i test sulla base del log Actions; nuova verifica avviata.
 
 ## MAC-005 — Task Web macOS ancora instradate al launcher Bash
