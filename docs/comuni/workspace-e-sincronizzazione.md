@@ -6,7 +6,7 @@ Ogni sistema usa un clone Git locale indipendente. Le tre root locali correnti s
 |---|---|
 | Linux | `/home/davide/My_Workspace/repos/Ciao-GUI` |
 | Windows | `C:\Users\Davide\Desktop\repos\Ciao-GUI` |
-| macOS | `/Volumes/My_Workspace/repos/Ciao-GUI` |
+| macOS | `/Users/davide/Desktop/repos/Ciao-GUI` |
 
 Questi sono tre cloni indipendenti, non una working tree condivisa via SMB. Tutti usano il remote `https://github.com/Dave2K/Ciao-GUI.git`. `main` è il branch di integrazione e sincronizzazione ordinaria; le modifiche passano da branch dedicati e Pull Request.
 
@@ -111,3 +111,4 @@ Se il pull `--ff-only` viene rifiutato perché i branch sono divergenti, fermars
 - **2026-12-27:** introdotto il flusso branch dedicato → Pull Request → GitHub Actions PASS → merge; `main` resta il branch di sincronizzazione ordinaria.
 - **2026-12-28:** i comandi operativi documentati selezionano sempre esplicitamente il branch con `--branch` (`--branch main` per la sincronizzazione ordinaria); allineato anche l'esempio per gli altri branch.
 - **2026-12-28:** definite verifiche locali progressive e prosecuzione delle attività indipendenti durante la CI remota.
+- **2026-12-29:** aggiornato il percorso canonico del clone macOS a `/Users/davide/Desktop/repos/Ciao-GUI`, in base al percorso corrente usato e confermato nel workspace locale.
