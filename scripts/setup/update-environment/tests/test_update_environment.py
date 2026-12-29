@@ -1051,7 +1051,7 @@ class UpdateEnvironmentTests(unittest.TestCase):
             *outputs,
         ]) as run:
             MODULE.update_rust(config, default_toolchain="stable")
-        self.assertEqual(run.call_args_list[0], call(["rustup", "update stable"], capture=False))
+        self.assertEqual(run.call_args_list[0], call(["rustup", "update", "stable"], capture=False))
         self.assertEqual(run.call_args_list[1], call([
             "rustup", "component", "list", "--toolchain", "stable", "--installed",
         ]))

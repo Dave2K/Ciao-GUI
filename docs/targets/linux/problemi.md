@@ -11,21 +11,9 @@
 - **Distinzione importante:** gli elenchi APT `packages` sono già letti da `project.json`. La policy comune di aggiornamento stable tramite il package manager resta applicabile; non va introdotto un pin di versione inesistente né modificato il comportamento APT soltanto perché l'installazione usa apt.
 - **Correzione applicata:** `ensure_rustup()` esegue `rust.update.command`; `update_rust()` usa `toolchain`, i comandi `update.command(s)` e gli elenchi `components`/`targets` configurati, con la toolchain comune condivisa dai target Web/Android. `update_vscode_package()` ricava il pacchetto dai comandi APT configurati e seleziona l'intera sequenza `install.commands` o `update.commands`. `update_playwright()` esegue `install_commands` dal manifest invece di ricostruire la sequenza nel codice.
 - **Distinzione preservata:** la lista APT `packages` era già letta da `project.json` e resta invariata; il comportamento latest-stable del package manager non viene trasformato in un pin di versione.
-- **Verifica automatica:** test aggiornati per dimostrare l'esecuzione di comandi Rustup, Rust, VS Code e Playwright derivati da configurazione. Il job Linux Actions include aggiornamento e verifica runtime dell'ambiente; la CI completa è in attesa di esito sul nuovo SHA.
+- **Verifica automatica:** test aggiornati per dimostrare l'esecuzione di comandi Rustup, Rust, VS Code e Playwright derivati da configurazione. Il job Linux Actions include aggiornamento e verifica runtime dell'ambiente. Nel run Actions `52459338165` la suite unitaria ha rilevato una sola aspettativa errata nel test `test_update_rust_accepts_component_and_target_lists_in_update_module`: `run_configured_commands()` usa `shlex.split`, quindi il comando configurato `rustup update stable` viene passato come tre argomenti distinti. Corretta l'aspettativa del test senza modificare il codice dell'updater; la conferma resta subordinata alla nuova CI.
 - **Stato residuo:** IN VERIFICA CI; non dichiarato risolto prima del PASS.
 - **Cronologia:** 2026-12-29 — dispatch dell'updater e test aggiornati; correzioni dei mock Rust/VS Code dopo il log CI.
-
-## LIN-002 — Aggiornamento Playwright Linux non idempotente
-
-- **Creato:** 2026-12-29.
-- **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** IN VERIFICA CI.
-- **Target:** Linux / Web browser E2E.
-- **Gravità/Priorità:** S2/P1.
-- **Problema:** `update_playwright()` eseguiva l'intero elenco `install_commands` ad ogni invocazione: ricreava il virtualenv e aggiornava pip/Playwright anche se l'ambiente era già conforme.
-- **Correzione richiesta:** mantenere il virtualenv quando l'interprete soddisfa il minimo dichiarato; aggiornare i soli pacchetti mancanti/obsoleti e installare browser/deps soltanto quando le revisioni richieste non sono presenti, usando i comandi dichiarati nel manifest.
-- **Verifica richiesta:** test unitari per ambiente già conforme, virtualenv mancante/non valido, pacchetto mancante/obsoleto e browser mancante; job Linux updater latest-stable e CI.
-- **Cronologia:** 2026-12-29 — problema individuato nell'updater e non ancora corretto.
 
 ## LIN-002 — Aggiornamento Playwright Linux non idempotente
 

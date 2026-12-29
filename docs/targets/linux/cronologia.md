@@ -15,5 +15,6 @@
 | 2026-12-29 (ora non riportata) | Correzione mock updater | Il test Rust ora modella l'inventario componenti/target e l'installazione di quelli mancanti; il formato dpkg-query usa il token `-f=` in un unico argomento. Nuova CI in verifica. |
 
 | 2026-12-29 (ora non riportata) | Correzione aspettativa test Playwright Linux | L'asserzione del comando pip usa ora il percorso relativo dichiarato in `install_commands`, non il path assoluto della fixture temporanea; nessuna modifica al comando di produzione. |
+| 2026-12-29 (ora non riportata) | Allineamento aspettativa test Rust Linux | Il run Actions [#52459338165](https://github.com/Dave2K/Ciao-GUI/actions/runs/52459338165) ha rilevato che il test si aspettava un unico argomento `update stable`, mentre `shlex.split` restituisce `update` e `stable` separati. Corretta l'aspettativa del test; nessuna modifica al dispatcher configurato. Nuova CI richiesta. |
 
 **Ultimo aggiornamento:** 2026-12-29.

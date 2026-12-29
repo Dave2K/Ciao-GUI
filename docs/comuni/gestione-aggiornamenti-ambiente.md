@@ -1,6 +1,14 @@
 # Gestione degli aggiornamenti dell'ambiente
 
-Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La policy latest-stable è stata applicata in questa fase a Linux e Android da host Linux; Windows, macOS e iOS sono parcheggiati e non vengono dichiarati migrati.
+Questa pagina è la fonte comune per la task `30 UPDATE - Verifica e aggiorna ambiente`. Gli script specifici per host applicano la procedura ai componenti previsti per la piattaforma corrente, secondo le rispettive guide di toolchain. La gestione latest-stable è implementata per Linux (desktop, Web e Android) e per l'host macOS (Native desktop, Web e toolchain iOS); Windows resta fuori da questa migrazione.
+
+## Fonti canoniche delle dichiarazioni
+
+- `project.json` è la fonte delle liste di pacchetti/formule, dei comandi di installazione/aggiornamento, delle versioni minime e delle policy specifiche per componente.
+- `Cargo.toml` è la fonte del requisito `workspace.package.rust-version` (MSRV).
+- `.vscode/extensions.json` è la fonte degli ID delle estensioni raccomandate.
+
+Gli updater devono consumare queste dichiarazioni, senza duplicare inventari o introdurre policy specifiche non dichiarate. Le regole generali di aggiornamento del package manager restano quelle descritte qui sotto e non costituiscono pin di versione aggiuntivi.
 
 ## Regola
 
