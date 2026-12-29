@@ -49,28 +49,22 @@ class Reporter:
         self.stream.close()
 
 
-def command_output(command: Sequence[str], timeout: int = 30) -> tuple[int, str]:
+def command_output(command: Sequence[str]) -> tuple[int, str]:
     """Esegue un comando senza shell e restituisce codice e output combinato."""
     try:
         result = subprocess.run(
             list(command), text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, check=False, timeout=timeout,
+            stderr=subprocess.STDOUT, check=False,
         )
         return result.returncode, result.stdout.rstrip()
     except FileNotFoundError:
         return 127, f"Comando non trovato: {command[0]}"
-    except subprocess.TimeoutExpired as error:
-        output = error.stdout or ""
-        if isinstance(output, bytes):
-            output = output.decode(errors="replace")
-        return 124, f"{output}\nTimeout dopo {timeout}s".strip()
     except OSError as error:
         return 126, f"Errore di esecuzione: {error}"
 
-
-def run(reporter: Reporter, command: Sequence[str], timeout: int = 30) -> None:
+def run(reporter: Reporter, command: Sequence[str]) -> None:
     reporter.write("\n$ " + " ".join(str(part) for part in command))
-    code, output = command_output(command, timeout)
+    code, output = command_output(command)
     if output:
         for line in output.splitlines():
             reporter.write(line)
@@ -184,7 +178,7 @@ def grep_file(
 def collect(reporter: Reporter, root: Path, home: Path, sdk: Path) -> None:
     section(reporter, "IDENTIFICAZIONE")
     reporter.write(f"Data: {datetime.now().astimezone().isoformat(timespec='seconds')}")
-    code, output = command_output(["hostnamectl"], timeout=10)
+    code, output = command_output(["hostnamectl"])
     reporter.write("Host: " + (output.splitlines()[0] if code == 0 and output else platform.node()))
     run(reporter, ["uname", "-a"])
     reporter.write(f"Repository: {root}")

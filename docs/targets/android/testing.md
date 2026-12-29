@@ -30,7 +30,7 @@ La selezione esplicita evita il menu interattivo. Senza `--avd-name`, la suite p
 
 ## Configurazione e report
 
-Profili, package, Activity, timeout e policy di lifecycle sono in `project.json`. Gli identificativi del dispositivo sono parametri per-esecuzione; il seriale ADB viene acquisito a runtime e passato al builder tramite CLI.
+Profili, package, Activity e policy di lifecycle sono in `project.json`; non sono più configurati timeout applicativi. Gli identificativi del dispositivo sono parametri per-esecuzione; il seriale ADB viene acquisito a runtime e passato al builder tramite CLI.
 
 App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JNI dal layout `execution.build_layout`. I report App Test Runner sono in `build/android/test-reports` con il layout corrente; i report aggregati della suite sono nella directory host `test-reports`.
 
@@ -41,7 +41,7 @@ App Test Runner e Android Builder risolvono log, report, Cargo, Gradle, APK e JN
 - Non installare né creare AVD locali come parte automatica dei test. Se la ricognizione non trova un AVD, segnalare BLOCKED e fermarsi.
 - Non ripetere su Linux test emulator già superati dalla CI sullo stesso commit con copertura equivalente, salvo verifica di una configurazione AVD locale specifica.
 
-**Ultimo aggiornamento:** 2026-12-27 — API Android e toolchain selezionate automaticamente dalle release stabili correnti.
+**Ultimo aggiornamento:** 2026-12-29 — API Android e toolchain selezionate automaticamente dalle release stabili correnti; timeout rimossi da `project.json` e dagli script Android, con attese fino a conferma di esito o stato.
 
 
 La CI Phone/Tablet verifica inoltre che il builder selezioni la NDK stabile più recente installata anche in presenza di un `ANDROID_NDK_ROOT` obsoleto, che il binario Rust dichiari `DT_NEEDED` per `libc++_shared.so` e che l'APK includa il runtime della medesima NDK.

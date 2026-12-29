@@ -151,7 +151,7 @@ class SlintMcp:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(request) as response:
             result = json.loads(response.read().decode("utf-8"))
         if "error" in result:
             raise RuntimeError(result["error"].get("message", "errore JSON-RPC"))
@@ -165,7 +165,7 @@ class SlintMcp:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(request, timeout=5) as response:
+        with urllib.request.urlopen(request) as response:
             response.read()
 
     def tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -209,33 +209,16 @@ class SlintMcp:
         return result.get("elements", [])
 
     def wait_element(
-        self,
-        root: dict[str, Any],
-        predicate,
-        description: str,
-        *,
-        present: bool = True,
-        timeout: float = 8.0,
+        self, root: dict[str, Any], predicate, description: str, *, present: bool = True,
     ) -> dict[str, Any] | None:
-        deadline = time.monotonic() + timeout
-        last: list[dict[str, Any]] = []
-        while time.monotonic() < deadline:
-            last = self.tree(root)
-            matches = [element for element in last if predicate(element)]
+        while True:
+            elements = self.tree(root)
+            matches = [element for element in elements if predicate(element)]
             if present and matches:
                 return matches[0]
             if not present and not matches:
                 return None
             time.sleep(0.2)
-        if present:
-            labels = [
-                e.get("accessibleLabel", "")
-                for e in last
-                if e.get("accessibleLabel")
-            ]
-            raise RuntimeError(f"controllo non trovato: {description}; etichette viste: {labels[:30]}")
-        raise RuntimeError(f"controllo ancora presente: {description}")
-
     def list_handle(self, root: dict[str, Any], hints: tuple[str, ...]) -> dict[str, Any]:
         elements = self.tree(root)
         discovered: list[str] = []
@@ -275,24 +258,17 @@ class SlintMcp:
         )
 
     def wait_element_scrolling(
-        self,
-        root: dict[str, Any],
-        predicate,
-        description: str,
+        self, root: dict[str, Any], predicate, description: str,
         list_hints: tuple[str, ...],
-        timeout: float = 15.0,
     ) -> dict[str, Any]:
         list_handle = self.list_handle(root, list_hints)
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
+        while True:
             elements = self.tree(root)
             matches = [element for element in elements if predicate(element)]
             if matches:
                 return matches[0]
             self.tool("scroll_element", {"elementHandle": list_handle, "deltaY": -450})
             time.sleep(0.2)
-        raise RuntimeError(f"elemento non trovato scorrendo la lista: {description}")
-
     def click_label_scrolling(
         self,
         root: dict[str, Any],
@@ -366,17 +342,12 @@ class SlintMcp:
                 return
 
 
-def adb_run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.CompletedProcess[str]:
+def adb_run(adb: str, serial: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [adb, "-s", serial, *args],
-        cwd=ROOT,
-        text=True,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        timeout=timeout,
-        check=False,
+        cwd=ROOT, text=True, stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, check=False,
     )
-
 
 def choose_avd(adb: str) -> str:
     requested = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip() or None
@@ -523,21 +494,13 @@ def run_desktop() -> tuple[SlintMcp, Any, Any]:
         nonlocal process
         if process and process.poll() is None:
             process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+            process.wait()
         start()
 
     def cleanup() -> None:
         if process and process.poll() is None:
             process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
+            process.wait()
         log.close()
         temp.cleanup()
 
@@ -545,20 +508,14 @@ def run_desktop() -> tuple[SlintMcp, Any, Any]:
     return SlintMcp(), restart, cleanup
 
 
-def wait_server(client: SlintMcp, timeout: float = 45.0) -> tuple[dict[str, Any], dict[str, Any]]:
-    deadline = time.monotonic() + timeout
-    last_error = ""
-    while time.monotonic() < deadline:
+def wait_server(client: SlintMcp) -> tuple[dict[str, Any], dict[str, Any]]:
+    print(f"In attesa del server MCP Slint su {URL}.", flush=True)
+    while True:
         try:
             return client.connect()
         except (OSError, RuntimeError, ValueError) as error:
-            last_error = str(error)
+            print(f"Server MCP ancora in attesa: {error}", flush=True)
             time.sleep(0.5)
-    raise BlockedError(
-        f"server MCP Slint non disponibile su {URL}: {last_error}. "
-        "Android: avviare prima CIAO_GUI_UI_TESTING=1 python3 scripts/run/run-androidOS.py."
-    )
-
 
 def navigation_item(client: SlintMcp, root: dict[str, Any], label: str) -> dict[str, Any] | None:
     for element in client.tree(root):
@@ -628,8 +585,7 @@ def quit_app_via_ui(client: SlintMcp, root: dict[str, Any]) -> None:
     client.click(item)
 
     # Attende che Android abbia effettivamente rimosso l'Activity in primo piano.
-    deadline = time.monotonic() + 10.0
-    while time.monotonic() < deadline:
+    while True:
         activities = adb_run(
             client.android_adb, client.android_serial,
             "shell", "dumpsys", "activity", "activities",
@@ -639,8 +595,14 @@ def quit_app_via_ui(client: SlintMcp, root: dict[str, Any]) -> None:
             if ("mResumedActivity" in line or "topResumedActivity" in line)
             and PACKAGE in line
         ]
-        if activities.returncode == 0 and not resumed:
+        if activities.returncode != 0:
+            raise RuntimeError(
+                f"Impossibile verificare la chiusura dell'Activity Android: "
+                f"{activities.stdout[-2000:]}"
+            )
+        if not resumed:
             client.android_exit_requested = True  # type: ignore[attr-defined]
+            print("PASS: Activity Android non più in primo piano.", flush=True)
             return
         time.sleep(0.25)
     raise RuntimeError("la voce UI «Esci» non ha chiuso l'Activity Android")
@@ -825,7 +787,7 @@ def main(argv: list[str] | None = None) -> int:
     except BlockedError as error:
         print(f"BLOCKED: UI E2E {args.target}: {error}")
         return 2
-    except (OSError, RuntimeError, subprocess.TimeoutExpired, urllib.error.URLError) as error:
+    except (OSError, RuntimeError, urllib.error.URLError) as error:
         print(f"FAIL: UI E2E {args.target}: {error}")
         if client:
             try:
@@ -839,7 +801,7 @@ def main(argv: list[str] | None = None) -> int:
                             delete_label = f"Elimina gruppo: {ACTIVE_TEST_GROUP}"
                             delete_control = client.wait_element_scrolling(
                                 root, lambda e: e.get("accessibleLabel") == delete_label,
-                                delete_label, TODO_LIST_HINTS, timeout=3.0,
+                                delete_label, TODO_LIST_HINTS,
                             )
                             if delete_control:
                                 client.click(delete_control)

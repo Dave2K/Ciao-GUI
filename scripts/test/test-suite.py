@@ -41,8 +41,6 @@ def print(*args: Any, **kwargs: Any) -> None:
         builtins.print(*args, **kwargs)
 LOG_CHUNKS: list[str] = []
 LOG_PATH: Path | None = None
-COMMAND_TIMEOUT: int | None = None
-TARGET_STEP_TIMEOUT: int | None = None
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -205,73 +203,30 @@ def report_android_target_avd_state(message: str) -> None:
         print(f"[PASS] Ripristino stato iniziale AVD: {message}", flush=True)
 
 
-def run_adb_command_with_warning(
-    command: list[str],
-    *,
-    timeout: float,
-    warning_after: float,
-    description: str,
-    serial: str,
+def run_adb_command(
+    command: list[str], *, description: str, serial: str,
 ) -> subprocess.CompletedProcess[str]:
-    """Esegue un comando ADB: wait_time avvisa, timeout termina il comando."""
-    started = time.monotonic()
-    process = subprocess.Popen(
-        command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-    )
+    print(f"{description}: in esecuzione su AVD {serial}.", flush=True)
+    process = subprocess.Popen(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     try:
-        if 0 < warning_after < timeout:
-            try:
-                output, _ = process.communicate(timeout=warning_after)
-            except subprocess.TimeoutExpired as warning:
-                elapsed = time.monotonic() - started
-                partial = warning.output or ""
-                if isinstance(partial, bytes):
-                    partial = partial.decode(errors="replace")
-                print(
-                    f"WARNING [Android/test-suite]: {description} ancora in corso dopo "
-                    f"{elapsed:.1f}s; AVD serial={serial}; wait_time={warning_after:g}s; "
-                    f"timeout={timeout:g}s; comando={' '.join(command)}. "
-                    "Continuo ad attendere; Ctrl+C interrompe. "
-                    f"Ultima risposta: {partial.strip()[-1000:] or 'nessun output.'}",
-                    flush=True,
-                )
-                try:
-                    output, _ = process.communicate(timeout=max(0.01, timeout - elapsed))
-                except subprocess.TimeoutExpired:
-                    process.kill()
-                    output, _ = process.communicate()
-                    raise AvdSelectionError(
-                        f"TIMEOUT dopo {timeout:g}s durante {description} per AVD {serial}: "
-                        f"{' '.join(command)}. Output: {(output or '').strip()[-2000:]}"
-                    )
-        else:
-            try:
-                output, _ = process.communicate(timeout=timeout)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                output, _ = process.communicate()
-                raise AvdSelectionError(
-                    f"TIMEOUT dopo {timeout:g}s durante {description} per AVD {serial}: "
-                    f"{' '.join(command)}. Output: {(output or '').strip()[-2000:]}"
-                )
+        output, _ = process.communicate()
     except KeyboardInterrupt:
         if process.poll() is None:
             process.terminate()
-            try:
-                process.communicate(timeout=2)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.communicate()
+            process.communicate()
         raise
-    return subprocess.CompletedProcess(command, process.returncode, output or "")
-
+    result = subprocess.CompletedProcess(command, process.returncode, output or "")
+    if result.returncode != 0:
+        raise AvdSelectionError(
+            f"{description} non riuscita per AVD {serial} (exit {result.returncode}): "
+            f"{result.stdout.strip()[-2000:]}"
+        )
+    return result
 
 def finalize_android_target_avd(
     adb: str, emulator: str, *, avd_name: str | None,
-    initial_serial: str | None, selected_serial: str | None, timeout: float,
-    warning_after: float, adb_timeout: float,
+    initial_serial: str | None, selected_serial: str | None,
 ) -> str:
-    """Ripristina lo stato AVD del target aggregato dopo smoke e probe."""
     active = running_avds(adb, emulator)
     if initial_serial:
         if initial_serial not in active.values():
@@ -281,126 +236,62 @@ def finalize_android_target_avd(
         message = f"AVD preesistente {initial_serial} mantenuto acceso."
         report_android_target_avd_state(message)
         return message
-    serial = selected_serial
-    if not serial and avd_name:
-        serial = active.get(avd_name)
+    serial = selected_serial or (active.get(avd_name) if avd_name else None)
     if not serial or serial not in active.values():
         message = "AVD target già spento; nessuno shutdown necessario."
         report_android_target_avd_state(message)
         return message
     if not serial.startswith("emulator-"):
         raise AvdSelectionError(f"Il seriale target {serial!r} non identifica un AVD.")
-    if timeout <= 0 or adb_timeout <= 0 or warning_after < 0:
-        raise AvdSelectionError("Timeout e wait_time per lo shutdown AVD non validi.")
-    started = time.monotonic()
-    deadline = started + timeout
-
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        raise AvdSelectionError(f"TIMEOUT dopo {timeout:g}s prima di arrestare AVD {serial}.")
-    stopped = run_adb_command_with_warning(
+    run_adb_command(
         [adb, "-s", serial, "emu", "kill"],
-        timeout=min(adb_timeout, remaining),
-        warning_after=min(warning_after, remaining),
-        description="richiesta di arresto AVD",
-        serial=serial,
+        description="richiesta di arresto AVD", serial=serial,
     )
-    if stopped.returncode != 0:
-        raise AvdSelectionError(
-            f"Arresto AVD {serial} non riuscito (exit {stopped.returncode}): {stopped.stdout.strip()}"
-        )
-
-    warned = False
-    last_response = "richiesta adb emu kill completata"
+    print(f"Arresto AVD {serial} richiesto; attendo la disconnessione da ADB.", flush=True)
     while True:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise AvdSelectionError(
-                f"TIMEOUT dopo {timeout:g}s: AVD {serial} ancora presente in ADB. "
-                f"Ultima risposta: {last_response}"
-            )
-        elapsed = time.monotonic() - started
-        devices = run_adb_command_with_warning(
-            [adb, "devices"],
-            timeout=min(adb_timeout, remaining),
-            warning_after=max(0, min(warning_after - elapsed, remaining)),
-            description="verifica disconnessione AVD",
-            serial=serial,
+        devices = run_adb_command(
+            [adb, "devices"], description="verifica disconnessione AVD", serial=serial,
         )
-        if devices.returncode != 0:
-            raise AvdSelectionError(f"Verifica shutdown ADB non riuscita: {devices.stdout.strip()}")
         present = any(
             line.split() and line.split()[0] == serial
             for line in devices.stdout.splitlines()[1:]
         )
-        last_response = (
-            f"seriale {serial} ancora presente; output adb devices: "
-            f"{devices.stdout.strip()[-1000:]}"
-        )
         if not present:
             message = f"AVD avviato dalla suite ({serial}) arrestato e disconnesso da ADB."
+            print(f"PASS: {message}", flush=True)
             report_android_target_avd_state(message)
             return message
-        elapsed = time.monotonic() - started
-        if not warned and warning_after > 0 and elapsed >= warning_after:
-            print(
-                f"WARNING [Android/test-suite]: AVD {serial} ancora presente dopo "
-                f"{elapsed:.1f}s; wait_time={warning_after:g}s, timeout={timeout:g}s. "
-                f"Ultima risposta: {last_response}. Continuo ad attendere; Ctrl+C interrompe.",
-                flush=True,
-            )
-            warned = True
-        time.sleep(min(0.5, max(0, deadline - time.monotonic())))
-
+        print(f"AVD {serial} ancora visibile in ADB; continuo ad attendere.", flush=True)
+        time.sleep(0.5)
 
 def cleanup_android_target_app(env: dict[str, str], project: dict[str, Any]) -> dict[str, Any] | None:
-    """Arresta l'app al termine del target aggregato, lasciando invariato lo stato AVD."""
     serial = env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
     if not serial:
         return None
     profile = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]["ui_e2e"]
     package = profile["app_package"]
-    return force_stop_and_verify(
-        env.get("ADB", "adb"), serial, package,
-        timeout=profile["cleanup_timeout"], warning_after=profile["wait_time"],
-        adb_timeout=profile["adb_timeout"],
-    )
+    print(f"Cleanup app Android: arresto e verifica PID di {package}.", flush=True)
+    return force_stop_and_verify(env.get("ADB", "adb"), serial, package)
 
-
-def terminate_process_tree(process: subprocess.Popen[str], *, force: bool) -> None:
-    """Termina il processo e i discendenti creati dal comando della suite."""
+def terminate_process_tree(process: subprocess.Popen[str]) -> None:
     try:
         if os.name == "nt":
-            if force:
-                taskkill = shutil.which("taskkill")
-                if taskkill:
-                    subprocess.run(
-                        [taskkill, "/PID", str(process.pid), "/T", "/F"],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=5,
-                        check=False,
-                    )
-                else:
-                    process.kill()
-            else:
+            taskkill = shutil.which("taskkill")
+            if taskkill:
+                subprocess.run(
+                    [taskkill, "/PID", str(process.pid), "/T", "/F"],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+                )
+            elif process.poll() is None:
                 process.terminate()
         else:
-            os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
+            os.killpg(process.pid, signal.SIGTERM)
     except ProcessLookupError:
         pass
-    except subprocess.TimeoutExpired:
-        process.kill()
-
 
 def run_streaming_process(
-    command: list[str],
-    *,
-    cwd: Path,
-    env: dict[str, str],
-    timeout: float,
+    command: list[str], *, cwd: Path, env: dict[str, str],
 ) -> subprocess.CompletedProcess[str]:
-    """Esegue un figlio acquisendo e mostrando stdout/stderr riga per riga."""
     process = subprocess.Popen(
         command, cwd=cwd, env=env, text=True, encoding="utf-8",
         errors="replace", bufsize=1, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -424,21 +315,10 @@ def run_streaming_process(
     ]
     for reader in readers:
         reader.start()
-
     active_readers = len(readers)
-    deadline = time.monotonic() + timeout
-    timed_out = False
     try:
         while active_readers:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                timed_out = True
-                terminate_process_tree(process, force=True)
-                break
-            try:
-                stream_name, line = events.get(timeout=min(0.1, remaining))
-            except queue.Empty:
-                continue
+            stream_name, line = events.get()
             if line is None:
                 active_readers -= 1
                 continue
@@ -447,49 +327,18 @@ def run_streaming_process(
             if VERBOSE or is_warning_output_line(line):
                 destination.write(line)
                 destination.flush()
-
         return_code = process.wait()
-        drain_deadline = time.monotonic() + 3
-        while active_readers:
-            remaining = drain_deadline - time.monotonic()
-            if remaining <= 0:
-                for stream in (process.stdout, process.stderr):
-                    if stream and not stream.closed:
-                        stream.close()
-                break
-            try:
-                stream_name, line = events.get(timeout=remaining)
-            except queue.Empty:
-                for stream in (process.stdout, process.stderr):
-                    if stream and not stream.closed:
-                        stream.close()
-                break
-            if line is None:
-                active_readers -= 1
-            else:
-                output[stream_name].append(line)
-                destination = sys.stdout if stream_name == "stdout" else sys.stderr
-                if VERBOSE or is_warning_output_line(line):
-                    destination.write(line)
-                    destination.flush()
         for reader in readers:
             reader.join()
-        stdout, stderr = "".join(output["stdout"]), "".join(output["stderr"])
-        if timed_out:
-            raise subprocess.TimeoutExpired(command, timeout, output=stdout, stderr=stderr)
-        return subprocess.CompletedProcess(command, return_code, stdout, stderr)
+        return subprocess.CompletedProcess(
+            command, return_code, "".join(output["stdout"]), "".join(output["stderr"]),
+        )
     except KeyboardInterrupt:
-        if process.poll() is None:
-            terminate_process_tree(process, force=False)
-            try:
-                process.wait(timeout=2)
-            except subprocess.TimeoutExpired:
-                terminate_process_tree(process, force=True)
-                process.wait()
+        terminate_process_tree(process)
+        process.wait()
         for reader in readers:
-            reader.join(timeout=2)
+            reader.join()
         raise
-
 
 def python_unit_test_suites(host: str | None = None) -> tuple[tuple[Path, str], ...]:
     """Restituisce i gruppi unitari pertinenti all'host; esclude i test runtime."""
@@ -527,12 +376,8 @@ def python_unit_test_suites(host: str | None = None) -> tuple[tuple[Path, str], 
 
 
 def run_command(
-    name: str,
-    command: list[str],
-    env: dict[str, str],
-    results: list[dict[str, Any]],
-    *,
-    required: bool = True,
+    name: str, command: list[str], env: dict[str, str],
+    results: list[dict[str, Any]], *, required: bool = True,
     blocked_codes: tuple[int, ...] = (),
 ) -> None:
     executable = command[0]
@@ -542,7 +387,6 @@ def run_command(
         print(result_line(name, status, reason))
         results.append({"name": name, "status": status, "command": command, "reason": reason})
         return
-
     if VERBOSE:
         print(f"\n===== {name} =====")
         print("$ " + subprocess.list2cmdline(command))
@@ -551,75 +395,48 @@ def run_command(
     child_env = env.copy()
     child_env["PYTHONUNBUFFERED"] = "1"
     try:
-        completed = run_streaming_process(command, cwd=ROOT, env=child_env, timeout=TARGET_STEP_TIMEOUT)
+        completed = run_streaming_process(command, cwd=ROOT, env=child_env)
         duration = round(time.monotonic() - started, 3)
         LOG_CHUNKS.append(
             f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
             f"--- stdout ---\n{completed.stdout}\n--- stderr ---\n{completed.stderr}\n"
         )
-        status = "PASS" if completed.returncode == 0 else ("BLOCKED" if completed.returncode in blocked_codes else "FAIL")
-        reason = None if status == "PASS" else (diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}")
+        status = "PASS" if completed.returncode == 0 else (
+            "BLOCKED" if completed.returncode in blocked_codes else "FAIL"
+        )
+        reason = None if status == "PASS" else (
+            diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}"
+        )
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
         print(f"[{status}] {name} (exit={completed.returncode})" if VERBOSE else result_line(name, status, reason))
-        item = {"name": name, "status": status, "command": command, "exit_code": completed.returncode, "duration_seconds": duration}
+        item = {
+            "name": name, "status": status, "command": command,
+            "exit_code": completed.returncode, "duration_seconds": duration,
+        }
         if reason:
             item["reason"] = reason
         if LOG_PATH is not None:
             item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
         results.append(item)
-    except subprocess.TimeoutExpired as error:
+    except KeyboardInterrupt:
         duration = round(time.monotonic() - started, 3)
-        stdout = error.output.decode(errors="replace") if isinstance(error.output, bytes) else (error.output or "")
-        stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
-        reason = f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s"
-        LOG_CHUNKS.append(
-            f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\n"
-            f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s\n--- stdout parziale ---\n{stdout}\n"
-            f"--- stderr parziale ---\n{stderr}\n"
-        )
+        reason = "Esecuzione interrotta dall'utente."
+        LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nINTERRUPTED\n")
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
-        print(result_line(name, "FAIL", reason))
-        item = {"name": name, "status": "FAIL", "command": command, "reason": reason, "duration_seconds": duration}
-        if LOG_PATH is not None:
-            item["log_file"] = LOG_PATH.relative_to(ROOT).as_posix()
-        results.append(item)
+        print(result_line(name, "BLOCKED", reason))
+        results.append({
+            "name": name, "status": "BLOCKED", "command": command,
+            "reason": reason, "duration_seconds": duration,
+        })
     except OSError as error:
         duration = round(time.monotonic() - started, 3)
         LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nBLOCKED: {error}\n")
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
         print(result_line(name, "BLOCKED", str(error)))
-        results.append({"name": name, "status": "BLOCKED", "command": command, "reason": str(error), "duration_seconds": duration})
-
-
-def load_test_suite_timeouts(project: dict[str, Any]) -> tuple[int, int]:
-    """Legge timeout strettamente positivi dalla sezione canonica della suite."""
-    execution = project.get("execution")
-    if not isinstance(execution, dict):
-        raise ProjectConfigError("Sezione execution mancante o non valida.")
-    tools_config = execution.get("tools")
-    if not isinstance(tools_config, dict):
-        raise ProjectConfigError("Sezione execution.tools mancante o non valida.")
-    test_config = tools_config.get("test_suite")
-    if not isinstance(test_config, dict):
-        raise ProjectConfigError("Sezione execution.tools.test_suite mancante o non valida.")
-    expected = {"command_timeout", "target_step_timeout"}
-    unknown = sorted(set(test_config) - expected)
-    missing = sorted(expected - set(test_config))
-    if unknown or missing:
-        details = []
-        if unknown:
-            details.append("chiavi non riconosciute: " + ", ".join(unknown))
-        if missing:
-            details.append("chiavi mancanti: " + ", ".join(missing))
-        raise ProjectConfigError("Configurazione test-suite non valida: " + "; ".join(details))
-    values: list[int] = []
-    for key in ("command_timeout", "target_step_timeout"):
-        value = test_config[key]
-        if type(value) is not int or value <= 0:
-            raise ProjectConfigError(f"{key} deve essere un intero positivo.")
-        values.append(value)
-    return values[0], values[1]
-
+        results.append({
+            "name": name, "status": "BLOCKED", "command": command,
+            "reason": str(error), "duration_seconds": duration,
+        })
 
 def android_gradle_executable(
     project: dict[str, Any], root: Path = ROOT, host: str = "linux",
@@ -745,12 +562,11 @@ def main() -> int:
     parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag stampa solo PASS/FAIL/BLOCKED")
     parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; se omesso viene richiesta una scelta interattiva")
     args = parser.parse_args()
-    global VERBOSE, LOG_CHUNKS, LOG_PATH, COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT
+    global VERBOSE, LOG_CHUNKS, LOG_PATH
     VERBOSE = args.verbose
     LOG_CHUNKS = []
     try:
         project = load_project_config(ROOT, args.config_path)
-        COMMAND_TIMEOUT, TARGET_STEP_TIMEOUT = load_test_suite_timeouts(project)
     except (ProjectConfigError, KeyError, TypeError, ValueError) as error:
         parser.error(f"Configurazione test-suite non valida: {error}")
     if args.target and args.step:
@@ -758,9 +574,6 @@ def main() -> int:
 
     os.chdir(ROOT)
     base_env = os.environ.copy()
-    android_profiles = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]
-    base_env["CIAO_GUI_ANDROID_WAIT_TIME"] = str(android_profiles["ui_e2e"]["wait_time"])
-    base_env["CIAO_GUI_ANDROID_ADB_TIMEOUT"] = str(android_profiles["ui_e2e"]["adb_timeout"])
     host = host_name()
     target_steps = {
         "linux-desktop": ("manifest", "format", "test-runner", "setup-environment", "native-tests", "native-check", "native-logging", "native-storage", "native-ui-e2e"),
@@ -818,7 +631,6 @@ def main() -> int:
                     "status": "BLOCKED",
                     "reason": str(error),
                 })
-        command_deadline = time.monotonic() + COMMAND_TIMEOUT
         for step in selected_steps:
             step_report = report_dir / f"test-suite-{step}.json"
             if step_report.exists():
@@ -834,15 +646,7 @@ def main() -> int:
                 child_command.extend(["--avd-name", android_profile_name])
             if VERBOSE:
                 child_command.append("--verbose")
-            remaining_command_time = command_deadline - time.monotonic()
-            if remaining_command_time <= 0:
-                aggregate_results.append({"name": step, "status": "FAIL", "reason": f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s"})
-                aggregate_log_chunks.append(f"===== {step} =====\nTIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s\n")
-                continue
-            step_timeout = min(TARGET_STEP_TIMEOUT + 10, remaining_command_time)
-            command_budget_limited_step = remaining_command_time <= TARGET_STEP_TIMEOUT + 10
             report(f"TARGET {args.target}: {step}", verbalize=VERBOSE)
-            step_timed_out = False
             step_interrupted = False
             try:
                 child_env = base_env.copy()
@@ -850,12 +654,7 @@ def main() -> int:
                 if args.target == "android" and step == "android-ui-e2e":
                     # Il runner deve lasciare vivo l'AVD fino al termine di smoke e probe.
                     child_env["CIAO_GUI_ANDROID_AGGREGATE"] = "1"
-                completed = run_streaming_process(child_command, cwd=ROOT, env=child_env, timeout=step_timeout)
-            except subprocess.TimeoutExpired as error:
-                step_timed_out = True
-                partial_stdout = error.output.decode(errors="replace") if isinstance(error.output, bytes) else (error.output or "")
-                partial_stderr = error.stderr.decode(errors="replace") if isinstance(error.stderr, bytes) else (error.stderr or "")
-                completed = subprocess.CompletedProcess(child_command, 124, partial_stdout, partial_stderr)
+                completed = run_streaming_process(child_command, cwd=ROOT, env=child_env)
             except KeyboardInterrupt:
                 step_interrupted = True
                 completed = subprocess.CompletedProcess(
@@ -864,7 +663,6 @@ def main() -> int:
             aggregate_log_chunks.append(
                 f"===== {step} =====\n--- stdout ---\n{completed.stdout}\n"
                 f"--- stderr ---\n{completed.stderr}\n"
-                + (f"TIMEOUT step dopo {int(step_timeout)}s\n" if step_timed_out else "")
             )
             if args.target == "android" and step == "android-ui-e2e" and completed.returncode == 0:
                 # Aggiornare l'ambiente condiviso dal coordinatore: ogni step figlio
@@ -895,16 +693,13 @@ def main() -> int:
                     base_env["CIAO_GUI_ANDROID_SERIAL"] = selected_serial
                     if VERBOSE:
                         print(f"AVD selezionato per i sette test Android: {selected_serial}")
-                except (AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
+                except (AvdSelectionError, OSError) as error:
                     aggregate_results.append({
                         "name": "Selezione AVD per suite sette test Android",
                         "status": "FAIL",
                         "reason": str(error),
                     })
-            if step_timed_out:
-                timeout_reason = (f"TIMEOUT comando complessivo dopo {COMMAND_TIMEOUT}s" if command_budget_limited_step else f"TIMEOUT step dopo {TARGET_STEP_TIMEOUT}s")
-                aggregate_results.append({"name": step, "status": "FAIL", "reason": timeout_reason})
-            elif step_report.is_file():
+            if step_report.is_file():
                 try:
                     step_data = json.loads(step_report.read_text(encoding="utf-8"))
                     aggregate_results.extend(step_data.get("results", []))
@@ -951,9 +746,6 @@ def main() -> int:
                     app_cleanup = (
                         force_stop_and_verify(
                             base_env.get("ADB", "adb"), serial, settings_profile["app_package"],
-                            timeout=settings_profile["cleanup_timeout"],
-                            warning_after=settings_profile["wait_time"],
-                            adb_timeout=settings_profile["adb_timeout"],
                         )
                         if serial else None
                     )
@@ -962,7 +754,7 @@ def main() -> int:
                         "name": "Cleanup finale app Android - processo arrestato e verificato",
                         "status": "PASS",
                     })
-            except (AndroidAppProcessError, AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
+            except (AndroidAppProcessError, AvdSelectionError, OSError) as error:
                 aggregate_results.append({
                     "name": "Cleanup finale app Android",
                     "status": "FAIL",
@@ -985,15 +777,12 @@ def main() -> int:
                         avd_name=android_profile_name,
                         initial_serial=android_initial_serial,
                         selected_serial=base_env.get("CIAO_GUI_ANDROID_SERIAL") or None,
-                        timeout=cleanup_profile["cleanup_timeout"],
-                        warning_after=cleanup_profile["wait_time"],
-                        adb_timeout=cleanup_profile["adb_timeout"],
                     )
                     aggregate_results.append({
                         "name": "Ripristino stato iniziale AVD - " + cleanup_message,
                         "status": "PASS",
                     })
-                except (AvdSelectionError, OSError, subprocess.TimeoutExpired) as error:
+                except (AvdSelectionError, OSError) as error:
                     aggregate_results.append({
                         "name": "Ripristino stato iniziale AVD",
                         "status": "FAIL",

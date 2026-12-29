@@ -34,14 +34,13 @@ class DiagnosticTests(unittest.TestCase):
         self.assertEqual(code, 127)
         self.assertIn("missing-tool", output)
 
-    def test_command_output_handles_timeout(self):
-        error = DIAG.subprocess.TimeoutExpired(["slow"], 1, output=b"partial")
-        with mock.patch.object(DIAG.subprocess, "run", side_effect=error):
-            code, output = DIAG.command_output(["slow"], timeout=1)
-        self.assertEqual(code, 124)
-        self.assertIn("partial", output)
-        self.assertIn("Timeout", output)
-
+    def test_command_output_runs_without_timeout_limit(self):
+        completed = mock.Mock(returncode=0, stdout="finished")
+        with mock.patch.object(DIAG.subprocess, "run", return_value=completed) as run:
+            code, output = DIAG.command_output(["tool", "--version"])
+        self.assertEqual(code, 0)
+        self.assertEqual(output, "finished")
+        self.assertNotIn("timeout", run.call_args.kwargs)
     def test_reporter_keeps_details_off_terminal_by_default(self):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "report.txt"

@@ -29,14 +29,6 @@ DEFAULT_PARAMS = {
     "apk_path": None,
     "test_script": "tools/android/app-test-runner/test_android_settings.py",
     "test_args": [],
-    "adb_timeout": 15,
-    "boot_timeout": 120,
-    "build_timeout": 1800,
-    "install_timeout": 120,
-    "app_timeout": 60,
-    "test_timeout": 60,
-    "cleanup_timeout": 120,
-    "wait_time": 5,
     "keep_app_open": False,
     "emulator_policy": "close_after",
     "dry_run": False,
@@ -264,47 +256,19 @@ class RunnerConfigTests(unittest.TestCase):
                 root / "build/custom-host/android/logs/debug",
             )
 
-    def test_run_process_wait_time_warns_without_terminating_the_process(self):
-        process = mock.Mock()
-        process.returncode = 0
-        process.poll.return_value = 0
-        process.communicate.side_effect = [
-            subprocess.TimeoutExpired("android-build", 1, output="gradle task running"),
-            ("build complete", None),
-        ]
-        output = io.StringIO()
-        with (
-            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
-            mock.patch.object(RUNNER.time, "monotonic", side_effect=[0, 1]),
-            redirect_stdout(output),
-        ):
-            completed = RUNNER.run_process(
-                ["python", "android-build.py"], timeout=30,
-                warning_after=1, label="build APK",
-            )
-        self.assertEqual(completed.stdout, "build complete")
-        self.assertIn("WARNING [Android/runner]", output.getvalue())
-        self.assertIn("build APK", output.getvalue())
-        self.assertIn("Ctrl+C", output.getvalue())
-
     def test_run_process_ctrl_c_terminates_the_running_child(self):
         process = mock.Mock()
         process.poll.return_value = None
-        process.communicate.side_effect = [
-            KeyboardInterrupt(),
-            subprocess.TimeoutExpired("android-build", 5),
-            ("", None),
-        ]
+        process.communicate.side_effect = [KeyboardInterrupt(), ("", None)]
         with (
             mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
             self.assertRaises(KeyboardInterrupt),
         ):
             RUNNER.run_process(
-                ["python", "android-build.py"], timeout=30,
-                warning_after=0, label="build APK",
+                ["python", "android-build.py"], label="build APK",
             )
         process.terminate.assert_called_once_with()
-        process.communicate.assert_called_with(timeout=2)
+        process.communicate.assert_called_with()
 
     def test_unknown_scenario_is_rejected(self):
         with mock.patch.object(sys, "argv", [str(SCRIPT), "--scenario", "missing"]):
@@ -315,7 +279,6 @@ class RunnerConfigTests(unittest.TestCase):
         config = self.load()
         self.assertEqual(config["mode"], "installed_app")
         self.assertEqual(config["app_package"], "com.android.settings")
-        self.assertEqual(config["boot_timeout"], 120)
 
     def test_avd_name_is_optional_and_has_no_profile_default(self):
         config = self.load(self.write_params())
@@ -457,7 +420,7 @@ class RunnerConfigTests(unittest.TestCase):
                 ) as run,
             ):
                 result = RUNNER.collect_failure_logcat(
-                    "emulator-5554", profile="Debug", timeout=15,
+                    "emulator-5554", profile="Debug",
                     verbose=False, max_lines=120,
                 )
             self.assertEqual(result["status"], "SAVED")
@@ -468,7 +431,7 @@ class RunnerConfigTests(unittest.TestCase):
             self.assertNotIn("irrelevant background", content)
             run.assert_called_once_with(
                 ["adb", "-s", "emulator-5554", "logcat", "-d", "-t", "5000"],
-                timeout=15,
+                label="raccolta Logcat diagnostico",
                 verbose=False,
             )
 
@@ -481,7 +444,7 @@ class RunnerConfigTests(unittest.TestCase):
             ),
         ):
             result = RUNNER.collect_failure_logcat(
-                "emulator-5554", profile="Debug", timeout=15,
+                "emulator-5554", profile="Debug",
                 verbose=False, max_lines=120,
             )
         self.assertEqual(result["status"], "UNAVAILABLE")
@@ -495,12 +458,11 @@ class RunnerConfigTests(unittest.TestCase):
         with mock.patch.object(RUNNER, "force_stop_and_verify", return_value=expected) as stop:
             result = RUNNER.force_stop_app_process(
                 "adb", "emulator-5554", "com.dave2k.ciaogui",
-                timeout=15, verbose=False,
+                verbose=False,
             )
         self.assertEqual(result, expected)
         stop.assert_called_once_with(
             "adb", "emulator-5554", "com.dave2k.ciaogui",
-            timeout=15, warning_after=0, adb_timeout=None,
         )
 
     def test_ui_e2e_force_stop_helper_propagates_unverified_process(self):
@@ -513,7 +475,7 @@ class RunnerConfigTests(unittest.TestCase):
         ):
             RUNNER.force_stop_app_process(
                 "adb", "emulator-5554", "com.dave2k.ciaogui",
-                timeout=15, verbose=False,
+                verbose=False,
             )
 
     def test_ui_e2e_start_launches_activity_and_forwards_mcp_port(self):
@@ -521,31 +483,37 @@ class RunnerConfigTests(unittest.TestCase):
             RUNNER, "run_process",
             side_effect=[
                 mock.Mock(returncode=0, stdout=""),  # avvio Activity
+                mock.Mock(returncode=0, stdout="mResumedActivity: com.dave2k.ciaogui/.CiaoActivity"),  # Activity foreground
                 mock.Mock(returncode=0, stdout=""),  # port forwarding
+                mock.Mock(returncode=0, stdout=f"emulator-5554 tcp:{RUNNER.UI_E2E_PORT} tcp:{RUNNER.UI_E2E_PORT}\n"),  # mapping verificato
             ],
         ) as run:
             RUNNER.start_ui_e2e(
                 "adb", "emulator-5554", "com.dave2k.ciaogui", ".CiaoActivity",
-                timeout=15, verbose=False,
+                verbose=False,
             )
-        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_count, 4)
         self.assertEqual(run.call_args_list[0].args[0], [
             "adb", "-s", "emulator-5554", "shell", "am", "start", "-n",
             "com.dave2k.ciaogui/.CiaoActivity", "--ez", "ciao_gui_ui_testing", "true",
             "--ei", "ciao_gui_ui_testing_port", str(RUNNER.UI_E2E_PORT),
         ])
-        self.assertEqual(run.call_args_list[1].args[0], [
+        self.assertEqual(run.call_args_list[2].args[0], [
             "adb", "-s", "emulator-5554", "forward", f"tcp:{RUNNER.UI_E2E_PORT}", f"tcp:{RUNNER.UI_E2E_PORT}",
         ])
+        self.assertEqual(run.call_args_list[3].args[0], ["adb", "forward", "--list"])
 
     def test_ui_e2e_forward_cleanup_is_idempotent(self):
         listed = mock.Mock(returncode=0, stdout=f"emulator-5554\ttcp:{RUNNER.UI_E2E_PORT}\ttcp:{RUNNER.UI_E2E_PORT}\n")
-        with mock.patch.object(RUNNER, "run_process", side_effect=[listed, mock.Mock(returncode=0, stdout="")]) as run:
-            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
-        self.assertEqual(run.call_count, 2)
+        with mock.patch.object(
+            RUNNER, "run_process",
+            side_effect=[listed, mock.Mock(returncode=0, stdout=""), mock.Mock(returncode=0, stdout="")],
+        ) as run:
+            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", verbose=False)
+        self.assertEqual(run.call_count, 3)
         absent = mock.Mock(returncode=0, stdout="")
         with mock.patch.object(RUNNER, "run_process", return_value=absent) as run:
-            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", timeout=15, verbose=False)
+            RUNNER.remove_ui_e2e_forward("adb", "emulator-5554", verbose=False)
         self.assertEqual(run.call_count, 1)
 
 

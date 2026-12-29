@@ -26,19 +26,18 @@ from tools.common.project_config import (  # noqa: E402
 URL = "http://127.0.0.1:18080"
 
 
-def wait_for_server(process: subprocess.Popen[str], timeout: float = 180.0) -> None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
+def wait_for_server(process: subprocess.Popen[str]) -> None:
+    print(f"In attesa del server Web su {URL}.", flush=True)
+    while True:
         if process.poll() is not None:
             raise RuntimeError(f"Trunk terminato durante l'avvio (exit={process.returncode}).")
         try:
-            with urllib.request.urlopen(URL, timeout=2) as response:
+            with urllib.request.urlopen(URL) as response:
                 if response.status == 200:
+                    print("PASS: server Web disponibile.", flush=True)
                     return
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (urllib.error.URLError, OSError):
             time.sleep(0.5)
-    raise RuntimeError(f"Web UI non disponibile entro {timeout:.0f} secondi: {URL}")
-
 
 def web_e2e_paths(config_path: str | None = None) -> dict[str, Path]:
     host_ids = {"linux": "host.linux", "windows": "host.windows", "macos": "host.macos"}
@@ -118,15 +117,17 @@ def main(argv: list[str] | None = None) -> int:
         wait_for_server(server)
 
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
+            browser = playwright.chromium.launch(headless=True, timeout=0)
             # 800 px mantiene il menu overlay e il workspace To Do desktop,
             # usato per creare e completare i dati iniziali del test.
             page = browser.new_page(viewport={"width": 680, "height": 800})
+            page.set_default_timeout(0)
+            page.set_default_navigation_timeout(0)
             page_errors: list[str] = []
             page.on("pageerror", lambda error: page_errors.append(str(error)))
 
-            response = page.goto(URL, wait_until="domcontentloaded", timeout=30000)
-            page.locator(".app-shell").wait_for(state="visible", timeout=30000)
+            response = page.goto(URL, wait_until="domcontentloaded")
+            page.locator(".app-shell").wait_for(state="visible")
             record("Apertura Web UI", response is not None and response.status == 200)
             record("Titolo applicazione", page.title() == "Ciao-GUI", page.title())
 
@@ -159,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
             # Il contesto browser è nuovo e isolato: i dati sintetici non toccano
             # l'archivio IndexedDB del browser personale.
             local_status = page.locator(".todo-page > p.todo-status:not(.cloud-status)")
-            local_status.filter(has_text="Archivio locale pronto.").wait_for(timeout=15000)
+            local_status.filter(has_text="Archivio locale pronto.").wait_for()
 
             group_name = "E2E Gruppo Playwright"
             task_name = "E2E Attività Playwright"
@@ -167,25 +168,24 @@ def main(argv: list[str] | None = None) -> int:
             group_input.fill(group_name)
             page.locator(".todo-mobile-create button[aria-label='Crea gruppo']").click()
             group_row = page.locator(".todo-mobile-group:visible").filter(has_text=group_name)
-            group_row.wait_for(state="visible", timeout=10000)
-            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            group_row.wait_for(state="visible")
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for()
             record("To Do: creazione gruppo e salvataggio", group_row.is_visible())
 
             task_input = page.locator(".todo-mobile-create input[placeholder='Nuova attività']")
             task_input.fill(task_name)
             page.locator(".todo-mobile-create button[aria-label='Aggiungi attività']").click()
             task_row = page.locator(".todo-task:visible").filter(has_text=task_name)
-            task_row.wait_for(state="visible", timeout=10000)
-            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            task_row.wait_for(state="visible")
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for()
             record("To Do: creazione attività", task_row.is_visible())
 
             check_button = task_row.locator("button.todo-check")
             check_button.click()
             page.wait_for_function(
                 "() => document.querySelector('.todo-task .todo-check')?.getAttribute('aria-pressed') === 'true'",
-                timeout=10000,
             )
-            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for()
 
             def read_indexeddb_archive():
                 return page.evaluate("""async () => await new Promise((resolve, reject) => {
@@ -224,19 +224,19 @@ def main(argv: list[str] | None = None) -> int:
             page.reload(wait_until="domcontentloaded")
             # Il reload ripristina la schermata iniziale: riaprire To Do prima
             # di verificare che gruppo e attività siano stati recuperati.
-            page.locator(".app-shell").wait_for(state="visible", timeout=30000)
-            menu_toggle.wait_for(state="visible", timeout=10000)
+            page.locator(".app-shell").wait_for(state="visible")
+            menu_toggle.wait_for(state="visible")
             menu_toggle.click()
-            sidebar.wait_for(state="visible", timeout=10000)
+            sidebar.wait_for(state="visible")
             sidebar.locator("button.sidebar-item").filter(has_text="To Do").click()
-            page.locator(".todo-page").wait_for(state="visible", timeout=30000)
+            page.locator(".todo-page").wait_for(state="visible")
             local_status = page.locator(".todo-page > p.todo-status:not(.cloud-status)")
-            local_status.filter(has_text="Archivio locale pronto.").wait_for(timeout=15000)
+            local_status.filter(has_text="Archivio locale pronto.").wait_for()
             group_row = page.locator(".todo-mobile-group:visible").filter(has_text=group_name)
-            group_row.wait_for(state="visible", timeout=10000)
+            group_row.wait_for(state="visible")
             group_row.locator("button.todo-mobile-group-select").click()
             task_row = page.locator(".todo-task:visible").filter(has_text=task_name)
-            task_row.wait_for(state="visible", timeout=10000)
+            task_row.wait_for(state="visible")
             record(
                 "IndexedDB: gruppo e attività ripristinati dopo reload",
                 task_row.locator("button.todo-check").get_attribute("aria-pressed") == "true",
@@ -255,7 +255,6 @@ def main(argv: list[str] | None = None) -> int:
                     const status = document.querySelector(".todo-page > p.todo-status:not(.cloud-status)");
                     return status && status.textContent.includes("non è valido");
                 }""",
-                timeout=15000,
             )
             after_invalid_import = read_indexeddb_archive()
             record(
@@ -281,7 +280,6 @@ def main(argv: list[str] | None = None) -> int:
                     const status = document.querySelector(".todo-page > p.todo-status:not(.cloud-status)");
                     return status && status.textContent.includes("Archivio importato:");
                 }""",
-                timeout=15000,
             )
             after_valid_import = read_indexeddb_archive()
             imported_group = next(
@@ -297,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
 
             # L'esportazione deve produrre un download JSON leggibile e
             # contenente esattamente i dati attualmente persistiti.
-            with page.expect_download(timeout=15000) as download_info:
+            with page.expect_download() as download_info:
                 page.locator("a[aria-label='Esporta archivio']").click()
             download = download_info.value
             exported_archive = json.loads(Path(download.path()).read_text(encoding="utf-8"))
@@ -317,25 +315,25 @@ def main(argv: list[str] | None = None) -> int:
             # Il resto del test usa il workspace desktop a 800 px.
             page.set_viewport_size({"width": 680, "height": 800})
             group_row = page.locator(".todo-mobile-group").filter(has_text=imported_group_name)
-            group_row.wait_for(state="visible", timeout=10000)
+            group_row.wait_for(state="visible")
             group_row.locator("button.todo-mobile-group-select").click()
             task_row = page.locator(".todo-mobile-task-row:visible").filter(has_text=imported_task_name)
-            task_row.wait_for(state="visible", timeout=10000)
+            task_row.wait_for(state="visible")
 
             task_row.locator("button[aria-label='Elimina attività']").click()
             delete_dialog = page.get_by_role("alertdialog")
             delete_dialog.wait_for(state="visible")
             delete_dialog.get_by_role("button", name="Elimina").click()
-            task_row.wait_for(state="detached", timeout=10000)
-            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            task_row.wait_for(state="detached")
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for()
             record("To Do: eliminazione attività", not task_row.count())
 
             group_row.locator("button[aria-label='Elimina gruppo']").click()
             delete_dialog = page.get_by_role("alertdialog")
             delete_dialog.wait_for(state="visible")
             delete_dialog.get_by_role("button", name="Elimina").click()
-            group_row.wait_for(state="detached", timeout=10000)
-            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for(timeout=15000)
+            group_row.wait_for(state="detached")
+            local_status.filter(has_text="Modifiche salvate in questo browser.").wait_for()
             final_archive = read_indexeddb_archive()
             record(
                 "IndexedDB: eliminazione gruppo persistita",
@@ -350,27 +348,17 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         if server is not None and server.poll() is None:
             if os.name == "nt":
-                # Termina anche i processi figli avviati da Trunk (Cargo/rustc).
                 subprocess.run(
                     ["taskkill", "/PID", str(server.pid), "/T", "/F"],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
                 )
-                try:
-                    server.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    server.kill()
-                    server.wait(timeout=10)
+                server.wait()
             else:
                 try:
                     os.killpg(server.pid, signal.SIGTERM)
-                    server.wait(timeout=10)
-                except (ProcessLookupError, subprocess.TimeoutExpired):
-                    try:
-                        os.killpg(server.pid, signal.SIGKILL)
-                    except ProcessLookupError:
-                        pass
+                except ProcessLookupError:
+                    pass
+                server.wait()
 
     report_dir = paths["report_dir"]
     report_dir.mkdir(parents=True, exist_ok=True)

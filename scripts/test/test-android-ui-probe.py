@@ -21,14 +21,13 @@ from app_process import AndroidAppProcessError, force_stop_and_verify  # noqa: E
 from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulator_path  # noqa: E402
 
 
-def adb_run(adb: str, serial: str, *args: str, timeout: int = 30) -> subprocess.CompletedProcess[str]:
+def adb_run(adb: str, serial: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [adb, "-s", serial, *args],
         cwd=ROOT,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        timeout=timeout,
         check=False,
     )
 
@@ -44,14 +43,6 @@ def main() -> int:
 
     serial = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
     try:
-        warning_after = float(os.environ.get("CIAO_GUI_ANDROID_WAIT_TIME", "5"))
-        adb_timeout = float(os.environ.get("CIAO_GUI_ANDROID_ADB_TIMEOUT", "15"))
-        if warning_after < 0 or adb_timeout <= 0:
-            raise ValueError("CIAO_GUI_ANDROID_WAIT_TIME deve essere >= 0 e CIAO_GUI_ANDROID_ADB_TIMEOUT > 0.")
-    except ValueError as error:
-        print(f"FAIL: soglia wait_time non valida: {error}")
-        return 2
-    try:
         serial = choose_running_avd(
             adb, resolve_emulator_path(),
             requested_serial=serial or None if not args.avd_name else None,
@@ -63,10 +54,7 @@ def main() -> int:
             print(f"FAIL: {PACKAGE} non è installata sull'emulatore {serial}.")
             return 1
 
-        prelaunch = force_stop_and_verify(
-            adb, serial, PACKAGE, timeout=30,
-            warning_after=warning_after, adb_timeout=adb_timeout,
-        )
+        prelaunch = force_stop_and_verify(adb, serial, PACKAGE)
         print(
             "PASS: processo precedente arrestato e verificato "
             f"(PID precedente: {prelaunch['pid_before'] or 'assente'})."
@@ -79,11 +67,16 @@ def main() -> int:
             print(f"FAIL: impossibile avviare Ciao-GUI: {launch.stdout.strip()}")
             return 1
 
-        deadline = time.monotonic() + 30
         foreground = ""
-        while time.monotonic() < deadline:
+        while True:
             window = adb_run(adb, serial, "shell", "dumpsys", "window", "windows")
             activity = adb_run(adb, serial, "shell", "dumpsys", "activity", "activities")
+            if window.returncode != 0 or activity.returncode != 0:
+                raise AndroidAppProcessError(
+                    f"Impossibile leggere lo stato UI Android: "
+                    f"window={window.returncode}; activity={activity.returncode}; "
+                    f"{(window.stdout + chr(10) + activity.stdout)[-2000:]}"
+                )
             combined = window.stdout + "\n" + activity.stdout
             focused_lines = [
                 line for line in combined.splitlines()
@@ -109,7 +102,7 @@ def main() -> int:
         binary = subprocess.run(
             [adb, "-s", serial, "exec-out", "screencap", "-p"],
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            timeout=30, check=False,
+            check=False,
         )
         if binary.returncode != 0 or not binary.stdout.startswith(b"\x89PNG\r\n\x1a\n"):
             print("FAIL: ADB non ha restituito uno screenshot PNG valido.")
@@ -120,7 +113,7 @@ def main() -> int:
             return 1
 
         remote_xml = "/sdcard/window-ciao-gui.xml"
-        dump = adb_run(adb, serial, "shell", "uiautomator", "dump", "--compressed", remote_xml, timeout=40)
+        dump = adb_run(adb, serial, "shell", "uiautomator", "dump", "--compressed", remote_xml)
         if dump.returncode != 0 or "dumped to" not in dump.stdout.lower():
             print(f"BLOCKED: UIAutomator non ha prodotto la gerarchia: {dump.stdout.strip()}")
             print(f"Screenshot conservato: {screenshot.relative_to(ROOT)}")
@@ -156,10 +149,7 @@ def main() -> int:
         else:
             print("UIAutomator espone controlli cliccabili: la prossima iterazione può automatizzare le azioni usando i nodi identificati.")
         print("NOTA: probe diagnostico non distruttivo; non modifica dati, non simula tocchi e non è un test funzionale UI.")
-        cleanup = force_stop_and_verify(
-            adb, serial, PACKAGE, timeout=30,
-            warning_after=warning_after, adb_timeout=adb_timeout,
-        )
+        cleanup = force_stop_and_verify(adb, serial, PACKAGE)
         print(
             "PASS: processo arrestato al termine della probe "
             f"(PID precedente: {cleanup['pid_before'] or 'assente'})."
@@ -170,9 +160,6 @@ def main() -> int:
         return 2
     except AndroidAppProcessError as error:
         print(f"FAIL: ciclo di vita processo app non riuscito: {error}")
-        return 1
-    except subprocess.TimeoutExpired as error:
-        print(f"FAIL: timeout ADB durante il probe: {error.cmd}")
         return 1
     except OSError as error:
         print(f"FAIL: errore I/O durante il probe UI Android: {error}")

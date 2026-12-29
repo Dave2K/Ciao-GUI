@@ -54,14 +54,14 @@ def resolve_emulator_path() -> str:
     )
 
 
-def list_available_avds(emulator: str, *, timeout: float = 15) -> list[str]:
+def list_available_avds(emulator: str) -> list[str]:
     """Restituisce tutti i profili AVD installati, nell'ordine dell'SDK."""
     try:
         result = subprocess.run(
             [emulator, "-list-avds"], text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=timeout, check=False,
+            stderr=subprocess.STDOUT, check=False,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except OSError as error:
         raise AvdSelectionError(f"Impossibile ottenere l'elenco AVD: {error}") from error
     if result.returncode != 0:
         raise AvdSelectionError(
@@ -94,15 +94,15 @@ def choose_avd(
         raise AvdSelectionError(str(error)) from error
 
 
-def running_avds(adb: str, emulator: str, *, timeout: float = 15) -> dict[str, str]:
+def running_avds(adb: str, emulator: str) -> dict[str, str]:
     """Mappa i nomi degli AVD installati ai seriali ADB attualmente pronti."""
-    available = set(list_available_avds(emulator, timeout=timeout))
+    available = set(list_available_avds(emulator))
     try:
         devices = subprocess.run(
             [adb, "devices"], text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, timeout=timeout, check=False,
+            stderr=subprocess.STDOUT, check=False,
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except OSError as error:
         raise AvdSelectionError(f"Impossibile interrogare ADB: {error}") from error
     if devices.returncode != 0:
         raise AvdSelectionError(
@@ -117,10 +117,9 @@ def running_avds(adb: str, emulator: str, *, timeout: float = 15) -> dict[str, s
         try:
             named = subprocess.run(
                 [adb, "-s", serial, "emu", "avd", "name"],
-                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                timeout=timeout, check=False,
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False,
             )
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError:
             continue
         name = named.stdout.splitlines()[0].strip() if named.stdout.splitlines() else ""
         if named.returncode == 0 and name in available:

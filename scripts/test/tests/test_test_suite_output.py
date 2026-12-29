@@ -23,14 +23,23 @@ SPEC.loader.exec_module(module)
 
 
 class AndroidAvdPropagationTests(unittest.TestCase):
-    def test_android_final_cleanup_profiles_use_ten_second_wait_and_thirty_second_timeout(self) -> None:
+    def test_project_configuration_contains_no_timeout_or_wait_time_keys(self) -> None:
         project = json.loads((ROOT / "project.json").read_text(encoding="utf-8"))
-        profiles = project["execution"]["tools"]["android"]["app_test_runner"]["profiles"]
-        for name in ("ui_e2e", "android_suite_settings"):
-            with self.subTest(profile=name):
-                self.assertEqual(profiles[name]["wait_time"], 10)
-                self.assertEqual(profiles[name]["cleanup_timeout"], 30)
+        keys: list[str] = []
 
+        def collect(value, path: str = "") -> None:
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    current = f"{path}.{key}" if path else key
+                    if key == "timeout" or key == "wait_time" or key.endswith("_timeout"):
+                        keys.append(current)
+                    collect(child, current)
+            elif isinstance(value, list):
+                for index, child in enumerate(value):
+                    collect(child, f"{path}[{index}]")
+
+        collect(project)
+        self.assertEqual(keys, [])
     def fake_adb_process(self, stdout: str, returncode: int = 0):
         process = Mock()
         process.returncode = returncode
@@ -83,17 +92,15 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554",
-                timeout=1, warning_after=5, adb_timeout=15,
             )
         self.assertIn("arrestato", message)
         self.assertEqual(run.call_args_list[0].args[0], ["adb", "-s", "emulator-5554", "emu", "kill"])
-
-    def test_aggregate_cleanup_warns_and_continues_until_avd_disconnects(self) -> None:
+        self.assertEqual(run.call_args_list[1].args[0], ["adb", "devices"])
+    def test_aggregate_cleanup_waits_until_avd_disconnects_and_confirms(self) -> None:
         module.VERBOSE = True
         active = {"Pixel_Phone": "emulator-5554"}
         devices_present = "List of devices attached\nemulator-5554\tdevice\n"
         devices_absent = "List of devices attached\n"
-        clock = [0.0]
         output = io.StringIO()
 
         with (
@@ -104,50 +111,19 @@ class AndroidAvdPropagationTests(unittest.TestCase):
                 self.fake_adb_process(devices_present),
                 self.fake_adb_process(devices_absent),
             ]),
-            patch.object(module.time, "monotonic", side_effect=lambda: clock[0]),
-            patch.object(
-                module.time, "sleep",
-                side_effect=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
-            ),
+            patch.object(module.time, "sleep") as sleep,
             redirect_stdout(output),
         ):
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554",
-                timeout=2, warning_after=0.2, adb_timeout=15,
             )
 
         self.assertIn("arrestato", message)
-        self.assertIn("WARNING [Android/test-suite]", output.getvalue())
-        self.assertIn("emulator-5554", output.getvalue())
-        self.assertIn("wait_time=0.2s", output.getvalue())
-        self.assertIn("[PASS] Ripristino stato iniziale AVD:", output.getvalue())
+        self.assertEqual(sleep.call_count, 2)
+        self.assertIn("ancora visibile in ADB", output.getvalue())
+        self.assertIn("PASS: AVD avviato dalla suite", output.getvalue())
         self.assertIn("arrestato e disconnesso da ADB", output.getvalue())
-
-    def test_aggregate_cleanup_hard_timeout_reports_last_adb_state(self) -> None:
-        active = {"Pixel_Phone": "emulator-5554"}
-        devices_present = "List of devices attached\nemulator-5554\tdevice\n"
-        clock = [0.0]
-
-        with (
-            patch.object(module, "running_avds", return_value=active),
-            patch.object(module.subprocess, "Popen", side_effect=[
-                self.fake_adb_process(""),
-                self.fake_adb_process(devices_present),
-            ]),
-            patch.object(module.time, "monotonic", side_effect=lambda: clock[0]),
-            patch.object(
-                module.time, "sleep",
-                side_effect=lambda seconds: clock.__setitem__(0, clock[0] + seconds),
-            ),
-            self.assertRaisesRegex(module.AvdSelectionError, "TIMEOUT.*ancora presente"),
-        ):
-            module.finalize_android_target_avd(
-                "adb", "emulator", avd_name="Pixel_Phone",
-                initial_serial=None, selected_serial="emulator-5554",
-                timeout=0.4, warning_after=2, adb_timeout=15,
-            )
-
     def test_aggregate_cleanup_preserves_preexisting_avd(self) -> None:
         with patch.object(
             module, "running_avds",
@@ -156,7 +132,6 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial="emulator-5554", selected_serial="emulator-5554",
-                timeout=120, warning_after=5, adb_timeout=15,
             )
         self.assertIn("mantenuto acceso", message)
         run.assert_not_called()
@@ -168,7 +143,6 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             message = module.finalize_android_target_avd(
                 "adb", "emulator", avd_name="Pixel_Phone",
                 initial_serial=None, selected_serial="emulator-5554",
-                timeout=120, warning_after=5, adb_timeout=15,
             )
         self.assertIn("già spento", message)
         run.assert_not_called()
@@ -181,7 +155,7 @@ class AndroidAvdPropagationTests(unittest.TestCase):
                     "android": {
                         "app_test_runner": {
                             "profiles": {
-                                "ui_e2e": {"app_package": "com.dave2k.ciaogui", "cleanup_timeout": 75, "wait_time": 5, "adb_timeout": 15}
+                                "ui_e2e": {"app_package": "com.dave2k.ciaogui"}
                             }
                         }
                     }
@@ -193,10 +167,8 @@ class AndroidAvdPropagationTests(unittest.TestCase):
             result = module.cleanup_android_target_app(env, project)
         self.assertEqual(result, expected)
         stop.assert_called_once_with(
-            "/sdk/platform-tools/adb", "emulator-5554",
-            "com.dave2k.ciaogui", timeout=75, warning_after=5, adb_timeout=15,
+            "/sdk/platform-tools/adb", "emulator-5554", "com.dave2k.ciaogui",
         )
-
     def test_aggregate_app_cleanup_skips_when_no_device_serial_was_selected(self) -> None:
         self.assertIsNone(module.cleanup_android_target_app({}, {}))
 
@@ -206,57 +178,6 @@ class TestSuiteOutputTests(unittest.TestCase):
         module.VERBOSE = False
         module.LOG_CHUNKS = []
         module.LOG_PATH = None
-        module.COMMAND_TIMEOUT = 60
-        module.TARGET_STEP_TIMEOUT = 30
-
-    def test_suite_timeouts_are_loaded_from_selected_project_document(self) -> None:
-        project = {
-            "execution": {
-                "tools": {
-                    "test_suite": {
-                        "command_timeout": 240,
-                        "target_step_timeout": 75,
-                    }
-                }
-            }
-        }
-        self.assertEqual(module.load_test_suite_timeouts(project), (240, 75))
-
-    def test_suite_timeouts_reject_non_integer_or_non_positive_values(self) -> None:
-        for value in (True, 1.5, 0, -1, "60"):
-            with self.subTest(value=value):
-                project = {
-                    "execution": {
-                        "tools": {
-                            "test_suite": {
-                                "command_timeout": value,
-                                "target_step_timeout": 30,
-                            }
-                        }
-                    }
-                }
-                with self.assertRaisesRegex(module.ProjectConfigError, "command_timeout"):
-                    module.load_test_suite_timeouts(project)
-
-    def test_suite_timeouts_reject_malformed_parent_sections(self) -> None:
-        for project in ({}, {"execution": {"tools": None}}):
-            with self.subTest(project=project):
-                with self.assertRaises(module.ProjectConfigError):
-                    module.load_test_suite_timeouts(project)
-
-    def test_suite_timeouts_reject_missing_and_unknown_keys(self) -> None:
-        with self.assertRaisesRegex(module.ProjectConfigError, "target_step_timeout"):
-            module.load_test_suite_timeouts({
-                "execution": {"tools": {"test_suite": {"command_timeout": 60}}}
-            })
-        with self.assertRaisesRegex(module.ProjectConfigError, "unexpected"):
-            module.load_test_suite_timeouts({
-                "execution": {"tools": {"test_suite": {
-                    "command_timeout": 60,
-                    "target_step_timeout": 30,
-                    "unexpected": 1,
-                }}}
-            })
 
     def test_android_gradle_path_selects_latest_installed_release(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -441,9 +362,8 @@ class TestSuiteOutputTests(unittest.TestCase):
             )
         self.assertEqual(output.getvalue(), "PASS=3 FAIL=0 BLOCKED=0\n")
 
-    def run_python_child(self, code: str, timeout: float = 300) -> tuple[list[dict], str, str]:
+    def run_python_child(self, code: str) -> tuple[list[dict], str, str]:
         output, errors, results = io.StringIO(), io.StringIO(), []
-        module.TARGET_STEP_TIMEOUT = timeout
         command = [sys.executable, "-u", "-c", code]
         with patch.object(module.shutil, "which", return_value=sys.executable), redirect_stdout(output), redirect_stderr(errors):
             module.run_command("Python child", command, {}, results)
@@ -498,15 +418,6 @@ class TestSuiteOutputTests(unittest.TestCase):
         self.assertIn("stdout live", output)
         self.assertIn("stderr live", errors)
 
-    def test_run_command_timeout_keeps_partial_output_in_log_without_console_noise(self) -> None:
-        results, output, _ = self.run_python_child(
-            "import time; print('partial output', flush=True); time.sleep(2)", timeout=0.15
-        )
-        self.assertEqual(results[0]["status"], "FAIL")
-        self.assertIn("TIMEOUT step dopo 0.15s", results[0]["reason"])
-        self.assertEqual(output, "")
-        self.assertIn("partial output", module.LOG_CHUNKS[0])
-
     def test_run_command_classifies_nonzero_exit(self) -> None:
         results, output, errors = self.run_python_child(
             "import sys; print('assertion failed', file=sys.stderr); sys.exit(7)"
@@ -535,14 +446,14 @@ class TestSuiteOutputTests(unittest.TestCase):
         result: list = []
         worker = threading.Thread(
             target=lambda: result.append(
-                module.run_streaming_process(command, cwd=ROOT, env={}, timeout=2)
+                module.run_streaming_process(command, cwd=ROOT, env={})
             )
         )
         with patch.object(module.sys, "stdout", sink):
             worker.start()
-            self.assertTrue(sink.written.wait(0.3), "child output was not forwarded while it was running")
+            self.assertTrue(sink.written.wait(), "child output was not forwarded while it was running")
             self.assertTrue(worker.is_alive(), "child had already exited before output was observed")
-            worker.join(timeout=2)
+            worker.join()
         self.assertFalse(worker.is_alive())
         self.assertEqual(result[0].returncode, 0)
 
@@ -562,18 +473,15 @@ class TestSuiteOutputTests(unittest.TestCase):
                 self.terminated = True
                 self.returncode = -15
 
-            def wait(self, timeout=None):
+            def wait(self):
                 return self.returncode
-
-            def kill(self) -> None:
-                self.returncode = -9
 
         process = FakeProcess()
         with patch.object(module.subprocess, "Popen", return_value=process), patch.object(
             module.os, "killpg"
         ) as killpg, patch.object(module.queue.Queue, "get", side_effect=KeyboardInterrupt):
             with self.assertRaises(KeyboardInterrupt):
-                module.run_streaming_process(["fake"], cwd=ROOT, env={}, timeout=10)
+                module.run_streaming_process(["fake"], cwd=ROOT, env={})
         killpg.assert_called_once_with(process.pid, module.signal.SIGTERM)
 
     def test_python_unit_test_suites_exist_and_exclude_runtime_settings_test(self) -> None:

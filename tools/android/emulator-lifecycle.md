@@ -28,11 +28,6 @@ L'opzione comune `-c FILE` seleziona un `project.json` alternativo; `--help` è 
 |---|---|---:|---|
 | app_name | stringa | sì | Non vuota; nome visuale usato nei messaggi e in Recenti |
 | app_package | stringa | sì | Non vuota; package Android da verificare e avviare |
-| timeout | numero | sì | Maggiore di zero; timeout generale per le verifiche non coperte da timeout specifici |
-| adb_timeout | numero | sì | Maggiore di zero; timeout dei comandi ADB |
-| boot_timeout | numero | sì | Maggiore di zero; collegamento, boot e arresto AVD |
-| app_timeout | numero | sì | Maggiore di zero; avvio e verifica dell'app |
-| wait_time | numero | sì | Maggiore o uguale a zero; soglia del warning prima del timeout (0 disabilita il warning) |
 | app_mode | stringa | sì | restart, start, keep, stop oppure none |
 | emulator_policy | stringa | sì | `keep_open`: lascia acceso l'AVD; `close_after`: spegne l'AVD anche se era già acceso all'ingresso. La policy runner `restore_initial` non è ammessa qui: viene risolta dall'orchestratore |
 | dry_run | booleano | sì | Mostra il piano senza eseguire operazioni ADB o UI |
@@ -43,20 +38,15 @@ Esempio completo:
     {
       "app_name": "Ciao-GUI",
       "app_package": "com.dave2k.ciaogui",
-      "timeout": 10,
-      "adb_timeout": 10,
-      "boot_timeout": 120,
-      "app_timeout": 20,
-      "wait_time": 5,
       "app_mode": "restart",
       "emulator_policy": "keep_open",
       "dry_run": false,
       "verbose": false
     }
 
-La validazione rifiuta file mancanti o malformati, chiavi duplicate o sconosciute, parametri mancanti, tipi errati e valori fuori limite. La configurazione viene validata integralmente prima di individuare SDK o avviare processi.
+La validazione rifiuta file mancanti o malformati, chiavi duplicate o sconosciute, parametri mancanti e tipi errati. La configurazione viene validata integralmente prima di individuare SDK o avviare processi.
 
-**Semantica delle attese:** `wait_time` non è una pausa e non interrompe l'operazione. È la soglia dopo la quale viene stampato un warning con fase, AVD/seriale, comando o condizione verificata e ultima risposta disponibile. Il lifecycle continua a controllare e l'utente può interrompere con `Ctrl+C`. Il timeout specifico (`adb_timeout`, `boot_timeout`, `app_timeout` o `timeout`) è invece il limite massimo: solo al suo superamento la procedura si arresta automaticamente con errore e diagnostica. Le verifiche a polling proseguono appena la condizione è soddisfatta; non introducono pause di durata fissa. `Ctrl+C` interrompe il comando ADB attivo e il lifecycle applica il cleanup di emergenza previsto dalla policy AVD; il processo termina con codice 130.
+**Semantica delle attese:** il lifecycle non applica timeout automatici ai comandi ADB o alle verifiche di stato. Le attese di connessione, boot, foreground, scomparsa PID, scheda Recenti e shutdown continuano fino alla condizione richiesta. Ogni comando controlla l'exit code e le postcondizioni disponibili vengono verificate leggendo lo stato Android. Gli intervalli di polling sono soltanto cadenze di ricontrollo, non durate massime. `Ctrl+C` interrompe manualmente il comando ADB attivo e attiva il cleanup di emergenza previsto dalla policy AVD; il processo termina con codice 130.
 
 ## Variabili d'ambiente tecniche
 
@@ -79,7 +69,7 @@ La diagnosi distingue scheda visibile tra Recenti, Activity in primo piano, proc
 
 ## Diagnostica ed esiti
 
-Ogni esecuzione stampa DIAGNOSTICA_FINALE con un riepilogo JSON contenente risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con verbose=true vengono mostrati anche i comandi ADB eseguiti. Il seriale e il tipo di dispositivo vengono registrati non appena ADB conferma il collegamento, prima dell'attesa del boot completo: in caso di timeout successivo l'orchestratore può tentare il cleanup sul dispositivo già individuato.
+Ogni esecuzione stampa DIAGNOSTICA_FINALE con un riepilogo JSON contenente risultato, dispositivo, modalità app, stato iniziale/finale e fase dell'errore. Con verbose=true vengono mostrati anche i comandi ADB eseguiti. Il seriale e il tipo di dispositivo vengono registrati non appena ADB conferma il collegamento, prima dell'attesa del boot completo: se il boot non si completa, l'orchestratore può comunque tentare il cleanup sul dispositivo già individuato.
 
 Codici di uscita:
 
@@ -87,7 +77,7 @@ Codici di uscita:
 - 1: errore operativo;
 - 2: argomento CLI non valido.
 
-Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, insieme all'ultima risposta disponibile. I dettagli diagnostici non devono contenere credenziali o token.
+Gli errori ADB e le condizioni non confermate sono indicati esplicitamente nel messaggio e nella diagnostica finale, insieme all'ultima risposta disponibile. I dettagli diagnostici non devono contenere credenziali o token.
 
 ## Funzionamento
 
@@ -97,7 +87,7 @@ Un timeout è indicato esplicitamente nel messaggio e nella diagnostica finale, 
 4. Se il chiamante passa `--serial`, verifica il dispositivo indicato; con `--avd-name`, riutilizza l'AVD indicato se già acceso oppure lo avvia. Se entrambi sono omessi, mostra i nomi restituiti da `emulator -list-avds` e richiede una scelta esplicita, anche con un solo AVD.
 5. Attende la connessione e il completamento del boot Android.
 6. Verifica la disponibilità del dispositivo; il controllo QEMU viene eseguito soltanto per un AVD.
-7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato. Il ritorno alla Home attende la perdita del foreground; la chiusura del processo attende la scomparsa del PID; dopo lo swipe attende la scomparsa della scheda Recenti. Ogni attesa emette un warning dopo `wait_time` e termina soltanto alla conferma o al timeout massimo.
+7. Applica la modalità applicazione selezionata e raccoglie la diagnostica dello stato. Il ritorno alla Home attende la perdita del foreground; la chiusura del processo attende la scomparsa del PID; dopo lo swipe attende la scomparsa della scheda Recenti. Ogni attesa continua fino alla conferma della condizione richiesta; `Ctrl+C` resta l'interruzione manuale.
 8. Applica `emulator_policy` allo stato finale: `keep_open` lascia acceso l'AVD; `close_after` lo spegne anche se era già acceso prima dello script. La stessa policy viene applicata in caso di errore. I dispositivi fisici non vengono mai spenti. L'orchestratore mantiene l'AVD acceso durante preflight, build e test e applica la policy selezionata soltanto nel cleanup finale. La policy runner `restore_initial` non appartiene alla configurazione del lifecycle: l'orchestratore la risolve prima di invocarlo, usando `avd_started_by_runner` per passare `close_after` se ha avviato l'AVD oppure `keep_open` se lo ha trovato già attivo.
 
 ## Evidenza runtime storica della policy di ownership AVD — 24/12/2026
@@ -111,7 +101,7 @@ Su Linux, AVD `Medium_Phone_API_37.0`, l'utente ha eseguito due scenari tramite 
 
 ## Test automatici dello strumento
 
-La suite `test_android_app_process.py` copre arresto forzato condiviso, attesa della scomparsa PID, errori ADB e timeout; la suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, timeout, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Linux, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
+La suite `test_android_app_process.py` copre arresto forzato condiviso, attesa della scomparsa PID ed errori ADB; la suite `test_avd_selection.py` copre elenco, scelta interattiva, seriali e profili AVD installati; la suite `test_emulator_lifecycle.py` copre configurazione, primitive isolate e policy di stato finale AVD (`keep_open`, `close_after`, cleanup in caso di errore e divieto di spegnere dispositivi fisici). Verifica inoltre rilevamento SDK, comandi ADB, dry-run, schede Pixel Launcher e apertura verificata di Recenti. I test automatici non avviano ADB o emulatori e non modificano dispositivi Android. Su Linux, il 24/12/2026, la suite aggiornata ha superato **33/33 test**.
 
 Esecuzione dalla root della repository:
 

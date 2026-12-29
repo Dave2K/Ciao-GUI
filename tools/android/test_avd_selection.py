@@ -20,7 +20,7 @@ class AvailableAvdTests(unittest.TestCase):
         run.assert_called_once_with(
             ["/sdk/emulator", "-list-avds"],
             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            timeout=15, check=False,
+            check=False,
         )
 
     def test_empty_avd_list_is_returned_as_empty(self):

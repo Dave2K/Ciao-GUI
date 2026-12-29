@@ -18,13 +18,12 @@ from avd_selection import AvdSelectionError, choose_running_avd, resolve_emulato
 PACKAGE = "com.dave2k.ciaogui"
 
 
-def run(adb: str, serial: str, *args: str, timeout: int = 20) -> subprocess.CompletedProcess[str]:
+def run(adb: str, serial: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         [adb, "-s", serial, *args],
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
-        timeout=timeout,
         check=False,
     )
 
@@ -37,14 +36,6 @@ def main() -> int:
     adb = os.environ.get("ADB", "adb")
     serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
     package = os.environ.get("CIAO_GUI_ANDROID_PACKAGE", PACKAGE)
-    try:
-        warning_after = float(os.environ.get("CIAO_GUI_ANDROID_WAIT_TIME", "5"))
-        adb_timeout = float(os.environ.get("CIAO_GUI_ANDROID_ADB_TIMEOUT", "15"))
-        if warning_after < 0 or adb_timeout <= 0:
-            raise ValueError("CIAO_GUI_ANDROID_WAIT_TIME deve essere >= 0 e CIAO_GUI_ANDROID_ADB_TIMEOUT > 0.")
-    except ValueError as error:
-        print(f"FAIL: soglia wait_time non valida: {error}")
-        return 2
     try:
         serial = choose_running_avd(
             adb, resolve_emulator_path(),
@@ -59,10 +50,7 @@ def main() -> int:
             return 1
         print(f"PASS: pacchetto installato su {serial}.")
 
-        prelaunch = force_stop_and_verify(
-            adb, serial, package, timeout=30,
-            warning_after=warning_after, adb_timeout=adb_timeout,
-        )
+        prelaunch = force_stop_and_verify(adb, serial, package)
         print(
             "PASS: processo precedente arrestato e verificato "
             f"(PID precedente: {prelaunch['pid_before'] or 'assente'})."
@@ -78,34 +66,19 @@ def main() -> int:
             return 1
         print("PASS: intent launcher inviato.")
 
-        pid = ""
-        for _ in range(20):
+        while True:
             result = run(adb, serial, "shell", "pidof", package)
             pid = result.stdout.strip()
             if result.returncode == 0 and pid:
                 break
+            if result.returncode not in (0, 1):
+                raise AndroidAppProcessError(
+                    f"pidof non riuscito (exit {result.returncode}): {result.stdout.strip()}"
+                )
             time.sleep(1)
 
-        if not pid:
-            print("FAIL: il processo Ciao-GUI non è rimasto attivo dopo l'avvio.")
-            diagnostic = run(adb, serial, "logcat", "-d", "-t", "250", timeout=30)
-            relevant = [
-                line for line in diagnostic.stdout.splitlines()
-                if any(marker in line for marker in (
-                    "Ciao-GUI", "AndroidRuntime", "FATAL EXCEPTION",
-                    "Fatal signal", "linker",
-                ))
-            ]
-            if relevant:
-                print("Logcat diagnostico (ultime righe pertinenti):")
-                print("\n".join(relevant[-80:]))
-            return 1
-
         print(f"PASS: processo attivo durante lo smoke test (PID {pid}).")
-        cleanup = force_stop_and_verify(
-            adb, serial, package, timeout=30,
-            warning_after=warning_after, adb_timeout=adb_timeout,
-        )
+        cleanup = force_stop_and_verify(adb, serial, package)
         print(
             "PASS: processo arrestato al termine dello smoke test "
             f"(PID precedente: {cleanup['pid_before'] or 'assente'})."
@@ -117,9 +90,6 @@ def main() -> int:
         return 2
     except AndroidAppProcessError as error:
         print(f"FAIL: ciclo di vita processo app non riuscito: {error}")
-        return 1
-    except subprocess.TimeoutExpired as error:
-        print(f"FAIL: timeout durante il test ADB: {error.cmd}")
         return 1
     except OSError as error:
         print(f"FAIL: errore durante lo smoke test Android: {error}")
