@@ -27,4 +27,4 @@ Le estensioni raccomandate sono elencate in `.vscode/extensions.json`; gli scrip
 
 ## Provenienza delle task
 
-Il terminale VS Code mostra il titolo della task nella riga `Executing task`. Le task condivise in `.vscode/tasks.json` usano label semplici, senza il percorso del file sorgente. Le task specifiche del workspace Linux usano soltanto il prefisso `[WS]`. Il validatore controlla questa convenzione e risolve i riferimenti `dependsOn` e `preLaunchTask`. I workspace degli altri host mantengono temporaneamente le label precedenti fino alla rispettiva fase di aggiornamento.
+Il terminale VS Code mostra il titolo della task nella riga `Executing task`. Le task condivise in `.vscode/tasks.json` usano label semplici, senza il percorso del file sorgente. Le task specifiche del workspace Linux collocano prima il numero d'ordine e poi il prefisso `[WS]` (per esempio `05 [WS]`), così restano ordinate insieme alle task condivise. Il validatore controlla questa convenzione e risolve i riferimenti `dependsOn` e `preLaunchTask`. I workspace degli altri host mantengono temporaneamente le label precedenti fino alla rispettiva fase di aggiornamento.
