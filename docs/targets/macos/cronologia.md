@@ -22,7 +22,7 @@
 
 
 
-| 2026-12-29 | MAC-005: task Web macOS migrate al launcher Python | Le task 03/04 usano `run-webOS.py`; test statico delle task e test Darwin sono PASS nella suite host-aware su [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), commit `12c05f0f`. Il Web browser E2E applicativo non è stato ancora completato: MAC-005 resta IN VERIFICA CI. | [Problemi macOS](problemi.md#mac-005), [Testing](testing.md) |
-**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004 risolti con suite host-aware CI #651; Native UI E2E macOS PASS (7 scenari); MAC-005 attende Web browser E2E; K02 resta l'ultimo probe.
+| 2026-12-29 | MAC-005 risolto — task Web macOS su launcher Python | Task VS Code 03/04, test statico dei mapping e test Darwin PASS; job `macOS Web browser E2E` della [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860) **success** sul commit `12c05f0f`, con 15 verifiche browser PASS e riepilogo senza FAIL/BLOCKED/SKIP. Avvio interattivo del menu task non effettuato. | [Problemi macOS](problemi.md#mac-005), [Testing](testing.md) |
+**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con CI #651; Native Desktop UI E2E PASS (7 scenari) e Web browser E2E PASS (15 verifiche). K02 è l'ultimo probe macOS da eseguire.
 
 **Nota:** il probe usa un valore sentinella fittizio su una VM GitHub-hosted effimera; non esegue OAuth e non riproduce il Keychain personale né il prompt interattivo K02.

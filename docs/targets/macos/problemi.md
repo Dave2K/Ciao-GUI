@@ -76,11 +76,11 @@
 
 - **Creato:** 2026-12-29.
 - **Ultimo aggiornamento:** 2026-12-29.
-- **Stato:** IN VERIFICA CI.
+- **Stato:** RISOLTO.
 - **Target:** macOS / Web Debug e Release.
 - **Gravità/Priorità:** S2/P2.
 - **Problema:** le task VS Code condivise `03 RUN - Web Debug` e `04 RUN - Web Release` usano su macOS `with-modern-bash.sh` e `run-webOS-macos.sh`. Il launcher Python condiviso `run-webOS.py` rileva già Darwin, legge il build layout host macOS e il requisito minimo Trunk da `project.json`, applica la configurazione dei log e disabilita l'avvio automatico del backend locale su macOS; la suite contiene già un test che verifica quest'ultimo comportamento. La variante Bash mantiene quindi una seconda implementazione del flusso Web macOS e lascia inutilizzata la capacità Python esistente.
-- **Conseguenza:** risolta per l'instradamento: le task Web macOS ora usano il launcher Python comune; resta da confermare la suite host-aware e l'E2E Web su Actions.
+- **Conseguenza:** la divergenza tra task macOS e launcher Python è rimossa; il mapping VS Code, il ramo Darwin e il flusso browser Web risultano coperti da verifiche automatiche CI.
 - **Correzione applicata:** gli override `osx` delle task 03/04 invocano `python3 scripts/run/run-webOS.py --debug|--release`; gli override Linux e Windows restano invariati. Rafforzato `test_main_macos_skips_local_backend` per verificare Trunk, build layout macOS, `CIAO_GUI_LOG_DIR` e mancato avvio backend; aggiunto test statico delle due task VS Code.
-- **Verifica residua:** attendere la CI `macos-web-e2e` sul commit di correzione; il job esegue i test unitari host-aware e il Web browser E2E su `macos-15`. La task non è stata avviata interattivamente su una VM macOS in questo intervento. Il file Bash resta come riferimento legacy non invocato.
-- **Cronologia:** 2026-12-29 — registrata la lacuna; override task migrati a Python, test di regressione aggiunti; CI macOS Web in verifica.
+- **Verifica CI:** nella [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), sul commit `12c05f0f`, il job `macOS Web browser E2E` è **success**. Lo step `Run macOS host-aware Python unit test suites` ha superato i test Darwin del launcher e il test statico dei mapping delle task VS Code; lo step `Run Web browser E2E on macOS` ha completato **15 verifiche browser PASS**, con riepilogo `PASS=1 FAIL=0 BLOCKED=0 SKIP=0`. La CI non ha eseguito un'interazione manuale del menu task di VS Code: il mapping è verificato dal test automatico dedicato. Il file Bash resta come riferimento legacy non invocato.
+- **Cronologia:** 2026-12-29 — task migrate, test di regressione aggiunti e CI macOS Web completata con successo nella run #651.

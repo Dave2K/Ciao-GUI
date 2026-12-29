@@ -44,8 +44,8 @@
 - Gli esiti di test per host/target restano nei rispettivi documenti `testing.md`.
 - Gli stati e i trace dedicati agli strumenti restano nella loro documentazione canonica.
 
-| 29 dicembre 2026 | MAC-005: task Web macOS instradate al launcher Python | Le task 03/04 usano ora `run-webOS.py` su macOS; aggiornati test Darwin, validatore task e guide. Verifica Actions macOS Web pendente. | [Problemi macOS](../targets/macos/problemi.md#mac-005), [PR #65](https://github.com/Dave2K/Ciao-GUI/pull/65) |
+| 29 dicembre 2026 | MAC-005 risolto: task Web macOS e browser E2E | Task 03/04 su `run-webOS.py`; test Darwin e validatore mapping PASS; job macOS Web browser E2E della [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860) success con 15 verifiche browser PASS sul commit `12c05f0f`. | [Problemi macOS](../targets/macos/problemi.md#mac-005), [Testing](../targets/macos/testing.md) |
 
 | 29 dicembre 2026 | macOS: updater centralizzato e Native UI E2E verificati | MAC-003/004 risolti dalla suite host-aware PASS e Native Desktop UI E2E PASS (7 scenari) nella [run #651](https://github.com/Dave2K/Ciao-GUI/actions/runs/52489883860), commit `12c05f0f`. MAC-005 resta in verifica per il Web browser E2E. | [Testing macOS](../targets/macos/testing.md), [Problemi macOS](../targets/macos/problemi.md) |
 
-**Ultimo aggiornamento:** 2026-12-29 — registrati MAC-003/004 risolti e Native UI E2E macOS PASS; MAC-005 in verifica Web E2E.
+**Ultimo aggiornamento:** 2026-12-29 — MAC-003/004/005 risolti con suite host-aware, Web browser E2E (15 verifiche) e Native Desktop UI E2E (7 scenari) PASS nella run #651.
