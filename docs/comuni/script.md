@@ -42,14 +42,18 @@ La migrazione è progressiva ma il gruppo di consumer Linux Native/Web/Android �
 
 Il flag `--vscode` resta riservato come contesto per gli script che devono adattare le pause terminali; non modifica la configurazione operativa.
 
-## Convenzione di messaggistica per test e verifiche
+## Convenzione comune di output degli script Python
 
-Gli strumenti Python che eseguono test o verifiche automatiche adottano, quando dispongono di output strutturato, la convenzione comune:
-- modalità essenziale predefinita: esiti `PASS`, `FAIL`, `BLOCKED`, `SKIP` e motivazione sintetica per gli esiti negativi;
-- modalità `--verbose`: diagnostica e output integrali;
-- la modalità verbosa modifica soltanto la presentazione, mai controlli, esiti, report o codici di uscita.
+Tutti gli script Python che eseguono operazioni, controlli o test espongono `--verbose`. La modalità predefinita è essenziale e non mostra il flusso ordinario dei comandi figli.
 
-La convenzione si applica alle conversioni future di script Bash/PowerShell che svolgono test o verifiche. Non va aggiunto `--verbose` agli script operativi che non sono runner di test. Gli script legacy non vengono convertiti singolarmente solo per preservarne l'interfaccia: le funzionalità necessarie vengono trasferite nelle implementazioni Python.
+- Durante l'esecuzione vengono conservati log e diagnostica; non si perde output utile.
+- Al termine viene sempre prodotto un riepilogo aggregato di tutti i controlli effettivamente eseguiti, con conteggi `PASS`, `FAIL`, `BLOCKED` e `SKIP`.
+- Nel riepilogo essenziale vengono mostrati prima gli errori, poi i warning, quindi i dettagli degli esiti `FAIL` e `BLOCKED`; seguono i conteggi finali. I dettagli dei controlli PASS e l'output ordinario restano nei log.
+- `--verbose` mostra il flusso completo e la diagnostica integrale, mantenendo identici controlli, classificazioni, report e codici di uscita.
+- Errori e warning sono classificazioni diagnostiche e non sostituiscono gli esiti dei controlli. Un warning non determina da solo FAIL; un errore viene associato al controllo che lo ha prodotto e classificato secondo il risultato effettivo.
+- Gli script delegati ricevono e propagano `--verbose` quando supportano la modalità; l'opzione non deve essere ignorata silenziosamente.
+
+La convenzione è obbligatoria per gli script Python esistenti e nuovi, non soltanto per i runner di test. L'adeguamento procede un file alla volta: dopo ogni modifica l'utente esegue il test locale; soltanto dopo il suo OK si aggiorna lo stato del file e si passa al successivo.
 
 ## Attese e conferme operative
 
@@ -91,4 +95,4 @@ Su Linux la task invoca `scripts/setup/update-environment/update-environment.py`
 **Ultimo aggiornamento:** 2026-12-27 — chiariti i confini tra configurazione persistente, parametri per-run e strumenti riutilizzabili.
 
 
-**Ultimo aggiornamento:** 2026-12-30 — Playwright Linux usa il Python globale e il site-packages utente; il layout build resta separato dalle dipendenze Python.
+**Ultimo aggiornamento:** 2026-12-30 — convenzione comune di output essenziale/verboso per tutti gli script Python; adeguamento sequenziale file per file.
