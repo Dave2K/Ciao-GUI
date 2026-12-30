@@ -52,7 +52,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 ## Ripresa sequenziale dei test — Linux
 
-A seguito della richiesta di ripetere le verifiche, lo stato iniziale dei sette file è impostato a **DA TESTARE**. Le evidenze precedenti restano archiviate come storico e non valgono come esito della nuova ripresa. Procedere un file per volta, nell'ordine indicato, aggiornando lo stato soltanto dopo aver ricevuto e valutato l'output.
+A seguito della richiesta di ripetere le verifiche, lo stato iniziale dei sette file è impostato a **DA TESTARE**. Le evidenze precedenti restano archiviate come storico e non valgono come esito della nuova ripresa. Procedere un file per volta, nell'ordine indicato, aggiornando lo stato soltanto dopo aver ricevuto e valutato l'output. La suite separata `tools/android/test_emulator_lifecycle.py` è stata eseguita il 30/12/2026 su Linux: **36/36 test PASS**; comprende la copertura unitaria dell'annuncio di chiusura Launcher3. Questa esecuzione non corrisponde a uno dei sette file elencati e non modifica il loro ordine o stato.
 
 | Ordine | File | Stato |
 |---:|---|---|
