@@ -48,6 +48,10 @@ Le task Android 16 e 17 dichiarano inoltre `presentation.reveal: always`, `prese
 
 `clear` controlla soltanto la cancellazione del contenuto; `focus` controlla il focus del terminale. È `panel: dedicated` o `panel: new` a separare i pannelli. Gli override Linux delle task 14 e 15 sostituiscono il precedente comportamento dedicato senza cambiare la presentazione usata dagli altri host.
 
+## Output dei test
+
+Gli script Python seguono la convenzione comune descritta in [Script del repository](../../comuni/script.md): modalità essenziale predefinita, riepilogo finale aggregato `PASS/FAIL/BLOCKED/SKIP`, diagnostica ordinata (errori, warning, FAIL, BLOCKED) e output completo con `--verbose`. L'adeguamento è in corso un file alla volta; il primo file in lavorazione è `scripts/test/test-suite.py`. Il suo stato resta da testare localmente fino alla conferma dell'utente.
+
 ## Verifiche specifiche di Linux
 
 Le verifiche seguenti non sono sostituite dal runner Ubuntu:
