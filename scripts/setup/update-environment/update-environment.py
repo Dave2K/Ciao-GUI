@@ -1895,18 +1895,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except (ConfigError, ProjectConfigError, json.JSONDecodeError) as error:
         message = f"ERRORE configurazione: {error}"
-        collect_diagnostics(message)
-        if VERBOSE or SILENT:
-            print(message, file=sys.stderr)
+        print(message, file=sys.stderr)
         if not any(item["status"] == "FAIL" for item in SUMMARY_RESULTS):
             add_summary_result(ACTIVE_PHASE, "FAIL", str(error))
         emit_summary()
         return 2
     except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:
         message = f"ERRORE: {error}"
-        collect_diagnostics(message)
-        if VERBOSE or SILENT:
-            print(message, file=sys.stderr)
+        print(message, file=sys.stderr)
         if not any(item["status"] == "FAIL" for item in SUMMARY_RESULTS):
             status = "BLOCKED" if "destinata esclusivamente" in str(error) else "FAIL"
             add_summary_result(ACTIVE_PHASE, status, str(error))
@@ -1914,9 +1910,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     except KeyboardInterrupt:
         message = "INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C)."
-        collect_diagnostics(message)
-        if VERBOSE or SILENT:
-            print(message, file=sys.stderr)
+        print(message, file=sys.stderr)
         add_summary_result(ACTIVE_PHASE, "BLOCKED", "interrotto dall'utente (Ctrl+C)")
         emit_summary()
         return 130
