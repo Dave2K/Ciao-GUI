@@ -57,6 +57,14 @@ Tutti gli script Python che eseguono operazioni, controlli o test espongono `--v
 
 La convenzione è obbligatoria per gli script Python esistenti e nuovi. Procedere un file Python alla volta: dopo ogni modifica fermarsi per il test locale dell'utente; soltanto dopo il suo OK aggiornare lo stato nel trace e iniziare il file successivo.
 
+## Esecuzione di uno script in modalità predefinita e verbose
+
+Per collaudare un singolo script Python nelle due modalità, usare `scripts/test/run-script.py` passando il percorso relativo/assoluto oppure il nome univoco dello script sotto `scripts/`. Il runner esegue prima lo script senza flag; se termina con codice 0, su terminale interattivo attende un tasto e pulisce lo schermo, quindi lo esegue con `--verbose`. Se la prima esecuzione fallisce, la seconda non viene avviata e l'output resta visibile. Il codice di uscita segnala il primo esito negativo. Esempio:
+
+```bash
+python3 scripts/test/run-script.py scripts/test/tests/test_chk_pull.py
+```
+
 ## Attese e conferme operative
 
 Gli script di test non applicano timeout applicativi né soglie di warning temporizzate ai comandi, alle build, ai test o alle attese di stato. I processi proseguono fino al completamento e il loro esito viene determinato dall'exit code; quando esiste una postcondizione osservabile, il flusso verifica anche lo stato risultante (per esempio PID assente dopo `force-stop`, package presente dopo installazione, Activity in foreground, mapping ADB presente o rimosso, seriale AVD disconnesso).
