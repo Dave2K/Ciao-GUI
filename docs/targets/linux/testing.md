@@ -38,7 +38,7 @@ Il PASS è limitato agli emulatori x86_64 e all'API stabile effettivamente selez
 | Updater Linux non modificante | `python3 scripts/setup/update-environment/update-environment.py --platform linux --target desktop web android --check-only` |
 | Test Android Settings su un AVD locale specifico | `python3 scripts/test/test-suite.py --target android-tools --avd-name NOME_AVD` |
 
-La suite legge da `project.json` l'interprete Playwright e i percorsi di build, log e report; non carica timeout applicativi o limiti per step. Quando viene passato `-c FILE`, lo stesso documento è propagato agli step figli. Le directory di report sono dichiarate in `execution.build_layout`; il percorso predefinito host è `build/linux/test-reports/`.
+La suite usa il Python globale con cui viene avviata (`sys.executable`); `project.json` dichiara versione minima, pacchetto e browser Playwright, non un interprete o un virtualenv. I percorsi di build, log e report restano dichiarati in `execution.build_layout`. Quando viene passato `-c FILE`, lo stesso documento è propagato agli step figli. Il percorso predefinito dei report è `build/linux/test-reports/`.
 
 ## Task aggregata VS Code 10 e terminale Linux
 

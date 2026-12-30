@@ -248,13 +248,11 @@ jobs:
       - name: Check WebAssembly compilation
         run: python scripts/test/test-suite.py --step wasm
 
-      - name: Install Trunk and Playwright
+      - name: Install Trunk and Playwright in global Python
         run: |
           cargo install trunk --locked
-          PLAYWRIGHT_VENV="$(python -c 'import json; print(json.load(open("project.json", encoding="utf-8"))["execution"]["environment"]["platform"]["linux"]["targets"]["web"]["modules"]["python"]["playwright"]["virtualenv"])')"
-          python -m venv "$PLAYWRIGHT_VENV"
-          "$PLAYWRIGHT_VENV/bin/python" -m pip install --upgrade pip playwright
-          "$PLAYWRIGHT_VENV/bin/python" -m playwright install --with-deps chromium
+          python -m pip install --user --break-system-packages --upgrade playwright
+          python -m playwright install --with-deps chromium
 
       - name: Run Web browser E2E
         run: python scripts/test/test-suite.py --step web-e2e

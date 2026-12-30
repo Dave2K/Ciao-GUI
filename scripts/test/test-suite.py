@@ -501,7 +501,7 @@ def resolve_test_report_directory(project: dict[str, Any], root: Path, host: str
 def web_e2e_python_executable(
     project: dict[str, Any], root: Path, host: str,
 ) -> Path:
-    """Risolve l'interprete Playwright isolato o quello previsto dall'host."""
+    """Usa il Python globale su Linux/Windows e la configurazione host su macOS."""
     try:
         modules = project["execution"]["environment"]["platform"][host]["targets"]["web"]["modules"]
         playwright = modules["python"]["playwright"] if host == "linux" else modules["playwright"]
@@ -517,7 +517,9 @@ def web_e2e_python_executable(
         enabled = isinstance(playwright.get("enabled_on"), list) and "linux" in playwright["enabled_on"]
         if not enabled:
             raise ProjectConfigError("Playwright non è abilitato su Linux.")
-    elif host == "macos":
+        return Path(sys.executable)
+
+    if host == "macos":
         if playwright.get("enabled") is not True:
             raise ProjectConfigError("Playwright non è abilitato su macOS.")
     else:

@@ -39,7 +39,7 @@ Senza `-Profile`, lo script usa Release.
 - `web/logs/e2e` per il log Trunk;
 - la directory host `test-reports` per il report JSON.
 
-Su Linux l'interprete Playwright è il virtualenv dichiarato in `execution.environment.platform.linux.targets.web.modules.python.playwright.virtualenv`; la suite non ripiega su un Python globale se il virtualenv configurato manca. Il test usa Chromium headless e non interagisce con il browser personale.
+Su Linux l'interprete Playwright è il Python globale con cui viene avviata la suite (`sys.executable`). Il pacchetto viene installato nel site-packages dell'utente e i browser nella cache Playwright dell'utente, senza creare ambienti Python o dipendenze nella repository. Il test usa Chromium headless e non interagisce con il browser personale.
 
 La CI Linux installa Trunk e Playwright/Chromium sul runner GitHub-hosted e lancia `python3 scripts/test/test-suite.py --step web-e2e`. La CI esegue inoltre i test backend e il check di compilazione WASM. Questi risultati non certificano l'avvio del launcher interattivo nella sessione Linux o macOS.
 
@@ -51,4 +51,4 @@ I percorsi di build e log sono configurati centralmente. Le porte restano fisse 
 
 Prerequisiti e test sono descritti in [toolchain.md](toolchain.md) e [testing.md](testing.md).
 
-**Ultimo aggiornamento:** 2026-12-27 — launcher, Web E2E, virtualenv e directory di artefatti allineati a project.json; CI Ubuntu esegue backend, WASM e Playwright E2E.
+**Ultimo aggiornamento:** 2026-12-30 — Linux Web E2E usa il Python globale e il site-packages utente; artefatti e log restano nel build layout configurato.

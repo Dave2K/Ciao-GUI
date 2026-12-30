@@ -1095,7 +1095,7 @@
                     "git",
                     "curl",
                     "python3",
-                    "python3-venv"
+                    "python3-pip"
                   ]
                 },
                 "executables": {
@@ -1209,7 +1209,6 @@
                       "linux"
                     ],
                     "python_minimum": "3.11",
-                    "virtualenv": "build/linux/web-e2e-venv",
                     "packages": [
                       "playwright"
                     ],
@@ -1217,11 +1216,8 @@
                       "chromium"
                     ],
                     "install_commands": [
-                      "python3 -m venv --clear build/linux/web-e2e-venv",
-                      "build/linux/web-e2e-venv/bin/python -m pip install --upgrade pip",
-                      "build/linux/web-e2e-venv/bin/python -m pip install --upgrade playwright",
-                      "sudo build/linux/web-e2e-venv/bin/python -m playwright install-deps chromium",
-                      "build/linux/web-e2e-venv/bin/python -m playwright install chromium --no-remove"
+                      "python3 -m pip install --user --break-system-packages --upgrade playwright",
+                      "python3 -m playwright install --with-deps chromium"
                     ]
                   }
                 }

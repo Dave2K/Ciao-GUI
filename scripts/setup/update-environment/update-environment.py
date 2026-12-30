@@ -137,11 +137,20 @@ def configured_project_path(value: Any, label: str) -> Path:
 
 
 def check_playwright(config: dict[str, Any]) -> bool:
+    """Verifica Playwright nel Python globale e i browser nella cache utente."""
     section("Playwright e Chromium per Web E2E")
     if not isinstance(config, dict):
         raise ConfigError("Configurazione Playwright mancante o non valida.")
-    virtualenv = configured_project_path(config.get("virtualenv"), "playwright.virtualenv")
-    python = virtualenv / "bin/python"
+
+    minimum = config.get("python_minimum")
+    if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
+        raise ConfigError("playwright.python_minimum non è una versione valida.")
+    required = tuple(int(part) for part in minimum.split("."))
+    if tuple(sys.version_info[:len(required)]) < required:
+        say(f"[AVVISO] Python globale inferiore al minimo Playwright {minimum}")
+        return False
+
+    python = Path(sys.executable)
     browsers = config.get("browsers")
     packages = config.get("packages")
     if not isinstance(browsers, list) or not browsers or not all(
@@ -152,23 +161,23 @@ def check_playwright(config: dict[str, Any]) -> bool:
         isinstance(item, str) and item.strip() for item in packages
     ):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
-    if not python.is_file():
-        say(f"[AVVISO] Virtualenv E2E non trovato: {python}")
-        return False
+
     result = command([python, "-m", "pip", "show", *packages], check=False)
     if result.returncode:
-        say("[AVVISO] Pacchetti Playwright mancanti nel virtualenv E2E")
+        say("[AVVISO] Pacchetti Playwright mancanti nel site-packages utente del Python globale")
         return False
     dry = command([python, "-m", "playwright", "install", "--dry-run", *browsers], check=False)
     listing = command([python, "-m", "playwright", "install", "--list"], check=False)
     expected = re.findall(r"^\s*Install location:\s*(.+?)\s*$", dry.stdout or "", re.M)
     listed = set(re.findall(r"(/[\w./-]+)", listing.stdout or ""))
-    missing = [os.path.normpath(item) for item in expected
-               if os.path.normpath(item) not in listed or not Path(item).is_dir()]
+    missing = [
+        os.path.normpath(item) for item in expected
+        if os.path.normpath(item) not in listed or not Path(item).is_dir()
+    ]
     if dry.returncode == 0 and listing.returncode == 0 and expected and not missing:
         say(f"[OK] Playwright e {len(expected)} revisioni/componenti browser presenti")
         return True
-    say("[AVVISO] Revisioni browser/componenti ausiliari mancanti o non coerenti")
+    say("[AVVISO] Revisioni Chromium/componenti ausiliari Playwright mancanti o non coerenti")
     return False
 
 
@@ -1016,37 +1025,50 @@ def _playwright_pip_inventory(python: Path) -> tuple[set[str], set[str]]:
 
 
 def _playwright_install_groups(
-    install_commands: Sequence[str], virtualenv: str,
-) -> tuple[list[str], list[list[str]], list[list[str]], list[list[str]]]:
-    venv_command = None
-    pip_commands = []
-    dependency_commands = []
-    browser_commands = []
+    install_commands: Sequence[str],
+) -> tuple[list[list[str]], list[list[str]]]:
+    """Risolvi i comandi pip/browser usando il Python globale dell'updater."""
+    pip_commands: list[list[str]] = []
+    browser_commands: list[list[str]] = []
     for raw_command in install_commands:
         arguments = shlex.split(raw_command)
         if not arguments:
             raise ConfigError("playwright.install_commands contiene un comando vuoto.")
-        if "-m" not in arguments:
+        if len(arguments) < 3 or arguments[1] != "-m":
             continue
-        module_index = arguments.index("-m")
-        module = arguments[module_index + 1] if module_index + 1 < len(arguments) else ""
-        if module == "venv":
-            if venv_command is not None:
-                raise ConfigError("playwright.install_commands contiene più comandi venv.")
-            if arguments[-1] != virtualenv:
-                raise ConfigError("Il comando venv Playwright non usa il virtualenv dichiarato.")
-            venv_command = arguments
-        elif module == "pip" and "install" in arguments and "--upgrade" in arguments:
+
+        module = arguments[2]
+        if module not in {"pip", "playwright"}:
+            continue
+        if Path(arguments[0]).name not in {"python", "python3"}:
+            raise ConfigError(
+                "I comandi Playwright devono usare direttamente python/python3 globale."
+            )
+        arguments[0] = sys.executable
+
+        if module == "pip" and "install" in arguments and "--upgrade" in arguments:
+            if "--user" not in arguments or "--break-system-packages" not in arguments:
+                raise ConfigError(
+                    "pip Playwright deve installare nel site utente con --user "
+                    "e --break-system-packages."
+                )
             pip_commands.append(arguments)
-        elif module == "playwright" and "install-deps" in arguments:
-            dependency_commands.append(arguments)
         elif module == "playwright" and "install" in arguments and not any(
             flag in arguments for flag in ("--dry-run", "--list")
         ):
+            if "--with-deps" not in arguments:
+                raise ConfigError(
+                    "L'installazione Chromium Playwright deve includere --with-deps."
+                )
             browser_commands.append(arguments)
-    if venv_command is None:
-        raise ConfigError("playwright.install_commands deve dichiarare un comando venv.")
-    return venv_command, pip_commands, dependency_commands, browser_commands
+
+    if not pip_commands:
+        raise ConfigError("playwright.install_commands deve dichiarare un comando pip globale.")
+    if not browser_commands:
+        raise ConfigError(
+            "playwright.install_commands deve dichiarare install browser con --with-deps."
+        )
+    return pip_commands, browser_commands
 
 
 def _playwright_command_packages(arguments: Sequence[str]) -> tuple[str, ...]:
@@ -1059,15 +1081,15 @@ def _playwright_command_packages(arguments: Sequence[str]) -> tuple[str, ...]:
 
 
 def update_playwright(config: dict[str, Any]) -> None:
+    """Aggiorna Playwright nel site utente e Chromium nella cache browser utente."""
     minimum = config.get("python_minimum")
     if not isinstance(minimum, str) or re.fullmatch(r"\d+(?:\.\d+){1,2}", minimum) is None:
         raise ConfigError("playwright.python_minimum non è una versione valida.")
     required = tuple(int(part) for part in minimum.split("."))
     if tuple(sys.version_info[:len(required)]) < required:
         raise OperationError(f"Python {minimum} o superiore è richiesto per Playwright.")
-    virtualenv_setting = config.get("virtualenv")
-    virtualenv = configured_project_path(virtualenv_setting, "playwright.virtualenv")
-    python = virtualenv / "bin" / "python"
+
+    python = Path(sys.executable)
     packages = config.get("packages")
     browsers = config.get("browsers")
     install_commands = config.get("install_commands")
@@ -1084,25 +1106,7 @@ def update_playwright(config: dict[str, Any]) -> None:
     ):
         raise ConfigError("playwright.install_commands deve essere un elenco non vuoto di comandi.")
 
-    venv_command, pip_commands, dependency_commands, browser_commands = _playwright_install_groups(
-        install_commands, str(virtualenv_setting),
-    )
-    if not python.is_file():
-        say("[AVVISO] Virtualenv Playwright assente: creazione tramite il comando dichiarato.")
-        command(venv_command, capture=False)
-    if not python.is_file():
-        raise OperationError(f"Virtualenv Playwright non predisposto: {python}")
-    python_version = command([python, "--version"]).stdout or ""
-    parsed_python = version_tuple(python_version)
-    if parsed_python is None or parsed_python[:len(required)] < required:
-        if "--clear" not in venv_command:
-            raise ConfigError("Il comando venv deve dichiarare --clear per ricreare un virtualenv non conforme.")
-        command(venv_command, capture=False)
-        python_version = command([python, "--version"]).stdout or ""
-        parsed_python = version_tuple(python_version)
-        if parsed_python is None or parsed_python[:len(required)] < required:
-            raise OperationError(f"Python del virtualenv inferiore al minimo {minimum}.")
-
+    pip_commands, browser_commands = _playwright_install_groups(install_commands)
     installed, outdated = _playwright_pip_inventory(python)
     required_packages = {_normalize_package_name(item) for item in packages}
     missing = required_packages - installed
@@ -1118,7 +1122,7 @@ def update_playwright(config: dict[str, Any]) -> None:
 
     for arguments in pip_commands:
         targets = set(_playwright_command_packages(arguments))
-        if ("pip" in targets and "pip" in outdated) or (targets & (missing | stale)):
+        if targets & (missing | stale):
             command(arguments, capture=False)
 
     installed, _ = _playwright_pip_inventory(python)
@@ -1126,14 +1130,7 @@ def update_playwright(config: dict[str, Any]) -> None:
     if missing:
         raise OperationError("Pacchetti Playwright non installati: " + ", ".join(sorted(missing)))
 
-    browser_ready = check_playwright(config)
-    if not browser_ready:
-        if not dependency_commands or not browser_commands:
-            raise ConfigError(
-                "Playwright non conforme ma install_commands non dichiara install-deps/install browser."
-            )
-        for arguments in dependency_commands:
-            command(arguments, capture=False)
+    if not check_playwright(config):
         for arguments in browser_commands:
             command(arguments, capture=False)
         if not check_playwright(config):

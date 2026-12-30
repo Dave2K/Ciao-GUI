@@ -519,7 +519,7 @@ class TestSuiteOutputTests(unittest.TestCase):
 
 
 class ProjectBuildLayoutTests(unittest.TestCase):
-    def test_linux_playwright_interpreter_uses_configured_virtualenv(self) -> None:
+    def test_linux_playwright_uses_global_interpreter_without_virtualenv(self) -> None:
         project = {
             "execution": {
                 "environment": {
@@ -531,7 +531,7 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                                         "python": {
                                             "playwright": {
                                                 "enabled_on": ["linux"],
-                                                "virtualenv": "build/linux/custom-web-venv",
+                                                "packages": ["playwright"],
                                             }
                                         }
                                     }
@@ -542,38 +542,10 @@ class ProjectBuildLayoutTests(unittest.TestCase):
                 }
             }
         }
-        root = Path("/tmp/ciao").resolve()
         self.assertEqual(
-            module.web_e2e_python_executable(project, root, "linux"),
-            root / "build/linux/custom-web-venv/bin/python",
+            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux"),
+            Path(sys.executable),
         )
-
-
-    def test_linux_playwright_virtualenv_cannot_escape_repository(self) -> None:
-        project = {
-            "execution": {
-                "environment": {
-                    "platform": {
-                        "linux": {
-                            "targets": {
-                                "web": {
-                                    "modules": {
-                                        "python": {
-                                            "playwright": {
-                                                "enabled_on": ["linux"],
-                                                "virtualenv": "../outside-venv",
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        with self.assertRaisesRegex(module.ProjectConfigError, "rimanere nella repository"):
-            module.web_e2e_python_executable(project, Path("/tmp/ciao"), "linux")
 
     def test_macos_playwright_uses_configured_virtualenv(self) -> None:
         project = {
