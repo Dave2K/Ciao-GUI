@@ -325,6 +325,21 @@ class RunnerConfigTests(unittest.TestCase):
         self.assertIn("Report completo: report.json", output)
         self.assertNotIn("APP_TEST_RUNNER_RESULT=", output)
 
+    def test_default_result_summary_preserves_blocked_status(self):
+        report = {
+            "result": "FAIL",
+            "phases": {
+                "lifecycle": {
+                    "status": "BLOCKED",
+                    "reason": "AVD non disponibile",
+                },
+            },
+        }
+        captured = io.StringIO()
+        with redirect_stdout(captured):
+            RUNNER.print_result_summary(report, Path("report.json"))
+        self.assertIn("BLOCKED lifecycle: AVD non disponibile", captured.getvalue())
+
     def test_default_result_summary_reports_orchestration_error_without_phase(self):
         report = {
             "result": "FAIL",
