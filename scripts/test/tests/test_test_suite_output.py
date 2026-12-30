@@ -177,6 +177,8 @@ class TestSuiteOutputTests(unittest.TestCase):
     def setUp(self) -> None:
         module.VERBOSE = False
         module.LOG_CHUNKS = []
+        module.DIAGNOSTIC_LINES = []
+        module.FORWARDED_WARNING_LINES = []
         module.LOG_PATH = None
 
     def test_android_gradle_path_selects_latest_installed_release(self) -> None:
@@ -350,6 +352,21 @@ class TestSuiteOutputTests(unittest.TestCase):
             "[BLOCKED] blocked test - AVD unavailable\n"
             "PASS=3 FAIL=1 BLOCKED=1\n",
         )
+
+    def test_concise_summary_does_not_repeat_forwarded_warnings(self) -> None:
+        warning = "WARNING [Android/ADB]: command still running"
+        module.FORWARDED_WARNING_LINES = [warning]
+        module.LOG_CHUNKS = [f"--- stdout ---\\n{warning}\\n"]
+        output = io.StringIO()
+        with redirect_stdout(output):
+            module.emit_summary(
+                {"PASS": 1, "FAIL": 0, "BLOCKED": 0, "SKIP": 0},
+                [{"name": "passed test", "status": "PASS"}],
+                report_path=ROOT / "build/report.json",
+                log_path=ROOT / "build/report.log",
+            )
+        self.assertNotIn(warning, output.getvalue())
+        self.assertEqual(output.getvalue(), "PASS=1 FAIL=0 BLOCKED=0\\n")
 
     def test_concise_summary_has_only_counts_when_everything_passes(self) -> None:
         output = io.StringIO()
