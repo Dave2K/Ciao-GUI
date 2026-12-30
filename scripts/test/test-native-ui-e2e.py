@@ -760,6 +760,17 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     global AVD_NAME_OVERRIDE
     AVD_NAME_OVERRIDE = args.avd_name
+    if args.target == "android" and not os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip():
+        command = [
+            sys.executable,
+            str(ROOT / "scripts" / "test" / "test-suite.py"),
+            "--step", "android-ui-e2e",
+        ]
+        if args.config_path:
+            command.extend(["-c", args.config_path])
+        if args.avd_name:
+            command.extend(["--avd-name", args.avd_name])
+        return subprocess.run(command, cwd=ROOT, check=False).returncode
     client: SlintMcp | None = None
     cleanup = lambda: None
     try:
