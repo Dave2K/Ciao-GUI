@@ -61,7 +61,7 @@ def parse_arguments(argv: list[str] | None = None):
     parser.add_argument("--scenario", default="default", metavar="ID",
                         help="profilo in execution.tools.android.app_test_runner.profiles")
     parser.add_argument("--avd-name", metavar="NOME",
-                        help="AVD da utilizzare; se omesso viene richiesta una scelta interattiva")
+                        help="AVD da utilizzare; selezione automatica se c'è un solo AVD attivo/installato, menu se le alternative sono più di una")
     return parser.parse_args(argv)
 
 
