@@ -71,6 +71,25 @@ def result_line(name: str, status: str, reason: str | None = None) -> str:
     return f"[{status}] {name}{suffix}"
 
 
+ERROR_OUTPUT_PATTERN = re.compile(
+    r"\b(?:error|errore|exception|traceback|fatal)\b",
+    re.IGNORECASE,
+)
+
+
+def diagnostic_lines(pattern: re.Pattern[str]) -> list[str]:
+    """Estrae dal log le righe diagnostiche, mantenendo l'ordine e rimuovendo duplicati."""
+    found: list[str] = []
+    seen: set[str] = set()
+    for chunk in LOG_CHUNKS:
+        for line in chunk.splitlines():
+            value = line.strip()
+            if value and pattern.search(value) and value not in seen:
+                seen.add(value)
+                found.append(value)
+    return found
+
+
 def emit_summary(
     counts: dict[str, int],
     results: list[dict[str, Any]],
@@ -79,7 +98,7 @@ def emit_summary(
     log_path: Path,
     heading: str = "RIEPILOGO",
 ) -> None:
-    """Mostra solo PASS/FAIL/BLOCKED; i dettagli compaiono solo per esiti negativi."""
+    """Mostra diagnostica e riepilogo aggregato; --verbose mantiene l'output integrale."""
     if VERBOSE:
         builtins.print(f"\n===== {heading} =====")
         builtins.print(" ".join(f"{key}={value}" for key, value in counts.items()))
@@ -88,12 +107,23 @@ def emit_summary(
             builtins.print(f"Log dettagliato: {log_path.relative_to(ROOT).as_posix()}")
         return
 
+    errors = diagnostic_lines(ERROR_OUTPUT_PATTERN)
+    warnings = diagnostic_lines(WARNING_OUTPUT_PATTERN)
+    if errors:
+        builtins.print("ERRORI:")
+        for line in errors:
+            builtins.print(f"[ERROR] {line}")
+    if warnings:
+        builtins.print("WARNING:")
+        for line in warnings:
+            builtins.print(f"[WARNING] {line}")
     for item in results:
         status = item.get("status", "BLOCKED")
         if status in ("FAIL", "BLOCKED"):
             builtins.print(result_line(item.get("name", "Controllo"), status, item.get("reason")))
-    builtins.print(" ".join(f"{key}={counts.get(key, 0)}" for key in ("PASS", "FAIL", "BLOCKED")))
-
+    builtins.print(" ".join(
+        f"{key}={counts.get(key, 0)}" for key in ("PASS", "FAIL", "BLOCKED", "SKIP")
+    ))
 
 
 def emit_skipped_target(
@@ -324,7 +354,7 @@ def run_streaming_process(
                 continue
             output[stream_name].append(line)
             destination = sys.stdout if stream_name == "stdout" else sys.stderr
-            if VERBOSE or is_warning_output_line(line):
+            if VERBOSE:
                 destination.write(line)
                 destination.flush()
         return_code = process.wait()
@@ -408,7 +438,8 @@ def run_command(
             diagnostic_excerpt(completed.stdout, completed.stderr) or f"exit code {completed.returncode}"
         )
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
-        print(f"[{status}] {name} (exit={completed.returncode})" if VERBOSE else result_line(name, status, reason))
+        if VERBOSE:
+            print(f"[{status}] {name} (exit={completed.returncode})")
         item = {
             "name": name, "status": status, "command": command,
             "exit_code": completed.returncode, "duration_seconds": duration,
@@ -423,7 +454,8 @@ def run_command(
         reason = "Esecuzione interrotta dall'utente."
         LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nINTERRUPTED\n")
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
-        print(result_line(name, "BLOCKED", reason))
+        if VERBOSE:
+            print(result_line(name, "BLOCKED", reason))
         results.append({
             "name": name, "status": "BLOCKED", "command": command,
             "reason": reason, "duration_seconds": duration,
@@ -432,7 +464,8 @@ def run_command(
         duration = round(time.monotonic() - started, 3)
         LOG_CHUNKS.append(f"===== {name} =====\n$ {subprocess.list2cmdline(command)}\nBLOCKED: {error}\n")
         report(f"FINE {name} ({duration}s)", verbalize=VERBOSE, marker=False)
-        print(result_line(name, "BLOCKED", str(error)))
+        if VERBOSE:
+            print(result_line(name, "BLOCKED", str(error)))
         results.append({
             "name": name, "status": "BLOCKED", "command": command,
             "reason": str(error), "duration_seconds": duration,
@@ -561,7 +594,7 @@ def main() -> int:
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     add_config_argument(parser)
-    parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag stampa solo PASS/FAIL/BLOCKED")
+    parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag stampa diagnostica e riepilogo aggregato PASS/FAIL/BLOCKED/SKIP")
     parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; selezione automatica se c'è un solo AVD attivo/installato, menu se le alternative sono più di una")
     args = parser.parse_args()
     global VERBOSE, LOG_CHUNKS, LOG_PATH
