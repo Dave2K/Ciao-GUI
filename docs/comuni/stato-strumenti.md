@@ -20,6 +20,34 @@ Un PASS unitario non certifica il runtime del target. Un PASS su un commit prece
 
 Un test unitario simulato non equivale a una prova runtime. Un risultato su Linux non certifica Windows o macOS.
 
+## Revisione delle attese sleep negli script Python
+
+**Stato complessivo: IN CORSO.** La revisione è avviata sul branch `feat/macos-python-scripts` (30/12/2026). Il censimento iniziale ha individuato 15 file Python. Ogni file resta in lavorazione fino al completamento separato di analisi, modifica e test; nessuna modifica o prova viene considerata svolta prima della relativa evidenza.
+
+**Obiettivo:** eliminare le pause temporizzate usate come sostituto della conferma di completamento. Per ogni occorrenza si deve identificare l'operazione avviata e il segnale osservabile che ne conferma il completamento. Preferire primitive bloccanti/eventi/callback o attese native del processo/servizio. Se l'interfaccia disponibile non espone un evento, valutare un controllo della condizione con timeout e gestione esplicita di successo, errore e scadenza. Un intervallo di polling, quando tecnicamente inevitabile, regola soltanto la frequenza dei controlli: non costituisce conferma. Non introdurre cicli di attesa senza timeout né sostituire una pausa fissa con un'altra pausa fissa.
+
+**Metodo per ogni file:** (1) analizzare il contesto completo dell'operazione, i chiamanti e i test; (2) documentare il segnale di completamento e i casi di errore/timeout; (3) applicare la modifica minima soltanto quando il segnale è verificabile; (4) aggiornare/eseguire i test pertinenti; (5) aggiornare immediatamente questa riga dopo ogni fase conclusa. Lavorare su un solo file alla volta. Le righe dei test unitari che sostituiscono o simulano `sleep` sono censite per completezza, ma non implicano di per sé che il test debba essere modificato.
+
+| File | Rilevazione iniziale | Stato | Analisi | Modifica | Test |
+|---|---|---|---|---|---|
+| `scripts/run/run-webOS.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/run/webOS-run.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/run/tests/test_run_web_os.py` | Override di `sleep` nei test del launcher Web | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/run/tests/test_web_os_windows.py` | Override di `sleep` nei test del launcher Web Windows | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/test/test-android-smoke.py` | Chiamata a `time.sleep` durante la verifica smoke Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/test/test-android-ui-probe.py` | Chiamata a `time.sleep` durante la verifica dello stato UI Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/test/test-native-ui-e2e.py` | Cinque chiamate a `time.sleep` nel flusso UI E2E | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/test/test-suite.py` | Chiamata a `time.sleep` nel coordinamento della suite | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/test/test-web-e2e.py` | Chiamata a `time.sleep` nella verifica Web E2E | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/test/tests/test_test_suite_output.py` | Mock/asserzioni di `sleep` e simulazione di processo figlio temporizzato | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `tools/android/app-test-runner/app-test-runner.py` | Chiamata a `time.sleep` nel runner Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `tools/android/app_process.py` | Chiamata a `time.sleep` nell'attesa del processo Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `tools/android/emulator-lifecycle.py` | Due chiamate a `time.sleep` nel lifecycle Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `tools/android/test_android_app_process.py` | Mock/asserzioni di `time.sleep` nel test app-process | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `tools/android/test_emulator_lifecycle.py` | Mock/asserzioni di `time.sleep` nei test del lifecycle | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+
+**Perimetro del censimento:** file `.py` presenti sul branch operativo alla data indicata; le occorrenze nei test sono separate dalle chiamate operative. Il censimento non include riferimenti `sleep` in PowerShell, Bash o Rust. La tabella è la fonte di avanzamento per questa attività; non creare trace paralleli.
+
 ## Utility di supporto Linux
 
 - `scripts/chk-pull.py` — utility Python per sincronizzare il clone Ciao-GUI. Senza parametri usa `main`; `-b/--branch BRANCH` seleziona un branch remoto, effettua fetch, passa al branch locale esistente o lo crea con tracking, quindi esegue `git pull --ff-only`. Controlla repository, remote, nome branch, working tree pulita prima del fetch e allineamento finale. Non esegue stash, reset, clean o cambi forzati. La versione Python è il solo percorso operativo Linux. Il test di regressione che verifica il branch predefinito `main` è incluso nello step `test-runner`; su Linux (2026-12-26) l'avvio senza parametri è stato eseguito con esito PASS, con working tree pulita e HEAD locale/remoto coincidenti.
