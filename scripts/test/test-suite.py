@@ -35,11 +35,14 @@ def is_warning_output_line(line: str) -> bool:
 
 
 def print(*args: Any, **kwargs: Any) -> None:
-    """In modalità silent mostra i warning; --verbose abilita tutto l'output."""
+    """In modalità essenziale accoda errori e warning al riepilogo finale."""
     message = " ".join(str(arg) for arg in args)
-    if VERBOSE or is_warning_output_line(message):
+    if VERBOSE:
         builtins.print(*args, **kwargs)
+    elif ERROR_OUTPUT_PATTERN.search(message) or is_warning_output_line(message):
+        DIAGNOSTIC_LINES.append(message)
 LOG_CHUNKS: list[str] = []
+DIAGNOSTIC_LINES: list[str] = []
 LOG_PATH: Path | None = None
 
 
@@ -81,6 +84,11 @@ def diagnostic_lines(pattern: re.Pattern[str]) -> list[str]:
     """Estrae dal log le righe diagnostiche, mantenendo l'ordine e rimuovendo duplicati."""
     found: list[str] = []
     seen: set[str] = set()
+    for line in DIAGNOSTIC_LINES:
+        value = line.strip()
+        if value and pattern.search(value) and value not in seen:
+            seen.add(value)
+            found.append(value)
     for chunk in LOG_CHUNKS:
         for line in chunk.splitlines():
             value = line.strip()
@@ -600,6 +608,7 @@ def main() -> int:
     global VERBOSE, LOG_CHUNKS, LOG_PATH
     VERBOSE = args.verbose
     LOG_CHUNKS = []
+    DIAGNOSTIC_LINES = []
     try:
         project = load_project_config(ROOT, args.config_path)
     except (ProjectConfigError, KeyError, TypeError, ValueError) as error:
