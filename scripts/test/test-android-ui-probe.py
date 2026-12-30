@@ -38,14 +38,16 @@ def adb_run(adb: str, serial: str, *args: str) -> subprocess.CompletedProcess[st
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
+    device = parser.add_mutually_exclusive_group()
+    device.add_argument("--serial", help="seriale ADB selezionato dall'orchestratore")
+    device.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
     args = parser.parse_args()
     adb = os.environ.get("ADB", "adb")
     if shutil.which(adb) is None:
         print(f"BLOCKED: comando ADB non disponibile: {adb}")
         return 2
 
-    serial = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+    serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
     if not serial:
         command = [
             sys.executable,
