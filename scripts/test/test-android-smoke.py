@@ -24,21 +24,32 @@ LAUNCH_TIMEOUT_SECONDS = 60
 
 def run(
     adb: str, serial: str, *args: str, timeout: float | None = None,
+    verbose: bool = False,
 ) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [adb, "-s", serial, *args],
+    command = [adb, "-s", serial, *args]
+    if verbose:
+        print(f"VERBOSE ADB: {' '.join(command)}", flush=True)
+    completed = subprocess.run(
+        command,
         text=True,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         check=False,
         timeout=timeout,
     )
+    if verbose and completed.stdout.strip():
+        print(completed.stdout.rstrip(), flush=True)
+    return completed
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--serial", help="seriale ADB selezionato dall'orchestratore")
     parser.add_argument("--avd-name", help="nome AVD da usare in questa esecuzione")
+    parser.add_argument(
+        "--verbose", action="store_true",
+        help="mostra i comandi ADB e i relativi output diagnostici",
+    )
     args = parser.parse_args()
     adb = os.environ.get("ADB", "adb")
     serial = (args.serial or os.environ.get("CIAO_GUI_ANDROID_SERIAL", "")).strip()
@@ -59,14 +70,24 @@ def main() -> int:
             requested_avd_name=args.avd_name,
         )
         print(f"AVD selezionato: {serial}")
-        installed = run(adb, serial, "shell", "pm", "path", package)
+        if args.verbose:
+            print(f"VERBOSE: ADB={adb}; package={package}; serial={serial}", flush=True)
+        installed = run(adb, serial, "shell", "pm", "path", package, verbose=args.verbose)
         if installed.returncode != 0 or "package:" not in installed.stdout:
             print(f"FAIL: {package} non risulta installata su {serial}.")
             print(installed.stdout.strip())
             return 1
         print(f"PASS: pacchetto installato su {serial}.")
 
+        if args.verbose:
+            print("VERBOSE: verifico e arresto un eventuale processo precedente.", flush=True)
         prelaunch = force_stop_and_verify(adb, serial, package)
+        if args.verbose:
+            print(
+                f"VERBOSE: PID precedente={prelaunch['pid_before'] or 'assente'}; "
+                f"PID finale={prelaunch['pid_after'] or 'assente'}.",
+                flush=True,
+            )
         print(
             "PASS: processo precedente arrestato e verificato "
             f"(PID precedente: {prelaunch['pid_before'] or 'assente'})."
@@ -76,6 +97,7 @@ def main() -> int:
             adb, serial, "shell", "am", "start", "-W",
             "-n", f"{package}/.CiaoActivity",
             timeout=LAUNCH_TIMEOUT_SECONDS,
+            verbose=args.verbose,
         )
         if launched.returncode != 0:
             print("FAIL: Activity Manager non ha completato il lancio dell'app.")
@@ -90,7 +112,15 @@ def main() -> int:
                 "non risulta attivo."
             )
         print(f"PASS: processo attivo durante lo smoke test (PID {pid}).")
+        if args.verbose:
+            print("VERBOSE: arresto e verifico il processo al termine dello smoke test.", flush=True)
         cleanup = force_stop_and_verify(adb, serial, package)
+        if args.verbose:
+            print(
+                f"VERBOSE: PID precedente={cleanup['pid_before'] or 'assente'}; "
+                f"PID finale={cleanup['pid_after'] or 'assente'}.",
+                flush=True,
+            )
         print(
             "PASS: processo arrestato al termine dello smoke test "
             f"(PID precedente: {cleanup['pid_before'] or 'assente'})."
