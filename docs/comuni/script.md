@@ -44,16 +44,18 @@ Il flag `--vscode` resta riservato come contesto per gli script che devono adatt
 
 ## Convenzione comune di output degli script Python
 
-Tutti gli script Python che eseguono operazioni, controlli o test espongono `--verbose`. La modalità predefinita è essenziale e non mostra il flusso ordinario dei comandi figli.
+Tutti gli script Python che eseguono operazioni, controlli o test espongono `--verbose`. La modalità predefinita è essenziale: non mostra l'output ordinario dei comandi figli, ma conserva gli esiti dei controlli eseguiti.
 
-- Durante l'esecuzione vengono conservati log e diagnostica; non si perde output utile.
-- Al termine viene sempre prodotto un riepilogo aggregato di tutti i controlli effettivamente eseguiti, con conteggi `PASS`, `FAIL`, `BLOCKED` e `SKIP`.
-- Nel riepilogo essenziale vengono mostrati prima gli errori, poi i warning, quindi i dettagli degli esiti `FAIL` e `BLOCKED`; seguono i conteggi finali. I dettagli dei controlli PASS e l'output ordinario restano nei log.
-- `--verbose` mostra il flusso completo e la diagnostica integrale, mantenendo identici controlli, classificazioni, report e codici di uscita.
+- Il riepilogo finale elenca i controlli a livello funzionale realmente eseguiti, senza comprimere l'intero processo in un unico `PASS`. Riporta `PASS`, `FAIL`, `BLOCKED` e `SKIP`, con conteggi separati.
+- Nel riepilogo essenziale vengono mostrati prima gli errori, poi i warning, quindi i dettagli degli esiti `FAIL` e `BLOCKED`; seguono gli esiti nominativi e i conteggi. Non dichiarare un controllo PASS se è stato soltanto avviato un processo aggregato.
+- I dettagli ordinari sono disponibili con `--verbose`; i log vengono conservati soltanto quando lo script prevede esplicitamente un file di log. Non presumere l'esistenza di un log.
+- `--verbose` mostra il flusso completo dello script e dei comandi/processi figli, mantenendo identici controlli, classificazioni, report e codici di uscita.
 - Errori e warning sono classificazioni diagnostiche e non sostituiscono gli esiti dei controlli. Un warning non determina da solo FAIL; un errore viene associato al controllo che lo ha prodotto e classificato secondo il risultato effettivo.
-- Gli script delegati ricevono e propagano `--verbose` quando supportano la modalità; l'opzione non deve essere ignorata silenziosamente.
+- Gli script delegati ricevono e propagano `--verbose` quando supportano la modalità; il coordinatore non deve nascondere output o risultati dei figli senza riportarli nel proprio riepilogo.
 
-La convenzione è obbligatoria per gli script Python esistenti e nuovi, non soltanto per i runner di test. L'adeguamento procede un file alla volta: dopo ogni modifica l'utente esegue il test locale; soltanto dopo il suo OK si aggiorna lo stato del file e si passa al successivo.
+**Sequenza di adeguamento:** partire dagli script autonomi/figli, validarli singolarmente e soltanto dopo adeguare gli aggregatori e gli orchestratori. Non usare un aggregatore per validare per primo i propri script figli.
+
+La convenzione è obbligatoria per gli script Python esistenti e nuovi. Procedere un file Python alla volta: dopo ogni modifica fermarsi per il test locale dell'utente; soltanto dopo il suo OK aggiornare lo stato nel trace e iniziare il file successivo.
 
 ## Attese e conferme operative
 
