@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Probe non distruttivo della UI Android con priorità agli emulatori AVD nella fase corrente."""
+"""Probe non distruttivo della UI Android.
+
+Senza un seriale fornito da un orchestratore, delega selezione e lifecycle
+all’App Test Runner, che conserva gli AVD preesistenti e chiude quelli avviati.
+"""
 
 from __future__ import annotations
 
@@ -42,6 +46,15 @@ def main() -> int:
         return 2
 
     serial = os.environ.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+    if not serial:
+        command = [
+            sys.executable,
+            str(ROOT / "tools" / "android" / "app-test-runner" / "app-test-runner.py"),
+            "--scenario", "android_ui_probe",
+        ]
+        if args.avd_name:
+            command.extend(["--avd-name", args.avd_name])
+        return subprocess.run(command, cwd=ROOT, check=False).returncode
     try:
         serial = choose_running_avd(
             adb, resolve_emulator_path(),
