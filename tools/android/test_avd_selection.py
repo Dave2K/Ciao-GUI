@@ -194,7 +194,7 @@ class RunningAvdTests(unittest.TestCase):
             completed("List of devices attached\n"),
         ]
         with mock.patch.object(AVD.subprocess, "run", side_effect=outputs):
-            with self.assertRaisesRegex(AVD.AvdSelectionError, "Nessun AVD installato"):
+            with self.assertRaisesRegex(AVD.AvdSelectionError, "Nessun AVD è attualmente avviato"):
                 AVD.choose_running_avd("adb", "emulator", interactive=True)
 
     def test_serial_is_resolved_to_installed_avd_name(self):
