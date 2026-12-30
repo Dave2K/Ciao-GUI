@@ -487,6 +487,66 @@ def find_adb() -> str:
     raise RunnerError("ADB non trovato. Impostare ANDROID_HOME oppure rendere adb disponibile nel PATH.")
 
 
+def print_result_summary(report: dict[str, Any], report_path: Path) -> None:
+    """Mostra in modalità predefinita soltanto anomalie e relative cause."""
+    phases = report.get("phases", {})
+    failures: list[tuple[str, dict[str, Any]]] = []
+    warnings: list[str] = []
+    warning_pattern = re.compile(
+        r"\b(?:WARNING|WARN|AVVISO|ATTENZIONE|DeprecationWarning|ResourceWarning)\b",
+        re.IGNORECASE,
+    )
+    for name, phase in phases.items():
+        if not isinstance(phase, dict):
+            continue
+        if phase.get("status") in ("FAIL", "BLOCKED", "ERROR"):
+            failures.append((name, phase))
+        output = phase.get("output")
+        if isinstance(output, str):
+            for line in output.splitlines():
+                if warning_pattern.search(line):
+                    value = line.strip()
+                    if value and value not in warnings:
+                        warnings.append(value)
+
+    print(f"ESITO: {report.get('result', 'UNKNOWN')}")
+    for name, phase in failures:
+        diagnostic = phase.get("diagnostic")
+        reason = None
+        if isinstance(diagnostic, dict):
+            reason = diagnostic.get("error") or diagnostic.get("message")
+        reason = reason or phase.get("error") or phase.get("reason")
+        if not reason:
+            reason = f"exit {phase['exit_code']}" if phase.get("exit_code") is not None else "controllo non riuscito"
+        print(f"FAIL {name}: {reason}")
+        output = phase.get("output")
+        if isinstance(output, str):
+            details = [
+                line.strip() for line in output.splitlines()
+                if line.strip() and (
+                    warning_pattern.search(line)
+                    or re.search(r"\b(?:ERROR|FAIL|FATAL|Exception|Traceback)\b", line, re.IGNORECASE)
+                )
+            ]
+            for line in details[-5:]:
+                print(f"  {line[:500]}")
+
+    if report.get("primary_error") and not failures:
+        print(f"FAIL orchestrazione: {report['primary_error']}")
+    if report.get("cleanup_error") and not any(name == "cleanup" for name, _ in failures):
+        print(f"FAIL cleanup: {report['cleanup_error']}")
+    if report.get("failure_diagnostics"):
+        logcat = report["failure_diagnostics"].get("logcat", {})
+        if isinstance(logcat, dict) and logcat.get("status") == "SAVED":
+            print(f"Diagnostica Logcat: {logcat.get('path')}")
+        elif isinstance(logcat, dict) and logcat.get("status") == "UNAVAILABLE":
+            print(f"WARNING Logcat non disponibile: {logcat.get('error')}")
+
+    for warning in warnings:
+        print(f"WARNING: {warning[:500]}")
+    print(f"Report completo: {report_path}")
+
+
 def main(argv: list[str] | None = None) -> int:
     started = time.monotonic()
     report: dict[str, Any] = {
@@ -835,8 +895,11 @@ def main(argv: list[str] | None = None) -> int:
     report_dir.mkdir(parents=True, exist_ok=True)
     report_path = report_dir / f"app-test-runner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("APP_TEST_RUNNER_RESULT=" + json.dumps(report, ensure_ascii=False))
-    print(f"Report salvato: {report_path}")
+    if config is not None and config["verbose"]:
+        print("APP_TEST_RUNNER_RESULT=" + json.dumps(report, ensure_ascii=False))
+        print(f"Report salvato: {report_path}")
+    else:
+        print_result_summary(report, report_path)
     return exit_code
 
 
