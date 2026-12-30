@@ -16,8 +16,9 @@ python3 scripts/setup/update-environment/update-environment.py --platform linux 
 - `--target` accetta uno o più target: `desktop`, `web`, `android`.
 - `--check-only` esegue diagnostica e selezione senza installare o aggiornare componenti.
 - Modalità predefinita: nasconde l'output ordinario dei comandi e conclude con gli esiti nominativi di Python, integrità Linux/prerequisiti selezionati, Playwright/Chromium e Rust/workspace. Errori e warning residui precedono gli esiti e i conteggi `PASS`, `FAIL`, `BLOCKED`, `SKIP`.
-- `--verbose` mostra il flusso completo dello script e dei comandi figli, senza modificare controlli o codici di uscita.
+- `--verbose` mostra il flusso leggibile dello script e dei comandi figli, senza modificare controlli o codici di uscita. I payload strutturati acquisiti solo per il parsing (per esempio JSON di `cargo metadata` e output puntuali di `dpkg-query`/`pip`) restano catturati e sono rappresentati dall'esito del controllo.
 - `--silent` sopprime output ordinario e riepilogo; gli errori fatali restano su stderr.
+- Se il Python globale non dispone di `pip`, il controllo Playwright risulta `BLOCKED`: non viene confusa l'impossibilità di verificarlo con l'assenza del pacchetto Playwright. Il requisito APT `python3-pip` resta un controllo Linux separato e può risultare `FAIL`.
 - `-c FILE` seleziona un documento alternativo; il percorso è risolto rispetto alla repository, indipendentemente dal cwd.
 
 L'esecuzione effettiva può modificare il sistema e richiedere privilegi amministrativi. Il check-only è la modalità preliminare non modificante. `params.example.json` appartiene al formato legacy e non è un input valido per l'updater Linux corrente: usare `project.json` v2 o un documento alternativo v2 con `-c FILE`.

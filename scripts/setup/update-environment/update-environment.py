@@ -116,8 +116,8 @@ def emit_summary() -> None:
 
 
 def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
-            capture_stderr: bool = False, check: bool = True,
-            input_text: str | None = None,
+            capture_stderr: bool = False, display_captured_output: bool = True,
+            check: bool = True, input_text: str | None = None,
             timeout: int | None = None) -> subprocess.CompletedProcess[str]:
     arguments = [str(value) for value in args]
     is_sudo = bool(arguments) and Path(arguments[0]).name == "sudo"
@@ -142,7 +142,7 @@ def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
     except (OSError, subprocess.TimeoutExpired) as error:
         raise OperationError(f"Impossibile eseguire {' '.join(arguments)}: {error}") from error
 
-    if capture and VERBOSE:
+    if capture and VERBOSE and display_captured_output:
         if isinstance(result.stdout, str) and result.stdout:
             sys.stdout.write(result.stdout)
             sys.stdout.flush()
@@ -225,8 +225,11 @@ def configured_project_path(value: Any, label: str) -> Path:
     return resolved
 
 
-def check_playwright(config: dict[str, Any]) -> bool:
-    """Verifica Playwright nel Python globale e i browser nella cache utente."""
+def check_playwright(config: dict[str, Any]) -> bool | None:
+    """Verifica Playwright nel Python globale e i browser nella cache utente.
+
+    Restituisce None quando pip non è disponibile e il controllo non è eseguibile.
+    """
     section("Playwright e Chromium per Web E2E")
     if not isinstance(config, dict):
         raise ConfigError("Configurazione Playwright mancante o non valida.")
@@ -240,6 +243,16 @@ def check_playwright(config: dict[str, Any]) -> bool:
         return False
 
     python = Path(sys.executable)
+    pip_result = command(
+        [python, "-m", "pip", "--version"],
+        check=False,
+        display_captured_output=False,
+    )
+    if pip_result.returncode:
+        say(f"[BLOCCATO] Impossibile verificare Playwright: pip non disponibile nell'interprete globale {python}")
+        return None
+    say(f"[OK] pip disponibile: {(pip_result.stdout or '').strip()}")
+
     browsers = config.get("browsers")
     packages = config.get("packages")
     if not isinstance(browsers, list) or not browsers or not all(
@@ -251,7 +264,11 @@ def check_playwright(config: dict[str, Any]) -> bool:
     ):
         raise ConfigError("playwright.packages deve essere un elenco non vuoto di stringhe.")
 
-    result = command([python, "-m", "pip", "show", *packages], check=False)
+    result = command(
+        [python, "-m", "pip", "show", *packages],
+        check=False,
+        display_captured_output=False,
+    )
     if result.returncode:
         say("[AVVISO] Pacchetti Playwright mancanti nel site-packages utente del Python globale")
         return False
@@ -336,7 +353,7 @@ def check_rust(
     elif has("cargo"):
         metadata = command([
             "cargo", f"+{rust_toolchain}", "metadata", "--locked", "--no-deps", "--format-version", "1",
-        ], check=False)
+        ], check=False, display_captured_output=False)
         if metadata.returncode:
             say(f"[ERRORE] cargo +{rust_toolchain} metadata --locked non riuscito")
             ok = False
@@ -548,11 +565,18 @@ def check_linux(
         say("[OK] dpkg senza pacchetti incompleti" if not audit else f"[ERRORE] dpkg: {audit}")
         errors += bool(audit)
     if has("apt-get"):
-        result = command(["apt-get", "check"], check=False)
-        if result.returncode and os.geteuid() != 0 and has("sudo"):
+        is_root = os.geteuid() == 0
+        if is_root:
+            result = command(["apt-get", "check"], check=False)
+        elif has("sudo"):
             result = command(["sudo", "-n", "apt-get", "check"], check=False)
-        say("[OK] APT dipendenze coerenti" if result.returncode == 0 else "[AVVISO] Controllo APT non verificabile o dipendenze non coerenti")
-        errors += result.returncode != 0 and os.geteuid() == 0
+        else:
+            result = None
+        if result is None:
+            say("[AVVISO] Controllo APT non eseguito: privilegi amministrativi non disponibili")
+        else:
+            say("[OK] APT dipendenze coerenti" if result.returncode == 0 else "[AVVISO] Controllo APT non verificabile o dipendenze non coerenti")
+            errors += result.returncode != 0 and is_root
     if has("systemctl"):
         failed = command(["systemctl", "--failed", "--no-legend", "--plain"], check=False)
         if failed.returncode == 0:
@@ -565,7 +589,8 @@ def check_linux(
     missing = []
     if has("dpkg-query"):
         missing = [name for name in packages if command(
-            ["dpkg-query", "-W", "-f=${db:Status-Status}", name], check=False
+            ["dpkg-query", "-W", "-f=${db:Status-Status}", name],
+            check=False, display_captured_output=False,
         ).stdout.strip() != "installed"]
     else:
         missing = list(packages)
@@ -831,19 +856,36 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         trunk_minimum_version=trunk_config.get("minimum_version") if trunk_config else None,
     )
     global LAST_CHECK_RESULTS
+    playwright_status = (
+        "SKIP" if not check_playwright_required
+        else "PASS" if playwright_ok is True
+        else "BLOCKED" if playwright_ok is None
+        else "FAIL"
+    )
+    playwright_result = {
+        "name": "Playwright e Chromium",
+        "status": playwright_status,
+    }
+    if playwright_status == "BLOCKED":
+        playwright_result["detail"] = f"pip non disponibile nell'interprete globale {sys.executable}"
+
     LAST_CHECK_RESULTS = [
         {"name": "Versione minima Python", "status": "PASS" if python_ok else "FAIL"},
         {"name": "Integrità Linux e prerequisiti selezionati", "status": "PASS" if linux_ok else "FAIL"},
-        {
-            "name": "Playwright e Chromium",
-            "status": ("PASS" if playwright_ok else "FAIL") if check_playwright_required else "SKIP",
-        },
+        playwright_result,
         {"name": "Rust, toolchain e workspace", "status": "PASS" if rust_ok else "FAIL"},
     ]
     if VERBOSE:
+        playwright_label = (
+            "OK" if playwright_ok is True
+            else "BLOCKED" if playwright_ok is None
+            else "ERROR" if check_playwright_required
+            else "SKIP"
+        )
         say("\n==== Riepilogo controllo ambiente ====")
-        say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
-    return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
+        say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {playwright_label} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
+    playwright_check_ok = playwright_ok is True if strict and "web" in selected_targets else True
+    return python_ok and linux_ok and rust_ok and playwright_check_ok
 
 
 def resolve_target_order(targets: dict[str, Any]) -> tuple[str, ...]:

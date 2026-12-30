@@ -49,7 +49,7 @@ Tutti gli script Python che eseguono operazioni, controlli o test espongono `--v
 - Il riepilogo finale elenca i controlli a livello funzionale realmente eseguiti, senza comprimere l'intero processo in un unico `PASS`. Riporta `PASS`, `FAIL`, `BLOCKED` e `SKIP`, con conteggi separati.
 - Nel riepilogo essenziale vengono mostrati prima gli errori, poi i warning, quindi i dettagli degli esiti `FAIL` e `BLOCKED`; seguono gli esiti nominativi e i conteggi. Non dichiarare un controllo PASS se è stato soltanto avviato un processo aggregato.
 - I dettagli ordinari sono disponibili con `--verbose`; i log vengono conservati soltanto quando lo script prevede esplicitamente un file di log. Non presumere l'esistenza di un log.
-- `--verbose` mostra il flusso completo dello script e dei comandi/processi figli, mantenendo identici controlli, classificazioni, report e codici di uscita.
+- `--verbose` mostra il flusso leggibile dello script e dei comandi/processi figli, mantenendo identici controlli, classificazioni, report e codici di uscita. I payload strutturati acquisiti soltanto per il parsing restano catturati e non vengono riversati nel terminale; il relativo esito viene comunque riportato nel riepilogo.
 - Errori e warning sono classificazioni diagnostiche e non sostituiscono gli esiti dei controlli. Un warning non determina da solo FAIL; un errore viene associato al controllo che lo ha prodotto e classificato secondo il risultato effettivo.
 - Gli script delegati ricevono e propagano `--verbose` quando supportano la modalità; il coordinatore non deve nascondere output o risultati dei figli senza riportarli nel proprio riepilogo.
 

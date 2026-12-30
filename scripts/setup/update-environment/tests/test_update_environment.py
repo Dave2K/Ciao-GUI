@@ -690,9 +690,88 @@ class UpdateEnvironmentTests(unittest.TestCase):
         )
         playwright.assert_called_once_with(playwright_config)
 
+
+    def test_command_suppresses_captured_output_in_verbose_mode_when_requested(self):
+        stdout = __import__("io").StringIO()
+        stderr = __import__("io").StringIO()
+        completed = subprocess.CompletedProcess(
+            ["sample-tool"], 0, "machine-output\n", "captured-diagnostic\n"
+        )
+        with patch.object(MODULE, "VERBOSE", True), \
+             patch.object(MODULE, "SILENT", False), \
+             patch.object(MODULE.subprocess, "run", return_value=completed), \
+             contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            result = MODULE.command(
+                ["sample-tool"], capture_stderr=True, display_captured_output=False
+            )
+        self.assertEqual(result.stdout, "machine-output\n")
+        self.assertEqual(result.stderr, "captured-diagnostic\n")
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertEqual(stderr.getvalue(), "")
+
+    def test_check_linux_uses_noninteractive_sudo_without_unprivileged_attempt(self):
+        def available(name):
+            return name in {"apt-get", "sudo"}
+
+        with patch.object(MODULE, "has", side_effect=available), \
+             patch.object(MODULE.os, "geteuid", return_value=1000), \
+             patch.object(MODULE, "command", return_value=subprocess.CompletedProcess([], 0, "", "")) as run:
+            result = MODULE.check_linux(
+                strict=True,
+                selected_targets=set(),
+                apt_packages=[],
+                check_android_sdk=False,
+                check_gradle=False,
+            )
+        self.assertTrue(result)
+        run.assert_called_once_with(["sudo", "-n", "apt-get", "check"], check=False)
+
     def test_check_playwright_requires_package_configuration(self):
         with self.assertRaisesRegex(MODULE.ConfigError, "packages"):
             MODULE.check_playwright({"python_minimum": "3.11", "browsers": ["chromium"]})
+
+
+    def test_check_playwright_is_blocked_when_global_python_has_no_pip(self):
+        with patch.object(
+            MODULE, "command",
+            return_value=subprocess.CompletedProcess([], 1, "", "No module named pip"),
+        ) as run:
+            result = MODULE.check_playwright(self._playwright_config())
+        self.assertIsNone(result)
+        self.assertEqual(
+            run.call_args.args[0],
+            [Path(MODULE.sys.executable), "-m", "pip", "--version"],
+        )
+        self.assertFalse(run.call_args.kwargs["display_captured_output"])
+
+    def test_check_environment_records_playwright_as_blocked_without_pip(self):
+        selected = [
+            ("common", "executables", {"python": {"minimum_version": "3.11.0"}}),
+            ("web", "python", {"playwright": {
+                "enabled": True,
+                "python_minimum": "3.11",
+                "packages": ["playwright"],
+                "browsers": ["chromium"],
+            }}),
+        ]
+        with patch.object(MODULE.platform, "system", return_value="Linux"), \
+             patch.object(MODULE, "check_python", return_value=(3, 14, 8)), \
+             patch.object(MODULE, "check_linux", return_value=True), \
+             patch.object(MODULE, "check_rust", return_value=True), \
+             patch.object(MODULE, "check_playwright", return_value=None):
+            result = MODULE.check_environment(
+                strict=True,
+                selected_targets={"web"},
+                apt_packages=[],
+                selected_modules=selected,
+            )
+        self.assertFalse(result)
+        playwright = next(
+            item for item in MODULE.LAST_CHECK_RESULTS
+            if item["name"] == "Playwright e Chromium"
+        )
+        self.assertEqual(playwright["status"], "BLOCKED")
+        self.assertIn("pip non disponibile", playwright["detail"])
 
     def test_update_playwright_requires_package_and_browser_lists(self):
         with self.assertRaisesRegex(MODULE.ConfigError, "browsers"):
