@@ -560,7 +560,7 @@ def main() -> int:
     )
     add_config_argument(parser)
     parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag stampa solo PASS/FAIL/BLOCKED")
-    parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; se omesso viene richiesta una scelta interattiva")
+    parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; selezione automatica se c'è un solo AVD attivo/installato, menu se le alternative sono più di una")
     args = parser.parse_args()
     global VERBOSE, LOG_CHUNKS, LOG_PATH
     VERBOSE = args.verbose
