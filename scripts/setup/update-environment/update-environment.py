@@ -33,6 +33,18 @@ if str(ROOT) not in sys.path:
 from tools.common.project_config import ProjectConfigError, add_config_argument, load_project_config, load_vscode_extensions, resolve_build_layout_path
 
 SILENT = False
+VERBOSE = False
+COLLECT_DIAGNOSTICS = True
+DIAGNOSTIC_ERRORS: list[str] = []
+DIAGNOSTIC_WARNINGS: list[str] = []
+SUMMARY_RESULTS: list[dict[str, str]] = []
+LAST_CHECK_RESULTS: list[dict[str, str]] = []
+ACTIVE_PHASE = "Configurazione e selezione target"
+ERROR_OUTPUT_PATTERN = re.compile(r"\b(?:error|errore|exception|traceback|fatal)\b", re.IGNORECASE)
+WARNING_OUTPUT_PATTERN = re.compile(
+    r"\b(?:warn(?:ing)?s?|avvis[oi]|attenzion[ei])\b|\b[a-z][a-z0-9_]*warning\b",
+    re.IGNORECASE,
+)
 SCRIPT_DIR = Path(__file__).resolve().parent
 PLATFORMS = ("linux",)
 ACTIVE_PROJECT_DOCUMENT: dict[str, Any] | None = None
@@ -53,31 +65,105 @@ class OperationError(RuntimeError):
     pass
 
 
+def collect_diagnostics(output: str) -> None:
+    """Conserva errori e warning da mostrare nel riepilogo essenziale."""
+    if SILENT or VERBOSE or not COLLECT_DIAGNOSTICS:
+        return
+    for raw_line in output.splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if ERROR_OUTPUT_PATTERN.search(line) and line not in DIAGNOSTIC_ERRORS:
+            DIAGNOSTIC_ERRORS.append(line)
+        elif WARNING_OUTPUT_PATTERN.search(line) and line not in DIAGNOSTIC_WARNINGS:
+            DIAGNOSTIC_WARNINGS.append(line)
+
+
+def add_summary_result(name: str, status: str, detail: str | None = None) -> None:
+    item = {"name": name, "status": status}
+    if detail:
+        item["detail"] = detail
+    SUMMARY_RESULTS.append(item)
+
+
+def emit_summary() -> None:
+    """Riepiloga i controlli realmente eseguiti e le diagnostiche residue."""
+    if SILENT:
+        return
+    print("\n===== RIEPILOGO UPDATE-ENVIRONMENT =====")
+    if not VERBOSE:
+        if DIAGNOSTIC_ERRORS:
+            print("ERRORI:")
+            for line in DIAGNOSTIC_ERRORS:
+                print(f"[ERROR] {line}")
+        if DIAGNOSTIC_WARNINGS:
+            print("WARNING:")
+            for line in DIAGNOSTIC_WARNINGS:
+                print(f"[WARNING] {line}")
+
+    for status in ("FAIL", "BLOCKED", "PASS", "SKIP"):
+        for item in SUMMARY_RESULTS:
+            if item["status"] != status:
+                continue
+            detail = f" — {item['detail']}" if item.get("detail") else ""
+            print(f"[{status}] {item['name']}{detail}")
+
+    counts = {
+        status: sum(item["status"] == status for item in SUMMARY_RESULTS)
+        for status in ("PASS", "FAIL", "BLOCKED", "SKIP")
+    }
+    print(" ".join(f"{key}={value}" for key, value in counts.items()))
+
+
 def command(args: Sequence[str], *, cwd: Path = ROOT, capture: bool = True,
             capture_stderr: bool = False, check: bool = True,
             input_text: str | None = None,
             timeout: int | None = None) -> subprocess.CompletedProcess[str]:
+    arguments = [str(value) for value in args]
+    is_sudo = bool(arguments) and Path(arguments[0]).name == "sudo"
+    if capture:
+        stdout_target = subprocess.PIPE
+        stderr_target = subprocess.PIPE if capture_stderr else subprocess.STDOUT
+    elif SILENT:
+        stdout_target = stderr_target = subprocess.DEVNULL
+    elif VERBOSE:
+        stdout_target = stderr_target = None
+    else:
+        stdout_target = subprocess.PIPE
+        # sudo may prompt for a password: keep its stderr visible.
+        stderr_target = None if is_sudo else subprocess.PIPE
+
     try:
         result = subprocess.run(
-            [str(value) for value in args], cwd=cwd, text=True,
-            stdout=subprocess.PIPE if capture else (subprocess.DEVNULL if SILENT else None),
-            stderr=(
-                subprocess.PIPE if capture and capture_stderr
-                else subprocess.STDOUT if capture
-                else (subprocess.DEVNULL if SILENT else None)
-            ),
+            arguments, cwd=cwd, text=True,
+            stdout=stdout_target, stderr=stderr_target,
             input=input_text, check=False, timeout=timeout,
         )
     except (OSError, subprocess.TimeoutExpired) as error:
-        raise OperationError(f"Impossibile eseguire {' '.join(map(str, args))}: {error}") from error
+        raise OperationError(f"Impossibile eseguire {' '.join(arguments)}: {error}") from error
+
+    if capture and VERBOSE:
+        if isinstance(result.stdout, str) and result.stdout:
+            sys.stdout.write(result.stdout)
+            sys.stdout.flush()
+        if isinstance(result.stderr, str) and result.stderr:
+            sys.stderr.write(result.stderr)
+            sys.stderr.flush()
+    elif not SILENT and not VERBOSE:
+        if isinstance(result.stdout, str):
+            collect_diagnostics(result.stdout)
+        if isinstance(result.stderr, str):
+            collect_diagnostics(result.stderr)
+
     if check and result.returncode:
         output = "\n".join(
             value.strip() for value in (result.stdout, result.stderr)
             if isinstance(value, str) and value.strip()
         )
-        raise OperationError(output or f"Comando terminato con exit code {result.returncode}: {' '.join(map(str, args))}")
+        raise OperationError(
+            output or f"Comando terminato con exit code {result.returncode}: {' '.join(arguments)}"
+        )
     return result
-
 
 def has(name: str) -> bool:
     return shutil.which(name) is not None
@@ -91,9 +177,12 @@ def require(name: str) -> str:
 
 
 def say(message: str = "") -> None:
-    if not SILENT:
+    if SILENT:
+        return
+    if VERBOSE:
         print(message, flush=True)
-
+    else:
+        collect_diagnostics(message)
 
 def section(title: str) -> None:
     say(f"\n==== {title} ====")
@@ -741,8 +830,19 @@ def check_environment(*, strict: bool = False, selected_targets: set[str], apt_p
         rust_toolchain=rust_toolchain, rust_components=rust_components,
         trunk_minimum_version=trunk_config.get("minimum_version") if trunk_config else None,
     )
-    say("\n==== Riepilogo controllo ambiente ====")
-    say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
+    global LAST_CHECK_RESULTS
+    LAST_CHECK_RESULTS = [
+        {"name": "Versione minima Python", "status": "PASS" if python_ok else "FAIL"},
+        {"name": "Integrità Linux e prerequisiti selezionati", "status": "PASS" if linux_ok else "FAIL"},
+        {
+            "name": "Playwright e Chromium",
+            "status": ("PASS" if playwright_ok else "FAIL") if check_playwright_required else "SKIP",
+        },
+        {"name": "Rust, toolchain e workspace", "status": "PASS" if rust_ok else "FAIL"},
+    ]
+    if VERBOSE:
+        say("\n==== Riepilogo controllo ambiente ====")
+        say(f"Python: {'OK' if python_ok else 'ERRORE'} | Linux: {'OK' if linux_ok else 'AVVISI/ERRORI'} | Playwright: {'OK' if playwright_ok else 'AVVISO'} | Rust/workspace: {'OK' if rust_ok else 'ERRORI'}")
     return python_ok and linux_ok and rust_ok and (playwright_ok if strict and "web" in selected_targets else True)
 
 
@@ -872,10 +972,11 @@ def parse_arguments(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--platform", required=True, choices=PLATFORMS)
     parser.add_argument("--target", required=True, nargs="+", metavar="TARGET")
     add_config_argument(parser)
-    parser.add_argument("--silent", action="store_true")
+    output_group = parser.add_mutually_exclusive_group()
+    output_group.add_argument("--verbose", action="store_true", help="mostra l'output completo dei controlli e dei comandi.")
+    output_group.add_argument("--silent", action="store_true", help="sopprime l'output, incluso il riepilogo.")
     parser.add_argument("--check-only", action="store_true", help="esegue soltanto la diagnostica")
     return parser.parse_args(argv)
-
 
 def apt_install(packages: Sequence[str], *, update_command: Sequence[str]) -> None:
     if not packages:
@@ -1693,10 +1794,21 @@ def apply_selected(selected: list[tuple[str, str, dict[str, Any]]]) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_arguments(argv)
-    if args.platform != "linux" or platform.system() != "Linux":
-        print("Questa implementazione Python è destinata esclusivamente a Linux.", file=sys.stderr)
-        return 1
+    global SILENT, VERBOSE, COLLECT_DIAGNOSTICS
+    global SUMMARY_RESULTS, LAST_CHECK_RESULTS, ACTIVE_PHASE
+
+    SILENT = args.silent
+    VERBOSE = args.verbose and not SILENT
+    COLLECT_DIAGNOSTICS = True
+    DIAGNOSTIC_ERRORS.clear()
+    DIAGNOSTIC_WARNINGS.clear()
+    SUMMARY_RESULTS = []
+    LAST_CHECK_RESULTS = []
+    ACTIVE_PHASE = "Configurazione e selezione target"
+
     try:
+        if args.platform != "linux" or platform.system() != "Linux":
+            raise OperationError("Questa implementazione Python è destinata esclusivamente a Linux.")
         if ROOT.name != "Ciao-GUI" or not (ROOT / ".git").exists():
             raise OperationError(f"Root repository inattesa: {ROOT}")
         project_document = load_project_config(ROOT, args.config_path)
@@ -1717,42 +1829,98 @@ def main(argv: list[str] | None = None) -> int:
         selected_targets = set()
         linux_config = config["platform"]["linux"]
         if linux_config.get("enabled", True):
-            selected_targets = {name for name in args.target
-                                if name != "common" and linux_config["targets"][name].get("enabled", True)}
-        global SILENT
-        SILENT = args.silent
-        if not args.silent:
-            say(f"Piattaforma: linux\nTarget: {', '.join(args.target)}")
-            say("Moduli selezionati:")
-            for group, name, _ in selected:
-                say(f"- {group}/{name}")
+            selected_targets = {
+                name for name in args.target
+                if name != "common" and linux_config["targets"][name].get("enabled", True)
+            }
+
+        if not SILENT:
+            print(f"Piattaforma: linux\nTarget: {', '.join(args.target)}")
+            if VERBOSE:
+                print("Moduli selezionati:")
+                for group, name, _ in selected:
+                    print(f"- {group}/{name}")
+
         if linux_config.get("enabled", True) is False:
-            say("Piattaforma linux disabilitata: nessun aggiornamento selezionato.")
+            add_summary_result("Aggiornamento ambiente Linux", "SKIP", "piattaforma disabilitata in project.json")
+            emit_summary()
             return 0
         if not selected:
-            say("Nessun modulo abilitato nei target richiesti: nessun aggiornamento selezionato.")
+            add_summary_result("Aggiornamento ambiente Linux", "SKIP", "nessun modulo abilitato nei target richiesti")
+            emit_summary()
             return 0
+
         if args.check_only:
-            return 0 if check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected) else 1
-        section("Verifica iniziale ambiente (diagnostica, non blocca le correzioni)")
-        check_environment(strict=False, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected)
+            ACTIVE_PHASE = "Verifica ambiente"
+            environment_ok = check_environment(
+                strict=True,
+                selected_targets=selected_targets,
+                apt_packages=apt_packages,
+                selected_modules=selected,
+            )
+            SUMMARY_RESULTS.extend(LAST_CHECK_RESULTS)
+            emit_summary()
+            return 0 if environment_ok else 1
+
+        ACTIVE_PHASE = "Diagnostica iniziale ambiente"
+        # La diagnostica iniziale orienta gli interventi, ma il riepilogo finale
+        # rappresenta lo stato residuo dopo l'aggiornamento.
+        COLLECT_DIAGNOSTICS = False
+        check_environment(
+            strict=False,
+            selected_targets=selected_targets,
+            apt_packages=apt_packages,
+            selected_modules=selected,
+        )
+
+        ACTIVE_PHASE = "Aggiornamento componenti selezionati"
+        COLLECT_DIAGNOSTICS = True
         section("Aggiornamento componenti selezionati")
         apply_selected(selected)
+        add_summary_result("Aggiornamento componenti selezionati", "PASS")
+
+        ACTIVE_PHASE = "Verifica finale ambiente"
         section("Verifica finale ambiente")
-        if not check_environment(strict=True, selected_targets=selected_targets, apt_packages=apt_packages, selected_modules=selected):
+        environment_ok = check_environment(
+            strict=True,
+            selected_targets=selected_targets,
+            apt_packages=apt_packages,
+            selected_modules=selected,
+        )
+        SUMMARY_RESULTS.extend(LAST_CHECK_RESULTS)
+        if not environment_ok:
             raise OperationError("La verifica finale ha rilevato errori.")
         say("\nAggiornamento dei componenti gestiti da Ciao-GUI completato.")
+        emit_summary()
         return 0
     except (ConfigError, ProjectConfigError, json.JSONDecodeError) as error:
-        print(f"ERRORE configurazione: {error}", file=sys.stderr)
+        message = f"ERRORE configurazione: {error}"
+        collect_diagnostics(message)
+        if VERBOSE or SILENT:
+            print(message, file=sys.stderr)
+        if not SUMMARY_RESULTS:
+            add_summary_result(ACTIVE_PHASE, "FAIL", str(error))
+        emit_summary()
         return 2
     except (OperationError, OSError, urllib.error.URLError, zipfile.BadZipFile) as error:
-        print(f"ERRORE: {error}", file=sys.stderr)
+        message = f"ERRORE: {error}"
+        collect_diagnostics(message)
+        if VERBOSE or SILENT:
+            print(message, file=sys.stderr)
+        if not SUMMARY_RESULTS:
+            status = "BLOCKED" if "destinata esclusivamente" in str(error) else "FAIL"
+            add_summary_result(ACTIVE_PHASE, status, str(error))
+        emit_summary()
         return 1
     except KeyboardInterrupt:
-        print("INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C).", file=sys.stderr)
+        message = "INTERRUZIONE: aggiornamento annullato dall'utente (Ctrl+C)."
+        collect_diagnostics(message)
+        if VERBOSE or SILENT:
+            print(message, file=sys.stderr)
+        if not SUMMARY_RESULTS:
+            add_summary_result(ACTIVE_PHASE, "BLOCKED", "interrotto dall'utente (Ctrl+C)")
+        emit_summary()
         return 130
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
