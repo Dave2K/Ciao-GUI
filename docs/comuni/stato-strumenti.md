@@ -33,7 +33,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 | `scripts/run/run-webOS.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA | COMPLETATA — readiness verificata via HTTP | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test |
 | `scripts/run/webOS-run.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA — revisione sleep | COMPLETATA — readiness HTTP 200 | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test (test Windows simulati) |
 | `scripts/run/tests/test_run_web_os.py` | Due override `sleep=lambda _: None` nei test del launcher Web | COMPLETATA | COMPLETATA — callback sostituita da no-op nei test | NON NECESSARIA — fixture deterministica corretta | PASS — CI #692, suite scripts/run/tests 150 test |
-| `scripts/run/tests/test_web_os_windows.py` | Override di `sleep` nei test del launcher Web Windows | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/run/tests/test_web_os_windows.py` | Due override `sleep=lambda _: None` nei test del launcher Web Windows | COMPLETATA | COMPLETATA — callback sostituita da no-op nei test | NON NECESSARIA — fixture deterministica corretta | PASS — CI #692, suite scripts/run/tests 150 test |
 | `scripts/test/test-android-smoke.py` | Chiamata a `time.sleep` durante la verifica smoke Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/test/test-android-ui-probe.py` | Chiamata a `time.sleep` durante la verifica dello stato UI Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/test/test-native-ui-e2e.py` | Cinque chiamate a `time.sleep` nel flusso UI E2E | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
@@ -67,6 +67,12 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 - **Analisi completata:** le due occorrenze `sleep=lambda _: None` sono argomenti passati a `start_backend()` nei test di successo e fallimento. Non chiamano `time.sleep` e non introducono attese reali: sostituiscono il callback con un no-op così che il test controlli soltanto la sequenza delle verifiche HTTP e la gestione del processo, senza ritardi.
 - **Modifica:** non necessaria. Rimuovere il parametro dal test senza modificare prima l'interfaccia del launcher romperebbe la fixture; introdurre un'attesa reale renderebbe il test più lento e meno deterministico.
 - **Test:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: `scripts/run/tests` **150/150 PASS**; la suite include questo modulo. Il file è un test unitario simulato, non una prova runtime del sistema operativo.
+
+### Quarto file — `scripts/run/tests/test_web_os_windows.py`
+
+- **Analisi completata:** le due occorrenze `sleep=lambda _: None` sono callback no-op passate a `start_backend()` nei test di avvio riuscito e fallimento. Non invocano `time.sleep` e non introducono pause: permettono di verificare le risposte health simulate e la terminazione del processo senza attese reali.
+- **Modifica:** non necessaria. La sostituzione con un'attesa reale renderebbe i test lenti e non aggiungerebbe una verifica di completamento; la conferma HTTP è già simulata esplicitamente con `False, True`.
+- **Test:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: discovery `scripts/run/tests` **150/150 PASS**, incluso `test_web_os_windows.py`. Esecuzione su runner Ubuntu con processi e health check simulati; nessuna prova runtime Windows è implicata.
 
 **Perimetro del censimento:** file `.py` presenti sul branch operativo alla data indicata; le occorrenze nei test sono separate dalle chiamate operative. Il censimento non include riferimenti `sleep` in PowerShell, Bash o Rust. La tabella è la fonte di avanzamento per questa attività; non creare trace paralleli.
 
