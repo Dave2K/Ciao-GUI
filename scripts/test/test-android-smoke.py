@@ -62,6 +62,8 @@ def main() -> int:
         ]
         if args.avd_name:
             command.extend(["--avd-name", args.avd_name])
+        if args.verbose:
+            command.append("--verbose")
         return subprocess.run(command, cwd=ROOT, check=False).returncode
     try:
         serial = choose_running_avd(
