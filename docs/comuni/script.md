@@ -46,7 +46,7 @@ Il flag `--vscode` resta riservato come contesto per gli script che devono adatt
 
 Tutti gli script Python che eseguono operazioni, controlli o test espongono `--verbose`. La modalità predefinita è essenziale: non mostra l'output ordinario dei comandi figli, ma conserva gli esiti dei controlli eseguiti.
 
-- Il riepilogo finale elenca i controlli a livello funzionale realmente eseguiti, senza comprimere l'intero processo in un unico `PASS`. Riporta `PASS`, `FAIL`, `BLOCKED` e `SKIP`, con conteggi separati.
+- Il report strutturato elenca i controlli a livello funzionale realmente eseguiti, senza comprimere l'intero processo in un unico `PASS`, e conserva i conteggi separati di `PASS`, `FAIL`, `BLOCKED` e `SKIP`. Il riepilogo terminale essenziale mostra i conteggi `PASS`, `FAIL` e `BLOCKED`; `SKIP` resta nel report e non viene stampato come anomalia.
 - Nel riepilogo essenziale vengono mostrati prima gli errori, poi i warning, quindi i dettagli degli esiti `FAIL` e `BLOCKED`; seguono gli esiti nominativi e i conteggi. Non dichiarare un controllo PASS se è stato soltanto avviato un processo aggregato.
 - I dettagli ordinari sono disponibili con `--verbose`; i log vengono conservati soltanto quando lo script prevede esplicitamente un file di log. Non presumere l'esistenza di un log.
 - `--verbose` mostra il flusso leggibile dello script e dei comandi/processi figli, mantenendo identici controlli, classificazioni, report e codici di uscita. I payload strutturati acquisiti soltanto per il parsing restano catturati e non vengono riversati nel terminale; il relativo esito viene comunque riportato nel riepilogo.
