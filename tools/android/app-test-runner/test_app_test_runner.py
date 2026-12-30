@@ -268,6 +268,36 @@ class RunnerConfigTests(unittest.TestCase):
                 root / "build/custom-host/android/logs/debug",
             )
 
+    def test_run_process_default_suppresses_child_command_and_output(self):
+        process = mock.Mock()
+        process.communicate.return_value = ("child output\\n", None)
+        process.returncode = 0
+        captured = io.StringIO()
+        with (
+            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
+            redirect_stdout(captured),
+        ):
+            result = RUNNER.run_process(["python", "child.py"], label="child")
+        self.assertEqual(result.stdout, "child output\\n")
+        self.assertEqual(captured.getvalue(), "")
+
+    def test_run_process_verbose_shows_child_command_output_and_exit(self):
+        process = mock.Mock()
+        process.communicate.return_value = ("child output\\n", None)
+        process.returncode = 0
+        captured = io.StringIO()
+        with (
+            mock.patch.object(RUNNER.subprocess, "Popen", return_value=process),
+            redirect_stdout(captured),
+        ):
+            result = RUNNER.run_process(
+                ["python", "child.py"], label="child", verbose=True,
+            )
+        self.assertEqual(result.stdout, "child output\\n")
+        self.assertIn("$ python child.py", captured.getvalue())
+        self.assertIn("child output", captured.getvalue())
+        self.assertIn("[DEBUG] exit=0", captured.getvalue())
+
     def test_run_process_ctrl_c_terminates_the_running_child(self):
         process = mock.Mock()
         process.poll.return_value = None
