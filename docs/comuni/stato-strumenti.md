@@ -32,7 +32,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 |---|---|---|---|---|---|
 | `scripts/run/run-webOS.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA | COMPLETATA — readiness verificata via HTTP | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test |
 | `scripts/run/webOS-run.py` | Parametro `sleep` iniettato e chiamata nel controllo di avvio backend | COMPLETATA — revisione sleep | COMPLETATA — readiness HTTP 200 | NON NECESSARIA — intervallo anti busy-loop | PASS — CI #692, suite scripts/run/tests 150 test (test Windows simulati) |
-| `scripts/run/tests/test_run_web_os.py` | Override di `sleep` nei test del launcher Web | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
+| `scripts/run/tests/test_run_web_os.py` | Due override `sleep=lambda _: None` nei test del launcher Web | COMPLETATA | COMPLETATA — callback sostituita da no-op nei test | NON NECESSARIA — fixture deterministica corretta | PASS — CI #692, suite scripts/run/tests 150 test |
 | `scripts/run/tests/test_web_os_windows.py` | Override di `sleep` nei test del launcher Web Windows | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/test/test-android-smoke.py` | Chiamata a `time.sleep` durante la verifica smoke Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
 | `scripts/test/test-android-ui-probe.py` | Chiamata a `time.sleep` durante la verifica dello stato UI Android | IN LAVORAZIONE | DA ESEGUIRE | DA ESEGUIRE | DA ESEGUIRE |
@@ -61,6 +61,12 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 - **Rilievo correlato, non modificato:** il PowerShell di riferimento usa una deadline assoluta di 12 secondi. Il Python esegue fino a 60 controlli e ogni richiesta HTTP può durare fino a 2 secondi, oltre all'intervallo di 0,2 secondi: il limite effettivo può quindi essere sensibilmente più lungo (fino a circa 132 secondi nel caso peggiore). È una differenza di timeout/parità distinta dalla funzione dell'intervallo di polling; non è stata corretta in questa revisione per non cambiare un comportamento ulteriore senza una decisione dedicata.
 - **Test esistenti:** `scripts/run/tests/test_web_os_windows.py` verifica il ritorno solo dopo il health check positivo e la terminazione del processo se il backend non diventa disponibile.
 - **Verifica automatica:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: discovery `scripts/run/tests` **150/150 PASS**, inclusi `test_start_backend_waits_for_health` e `test_start_backend_failure_cleans_process`. I test sono simulati ed eseguiti sul runner Ubuntu: non costituiscono una prova runtime Windows.
+
+### Terzo file — `scripts/run/tests/test_run_web_os.py`
+
+- **Analisi completata:** le due occorrenze `sleep=lambda _: None` sono argomenti passati a `start_backend()` nei test di successo e fallimento. Non chiamano `time.sleep` e non introducono attese reali: sostituiscono il callback con un no-op così che il test controlli soltanto la sequenza delle verifiche HTTP e la gestione del processo, senza ritardi.
+- **Modifica:** non necessaria. Rimuovere il parametro dal test senza modificare prima l'interfaccia del launcher romperebbe la fixture; introdurre un'attesa reale renderebbe il test più lento e meno deterministico.
+- **Test:** GitHub Actions [CI run #692](https://github.com/Dave2K/Ciao-GUI/actions/runs/52648232335), commit `9fdb38bc4a21348bbc5fc13c64154a53025f6caf`: `scripts/run/tests` **150/150 PASS**; la suite include questo modulo. Il file è un test unitario simulato, non una prova runtime del sistema operativo.
 
 **Perimetro del censimento:** file `.py` presenti sul branch operativo alla data indicata; le occorrenze nei test sono separate dalle chiamate operative. Il censimento non include riferimenti `sleep` in PowerShell, Bash o Rust. La tabella è la fonte di avanzamento per questa attività; non creare trace paralleli.
 
