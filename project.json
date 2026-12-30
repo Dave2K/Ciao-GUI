@@ -1630,6 +1630,32 @@
               "verbose": true,
               "emulator_policy": "close_after"
             },
+            "android_smoke": {
+              "mode": "installed_app",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": "scripts/test/test-android-smoke.py",
+              "test_args": [],
+              "keep_app_open": false,
+              "dry_run": false,
+              "verbose": false,
+              "emulator_policy": "restore_initial"
+            },
+            "android_ui_probe": {
+              "mode": "installed_app",
+              "app_name": "Ciao-GUI",
+              "app_package": "com.dave2k.ciaogui",
+              "profile": "Debug",
+              "apk_path": null,
+              "test_script": "scripts/test/test-android-ui-probe.py",
+              "test_args": [],
+              "keep_app_open": false,
+              "dry_run": false,
+              "verbose": false,
+              "emulator_policy": "restore_initial"
+            },
             "ui_e2e": {
               "mode": "ui_e2e",
               "app_name": "Ciao-GUI",
