@@ -1240,6 +1240,8 @@ def main() -> int:
                 str(ROOT / "scripts" / "test" / "test-android-ui-probe.py"),
             ]
             serial = android_env.get("CIAO_GUI_ANDROID_SERIAL", "").strip()
+            if serial:
+                command.extend(["--serial", serial])
             elif args.avd_name:
                 command.extend(["--avd-name", args.avd_name])
             run_command(
