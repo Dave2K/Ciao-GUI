@@ -32,8 +32,9 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 - `project.json`: profili `android_smoke` e `android_ui_probe`, entrambi con policy `restore_initial`.
 - `scripts/test/test-android-smoke.py` e `scripts/test/test-android-ui-probe.py`: esecuzione autonoma delegata al runner quando manca un seriale fornito dal coordinatore.
 - `scripts/test/test-native-ui-e2e.py`: esecuzione Android autonoma delegata al target UI E2E coordinato.
-- `scripts/test/test-suite.py`: gli step smoke e probe non effettuano una seconda selezione; usano il seriale propagato oppure delegano al runner.
-- Documentazione allineata in `tools/android/emulator-lifecycle.md`, `tools/android/app-test-runner.md`, `docs/targets/android/testing.md` e `docs/targets/android/ui-probe.md`.
+- `scripts/test/test-suite.py` e `tools/android/app-test-runner/app-test-runner.py`: help CLI e propagazione della selezione aggiornati; gli step smoke/probe non effettuano una seconda selezione.
+- `tools/android/app-test-runner/test_app_test_runner.py`: copertura dei nuovi profili smoke/probe con policy `restore_initial`.
+- Documentazione allineata in `tools/android/emulator-lifecycle.md`, `tools/android/app-test-runner.md`, `docs/targets/android/testing.md`, `docs/targets/android/ui-probe.md` e `docs/targets/linux/testing.md`.
 
 **Verifiche:** non ancora eseguite dopo queste modifiche. Devono essere eseguiti i test unitari del selettore, del runner e del coordinatore, la validazione di `project.json` e i casi runtime Linux con AVD singolo già acceso, singolo spento e più AVD disponibili. Non dichiarare PASS prima delle relative evidenze.
 
