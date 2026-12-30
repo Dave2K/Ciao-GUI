@@ -22,7 +22,7 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 ## Convenzione output Python — adeguamento sequenziale
 
-**Stato: IN CORSO** (30/12/2026, branch `feat/macos-python-scripts`). Tutti gli script Python devono supportare `--verbose`; senza il flag mostrano al termine un riepilogo aggregato di tutti i controlli eseguiti (`PASS`, `FAIL`, `BLOCKED`, `SKIP`), preceduto dalla diagnostica raggruppata nell'ordine errori, warning, FAIL e BLOCKED. L'output ordinario e i dettagli PASS restano nei log. Con `--verbose` viene mostrato il flusso integrale senza cambiare controlli, classificazioni o codici di uscita.
+**Stato: IN CORSO** (30/12/2026, branch `feat/macos-python-scripts`). Tutti gli script Python devono supportare `--verbose`; senza il flag mostrano al termine un riepilogo nominativo dei controlli effettivamente eseguiti (`PASS`, `FAIL`, `BLOCKED`, `SKIP`), preceduto dalla diagnostica nell'ordine errori e warning. `--verbose` mostra il flusso integrale; i log dettagliati vengono mantenuti soltanto dagli script che li prevedono.
 
 **Metodo vincolante:** partire dagli script autonomi invocati, non dall'aggregatore che li orchestra. Modificare un solo file Python per volta. Dopo ogni modifica fermarsi per il test locale dell'utente; soltanto dopo il suo OK aggiornare la relativa riga di stato e iniziare il file successivo. L'aggregatore si affronta dopo la validazione dei figli.
 
