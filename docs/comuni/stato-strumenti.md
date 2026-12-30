@@ -28,8 +28,8 @@ Un test unitario simulato non equivale a una prova runtime. Un risultato su Linu
 
 | File | Modifica | Test locale | Stato |
 |---|---|---|---|
-| `scripts/setup/update-environment/update-environment.py` | IN CORSO — output essenziale con esiti nominativi dei controlli, diagnostica finale e `--verbose` integrale | DA ESEGUIRE dall'utente con `--check-only`, in modalità essenziale e verbosa | MODIFICA IN CORSO |
-| `scripts/test/test-suite.py` | Modifica output già presente: riepilogo coordinato e `--verbose`; da rivalutare dopo i figli, per propagazione degli esiti e dell'output | NON ESEGUIRE come prima verifica; DA RIVEDERE dopo la validazione degli script invocati | IN ATTESA — NON VALIDATO |
+| `scripts/setup/update-environment/update-environment.py` | IN CORSO — output essenziale con esiti nominativi dei controlli, diagnostica finale e `--verbose` integrale | DA ESEGUIRE dall'utente con `--check-only`, in modalità essenziale e verbosa | MODIFICA IN CORSO; CI #728 aveva 1 test fallito per l'errore di configurazione non visibile su stderr; correzione applicata, retest CI in attesa |
+| `scripts/test/test-suite.py` | Modifica output già presente: riepilogo coordinato e `--verbose`; da rivalutare dopo i figli, per propagazione degli esiti e dell'output | NON ESEGUIRE come prima verifica; DA RIVEDERE dopo la validazione degli script invocati | IN ATTESA — NON VALIDATO; CI #728 ha rilevato 5 test falliti nella suite di output del coordinatore (conteggio SKIP e inoltro warning in modalità silent) |
 
 ## Selezione e ownership degli AVD Android
 
