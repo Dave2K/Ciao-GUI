@@ -59,10 +59,10 @@ La convenzione è obbligatoria per gli script Python esistenti e nuovi. Proceder
 
 ## Esecuzione di uno script in modalità predefinita e verbose
 
-Per collaudare un singolo script Python nelle due modalità, usare `scripts/test/run-script.py` passando il percorso relativo/assoluto oppure il nome univoco dello script sotto `scripts/`. Il runner esegue prima lo script senza flag; se termina con codice 0, su terminale interattivo attende un tasto e pulisce lo schermo, quindi lo esegue con `--verbose`. In un'esecuzione non interattiva procede senza pausa. Se la prima esecuzione fallisce, la seconda non viene avviata e l'output resta visibile. Il codice di uscita segnala il primo esito negativo. La pausa tra le due modalità è gestita dal runner: non aggiungere una seconda pausa manuale attorno alla sua invocazione. Esempio:
+Per collaudare un singolo script Python nelle due modalità, usare il comando root `run-script PERCORSO/FILE`, che delega a `scripts/test/run-script.py`. Il percorso può essere relativo/assoluto oppure un nome univoco sotto `scripts/`. Il comando pulisce il terminale all'avvio, esegue prima lo script senza flag e, se termina con codice 0, su terminale interattivo attende un tasto, pulisce lo schermo e lo esegue con `--verbose`. In un'esecuzione non interattiva procede senza pausa. Se la prima esecuzione fallisce, la seconda non viene avviata e l'output resta visibile. Il codice di uscita segnala il primo esito negativo. La pausa tra le due modalità è gestita dal runner: non aggiungere una seconda pausa manuale. Per invocare il comando senza prefissi di percorso, la root del repository deve essere presente in `PATH` nella sessione corrente. Esempio:
 
 ```bash
-python3 scripts/test/run-script.py scripts/test/tests/test_chk_pull.py
+run-script scripts/test/tests/test_chk_pull.py
 ```
 
 ## Attese e conferme operative

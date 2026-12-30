@@ -44,6 +44,16 @@ def resolve_script(value: str) -> Path:
     return resolved
 
 
+def clear_terminal() -> None:
+    """Pulisce il terminale all'avvio e tra le due modalità, se interattivo."""
+    if not sys.stdout.isatty():
+        return
+    try:
+        subprocess.run(["clear"], check=False)
+    except OSError:
+        print("\033[2J\033[H", end="", flush=True)
+
+
 def pause_between_runs() -> None:
     """Attende un singolo tasto su TTY e pulisce lo schermo prima del secondo run."""
     if not sys.stdin.isatty() or not sys.stdout.isatty():
@@ -65,10 +75,7 @@ def pause_between_runs() -> None:
             termios.tcsetattr(descriptor, termios.TCSADRAIN, settings)
         print()
 
-    try:
-        subprocess.run(["clear"], check=False)
-    except OSError:
-        print("\033[2J\033[H", end="", flush=True)
+    clear_terminal()
 
 
 def run_script(script: Path, *, verbose: bool) -> int:
@@ -100,6 +107,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
+    clear_terminal()
     args = parse_args(argv)
     try:
         script = resolve_script(args.script)

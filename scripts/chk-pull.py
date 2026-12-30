@@ -34,8 +34,24 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Sincronizza un branch remoto Ciao-GUI esclusivamente in fast-forward."
     )
-    parser.add_argument("-b", "--branch", default=DEFAULT_BRANCH)
-    return parser.parse_args(argv)
+    parser.add_argument("branch_positional", nargs="?", help="branch remoto da selezionare")
+    parser.add_argument("-b", "--branch", dest="branch_option", help="branch remoto (forma compatibile)")
+    args = parser.parse_args(argv)
+    if args.branch_positional and args.branch_option:
+        parser.error("specificare il branch una sola volta, come argomento posizionale oppure con --branch")
+    args.branch = args.branch_option or args.branch_positional or DEFAULT_BRANCH
+    return args
+
+
+def clear_terminal() -> None:
+    """Pulisce il terminale all'avvio, soltanto quando è interattivo."""
+    if not sys.stdout.isatty():
+        return
+    try:
+        subprocess.run(["clear"], check=False)
+    except OSError:
+        sys.stdout.write("\033[2J\033[H")
+        sys.stdout.flush()
 
 
 def pause_for_key_and_clear() -> None:
@@ -59,11 +75,7 @@ def pause_for_key_and_clear() -> None:
         termios.tcsetattr(descriptor, termios.TCSADRAIN, terminal_settings)
 
     print()
-    try:
-        subprocess.run(["clear"], check=False)
-    except OSError:
-        sys.stdout.write("\033[2J\033[H")
-        sys.stdout.flush()
+    clear_terminal()
 
 
 def run(branch: str, script_path: Path) -> int:
@@ -148,6 +160,7 @@ def run(branch: str, script_path: Path) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    clear_terminal()
     args = parse_args(argv)
     try:
         return run(args.branch, Path(__file__))
