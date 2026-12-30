@@ -356,7 +356,7 @@ class TestSuiteOutputTests(unittest.TestCase):
     def test_concise_summary_does_not_repeat_forwarded_warnings(self) -> None:
         warning = "WARNING [Android/ADB]: command still running"
         module.FORWARDED_WARNING_LINES = [warning]
-        module.LOG_CHUNKS = [f"--- stdout ---\\n{warning}\\n"]
+        module.LOG_CHUNKS = [f"--- stdout ---\n{warning}\n"]
         output = io.StringIO()
         with redirect_stdout(output):
             module.emit_summary(
