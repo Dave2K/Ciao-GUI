@@ -35,14 +35,23 @@ def is_warning_output_line(line: str) -> bool:
 
 
 def print(*args: Any, **kwargs: Any) -> None:
-    """In modalità essenziale accoda errori e warning al riepilogo finale."""
+    """In modalità essenziale inoltra subito i warning e accoda gli errori."""
     message = " ".join(str(arg) for arg in args)
     if VERBOSE:
         builtins.print(*args, **kwargs)
-    elif ERROR_OUTPUT_PATTERN.search(message) or is_warning_output_line(message):
+    elif ERROR_OUTPUT_PATTERN.search(message):
         DIAGNOSTIC_LINES.append(message)
+    elif is_warning_output_line(message):
+        DIAGNOSTIC_LINES.append(message)
+        warning = message.strip()
+        if warning:
+            FORWARDED_WARNING_LINES.append(warning)
+        builtins.print(*args, **kwargs)
+
+
 LOG_CHUNKS: list[str] = []
 DIAGNOSTIC_LINES: list[str] = []
+FORWARDED_WARNING_LINES: list[str] = []
 LOG_PATH: Path | None = None
 
 
@@ -116,7 +125,10 @@ def emit_summary(
         return
 
     errors = diagnostic_lines(ERROR_OUTPUT_PATTERN)
-    warnings = diagnostic_lines(WARNING_OUTPUT_PATTERN)
+    warnings = [
+        line for line in diagnostic_lines(WARNING_OUTPUT_PATTERN)
+        if line not in FORWARDED_WARNING_LINES
+    ]
     if errors:
         builtins.print("ERRORI:")
         for line in errors:
@@ -130,7 +142,7 @@ def emit_summary(
         if status in ("FAIL", "BLOCKED"):
             builtins.print(result_line(item.get("name", "Controllo"), status, item.get("reason")))
     builtins.print(" ".join(
-        f"{key}={counts.get(key, 0)}" for key in ("PASS", "FAIL", "BLOCKED", "SKIP")
+        f"{key}={counts.get(key, 0)}" for key in ("PASS", "FAIL", "BLOCKED")
     ))
 
 
@@ -362,9 +374,13 @@ def run_streaming_process(
                 continue
             output[stream_name].append(line)
             destination = sys.stdout if stream_name == "stdout" else sys.stderr
-            if VERBOSE:
+            if VERBOSE or is_warning_output_line(line):
                 destination.write(line)
                 destination.flush()
+                if not VERBOSE:
+                    warning = line.strip()
+                    if warning and warning not in FORWARDED_WARNING_LINES:
+                        FORWARDED_WARNING_LINES.append(warning)
         return_code = process.wait()
         for reader in readers:
             reader.join()
@@ -602,13 +618,14 @@ def main() -> int:
         help="Esegue in sequenza tutti i controlli assegnati al target selezionato.",
     )
     add_config_argument(parser)
-    parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag stampa diagnostica e riepilogo aggregato PASS/FAIL/BLOCKED/SKIP")
+    parser.add_argument("--verbose", action="store_true", help="mostra output completo e diagnostica dettagliata; senza il flag inoltra i warning e stampa diagnostica e riepilogo PASS/FAIL/BLOCKED")
     parser.add_argument("--avd-name", metavar="NOME", help="AVD da utilizzare; selezione automatica se c'è un solo AVD attivo/installato, menu se le alternative sono più di una")
     args = parser.parse_args()
-    global VERBOSE, LOG_CHUNKS, LOG_PATH
+    global VERBOSE, LOG_CHUNKS, DIAGNOSTIC_LINES, FORWARDED_WARNING_LINES, LOG_PATH
     VERBOSE = args.verbose
     LOG_CHUNKS = []
     DIAGNOSTIC_LINES = []
+    FORWARDED_WARNING_LINES = []
     try:
         project = load_project_config(ROOT, args.config_path)
     except (ProjectConfigError, KeyError, TypeError, ValueError) as error:
