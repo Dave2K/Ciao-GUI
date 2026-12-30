@@ -33,7 +33,7 @@ La build Debug reale già eseguita su Linux ha prodotto `build/android/artifacts
 
 ## Configurazione dell'orchestratore
 
-I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `run_debug`, `run_release`, `lifecycle_only`, `ui_e2e`, `android_suite_prepare` e `android_suite_settings`. Il profilo `run_debug` esegue build Debug, installazione e avvio senza test funzionali, lasciando app e AVD aperti; `run_release` ripete lo stesso flusso con build Release. Gli ultimi due profili sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
+I profili sono mantenuti in `project.json` → `execution.tools.android.app_test_runner.profiles`: `default`, `pipeline`, `run_debug`, `run_release`, `lifecycle_only`, `ui_e2e`, `android_smoke`, `android_ui_probe`, `android_suite_prepare` e `android_suite_settings`. Il profilo `run_debug` esegue build Debug, installazione e avvio senza test funzionali, lasciando app e AVD aperti; `run_release` ripete lo stesso flusso con build Release. Gli ultimi due profili sono riservati alla suite coordinata `python3 scripts/test/test-suite.py --target android-tools`: il primo avvia/riusa l'AVD senza spegnerlo; il secondo esegue il test d'integrazione Android Settings lasciando la gestione dello stato AVD al coordinatore. Selezionare il profilo con `--scenario ID`.
 
 Avvio diretto dell'orchestratore dalla root della repository:
 
@@ -60,14 +60,14 @@ python3 tools/android/app-test-runner/app-test-runner.py --scenario pipeline --a
 python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e
 ```
 
-La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Il file selezionato con `-c FILE` viene inoltrato anche alla suite UI E2E avviata internamente e da questa allo script `test-native-ui-e2e.py`: porta MCP, package e Activity sono letti dallo stesso documento. Il profilo `ui_e2e` dichiara `app_package` e `app_activity`; la porta resta in `execution.tools.native_ui_e2e.port`. Se `--avd-name` è omesso, l'orchestratore mostra l'elenco di `emulator -list-avds` e richiede una scelta esplicita anche quando è presente un solo AVD. Il nome viene passato al lifecycle tramite `--avd-name` e non viene mai scritto nel `project.json` o in configurazioni persistenti. Il seriale ADB viene acquisito dal lifecycle e passato ai componenti successivi tramite argomenti CLI o configurazioni temporanee dedicate al singolo tool. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Se lo script è eseguito senza un terminale interattivo, omettere `--avd-name` produce un errore di selezione mancante: nelle automazioni il parametro deve quindi essere specificato. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
+La CLI accetta `-c FILE` per un progetto alternativo, `--scenario ID` per selezionare un profilo e `--avd-name NOME` per indicare il dispositivo di questa singola esecuzione. Il file selezionato con `-c FILE` viene inoltrato anche alla suite UI E2E avviata internamente e da questa allo script `test-native-ui-e2e.py`: porta MCP, package e Activity sono letti dallo stesso documento. Il profilo `ui_e2e` dichiara `app_package` e `app_activity`; la porta resta in `execution.tools.native_ui_e2e.port`. Se `--avd-name` è omesso, l'orchestratore riusa automaticamente l'unico AVD già pronto; se ne trova più di uno mostra nel terminale la scelta tra quelli attivi. Se non ne trova nessuno già avviato, seleziona automaticamente l'unico profilo installato oppure chiede quale avviare quando i profili installati sono più di uno. Il nome viene passato al lifecycle tramite `--avd-name` e non viene mai scritto nel `project.json` o in configurazioni persistenti. Il seriale ADB viene acquisito dal lifecycle e passato ai componenti successivi tramite argomenti CLI o configurazioni temporanee dedicate al singolo tool. Se l'elenco è vuoto, l'esecuzione si interrompe prima del lifecycle, della build e delle altre operazioni; non crea AVD, non installa immagini e non modifica l'SDK. Se lo script è eseguito senza un terminale interattivo, omettere `--avd-name` produce un errore di selezione mancante: nelle automazioni il parametro deve quindi essere specificato. Le variabili tecniche possono individuare SDK, ADB ed Emulator.
 
 | Chiave | Tipo | Significato |
 |---|---|---|
 | `mode` | stringa | `run`, `pipeline`, `existing_apk`, `installed_app`, `lifecycle_only`, `ui_e2e` |
 | `app_name`, `app_package` | stringhe | Nome e package Android |
 | `app_activity` | stringa | Componente Activity avviato dalla modalità `ui_e2e`, relativo al package (per esempio `.CiaoActivity`) |
-| `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso mostra il menu anche con un solo AVD. Non viene scritto nel file di progetto |
+| `--avd-name` | argomento CLI facoltativo | Nome AVD per questa esecuzione; se omesso applica la selezione automatica dell'unico AVD attivo/installato o il menu quando ci sono più alternative. Non viene scritto nel file di progetto |
 | `--serial` | argomento CLI interno | Serial ADB assegnato dal lifecycle e passato alle fasi figlie; resta nello stato runtime e nei report |
 | `profile` | stringa | `Debug` o `Release` |
 | `apk_path` | stringa/null | APK esistente, obbligatorio solo per `existing_apk` |
@@ -91,6 +91,8 @@ I comandi e le attese del runner non hanno limiti temporali automatici. Ogni com
 Le fasi saltate vengono riportate esplicitamente come `SKIP`. La modalità `dry_run` mostra il piano e produce un report senza eseguire operazioni ADB. Il profilo `ui_e2e` non impone un limite temporale alla build, al test E2E o al cleanup. Esecuzione diretta dalla root: `python3 tools/android/app-test-runner/app-test-runner.py --scenario ui_e2e`.
 
 ## Test funzionali
+
+Gli script `test-android-smoke.py` e `test-android-ui-probe.py` sono eseguibili anche singolarmente: senza seriale ricevuto da un orchestratore delegano rispettivamente ai profili `android_smoke` e `android_ui_probe`. Entrambi usano `emulator_policy: restore_initial`, quindi conservano un AVD già attivo e spengono quello avviato dal runner. `test-native-ui-e2e.py --target android` delega invece al target `android-ui-e2e`, che usa il profilo `ui_e2e`. Se ricevono il seriale dal target aggregato, gli script eseguono soltanto il test e non effettuano una seconda selezione.
 
 Gli script funzionali:
 - ricevono il seriale selezionato tramite `--serial`;
@@ -133,7 +135,7 @@ Codice di uscita 0 indica pipeline completata; 1 indica errore operativo o clean
 
 ## Test automatici e piano di verifica
 
-Il runner seleziona un solo AVD installato. Senza `--avd-name NOME` mostra il menu anche se è installato un solo dispositivo; con il parametro usa quello indicato senza menu. La scelta viene passata temporaneamente a lifecycle, builder e test figli e non viene salvata in `project.json`. Gli step autonomi smoke e probe selezionano invece un AVD già avviato e pronto; accettano `--avd-name NOME` e non usano dispositivi fisici come fallback.
+Il runner seleziona un solo AVD per esecuzione. Senza `--avd-name NOME`, riusa l'unico AVD già avviato; se gli AVD attivi sono più di uno mostra la scelta nel terminale. Se nessuno è attivo, seleziona automaticamente l'unico profilo installato oppure mostra il menu tra più profili installati. Il lifecycle avvia l'AVD scelto e il runner registra se lo ha avviato: a fine esecuzione chiude soltanto l'AVD di propria creazione e lascia acceso quello preesistente. La scelta viene passata temporaneamente a lifecycle, builder e test figli e non viene salvata in `project.json`. Gli script smoke, UI probe e Native UI E2E, se avviati direttamente senza seriale fornito da un coordinatore, delegano all'orchestratore: i profili `android_smoke` e `android_ui_probe` gestiscono la selezione e il ripristino dello stato iniziale; la UI E2E passa dal target aggregato. Nei target aggregati la selezione viene eseguita una sola volta e il seriale viene propagato agli step figli.
 
 Le suite unitarie non richiedono un AVD:
 
